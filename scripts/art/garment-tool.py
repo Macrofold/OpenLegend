@@ -95,7 +95,7 @@ def import_model(path: Path, prefix: str = "") -> list[bpy.types.Object]:
 
 
 def mesh_objects(objs: list[bpy.types.Object]) -> list[bpy.types.Object]:
-    return [o for o in objs if o.type == "MESH" and not o.hide_render]
+    return [o for o in objs if o.type == "MESH" and not o.hide_render and "icosphere" not in o.name.lower()]
 
 
 def world_bounds(meshes: list[bpy.types.Object]) -> tuple[Vector, Vector]:
@@ -1222,8 +1222,8 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
         bobjs = import_model(Path(args.benchmark).expanduser().resolve(), prefix="bench")
         bench_meshes = mesh_objects(bobjs)
         blow, bhigh = world_bounds(bench_meshes)
-        # Stand benchmark cleanly at X = +1.25 m (ample clearance from A-pose fingertips), soles at Z = 0.0 m
-        dx = 1.25 - 0.5 * (blow.x + bhigh.x)
+        # Stand benchmark cleanly at X = +1.40 m (generous margin in 3/4 view too), soles at Z = 0.0 m
+        dx = 1.40 - 0.5 * (blow.x + bhigh.x)
         dy = -0.5 * (blow.y + bhigh.y)
         dz = -blow.z
         for o in bobjs:
@@ -1309,12 +1309,12 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
             for o in bench_meshes:
                 o.hide_render = True
 
-        # Row 2: 4 Close-up Seam & Multi-Layer Framing Shots
+        # Row 2: 4 Close-up Seam & Multi-Layer Framing Shots (calibrated for 1.83 m Orlando MetaHuman)
         closeups = [
-            ("Close-Up: Collar / Lacing / Clasp", Vector((0.0, -0.02, 1.44)), Vector((-0.18, -0.85, 0.16)), 0.52),
-            ("Close-Up: Vest over Tunic (3/4)", Vector((0.0, -0.02, 1.15)), Vector((-0.55, -0.82, 0.06)), 0.72),
-            ("Close-Up: Tunic Hem & Trousers", Vector((0.0, -0.02, 0.78)), Vector((0.38, -0.92, 0.05)), 0.72),
-            ("Close-Up: Trousers & Trail Boots", Vector((0.0, -0.02, 0.24)), Vector((-0.45, -0.88, 0.12)), 0.56),
+            ("Close-Up: Collar / Lacing / Clasp", Vector((0.0, -0.02, 1.48)), Vector((-0.18, -0.85, 0.14)), 0.54),
+            ("Close-Up: Vest over Tunic (3/4)", Vector((0.0, -0.02, 1.18)), Vector((-0.55, -0.82, 0.06)), 0.74),
+            ("Close-Up: Tunic Hem & Trousers", Vector((0.0, -0.02, 0.80)), Vector((0.38, -0.92, 0.05)), 0.72),
+            ("Close-Up: Trousers & Trail Boots", Vector((0.0, -0.02, 0.26)), Vector((-0.45, -0.88, 0.12)), 0.58),
         ]
         cu_tiles = []
         for ci, (cname, ctgt, cdir, cscale) in enumerate(closeups):
@@ -1399,7 +1399,20 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--max-roughness", type=float, default=0.96)
     pf.add_argument("--conform-over", default="", help="Optional comma-separated underlayer/mannequin GLBs to clear smoothly")
     pf.add_argument("--clearance-mm", type=float, default=5.0)
-    pf.add_argument("--conform-axis", default="torso", choices=["torso", "trousers", "cloak"])
+    pf.add_argument("--conform-axis", default="torso", choices=["torso", "torso_and_arms", "trousers", "cloak", "boots"])
+    pf.add_argument("--exclude-underlayer-x", type=float, default=0.0,
+                    help="Ignore underlayer triangles with |x| > X during conform (e.g. 0.215 excludes sleeves for a vest)")
+    pf.add_argument("--max-push-mm", type=float, default=55.0)
+    pf.add_argument("--min-conform-z", type=float, default=-10.0)
+    pf.add_argument("--post-pair-conform", action="store_true", default=False,
+                    help="Run layer conform AFTER mirror-pairing (for boot shafts over trousers)")
+    pf.add_argument("--scale-x", type=float, default=1.0, help="Smooth X grading multiplier during alignment")
+    pf.add_argument("--scale-y", type=float, default=1.0, help="Smooth Y grading multiplier during alignment")
+    pf.add_argument("--pre-thicken-mm", type=float, default=0.0,
+                    help="Pre-decimate normal-outward wall thickening (mm) on closed double-walled garments")
+    pf.add_argument("--align-limbs-body", default="",
+                    help="Optional real body GLB whose arm/leg curves sleeves or trouser legs follow before conform")
+    pf.add_argument("--align-limbs-mode", default="", choices=["", "arms", "legs"])
     pf.add_argument("--mirror-pair-spacing-x", type=float, default=0.0,
                     help="If >0, mirror a single authored boot into a left+right pair spaced by X metres")
     pf.add_argument("--ankle-center-x", type=float, default=0.0,

@@ -1,0 +1,706 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "garment-authoring-proof-20261125",
+    "revisionId": "orlando-final-v31",
+    "manifestSha256": "7bd1fd5cd0bf329f7598f87b50a404d4feebd1f2d0f7039750f8acd8c14a97bc"
+  },
+  "files": {
+    "export/g01-f23-linen-tunic.fbx": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c850a68cfdf11797955bcf8aa2a442a58ace511effb1ebcee2e9871513ed3fd8",
+      "bytes": 7345420,
+      "mediaType": "application/octet-stream"
+    },
+    "export/g01-f23-linen-tunic.finish-log.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "3627e9a3fdb76c0d87bb255ba6cc620113ae174b91432d88384ffcebf37ff16a",
+      "bytes": 3133,
+      "mediaType": "application/json"
+    },
+    "export/g01-f23-linen-tunic.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "1f8d17e5e0f2458cb4da232fae62c94193cdfb227c7590a7ed406c8f96c5cb7f",
+      "bytes": 7571196,
+      "mediaType": "model/gltf-binary"
+    },
+    "export/g02-f05q-scout-vest-quad.finish-log.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "9ad2796fc110940a4c56a2dd95e16a07cd406fcbdf41a79a47eb1be8312a3738",
+      "bytes": 1559,
+      "mediaType": "application/json"
+    },
+    "export/g02-f05q-scout-vest-quad.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "f66bf3c3fd452846446101ae3b610139f48137e90de17aa67d741281b9008ba7",
+      "bytes": 5728576,
+      "mediaType": "model/gltf-binary"
+    },
+    "export/g02-f22-scout-vest.fbx": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "ee4401bf8b0836ca5204cdabf797605a464fbada2d8a6ab8f06773922c9213ed",
+      "bytes": 6728540,
+      "mediaType": "application/octet-stream"
+    },
+    "export/g02-f22-scout-vest.finish-log.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "3564a9c9e426e99498731f3d63fc76cacc3fc237a238d24fd64ed4b09a8e4b32",
+      "bytes": 2473,
+      "mediaType": "application/json"
+    },
+    "export/g02-f22-scout-vest.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "734f6bb7363ca212757503409a1a1adfacc2f61efe17efe729920bc1d65744c7",
+      "bytes": 6992964,
+      "mediaType": "model/gltf-binary"
+    },
+    "export/g03-f16-field-trousers-simshell.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "e84b9fbb0716d011aa08476ac51a35e48b4b0250e11db1baf5178a18869359c0",
+      "bytes": 5551468,
+      "mediaType": "model/gltf-binary"
+    },
+    "export/g03-f16-field-trousers.fbx": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "713b03b41257cb46cb9e9a242f8c3ebd5ed0edbb436023205e400f166c0b29a0",
+      "bytes": 5886412,
+      "mediaType": "application/octet-stream"
+    },
+    "export/g03-f16-field-trousers.finish-log.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "6469d74c537c377686680fcd7dd2f7a3d3e8d9a2ded815be8273349bfba60c57",
+      "bytes": 3318,
+      "mediaType": "application/json"
+    },
+    "export/g03-f16-field-trousers.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "f8bf011b1c761fbd58ab44c2fe1cce9fa80f18b5a62c91fce9b267bef323340c",
+      "bytes": 5981672,
+      "mediaType": "model/gltf-binary"
+    },
+    "export/g04-f16-trail-boots.fbx": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "2e1c9bb9a360be8638ea688f042fe8cb3f27ec414cb2cfeb10de0dc0d3b0a7fa",
+      "bytes": 6707628,
+      "mediaType": "application/octet-stream"
+    },
+    "export/g04-f16-trail-boots.finish-log.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "5c72eb3995790a20278ac2126142d1a505c584f8ccf58a11d763c64f3051e0cd",
+      "bytes": 2438,
+      "mediaType": "application/json"
+    },
+    "export/g04-f16-trail-boots.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "96f9f3fb05294085b6b286293e0ec866bb453712c0ae18fbbea3358875480735",
+      "bytes": 7188304,
+      "mediaType": "model/gltf-binary"
+    },
+    "export/g05-f35-travel-mantle.fbx": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "4e71cb2c7dc83e13160b7443748d39daf0d48e31428e8eaf2e218c412ad9d485",
+      "bytes": 6427612,
+      "mediaType": "application/octet-stream"
+    },
+    "export/g05-f35-travel-mantle.finish-log.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "ad5a89703c9735340909c775f01d8f27018439f5388a726c48008870b3863bf3",
+      "bytes": 2400,
+      "mediaType": "application/json"
+    },
+    "export/g05-f35-travel-mantle.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "5f99416c2c23c14529afc6746906b58d324e2aa8f0e7fd3dd4be17800c76462b",
+      "bytes": 6528428,
+      "mediaType": "model/gltf-binary"
+    },
+    "models/g01-m01-meshy71/model.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "a0013bce79f3e120f33c3e981d724f982235a6c4bd714fc94da4d8e7934a3e14",
+      "bytes": 41588608,
+      "mediaType": "model/gltf-binary"
+    },
+    "models/g01-m01-remesh-quad14k/model.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "8e1c0f48209a8733e191de0cb05c2f1b9f697390d420e50e616339e81cc5587f",
+      "bytes": 29822792,
+      "mediaType": "model/gltf-binary"
+    },
+    "models/g02-m01-meshy71/model.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "7838cc4907f75922d8ce7e4009970512d17669a6047f8457437af658849e396c",
+      "bytes": 56912480,
+      "mediaType": "model/gltf-binary"
+    },
+    "models/g03-m01-meshy71/model.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "326912d82a8b75b02d5940e7075388a9f9179dea71b22e86287b47985d3ca092",
+      "bytes": 46834488,
+      "mediaType": "model/gltf-binary"
+    },
+    "models/g04-m01-meshy71/model.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "937cea72d6472a6d09b09fb0705525a4b9af2328736704fd87cccc1d91ac593c",
+      "bytes": 53766160,
+      "mediaType": "model/gltf-binary"
+    },
+    "models/g05-m01-meshy71/model.glb": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "3e66d139d2c342bcec9fe6462cdb9d94897919c651bd7a5155177b670a1363e2",
+      "bytes": 45462564,
+      "mediaType": "model/gltf-binary"
+    },
+    "review/ensemble-4pc-v22/ensemble-4pc-v22-01-ensemble-turntable.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "03cc26b7a43a0313bbd5b828618ccfbe58e7db2b739dfe70ca2257c69a6d43e2",
+      "bytes": 2108435,
+      "mediaType": "image/png"
+    },
+    "review/ensemble-4pc-v22/ensemble-4pc-v22-02-benchmark-closeups.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "f62d4e63c9655cd9d59065bcefcd0784018b2bb22a5f504355ebd1b0f86c5a1a",
+      "bytes": 2946486,
+      "mediaType": "image/png"
+    },
+    "review/ensemble-4pc-v22/ensemble-4pc-v22.ensemble-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "ea0d5f4416e53ba8a0f7e7f8f3e02e8d9f1c5e12f6d1aab500d9f235dafddddb",
+      "bytes": 856,
+      "mediaType": "application/json"
+    },
+    "review/ensemble-5pc-v31/ensemble-5pc-v31-01-ensemble-turntable.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "1ad4a7b43277bbb69568cd383bac97bc7a8a303d4292faa0ce87d5fe208cd366",
+      "bytes": 2176700,
+      "mediaType": "image/png"
+    },
+    "review/ensemble-5pc-v31/ensemble-5pc-v31-02-benchmark-closeups.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "35d92d82bad36041e5989ba7033b6e827ae2046a55bfbde72a2292ef0c237b83",
+      "bytes": 2986244,
+      "mediaType": "image/png"
+    },
+    "review/ensemble-5pc-v31/ensemble-5pc-v31.ensemble-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "14b9cae12486ef46299074c224049101c7220691c10ca91edb31c12a512647f6",
+      "bytes": 1012,
+      "mediaType": "application/json"
+    },
+    "review/g01-f23/g01-f23-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "e63408a80c7d33a1abd1512dcd71f241667dba2f4eddada9f258e5781d89a204",
+      "bytes": 5190484,
+      "mediaType": "image/png"
+    },
+    "review/g01-f23/g01-f23-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "14bed1c58ed9ac3bf95aafd42719c810ec0db27f8c6b2721b7ea7e0654d7e9cb",
+      "bytes": 2615780,
+      "mediaType": "image/png"
+    },
+    "review/g01-f23/g01-f23-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "a16180e0513700cbf39587b6cab6c536f7674a348eb9f2f9fa6ba2d5137fe2ea",
+      "bytes": 2400498,
+      "mediaType": "image/png"
+    },
+    "review/g01-f23/g01-f23.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "9d81f1e4899391abc985593c90bc0d8dee8be38f5b2c4ebd715b27e1b3280928",
+      "bytes": 4260,
+      "mediaType": "application/json"
+    },
+    "review/g02-f05q/g02-f05q-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "311e3505004ae964057325197b69bee9f903837b806e136b0641a285f4deea66",
+      "bytes": 5177102,
+      "mediaType": "image/png"
+    },
+    "review/g02-f05q/g02-f05q-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "b928166254a0a160d1320fc1860f1688c2a9412c48baa095b6af8a28b63e1169",
+      "bytes": 2578362,
+      "mediaType": "image/png"
+    },
+    "review/g02-f05q/g02-f05q-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "1a474712062f5d9468fb7133b97a60a0027dc9ae9dfc14368933f3241481ad69",
+      "bytes": 2523148,
+      "mediaType": "image/png"
+    },
+    "review/g02-f05q/g02-f05q.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "48411df66b252667bb21b2033783744a2dfbd6688a37a574d8dcb82c30014d56",
+      "bytes": 4164,
+      "mediaType": "application/json"
+    },
+    "review/g02-f22/g02-f22-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c27bd5d12a5f6e74bac79de5ffb128aa1cac21915899868553036b906c16465b",
+      "bytes": 5316384,
+      "mediaType": "image/png"
+    },
+    "review/g02-f22/g02-f22-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "086747857563cabadb6f7dbc0d685314bc72eacf7a79a592ed90bce0d6009c81",
+      "bytes": 2607673,
+      "mediaType": "image/png"
+    },
+    "review/g02-f22/g02-f22-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "9529737c0a3eff4ff71570688f71d1b5aa09b97631e977f5ad756e16beda3559",
+      "bytes": 2588484,
+      "mediaType": "image/png"
+    },
+    "review/g02-f22/g02-f22.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "892c2aed03d784ec66a331dc3241b282b427cc01fef63f6cc0ae7d90dcf58909",
+      "bytes": 4100,
+      "mediaType": "application/json"
+    },
+    "review/g03-f16/g03-f16-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "377101744c07562d1b8d9d460af9407e4c62cf0e94cd08426526a330311634c2",
+      "bytes": 4749390,
+      "mediaType": "image/png"
+    },
+    "review/g03-f16/g03-f16-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "614384424a8239dba92a27f3ab7c2c96bdb38c08946f79e768571639e132708d",
+      "bytes": 2539509,
+      "mediaType": "image/png"
+    },
+    "review/g03-f16/g03-f16-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "cac78906d8b1c6fb14e8adc32f1f2d3cfe678ea1505160dfab7bb56973287b17",
+      "bytes": 2280323,
+      "mediaType": "image/png"
+    },
+    "review/g03-f16/g03-f16.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "762436654796882cd376df2be3b72d1d77b360cdf593d4291f142ae40bfd0aab",
+      "bytes": 4158,
+      "mediaType": "application/json"
+    },
+    "review/g04-f16/g04-f16-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "bb24f113e107a80aebdd92ab39c84273f5725da655001f6eeb27e78cabb45fee",
+      "bytes": 5563263,
+      "mediaType": "image/png"
+    },
+    "review/g04-f16/g04-f16-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "9c3993f6fbf8844e04d4142f973ca8f0b6b7cb853830488a98abd87e14483c2d",
+      "bytes": 2607304,
+      "mediaType": "image/png"
+    },
+    "review/g04-f16/g04-f16-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "2d9d1bf6da2d8cedc3b946de423487971169fcd8af3634f5a3eeec33241cba70",
+      "bytes": 2496629,
+      "mediaType": "image/png"
+    },
+    "review/g04-f16/g04-f16.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "8e2441b83480dd65d24aca374febded3a8c9a5d427d8ea6cb50848230c952cd6",
+      "bytes": 3620,
+      "mediaType": "application/json"
+    },
+    "review/g05-f35/g05-f35-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c75f436aee2744db7f4eb806f0f3a898fd1f31caf41487e181284ca721965511",
+      "bytes": 4775735,
+      "mediaType": "image/png"
+    },
+    "review/g05-f35/g05-f35-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "863202fea04329f50306ba46f57aaeaf56c925433ddb917d002b1f07297180a8",
+      "bytes": 2778549,
+      "mediaType": "image/png"
+    },
+    "review/g05-f35/g05-f35-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "ebf1a0ff71d15c2f6600d9912254b30e4d8e0bce340ca8c6089c1d3ef59ebc4b",
+      "bytes": 2267083,
+      "mediaType": "image/png"
+    },
+    "review/g05-f35/g05-f35.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "92f29a4aea0ef86f3ec6b17349bba65d9e847d87c6ffe8b5b660230408a3382f",
+      "bytes": 3780,
+      "mediaType": "application/json"
+    },
+    "review/orlando-body/orlando-body-01-overview.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "8641e6d469842a9b59954c55ab76eedcda487cd49f24366ec50e1ce330a4f84d",
+      "bytes": 2772897,
+      "mediaType": "image/png"
+    },
+    "review/orlando-body/orlando-body-02-openings.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "09e0fe39f6e84f47c5310e3f1bf6e5234ab2f421268c9e29a4bf98bbf5640da5",
+      "bytes": 2166715,
+      "mediaType": "image/png"
+    },
+    "review/orlando-body/orlando-body-03-wireframe-fit.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "dfd98ded799ded1c8cae16cd412928dfd3729a27952b5874edb97caed874b9b0",
+      "bytes": 1113350,
+      "mediaType": "image/png"
+    },
+    "review/orlando-body/orlando-body.garment-report.json": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "0551d538f41108b511ad15d346a8ef4645542973ff611a565cdc182373362f13",
+      "bytes": 5465,
+      "mediaType": "application/json"
+    },
+    "views/g01-v01-back.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "fc6c2be058bae613f3cd0a83f0a7321f4b54f2e30481319b723afb1172dc6b4f",
+      "bytes": 8164734,
+      "mediaType": "image/png"
+    },
+    "views/g01-v01-back.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "bf83aa57429cc9ec66970564ac4afd08c8b22656e92b0ff6250d899da2f23755",
+      "bytes": 1238,
+      "mediaType": "text/plain"
+    },
+    "views/g01-v01-front.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "14ef57c83bec565c5ae5dbd1e50e44d69d7392fddd9900df9f90a10ffe0640cc",
+      "bytes": 6227477,
+      "mediaType": "image/png"
+    },
+    "views/g01-v01-left.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "0bf8c806bf18bf921c57edbfa3e48275c676c284b037cfc83ff9e549184fe0a7",
+      "bytes": 6169933,
+      "mediaType": "image/png"
+    },
+    "views/g01-v01-left.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "a03f74f2f7e978f3e8328d209ebf19e35b8d6f225bf06014bfe24fd8d78401f8",
+      "bytes": 1455,
+      "mediaType": "text/plain"
+    },
+    "views/g01-v01-right.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "68f4d28e05877ef544e5b6149db9e458038c9f040f5327970b309190f6528033",
+      "bytes": 6260126,
+      "mediaType": "image/png"
+    },
+    "views/g01-v01-right.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c3ca4cc3b9ec93f614169be55745964678898854ca4bc7273673231b4f4ce5ac",
+      "bytes": 979,
+      "mediaType": "text/plain"
+    },
+    "views/g02-v01-back.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c3e7cc954eb8695aa468200076d6b6da876bf0a999cc55d2873a945cdbe6494c",
+      "bytes": 6330306,
+      "mediaType": "image/png"
+    },
+    "views/g02-v01-back.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "981efc6af0c3252b069d8a5fb189d26b287653a25777a4ef573343a156881b6f",
+      "bytes": 1279,
+      "mediaType": "text/plain"
+    },
+    "views/g02-v01-front.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c7bf74a7d20bb86ba2c09368799fffa85d5f1c1df3a5e08511008c415f00d1d8",
+      "bytes": 4939361,
+      "mediaType": "image/png"
+    },
+    "views/g02-v01-left.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c999122c3ef92cdd3b75b5cc578458dad1d740af6093a40067c463cea4489def",
+      "bytes": 6353130,
+      "mediaType": "image/png"
+    },
+    "views/g02-v01-left.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "b05889d44eac268134a86baa535d028a48c7f5ebc56f73f3ae4df7e0c6adb378",
+      "bytes": 1316,
+      "mediaType": "text/plain"
+    },
+    "views/g02-v01-right.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "6050da2384e5be9f9c9b2912be6519def714ba909d63af3121edb7e2f6bbadfe",
+      "bytes": 6637126,
+      "mediaType": "image/png"
+    },
+    "views/g02-v01-right.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "00b73989f21ed37e4b3baa0aa9eb27ebebf7c110a4d603db52ed7707ee5e4025",
+      "bytes": 900,
+      "mediaType": "text/plain"
+    },
+    "views/g03-v01-back.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "0dc5351871a060420ad05bbcd67087365777755948f57a246b70f5049dfebe4f",
+      "bytes": 7591943,
+      "mediaType": "image/png"
+    },
+    "views/g03-v01-back.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "cbdac240657d2142a0c9f30c368615ad77ea6f3e275789c4f744f5c3e71acaab",
+      "bytes": 935,
+      "mediaType": "text/plain"
+    },
+    "views/g03-v01-front.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "c5d19e1443e2cd6017bf5ddea480d86353605bfb5def8e339b420b36c65e0040",
+      "bytes": 5190056,
+      "mediaType": "image/png"
+    },
+    "views/g03-v01-left.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "0e004363af55d36a7268768198cacb38cbb83d39daa0098e2d7664692313872b",
+      "bytes": 5141396,
+      "mediaType": "image/png"
+    },
+    "views/g03-v01-left.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "6dcfa02361224a9edfc253f2dc08e08669487c88297d9b30c7e6090b771c3a09",
+      "bytes": 1044,
+      "mediaType": "text/plain"
+    },
+    "views/g03-v01-right-ortho.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "3ce9b3652c810505215a015a88e1c38dfe9bda896d9538736cc38b87b5c693cf",
+      "bytes": 3833814,
+      "mediaType": "image/png"
+    },
+    "views/g03-v01-right.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "ffdfc76c80d9a3011ba164c92adb2d7f7beca581fbc65815b67afa741fcff0dd",
+      "bytes": 5253106,
+      "mediaType": "image/png"
+    },
+    "views/g03-v01-right.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "796c701b90648424ffa8ba15d937db84a01a58af09887db8528788abafd79812",
+      "bytes": 1055,
+      "mediaType": "text/plain"
+    },
+    "views/g04-v01-back.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "ca92852ad9f52a89cd92d57d35d66b2a6532cdd3d47946b017799b020a79f8eb",
+      "bytes": 7648241,
+      "mediaType": "image/png"
+    },
+    "views/g04-v01-back.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "127d6a0e325956d4b2d9b18e18bd9d4df89a711dc45d4db75859d023a1e38201",
+      "bytes": 949,
+      "mediaType": "text/plain"
+    },
+    "views/g04-v01-front.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "193ab9d1646723e7f4637c1fe4c2f0b5c14095af603713d717c599a895b4576c",
+      "bytes": 6596938,
+      "mediaType": "image/png"
+    },
+    "views/g04-v01-left.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "b66d1e4bd17428d8e8e0ff8c68aae0184177cd990645e72e36ba487c26cdec1c",
+      "bytes": 6337887,
+      "mediaType": "image/png"
+    },
+    "views/g04-v01-left.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "88cba8fcd35c520e440c95180600ff50ac3fa5141a6e89d640f4dddcc81c341b",
+      "bytes": 914,
+      "mediaType": "text/plain"
+    },
+    "views/g04-v01-right.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "e6087f45cfa4e8ff24388e5c3da7e4c2f4ac9df7bbd845abdefcb4780bc857c7",
+      "bytes": 5717018,
+      "mediaType": "image/png"
+    },
+    "views/g04-v01-right.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "b638cb2ef223dc4161aaa19209d9e2cccc3a030141465ae5553e25acd1203617",
+      "bytes": 957,
+      "mediaType": "text/plain"
+    },
+    "views/g05-v01-back.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "385c1c4c06aa7e6f99b2837ec15ab56b83a6743869bde7742e572d28793484a3",
+      "bytes": 7533495,
+      "mediaType": "image/png"
+    },
+    "views/g05-v01-back.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "d9eb0636774a9b8c6cb618135c1ea6c35b9085d4534a8123853181fc39503a35",
+      "bytes": 948,
+      "mediaType": "text/plain"
+    },
+    "views/g05-v01-front.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "8a22ace800a069a5ba63ea119288fbf7d30f3925d6851054545ad5748d4f6084",
+      "bytes": 4988688,
+      "mediaType": "image/png"
+    },
+    "views/g05-v01-left.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "53191216f4f1c14004445b528863910979c2444528b232c6ad032e5b4e991865",
+      "bytes": 4087002,
+      "mediaType": "image/png"
+    },
+    "views/g05-v01-left.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "502846a2d77552f9009f7cb186d6b36472870e95cb4678cf6d1b9ab065ddc1a7",
+      "bytes": 901,
+      "mediaType": "text/plain"
+    },
+    "views/g05-v01-right.png": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "134f88dd607bfdcb406b0f214585ebed62350b6340931e400865b80b51621371",
+      "bytes": 4781352,
+      "mediaType": "image/png"
+    },
+    "views/g05-v01-right.prompt.txt": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "bfd2708f1e6e86343a268d2b82fb89b04be76facf823507d1ddf2313d673a8f8",
+      "bytes": 910,
+      "mediaType": "text/plain"
+    },
+    "work/g01-f23-linen-tunic.blend": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "9f87addb06d7e2b42364b9b2a31063cff3472d252651db97f627c6fb77b2c597",
+      "bytes": 8038729,
+      "mediaType": "application/octet-stream"
+    },
+    "work/g02-f22-scout-vest.blend": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "228dae3c496a0887c20baba85e1306fdbb08cd2167091cdb30235cbf51e3a2a1",
+      "bytes": 7461846,
+      "mediaType": "application/octet-stream"
+    },
+    "work/g03-f16-field-trousers.blend": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "384fb460a8dfef9edf75bdc80b328ec131745a966a5a9cfdb0c91b523b22a039",
+      "bytes": 6228949,
+      "mediaType": "application/octet-stream"
+    },
+    "work/g04-f16-trail-boots.blend": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "541c5589d7708e4c5bdd444c5154eb8aa3e1489a1a6e4665114d5020d8f90f39",
+      "bytes": 7391903,
+      "mediaType": "application/octet-stream"
+    },
+    "work/g05-f35-travel-mantle.blend": {
+      "boundary": "art-library",
+      "accessDomain": "curated-private",
+      "sha256": "7ceba2f7dbf7b821005b7c4fe8df93bff38208fb980056cc3cb4fa56e1678e1f",
+      "bytes": 7012411,
+      "mediaType": "application/octet-stream"
+    }
+  }
+}
