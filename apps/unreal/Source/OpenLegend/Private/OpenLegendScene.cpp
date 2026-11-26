@@ -280,6 +280,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         if (Assets) Path = *Assets;
     }
     if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height) return false;
+    const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
     {
         ClearArt(Art);
@@ -310,7 +311,6 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 Art.Run = Run;
             }
         }
-        const bool bStatic = Parts.Num() == 2 && Parts[0] == TEXT("static");
         const int32 FirstMesh = bStatic ? 1 : 2;
         for (int32 I = FirstMesh; I < Parts.Num(); ++I)
         {
@@ -359,7 +359,9 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     }
     if (!Art.Parts.IsEmpty())
     {
-        const double Scale = Height * 100 / Art.Bounds.GetSize().Z;
+        // Props are authored in real metres and imported in centimetres. Their
+        // selection/interaction body can be the same size for a stone and a tree.
+        const double Scale = bStatic ? 1.0 : Height * 100 / Art.Bounds.GetSize().Z;
         const FVector Center = Art.Bounds.GetCenter();
         Art.Offset = FVector(-Center.X, -Center.Y, -Art.Bounds.Min.Z) * Scale;
         for (const auto& Part : Art.Parts)
@@ -650,7 +652,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         {
             const FString Hex = String(Object(Record(Entry.Value), TEXT("presentation")), TEXT("color"));
             const FColor Color = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Transparent;
-            Palette.Add(Entry.Key, Color.A ? Color : FColor::Silver);
+            Palette.Add(FString(Entry.Key.ToView()), Color.A ? Color : FColor::Silver);
         }
     }
     for (int32 Z = 0; Z < MapHeight; ++Z)

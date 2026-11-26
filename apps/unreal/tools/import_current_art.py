@@ -21,8 +21,9 @@ def import_assets(source, destination, options=None):
 def import_static_contacts(sources):
     # Keep the stock glTF material/texture import. Bake the source scene’s node
     # transforms into one mesh so multi-part tools and plants retain their assembly.
-    pipeline = unreal.EditorAssetLibrary.duplicate_asset(
-        "/Interchange/Pipelines/DefaultGLTFAssetsPipeline", "/Game/ImportSettings/ContactPipeline")
+    default = unreal.load_object(None, "/Interchange/Pipelines/DefaultGLTFAssetsPipeline.DefaultGLTFAssetsPipeline")
+    pipeline = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(
+        "ContactPipeline", "/Game/ImportSettings", default)
     pipeline.get_editor_property("common_meshes_properties").set_editor_property("bake_meshes", True)
     pipeline.get_editor_property("mesh_pipeline").set_editor_property(
         "combine_static_meshes_behavior", unreal.InterchangeCombineStaticMeshesBehavior.VISIBLE_ONLY)
@@ -131,8 +132,11 @@ def import_scenery(source, destination):
     if len(meshes) != 1:
         raise RuntimeError(f"Expected one static scenery mesh for {source}.")
     mesh = meshes[0]
-    editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    # The Python commandlet loads the mesh editor class without starting its UI
+    # subsystem. Its section methods operate only on the mesh passed to them.
+    editor = unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
     slots = mesh.get_editor_property("static_materials")
+    has_solid_section = False
     for section in range(mesh.get_num_sections(0)):
         slot = editor.get_lod_material_slot(mesh, 0, section)
         if not 0 <= slot < len(slots):
@@ -141,13 +145,15 @@ def import_scenery(source, destination):
         if not name.startswith(("Solid", "Foliage")):
             raise RuntimeError(f"Missing scenery material role in {source} section {section}.")
         solid = name.startswith("Solid")
+        has_solid_section |= solid
         if editor.is_section_collision_enabled(mesh, 0, section) != solid:
             editor.enable_section_collision(mesh, solid, 0, section)
     # Use the same selected wood triangles for pointer rays and the camera sphere.
     # The importer's default convex hull would obstruct the space between branches.
-    mesh.get_editor_property("body_setup").set_editor_property(
-        "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
-    )
+    if has_solid_section:
+        mesh.get_editor_property("body_setup").set_editor_property(
+            "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+        )
     if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(mesh, False):
         raise RuntimeError(f"Could not save scenery collision for {source}.")
     return mesh.get_path_name()

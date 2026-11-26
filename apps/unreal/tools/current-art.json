@@ -7,6 +7,9 @@
     "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
   },
   "map": "apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg",
+  "staticAliases": {
+    "crate-mesh": "study:chest-plank-cache"
+  },
   "menuSeal": "apps/client/src/design-system/gildmoss/art/ui/logo-seal-campfire-32@2x.png",
   "notices": [
     "apps/client/src/props/art-study/source-sheet-people/catalog.json",

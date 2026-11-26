@@ -245,6 +245,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
     for source in recipe["models"].values():
         add_input(source, "model/gltf-binary")
     contacts, contact_notices = selected_static_contacts(revision, index["files"])
+    for alias, appearance in recipe["staticAliases"].items():
+        contacts[alias] = contacts[appearance]
     contact_sources = sorted({path for paths in contacts.values() for path in paths})
     for source in contact_sources:
         add_input(source, "model/gltf-binary")
