@@ -3,6 +3,7 @@
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/Notifications/SProgressBar.h"
 #include "Net/OpenLegendSession.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -288,10 +289,10 @@ class SConditionHud final : public SCompoundWidget
 {
 public:
     SLATE_BEGIN_ARGS(SConditionHud) {} SLATE_ARGUMENT(UOpenLegendSession*, Session)
-        SLATE_EVENT(FSimpleDelegate, OpenCharacter) SLATE_END_ARGS()
+        SLATE_EVENT(FSimpleDelegate, OpenCharacter) SLATE_EVENT(FSimpleDelegate, TogglePerspective) SLATE_ATTRIBUTE(bool, Locked) SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
-        Session=A._Session;Open=A._OpenCharacter;
+        Session=A._Session;Open=A._OpenCharacter; Toggle=A._TogglePerspective; Locked=A._Locked;
         ChildSlot[SAssignNew(Content,SBox)];
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SConditionHud::Refresh);
         FFrameCatalog::Get().Changed.AddSP(SharedThis(this),&SConditionHud::Refresh);
@@ -310,22 +311,38 @@ private:
         const auto Frame=FFrameCatalog::Get().Current;
         const bool Compact=!Frame || Array(Player,TEXT("attributes")).Num()>Array(Frame,TEXT("rows")).Num();
         const auto& S=FMenuStyle::Get();
-        if(!bReady || bCompact!=Compact)
+        if(!bReady || bCompact!=Compact || LastHudFrame!=Frame)
         {
-            bReady=true;bCompact=Compact;LastAttributes.Reset();LastEffects.Reset();LastPortrait.Reset();LastRelease.Reset();
+            bReady=true;bCompact=Compact;LastHudFrame=Frame;LastAttributes.Reset();LastEffects.Reset();LastPortrait.Reset();LastRelease.Reset();
             const auto Click=FOnClicked::CreateLambda([Go=Open]{Go.ExecuteIfBound();return FReply::Handled();});
             if(!Compact)
-                Content->SetContent(SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder").ContentPadding(0)
+            {
+                const auto FrameSize=Pair(Frame,TEXT("size"));
+                const auto Lock=Object(Frame,TEXT("lockButton"));
+                const auto Needs=Pair(Frame,TEXT("needs")), NeedsSize=Pair(Frame,TEXT("needs"),2);
+                const auto Port=Object(Frame,TEXT("portrait"));
+                const double Header=FMath::Min(Pair(Frame,TEXT("statuses")).Y,FMath::CeilToDouble(FMath::Max(
+                    Needs.Y+NeedsSize.Y+4,Pair(Port,TEXT("centre")).Y+Pair(Port,TEXT("drawRadius")).Y+2)));
+                FVector2D At=Pair(Lock,TEXT("centre"));
+                const double Rim=NumberOr(Lock,TEXT("rimRadius"),16), Radius=NumberOr(Lock,TEXT("faceRadius"),13);
+                if(!Lock || At.Y+Rim>Header) At={Needs.X+NeedsSize.X+Rim+8, Needs.Y+NeedsSize.Y/2};
+                auto Plate=SNew(SOverlay);
+                Plate->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top)[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder").ContentPadding(0)
                     .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Open Character")))).OnClicked(Click)
-                    [SNew(SCharacterPlate).Session(Session.Get()).Width(280)]);
+                    [SNew(SCharacterPlate).Session(Session.Get()).Width(FrameSize.X)]];
+                Plate->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(At.X-Radius,At.Y-Radius,0,0)[LockButton(Radius*2)];
+                Content->SetContent(Plate);
+            }
             else
-                Content->SetContent(SNew(SBox).WidthOverride(284)[SNew(SJadePane).Padding(12)[
+                Content->SetContent(SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SNew(SBox).WidthOverride(284)[SNew(SJadePane).Padding(12)[
                     SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
                         +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
                             .ContentPadding(0).OnClicked(Click).ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Character (C)"))))
                             [SAssignNew(Portrait,SBox).WidthOverride(64).HeightOverride(64)]]
                         +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0)[SAssignNew(Meters,SVerticalBox)]]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(Effects,SHorizontalBox)]]]);
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(Effects,SHorizontalBox)]]]]
+                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(16,0,0,0)[LockButton(34)]);
         }
         if(!Compact)return;
         const auto PortraitData=Object(Player,TEXT("portrait")),Release=Object(View,TEXT("presentationRelease"));
@@ -374,6 +391,19 @@ private:
             }
         }
     }
+    TSharedRef<SWidget> LockButton(float Size)
+    {
+        const auto& S=FMenuStyle::Get();
+        const auto Hint=TAttribute<FText>::CreateLambda([Value=Locked]{return FText::FromString(
+            Value.Get()?TEXT("Unlock perspective"):TEXT("Lock perspective"));});
+        return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SButton).ButtonStyle(&S.Tile)
+            .AccessibleText(Hint).ToolTip(MakeJadeToolTip(Hint)).ContentPadding(3)
+            .OnClicked_Lambda([Go=Toggle]{Go.ExecuteIfBound();return FReply::Handled();})
+            [SNew(SImage).Image_Lambda([Value=Locked]{return FMenuStyle::Get().Icon(TEXT("ui-lock-perspective"),Value.Get());})]];
+    }
+    FSimpleDelegate Toggle;
+    TAttribute<bool> Locked;
+    FObject LastHudFrame;
     TWeakObjectPtr<UOpenLegendSession> Session;
     FSimpleDelegate Open;
     TSharedPtr<SBox> Content,Portrait;
@@ -398,9 +428,10 @@ FLinearColor OpenLegendMeterColor(const FString& Role)
     return Color.IsEmpty() ? FMenuStyle::Get().Gold : FLinearColor::FromSRGBColor(FColor::FromHex(Color));
 }
 
-TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter)
+TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,
+    FSimpleDelegate TogglePerspective, TAttribute<bool> Locked)
 {
-    return SNew(SConditionHud).Session(&Session).OpenCharacter(OpenCharacter);
+    return SNew(SConditionHud).Session(&Session).OpenCharacter(OpenCharacter).TogglePerspective(TogglePerspective).Locked(Locked);
 }
 
 TSharedRef<SWidget> MakeOpenLegendCharacterFrameSelector()

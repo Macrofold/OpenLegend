@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/Attribute.h"
 
 class SWidget;
 class UOpenLegendSession;
@@ -8,6 +9,7 @@ class UOpenLegendSession;
 FLinearColor OpenLegendMeterColor(const FString& Role);
 
 // The HUD uses the frame selected in Appearance and the current player’s projected condition.
-TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter);
+TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,
+    FSimpleDelegate TogglePerspective = {}, TAttribute<bool> Locked = false);
 
 TSharedRef<SWidget> MakeOpenLegendCharacterFrameSelector();

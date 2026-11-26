@@ -200,7 +200,7 @@ public:
         const auto& S=FMenuStyle::Get();
         ChildSlot[SNew(SBox).WidthOverride(460)[SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[SAssignNew(Opening,SBox)[
-                SNew(SJadePane).Padding(FMargin(12,7))[SNew(SVerticalBox)
+                SNew(SJadePane).Filigree(true).Padding(FMargin(12,7))[SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
                         .ContentPadding(0).HAlign(HAlign_Left).TextStyle(&S.Label).Text(FText::FromString(TEXT("Arriving here")))
                         .OnClicked_Lambda([this]{bExpanded=!bExpanded;Disclosure();return FReply::Handled();})]
