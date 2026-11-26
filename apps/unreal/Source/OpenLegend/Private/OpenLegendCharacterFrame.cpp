@@ -406,10 +406,8 @@ private:
                 Meters->AddSlot().AutoHeight().Padding(0,1)[Row];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(16).HeightOverride(14)[SNew(SImage).Image(S.Icon(*Symbol))]];
                 if(Known)
-                    Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(5,0)[SNew(SBox).HeightOverride(6)[
-                        SNew(SProgressBar).Percent(FMath::Clamp(float((V-Min)/(Max-Min)),0.f,1.f))
-                        .FillImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BackgroundImage(&MeterTrack())
-                        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(OpenLegendMeterColor(String(Look,TEXT("color"))))]];
+                    Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(5,0)[
+                        MakeOpenLegendConditionMeter((V-Min)/(Max-Min), String(Look,TEXT("color")))];
                 else Row->AddSlot().FillWidth(1)[SNew(STextBlock).Font(S.Body(10)).Text(FText::FromString(Name))];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(23)[SNew(STextBlock).Font(S.Body(10))
                     .Justification(ETextJustify::Right).Text(FText::FromString(Value.IsEmpty()?TEXT("Unknown"):Value))]];
@@ -429,11 +427,6 @@ private:
                 if(!Timed) for(const auto& Entry:Array(Player,TEXT("scars"))) AddStatus(Record(Entry),true);
             }
         }
-    }
-    static const FSlateBrush& MeterTrack()
-    {
-        static const FSlateRoundedBoxBrush Track(FLinearColor::FromSRGBColor(FColor::FromHex(TEXT("191D18"))),2.f);
-        return Track;
     }
     void AddStatus(const FObject& Effect,bool bScar)
     {
@@ -496,6 +489,14 @@ FLinearColor OpenLegendMeterColor(const FString& Role)
     using namespace OpenLegend;
     const auto Color = String(FFrameCatalog::Get().Colors, *Role);
     return Color.IsEmpty() ? FMenuStyle::Get().Gold : FLinearColor::FromSRGBColor(FColor::FromHex(Color));
+}
+
+TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole)
+{
+    static const FSlateRoundedBoxBrush Track(FLinearColor::FromSRGBColor(FColor(25,29,24)), 2.f);
+    return SNew(SBox).HeightOverride(6)[SNew(SProgressBar).Percent(FMath::Clamp(float(Fraction), 0.f, 1.f))
+        .FillImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BackgroundImage(&Track)
+        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(OpenLegendMeterColor(ColorRole))];
 }
 
 TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,

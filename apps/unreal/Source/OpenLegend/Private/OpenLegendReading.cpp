@@ -17,7 +17,6 @@
 #include "HAL/PlatformTime.h"
 #include "Widgets/Images/SThrobber.h"
 #include "Widgets/Images/SImage.h"
-#include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Styling/CoreStyle.h"
@@ -990,7 +989,7 @@ private:
             const TCHAR* Icon = Section == ECharacterSection::Condition ? TEXT("ui-condition")
                 : Section == ECharacterSection::Attributes ? TEXT("ui-attributes") : TEXT("ui-mind");
             Tabs->AddSlot().FillWidth(1).Padding(1)[
-                SNew(SButton).ButtonStyle(Section == CharacterSection ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Tile)
+                SNew(SButton).ButtonStyle(Section == CharacterSection ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Tile)
                 .ContentPadding(FMargin(4, 3)).ToolTip(MakeJadeToolTip(FText::FromString(Label))).AccessibleText(FText::FromString(Label))
                 .ForegroundColor(Section == CharacterSection ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle())
                 .OnClicked_Lambda([this, Section]
@@ -1002,10 +1001,11 @@ private:
                         RenderCharacter(Session->GetView());
                     }
                     return FReply::Handled();
-                })[SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(16).HeightOverride(16)[
+                })[SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(14).HeightOverride(14)[
                         SNew(SImage).Image(FMenuStyle::Get().Icon(Icon, CharacterSection == Section))]]
-                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SText(Label)]]];
+                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(3,0)[
+                        SNew(STextBlock).Font(FMenuStyle::Get().Body(10)).Text(FText::FromString(Label))]]];
         }
         auto TextLine = [this](const FString& Text) {
             if (!Text.IsEmpty()) CharacterRows->AddSlot().AutoHeight().Padding(0, 2)[SText(Text)];
@@ -1046,18 +1046,16 @@ private:
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[
                     SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image(Brush)]];
             Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SText(Label)];
-            Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SText(Value)];
-            CharacterRows->AddSlot().AutoHeight().Padding(0, 4, 0, 1)[Row];
             double NumberValue, Min, Max;
             if (!bAttributeDetails && String(Attribute, TEXT("display")) == TEXT("meter")
                 && Number(Attribute, TEXT("value"), NumberValue) && Number(Attribute, TEXT("min"), Min)
                 && Number(Attribute, TEXT("max"), Max) && Max > Min)
             {
-                CharacterRows->AddSlot().AutoHeight().Padding(0, 1, 0, 3)[
-                    SNew(SBox).HeightOverride(5)[SNew(SProgressBar)
-                        .Percent(static_cast<float>(FMath::Clamp((NumberValue - Min) / (Max - Min), 0.0, 1.0)))
-                        .FillColorAndOpacity(OpenLegendMeterColor(String(Visual, TEXT("color"))))]];
+                Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(4, 0, 6, 0)[
+                    MakeOpenLegendConditionMeter((NumberValue - Min) / (Max - Min), String(Visual, TEXT("color")))];
             }
+            Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SText(Value)];
+            CharacterRows->AddSlot().AutoHeight().Padding(0, 3)[Row];
             if (bAttributeDetails) TextLine(String(Attribute, TEXT("meaning")));
         }
         if (bAttributeDetails) return;

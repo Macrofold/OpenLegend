@@ -135,6 +135,18 @@ public:
                 .AccessibleText(FText::FromString(Description ? Description : Label))
                 .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); });
         };
+        const auto MapButton = [](const TCHAR* Icon, const TCHAR* Label, FOnClicked Click, TAttribute<bool> Enabled = true)
+        {
+            const FText Name = FText::FromString(Label);
+            return SNew(SBox).WidthOverride(32).HeightOverride(32)[SNew(SButton)
+                .ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(6).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                .AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).IsEnabled(Enabled).OnClicked(Click)
+                [SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(FMenuStyle::Get().Icon(Icon))]]];
+        };
+        const auto CanAddMarker = TAttribute<bool>::CreateLambda([this] {
+            return CanNavigate() && CanWriteMarkers() && Map->CentrePoint().IsSet();
+        });
+        const auto AddMarker = FOnClicked::CreateLambda([this] { return EditMarker({}); });
         const auto Results = SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[
                     SNew(SHorizontalBox)
@@ -207,12 +219,15 @@ public:
                     + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Places and markers"), [this] { bShowList = !bShowList; })]
                     + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
                         .Text(FText::FromString(TEXT("Add marker")))
-                        .IsEnabled_Lambda([this] { return CanNavigate() && CanWriteMarkers() && Map->CentrePoint().IsSet(); })
-                        .OnClicked_Lambda([this] { return EditMarker({}); })]]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("+"), [this] { Map->ZoomBy(1.4); }, TEXT("Zoom map in"))]
-                    + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("−"), [this] { Map->ZoomBy(1. / 1.4); }, TEXT("Zoom map out"))]
-                    + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Map tools"), [this] { bTools = !bTools; })]]]
+                        .IsEnabled(CanAddMarker).OnClicked(AddMarker)]]
+                + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Map tools"), [this] { bTools = !bTools; })]]
+            + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(12)[
+                SNew(SVerticalBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
+                + SVerticalBox::Slot().AutoHeight()[MapButton(TEXT("ui-map-marker"), TEXT("Add marker"), AddMarker, CanAddMarker)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0,4)[MapButton(TEXT("ui-zoom-in"), TEXT("Zoom map in"),
+                    FOnClicked::CreateLambda([this] { Map->ZoomBy(1.4); return FReply::Handled(); }))]
+                + SVerticalBox::Slot().AutoHeight()[MapButton(TEXT("ui-zoom-out"), TEXT("Zoom map out"),
+                    FOnClicked::CreateLambda([this] { Map->ZoomBy(1. / 1.4); return FReply::Handled(); }))]]
             + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(8)[
                 SNew(SBox).WidthOverride_Lambda([this] { return FOptionalSize(bShowMap ? 254. : FMath::Max(254., GetCachedGeometry().GetLocalSize().X - 16)); })[Results]]];
         if (auto* Owner = Session.Get())

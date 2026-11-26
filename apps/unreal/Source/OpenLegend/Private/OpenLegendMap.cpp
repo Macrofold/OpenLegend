@@ -202,7 +202,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     const auto Box = [&](int32 Level, FVector2D Position, FVector2D Extent, const FSlateBrush* Brush, FLinearColor Color)
     {
         FSlateDrawElement::MakeBox(Elements, Level, Geometry.ToPaintGeometry(
-            Extent, FSlateLayoutTransform(Position)), Brush, ESlateDrawEffect::None, Color);
+            Extent, FSlateLayoutTransform(Position)), Brush, ESlateDrawEffect::None, Color * Brush->GetTint(Style));
     };
     if (bMini)
     {
@@ -274,10 +274,12 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Box(Level + 1, Pixel - Half + FVector2D(1, 1), (Half - FVector2D(1, 1)) * 2, White, Color);
     };
     const auto& Menu = FMenuStyle::Get();
-    const FSlateRoundedBoxBrush Disc(FLinearColor(.022f,.032f,.021f), 12.f, Menu.Gold, 1.f);
+    const FSlateRoundedBoxBrush Disc(FLinearColor::FromSRGBColor(FColor(10,15,9,220)), 12.f,
+        FLinearColor::FromSRGBColor(FColor(208,186,133,179)), 1.f);
+    const FLinearColor MapInk = FLinearColor::FromSRGBColor(FColor(42,35,20));
     auto LabelFont = Menu.Body(10);
     LabelFont.OutlineSettings.OutlineSize = 1;
-    LabelFont.OutlineSettings.OutlineColor = FLinearColor(.88,.78,.52);
+    LabelFont.OutlineSettings.OutlineColor = FLinearColor::FromSRGBColor(FColor(255,248,228,180));
     for (const auto& Entry : Pins)
     {
         if (!Contains(Entry.Point)) continue;
@@ -287,7 +289,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         if (Entry.Label.IsEmpty()) continue;
         const FVector2D TextAt = Location + FVector2D(-Entry.LabelSize.X * .5, 13);
         FSlateDrawElement::MakeText(Elements, Layer + 5, Geometry.ToPaintGeometry(Entry.LabelSize, FSlateLayoutTransform(TextAt)),
-            Entry.Label, LabelFont, ESlateDrawEffect::None, FLinearColor(.065,.05,.028));
+            Entry.Label, LabelFont, ESlateDrawEffect::None, MapInk);
     }
     if (Draft) Pin(*Draft, 7, Menu.Gold, Layer + 6);
     if (Player && Contains(*Player))

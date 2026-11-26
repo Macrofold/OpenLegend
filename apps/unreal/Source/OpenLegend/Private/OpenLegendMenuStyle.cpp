@@ -80,6 +80,8 @@ FMenuStyle::FMenuStyle()
         .SetNormalPadding(FMargin(7, 4)).SetPressedPadding(FMargin(7, 4));
 
     Tile = Button;
+    SelectedTile = Tile;
+    SelectedTile.SetNormal(Tile.Pressed).SetNormalForeground(Gold);
     Primary = Button;
     const auto DarkInk = Color(TEXT("252011"));
     Primary.SetNormal(FSlateRoundedBoxBrush(Gold, 5.f))

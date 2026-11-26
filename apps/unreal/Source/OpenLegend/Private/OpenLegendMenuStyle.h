@@ -17,7 +17,7 @@ struct FMenuStyle
 
     FSlateBrush Panel, Hud, Divider;
     FTextBlockStyle Label;
-    FButtonStyle Button, Tile, Primary;
+    FButtonStyle Button, Tile, SelectedTile, Primary;
     FEditableTextBoxStyle Field;
     FLinearColor Ink, Gold, Muted;
 
