@@ -40,8 +40,9 @@ ART_IMPORT = "tools/import_current_art.py"
 SCENERY_IMPORT = "tools/prepare_scenery.py"
 WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
+MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
 SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
-                WORLD_ART_RENDER, GLASS_RENDER)
+                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT)
 
 
 def capture(*command, env=None):
@@ -271,6 +272,10 @@ def prepare_current_art(work, project, editor, revision, env, log):
 
     for source in recipe["models"].values():
         add_input(source, "model/gltf-binary")
+    mercenary = recipe["mercenary"]
+    for source in mercenary.values():
+        add_input(source, {".glb": "model/gltf-binary", ".json": "application/json",
+                           ".png": "image/png"}[PurePosixPath(source).suffix])
     contacts, contact_notices = selected_static_contacts(revision, index["files"])
     for alias, appearance in recipe["staticAliases"].items():
         contacts[alias] = contacts[appearance]
@@ -347,7 +352,22 @@ def prepare_current_art(work, project, editor, revision, env, log):
                        cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
     illustrations = {key: str(workspace / source) for key, source in recipe["illustrations"].items()}
     illustrations.update({"station:campfire": str(work / "hearth-cold.png"),
-                          "station:campfire#lit": str(work / "hearth-lit.png")})
+                          "station:campfire#lit": str(work / "hearth-lit.png"),
+                          "practice-target:practice-target": str(work / "practice-target.png")})
+    models = {key: str(workspace / source) for key, source in recipe["models"].items()}
+    for module in ("mercenary-cloth", "cloth-solver"):
+        source = f"apps/client/src/characters/{module}.ts"
+        (work / f"{module}.ts").write_text(capture("git", "-C", REPO, "show", f"{revision}:{source}"),
+                                           encoding="utf-8")
+    parts = work / "mercenary-source.json"
+    parts.write_text(json.dumps({"body": models["mercenary-model"], **{
+        key: str(workspace / source) for key, source in mercenary.items()
+    }}), encoding="utf-8")
+    assembled = work / "Peacock.glb"
+    result = subprocess.run(["node", str(project / MERCENARY_IMPORT), str(parts), str(assembled)],
+                            cwd=REPO, text=True, stdout=subprocess.PIPE, env=env, check=True)
+    mercenary_height = float(result.stdout)
+    models["mercenary-model"] = str(assembled)
 
     # A module-free editor project imports content before the game module is
     # compiled. Both projects use the same logical /Game/CurrentArt root.
@@ -390,9 +410,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "contacts": {source: str(workspace / source) for source in contact_sources},
         "scenery": scenery,
         "groundPaint": {kind: str(work / f"painted-{kind}.png") for kind in ("grass", "earth")},
-        "models": {
-            appearance: str(workspace / source) for appearance, source in recipe["models"].items()
-        },
+        "models": models,
         "readerArt": {source: str(workspace / source) for source in reader_art},
         "illustrations": illustrations,
         "map": str(workspace / map_source),
@@ -427,11 +445,13 @@ def prepare_current_art(work, project, editor, revision, env, log):
     ):
         raise ValueError("The Unreal importer did not return each released illustration.")
     for key, source in recipe["models"].items():
-        bindings[key].insert(0, str(neutral_model_height(revision, source, inputs[source])))
+        height = mercenary_height if key == "mercenary-model" else neutral_model_height(revision, source, inputs[source])
+        bindings[key].insert(0, str(height))
     bindings.update({key: [path] for key, path in pictures.items()})
     # Preserve the game's 1.65 m drawing canvas, including its transparent sky above the fire.
     for key, frames in (("station:campfire", "1"), ("station:campfire#lit", "3")):
         bindings[key] = ["picture", "1.65", frames, pictures[key]]
+    bindings["practice-target:practice-target"] = ["picture", "1.6", "1", pictures["practice-target:practice-target"]]
     contact_meshes = imported["contacts"]
     if contact_meshes.keys() != set(contact_sources) or not all(
         re.fullmatch(r"/Game/CurrentArt/Contact[0-9]+/[\w./·-]+", path)
@@ -539,7 +559,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
     return {
         "staticContacts": {source: inputs[source] for source in contact_sources},
         "scenery": {"path": recipe["scenery"], **inputs[recipe["scenery"]]},
-        "release": release, "models": {source: inputs[source] for source in recipe["models"].values()},
+        "release": release, "models": {source: inputs[source] for source in
+                                       [*recipe["models"].values(), *mercenary.values()]},
         "illustrations": {source: inputs[source] for source in recipe["illustrations"].values()},
         "map": {"path": map_source, **inputs[map_source]},
         "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
