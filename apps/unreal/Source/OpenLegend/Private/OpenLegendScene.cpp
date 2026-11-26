@@ -253,6 +253,9 @@ void AOpenLegendScene::ClearGeometry()
     Map.Reset();
     bHasGeometry = false;
     Sight.Reset();
+    SoundBarriers.Reset();
+    Hearing.Reset();
+    DrawHearingGuide();
     RefreshSightGuide();
 }
 
@@ -446,6 +449,9 @@ void AOpenLegendScene::ClearActors()
     OwnBody = nullptr;
     OwnHeight = OwnWidth = 0;
     Sight.Reset();
+    SoundBarriers.Reset();
+    Hearing.Reset();
+    DrawHearingGuide();
     RefreshSightGuide();
 }
 
@@ -636,12 +642,13 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         {
             Shape = Prism(Top, Bottom, true, true, Paint);
         }
+        SetSoundBarrier(Shape, Surface.Id, RecordValue);
         AddSurface(MoveTemp(Surface), Shape);
     }
 
     int32 Pieces = 0;
     auto AddBox = [&](const FString& Id, const FObject& Bounds, bool bMovement, bool bSight,
-        UMaterialInterface* Paint)
+        UMaterialInterface* Paint, const FObject& Blocker)
     {
         FVector Min, Max;
         if (++Pieces > 256 || !Point(Object(Bounds, TEXT("min")), Min)
@@ -649,6 +656,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             || Min.X >= Max.X || Min.Y >= Max.Y || Min.Z >= Max.Z)
             return false;
         auto* Shape = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), bMovement, bSight, Paint);
+        SetSoundBarrier(Shape, Id, Blocker);
         if (Shape && bSight && !Id.IsEmpty()) PickableBlockers.Add(Shape, Id);
         return Shape != nullptr;
     };
@@ -674,15 +682,17 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             if (Normal.IsNearlyZero()) return false;
             for (int32 I = 0; I < 4; ++I)
                 Bottom[I] = Top[I] - Normal * Thickness;
-            if (auto* Shape = Prism(Top, Bottom, bMovement, bSight, Paint); Shape && bSight && !Id.IsEmpty())
+            auto* Shape = Prism(Top, Bottom, bMovement, bSight, Paint);
+            SetSoundBarrier(Shape, Id, Blocker);
+            if (Shape && bSight && !Id.IsEmpty())
                 PickableBlockers.Add(Shape, Id);
         }
         else if (const auto& Boxes = Array(Blocker, TEXT("boxes")); !Boxes.IsEmpty())
         {
             for (const auto& Bounds : Boxes)
-                if (!AddBox(Id, Record(Bounds), bMovement, bSight, Paint)) return false;
+                if (!AddBox(Id, Record(Bounds), bMovement, bSight, Paint, Blocker)) return false;
         }
-        else if (!AddBox(Id, Object(Blocker, TEXT("bounds")), bMovement, bSight, Paint)) return false;
+        else if (!AddBox(Id, Object(Blocker, TEXT("bounds")), bMovement, bSight, Paint, Blocker)) return false;
     }
 
     const auto Definitions = Object(NewMap, TEXT("terrain"));
@@ -780,9 +790,10 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
                 FVector(100, 100, (High - Low) * 100), bMovement, Bool(Solid, TEXT("sight")),
                 StructureMaterial(TEXT("terrainSolid"), Solid));
             if (!Shape) return false;
+            FString Id = FString::Printf(TEXT("terrain-solid:%d:%d"), X, Z);
+            SetSoundBarrier(Shape, Id, Solid);
             if (bMovement)
             {
-                FString Id = FString::Printf(TEXT("terrain-solid:%d:%d"), X, Z);
                 if (SupportIds.Contains(Id)) return false;
                 AddSurface({MoveTemp(Id), X - 0.5, X + 0.5, Z - 0.5, Z + 0.5, High, 0, 0, false, {}}, Shape);
             }
@@ -904,6 +915,7 @@ void AOpenLegendScene::Apply(const FObject& View)
     }
     const auto Player = Object(View, TEXT("player"));
     CaptureSight(View, Player);
+    CaptureHearing(View, Player);
     const auto PlayerSize = Object(Player, TEXT("bodySize"));
     double Width, Height;
     if (String(Player, TEXT("bodyState")) == TEXT("removed") || !Number(PlayerSize, TEXT("width"), Width)

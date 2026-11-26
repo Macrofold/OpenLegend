@@ -409,7 +409,12 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
             .Text_Lambda([this] { return FText::FromString(bShowSight ? TEXT("Hide sight guide") : TEXT("Show sight guide")); })
-            .OnClicked_Lambda([this] { bShowSight = !bShowSight; if (Scene) Scene->SetSightGuide(bShowSight); return FReply::Handled(); })];
+            .OnClicked_Lambda([this] { bShowSight = !bShowSight; if (Scene) Scene->SetSightGuide(bShowSight); return FReply::Handled(); })]
+        + SVerticalBox::Slot().AutoHeight()[
+            SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+            .Text_Lambda([this] { return FText::FromString(bShowHearing ? TEXT("Hide hearing guide") : TEXT("Show hearing guide")); })
+            .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Show the approximate ranges for clear words, partial speech and faint sound."))))
+            .OnClicked_Lambda([this] { bShowHearing = !bShowHearing; if (Scene) Scene->SetHearingGuide(bShowHearing); return FReply::Handled(); })];
 
     const auto Controls = Owner ? MakeOpenLegendSettings(*Owner, CameraControls) : SNullWidget::NullWidget;
     const auto Hotbar = SNew(SHorizontalBox);

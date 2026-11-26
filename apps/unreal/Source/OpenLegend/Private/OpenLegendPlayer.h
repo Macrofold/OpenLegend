@@ -150,7 +150,7 @@ private:
     TWeakPtr<const FJsonObject> HoverBody;
     OpenLegend::FObject HoverAction, HoverBinding, PressedBinding;
     uint64 HoverGeneration = 0;
-    bool bLookReady = false, bShowSight = false;
+    bool bLookReady = false, bShowSight = false, bShowHearing = false;
     bool bWasActive = false;
     bool bKeys[4]{};
     bool bDirectionChanged = false;

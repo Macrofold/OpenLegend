@@ -30,6 +30,7 @@ public:
     void Clear();
     void DisplaySelf(const FVector& Foot, double Yaw);
     void SetSightGuide(bool bEnabled);
+    void SetHearingGuide(bool bEnabled);
     bool ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Direction,
         double Metres, double Diameter, double Height, double MaxSlope) const;
     FString ContactAt(const FHitResult& Hit) const;
@@ -123,6 +124,24 @@ private:
     TMap<TWeakObjectPtr<UPrimitiveComponent>, int32> PickableSupports;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableBlockers;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableContacts;
+    struct FSoundBarrier { FString Id; double Transmission; };
+    TMap<TWeakObjectPtr<UPrimitiveComponent>, FSoundBarrier> SoundBarriers;
+    struct FHearingGuide
+    {
+        FVector Foot, Radii;
+        double EarHeight;
+        int32 Support;
+        bool operator==(const FHearingGuide&) const = default;
+    };
+    TOptional<FHearingGuide> Hearing;
+    bool bHearingGuide = false;
+    FTimerHandle HearingRedraw;
+    UPROPERTY()
+    TObjectPtr<ULineBatchComponent> HearingOutline;
+    void CaptureHearing(const OpenLegend::FObject& View, const OpenLegend::FObject& Player);
+    void SetSoundBarrier(UPrimitiveComponent* Shape, const FString& Id, const OpenLegend::FObject& Source);
+    void DrawHearingGuide();
+
     TMap<FString, FContact> Contacts;
     TSet<FString> MovingContacts;
     TMap<FString, FVector> VisibleFires;
