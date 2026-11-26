@@ -157,7 +157,7 @@ void RefreshSystemGlassMotion()
 #endif
 }
 
-TSharedRef<IToolTip> MakeJadeToolTip(TSharedRef<SWidget> Content)
+TSharedRef<IToolTip> WrapJadeToolTip(TSharedRef<SWidget> Content)
 {
     return SNew(SToolTip).TextMargin(0).BorderImage(FStyleDefaults::GetNoBrush())[
         SNew(SJadePane).Padding(FMargin(12, 8))[Content]];
@@ -165,7 +165,7 @@ TSharedRef<IToolTip> MakeJadeToolTip(TSharedRef<SWidget> Content)
 
 TSharedRef<IToolTip> MakeJadeToolTip(TAttribute<FText> Words)
 {
-    return MakeJadeToolTip(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).WrapTextAt(300).Text(Words));
+    return WrapJadeToolTip(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).WrapTextAt(300).Text(Words));
 }
 
 void SJadePane::Construct(const FArguments& Args)

@@ -19,7 +19,7 @@ public:
     void Construct(const FArguments& Args);
 };
 
-TSharedRef<IToolTip> MakeJadeToolTip(TSharedRef<SWidget> Content);
+TSharedRef<IToolTip> WrapJadeToolTip(TSharedRef<SWidget> Content);
 TSharedRef<IToolTip> MakeJadeToolTip(TAttribute<FText> Words);
 void SetGlassNight(bool bNight);
 void SetGlassMotionReduced(bool bReduced);

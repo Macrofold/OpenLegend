@@ -523,7 +523,7 @@ TSharedRef<IToolTip> MakeOpenLegendConditionTip(const OpenLegend::FObject& Attri
     }
     Detail(String(Attribute, TEXT("condition")), OpenLegendConditionInk(Bool(Attribute, TEXT("critical"))));
     Detail(String(Attribute, TEXT("meaning")), Style.Muted);
-    return MakeJadeToolTip(SNew(SBox).WidthOverride(268)[Rows]);
+    return WrapJadeToolTip(SNew(SBox).WidthOverride(268)[Rows]);
 }
 
 FLinearColor OpenLegendConditionInk(bool bCritical)
