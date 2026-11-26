@@ -2,16 +2,22 @@
 
 #include "Animation/AnimationAsset.h"
 #include "Components/BillboardComponent.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Components/LineBatchComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureCube.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/ConfigCacheIni.h"
 #include "OpenLegendCoordinates.h"
 #include "ProceduralMeshComponent.h"
+#include "TextureResource.h"
 #include "UObject/ConstructorHelpers.h"
 
 using namespace OpenLegend;
@@ -67,6 +73,22 @@ AOpenLegendScene::AOpenLegendScene()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     BodyShape = Sphere.Object;
     BoxShape = Cube.Object;
+    Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
+    Sun->SetupAttachment(GetRootComponent());
+    Sun->SetMobility(EComponentMobility::Movable);
+    Sun->SetAtmosphereSunLight(true);
+    Sun->SetVisibility(false);
+    Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
+    Sky->SetupAttachment(GetRootComponent());
+    Sky->SetVisibility(false);
+    Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
+    Ambient->SetupAttachment(GetRootComponent());
+    Ambient->SetMobility(EComponentMobility::Movable);
+    // A neutral source lights shaded geometry without recapturing the scene on clock changes.
+    static ConstructorHelpers::FObjectFinder<UTextureCube> Neutral(
+        TEXT("/Engine/EngineResources/GrayTextureCube.GrayTextureCube"));
+    Ambient->SourceType = SLS_SpecifiedCubemap;
+    Ambient->Cubemap = Neutral.Object;
     if (GConfig)
     {
         const TCHAR* Section = TEXT("OpenLegend.Art");
@@ -82,7 +104,17 @@ AOpenLegendScene::AOpenLegendScene()
             }
             ArtIdentity.Add(MoveTemp(Value));
         }
-        GConfig->GetArray(Section, TEXT("Model"), Models, GGameIni);
+        TArray<FString> Bindings;
+        GConfig->GetArray(Section, TEXT("Model"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            FString Appearance, Assets;
+            if (Binding.Split(TEXT("|"), &Appearance, &Assets))
+                Models.Add(MoveTemp(Appearance), MoveTemp(Assets));
+        }
+        FString MaterialPath;
+        if (GConfig->GetString(Section, TEXT("TerrainMaterial"), MaterialPath, GGameIni))
+            TerrainMaterial = LoadObject<UMaterialInterface>(nullptr, *MaterialPath);
     }
 }
 
@@ -186,6 +218,7 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
     Mesh->bUseComplexAsSimpleCollision = false;
     SetPublicCollision(*Mesh, bMovement, bSight);
     Mesh->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UV, {}, {}, false);
+    if (BoxShape) Mesh->SetMaterial(0, BoxShape->GetMaterial(0));
     Mesh->AddCollisionConvexMesh(MoveTemp(Hull));
     Mesh->RegisterComponent();
     Geometry.Add(Mesh);
@@ -194,6 +227,7 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
 
 void AOpenLegendScene::ClearGeometry()
 {
+    ClearScenery();
     ++GeometryRevision;
     for (const auto& Part : Geometry)
         if (Part.IsValid()) Part->DestroyComponent();
@@ -237,18 +271,13 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     FString Path;
     if (bUseArt && String(Row, TEXT("bodyState")).IsEmpty())
     {
-        const FString Key = String(Row, TEXT("appearance")) + TEXT("|");
-        const FString Family = String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")) + TEXT("|");
-        for (const FString& Model : Models)
-        {
-            if (Model.StartsWith(Key, ESearchCase::CaseSensitive))
-            {
-                Path = Model.RightChop(Key.Len());
-                break;
-            }
-            if (Model.StartsWith(Family, ESearchCase::CaseSensitive))
-                Path = Model.RightChop(Family.Len());
-        }
+        const FString Key = String(Row, TEXT("appearance"));
+        double Quantity;
+        const FString* Assets = Number(Row, TEXT("quantity"), Quantity) && Quantity == 0
+            ? Models.Find(Key + TEXT("#depleted")) : nullptr;
+        if (!Assets) Assets = Models.Find(Key);
+        if (!Assets) Assets = Models.Find(String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")));
+        if (Assets) Path = *Assets;
     }
     if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height) return false;
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
@@ -281,7 +310,9 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 Art.Run = Run;
             }
         }
-        for (int32 I = 2; I < Parts.Num(); ++I)
+        const bool bStatic = Parts.Num() == 2 && Parts[0] == TEXT("static");
+        const int32 FirstMesh = bStatic ? 1 : 2;
+        for (int32 I = FirstMesh; I < Parts.Num(); ++I)
         {
             auto* Mesh = LoadObject<UObject>(nullptr, *Parts[I]);
             UMeshComponent* Visual = nullptr;
@@ -310,8 +341,9 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             }
             Art.Parts.Add(Visual);
         }
-        if (Parts.Num() >= 3 && (Art.Parts.Num() != Parts.Num() - 2
-            || !Art.Idle.IsValid() || !Art.Run.IsValid() || Art.Bounds.GetSize().Z <= UE_DOUBLE_SMALL_NUMBER))
+        if ((bStatic || Parts.Num() >= 3) && (Art.Parts.Num() != Parts.Num() - FirstMesh
+            || (!bStatic && (!Art.Idle.IsValid() || !Art.Run.IsValid()))
+            || Art.Bounds.GetSize().Z <= UE_DOUBLE_SMALL_NUMBER))
             ClearArt(Art);
         Art.Paths = Path;
         const bool bDrawBody = Art.Parts.IsEmpty() && !Art.Illustration.IsValid();
@@ -400,6 +432,37 @@ void AOpenLegendScene::Clear()
     Scope.Reset();
     ArtRelease.Reset();
     bUseArt = false;
+    UpdateDaylight(nullptr);
+}
+
+void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
+{
+    const auto Policy = Object(Clock, TEXT("daylight"));
+    double Hour, Start, End, Elevation;
+    const bool bHasSun = Number(Clock, TEXT("hour"), Hour) && Number(Policy, TEXT("startHour"), Start)
+        && Number(Policy, TEXT("endHour"), End) && Number(Policy, TEXT("noonElevationDegrees"), Elevation)
+        && Start != End;
+    Sky->SetVisibility(bHasSun);
+    if (!bHasSun)
+    {
+        Sun->SetVisibility(false);
+        Ambient->SetIntensity(1.0f);
+        return;
+    }
+    // Mirror the public clock's tilted orbit (docs/world-presentation.md#sun-path).
+    // Only the server's latest sample moves the light, including on pause or reconnect.
+    const double Duration = FMath::Fmod(End - Start + 24.0, 24.0);
+    const double Elapsed = FMath::Fmod(Hour - Start + 24.0, 24.0);
+    const bool bDay = Elapsed < Duration;
+    const double Phase = UE_DOUBLE_PI * (bDay ? Elapsed / Duration
+        : 1.0 + (Elapsed - Duration) / (24.0 - Duration));
+    const double Height = FMath::Sin(Phase);
+    const double Tilt = FMath::DegreesToRadians(Elevation);
+    const FVector ToSun(FMath::Cos(Phase), Height * FMath::Sin(Tilt), Height * FMath::Cos(Tilt));
+    Sun->SetWorldRotation((-ToScene(ToSun)).Rotation());
+    Sun->SetVisibility(bDay);
+    Sun->SetIntensity(3.0f * FMath::Max(0.0, Height));
+    Ambient->SetIntensity(0.3f + 0.7f * FMath::Max(0.0, Height));
 }
 
 void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
@@ -578,6 +641,18 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
 
     const auto Definitions = Object(NewMap, TEXT("terrain"));
     if (!Definitions) return false;
+    TMap<FString, FColor> Palette;
+    TArray<FColor> Pixels;
+    if (TerrainMaterial)
+    {
+        Pixels.SetNumUninitialized(MapWidth * MapHeight);
+        for (const auto& Entry : Definitions->Values)
+        {
+            const FString Hex = String(Object(Record(Entry.Value), TEXT("presentation")), TEXT("color"));
+            const FColor Color = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Transparent;
+            Palette.Add(Entry.Key, Color.A ? Color : FColor::Silver);
+        }
+    }
     for (int32 Z = 0; Z < MapHeight; ++Z)
     {
         if (!Tiles[Z] || Tiles[Z]->Type != EJson::Array) return false;
@@ -586,10 +661,12 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         for (int32 X = 0; X < MapWidth; ++X)
         {
             if (!Row[X] || Row[X]->Type != EJson::String) return false;
-            const auto Terrain = Object(Definitions, *Row[X]->AsString());
+            const FString& TerrainId = Row[X]->AsString();
+            const auto Terrain = Object(Definitions, *TerrainId);
             bool bWalkable;
             if (!Terrain || !Terrain->TryGetBoolField(TEXT("walkable"), bWalkable)) return false;
             WalkableTiles.Add(bWalkable);
+            if (!Pixels.IsEmpty()) Pixels[X * MapHeight + Z] = Palette.FindChecked(TerrainId);
             const auto Solid = Object(Terrain, TEXT("solid"));
             if (!Solid) continue;
 
@@ -622,8 +699,30 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             }
         }
     }
+    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels);
     IndexSupportSeams(Authored.Num());
     return true;
+}
+
+void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels)
+{
+    // Texture U follows scene X (world Z); texture V follows negative scene Y (world X).
+    auto* Texture = UTexture2D::CreateTransient(MapHeight, MapWidth, PF_B8G8R8A8);
+    if (!Texture) return;
+    Texture->AddressX = TA_Clamp;
+    Texture->AddressY = TA_Clamp;
+    Texture->Filter = TF_Bilinear;
+    Texture->SRGB = true;
+    auto& Mip = Texture->GetPlatformData()->Mips[0];
+    FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Pixels.GetData(), Pixels.Num() * sizeof(FColor));
+    Mip.BulkData.Unlock();
+    Texture->UpdateResource();
+    auto* Ground = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
+    Ground->SetTextureParameterValue(TEXT("TileColors"), Texture);
+    Ground->SetVectorParameterValue(TEXT("TileScale"),
+        FLinearColor(1.0f / (100 * MapHeight), -1.0f / (100 * MapWidth), 0, 0));
+    for (const auto& Surface : Surfaces)
+        if (Surface.bTerrain && Surface.Mesh.IsValid()) Surface.Mesh->SetMaterial(0, Ground);
 }
 
 void AOpenLegendScene::Apply(const FObject& View)
@@ -648,11 +747,17 @@ void AOpenLegendScene::Apply(const FObject& View)
         ClearActors();
         Scope = NewScope;
     }
+    UpdateDaylight(Object(View, TEXT("clock")));
+    bool bRefreshScenery = false;
     const auto NewMap = Object(View, TEXT("map"));
     if (NewMap != Map)
     {
         if (bHasGeometry && SamePublicMap(NewMap, Map)) Map = NewMap;
-        else BuildPublicScene(NewMap);
+        else
+        {
+            BuildPublicScene(NewMap);
+            bRefreshScenery = true;
+        }
     }
 
     const auto Release = Object(View, TEXT("presentationRelease"));
@@ -663,11 +768,13 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (bAllowed != bUseArt)
         {
             bUseArt = bAllowed;
+            bRefreshScenery = true;
             // Force re-evaluation even if the permission update reused the body rows.
             EntityRows.Reset();
             for (auto& Entry : Contacts) Entry.Value.Projection.Reset();
         }
     }
+    if (bRefreshScenery) RefreshScenery();
     const auto Player = Object(View, TEXT("player"));
     CaptureSight(View, Player);
     const auto PlayerSize = Object(Player, TEXT("bodySize"));

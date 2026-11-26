@@ -7,14 +7,19 @@
     "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
   },
   "map": "apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg",
+  "menuSeal": "apps/client/src/design-system/gildmoss/art/ui/logo-seal-campfire-32@2x.png",
   "notices": [
     "apps/client/src/props/art-study/source-sheet-people/catalog.json",
     "apps/client/src/props/library-animals/ATTRIBUTION.md",
     "apps/client/src/props/library-animals/CC0-1.0.txt",
     "apps/client/src/props/art-study/source-woodland-doe/catalog.json",
-    "apps/client/src/props/art-study/source-woodland-stag/catalog.json"
+    "apps/client/src/props/art-study/source-woodland-stag/catalog.json",
+    "apps/client/src/props/art-study/source-nature/catalog.json",
+    "apps/client/src/props/art-study/source-vegetation/catalog.json",
+    "apps/client/src/props/art-study/source-grounded-conifer/catalog.json"
   ],
   "illustrations": {
     "study:mike-field-tunic": "apps/client/src/design-system/gildmoss/art/sample-characters/mike-fullbody-227x560@2x.png"
-  }
+  },
+  "scenery": "apps/client/src/props/library-environment/scenery-canopy.json"
 }

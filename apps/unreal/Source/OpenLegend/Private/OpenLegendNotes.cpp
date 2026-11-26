@@ -1,4 +1,5 @@
 #include "OpenLegendNotes.h"
+#include "OpenLegendMenuStyle.h"
 
 #include "Net/OpenLegendSession.h"
 #include "Framework/Application/SlateApplication.h"
@@ -76,7 +77,7 @@ public:
             + SVerticalBox::Slot().AutoHeight()[
                 SNew(STextBlock).Text(FText::FromString(TEXT("Only you see this name. Leave it empty to clear it.")))]
             + SVerticalBox::Slot().AutoHeight()[
-                SAssignNew(Editor, SEditableTextBox)
+                SAssignNew(Editor, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                 .IsReadOnly(Args._ReadOnly)
                 .OnTextCommitted_Lambda([Save = Args._OnSave](const FText&, ETextCommit::Type Reason)
                 {
@@ -114,7 +115,7 @@ public:
         ChildSlot[
             SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(SButton).Text(FText::FromString(TEXT("Notes")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Notes")))
                 .IsEnabled_Lambda([this] { return !Current().Scope.IsEmpty(); })
                 .OnClicked_Lambda([this]
                 {
@@ -137,7 +138,7 @@ public:
                         SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SBox).MinDesiredHeight(65).MaxDesiredHeight(150)[
-                        SAssignNew(Editor, SMultiLineEditableTextBox)
+                        SAssignNew(Editor, SMultiLineEditableTextBox).Style(&FMenuStyle::Get().Field)
                         .AutoWrapText(true)
                         .OnTextChanged_Lambda([this](const FText& Text)
                         { bDirty = !SameWireText(Text.ToString(), Baseline); })
@@ -150,28 +151,28 @@ public:
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text_Lambda([this]
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this]
                         { return FText::FromString(Name && Name->HasEdit() ? TEXT("Save knowledge") : TEXT("Save note")); })
                         .IsEnabled_Lambda([this] { return CanSave(); })
                         .OnClicked(this, &SOpenLegendNotes::Save)]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Refresh")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Refresh")))
                         .IsEnabled_Lambda([this] { return !bPending; })
                         .OnClicked_Lambda([this] { Refresh(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Discard edit")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Discard edit")))
                         .Visibility_Lambda([this] { return bConflict ? EVisibility::Visible : EVisibility::Collapsed; })
                         .OnClicked_Lambda([this] { Select(LatestNote, LatestName); Refresh(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("People")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("People")))
                         .IsEnabled_Lambda([this] { return Mind && !bPending && !HasEdit(); })
                         .OnClicked_Lambda([this] { PeopleQuery.Reset(); ReadPeople(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Notes list")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Notes list")))
                         .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
                         .OnClicked_Lambda([this] { Select(nullptr); Read(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("More notes")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("More notes")))
                         .IsEnabled_Lambda([this] { return !bPending && !HasEdit() && !Cursor.IsEmpty(); })
                         .OnClicked_Lambda([this] { Read(Cursor); return FReply::Handled(); })]]]];
         Args._Session->OnViewChanged.AddSP(this, &SOpenLegendNotes::Verify);
@@ -452,7 +453,7 @@ private:
     {
         Choices->ClearChildren();
         Choices->AddSlot().AutoHeight()[
-            SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Find a person")))
+            SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Find a person")))
             .Text(FText::FromString(PeopleQuery))
             .OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Reason)
             {
@@ -469,7 +470,7 @@ private:
             const FString Label = String(Person, TEXT("label"));
             if (!Subject || Label.IsEmpty() || String(Person, TEXT("status")) == TEXT("notes-only")) continue;
             Choices->AddSlot().AutoHeight()[
-                SNew(SButton).Text(FText::FromString(Label))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
                 .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
                 .OnClicked_Lambda([this, Subject]
                 {
@@ -480,7 +481,7 @@ private:
         const FString Next = String(Result, TEXT("next"));
         if (!Next.IsEmpty())
             Choices->AddSlot().AutoHeight()[
-                SNew(SButton).Text(FText::FromString(TEXT("More people")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("More people")))
                 .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
                 .OnClicked_Lambda([this, Next]
                 {
@@ -510,7 +511,7 @@ private:
     {
         if (Label.IsEmpty()) return;
         Choices->AddSlot().AutoHeight()[
-            SNew(SButton).Text(FText::FromString(Label))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
             .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
             .OnClicked_Lambda([this, Note]
             {
@@ -596,7 +597,7 @@ public:
         ChildSlot[
             SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(SButton).Text(FText::FromString(TEXT("Nickname")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Nickname")))
                 .IsEnabled_Lambda([this]
                 {
                     const auto View = Session.IsValid() ? Session->GetView() : nullptr;
@@ -623,15 +624,15 @@ public:
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Save nickname")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Save nickname")))
                         .IsEnabled_Lambda([this] { return CanSave(); })
                         .OnClicked(this, &SOpenLegendNickname::Save)]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Check nickname")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Check nickname")))
                         .IsEnabled_Lambda([this] { return !bPending; })
                         .OnClicked_Lambda([this] { ReadBack(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Discard edit")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Discard edit")))
                         .IsEnabled_Lambda([this] { return !bPending && !bNeedsRead && Name->HasEdit(); })
                         .OnClicked_Lambda([this]
                         {
@@ -640,7 +641,7 @@ public:
                             return FReply::Handled();
                         })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text(FText::FromString(TEXT("Close")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close")))
                         .OnClicked_Lambda([this] { Close(); return FReply::Handled(); })]]]];
         Session->OnViewChanged.AddSP(this, &SOpenLegendNickname::ViewChanged);
     }

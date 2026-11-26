@@ -7,8 +7,12 @@
 
 class UAnimationAsset;
 class UBillboardComponent;
+class UDirectionalLightComponent;
 class ULineBatchComponent;
 class UMeshComponent;
+class UMaterialInterface;
+class USkyAtmosphereComponent;
+class USkyLightComponent;
 class UStaticMeshComponent;
 class UStaticMesh;
 
@@ -76,9 +80,10 @@ private:
         bool operator==(const FSight&) const = default;
     };
 
-    struct FSupportKeyFuncs : TDefaultMapHashableKeyFuncs<FString, int32, false>
+    template<typename Value>
+    struct TAuthoredKeyFuncs : TDefaultMapHashableKeyFuncs<FString, Value, false>
     {
-        // Authored support IDs are exact, including case.
+        // Authored support and appearance IDs are exact, including case.
         static bool Matches(const FString& A, const FString& B)
         {
             return A.Equals(B, ESearchCase::CaseSensitive);
@@ -93,20 +98,29 @@ private:
     TObjectPtr<UStaticMeshComponent> OwnBody;
     UPROPERTY()
     TObjectPtr<ULineBatchComponent> SightOutline;
+    UPROPERTY()
+    TObjectPtr<UDirectionalLightComponent> Sun;
+    UPROPERTY()
+    TObjectPtr<USkyAtmosphereComponent> Sky;
+    UPROPERTY()
+    TObjectPtr<USkyLightComponent> Ambient;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> TerrainMaterial;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
+    TArray<TWeakObjectPtr<UPrimitiveComponent>> Scenery;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, int32> PickableSupports;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableBlockers;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableContacts;
     TMap<FString, FContact> Contacts;
     TArray<FSurface> Surfaces;
-    TMap<FString, int32, FDefaultSetAllocator, FSupportKeyFuncs> SupportIds;
+    TMap<FString, int32, FDefaultSetAllocator, TAuthoredKeyFuncs<int32>> SupportIds;
     TArray<uint8> WalkableTiles;
     int32 MapWidth = 0, MapHeight = 0;
     double OwnHeight = 0, OwnWidth = 0;
     OpenLegend::FObject Map;
     OpenLegend::FObject ArtRelease;
     TArray<FString> ArtIdentity;
-    TArray<FString> Models;
+    TMap<FString, FString, FDefaultSetAllocator, TAuthoredKeyFuncs<FString>> Models;
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;
@@ -122,7 +136,13 @@ private:
     void BuildPublicScene(const OpenLegend::FObject& NewMap);
     bool LoadPublicGeometry(const OpenLegend::FObject& NewMap);
     void ClearGeometry();
+    void ClearScenery();
+    // Batch the licensed scene models at the positions disclosed by the public map.
+    void RefreshScenery();
     void ClearActors();
+    void UpdateDaylight(const OpenLegend::FObject& Clock);
+    // Upload one color per public tile on a map rebuild. All terrain supports share the material.
+    void ApplyTerrainColors(const TArray<FColor>& Pixels);
     // Select only from trusted cooked assets after checking the exact release.
     // Loads each currently observed body model on first use. Picking retains
     // the server-sized primitive even when the visual mesh replaces its draw.

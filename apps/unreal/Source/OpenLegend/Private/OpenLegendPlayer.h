@@ -4,6 +4,7 @@
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendAttack.h"
 #include "OpenLegendSteering.h"
+#include "Styling/SlateBrush.h"
 #include "OpenLegendPlayer.generated.h"
 
 class ACameraActor;
@@ -47,6 +48,9 @@ private:
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
     TSharedPtr<SWidget> Hud;
+    UPROPERTY(Transient)
+    FSlateBrush MenuSeal;
+    bool bMenuOpen = false;
     TSharedPtr<SWidget> ReadingPanel, TradePanel, NotesPanel, PlacesPanel, NicknamePanel;
     TSharedPtr<SEditableTextBox> Composer;
     TSharedPtr<SButton> CheckResult;

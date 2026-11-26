@@ -36,7 +36,8 @@ ART_PLUGINS = (
 )
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
-SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT)
+SCENERY_IMPORT = "tools/prepare_scenery.py"
+SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT)
 
 
 def capture(*command, env=None):
@@ -197,6 +198,38 @@ def run_uat(uat, arguments, env, log):
         ).returncode
 
 
+def selected_static_contacts(revision, files):
+    """Resolve the player’s selected appearances against this exact public release."""
+    root = "apps/client/src/props/art-study/"
+    selections = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{root}selections.json"))
+    catalogs = sorted({str(PurePosixPath(path).parent / "catalog.json") for path in files
+                       if path.startswith(root) and path.endswith(".glb")})
+    available = {}
+    for catalog in catalogs:
+        content = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{catalog}"))
+        for asset in content["assets"]:
+            source = str(PurePosixPath(catalog).parent / asset["file"])
+            if source in files:
+                available["study:" + asset["id"]] = (catalog, asset, source)
+    contacts, notices = {}, set()
+    for appearance, selected in selections.items():
+        found = available.get(selected) or available.get(appearance)
+        if not found:
+            continue
+        catalog, asset, source = found
+        if asset.get("animatedFile"):
+            continue
+        sources = [source]
+        if asset.get("depletedFile"):
+            depleted = str(PurePosixPath(catalog).parent / asset["depletedFile"])
+            if depleted in files:
+                sources.append(depleted)
+        # The view may identify the original appearance or the selected export directly.
+        contacts[appearance] = contacts["study:" + asset["id"]] = sources
+        notices.add(catalog)
+    return contacts, notices
+
+
 def prepare_current_art(work, project, editor, revision, env, log):
     recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
     index = json.loads(capture("git", "-C", REPO, "show", f"{revision}:assets/locks/development.json"))
@@ -211,10 +244,17 @@ def prepare_current_art(work, project, editor, revision, env, log):
 
     for source in recipe["models"].values():
         add_input(source, "model/gltf-binary")
+    contacts, contact_notices = selected_static_contacts(revision, index["files"])
+    contact_sources = sorted({path for paths in contacts.values() for path in paths})
+    for source in contact_sources:
+        add_input(source, "model/gltf-binary")
     for source in recipe["illustrations"].values():
         add_input(source, "image/png")
     map_source = recipe["map"]
     add_input(map_source, "image/jpeg")
+    menu_seal = recipe["menuSeal"]
+    add_input(menu_seal, "image/png")
+    add_input(recipe["scenery"], "application/json")
     selected = work / "selected-art.json"
     selected.write_text(json.dumps({"release": index["release"], "files": inputs}), encoding="utf-8")
     workspace = work / "art-source"
@@ -247,13 +287,18 @@ def prepare_current_art(work, project, editor, revision, env, log):
     }), encoding="utf-8")
     driver = importer / Path(ART_IMPORT).name
     shutil.copyfile(project / ART_IMPORT, driver)
+    scenery = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
+                                 workspace / recipe["scenery"], work / "scenery"))
     request = importer / "art-request.json"
     request.write_text(json.dumps({
+        "contacts": {source: str(workspace / source) for source in contact_sources},
+        "scenery": scenery,
         "models": {
             appearance: str(workspace / source) for appearance, source in recipe["models"].items()
         },
         "illustrations": {key: str(workspace / source) for key, source in recipe["illustrations"].items()},
         "map": str(workspace / map_source),
+        "menuSeal": str(workspace / menu_seal),
     }), encoding="utf-8")
     with log.open("ab") as output:
         subprocess.run(
@@ -265,6 +310,9 @@ def prepare_current_art(work, project, editor, revision, env, log):
         )
     imported = json.loads(request.with_name("art-bindings.json").read_text(encoding="utf-8"))
     bindings, map_texture = imported["models"], imported["map"]
+    seal_texture = imported["menuSeal"]
+    if not re.fullmatch(r"/Game/CurrentArt/Interface/[\w.-]+", seal_texture):
+        raise ValueError("The Unreal importer did not return the released game menu seal.")
     if not re.fullmatch(r"/Game/CurrentArt/Map/[\w.-]+", map_texture):
         raise ValueError("The Unreal importer did not return the released map texture.")
     if bindings.keys() != recipe["models"].keys() or not all(
@@ -280,6 +328,18 @@ def prepare_current_art(work, project, editor, revision, env, log):
     ):
         raise ValueError("The Unreal importer did not return each released illustration.")
     bindings.update({key: [path] for key, path in illustrations.items()})
+    contact_meshes = imported["contacts"]
+    if contact_meshes.keys() != set(contact_sources) or not all(
+        re.fullmatch(r"/Game/CurrentArt/Contact[0-9]+/[\w./·-]+", path)
+        for path in contact_meshes.values()
+    ):
+        raise ValueError("Expected one cooked static mesh for every selected contact model.")
+    for appearance, sources in contacts.items():
+        if appearance in bindings:
+            raise ValueError(f"Conflicting static and animated or illustrated art for {appearance}.")
+        bindings[appearance] = ["static", contact_meshes[sources[0]]]
+        if len(sources) > 1:
+            bindings[appearance + "#depleted"] = ["static", contact_meshes[sources[1]]]
     shutil.copytree(importer / "Content" / "CurrentArt", project / "Content" / "CurrentArt")
     release = index["release"]
     config = project / "Config" / "DefaultGame.ini"
@@ -291,6 +351,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "AssetId": release["assetId"], "RevisionId": release["revisionId"],
         "ManifestSha256": release["manifestSha256"],
         "MapFile": map_source, "MapTexture": map_texture,
+        "TerrainMaterial": imported["terrainMaterial"],
+        "MenuSeal": seal_texture,
     }
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]
     settings.extend(f"{key}={json.dumps(value)}" for key, value in fields.items())
@@ -298,18 +360,27 @@ def prepare_current_art(work, project, editor, revision, env, log):
         f"+Model={json.dumps('|'.join((key, *paths)), ensure_ascii=False)}"
         for key, paths in bindings.items()
     )
+    if imported["scenery"].keys() != scenery.keys():
+        raise ValueError("Unreal did not import all released scenery shapes.")
+    for key, path in imported["scenery"].items():
+        if not re.fullmatch(r"/Game/CurrentArt/Scenery[0-9]+/[\w./-]+", path):
+            raise ValueError("Expected a cooked static scenery mesh.")
+        settings.append(f"+Scenery={json.dumps(key + '|' + path)}")
     config.write_text("\n".join(settings) + "\n", encoding="utf-8")
     notices = work / "notices"
     notices.mkdir()
-    for name in recipe["notices"]:
+    for name in sorted(set(recipe["notices"]) | contact_notices):
         path = Path(name)
         out = notices / path.parent.name / path.name
         out.parent.mkdir(exist_ok=True)
         out.write_text(capture("git", "-C", REPO, "show", f"{revision}:{name}") + "\n", encoding="utf-8")
     return {
+        "staticContacts": {source: inputs[source] for source in contact_sources},
+        "scenery": {"path": recipe["scenery"], **inputs[recipe["scenery"]]},
         "release": release, "models": {source: inputs[source] for source in recipe["models"].values()},
         "illustrations": {source: inputs[source] for source in recipe["illustrations"].values()},
         "map": {"path": map_source, **inputs[map_source]},
+        "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
     }, notices
 
 

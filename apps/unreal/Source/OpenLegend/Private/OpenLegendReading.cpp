@@ -1,4 +1,5 @@
 #include "OpenLegendReading.h"
+#include "OpenLegendMenuStyle.h"
 
 #include "Net/OpenLegendSession.h"
 #include "Net/OpenLegendWire.h"
@@ -193,7 +194,7 @@ private:
     void Button(const FString& Label, TFunction<void()> Action)
     {
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).Text(FText::FromString(Label))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
             .IsEnabled_Lambda([this] { return Ready(); })
             .OnClicked_Lambda([this, Action = MoveTemp(Action)] {
                 if (Ready()) Action();
@@ -235,7 +236,7 @@ public:
                 + SHorizontalBox::Slot().AutoWidth()[Tab(TEXT("Inventory"), EReading::Inventory)]
                 + SHorizontalBox::Slot().AutoWidth()[Tab(TEXT("Character"), EReading::Character)]
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).Text(FText::FromString(TEXT("Close")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close")))
                     .Visibility_Lambda([this] { return ActiveVisibility(); })
                     .OnClicked(this, &SOpenLegendReading::Select, EReading::Closed)]]
             + SVerticalBox::Slot().AutoHeight()[
@@ -255,7 +256,7 @@ public:
                     })
                     + SVerticalBox::Slot().AutoHeight()[SAssignNew(InventoryPath, SHorizontalBox)]
                     + SVerticalBox::Slot().AutoHeight()[
-                        SAssignNew(InventorySearch, SEditableTextBox)
+                        SAssignNew(InventorySearch, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                         .HintText(FText::FromString(TEXT("Search inventory")))
                         .OnTextCommitted(this, &SOpenLegendReading::SearchInventory)]]
                 + SVerticalBox::Slot().AutoHeight()[
@@ -267,7 +268,7 @@ public:
                         return IsPaged() ? EVisibility::Visible : EVisibility::Collapsed;
                     })
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).Text_Lambda([this] {
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this] {
                             if (Selected == EReading::Events) return FText::FromString(TEXT("Recent"));
                             if (Selected == EReading::Journal)
                                 return FText::FromString(bJournalLoaded
@@ -278,7 +279,7 @@ public:
                         .IsEnabled_Lambda([this] { return !ActiveRead && !Key.Scope.IsEmpty(); })
                         .OnClicked(this, &SOpenLegendReading::Navigate, false)]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton)
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
                         .Text_Lambda([this] {
                             return FText::FromString(Selected == EReading::Inventory ? TEXT("Next") : TEXT("Older"));
                         })
@@ -315,7 +316,11 @@ private:
 
     TSharedRef<SWidget> Tab(const TCHAR* Name, EReading Mode)
     {
-        return SNew(SButton).Text(FText::FromString(Name))
+        return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Name))
+            .ForegroundColor_Lambda([this, Mode]
+            {
+                return Selected == Mode ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle();
+            })
             .IsEnabled_Lambda([this] { return Session.IsValid() && Session->GetView().IsValid(); })
             .OnClicked(this, &SOpenLegendReading::Select, Mode);
     }
@@ -692,7 +697,7 @@ private:
     void AddInventoryHome()
     {
         InventoryPath->AddSlot().AutoWidth()[
-            SNew(SButton).Text(FText::FromString(TEXT("Your belongings")))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Your belongings")))
             .IsEnabled_Lambda([this, Page = Revision] { return CurrentInventoryPage(Page); })
             .OnClicked_Lambda([this, Page = Revision] {
                 if (CurrentInventoryPage(Page)) ChangeInventory(FString());
@@ -719,7 +724,7 @@ private:
                 const FString Id = String(Crumb, TEXT("id"));
                 const FString Name = String(Crumb, TEXT("name"));
                 if (!Id.IsEmpty() && !Name.IsEmpty()) InventoryPath->AddSlot().FillWidth(1)[
-                    SNew(SButton).Text(FText::FromString(Name))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Name))
                     .IsEnabled_Lambda([this, Generation = Revision] { return CurrentInventoryPage(Generation); })
                     .OnClicked_Lambda([this, Id, Generation = Revision] {
                         if (CurrentInventoryPage(Generation)) ChangeInventory(Id);
@@ -741,7 +746,7 @@ private:
             Rows->AddSlot().AutoHeight().Padding(0, 2)[
                 SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SButton).Text(FText::FromString(Name))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Name))
                     .IsEnabled_Lambda([this, Generation = Revision] { return CurrentInventoryPage(Generation); })
                     .OnClicked_Lambda([this, Item, Container, Actor, Spot = TWeakPtr<SBox>(Detail), Generation = Revision] {
                         if (CurrentInventoryPage(Generation)) SelectInventoryItem(Item, Container, Actor, Spot, Generation);
@@ -777,7 +782,7 @@ private:
         if (Object(Item, TEXT("container")) && !Id.IsEmpty())
         {
             Details->AddSlot().AutoHeight()[
-                SNew(SButton).Text(FText::FromString(TEXT("Open")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Open")))
                 .IsEnabled_Lambda([this, Page] { return CurrentInventoryPage(Page); })
                 .OnClicked_Lambda([this, Id, Page] {
                     if (CurrentInventoryPage(Page)) ChangeInventory(Id);
@@ -825,7 +830,7 @@ private:
                 && Owner->SubmitCommand && Owner->CanSubmitCommand && Owner->CanSubmitCommand();
         };
         Details->AddSlot().AutoHeight()[
-            SNew(SButton).Text_Lambda([Open] {
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([Open] {
                 return FText::FromString(*Open ? TEXT("Close destinations") : TEXT("Move…"));
             })
             .IsEnabled_Lambda([Open, CanMove] { return *Open || CanMove(); })
@@ -909,7 +914,7 @@ private:
             Row->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Amount.ToSharedRef()];
         }
         Row->AddSlot().AutoWidth()[
-            SNew(SButton).Text(FText::FromString(Label)).IsEnabled_Lambda(CanApply)
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label)).IsEnabled_Lambda(CanApply)
             .OnClicked_Lambda([this, Command, Amount, CanApply, bHasAmount] {
                 if (CanApply())
                 {

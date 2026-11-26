@@ -1,4 +1,5 @@
 #include "OpenLegendTrade.h"
+#include "OpenLegendMenuStyle.h"
 
 #include "Net/OpenLegendSession.h"
 #include "Widgets/Input/SButton.h"
@@ -70,7 +71,7 @@ public:
             + SVerticalBox::Slot().AutoHeight()[
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).Text_Lambda([this] { return FText::FromString(Title()); })
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this] { return FText::FromString(Title()); })
                     .Visibility_Lambda([this]
                     {
                         return Title().IsEmpty() || !Key.Contact.IsEmpty()
@@ -78,7 +79,7 @@ public:
                     })
                     .OnClicked(this, &SOpenLegendTrade::Open)]
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).Text(FText::FromString(TEXT("Close")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close")))
                     .Visibility_Lambda([this] { return PanelVisibility(); })
                     .OnClicked(this, &SOpenLegendTrade::ClosePanel)]]
             + SVerticalBox::Slot().AutoHeight()[
@@ -234,7 +235,7 @@ private:
         Status = FText::FromString(Reason.IsEmpty() ? TEXT("Offers are unavailable.") : Reason);
         Rows->ClearChildren();
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).Text(FText::FromString(TEXT("Refresh"))).OnClicked_Lambda([this]
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Refresh"))).OnClicked_Lambda([this]
             {
                 ViewChanged();
                 Read();
@@ -257,7 +258,7 @@ private:
     {
         if (Text.IsEmpty()) return;
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).Text(FText::FromString(Text))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Text))
             .IsEnabled_Lambda([this, bEnabled] { return bEnabled && Data && Actions.CanSubmit(); })
             .OnClicked_Lambda([this, Click = MoveTemp(Click)]
             {
@@ -367,7 +368,7 @@ private:
             Line(Label(Term.bGive ? TEXT("give") : TEXT("receive")) + TEXT(" · ") + LotLabel(Term.Item));
             if (!Bool(Term.Item, TEXT("whole")))
                 Rows->AddSlot().AutoHeight()[
-                    SNew(SEditableTextBox).Text(FText::FromString(Term.Quantity))
+                    SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field).Text(FText::FromString(Term.Quantity))
                     .HintText(FText::FromString(Label(Term.bGive ? TEXT("giveQuantity") : TEXT("receiveQuantity"))))
                     .OnTextChanged_Lambda([this, Index](const FText& Text)
                     {

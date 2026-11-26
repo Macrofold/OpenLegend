@@ -1,14 +1,15 @@
 #include "OpenLegendPlayer.h"
+#include "OpenLegendMenuStyle.h"
 
 #include "Algo/AnyOf.h"
 #include "Algo/Compare.h"
 #include "Algo/Find.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
-#include "Components/DirectionalLightComponent.h"
-#include "Engine/DirectionalLight.h"
+#include "Brushes/SlateImageBrush.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/Texture2D.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
@@ -30,6 +31,7 @@
 #include "OpenLegendReading.h"
 #include "OpenLegendTrade.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SInputKeySelector.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -89,8 +91,6 @@ void AOpenLegendPlayer::BeginPlay()
         ViewCamera->GetCameraComponent()->SetFieldOfView(70);
         SetViewTarget(ViewCamera);
     }
-    if (auto* Light = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50, -45, 0)))
-        Light->GetLightComponent()->SetIntensity(3.0);
     if (auto* Owner = Session())
     {
         ViewListener = Owner->OnViewChanged.AddUObject(this, &AOpenLegendPlayer::ApplyView);
@@ -504,6 +504,7 @@ void AOpenLegendPlayer::FreePointer()
 
 void AOpenLegendPlayer::Escape()
 {
+    if (IsMouseLooking() && (!Attack || !Attack->IsAttackMode())) bMenuOpen = true;
     CancelPointerGesture();
     if (Attack) Attack->Cancel();
     FreePointer();
@@ -550,6 +551,10 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(co
     {
         FString Contact = Scene->ContactAt(Visible);
         if (!Contact.IsEmpty()) return FSelectionHit{ToWorld(Visible.ImpactPoint), MoveTemp(Contact), {}, {}};
+        // A nearer visible surface also occludes a farther simple hit. Decorative
+        // wood has no support or target ID, so hitting it cannot issue a command.
+        if (!bHit || Visible.GetComponent() != Surface.GetComponent())
+            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible)};
     }
     if (!bHit) return {};
     return FSelectionHit{ToWorld(Surface.ImpactPoint), Scene->ContactAt(Surface),
@@ -680,7 +685,7 @@ void AOpenLegendPlayer::RefreshContactChoices(const FObject& View)
     for (const auto& Entry : ListedContacts)
     {
         Choices->AddSlot().AutoHeight()[
-            SNew(SButton).Text(Entry.Value.IsEmpty() ? FText::FromString(TEXT("Unidentified contact"))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(Entry.Value.IsEmpty() ? FText::FromString(TEXT("Unidentified contact"))
                     : FText::FromString(Entry.Value))
             .OnClicked_Lambda([this, Id = Entry.Key]
             {
@@ -746,6 +751,7 @@ void AOpenLegendPlayer::OpenOffers(const FString& Contact)
 {
     const auto TargetBody = Scene ? Scene->CurrentContact(Contact) : nullptr;
     if (!Session() || !TargetBody) return;
+    bMenuOpen = true;
     const FString Draft = Composer && DraftTarget.Equals(Contact, ESearchCase::CaseSensitive)
         ? Composer->GetText().ToString() : FString();
     ClearSelection(true);
@@ -820,7 +826,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
             Self->Choices->AddSlot().AutoHeight()[
                 SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SButton).Text(FText::FromString(Label))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
                     .IsEnabled_Lambda([Weak, bEnabled, bConversation, bCommand = Command.IsValid()]
                     {
                         const auto* Player = Weak.Get();
@@ -1269,7 +1275,7 @@ void AOpenLegendPlayer::BuildHud()
 {
     auto Button = [](const TCHAR* Name, FOnClicked Click)
     {
-        return SNew(SButton).Text(FText::FromString(Name)).OnClicked(Click);
+        return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Name)).OnClicked(Click);
     };
 
     const auto Weak = TWeakObjectPtr(this);
@@ -1330,10 +1336,18 @@ void AOpenLegendPlayer::BuildHud()
         const auto* Player = Weak.Get();
         return Player ? Player->SampleAttackAim() : TOptional<FOpenLegendAim>{};
     });
+    FString SealPath;
+    if (GConfig->GetString(TEXT("OpenLegend.Art"), TEXT("MenuSeal"), SealPath, GGameIni))
+    {
+        // The public application logo also identifies the game menu before sign-in.
+        if (auto* Texture = LoadObject<UTexture2D>(nullptr, *SealPath))
+            MenuSeal = FSlateImageBrush(Texture, FVector2f(32, 32));
+    }
     const auto ReadableHud =
         SNew(SVerticalBox)
-        + SVerticalBox::Slot().AutoHeight()[
-            SNew(STextBlock).Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &AOpenLegendPlayer::HudLine))).AutoWrapText(true)]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[ReadingPanel.ToSharedRef()]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[PlacesPanel.ToSharedRef()]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[NotesPanel.ToSharedRef()]
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Sign in"), FOnClicked::CreateWeakLambda(this, [this]
@@ -1356,7 +1370,7 @@ void AOpenLegendPlayer::BuildHud()
             + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Sight"), FOnClicked::CreateWeakLambda(this, [this]
             { bShowSight = !bShowSight; if (Scene) Scene->SetSightGuide(bShowSight); return Done(); }))]
             + SHorizontalBox::Slot().AutoWidth()[
-                SAssignNew(CameraBinding, SInputKeySelector)
+                SAssignNew(CameraBinding, SInputKeySelector).ButtonStyle(&FMenuStyle::Get().Button)
                 .SelectedKey(FInputChord(CameraCycleKey))
                 .AllowModifierKeys(false)
                 .OnIsSelectingKeyChanged_Lambda([this]
@@ -1366,33 +1380,17 @@ void AOpenLegendPlayer::BuildHud()
                 .OnKeySelected(SInputKeySelector::FOnKeySelected::CreateUObject(this, &AOpenLegendPlayer::SetCameraBinding))]
         ]
         + SVerticalBox::Slot().AutoHeight()[
-            SNew(SButton).Text(FText::FromString(TEXT("Resume mouse look")))
-            .Visibility_Lambda([this]
-            {
-                return bCanCaptureMouse && !bMouseLook && ViewAngle != ECamera::Elevated
-                    ? EVisibility::Visible : EVisibility::Collapsed;
-            })
-            .OnClicked_Lambda([this]
-            {
-                bMouseLook = true;
-                ApplyInputMode();
-                return Done();
-            })]
-        + SVerticalBox::Slot().AutoHeight()[ReadingPanel.ToSharedRef()]
-        + SVerticalBox::Slot().AutoHeight()[NotesPanel.ToSharedRef()]
-        + SVerticalBox::Slot().AutoHeight()[PlacesPanel.ToSharedRef()]
-        + SVerticalBox::Slot().AutoHeight()[
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().AutoWidth()[
-                SNew(SButton).Text(FText::FromString(TEXT("In view")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("In view")))
                 .IsEnabled_Lambda([this] { return Steering.CanControl(); })
                 .OnClicked_Lambda([this] { BrowseContacts(); return Done(); })]
             + SHorizontalBox::Slot().AutoWidth()[
-                SNew(SButton).Text(FText::FromString(TEXT("Actions")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Actions")))
                 .IsEnabled_Lambda([this] { return Steering.CanControl(); })
                 .OnClicked_Lambda([this] { BrowseActions(); return Done(); })]
             + SHorizontalBox::Slot().AutoWidth()[
-                SNew(SButton).Text(FText::FromString(TEXT("Close")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close")))
                 .Visibility_Lambda([this] {
                     return Choices && Choices->NumSlots() != 0 ? EVisibility::Visible : EVisibility::Collapsed;
                 })
@@ -1402,13 +1400,8 @@ void AOpenLegendPlayer::BuildHud()
             + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
         + SVerticalBox::Slot().AutoHeight()[NicknamePanel.ToSharedRef()]
         + SVerticalBox::Slot().AutoHeight()[TradePanel.ToSharedRef()]
-        + SVerticalBox::Slot().AutoHeight()[AttackPanel]
         + SVerticalBox::Slot().AutoHeight()[
-            SNew(STextBlock).Text(FText::FromString(TEXT("Recent speech")))]
-        + SVerticalBox::Slot().AutoHeight()[
-            SNew(STextBlock).Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &AOpenLegendPlayer::HeardSpeech))).AutoWrapText(true)]
-        + SVerticalBox::Slot().AutoHeight()[
-            SAssignNew(Composer, SEditableTextBox)
+            SAssignNew(Composer, SEditableTextBox).Style(&FMenuStyle::Get().Field)
             .IsEnabled_Lambda([this] { return !DraftTarget.IsEmpty() || bUnaddressedSpeechDraft; })
             .OnTextChanged_Lambda([this](const FText&) { ++DraftRevision; })
             .ClearKeyboardFocusOnCommit(false)
@@ -1424,7 +1417,7 @@ void AOpenLegendPlayer::BuildHud()
             + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Speak"), FOnClicked::CreateWeakLambda(this, [this]
             { Say(); return Done(); }))]
             + SHorizontalBox::Slot().AutoWidth()[
-                SAssignNew(CheckResult, SButton).Text(FText::FromString(TEXT("Check result")))
+                SAssignNew(CheckResult, SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Check result")))
                 .OnClicked_Lambda([this] { ShowConversationReceipt(); return Done(); })]
             + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Cancel reply"), FOnClicked::CreateWeakLambda(this, [this]
             { CancelConversation(); return Done(); }))]
@@ -1439,13 +1432,63 @@ void AOpenLegendPlayer::BuildHud()
                         ? FailedReplyMessage : FailedReplyMessage + TEXT("\n") + ReplyWords);
                 })]
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(SButton).Text(FText::FromString(TEXT("Retry reply")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Retry reply")))
                 .OnClicked_Lambda([this] { RetryConversation(); return Done(); })]
         ];
 
     Hud = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)[
-            SNew(SBox).WidthOverride(380)[SNew(SBorder).Padding(8)[ReadableHud]]]
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(12)[
+            SNew(SBorder).BorderImage(&FMenuStyle::Get().Panel).ForegroundColor(FMenuStyle::Get().Ink).Padding(10)[
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                        .ToolTipText(FText::FromString(TEXT("Press Esc to release the pointer while looking around.")))
+                        .OnClicked_Lambda([this]
+                        {
+                            bMenuOpen = !bMenuOpen;
+                            ReleaseInput();
+                            FreePointer();
+                            return Done();
+                        })[
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
+                                SNew(SImage).Image(&MenuSeal)
+                                .Visibility(MenuSeal.GetResourceObject() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)]
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(5, 0)[
+                                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 12))
+                                .ColorAndOpacity(FMenuStyle::Get().Gold)
+                                .Text_Lambda([this] { return FText::FromString(bMenuOpen ? TEXT("Close menu") : TEXT("Game menu")); })]]]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 2, 0)[
+                        SNew(SBox).MaxDesiredWidth(230)[
+                            SNew(STextBlock).WrapTextAt(225).Text_UObject(this, &AOpenLegendPlayer::HudLine)]]]
+                + SVerticalBox::Slot().AutoHeight().Padding(3, 3, 3, 0)[
+                    SNew(STextBlock).WrapTextAt(355).Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
+                    .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Resume mouse look")))
+                    .Visibility_Lambda([this]
+                    {
+                        return bCanCaptureMouse && !bMouseLook && ViewAngle != ECamera::Elevated
+                            ? EVisibility::Visible : EVisibility::Collapsed;
+                    })
+                    .OnClicked_Lambda([this]
+                    {
+                        bMenuOpen = false;
+                        bMouseLook = true;
+                        ApplyInputMode();
+                        return Done();
+                    })]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SBox).Visibility_Lambda([this]
+                    {
+                        return bMenuOpen || (Attack && Attack->ShowsControls()) ? EVisibility::Visible : EVisibility::Collapsed;
+                    })[AttackPanel]]
+                + SVerticalBox::Slot().FillHeight(1)[
+                    SNew(SBox).WidthOverride(430).Padding(FMargin(0, 8, 0, 0))
+                    .Visibility_Lambda([this] { return bMenuOpen ? EVisibility::Visible : EVisibility::Collapsed; })[
+                        SNew(SScrollBox) + SScrollBox::Slot()[ReadableHud]]]]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[
             SNew(STextBlock).Text(FText::FromString(TEXT("+")))
             .Visibility_Lambda([this]
