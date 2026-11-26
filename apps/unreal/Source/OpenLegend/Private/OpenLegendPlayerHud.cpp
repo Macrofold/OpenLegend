@@ -473,6 +473,13 @@ void AOpenLegendPlayer::BuildHud()
             StaticCastSharedRef<SWidget>(SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Game menu"))))]);
 
 
+    const auto WorkspaceSize = [Weak]
+    {
+        FVector2D Size(1280,800);
+        if (auto* Player=Weak.Get())
+            if (auto* Viewport=Player->GetWorld()->GetGameViewport()) Viewport->GetViewportSize(Size);
+        return Size / OpenLegendHudScale(Size);
+    };
     const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
     const auto InWorld = [AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
     const auto OpenPage = [this](EMenu Page) { return FSimpleDelegate::CreateWeakLambda(this, [this, Page] { ShowMenu(Page); }); };
@@ -573,22 +580,34 @@ void AOpenLegendPlayer::BuildHud()
                         + SHorizontalBox::Slot().AutoWidth()[GameButton(TEXT("Close"), TEXT("ui-close"), Go(EMenu::Closed), true)]]
                     + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
                         + SScrollBox::Slot()[GameMenu]]]]]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16, 12, 16, 74)[
-            SNew(SBox).WidthOverride_Lambda([this] { return FOptionalSize(IsRecord(MenuPage) ? 1152.f : 510.f); })
-            .MaxDesiredHeight(848.f)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16, 0, 16, 24)[
+            SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize] { return FOptionalSize(IsRecord(MenuPage) ? FMath::Min(1152.,WorkspaceSize().X-48) : 510.f); })
+            .HeightOverride_Lambda([this,WorkspaceSize] { return IsRecord(MenuPage) ? FOptionalSize(FMath::Min(848.,WorkspaceSize().Y-160)) : FOptionalSize(); })
+            .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y-48); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(FMargin(16))[
                     SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()[
+                    + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)[
                         SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
-                            SNew(STextBlock).Font(Style.Title(18)).ColorAndOpacity(Style.Gold)
-                            .Visibility_Lambda([this] { return MenuPage == EMenu::Game ? EVisibility::Collapsed : EVisibility::Visible; })
-                            .Text_Lambda(PageTitle)]
+                        + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(SOverlay)
+                            + SOverlay::Slot()[SNew(STextBlock).Font(Style.Title(18)).ColorAndOpacity(Style.Gold)
+                                .Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Collapsed : EVisibility::Visible; })
+                                .Text_Lambda(PageTitle)]
+                            + SOverlay::Slot()[SNew(SBox).Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Visible : EVisibility::Collapsed; })[Tabs]]]
                         + SHorizontalBox::Slot().AutoWidth()[GameButton(TEXT("Close"), TEXT("ui-close"), Go(EMenu::Closed), true)]]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 8)[
-                        SNew(SBox).Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Visible : EVisibility::Collapsed; })[Tabs]]
-                    + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
+                    + SVerticalBox::Slot().FillHeight(1)[SNew(SOverlay)
+                        + SOverlay::Slot()[SNew(SBox).Visibility_Lambda([this]
+                            { return IsRecord(MenuPage) && MenuPage != EMenu::Crafting ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[ReadingPanel.ToSharedRef()]]
+                        + SOverlay::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Crafting))
+                            + SVerticalBox::Slot().FillHeight(1)[CraftingPanel.ToSharedRef()]
+                            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                                .Text_Lambda([this]{return FText::FromString(Outcome);})]
+                            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;})
+                                .IsEnabled_Lambda([this]{return !bSending;}).Text(FText::FromString(TEXT("Check original result")))
+                                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]]
+                        + SOverlay::Slot()[SNew(SScrollBox).Visibility_Lambda([this]
+                            { return IsRecord(MenuPage) ? EVisibility::Collapsed : EVisibility::Visible; })
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this] { return MenuPage == EMenu::Controls || MenuPage == EMenu::Settings
                             ? EVisibility::Visible : EVisibility::Collapsed; })[SettingsPanel.ToSharedRef()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Checkpoints))[CheckpointsPanel.ToSharedRef()]]
@@ -599,18 +618,9 @@ void AOpenLegendPlayer::BuildHud()
                                 .Text_Lambda([this] { return FText::FromString(AllowanceText); })]
                             + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Reload allowance"), FOnClicked::CreateWeakLambda(this, [this]
                                 { ReadAllowance(); return FReply::Handled(); }))]]]
-                        + SScrollBox::Slot()[ReadingPanel.ToSharedRef()]
-                        + SScrollBox::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Crafting))
-                            + SVerticalBox::Slot().AutoHeight()[CraftingPanel.ToSharedRef()]
-                            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
-                                .Text_Lambda([this]{return FText::FromString(Outcome);})]
-                            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
-                                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;})
-                                .IsEnabled_Lambda([this]{return !bSending;}).Text(FText::FromString(TEXT("Check original result")))
-                                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this]
                         { return MenuPage == EMenu::Actions || MenuPage == EMenu::InView ? EVisibility::Visible : EVisibility::Collapsed; })
-                        [Interactions]]]]]]
+                        [Interactions]]]]]]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 18)[
             SNew(SBox).Padding(6)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })[Hotbar]];
