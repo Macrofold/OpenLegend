@@ -22,7 +22,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
-#include "Widgets/Input/SComboBox.h"
+#include "OpenLegendChoice.h"
 #include "Widgets/Layout/SExpandableArea.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
@@ -39,41 +39,6 @@ using namespace OpenLegend;
 
 enum class EReading { Closed, Character, Skills, Inventory, Events, Journal, Memories, Commitments, Notes, People, Places, Map, ObjectHistory, Activity };
 enum class ECharacterSection { Condition, Attributes, Mind };
-
-struct FReaderChoice
-{
-    FString Id, Label;
-};
-
-// Option storage belongs to the combo for its entire open/closed lifetime.
-class SReaderChoice final : public SCompoundWidget
-{
-public:
-    SLATE_BEGIN_ARGS(SReaderChoice) {}
-        SLATE_ARGUMENT(TArray<FReaderChoice>, Options)
-        SLATE_ARGUMENT(TFunction<FString()>, Current)
-        SLATE_ARGUMENT(TFunction<void(FString)>, Change)
-        SLATE_ARGUMENT(FString, Name)
-    SLATE_END_ARGS()
-    void Construct(const FArguments& Args)
-    {
-        for (const auto& Option : Args._Options) Choices.Add(MakeShared<FReaderChoice>(Option));
-        ChildSlot[SNew(SComboBox<TSharedPtr<FReaderChoice>>).ButtonStyle(&FMenuStyle::Get().Button).OptionsSource(&Choices)
-            .AccessibleText(FText::FromString(Args._Name)).ToolTip(MakeJadeToolTip(FText::FromString(Args._Name)))
-            .OnGenerateWidget_Lambda([](TSharedPtr<FReaderChoice> Choice) { return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Choice->Label)); })
-            .OnSelectionChanged_Lambda([Change = Args._Change](TSharedPtr<FReaderChoice> Choice, ESelectInfo::Type)
-            {
-                if (Choice) Change(Choice->Id);
-            })[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this, Current = Args._Current] {
-                const FString Value = Current();
-                for (const auto& Choice : Choices)
-                    if (Choice->Id == Value) return FText::FromString(Choice->Label);
-                return FText::GetEmpty();
-            })]];
-    }
-private:
-    TArray<TSharedPtr<FReaderChoice>> Choices;
-};
 
 struct FReadKey
 {
@@ -305,11 +270,11 @@ public:
         CanSubmitCommand = Args._CanSubmitCommand;
         SubmitCommand = Args._SubmitCommand;
         const auto& Style = FMenuStyle::Get();
-        TArray<FReaderChoice> Sorts{{TEXT(""), TEXT("Default order")}, {TEXT("name-asc"), TEXT("Name A–Z")},
+        TArray<FMenuChoice> Sorts{{TEXT(""), TEXT("Default order")}, {TEXT("name-asc"), TEXT("Name A–Z")},
             {TEXT("name-desc"), TEXT("Name Z–A")}, {TEXT("quantity-desc"), TEXT("Quantity high–low")}};
-        TArray<FReaderChoice> Filters{{TEXT(""), TEXT("All items")}, {TEXT("equipped"), TEXT("Equipped")},
+        TArray<FMenuChoice> Filters{{TEXT(""), TEXT("All items")}, {TEXT("equipped"), TEXT("Equipped")},
             {TEXT("containers"), TEXT("Containers")}};
-        TArray<FReaderChoice> Categories{{TEXT(""), TEXT("All events")}, {TEXT("speech"), TEXT("Speech")},
+        TArray<FMenuChoice> Categories{{TEXT(""), TEXT("All events")}, {TEXT("speech"), TEXT("Speech")},
             {TEXT("actions"), TEXT("Actions")}, {TEXT("conflict"), TEXT("Conflict")},
             {TEXT("body"), TEXT("Body")}, {TEXT("observations"), TEXT("Observations")}};
         ChildSlot[SNew(SHorizontalBox).Visibility_Lambda([this] { return ActiveVisibility(); })
@@ -346,7 +311,7 @@ public:
                             RecordQuery = Words.ToString().TrimStartAndEnd();
                             ReloadFirst();
                         })]
-                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SReaderChoice).Name(TEXT("Event category")).Options(Categories)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SMenuChoice).Name(TEXT("Event category")).Options(Categories)
                         .Visibility_Lambda([this] { return Selected == EReading::Events ? EVisibility::Visible : EVisibility::Collapsed; })
                         .Current([this] { return EventCategory; }).Change([this](FString Value) {
                             if (Value != EventCategory) { EventCategory = MoveTemp(Value); ReloadFirst(); }
@@ -415,11 +380,11 @@ public:
                         return FReply::Handled();
                     })]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().AutoWidth()[SNew(SReaderChoice).Name(TEXT("Inventory filter"))
+                        + SHorizontalBox::Slot().AutoWidth()[SNew(SMenuChoice).Name(TEXT("Inventory filter"))
                             .Options(Filters).Current([this] { return InventoryFilter; }).Change([this](FString Value) {
                                 if (Value != InventoryFilter) { InventoryFilter = MoveTemp(Value); ReloadFirst(); }
                             })]
-                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SReaderChoice).Name(TEXT("Inventory order"))
+                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SMenuChoice).Name(TEXT("Inventory order"))
                             .Options(Sorts).Current([this] { return InventorySort; }).Change([this](FString Value) {
                                 if (Value != InventorySort) { InventorySort = MoveTemp(Value); ReloadFirst(); }
                             })]]]
