@@ -353,6 +353,12 @@ def prepare_current_art(work, project, editor, revision, env, log):
     # compiled. Both projects use the same logical /Game/CurrentArt root.
     importer = work / "importer"
     importer.mkdir()
+    # glTF imports and mesh section edits occur serially in the commandlet;
+    # async mesh compilation may otherwise wait on an editor tick that never runs.
+    (importer / "Config").mkdir()
+    (importer / "Config" / "DefaultEngine.ini").write_text(
+        "[ConsoleVariables]\nEditor.AsyncStaticMeshCompilation=0\nEditor.AsyncTextureCompilation=0\n",
+        encoding="utf-8")
     import_project = importer / "CurrentArt.uproject"
     import_project.write_text(json.dumps({
         "FileVersion": 3,

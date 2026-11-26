@@ -245,7 +245,7 @@ def foliage_material():
     return material
 
 
-def dress_leaves(mesh, source, master, destination, textures):
+def dress_leaves(mesh, source, master, destination):
     gltf = json.loads(Path(source).read_text())
     styles = {m["name"]: m for m in gltf["materials"]}
     for slot, entry in enumerate(mesh.get_editor_property("static_materials")):
@@ -261,10 +261,11 @@ def dress_leaves(mesh, source, master, destination, textures):
         editor.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*pbr["baseColorFactor"]))
         if "baseColorTexture" in pbr:
             image = gltf["textures"][pbr["baseColorTexture"]["index"]]["source"]
-            path = Path(source).parent / gltf["images"][image]["uri"]
-            if path not in textures:
-                textures[path] = unreal.load_asset(import_texture(path, "/Game/CurrentArt/CanopyTextures"))
-            editor.set_material_instance_texture_parameter_value(instance, "Leaf", textures[path])
+            name = Path(gltf["images"][image]["uri"]).stem
+            texture = unreal.load_asset(f"{destination}/{Path(source).stem}/Textures/{name}")
+            if not texture:
+                raise RuntimeError(f"Imported foliage texture {name} is missing from {destination}.")
+            editor.set_material_instance_texture_parameter_value(instance, "Leaf", texture)
         overrides = instance.get_editor_property("base_property_overrides")
         overrides.set_editor_property("override_opacity_mask_clip_value", True)
         overrides.set_editor_property("opacity_mask_clip_value", paint.get("alphaCutoff", 0.01))
@@ -274,7 +275,7 @@ def dress_leaves(mesh, source, master, destination, textures):
         mesh.set_material(slot, instance)
 
 
-def import_scenery(source, destination, master, textures):
+def import_scenery(source, destination, master):
     meshes = [asset for asset in import_assets(Path(source), destination) if isinstance(asset, unreal.StaticMesh)]
     if len(meshes) != 1:
         raise RuntimeError(f"Expected one static scenery mesh for {source}.")
@@ -282,7 +283,7 @@ def import_scenery(source, destination, master, textures):
     # The Python commandlet loads the mesh editor class without starting its UI
     # subsystem. Its section methods operate only on the mesh passed to them.
     editor = unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
-    dress_leaves(mesh, source, master, destination, textures)
+    dress_leaves(mesh, source, master, destination)
     slots = mesh.get_editor_property("static_materials")
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
     prepare_instanced_materials(slots, assets)
@@ -312,9 +313,9 @@ def import_scenery(source, destination, master, textures):
 def run(request):
     plan = json.loads(request.read_text(encoding="utf-8"))
     scenery = {}
-    canopy, textures = foliage_material(), {}
+    canopy = foliage_material()
     for number, (appearance, source) in enumerate(plan["scenery"].items()):
-        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy, textures)
+        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy)
     bindings = {}
     for number, (appearance, source) in enumerate(plan["models"].items()):
         bindings[appearance] = import_model(
