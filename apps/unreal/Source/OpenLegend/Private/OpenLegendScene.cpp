@@ -747,12 +747,16 @@ UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* Role, const
     if (!TerrainMaterial) return nullptr;
     const auto* Authored = bUseArt
         ? StructureColors.Find(FString(Role) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
-    const FColor Tint = Authored ? *Authored : FColor(128, 128, 128);
-    auto& Paint = SolidPaints.FindOrAdd(Tint);
+    return SolidMaterial(Authored ? *Authored : FColor(128, 128, 128));
+}
+
+UMaterialInterface* AOpenLegendScene::SolidMaterial(FColor Color)
+{
+    auto& Paint = SolidPaints.FindOrAdd(Color);
     if (!Paint)
     {
         auto* Instance = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
-        Instance->SetVectorParameterValue(TEXT("SurfaceTint"), FLinearColor(Tint));
+        Instance->SetVectorParameterValue(TEXT("SurfaceTint"), FLinearColor(Color));
         Paint = Instance;
     }
     return Paint;

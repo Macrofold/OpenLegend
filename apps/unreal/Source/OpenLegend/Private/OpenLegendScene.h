@@ -145,11 +145,13 @@ private:
     void ClearScenery();
     // Batch the licensed scene models at the positions disclosed by the public map.
     void RefreshScenery();
+    void AddSurroundingGround(FColor Color);
     void ClearActors();
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
     void ApplyTerrainColors(const TArray<FColor>& Pixels);
     UMaterialInterface* StructureMaterial(const TCHAR* Role, const OpenLegend::FObject& Definition);
+    UMaterialInterface* SolidMaterial(FColor Color);
     // Select only from trusted cooked assets after checking the exact release.
     // Loads each currently observed body model on first use. Picking retains
     // the server-sized primitive even when the visual mesh replaces its draw.
