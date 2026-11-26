@@ -27,9 +27,21 @@ class SSlotButton final : public SButton
 {
 public:
     FSimpleDelegate Choose;
+    FReply OnMouseButtonDown(const FGeometry& G,const FPointerEvent& E) override
+    {
+        // A plain button lets a secondary press reach the game viewport. Own
+        // the whole gesture so its release returns to the slot that was pressed.
+        if (E.GetEffectingButton()==EKeys::RightMouseButton && Choose.IsBound())
+            return FReply::Handled().CaptureMouse(AsShared());
+        return SButton::OnMouseButtonDown(G,E);
+    }
     FReply OnMouseButtonUp(const FGeometry& G,const FPointerEvent& E) override
     {
-        if(E.GetEffectingButton()==EKeys::RightMouseButton){Choose.ExecuteIfBound();return FReply::Handled();}
+        if (E.GetEffectingButton()==EKeys::RightMouseButton && HasMouseCapture())
+        {
+            if (G.IsUnderLocation(E.GetScreenSpacePosition())) Choose.ExecuteIfBound();
+            return FReply::Handled().ReleaseMouseCapture();
+        }
         return SButton::OnMouseButtonUp(G,E);
     }
     FReply OnKeyDown(const FGeometry& G,const FKeyEvent& E) override
@@ -42,7 +54,7 @@ class SQuickSlots final : public SCompoundWidget
 {
 public:
     SLATE_BEGIN_ARGS(SQuickSlots) {} SLATE_ARGUMENT(UOpenLegendSession*,Session)
-        SLATE_ARGUMENT(TFunction<void(const FString&)>, OpenItem) SLATE_END_ARGS()
+        SLATE_ARGUMENT(TFunction<void(const FString&, const FString&)>, OpenItem) SLATE_END_ARGS()
     void Construct(const FArguments& Args)
     {
         Session=Args._Session;OpenItem=Args._OpenItem;
@@ -67,7 +79,7 @@ public:
     bool Activate(int32 I)
     {
         if(I<0 || I>=UE_ARRAY_COUNT(Slots) || Scope.IsEmpty())return false;
-        if(Slots[I].Item && OpenItem)OpenItem(Slots[I].Id);
+        if(Slots[I].Item && OpenItem)OpenItem(Slots[I].Id,String(Slots[I].Item,TEXT("name")));
         else Choose(I);
         return true;
     }
@@ -204,7 +216,7 @@ private:
             Anchor=FVector2D((Rect.Left+Rect.Right)*.5,(Rect.Top+Rect.Bottom)*.5)-FVector2D(Panel->GetDesiredSize())*(G.Scale*.5);
         }
         auto Popup=FSlateApplication::Get().PushMenu(Slots[I].Button.ToSharedRef(),FWidgetPath(),Panel,Anchor,
-            FPopupTransitionEffect(FPopupTransitionEffect::TypeInPopup));
+            FPopupTransitionEffect(FPopupTransitionEffect::TypeInPopup),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
         Menu=Popup;
         if(Popup){Popup->GetOnMenuDismissed().AddSP(SharedThis(this),&SQuickSlots::Dismissed);ReadPage({},false);}
     }
@@ -215,7 +227,17 @@ private:
         return EActiveTimerReturnType::Stop;
     }
     void Dismissed(TSharedRef<IMenu> Which)
-    { if(Menu.Pin()==Which){Menu.Reset();Editing=INDEX_NONE;Rows.Reset();Grid.Reset();Selection.Reset();++PageGeneration;} }
+    {
+        if (Menu.Pin()!=Which) return;
+        Menu.Reset(); Editing=INDEX_NONE; Rows.Reset(); Grid.Reset(); Selection.Reset(); ++PageGeneration;
+        RegisterActiveTimer(0,FWidgetActiveTimerDelegate::CreateLambda([](double,float)
+        {
+            auto& Slate=FSlateApplication::Get();
+            if (!Slate.AnyMenusVisible() && !Slate.GetKeyboardFocusedWidget())
+                Slate.SetAllUserFocusToGameViewport();
+            return EActiveTimerReturnType::Stop;
+        }));
+    }
     void Assign(FString Id)
     {
         if(Editing==INDEX_NONE || Scope.IsEmpty())return;
@@ -274,7 +296,7 @@ private:
     }
     void AddText(const TCHAR* Text){Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Text))];}
     FSlot Slots[10];
-    TFunction<void(const FString&)> OpenItem;
+    TFunction<void(const FString&, const FString&)> OpenItem;
     TWeakObjectPtr<UOpenLegendSession> Session;
     FString Owner,Scope,LastEpoch,Container,Query,Sort,Filter;
     FObject Selection;
@@ -289,6 +311,6 @@ private:
     TSharedPtr<SButton> NextButton;
 };
 }
-TSharedRef<SWidget> MakeOpenLegendQuickSlots(UOpenLegendSession& Session,TFunction<void(const FString&)> OpenItemActions)
+TSharedRef<SWidget> MakeOpenLegendQuickSlots(UOpenLegendSession& Session,TFunction<void(const FString&, const FString&)> OpenItemActions)
 { return SNew(SQuickSlots).Session(&Session).OpenItem(MoveTemp(OpenItemActions)); }
 bool ActivateOpenLegendQuickSlot(SWidget& Widget,int32 Index) { return static_cast<SQuickSlots&>(Widget).Activate(Index); }

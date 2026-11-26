@@ -434,10 +434,12 @@ void AOpenLegendPlayer::BuildHud()
         Hotbar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(5, 0)[
             SNew(SBox).WidthOverride(1).HeightOverride(26)[SNew(SImage).Image(&Style.Divider)]];
     };
-    QuickSlots = Owner ? MakeOpenLegendQuickSlots(*Owner, [Weak](const FString& Item)
+    QuickSlots = Owner ? MakeOpenLegendQuickSlots(*Owner, [Weak](const FString& Item, const FString& Name)
     {
         if (auto* P = Weak.Get(); P && P->ShowMenu(EMenu::Actions))
         {
+            P->ClearSelection(true);
+            P->TargetName = Name;
             auto Context = MakeShared<FJsonObject>();
             Context->SetStringField(TEXT("itemId"), Item);
             P->RequestOffers(Context);
