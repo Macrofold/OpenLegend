@@ -8,18 +8,19 @@ const { chromium } = createRequire(resolve('package.json'))('@playwright/test');
 async function render(source, destination, hudTokens) {
   const recipe = stripTypeScriptTypes(readFileSync(source, 'utf8'));
   const installed = chromium.executablePath();
-  const browser = await chromium.launch(existsSync(installed) ? { executablePath: installed } : { channel: 'chrome' });
+  const browser = await chromium.launch({
+    ...(existsSync(installed) ? { executablePath: installed } : { channel: 'chrome' }),
+    args: ['--disable-gpu'],
+  });
   try {
-    const page = await browser.newPage();
     const gradients = JSON.parse(readFileSync(hudTokens, 'utf8'));
-    const dial = await browser.newPage({viewport: {width:72,height:72}, deviceScaleFactor:3});
-    await dial.setContent('<style>body{margin:0} div{position:absolute;border-radius:50%} #rim{inset:0} #face{inset:2px} #sky{inset:19%;mask-image:radial-gradient(closest-side,black 30%,transparent 100%)}</style><div id="rim"></div><div id="face"></div><div id="sky"></div>');
-    await dial.evaluate(g => {
+    const page = await browser.newPage({viewport: {width:72,height:72}, deviceScaleFactor:3});
+    await page.setContent('<style>body{margin:0} div{position:absolute;border-radius:50%} #rim{inset:0} #face{inset:2px} #sky{inset:19%;mask-image:radial-gradient(closest-side,black 30%,transparent 100%)}</style><div id="rim"></div><div id="face"></div><div id="sky"></div>');
+    await page.evaluate(g => {
       for (const [id,key] of [['rim','metal-gold-rim'],['face','daylight-dial-face'],['sky','daylight-dial-sky']])
         document.getElementById(id).style.background = g[key];
     }, gradients);
-    await dial.screenshot({path:join(destination, 'daylight-face.png'), omitBackground:true});
-    await dial.close();
+    await page.screenshot({path:join(destination, 'daylight-face.png'), omitBackground:true});
     const textures = await page.evaluate(async (url) => {
       const art = await import(url);
       const size = { width: 512, height: 384 };
