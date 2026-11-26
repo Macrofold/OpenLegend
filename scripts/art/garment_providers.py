@@ -105,7 +105,7 @@ def cmd_higgs_image(args: argparse.Namespace) -> int:
         "--aspect_ratio", args.aspect_ratio,
         "--wait", "--json",
     ]
-    if args.thinking_level and args.model == "nano_banana_2_1":
+    if args.thinking_level:
         cmd.extend(["--thinking_level", args.thinking_level])
     if args.quality:
         cmd.extend(["--quality", args.quality])
@@ -235,7 +235,7 @@ def build_parser() -> argparse.ArgumentParser:
     hi.add_argument("--out", required=True)
     hi.add_argument("--resolution", default="2k")
     hi.add_argument("--aspect-ratio", default="1:1")
-    hi.add_argument("--thinking-level", default="high")
+    hi.add_argument("--thinking-level", default="")
     hi.add_argument("--quality", default="")
     hi.add_argument("--background", default="")
     hi.add_argument("--seed", type=int, default=None)
@@ -244,13 +244,13 @@ def build_parser() -> argparse.ArgumentParser:
     mm = sub.add_parser("meshy-multiview")
     mm.add_argument("--images", nargs="+", required=True)
     mm.add_argument("--out-dir", required=True)
-    mm.add_argument("--geometry-resolution", default="2k", choices=["standard", "2k"])
+    mm.add_argument("--geometry-resolution", default="2k")
     mm.add_argument("--texture", action="store_true", default=True)
     mm.add_argument("--no-texture", dest="texture", action="store_false")
-    mm.add_argument("--texture-model", default="meshy-7", choices=["meshy-7", "meshy-n1"])
+    mm.add_argument("--texture-model", default="meshy-7")
     mm.add_argument("--pbr", action="store_true", default=True)
     mm.add_argument("--no-pbr", dest="pbr", action="store_false")
-    mm.add_argument("--texture-resolution", default="4k", choices=["2k", "4k", "8k"])
+    mm.add_argument("--texture-resolution", default="4k")
     mm.add_argument("--remove-lighting", action="store_true", default=True)
     mm.add_argument("--no-remove-lighting", dest="remove_lighting", action="store_false")
     mm.add_argument("--texture-prompt", default="")

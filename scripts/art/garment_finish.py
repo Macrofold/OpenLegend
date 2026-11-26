@@ -218,19 +218,28 @@ def _trim_and_clean_open_manifold(
     removed_inner_lips = 0
 
     if strip_inner_torso_lips and len(bm.faces) > 0:
-        # Remove surviving folded inner-hem wall ribbons whose face normals point sharply inward toward torso axis
+        # Remove surviving folded inner-hem wall ribbons whose face normals point sharply inward toward torso axis.
+        # Derive torso core radius from front-to-back depth (span_y) so outstretched sleeves never inflate X bounds.
         bm.faces.ensure_lookup_table()
         bm.normal_update()
         coords = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts], dtype=np.float64)
+        low_c = coords.min(axis=0)
+        high_c = coords.max(axis=0)
+        span_x = max(0.10, float(high_c[0] - low_c[0]))
+        span_y = max(0.08, float(high_c[1] - low_c[1]))
+        span_z = max(0.10, float(high_c[2] - low_c[2]))
         cx = float(np.median(coords[:, 0]))
         cy = float(np.median(coords[:, 1]))
-        z_hi = float(coords[:, 2].max())
+        z_hi = float(high_c[2])
+        x_core_half = min(0.42 * span_x, 0.80 * span_y)
+        z_collar_drop = 0.18 * span_z
+        min_rad = 0.12 * min(span_x, span_y)
         inward_faces = []
         for f in bm.faces:
             c = f.calc_center_median()
-            if abs(c.x - cx) < 0.23 and c.z < z_hi - 0.14:
+            if abs(c.x - cx) < x_core_half and c.z < z_hi - z_collar_drop:
                 rad = Vector((c.x - cx, c.y - cy, 0.0))
-                if rad.length > 0.04 and rad.normalized().dot(Vector((f.normal.x, f.normal.y, 0.0))) < -0.35:
+                if rad.length > min_rad and rad.normalized().dot(Vector((f.normal.x, f.normal.y, 0.0))) < -0.35:
                     inward_faces.append(f)
         if inward_faces:
             bmesh.ops.delete(bm, geom=inward_faces, context="FACES")
@@ -675,23 +684,104 @@ def _import_model_rest(path: Path) -> list[bpy.types.Object]:
     return imported
 
 
+_ARM_CHAIN_CANDIDATES = (
+    ("upperarm_l", "lowerarm_l", "hand_l"),
+    ("upperarm_r", "lowerarm_r", "hand_r"),
+    ("upper_arm.L", "forearm.L", "hand.L"),
+    ("upper_arm.R", "forearm.R", "hand.R"),
+    ("LeftArm", "LeftForeArm", "LeftHand"),
+    ("RightArm", "RightForeArm", "RightHand"),
+    ("L_UpperArm", "L_Forearm", "L_Hand"),
+    ("R_UpperArm", "R_Forearm", "R_Hand"),
+)
+
+_LEG_CHAIN_CANDIDATES = (
+    ("thigh_l", "calf_l", "foot_l"),
+    ("thigh_r", "calf_r", "foot_r"),
+    ("thigh.L", "shin.L", "foot.L"),
+    ("thigh.R", "shin.R", "foot.R"),
+    ("LeftUpLeg", "LeftLeg", "LeftFoot"),
+    ("RightUpLeg", "RightLeg", "RightFoot"),
+    ("L_Thigh", "L_Calf", "L_Foot"),
+    ("R_Thigh", "R_Calf", "R_Foot"),
+)
+
+
 def _extract_arm_bones(objs) -> dict[float, tuple[Vector, Vector, Vector]]:
-    """Extract world-space (shoulder, elbow, wrist) joint heads for left (+1.0) & right (-1.0) arms from an Armature."""
+    """Extract world-space (shoulder, elbow, wrist) joint heads keyed by world X sign (+1.0 for +X, -1.0 for -X)."""
     arms: dict[float, tuple[Vector, Vector, Vector]] = {}
     for o in objs:
         if o.type != "ARMATURE":
             continue
         bones = o.data.bones
         mw = o.matrix_world
-        for side, suf in ((1.0, "_l"), (-1.0, "_r")):
-            sh = bones.get(f"upperarm{suf}")
-            el = bones.get(f"lowerarm{suf}")
-            wr = bones.get(f"hand{suf}")
+        for sh_n, el_n, wr_n in _ARM_CHAIN_CANDIDATES:
+            sh = bones.get(sh_n)
+            el = bones.get(el_n)
+            wr = bones.get(wr_n)
             if sh and el and wr:
-                arms[side] = (mw @ sh.head_local, mw @ el.head_local, mw @ wr.head_local)
+                p_sh = mw @ sh.head_local
+                p_el = mw @ el.head_local
+                p_wr = mw @ wr.head_local
+                side = 1.0 if p_sh.x >= 0.0 else -1.0
+                if side not in arms:
+                    arms[side] = (p_sh, p_el, p_wr)
         if len(arms) == 2:
             break
     return arms
+
+
+def _extract_leg_bones(objs) -> dict[float, tuple[Vector, Vector, Vector]]:
+    """Extract world-space (hip, knee, ankle) joint heads keyed by world X sign (+1.0 for +X, -1.0 for -X)."""
+    legs: dict[float, tuple[Vector, Vector, Vector]] = {}
+    for o in objs:
+        if o.type != "ARMATURE":
+            continue
+        bones = o.data.bones
+        mw = o.matrix_world
+        for hi_n, kn_n, an_n in _LEG_CHAIN_CANDIDATES:
+            hi = bones.get(hi_n)
+            kn = bones.get(kn_n)
+            an = bones.get(an_n)
+            if hi and kn and an:
+                p_hi = mw @ hi.head_local
+                p_kn = mw @ kn.head_local
+                p_an = mw @ an.head_local
+                side = 1.0 if p_hi.x >= 0.0 else -1.0
+                if side not in legs:
+                    legs[side] = (p_hi, p_kn, p_an)
+        if len(legs) == 2:
+            break
+    return legs
+
+
+def _point_to_arm_chain(
+    pt: Vector,
+    p_sh: Vector,
+    p_el: Vector,
+    p_wr: Vector,
+    ext_wrist: float = 1.25,
+) -> tuple[Vector, float, float, float, Vector]:
+    """Project `pt` onto 2-bone arm chain `p_sh -> p_el -> p_wr` (extended to `ext_wrist` along forearm).
+
+    Returns `(closest_pt, dist_to_chain, axial_dist_from_shoulder, total_arm_len, tangent_axis_dir)`.
+    """
+    d1 = p_el - p_sh
+    l1 = max(1e-4, d1.length)
+    t1 = max(0.0, min(1.0, (pt - p_sh).dot(d1) / (l1 * l1)))
+    q1 = p_sh + d1 * t1
+    dist1 = (pt - q1).length
+
+    d2 = p_wr - p_el
+    l2 = max(1e-4, d2.length)
+    t2 = max(0.0, min(ext_wrist, (pt - p_el).dot(d2) / (l2 * l2)))
+    q2 = p_el + d2 * t2
+    dist2 = (pt - q2).length
+
+    arm_len = l1 + l2
+    if dist1 <= dist2:
+        return q1, dist1, t1 * l1, arm_len, d1 / l1
+    return q2, dist2, l1 + t2 * l2, arm_len, d2 / l2
 
 
 def _smoothstep(edge0: float, edge1: float, x: float) -> float:
@@ -701,16 +791,22 @@ def _smoothstep(edge0: float, edge1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def _align_limbs_to_body(obj: bpy.types.Object, body_path: Path, mode: str) -> dict:
+def _align_limbs_to_body(
+    obj: bpy.types.Object,
+    body_path: Path,
+    mode: str,
+    sleeve_wrist_scale: float = 0.0,
+) -> dict:
     """Smoothly bend/align garment sleeves (`arms`) or trouser legs (`legs`) onto a real body's anatomical pose.
 
-    For `arms`, reads the real body's 3-joint arm skeleton (`upperarm`, `lowerarm`, `hand`) when present and applies
-    smooth 2-bone rigid quaternion rotations (shoulder + elbow) parameterized from the body's armature and garment
-    bounds (no hardcoded stature cutoffs) so bent-elbow sleeves and turned wrist cuffs rotate rigidly with zero shear
-    across varying body heights and builds.
+    For `arms`, reads the target body's 3-joint arm skeleton (`upperarm`, `lowerarm`, `hand` or standard aliases)
+    and isolates sleeve geometry inside a 3D tube from shoulder to cuff tip (never mixing flared tunic/skirt hems).
+    Preserves authored sleeve length and cuff radius by default across short, 3/4, and full sleeves, and scales
+    inner-elbow ease strictly by actual forearm bend angle.
     """
     imported = _import_model_rest(body_path)
     arm_bones = _extract_arm_bones(imported)
+    leg_bones = _extract_leg_bones(imported)
     b_meshes = [o for o in imported if o.type == "MESH" and not _is_importer_helper(o)]
     deps = bpy.context.evaluated_depsgraph_get()
     pts = []
@@ -726,6 +822,11 @@ def _align_limbs_to_body(obj: bpy.types.Object, body_path: Path, mode: str) -> d
         bpy.data.objects.remove(o, do_unlink=True)
     if not pts:
         return {"ok": False}
+    if not obj.matrix_world.is_identity:
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     barr = np.array(pts, dtype=np.float64)
     garr = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float64)
     g_z_min = float(garr[:, 2].min())
@@ -734,96 +835,133 @@ def _align_limbs_to_body(obj: bpy.types.Object, body_path: Path, mode: str) -> d
 
     if mode == "arms":
         if len(arm_bones) == 2:
-            # Rigid 2-bone LBS alignment: rotates upper arm & forearm cleanly onto the real body's arm skeleton
             q_id = Quaternion()
             moved = 0
             bone_info = {}
-            max_arm_x = float(np.abs(garr[:, 0]).max())
             for side in (-1.0, 1.0):
                 p_sh, p_el, p_wr = arm_bones[side]
+                l_p_up = max(0.08, (p_el - p_sh).length)
+                l_p_fore = max(0.08, (p_wr - p_el).length)
                 sh_abs_x = abs(p_sh.x)
-                sh_x = max(sh_abs_x + 0.035, 0.16)
-                wr_x = max(sh_x + 0.14, max_arm_x - 0.025)
-                el_x = 0.5 * (sh_x + wr_x)
-                z_hi_band = max(g_z_max, p_sh.z) + 0.06
-                z_sh_lo = g_z_max - 0.30 * g_h
-                z_el_lo = g_z_min + 0.15 * g_h
-                z_wr_lo = g_z_min
 
-                def _g_pt(x_abs: float, z_lo_f: float, fallback_z: float) -> Vector:
-                    sl = garr[(np.abs(garr[:, 0] - side * x_abs) < 0.025) & (garr[:, 2] > z_lo_f) & (garr[:, 2] < z_hi_band)]
+                # Restrict tip discovery to upper garment lateral to the shoulder so flared skirts/hips are excluded
+                z_sleeve_floor = max(g_z_min + 0.25 * g_h, p_sh.z - 1.35 * (l_p_up + l_p_fore))
+                z_sleeve_ceil = max(g_z_max, p_sh.z) + 0.25 * l_p_up
+                lat_mask = (
+                    ((garr[:, 0] * side) > (sh_abs_x + 0.15 * l_p_up))
+                    & (garr[:, 2] > z_sleeve_floor)
+                    & (garr[:, 2] < z_sleeve_ceil)
+                )
+                lat_pts = garr[lat_mask]
+                if len(lat_pts) < 12:
+                    continue
+                tip_cut = float(np.percentile(lat_pts[:, 0] * side, 92))
+                if (tip_cut - sh_abs_x) < 0.22 * l_p_up:
+                    continue
+                tip_cluster = lat_pts[(lat_pts[:, 0] * side) >= tip_cut]
+                g_tip = Vector((
+                    float(np.median(tip_cluster[:, 0])),
+                    float(np.median(tip_cluster[:, 1])),
+                    float(np.median(tip_cluster[:, 2])),
+                ))
+
+                g_sh0 = Vector((side * (sh_abs_x + 0.10 * l_p_up), p_sh.y, p_sh.z))
+                seg0 = g_tip - g_sh0
+                span0 = max(0.08, seg0.length)
+                u0 = seg0 / span0
+                tube_r = 0.55 * l_p_up
+
+                rel0 = garr - np.array([g_sh0.x, g_sh0.y, g_sh0.z], dtype=np.float64)
+                s0 = rel0 @ np.array([u0.x, u0.y, u0.z], dtype=np.float64)
+                s0_clamped = np.clip(s0, 0.0, span0 + 0.20 * l_p_up)
+                proj0 = np.outer(s0_clamped, np.array([u0.x, u0.y, u0.z], dtype=np.float64))
+                dist0 = np.linalg.norm(rel0 - proj0, axis=1)
+                in_tube = (s0 >= -0.05 * l_p_up) & (dist0 <= tube_r) & ((garr[:, 0] * side) > sh_abs_x)
+                tube_pts = garr[in_tube]
+                tube_s = s0[in_tube]
+                if len(tube_pts) < 12:
+                    continue
+
+                def _tube_slice(s_center: float, half_w: float, fallback: Vector) -> Vector:
+                    sl = tube_pts[np.abs(tube_s - s_center) <= half_w]
                     if len(sl) >= 6:
-                        return Vector((side * x_abs, float(np.median(sl[:, 1])), float(np.median(sl[:, 2]))))
-                    return Vector((side * x_abs, p_sh.y, fallback_z))
+                        return Vector((float(np.median(sl[:, 0])), float(np.median(sl[:, 1])), float(np.median(sl[:, 2]))))
+                    return fallback
 
-                g_sh = _g_pt(sh_x, z_sh_lo, p_sh.z)
-                g_el = _g_pt(el_x, z_el_lo, p_el.z)
-                g_wr = _g_pt(wr_x, z_wr_lo, p_wr.z)
+                g_sh = _tube_slice(0.06 * span0, 0.08 * span0, g_sh0)
+                g_wr = _tube_slice(0.95 * span0, 0.07 * span0, g_tip)
                 g_seg = g_wr - g_sh
-                g_len = max(0.10, g_seg.length)
+                g_len = max(0.08, g_seg.length)
                 g_axis = g_seg / g_len
-                l_upper = max(0.08, (g_el - g_sh).dot(g_axis))
 
+                has_forearm = g_len > 1.08 * l_p_up
+                if has_forearm:
+                    s_el_est = max(0.38 * g_len, min(0.65 * g_len, l_p_up))
+                    g_el = _tube_slice(s_el_est, 0.10 * l_p_up, g_sh + g_axis * s_el_est)
+                else:
+                    g_el = g_wr
+
+                l_upper = max(0.06, (g_el - g_sh).dot(g_axis))
                 v_g_up = (g_el - g_sh).normalized()
                 v_p_up = (p_el - p_sh).normalized()
                 q_upper = v_g_up.rotation_difference(v_p_up)
 
-                v_g_fo = (q_upper @ (g_wr - g_el)).normalized()
                 v_p_fo = (p_wr - p_el).normalized()
-                q_fore = v_g_fo.rotation_difference(v_p_fo)
+                if has_forearm and (g_wr - g_el).length > 0.04:
+                    v_g_fo = (q_upper @ (g_wr - g_el)).normalized()
+                    q_fore = v_g_fo.rotation_difference(v_p_fo)
+                    l_g_fore = max(0.05, (g_wr - g_el).length)
+                else:
+                    q_fore = q_id
+                    l_g_fore = 0.0
 
                 g_el_after = g_sh + (q_upper @ (g_el - g_sh))
-                l_g_fore = max(0.08, (g_wr - g_el).length)
-                l_p_fore = max(0.08, (p_wr - p_el).length)
-                # Match forearm sleeve length cleanly to the wrist joint (0.88x so cuffs end right before the hands)
-                fore_len_scale = max(0.86, min(1.08, (l_p_fore * 0.88) / l_g_fore))
-                arm_start_x = max(sh_abs_x + 0.02, 0.15)
-                arm_rad_lim = max(0.145, 0.48 * (p_el - p_sh).length)
+                if sleeve_wrist_scale > 0.05 and has_forearm and l_g_fore > 0.45 * l_p_fore:
+                    fore_len_scale = max(0.82, min(1.12, (l_p_fore * sleeve_wrist_scale) / l_g_fore))
+                else:
+                    fore_len_scale = 1.0
+
+                bend_gain = math.sin(0.5 * min(q_fore.angle, math.radians(65.0)))
+                ease_m = 0.11 * l_p_up * bend_gain
+                arm_start_x = sh_abs_x + 0.06 * l_p_up
+                arm_rad_lim = 0.52 * l_p_up
+                sh_ramp = 0.45 * l_p_up
+                el_half_ramp = 0.28 * l_p_up
+
                 for v in obj.data.vertices:
                     if (v.co.x * side) <= arm_start_x:
                         continue
                     rel = v.co - g_sh
                     s_along = rel.dot(g_axis)
-                    if s_along <= -0.01:
+                    if s_along <= -0.04 * l_p_up:
                         continue
-                    # Strict cylindrical distance check to the sleeve axis so torso ribs & hip slits are never touched
-                    proj = g_sh + g_axis * max(0.0, min(g_len + 0.08, s_along))
+                    proj = g_sh + g_axis * max(0.0, min(g_len + 0.25 * l_p_up, s_along))
                     if (v.co - proj).length > arm_rad_lim:
                         continue
-                    w_sh = _smoothstep(0.0, 0.14, s_along)
-                    w_el = _smoothstep(l_upper - 0.085, l_upper + 0.085, s_along)
-                    q_u = q_id.slerp(q_upper, w_sh)
-                    p1 = g_sh + (q_u @ rel)
+                    w_sh = _smoothstep(0.0, sh_ramp, s_along)
+                    p1 = g_sh + (q_id.slerp(q_upper, w_sh) @ rel)
+                    if has_forearm:
+                        w_el = _smoothstep(l_upper - el_half_ramp, l_upper + el_half_ramp, s_along)
+                    else:
+                        w_el = 0.0
                     if w_el > 1e-4:
                         q_f = q_id.slerp(q_fore, w_el)
-                        # Full 1.0*w_el blend onto p_el so the sleeve centerline lands centered on the body's wrist
                         el_piv = g_el_after.lerp(p_el, w_el)
                         p2 = el_piv + (q_f @ (p1 - g_el_after))
-                        # Scale forearm length cleanly to end at the wrist joint (never drooping over hands/knuckles)
                         s_fo = (p2 - el_piv).dot(v_p_fo)
                         if s_fo > 0.0 and abs(fore_len_scale - 1.0) > 0.005:
                             p2 = p2 + v_p_fo * (s_fo * (fore_len_scale - 1.0) * w_el)
-                        # Gently tailor lower-forearm bell cuffs to a fitted wrist profile
-                        s_fo2 = (p2 - el_piv).dot(v_p_fo)
-                        t_cuff = _smoothstep(l_p_fore * 0.42, l_p_fore * 0.98, s_fo2) * w_el
-                        if t_cuff > 1e-4:
-                            c_ax = el_piv + v_p_fo * s_fo2
-                            c_rad = p2 - c_ax
-                            c_rlen = c_rad.length
-                            if c_rlen > 0.044:
-                                shrink = (c_rlen - 0.044) * 0.34 * t_cuff
-                                p2 = p2 - (c_rad / c_rlen) * shrink
-                        # Front-inner-elbow ease (+13 mm on -Y crease) so silhouette stays smooth & skin-free
-                        bend_bell = math.sin(math.pi * w_el)
-                        if bend_bell > 1e-3:
-                            d_bis = v_p_up + v_p_fo
-                            d_bis = d_bis.normalized() if d_bis.length > 1e-4 else v_p_up
-                            rad_el = p2 - el_piv
-                            rad_el = rad_el - d_bis * rad_el.dot(d_bis)
-                            if rad_el.length > 0.015:
-                                r_dir = rad_el.normalized()
-                                inner_w = 0.20 + 0.80 * max(0.0, -r_dir.y)
-                                p2 = p2 + r_dir * (0.013 * bend_bell * inner_w)
+                        if ease_m > 1e-4:
+                            bend_bell = math.sin(math.pi * w_el)
+                            if bend_bell > 1e-3:
+                                d_bis = v_p_up + v_p_fo
+                                d_bis = d_bis.normalized() if d_bis.length > 1e-4 else v_p_up
+                                rad_el = p2 - el_piv
+                                rad_el = rad_el - d_bis * rad_el.dot(d_bis)
+                                if rad_el.length > 0.05 * l_p_up:
+                                    r_dir = rad_el.normalized()
+                                    inner_w = 0.20 + 0.80 * max(0.0, -r_dir.y)
+                                    p2 = p2 + r_dir * (ease_m * bend_bell * inner_w)
                         v.co = p2
                     else:
                         v.co = p1
@@ -832,28 +970,37 @@ def _align_limbs_to_body(obj: bpy.types.Object, body_path: Path, mode: str) -> d
                     "gElbow": [round(c, 3) for c in g_el],
                     "pElbow": [round(c, 3) for c in p_el],
                     "pWrist": [round(c, 3) for c in p_wr],
+                    "hasForearm": has_forearm,
+                    "foreLenScale": round(fore_len_scale, 3),
                     "foreBendDeg": round(math.degrees(q_fore.angle), 1),
                 }
             obj.data.update()
             return {"ok": True, "mode": "arms_2bone_rigid", "movedVerts": moved, "bones": bone_info}
 
-        # Stature-relative mesh-slice fallback when fitting body has no Armature
+        # Stature-relative radial shoulder-distance fallback when fitting body has no Armature
+        # (parameterized by radial distance from shoulder pivot so steep/low arm poses never singularize)
         b_z_min = float(barr[:, 2].min())
         b_z_max = float(barr[:, 2].max())
         b_h = max(0.50, b_z_max - b_z_min)
         z_arm_lo = b_z_min + 0.39 * b_h
         z_arm_hi = b_z_min + 0.86 * b_h
-        x_start = 0.12 * b_h
-        x_end = max(0.31 * b_h, float(np.abs(garr[:, 0]).max()))
-        xs = np.linspace(x_start, x_end, 18)
+        sh_z_est = b_z_min + 0.815 * b_h
+        sh_x_est = 0.105 * b_h
+        torso_y_est = float(np.median(barr[:, 1]))
+        rs = np.linspace(0.03 * b_h, 0.34 * b_h, 18)
+        r_tol = 0.018 * b_h
         shifts = {}
         for side in (-1.0, 1.0):
-            dy_arr = np.zeros(len(xs), dtype=np.float64)
-            dz_arr = np.zeros(len(xs), dtype=np.float64)
-            for i, x0 in enumerate(xs):
-                sx = side * x0
-                bsl = barr[(np.abs(barr[:, 0] - sx) < 0.025) & (barr[:, 2] > z_arm_lo) & (barr[:, 2] < z_arm_hi)]
-                gsl = garr[(np.abs(garr[:, 0] - sx) < 0.028) & (garr[:, 2] > z_arm_lo) & (garr[:, 2] < z_arm_hi)]
+            piv = np.array([side * sh_x_est, torso_y_est, sh_z_est], dtype=np.float64)
+            b_lat = barr[((barr[:, 0] * side) > sh_x_est) & (barr[:, 2] > z_arm_lo) & (barr[:, 2] < z_arm_hi)]
+            g_lat = garr[((garr[:, 0] * side) > sh_x_est) & (garr[:, 2] > z_arm_lo) & (garr[:, 2] < z_arm_hi)]
+            b_r = np.linalg.norm(b_lat - piv, axis=1) if len(b_lat) else np.zeros(0)
+            g_r = np.linalg.norm(g_lat - piv, axis=1) if len(g_lat) else np.zeros(0)
+            dy_arr = np.zeros(len(rs), dtype=np.float64)
+            dz_arr = np.zeros(len(rs), dtype=np.float64)
+            for i, r0 in enumerate(rs):
+                bsl = b_lat[np.abs(b_r - r0) < r_tol]
+                gsl = g_lat[np.abs(g_r - r0) < r_tol]
                 if len(bsl) >= 6 and len(gsl) >= 6:
                     dy_arr[i] = float(np.median(bsl[:, 1])) - float(np.median(gsl[:, 1]))
                     dz_arr[i] = float(np.median(bsl[:, 2])) - float(np.median(gsl[:, 2]))
@@ -865,45 +1012,64 @@ def _align_limbs_to_body(obj: bpy.types.Object, body_path: Path, mode: str) -> d
                 dy_arr = 0.25 * py[:-2] + 0.5 * py[1:-1] + 0.25 * py[2:]
                 dz_arr = 0.25 * pz[:-2] + 0.5 * pz[1:-1] + 0.25 * pz[2:]
                 dy_arr[0], dz_arr[0] = 0.0, 0.0
-            shifts[side] = (dy_arr, dz_arr)
+            shifts[side] = (piv, dy_arr, dz_arr)
 
         moved = 0
         for v in obj.data.vertices:
-            ax = abs(v.co.x)
-            if ax > x_start and v.co.z > z_arm_lo:
-                side = -1.0 if v.co.x < 0.0 else 1.0
-                w = _smoothstep(x_start, x_start + 0.10, ax)
-                v.co.y += float(np.interp(ax, xs, shifts[side][0])) * w
-                v.co.z += float(np.interp(ax, xs, shifts[side][1])) * w
-                moved += 1
+            side = -1.0 if v.co.x < 0.0 else 1.0
+            if (v.co.x * side) > sh_x_est and v.co.z > z_arm_lo:
+                piv, dy_a, dz_a = shifts[side]
+                rv = math.sqrt((v.co.x - piv[0]) ** 2 + (v.co.y - piv[1]) ** 2 + (v.co.z - piv[2]) ** 2)
+                if rv > rs[0]:
+                    w = _smoothstep(rs[0], rs[0] + 0.06 * b_h, rv)
+                    v.co.y += float(np.interp(rv, rs, dy_a)) * w
+                    v.co.z += float(np.interp(rv, rs, dz_a)) * w
+                    moved += 1
         obj.data.update()
-        return {"ok": True, "mode": "arms_slice_fallback", "movedVerts": moved}
+        return {"ok": True, "mode": "arms_radial_fallback", "movedVerts": moved}
 
     if mode == "legs":
         z_lo = float(garr[:, 2].min())
         z_hi = float(garr[:, 2].max())
+        g_span_x = max(0.16, float(garr[:, 0].max() - garr[:, 0].min()))
         z_crotch = z_lo + 0.70 * (z_hi - z_lo)
-        zs = np.linspace(max(0.08, z_lo), z_crotch, 18)
+        leg_span = max(0.12, z_crotch - z_lo)
+        zs = np.linspace(z_lo + 0.04 * leg_span, z_crotch, 18)
+        z_tol = max(0.015, 0.04 * leg_span)
+        x_sep = 0.03 * g_span_x
         shifts = {}
         for side in (-1.0, 1.0):
             dx_arr = np.zeros(len(zs), dtype=np.float64)
             dy_arr = np.zeros(len(zs), dtype=np.float64)
+            has_leg_bone = side in leg_bones
+            if has_leg_bone:
+                p_hi, p_kn, p_an = leg_bones[side]
             for i, z0 in enumerate(zs):
-                if side < 0:
-                    bsl = barr[(np.abs(barr[:, 2] - z0) < 0.025) & (barr[:, 0] < -0.015)]
-                    gsl = garr[(np.abs(garr[:, 2] - z0) < 0.028) & (garr[:, 0] < -0.015)]
+                gsl = garr[(np.abs(garr[:, 2] - z0) < z_tol) & ((garr[:, 0] * side) > x_sep)]
+                if len(gsl) < 6:
+                    if i > 0:
+                        dx_arr[i], dy_arr[i] = dx_arr[i - 1], dy_arr[i - 1]
+                    continue
+                gx = 0.5 * (gsl[:, 0].min() + gsl[:, 0].max())
+                gy = 0.5 * (gsl[:, 1].min() + gsl[:, 1].max())
+                if has_leg_bone:
+                    if z0 >= p_kn.z:
+                        t_seg = max(0.0, min(1.0, (p_hi.z - z0) / max(1e-4, p_hi.z - p_kn.z)))
+                        bp = p_hi.lerp(p_kn, t_seg)
+                    else:
+                        t_seg = max(0.0, min(1.15, (p_kn.z - z0) / max(1e-4, p_kn.z - p_an.z)))
+                        bp = p_kn.lerp(p_an, t_seg)
+                    dx_arr[i] = bp.x - gx
+                    dy_arr[i] = bp.y - gy
                 else:
-                    bsl = barr[(np.abs(barr[:, 2] - z0) < 0.025) & (barr[:, 0] > 0.015)]
-                    gsl = garr[(np.abs(garr[:, 2] - z0) < 0.028) & (garr[:, 0] > 0.015)]
-                if len(bsl) >= 6 and len(gsl) >= 6:
-                    bx = 0.5 * (bsl[:, 0].min() + bsl[:, 0].max())
-                    by = 0.5 * (bsl[:, 1].min() + bsl[:, 1].max())
-                    gx = 0.5 * (gsl[:, 0].min() + gsl[:, 0].max())
-                    gy = 0.5 * (gsl[:, 1].min() + gsl[:, 1].max())
-                    dx_arr[i] = bx - gx
-                    dy_arr[i] = by - gy
-                elif i > 0:
-                    dx_arr[i], dy_arr[i] = dx_arr[i - 1], dy_arr[i - 1]
+                    bsl = barr[(np.abs(barr[:, 2] - z0) < z_tol) & ((barr[:, 0] * side) > x_sep)]
+                    if len(bsl) >= 6:
+                        bx = 0.5 * (bsl[:, 0].min() + bsl[:, 0].max())
+                        by = 0.5 * (bsl[:, 1].min() + bsl[:, 1].max())
+                        dx_arr[i] = bx - gx
+                        dy_arr[i] = by - gy
+                    elif i > 0:
+                        dx_arr[i], dy_arr[i] = dx_arr[i - 1], dy_arr[i - 1]
             for _ in range(3):
                 dx_arr = np.pad(dx_arr, 1, mode="edge")
                 dx_arr = 0.25 * dx_arr[:-2] + 0.5 * dx_arr[1:-1] + 0.25 * dx_arr[2:]
@@ -911,21 +1077,20 @@ def _align_limbs_to_body(obj: bpy.types.Object, body_path: Path, mode: str) -> d
                 dy_arr = 0.25 * dy_arr[:-2] + 0.5 * dy_arr[1:-1] + 0.25 * dy_arr[2:]
             shifts[side] = (dx_arr, dy_arr)
 
+        z_ramp = 0.22 * leg_span
+        x_ramp = 0.08 * g_span_x
         moved = 0
         for v in obj.data.vertices:
-            if v.co.z < z_crotch and abs(v.co.x) > 0.01:
+            if v.co.z < z_crotch and abs(v.co.x) > x_sep * 0.5:
                 side = -1.0 if v.co.x < 0.0 else 1.0
-                # Smoothstep ramp from 0 at crotch to 1 below upper thigh, AND feather near x=0 so inner thighs stay smooth
-                tz = max(0.0, min(1.0, (z_crotch - v.co.z) / 0.14))
-                wz = tz * tz * (3.0 - 2.0 * tz)
-                tx = max(0.0, min(1.0, (abs(v.co.x) - 0.01) / 0.04))
-                wx = tx * tx * (3.0 - 2.0 * tx)
+                wz = _smoothstep(0.0, z_ramp, z_crotch - v.co.z)
+                wx = _smoothstep(x_sep * 0.5, x_sep * 0.5 + x_ramp, abs(v.co.x))
                 w = wz * wx
                 v.co.x += float(np.interp(v.co.z, zs, shifts[side][0])) * w
                 v.co.y += float(np.interp(v.co.z, zs, shifts[side][1])) * w
                 moved += 1
         obj.data.update()
-        return {"ok": True, "mode": "legs", "movedVerts": moved}
+        return {"ok": True, "mode": "legs_bone" if len(leg_bones) == 2 else "legs_slice", "movedVerts": moved}
 
     return {"ok": False}
 
@@ -978,12 +1143,19 @@ def decimate_preserving_uvs(
     bmesh.ops.dissolve_degenerate(bm, dist=0.00015, edges=bm.edges)
     nm_removed = _clean_non_manifold_slivers(bm, max_passes=3)
     # Seal all post-decimation pinholes/slits while respecting genuine openings (0 for closed double-walled)
+    if len(bm.verts) > 0:
+        vc = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts], dtype=np.float64)
+        diag = float(np.linalg.norm(vc.max(axis=0) - vc.min(axis=0)))
+    else:
+        diag = 1.0
+    closed_max_perim = max(0.04, min(0.24, 0.18 * diag))
+    open_max_perim = max(0.12, min(0.58, 0.45 * diag))
     pinholes_filled = 0
     for _ in range(3):
         f_cnt = _close_micro_pinholes(
             bm,
             max_loop_verts=128 if is_closed else 256,
-            max_perimeter_m=0.24 if is_closed else 0.58,
+            max_perimeter_m=closed_max_perim if is_closed else open_max_perim,
             keep_largest_loops=0 if is_closed else keep_openings,
         )
         pinholes_filled += f_cnt
@@ -1398,6 +1570,7 @@ def calibrate_materials_and_textures(
     min_roughness: float = 0.45,
     max_roughness: float = 0.96,
     dehighlight_albedo: float = 0.0,
+    metal_threshold: float = 0.25,
 ) -> dict:
     """Downscale oversized 4K maps to `max_tex_edge`, clamp roughness & stray metallic noise, and pack compactly."""
     resized = {}
@@ -1487,9 +1660,8 @@ def calibrate_materials_and_textures(
                     is_orm_sep = src_node.type == "SEPARATE_COLOR"
                     b_ch = px[:, :, 2].copy() if is_orm_sep else np.zeros_like(orig_r)
                     # Preserve genuine bronze/iron metal hardware with crisp satin-metal roughness while keeping
-                    # cloth/leather strictly matte and zero-metallic. Use tighter 0.55 cutoff when dehighlight is
-                    # active (vest leather seams), and 0.22 cutoff on normal garments so bronze throat clasps gleam!
-                    metal_thresh = 0.55 if dehighlight_albedo > 0.05 else 0.22
+                    # cloth/leather strictly matte and zero-metallic; decoupled from albedo highlight suppression.
+                    metal_thresh = float(metal_threshold)
                     is_metal = is_orm_sep & (b_ch >= metal_thresh)
                     if orig_min < min_roughness:
                         mapped_cloth = min_roughness + orig_r * (max_roughness - min_roughness)
@@ -1592,17 +1764,20 @@ def conform_over_underlayer(
     conform_axis: str = "torso",
     exclude_underlayer_x: float = 0.0,
     min_conform_z: float = -10.0,
+    apose_cloak_lift: bool = False,
 ) -> dict:
     """Smoothly grade an outer garment over real body/underlayers while RIGIDLY preserving wall thickness.
 
     Supports:
-      - `torso`: single torso column; pass `exclude_underlayer_x` on sleeveless vests so
-        armhole rims never hit sleeves or flare into wings.
-      - `torso_and_arms`: torso column + curved local arm tubes (seam derived from shoulder bone or stature)
-        with bidirectional feathering for long-sleeve garments.
+      - `torso`: single torso column; automatically excludes underlayer sleeve triangles wrapped around
+        the target body's arm bones (without clipping wide bellies/hips on heavy builds), or accepts an
+        explicit `exclude_underlayer_x` override when unrigged.
+      - `torso_and_arms`: torso column + 3D bone-proximity sleeve tubes with smooth axial shoulder
+        feathering (so wide hips/bellies on heavy builds are never misclassified as sleeves).
       - `trousers`: pelvis column + exact curved per-Z left/right leg centerlines sampled from the underlayer.
       - `boots`: left/right boot shafts above `min_conform_z`, leaving soles/heels/toes 100% rigid.
-      - `cloak`: monotonic shoulder-pivot side-arch shortening + low-frequency drape preserving vertical pleats.
+      - `cloak`: full-length low-frequency drape preserving vertical pleats; pass `apose_cloak_lift=True`
+        only when generating a static A-pose preview over abducted arms.
     """
     paths = [underlayer_paths] if isinstance(underlayer_paths, Path) else list(underlayer_paths)
     ul_imported: list[bpy.types.Object] = []
@@ -1618,6 +1793,7 @@ def conform_over_underlayer(
     deps = bpy.context.evaluated_depsgraph_get()
     ul_verts: list[tuple[float, float, float]] = []
     ul_tris: list[tuple[int, int, int]] = []
+    excluded_sleeve_tris = 0
     v_off = 0
     for uo in ul_meshes:
         ev = uo.evaluated_get(deps)
@@ -1631,9 +1807,25 @@ def conform_over_underlayer(
             ul_verts.append((p.x, p.y, p.z))
         for lt in me.loop_triangles:
             i0, i1, i2 = lt.vertices[0], lt.vertices[1], lt.vertices[2]
+            cx_t = (local_pts[i0][0] + local_pts[i1][0] + local_pts[i2][0]) / 3.0
             if exclude_underlayer_x > 0.01:
-                cx_t = (local_pts[i0][0] + local_pts[i1][0] + local_pts[i2][0]) / 3.0
                 if abs(cx_t) > exclude_underlayer_x:
+                    excluded_sleeve_tris += 1
+                    continue
+            elif conform_axis == "torso" and len(ul_arm_bones) == 2:
+                cy_t = (local_pts[i0][1] + local_pts[i1][1] + local_pts[i2][1]) / 3.0
+                cz_t = (local_pts[i0][2] + local_pts[i1][2] + local_pts[i2][2]) / 3.0
+                side_t = 1.0 if cx_t >= 0.0 else -1.0
+                p_sh_t, p_el_t, p_wr_t = ul_arm_bones[side_t]
+                _, dist_arm_t, s_arm_t, arm_len_t, _ = _point_to_arm_chain(
+                    Vector((cx_t, cy_t, cz_t)), p_sh_t, p_el_t, p_wr_t, ext_wrist=1.25
+                )
+                if (
+                    s_arm_t > 0.14 * arm_len_t
+                    and dist_arm_t < 0.24 * arm_len_t
+                    and abs(cx_t) > abs(p_sh_t.x) + 0.03 * arm_len_t
+                ):
+                    excluded_sleeve_tris += 1
                     continue
             ul_tris.append((i0 + v_off, i1 + v_off, i2 + v_off))
         v_off += len(me.vertices)
@@ -1657,6 +1849,12 @@ def conform_over_underlayer(
     else:
         max_push_m = max_push_mm / 1000.0
 
+    if not obj.matrix_world.is_identity:
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.verts.ensure_lookup_table()
@@ -1664,87 +1862,105 @@ def conform_over_underlayer(
     z_min, z_max = float(coords[:, 2].min()), float(coords[:, 2].max())
     z_span = max(0.05, z_max - z_min)
 
-    # For draped cloaks over abducted A-pose arms: monotonically shorten the cape skirt from the shoulder pivot
-    # so front and back panels hang straight while the side edge curves smoothly over raised elbows.
-    if conform_axis == "cloak" and len(ul_arm_bones) == 2:
+    # Opt-in static A-pose cloak lift: dynamically computes side lift from actual arm bone height vs hem
+    # (0.0 when arms hang low or capelet already clears the arms; off by default so animated Idle/Walk keeps full side drape).
+    applied_cloak_lift = 0.0
+    if conform_axis == "cloak" and apose_cloak_lift and len(ul_arm_bones) == 2:
         sh_z = 0.5 * (ul_arm_bones[-1.0][0].z + ul_arm_bones[1.0][0].z)
         sh_y = 0.5 * (ul_arm_bones[-1.0][0].y + ul_arm_bones[1.0][0].y)
-        for v in bm.verts:
-            if v.co.z >= sh_z:
-                continue
-            r_xy = math.hypot(v.co.x, v.co.y - sh_y)
-            if r_xy < 0.05:
-                continue
-            cos_x = abs(v.co.x) / r_xy
-            w_side = cos_x ** 2.1
-            t_drop = 1.0 - _smoothstep(z_min, sh_z, v.co.z)
-            scale_z = 1.0 - 0.48 * w_side
-            v.co.z = sh_z - (sh_z - v.co.z) * scale_z
-            tuck = 1.0 - 0.12 * w_side * t_drop
-            v.co.x *= tuck
-        coords = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts], dtype=np.float64)
-        z_min, z_max = float(coords[:, 2].min()), float(coords[:, 2].max())
-        z_span = max(0.05, z_max - z_min)
+        arm_clear_z = max(ul_arm_bones[-1.0][1].z, ul_arm_bones[1.0][1].z) + clearance_m + 0.04 * z_span
+        if sh_z > z_min + 0.05 and arm_clear_z > z_min:
+            lift_frac = max(0.0, min(0.55, (arm_clear_z - z_min) / (sh_z - z_min)))
+            applied_cloak_lift = lift_frac
+            if lift_frac > 0.01:
+                min_r_xy = 0.06 * z_span
+                for v in bm.verts:
+                    if v.co.z >= sh_z:
+                        continue
+                    r_xy = math.hypot(v.co.x, v.co.y - sh_y)
+                    if r_xy < min_r_xy:
+                        continue
+                    cos_x = abs(v.co.x) / r_xy
+                    w_side = cos_x ** 2.1
+                    t_drop = 1.0 - _smoothstep(z_min, sh_z, v.co.z)
+                    scale_z = 1.0 - lift_frac * w_side
+                    v.co.z = sh_z - (sh_z - v.co.z) * scale_z
+                    tuck = 1.0 - (0.25 * lift_frac) * w_side * t_drop
+                    v.co.x *= tuck
+                coords = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts], dtype=np.float64)
+                z_min, z_max = float(coords[:, 2].min()), float(coords[:, 2].max())
+                z_span = max(0.05, z_max - z_min)
 
     ul_z_min = float(ul_arr[:, 2].min())
     ul_z_max = float(ul_arr[:, 2].max())
     ul_h = max(0.30, ul_z_max - ul_z_min)
+    # Ground-referenced stature proxy (works equally well when underlayer is a full body OR a shirt/vest without legs)
+    stature_ref = max(0.50, ul_z_max, z_max)
+    max_xy_rad = float(max(
+        np.linalg.norm(coords[:, :2], axis=1).max(),
+        np.linalg.norm(ul_arr[:, :2], axis=1).max(),
+    ))
 
-    # Derive torso-to-arm seam X from real shoulder bones when present (fallback scales with underlayer stature)
+    # Fallback torso-to-arm seam X when no armature exists (rigged bodies use 3D bone-segment proximity instead)
     if len(ul_arm_bones) == 2:
-        arm_seam_x = 0.5 * (abs(ul_arm_bones[-1.0][0].x) + abs(ul_arm_bones[1.0][0].x)) + 0.075
+        arm_seam_x = 0.5 * (abs(ul_arm_bones[-1.0][0].x) + abs(ul_arm_bones[1.0][0].x)) + 0.04 * stature_ref
     else:
-        arm_seam_x = max(0.20, 0.145 * ul_h)
-    torso_x_band = max(0.22, arm_seam_x - 0.04)
+        arm_seam_x = max(0.13 * stature_ref, 0.35 * float(coords[:, 0].max() - coords[:, 0].min()))
+    torso_x_band = max(0.12 * stature_ref, arm_seam_x - 0.02 * stature_ref)
 
     # Precompute exact anatomical leg centerlines (cx(z), cy(z)) and torso cy(z) directly from the real body/underlayer
-    z_grid = np.linspace(max(0.04, z_min), z_max, 24)
+    z_grid = np.linspace(max(0.02 * stature_ref, z_min), z_max, 24)
+    z_sl_tol = max(0.015, 0.018 * stature_ref)
+    leg_x_sep = 0.008 * stature_ref
+    leg_fallback_x = 0.065 * stature_ref
     torso_cy_grid = np.full(len(z_grid), float(np.median(coords[:, 1])), dtype=np.float64)
-    lleg_cx_grid = np.full(len(z_grid), -0.125, dtype=np.float64)
+    lleg_cx_grid = np.full(len(z_grid), -leg_fallback_x, dtype=np.float64)
     lleg_cy_grid = np.full(len(z_grid), 0.0, dtype=np.float64)
-    rleg_cx_grid = np.full(len(z_grid), 0.125, dtype=np.float64)
+    rleg_cx_grid = np.full(len(z_grid), leg_fallback_x, dtype=np.float64)
     rleg_cy_grid = np.full(len(z_grid), 0.0, dtype=np.float64)
     for zi, zg in enumerate(z_grid):
-        sl_t = ul_arr[(np.abs(ul_arr[:, 2] - zg) < 0.03) & (np.abs(ul_arr[:, 0]) < torso_x_band)]
+        sl_t = ul_arr[(np.abs(ul_arr[:, 2] - zg) < z_sl_tol) & (np.abs(ul_arr[:, 0]) < torso_x_band)]
         if len(sl_t) >= 8:
             torso_cy_grid[zi] = 0.5 * (sl_t[:, 1].min() + sl_t[:, 1].max())
-        sl_l = ul_arr[(np.abs(ul_arr[:, 2] - zg) < 0.03) & (ul_arr[:, 0] < -0.015)]
+        sl_l = ul_arr[(np.abs(ul_arr[:, 2] - zg) < z_sl_tol) & (ul_arr[:, 0] < -leg_x_sep)]
         if len(sl_l) >= 8:
             lleg_cx_grid[zi] = 0.5 * (sl_l[:, 0].min() + sl_l[:, 0].max())
             lleg_cy_grid[zi] = 0.5 * (sl_l[:, 1].min() + sl_l[:, 1].max())
-        sl_r = ul_arr[(np.abs(ul_arr[:, 2] - zg) < 0.03) & (ul_arr[:, 0] > 0.015)]
+        sl_r = ul_arr[(np.abs(ul_arr[:, 2] - zg) < z_sl_tol) & (ul_arr[:, 0] > leg_x_sep)]
         if len(sl_r) >= 8:
             rleg_cx_grid[zi] = 0.5 * (sl_r[:, 0].min() + sl_r[:, 0].max())
             rleg_cy_grid[zi] = 0.5 * (sl_r[:, 1].min() + sl_r[:, 1].max())
 
     # Precompute stature-relative arm centerlines (cy(x), cz(x)) for `torso_and_arms` fallback when no armature exists
-    x_arm_start = max(0.16, arm_seam_x - 0.065)
-    x_arm_end = max(x_arm_start + 0.35, float(np.abs(ul_arr[:, 0]).max()))
+    x_arm_start = max(0.10 * stature_ref, arm_seam_x - 0.035 * stature_ref)
+    x_arm_end = max(x_arm_start + 0.18 * stature_ref, float(np.abs(ul_arr[:, 0]).max()))
     x_arm_grid = np.linspace(x_arm_start, x_arm_end, 16)
-    z_arm_lo = ul_z_min + 0.38 * ul_h
-    z_arm_hi = ul_z_min + 0.87 * ul_h
-    z_arm_mid = ul_z_min + 0.68 * ul_h
+    z_arm_lo = max(ul_z_min + 0.25 * ul_h, 0.42 * stature_ref)
+    z_arm_hi = max(z_arm_lo + 0.15, ul_z_max)
+    z_arm_mid = 0.5 * (z_arm_lo + z_arm_hi)
     larm_cy = np.zeros(len(x_arm_grid), dtype=np.float64)
     larm_cz = np.full(len(x_arm_grid), z_arm_mid, dtype=np.float64)
     rarm_cy = np.zeros(len(x_arm_grid), dtype=np.float64)
     rarm_cz = np.full(len(x_arm_grid), z_arm_mid, dtype=np.float64)
-    if conform_axis == "torso_and_arms":
+    if conform_axis == "torso_and_arms" and len(ul_arm_bones) < 2:
         for xi, xg in enumerate(x_arm_grid):
-            s_r = ul_arr[(np.abs(ul_arr[:, 0] - (-xg)) < 0.025) & (ul_arr[:, 2] > z_arm_lo) & (ul_arr[:, 2] < z_arm_hi)]
+            s_r = ul_arr[(np.abs(ul_arr[:, 0] - (-xg)) < z_sl_tol) & (ul_arr[:, 2] > z_arm_lo) & (ul_arr[:, 2] < z_arm_hi)]
             if len(s_r) >= 6:
                 rarm_cy[xi] = 0.5 * (s_r[:, 1].min() + s_r[:, 1].max())
                 rarm_cz[xi] = 0.5 * (s_r[:, 2].min() + s_r[:, 2].max())
             elif xi > 0:
                 rarm_cy[xi], rarm_cz[xi] = rarm_cy[xi - 1], rarm_cz[xi - 1]
-            s_l = ul_arr[(np.abs(ul_arr[:, 0] - xg) < 0.025) & (ul_arr[:, 2] > z_arm_lo) & (ul_arr[:, 2] < z_arm_hi)]
+            s_l = ul_arr[(np.abs(ul_arr[:, 0] - xg) < z_sl_tol) & (ul_arr[:, 2] > z_arm_lo) & (ul_arr[:, 2] < z_arm_hi)]
             if len(s_l) >= 6:
                 larm_cy[xi] = 0.5 * (s_l[:, 1].min() + s_l[:, 1].max())
                 larm_cz[xi] = 0.5 * (s_l[:, 2].min() + s_l[:, 2].max())
             elif xi > 0:
                 larm_cy[xi], larm_cz[xi] = larm_cy[xi - 1], larm_cz[xi - 1]
 
-    def _region_frame(x: float, y: float, z: float) -> tuple[int, tuple[float, float, float], tuple[float, float, float], float, float]:
-        """Return (region_id, axis_point, radial_unit_dir, r_v, param_along_axis_0_1)."""
+    def _region_frame(
+        x: float, y: float, z: float
+    ) -> tuple[int, tuple[float, float, float], tuple[float, float, float], float, float, float]:
+        """Return (region_id, axis_point, radial_unit_dir, r_v, param_along_axis_0_1, seam_weight)."""
         if conform_axis == "boots":
             if x < 0.0:
                 ax = _interp_profile(z, z_grid, lleg_cx_grid)
@@ -1757,7 +1973,7 @@ def conform_over_underlayer(
             dx, dy = x - ax, y - ay
             r = math.hypot(dx, dy)
             u = (dx / r, dy / r, 0.0) if r > 1e-4 else (1.0, 0.0, 0.0)
-            return reg, (ax, ay, z), u, r, (z - z_min) / z_span
+            return reg, (ax, ay, z), u, r, (z - z_min) / z_span, 1.0
 
         if conform_axis == "trousers" and z < z_min + 0.72 * z_span:
             if x < 0.0:
@@ -1771,68 +1987,68 @@ def conform_over_underlayer(
             dx, dy = x - ax, y - ay
             r = math.hypot(dx, dy)
             u = (dx / r, dy / r, 0.0) if r > 1e-4 else (1.0, 0.0, 0.0)
-            return reg, (ax, ay, z), u, r, (z - z_min) / z_span
+            return reg, (ax, ay, z), u, r, (z - z_min) / z_span, 1.0
 
-        if conform_axis == "torso_and_arms" and abs(x) >= arm_seam_x:
-            reg = 3 if x < 0.0 else 4
+        seam_w = 1.0
+        if conform_axis == "torso_and_arms":
             side = -1.0 if x < 0.0 else 1.0
             if side in ul_arm_bones:
                 p_sh, p_el, p_wr = ul_arm_bones[side]
-                pt = Vector((x, y, z))
-                # Project onto closest point on 2-bone arm polyline (upper arm or forearm, extended past wrist for cuffs)
-                d1 = p_el - p_sh
-                l1 = max(1e-4, d1.length)
-                t1 = max(0.0, min(1.0, (pt - p_sh).dot(d1) / (l1 * l1)))
-                q1 = p_sh + d1 * t1
-                dist1 = (pt - q1).length
-
-                d2 = p_wr - p_el
-                l2 = max(1e-4, d2.length)
-                t2 = max(0.0, min(1.25, (pt - p_el).dot(d2) / (l2 * l2)))
-                q2 = p_el + d2 * t2
-                dist2 = (pt - q2).length
-
-                if dist1 <= dist2:
-                    q, seg_t = q1, (t1 * l1) / (l1 + l2)
-                    axis_dir = d1 / l1
+                q, dist_arm, s_arm, arm_len, axis_dir = _point_to_arm_chain(
+                    Vector((x, y, z)), p_sh, p_el, p_wr, ext_wrist=1.25
+                )
+                # 3D bone-proximity sleeve test: keeps wide bellies/hips on heavy builds inside torso region 0!
+                if (
+                    s_arm > 0.08 * arm_len
+                    and dist_arm < 0.30 * arm_len
+                    and abs(x) > abs(p_sh.x) + 0.02 * arm_len
+                ):
+                    reg = 3 if x < 0.0 else 4
+                    rad = Vector((x, y, z)) - q
+                    rad = rad - axis_dir * rad.dot(axis_dir)
+                    r = rad.length
+                    u_vec = rad / r if r > 1e-4 else Vector((0.0, 0.0, 1.0))
+                    seg_t = max(0.0, min(1.0, s_arm / max(1e-4, arm_len)))
+                    seam_w = _smoothstep(0.08 * arm_len, 0.20 * arm_len, s_arm)
+                    return reg, (q.x, q.y, q.z), (u_vec.x, u_vec.y, u_vec.z), r, seg_t, seam_w
+                if dist_arm < 0.34 * arm_len and abs(x) > abs(p_sh.x):
+                    near_sh = _smoothstep(0.02 * arm_len, 0.12 * arm_len, s_arm)
+                    near_tube = 1.0 - _smoothstep(0.22 * arm_len, 0.34 * arm_len, dist_arm)
+                    seam_w = max(0.0, 1.0 - near_sh * near_tube)
+            elif abs(x) >= arm_seam_x and z > z_arm_lo:
+                reg = 3 if x < 0.0 else 4
+                ax_abs = abs(x)
+                if x < 0.0:
+                    ay = _interp_profile(ax_abs, x_arm_grid, rarm_cy)
+                    az = _interp_profile(ax_abs, x_arm_grid, rarm_cz)
                 else:
-                    q, seg_t = q2, (l1 + min(1.0, t2) * l2) / (l1 + l2)
-                    axis_dir = d2 / l2
-                rad = pt - q
-                rad = rad - axis_dir * rad.dot(axis_dir)
-                r = rad.length
-                u_vec = rad / r if r > 1e-4 else Vector((0.0, 0.0, 1.0))
-                return reg, (q.x, q.y, q.z), (u_vec.x, u_vec.y, u_vec.z), r, max(0.0, min(1.0, seg_t))
-
-            ax_abs = abs(x)
-            if x < 0.0:
-                ay = _interp_profile(ax_abs, x_arm_grid, rarm_cy)
-                az = _interp_profile(ax_abs, x_arm_grid, rarm_cz)
-            else:
-                ay = _interp_profile(ax_abs, x_arm_grid, larm_cy)
-                az = _interp_profile(ax_abs, x_arm_grid, larm_cz)
-            dy, dz = y - ay, z - az
-            r = math.hypot(dy, dz)
-            u = (0.0, dy / r, dz / r) if r > 1e-4 else (0.0, 1.0, 0.0)
-            p_t = max(0.0, min(1.0, (ax_abs - arm_seam_x) / max(0.20, x_arm_end - arm_seam_x)))
-            return reg, (x, ay, az), u, r, p_t
+                    ay = _interp_profile(ax_abs, x_arm_grid, larm_cy)
+                    az = _interp_profile(ax_abs, x_arm_grid, larm_cz)
+                dy, dz = y - ay, z - az
+                r = math.hypot(dy, dz)
+                u = (0.0, dy / r, dz / r) if r > 1e-4 else (0.0, 1.0, 0.0)
+                p_t = max(0.0, min(1.0, (ax_abs - arm_seam_x) / max(0.20, x_arm_end - arm_seam_x)))
+                seam_w = _smoothstep(arm_seam_x, arm_seam_x + 0.03 * ul_h, ax_abs)
+                return reg, (x, ay, az), u, r, p_t, seam_w
+            elif z > z_arm_lo and abs(x) > arm_seam_x - 0.035 * ul_h:
+                seam_w = 1.0 - _smoothstep(arm_seam_x - 0.035 * ul_h, arm_seam_x, abs(x))
 
         ax = 0.0
         ay = _interp_profile(z, z_grid, torso_cy_grid)
         dx, dy = x - ax, y - ay
         r = math.hypot(dx, dy)
         u = (dx / r, dy / r, 0.0) if r > 1e-4 else (1.0, 0.0, 0.0)
-        return 0, (ax, ay, z), u, r, (z - z_min) / z_span
+        return 0, (ax, ay, z), u, r, (z - z_min) / z_span, seam_w
 
     # Smooth grid + continuous bilinear lookup guarantees double-walled garments move in lockstep (zero wall crossings)
     n_th = 48
     n_z = 32
     grids_need: dict[int, np.ndarray] = {}
-    v_meta: list[tuple[int, float, float, float, float, float, float]] = []
+    v_meta: list[tuple[int, float, float, float, float, float, float, float]] = []
     initial_pen = 0
 
     def _probe_need(reg: int, apt: tuple[float, float, float], u: tuple[float, float, float], r_val: float) -> tuple[float, bool]:
-        probe_r = 0.22 if reg in (1, 2, 3, 4) else 0.75
+        probe_r = max(0.20, 0.42 * max_xy_rad) if reg in (1, 2, 3, 4) else max(0.55, 1.35 * max_xy_rad + 0.15)
         # Keep two-leg rays inside their own half-space so inner-thigh rays never originate inside the opposite leg
         if reg == 1 and u[0] > 0.05:
             probe_r = min(probe_r, max(0.025, (-apt[0] - 0.002) / u[0]))
@@ -1852,13 +2068,13 @@ def conform_over_underlayer(
         return min(max_push_m, need), r_val < r_ul
 
     for v in bm.verts:
-        reg, apt, u, r_v, p_t = _region_frame(v.co.x, v.co.y, v.co.z)
+        reg, apt, u, r_v, p_t, seam_w = _region_frame(v.co.x, v.co.y, v.co.z)
         th = math.atan2(u[2], u[1]) if reg in (3, 4) else math.atan2(u[1], u[0])
         f_th = (((th + math.pi) / (2.0 * math.pi)) * n_th) % n_th
         f_z = max(0.0, min(float(n_z - 1), p_t * (n_z - 1)))
         bi_th = int(f_th) % n_th
         bi_z = max(0, min(n_z - 1, int(round(f_z))))
-        v_meta.append((reg, f_th, f_z, u[0], u[1], u[2], v.co.z))
+        v_meta.append((reg, f_th, f_z, u[0], u[1], u[2], v.co.z, seam_w))
 
         if reg not in grids_need:
             grids_need[reg] = np.zeros((n_th, n_z), dtype=np.float64)
@@ -1878,7 +2094,7 @@ def conform_over_underlayer(
         fc = f.calc_center_median()
         if fc.z < min_conform_z or fc.z < ul_z_min - 0.02 or fc.z > ul_z_max + 0.02:
             continue
-        reg, apt, u, r_f, p_t = _region_frame(fc.x, fc.y, fc.z)
+        reg, apt, u, r_f, p_t, _ = _region_frame(fc.x, fc.y, fc.z)
         if reg not in grids_need or r_f < 0.012:
             continue
         th = math.atan2(u[2], u[1]) if reg in (3, 4) else math.atan2(u[1], u[0])
@@ -1913,30 +2129,17 @@ def conform_over_underlayer(
         v1 = (1.0 - wt) * g[i0, j1] + wt * g[i1, j1]
         return float((1.0 - wz) * v0 + wz * v1)
 
+    boot_feather = max(0.025, 0.12 * z_span)
     moved_verts = 0
     max_moved_mm = 0.0
     for i, v in enumerate(bm.verts):
-        reg, f_th, f_z, ux, uy, uz, vz = v_meta[i]
+        reg, f_th, f_z, ux, uy, uz, vz, seam_w = v_meta[i]
         if vz < min_conform_z:
             continue
-        shift = _sample_bilinear(grids_need[reg], f_th, f_z)
-        if conform_axis == "boots" and vz < min_conform_z + 0.05:
-            # Smooth feather ramp from 0 at ankle strap to 1 on upper shaft
-            t_b = max(0.0, min(1.0, (vz - min_conform_z) / 0.05))
-            shift *= t_b * t_b * (3.0 - 2.0 * t_b)
+        shift = _sample_bilinear(grids_need[reg], f_th, f_z) * seam_w
+        if conform_axis == "boots" and vz < min_conform_z + boot_feather:
+            shift *= _smoothstep(min_conform_z, min_conform_z + boot_feather, vz)
         if shift > 1e-5:
-            # On torso_and_arms, feather BOTH sides of the arm_seam_x shoulder/bicep seam smoothly to 0
-            # so torso rays and arm-bone rays never jump abruptly across upper-bicep walls
-            if conform_axis == "torso_and_arms" and reg == 0:
-                ax_v = abs(v.co.x)
-                if ax_v > arm_seam_x - 0.06:
-                    ts0 = max(0.0, min(1.0, (arm_seam_x - ax_v) / 0.06))
-                    shift *= ts0 * ts0 * (3.0 - 2.0 * ts0)
-            elif conform_axis == "torso_and_arms" and reg in (3, 4):
-                ax_v = abs(v.co.x)
-                if ax_v < arm_seam_x + 0.05:
-                    ts = max(0.0, min(1.0, (ax_v - arm_seam_x) / 0.05))
-                    shift *= ts * ts * (3.0 - 2.0 * ts)
             new_x = v.co.x + ux * shift
             # On trousers legs, never let radial push cross x=0 into the opposite leg (keeps clean 8 mm inner-thigh separation!)
             if conform_axis == "trousers" and reg == 1:
@@ -1957,11 +2160,65 @@ def conform_over_underlayer(
         "underlayers": [p.name for p in paths],
         "conformAxis": conform_axis,
         "excludeUnderlayerX": exclude_underlayer_x,
+        "excludedSleeveTris": excluded_sleeve_tris,
+        "aposeCloakLift": round(applied_cloak_lift, 3),
         "clearanceMm": clearance_mm,
         "initialPenetratingVerts": initial_pen,
         "adjustedVerts": moved_verts,
         "maxDisplacementMm": round(max_moved_mm, 2),
     }
+
+
+def _apply_boot_tuck(
+    obj: bpy.types.Object,
+    tuck_below_z: float,
+    tuck_scale: float,
+    ankle_x: float = 0.0,
+) -> dict:
+    """Smoothly taper lower trouser cuffs below `tuck_below_z` around each leg's measured `(cx, cy)` axis."""
+    coords_t = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float64)
+    z_lo, z_hi = float(coords_t[:, 2].min()), float(coords_t[:, 2].max())
+    ramp_h = max(0.04, min(0.12, 0.10 * (z_hi - z_lo)))
+    centers: dict[float, tuple[float, float]] = {}
+    for side in (-1.0, 1.0):
+        sl = coords_t[(coords_t[:, 2] < tuck_below_z) & ((coords_t[:, 0] * side) > 0.0)]
+        if len(sl) >= 4:
+            cx_s = side * ankle_x if ankle_x > 0.01 else float(np.median(sl[:, 0]))
+            cy_s = float(np.median(sl[:, 1]))
+        else:
+            cx_s = side * (ankle_x if ankle_x > 0.01 else 0.12 * (z_hi - z_lo))
+            cy_s = float(np.median(coords_t[:, 1]))
+        centers[side] = (cx_s, cy_s)
+    tucked = 0
+    for v in obj.data.vertices:
+        if v.co.z < tuck_below_z:
+            side = -1.0 if v.co.x < 0.0 else 1.0
+            ax, ay = centers[side]
+            w = _smoothstep(0.0, ramp_h, tuck_below_z - v.co.z)
+            sc = 1.0 - (1.0 - tuck_scale) * w
+            v.co.x = ax + (v.co.x - ax) * sc
+            v.co.y = ay + (v.co.y - ay) * sc
+            tucked += 1
+    obj.data.update()
+    return {"belowZM": tuck_below_z, "scale": tuck_scale, "tuckedVerts": tucked}
+
+
+def _export_sim_shell_glb(obj: bpy.types.Object, out_sim_shell: str) -> tuple[str, int]:
+    """Export `obj` as a single-sided simulation/binding proxy GLB."""
+    sim_path = external_output(out_sim_shell)
+    sim_path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.export_scene.gltf(
+        filepath=str(sim_path),
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_yup=True,
+        export_image_format="AUTO",
+    )
+    return str(sim_path), sim_path.stat().st_size
 
 
 # ---------------------------------------------------------------------------
@@ -2001,6 +2258,7 @@ def run_finish(args) -> int:
     keep_openings = getattr(args, "keep_openings", 4)
     strip_inner_lips = getattr(args, "strip_inner_lips", False)
     dehighlight_albedo = getattr(args, "dehighlight_albedo", 0.0)
+    metal_threshold = getattr(args, "metal_threshold", 0.25)
     scale_x = getattr(args, "scale_x", 1.0)
     scale_y = getattr(args, "scale_y", 1.0)
     pre_thicken_mm = getattr(args, "pre_thicken_mm", 0.0)
@@ -2010,6 +2268,8 @@ def run_finish(args) -> int:
     post_pair_conform = getattr(args, "post_pair_conform", False)
     align_limbs_body = getattr(args, "align_limbs_body", "")
     align_limbs_mode = getattr(args, "align_limbs_mode", "")
+    sleeve_wrist_scale = getattr(args, "sleeve_wrist_scale", 0.0)
+    apose_cloak_lift = getattr(args, "apose_cloak_lift", False)
 
     log: dict = {
         "input": str(in_path),
@@ -2101,26 +2361,16 @@ def run_finish(args) -> int:
                         conform_axis=conform_axis,
                         exclude_underlayer_x=exclude_underlayer_x,
                         min_conform_z=min_conform_z,
+                        apose_cloak_lift=apose_cloak_lift,
                     )
                 calibrate_materials_and_textures(
                     sim_obj, max_tex_edge=min(1024, args.max_texture),
                     min_roughness=args.min_roughness, max_roughness=args.max_roughness,
+                    metal_threshold=metal_threshold,
                 )
-                sim_path = external_output(args.out_sim_shell)
-                sim_path.parent.mkdir(parents=True, exist_ok=True)
-                bpy.ops.object.select_all(action="DESELECT")
-                sim_obj.select_set(True)
-                bpy.context.view_layer.objects.active = sim_obj
-                bpy.ops.export_scene.gltf(
-                    filepath=str(sim_path),
-                    export_format="GLB",
-                    use_selection=True,
-                    export_apply=True,
-                    export_yup=True,
-                    export_image_format="AUTO",
-                )
-                log["simShellOut"] = str(sim_path)
-                log["simShellBytes"] = sim_path.stat().st_size
+                sim_path_s, sim_bytes = _export_sim_shell_glb(sim_obj, args.out_sim_shell)
+                log["simShellOut"] = sim_path_s
+                log["simShellBytes"] = sim_bytes
                 bpy.data.objects.remove(sim_obj, do_unlink=True)
 
             # Retopologize the diaphragm-free closed master into 100% ALL-QUAD watertight mesh -> Shrinkwrap -> 2K PBR Bake!
@@ -2156,12 +2406,14 @@ def run_finish(args) -> int:
                         conform_axis=conform_axis,
                         exclude_underlayer_x=exclude_underlayer_x,
                         min_conform_z=min_conform_z,
+                        apose_cloak_lift=apose_cloak_lift,
                     )
             else:
                 log["decimate"] = decimate_preserving_uvs(obj, target_tris=args.target_tris, is_closed=True)
                 log["materials"] = calibrate_materials_and_textures(
                     obj, max_tex_edge=args.max_texture,
                     min_roughness=args.min_roughness, max_roughness=args.max_roughness,
+                    metal_threshold=metal_threshold,
                 )
                 if conform_paths:
                     log["layerConform"] = conform_over_underlayer(
@@ -2172,6 +2424,7 @@ def run_finish(args) -> int:
                         conform_axis=conform_axis,
                         exclude_underlayer_x=exclude_underlayer_x,
                         min_conform_z=min_conform_z,
+                        apose_cloak_lift=apose_cloak_lift,
                     )
 
             bpy.data.objects.remove(outer_ref, do_unlink=True)
@@ -2180,32 +2433,25 @@ def run_finish(args) -> int:
                 obj, target_tris=max(3000, args.target_tris // 2), is_closed=False, keep_openings=keep_openings
             )
             # Subdivide oversized spanning triangles before Solidify & conform so curved shins/arms never chord-cut!
-            edge_lim = 0.025 if conform_axis == "trousers" else 0.036
+            coords_e = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float64)
+            diag_e = float(np.linalg.norm(coords_e.max(axis=0) - coords_e.min(axis=0)))
+            edge_lim = max(0.018, (0.022 if conform_axis == "trousers" else 0.030) * diag_e)
             log["longEdgeSplits"] = _subdivide_long_edges(obj, max_edge_m=edge_lim, passes=1)
             log["materials"] = calibrate_materials_and_textures(
                 obj, max_tex_edge=args.max_texture,
                 min_roughness=args.min_roughness, max_roughness=args.max_roughness,
                 dehighlight_albedo=dehighlight_albedo,
+                metal_threshold=metal_threshold,
             )
             if align_limbs_body and align_limbs_mode:
                 log["limbAlign"] = _align_limbs_to_body(
-                    obj, Path(align_limbs_body).expanduser().resolve(), align_limbs_mode
+                    obj,
+                    Path(align_limbs_body).expanduser().resolve(),
+                    align_limbs_mode,
+                    sleeve_wrist_scale=sleeve_wrist_scale,
                 )
             if tuck_below_z > 0.01:
-                leg_cx = ankle_x if ankle_x > 0.01 else 0.135
-                coords_t = np.array([[v.co.x, v.co.y, v.co.z] for v in obj.data.vertices], dtype=np.float64)
-                low_mask = coords_t[:, 2] < tuck_below_z
-                leg_cy = float(np.median(coords_t[low_mask, 1])) if low_mask.any() else 0.010
-                for v in obj.data.vertices:
-                    if v.co.z < tuck_below_z:
-                        t = min(1.0, (tuck_below_z - v.co.z) / 0.10)
-                        w = t * t * (3.0 - 2.0 * t)
-                        sc = 1.0 - (1.0 - tuck_scale) * w
-                        ax = -leg_cx if v.co.x < 0.0 else leg_cx
-                        v.co.x = ax + (v.co.x - ax) * sc
-                        v.co.y = leg_cy + (v.co.y - leg_cy) * sc
-                obj.data.update()
-                log["bootTuck"] = {"belowZM": tuck_below_z, "scale": tuck_scale}
+                log["bootTuck"] = _apply_boot_tuck(obj, tuck_below_z, tuck_scale, ankle_x=ankle_x)
             if conform_paths:
                 log["layerConform"] = conform_over_underlayer(
                     obj,
@@ -2215,23 +2461,12 @@ def run_finish(args) -> int:
                     conform_axis=conform_axis,
                     exclude_underlayer_x=exclude_underlayer_x,
                     min_conform_z=min_conform_z,
+                    apose_cloak_lift=apose_cloak_lift,
                 )
             if args.out_sim_shell:
-                sim_path = external_output(args.out_sim_shell)
-                sim_path.parent.mkdir(parents=True, exist_ok=True)
-                bpy.ops.object.select_all(action="DESELECT")
-                obj.select_set(True)
-                bpy.context.view_layer.objects.active = obj
-                bpy.ops.export_scene.gltf(
-                    filepath=str(sim_path),
-                    export_format="GLB",
-                    use_selection=True,
-                    export_apply=True,
-                    export_yup=True,
-                    export_image_format="AUTO",
-                )
-                log["simShellOut"] = str(sim_path)
-                log["simShellBytes"] = sim_path.stat().st_size
+                sim_path_s, sim_bytes = _export_sim_shell_glb(obj, args.out_sim_shell)
+                log["simShellOut"] = sim_path_s
+                log["simShellBytes"] = sim_bytes
             log["solidify"] = solidify_with_lining(
                 obj,
                 thickness_m=args.thickness_mm / 1000.0,
@@ -2269,6 +2504,7 @@ def run_finish(args) -> int:
                 log["materials"] = calibrate_materials_and_textures(
                     obj, max_tex_edge=args.max_texture,
                     min_roughness=args.min_roughness, max_roughness=args.max_roughness,
+                    metal_threshold=metal_threshold,
                 )
         else:
             bm = bmesh.new()
@@ -2280,8 +2516,12 @@ def run_finish(args) -> int:
             donor_normals = [f.normal.copy() for f in bm.faces]
             # Keep weld tolerance tight (0.15 mm) so UV seam duplicates join cleanly without welding across thin cuff walls
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00015)
-            # Pre-seal every raw Meshy pinhole/seam slit on closed double-walled garments BEFORE Decimate!
-            pre_filled = _close_micro_pinholes(bm, max_loop_verts=128, max_perimeter_m=0.24, keep_largest_loops=0)
+            vc_pre = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts], dtype=np.float64)
+            diag_pre = float(np.linalg.norm(vc_pre.max(axis=0) - vc_pre.min(axis=0))) if len(vc_pre) else 1.0
+            # Pre-seal raw Meshy pinholes/seam slits on closed double-walled garments BEFORE Decimate!
+            pre_filled = _close_micro_pinholes(
+                bm, max_loop_verts=128, max_perimeter_m=max(0.04, min(0.24, 0.18 * diag_pre)), keep_largest_loops=0
+            )
             bm.normal_update()
             # Optional pre-decimate wall thickening along outward/inward vertex normals: separates thin double-walled
             # cloth folds (e.g. 2 mm -> 5 mm) so Collapse Decimate can NEVER poke inner walls through outer walls!
@@ -2302,14 +2542,21 @@ def run_finish(args) -> int:
                 obj, max_tex_edge=args.max_texture,
                 min_roughness=args.min_roughness, max_roughness=args.max_roughness,
                 dehighlight_albedo=dehighlight_albedo,
+                metal_threshold=metal_threshold,
             )
             for p in obj.data.polygons:
                 p.use_smooth = True
 
         if align_limbs_body and align_limbs_mode:
             log["limbAlign"] = _align_limbs_to_body(
-                obj, Path(align_limbs_body).expanduser().resolve(), align_limbs_mode
+                obj,
+                Path(align_limbs_body).expanduser().resolve(),
+                align_limbs_mode,
+                sleeve_wrist_scale=sleeve_wrist_scale,
             )
+
+        if tuck_below_z > 0.01:
+            log["bootTuck"] = _apply_boot_tuck(obj, tuck_below_z, tuck_scale, ankle_x=ankle_x)
 
         if conform_paths and not post_pair_conform:
             log["layerConform"] = conform_over_underlayer(
@@ -2320,6 +2567,7 @@ def run_finish(args) -> int:
                 conform_axis=conform_axis,
                 exclude_underlayer_x=exclude_underlayer_x,
                 min_conform_z=min_conform_z,
+                apose_cloak_lift=apose_cloak_lift,
             )
     else:
         raise ValueError(f"Unknown hollow mode: {args.hollow_mode}")
@@ -2364,7 +2612,31 @@ def run_finish(args) -> int:
                 conform_axis=conform_axis,
                 exclude_underlayer_x=exclude_underlayer_x,
                 min_conform_z=min_conform_z,
+                apose_cloak_lift=apose_cloak_lift,
             )
+
+    # Support single-sided simulation proxy export in `preserve-cavity` mode too (e.g. Chaos Cloth proxy driving
+    # a thick double-walled cloak/tunic render mesh without inner/outer cloth layer self-collision).
+    if args.out_sim_shell and args.hollow_mode == "preserve-cavity":
+        sim_obj = obj.copy()
+        sim_obj.data = obj.data.copy()
+        sim_obj.name = f"{obj.name}_SimShell"
+        bpy.context.scene.collection.objects.link(sim_obj)
+        extract_outer_shell_by_visibility(
+            sim_obj,
+            escape_threshold=args.escape_threshold,
+            cone_deg=cone_deg,
+            num_rays=16,
+            keep_openings=keep_openings,
+            strip_inner_torso_lips=strip_inner_lips,
+        )
+        decimate_preserving_uvs(
+            sim_obj, target_tris=max(3000, args.target_tris // 2), is_closed=False, keep_openings=keep_openings
+        )
+        sim_path_s, sim_bytes = _export_sim_shell_glb(sim_obj, args.out_sim_shell)
+        log["simShellOut"] = sim_path_s
+        log["simShellBytes"] = sim_bytes
+        bpy.data.objects.remove(sim_obj, do_unlink=True)
 
     # Remove temporary high-res master before saving .blend / exporting
     if high_obj is not None:

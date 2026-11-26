@@ -54,12 +54,16 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_workspace import external_output  # noqa: E402
 
-# Proposed first-profile budgets from docs/limits/3d-pixel-art.md (A3D02, A3D04-A3D05).
-GARMENT_BUDGETS = {
-    "triangles_warn": 18000,
-    "triangles_max": 25000,  # single hero garment well within 40k character / 100k root
-    "texture_edge_max": 2048,
-    "materials_max": 4,
+# Proposed runtime envelopes from docs/limits/3d-pixel-art.md (A3D02, A3D04, A3D05).
+# Note: A3D04's 40,000-triangle skinned-body and 100,000-triangle render-root limits apply
+# to the assembled character/root; study-grade single garments above ~15k-20k tris still
+# require LOD/retopology reduction before multi-piece runtime assembly.
+A3D_BUDGETS = {
+    "skinned_character_triangles_max": 40_000,
+    "render_root_triangles_max": 100_000,
+    "texture_edge_max": 2_048,
+    "texture_pixels_max": 8_388_608,
+    "materials_max": 8,
     "bytes_max": 16 * 1024 * 1024,
 }
 
@@ -747,12 +751,12 @@ def analyze_garment_structure(
         opening_probes["neckToHemCenterAxis"] = probe_passage(
             Vector((cx, cy, high.z + 0.15)), Vector((0.0, 0.0, -1.0)), h_span + 0.30
         )
-        # Left/right offset torso interior checks
+        # Left/right offset torso interior checks (scaled to garment width)
         opening_probes["torsoInteriorLeft"] = probe_passage(
-            Vector((cx - 0.035, cy, high.z + 0.15)), Vector((0.0, 0.0, -1.0)), h_span + 0.30
+            Vector((cx - 0.08 * w_span, cy, high.z + 0.15)), Vector((0.0, 0.0, -1.0)), h_span + 0.30
         )
         opening_probes["torsoInteriorRight"] = probe_passage(
-            Vector((cx + 0.035, cy, high.z + 0.15)), Vector((0.0, 0.0, -1.0)), h_span + 0.30
+            Vector((cx + 0.08 * w_span, cy, high.z + 0.15)), Vector((0.0, 0.0, -1.0)), h_span + 0.30
         )
         # Side-to-side horizontal through chest (counts walls: 2 = single-sided hollow, 4 = double-walled hollow!)
         opening_probes["chestHorizontalWalls"] = probe_passage(
@@ -845,36 +849,43 @@ def analyze_garment_structure(
 
     file_bytes = model_path.stat().st_size
     max_tex_edge = max((max(t["size"]) for t in textures.values()), default=0)
+    total_tex_pixels = sum(int(t["size"][0]) * int(t["size"][1]) for t in textures.values())
     tri_status = (
         "over"
-        if tri_count > GARMENT_BUDGETS["triangles_max"]
-        else ("warn" if tri_count > GARMENT_BUDGETS["triangles_warn"] else "pass")
+        if tri_count > A3D_BUDGETS["skinned_character_triangles_max"]
+        else "pass"
     )
     budgets = {
-        "triangles": {
+        "trianglesVsSkinnedCharacter": {
             "value": tri_count,
-            "warn": GARMENT_BUDGETS["triangles_warn"],
-            "max": GARMENT_BUDGETS["triangles_max"],
+            "max": A3D_BUDGETS["skinned_character_triangles_max"],
+            "renderRootMax": A3D_BUDGETS["render_root_triangles_max"],
             "limitId": "A3D04",
             "status": tri_status,
         },
         "textureEdge": {
             "value": max_tex_edge,
-            "max": GARMENT_BUDGETS["texture_edge_max"],
+            "max": A3D_BUDGETS["texture_edge_max"],
             "limitId": "A3D05",
-            "status": "over" if max_tex_edge > GARMENT_BUDGETS["texture_edge_max"] else "pass",
+            "status": "over" if max_tex_edge > A3D_BUDGETS["texture_edge_max"] else "pass",
+        },
+        "texturePixels": {
+            "value": total_tex_pixels,
+            "max": A3D_BUDGETS["texture_pixels_max"],
+            "limitId": "A3D05",
+            "status": "over" if total_tex_pixels > A3D_BUDGETS["texture_pixels_max"] else "pass",
         },
         "materials": {
             "value": len(materials),
-            "max": GARMENT_BUDGETS["materials_max"],
+            "max": A3D_BUDGETS["materials_max"],
             "limitId": "A3D05",
-            "status": "over" if len(materials) > GARMENT_BUDGETS["materials_max"] else "pass",
+            "status": "over" if len(materials) > A3D_BUDGETS["materials_max"] else "pass",
         },
         "bytes": {
             "value": file_bytes,
-            "max": GARMENT_BUDGETS["bytes_max"],
+            "max": A3D_BUDGETS["bytes_max"],
             "limitId": "A3D02",
-            "status": "over" if file_bytes > GARMENT_BUDGETS["bytes_max"] else "pass",
+            "status": "over" if file_bytes > A3D_BUDGETS["bytes_max"] else "pass",
         },
     }
 
@@ -1014,10 +1025,13 @@ def cmd_inspect(args: argparse.Namespace) -> int:
     if args.benchmark:
         b_objs = import_model(Path(args.benchmark).expanduser().resolve(), prefix="benchmark")
         benchmark_meshes = mesh_objects(b_objs)
-        b_low, b_high = world_bounds(benchmark_meshes)
-        shift_x = high.x + 0.55 - b_low.x
+        b_low, _ = world_bounds(benchmark_meshes)
+        _, subj_high = world_bounds(g_meshes + mannequin_meshes + underlayer_meshes)
+        shift_x = subj_high.x + 0.35 - b_low.x
+        for o in b_objs:
+            if o.parent is None:
+                o.location.x += shift_x
         for o in benchmark_meshes:
-            o.location.x += shift_x
             o.hide_render = True
         bpy.context.view_layer.update()
 
@@ -1280,15 +1294,19 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
             "maxZ": round(high_g.z, 4),
         })
 
+    mlow, mhigh = world_bounds(mann_meshes + all_garment_meshes)
+    center = 0.5 * (mlow + mhigh)
+    ortho_full = max(mhigh.z - mlow.z, mhigh.x - mlow.x) * 1.15
+
     bench_meshes: list[bpy.types.Object] = []
     if args.benchmark:
         bobjs = import_model(Path(args.benchmark).expanduser().resolve(), prefix="bench")
         bench_meshes = mesh_objects(bobjs)
         blow, bhigh = world_bounds(bench_meshes)
-        # Stand benchmark cleanly at X = +1.40 m (generous margin in 3/4 view too), soles at Z = 0.0 m
-        dx = 1.40 - 0.5 * (blow.x + bhigh.x)
-        dy = -0.5 * (blow.y + bhigh.y)
-        dz = -blow.z
+        # Place benchmark beside the dressed subject with a clean 0.35 m lateral gap regardless of stature or pose
+        dx = mhigh.x + 0.35 - blow.x
+        dy = center.y - 0.5 * (blow.y + bhigh.y)
+        dz = mlow.z - blow.z
         for o in bobjs:
             if o.parent is None:
                 o.location.x += dx
@@ -1299,10 +1317,6 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
             o.hide_render = True
 
     clay_mat = make_clay_material()
-
-    mlow, mhigh = world_bounds(mann_meshes + all_garment_meshes)
-    center = 0.5 * (mlow + mhigh)
-    ortho_full = max(mhigh.z - mlow.z, mhigh.x - mlow.x) * 1.15
 
     turntable_views = [
         ("Front", Vector((0.0, -1.0, 0.0))),
@@ -1402,11 +1416,33 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
         b2_path = out_dir / f"{label}-02-benchmark-closeups.png"
         save_rgba_png(np.concatenate([hdr2, b2_body], axis=0), b2_path)
 
+    total_tris = sum(s["triangles"] for s in garment_stats)
+    total_bytes = sum(s["bytes"] for s in garment_stats)
     report = {
         "label": label,
         "garments": garment_stats,
-        "totalTriangles": sum(s["triangles"] for s in garment_stats),
-        "totalBytes": sum(s["bytes"] for s in garment_stats),
+        "totalTriangles": total_tris,
+        "totalBytes": total_bytes,
+        "runtimeBudgets": {
+            "skinnedCharacterTriangles": {
+                "value": total_tris,
+                "max": A3D_BUDGETS["skinned_character_triangles_max"],
+                "limitId": "A3D04",
+                "status": "over" if total_tris > A3D_BUDGETS["skinned_character_triangles_max"] else "pass",
+            },
+            "renderRootTriangles": {
+                "value": total_tris,
+                "max": A3D_BUDGETS["render_root_triangles_max"],
+                "limitId": "A3D04",
+                "status": "over" if total_tris > A3D_BUDGETS["render_root_triangles_max"] else "pass",
+            },
+            "payloadBytes": {
+                "value": total_bytes,
+                "max": A3D_BUDGETS["bytes_max"],
+                "limitId": "A3D02",
+                "status": "over" if total_bytes > A3D_BUDGETS["bytes_max"] else "pass",
+            },
+        },
         "boards": [b1_path.name, b2_path.name],
     }
     (out_dir / f"{label}.ensemble-report.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -1450,7 +1486,7 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--out", required=True, help="Output finished GLB path (outside Git)")
     pf.add_argument("--out-fbx", default="", help="Optional UE5-ready FBX output")
     pf.add_argument("--out-blend", default="", help="Optional editable .blend output")
-    pf.add_argument("--out-sim-shell", default="", help="Optional single-sided sim shell GLB (outer-shell mode)")
+    pf.add_argument("--out-sim-shell", default="", help="Optional single-sided proxy simulation shell GLB")
     pf.add_argument("--name", default="")
     pf.add_argument("--hollow-mode", default="outer-shell", choices=["outer-shell", "preserve-cavity"])
     pf.add_argument("--retopo", default="decimate", choices=["decimate", "quad"],
@@ -1472,7 +1508,7 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--clearance-mm", type=float, default=5.0)
     pf.add_argument("--conform-axis", default="torso", choices=["torso", "torso_and_arms", "trousers", "cloak", "boots"])
     pf.add_argument("--exclude-underlayer-x", type=float, default=0.0,
-                    help="Ignore underlayer triangles with |x| > X during conform (e.g. 0.215 excludes sleeves for a vest)")
+                    help="Optional unrigged fallback: ignore underlayer triangles with |x| > X (rigged bodies auto-exclude sleeves along arm bones)")
     pf.add_argument("--max-push-mm", type=float, default=55.0)
     pf.add_argument("--min-conform-z", type=float, default=-10.0)
     pf.add_argument("--post-pair-conform", action="store_true", default=False,
@@ -1484,6 +1520,10 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--align-limbs-body", default="",
                     help="Optional real body GLB whose arm/leg curves sleeves or trouser legs follow before conform")
     pf.add_argument("--align-limbs-mode", default="", choices=["", "arms", "legs"])
+    pf.add_argument("--sleeve-wrist-scale", type=float, default=0.0,
+                    help="Optional target forearm-sleeve length ratio to body forearm (e.g. 0.88; 0 = preserve authored length)")
+    pf.add_argument("--apose-cloak-lift", action="store_true", default=False,
+                    help="Static A-pose preview only: lift cloak side hems just enough to clear abducted rest-pose arms")
     pf.add_argument("--mirror-pair-spacing-x", type=float, default=0.0,
                     help="If >0, mirror a single authored boot into a left+right pair spaced by X metres")
     pf.add_argument("--ankle-center-x", type=float, default=0.0,
@@ -1497,6 +1537,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Strip surviving inward-facing folded inner hem ribbons in outer-shell torso mode")
     pf.add_argument("--dehighlight-albedo", type=float, default=0.0,
                     help="Optional luminance knee (e.g. 0.28) to suppress baked-in white specular streaks in matte cloth BaseColor")
+    pf.add_argument("--metal-threshold", type=float, default=0.25,
+                    help="ORM metallic cutoff separating metal hardware clasps/buckles from matte cloth noise")
 
     pe = sub.add_parser("ensemble", help="Render full multi-garment dressed ensemble & benchmark boards")
     pe.add_argument("--mannequin", required=True)
