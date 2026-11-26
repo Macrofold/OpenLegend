@@ -6,8 +6,8 @@
 class SWidget;
 class UOpenLegendSession;
 
-FLinearColor OpenLegendMeterColor(const FString& Role);
-TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole);
+FLinearColor OpenLegendConditionInk(bool bCritical);
+TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole, bool bCritical);
 
 // The HUD uses the frame selected in Appearance and the current player’s projected condition.
 TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,

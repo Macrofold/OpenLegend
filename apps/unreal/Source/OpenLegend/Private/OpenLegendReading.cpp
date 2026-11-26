@@ -1045,16 +1045,21 @@ private:
             if (const auto* Brush = FMenuStyle::Get().Icon(*Icon); Brush && Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[
                     SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image(Brush)]];
-            Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SText(Label)];
+            const bool bCritical = Bool(Attribute, TEXT("critical"));
+            auto NameText = SText(Label);
+            auto ValueText = SText(Value);
+            NameText->SetColorAndOpacity(OpenLegendConditionInk(bCritical));
+            ValueText->SetColorAndOpacity(OpenLegendConditionInk(bCritical));
+            Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[NameText];
             double NumberValue, Min, Max;
             if (!bAttributeDetails && String(Attribute, TEXT("display")) == TEXT("meter")
                 && Number(Attribute, TEXT("value"), NumberValue) && Number(Attribute, TEXT("min"), Min)
                 && Number(Attribute, TEXT("max"), Max) && Max > Min)
             {
                 Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(4, 0, 6, 0)[
-                    MakeOpenLegendConditionMeter((NumberValue - Min) / (Max - Min), String(Visual, TEXT("color")))];
+                    MakeOpenLegendConditionMeter((NumberValue - Min) / (Max - Min), String(Visual, TEXT("color")), bCritical)];
             }
-            Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SText(Value)];
+            Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[ValueText];
             CharacterRows->AddSlot().AutoHeight().Padding(0, 3)[Row];
             if (bAttributeDetails) TextLine(String(Attribute, TEXT("meaning")));
         }

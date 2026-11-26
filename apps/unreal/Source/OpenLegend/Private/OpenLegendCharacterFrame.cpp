@@ -30,6 +30,10 @@ namespace
 {
 using namespace OpenLegend;
 
+// Gildmoss uses coral for critical readings. Only the world's projection declares one critical.
+const FLinearColor ConditionDanger = FLinearColor::FromSRGBColor(FColor(240, 138, 118));
+FLinearColor MeterColor(const FString& Role, bool bCritical);
+
 struct FFrameCatalog
 {
     TArray<FObject> Choices;
@@ -207,10 +211,10 @@ private:
         const auto Box = [&](int32 Depth, FVector2D At, FVector2D Size, const FSlateBrush* Brush, FLinearColor Tint) {
             FSlateDrawElement::MakeBox(Out, Layer + Depth, Area(At, Size), Brush, ESlateDrawEffect::None, Tint);
         };
-        const auto Text = [&](int32 Depth, FVector2D At, const FString& Label, float Size) {
+        const auto Text = [&](int32 Depth, FVector2D At, const FString& Label, float Size, bool bCritical = false) {
             FSlateDrawElement::MakeText(Out, Layer + Depth,
                 Geometry.ToPaintGeometry(FVector2D(300, 30), FSlateLayoutTransform(Scale, At * Scale)),
-                Label, Theme.Body(Size), ESlateDrawEffect::None, Theme.Ink);
+                Label, Theme.Body(Size), ESlateDrawEffect::None, OpenLegendConditionInk(bCritical));
         };
         Out.PushClip(FSlateClippingZone(Area(FVector2D::ZeroVector, FVector2D(FrameSize.X, DrawHeight))));
         Box(0, Pair(Frame, TEXT("needs")), Pair(Frame, TEXT("needs"), 2), White, FLinearColor(0.018, 0.03, 0.022));
@@ -252,12 +256,13 @@ private:
             if (Number(Attribute, TEXT("value"), Value) && Number(Attribute, TEXT("min"), Min)
                 && Number(Attribute, TEXT("max"), Max) && Max > Min)
             {
+                const bool bCritical = Bool(Attribute, TEXT("critical"));
                 const auto ColorRole = String(Look, TEXT("color"));
                 Box(3, Track, FVector2D(Extent.X * FMath::Clamp((Value - Min) / (Max - Min), 0., 1.), Extent.Y),
-                    White, OpenLegendMeterColor(ColorRole));
+                    White, MeterColor(ColorRole, bCritical));
                 const auto ValueBox = Object(Layout, TEXT("value"));
                 Text(4, FVector2D(NumberOr(ValueBox, TEXT("x"), Track.X), NumberOr(ValueBox, TEXT("y"), Track.Y) - 3),
-                    FText::AsNumber(FMath::RoundToInt(Value)).ToString(), 10);
+                    FText::AsNumber(FMath::RoundToInt(Value)).ToString(), 10, bCritical);
             }
             else Text(4, Track, String(Attribute, TEXT("name")), 10);
         }
@@ -400,17 +405,20 @@ private:
                     && Number(Data,TEXT("min"),Min) && Number(Data,TEXT("max"),Max) && Max>Min;
                 const auto Value=Known?FText::AsNumber(FMath::RoundToInt(V)).ToString():String(Data,TEXT("value"));
                 auto Row=SNew(SHorizontalBox);
+                const bool bCritical = Bool(Data, TEXT("critical"));
                 FString Tip=Known?FString::Printf(TEXT("%s   %s / %s"),*Name,*Value,*FText::AsNumber(Max).ToString()):Name;
+                const auto Condition = String(Data, TEXT("condition"));
+                if (!Condition.IsEmpty()) Tip += TEXT("\n") + Condition;
                 const auto Meaning=String(Data,TEXT("meaning"));if(!Meaning.IsEmpty())Tip+=TEXT("\n")+Meaning;
                 Row->SetToolTip(MakeJadeToolTip(FText::FromString(Tip)));
                 Meters->AddSlot().AutoHeight().Padding(0,1)[Row];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(16).HeightOverride(14)[SNew(SImage).Image(S.Icon(*Symbol))]];
                 if(Known)
                     Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(5,0)[
-                        MakeOpenLegendConditionMeter((V-Min)/(Max-Min), String(Look,TEXT("color")))];
+                        MakeOpenLegendConditionMeter((V-Min)/(Max-Min), String(Look,TEXT("color")), bCritical)];
                 else Row->AddSlot().FillWidth(1)[SNew(STextBlock).Font(S.Body(10)).Text(FText::FromString(Name))];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(23)[SNew(STextBlock).Font(S.Body(10))
-                    .Justification(ETextJustify::Right).Text(FText::FromString(Value.IsEmpty()?TEXT("Unknown"):Value))]];
+                    .ColorAndOpacity(OpenLegendConditionInk(bCritical)).Justification(ETextJustify::Right).Text(FText::FromString(Value.IsEmpty()?TEXT("Unknown"):Value))]];
             }
         }
         const auto States=Player->TryGetField(TEXT("statusEffects")), Scars=Player->TryGetField(TEXT("scars"));
@@ -484,19 +492,30 @@ TSharedRef<SWidget> FrameName(const FObject& Frame)
 }
 }
 
-FLinearColor OpenLegendMeterColor(const FString& Role)
+namespace
 {
-    using namespace OpenLegend;
+FLinearColor MeterColor(const FString& Role, bool bCritical)
+{
+    if (bCritical) return ConditionDanger;
     const auto Color = String(FFrameCatalog::Get().Colors, *Role);
     return Color.IsEmpty() ? FMenuStyle::Get().Gold : FLinearColor::FromSRGBColor(FColor::FromHex(Color));
 }
+}
 
-TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole)
+FLinearColor OpenLegendConditionInk(bool bCritical)
 {
-    static const FSlateRoundedBoxBrush Track(FLinearColor::FromSRGBColor(FColor(25,29,24)), 2.f);
+    return bCritical ? ConditionDanger : OpenLegend::FMenuStyle::Get().Ink;
+}
+
+TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole, bool bCritical)
+{
+    static const auto Base = FLinearColor::FromSRGBColor(FColor(12, 16, 13));
+    static const FSlateRoundedBoxBrush Track(Base, 3.f);
+    static const FSlateRoundedBoxBrush WarningTrack(Base, 3.f, ConditionDanger, 1.f);
+    static const FSlateRoundedBoxBrush Fill(FLinearColor::White, 3.f);
     return SNew(SBox).HeightOverride(6)[SNew(SProgressBar).Percent(FMath::Clamp(float(Fraction), 0.f, 1.f))
-        .FillImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BackgroundImage(&Track)
-        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(OpenLegendMeterColor(ColorRole))];
+        .BarFillStyle(EProgressBarFillStyle::Scale).FillImage(&Fill).BackgroundImage(bCritical ? &WarningTrack : &Track)
+        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(MeterColor(ColorRole, bCritical))];
 }
 
 TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,
