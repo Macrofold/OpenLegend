@@ -103,7 +103,7 @@ private:
 
     ECamera ViewAngle = ECamera::Follow;
     double LookYaw = 0, LookPitch = -12, Zoom = 5.5;
-    bool bPerspectiveLocked = true, bFollowing = true, bRotationLocked = false, bOrthographic = false;
+    bool bPerspectiveLocked = false, bFollowing = true, bRotationLocked = false, bOrthographic = false;
     FVector CameraFocus = FVector::ZeroVector;
     FString CameraWorld, CameraTimeline, CameraBody, CameraPrivateOwner;
     TWeakPtr<SWidget> MenuOpener;
@@ -208,7 +208,7 @@ private:
     void SelectCamera(ECamera Angle);
     void Escape();
     bool CanPick() const;
-    bool ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition) const;
+    bool ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition, bool bCameraDrag = false) const;
     bool UpdatePick(FVector2D& Cursor);
     void BeginPick();
     void EndPick();

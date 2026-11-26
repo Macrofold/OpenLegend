@@ -198,6 +198,7 @@ void AOpenLegendPlayer::SetupInputComponent()
 
 void AOpenLegendPlayer::FlushPressedKeys()
 {
+    EndOrbit();
     CancelPointerGesture();
     Super::FlushPressedKeys();
 }
@@ -289,9 +290,10 @@ void AOpenLegendPlayer::ShortcutMenu(const FInputActionInstance&, EOpenLegendMen
 void AOpenLegendPlayer::BeginOrbit(const FKey& Button)
 {
     FVector2D Cursor, Screen;
-    if (OrbitCursor || !CanUseWorldControls() || !Steering.HasPose() || bAttackPointerHeld || !ReadPickCursor(Cursor, Screen)) return;
+    if (OrbitCursor || !CanUseWorldControls() || !Steering.HasPose() || bAttackPointerHeld || !ReadPickCursor(Cursor, Screen, true)) return;
     CameraPointerButton = Button;
-    bPanGesture = Button == EKeys::MiddleMouseButton || FSlateApplication::Get().GetModifierKeys().IsShiftDown();
+    const auto* Viewport = GetWorld()->GetGameViewport()->Viewport;
+    bPanGesture = Button == EKeys::MiddleMouseButton || Viewport->KeyState(EKeys::LeftShift) || Viewport->KeyState(EKeys::RightShift);
     OrbitPress = Screen;
     OrbitAngles = FVector2D(LookYaw, LookPitch);
 #if UE_BUILD_DEVELOPMENT
@@ -307,7 +309,7 @@ void AOpenLegendPlayer::UpdateOrbit()
     if (!OrbitCursor) return;
     FVector2D Cursor;
     FVector2D Screen;
-    if (!CanUseWorldControls() || !ReadPickCursor(Cursor, Screen))
+    if (!CanUseWorldControls() || !ReadPickCursor(Cursor, Screen, true))
     {
         EndOrbit();
         return;
@@ -698,11 +700,20 @@ void AOpenLegendPlayer::BeginPick()
     }
 }
 
-bool AOpenLegendPlayer::ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition) const
+bool AOpenLegendPlayer::ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition, bool bCameraDrag) const
 {
-    const auto* Client = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
-    const auto* Viewport = Client ? Client->GetGameViewport() : nullptr;
-    if (!Viewport || !GetMousePosition(Cursor.X, Cursor.Y)) return false;
+    auto* Client = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+    auto* Viewport = Client ? Client->GetGameViewport() : nullptr;
+    if (!Viewport) return false;
+    if (bCameraDrag)
+    {
+        // The viewport seeds this from the button press and accumulates drag
+        // deltas past the edges. Ordinary picking requires a screen point.
+        FIntPoint DragPixels;
+        Viewport->GetUnboundedMousePos(DragPixels);
+        Cursor = FVector2D(DragPixels);
+    }
+    else if (!GetMousePosition(Cursor.X, Cursor.Y)) return false;
     // Invert FSceneViewport::UpdateCachedCursorPos for this event. Slate's drag
     // distance is in screen space; scene picking uses the original viewport pixels.
     const auto& Geometry = Viewport->GetCachedGeometry();

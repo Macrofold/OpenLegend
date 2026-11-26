@@ -20,12 +20,14 @@ void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
     const auto World=String(View,TEXT("worldId")), Save=String(View,TEXT("saveTimeline")), Body=String(Player,TEXT("id"));
     const double Life=NumberOr(Player,TEXT("life"),-1);
     const FString Private=String(Object(View,TEXT("access")),TEXT("privateDraftScope"));
+    const auto GazeYaw=[&]{return ToSceneYaw(NumberOr(Object(View,TEXT("vision")),TEXT("heading"),NumberOr(Player,TEXT("heading"),0)));};
     if (!bLookReady || !SameWireText(CameraPrivateOwner,Private) || !SameWireText(CameraWorld,World) || !SameWireText(CameraTimeline,Save)
         || !SameWireText(CameraBody,Body) || CameraLife!=Life)
     {
         CameraWorld=World; CameraTimeline=Save; CameraBody=Body; CameraLife=Life; CameraPrivateOwner=Private;
         bLookReady=false;
-        bFollowing=true; bRotationLocked=false; bPerspectiveLocked=true; Zoom=5.5;
+        bFollowing=true; bRotationLocked=false; bPerspectiveLocked=false; Zoom=5.5;
+        LookYaw=GazeYaw();
         SelectCamera(ECamera::Follow);
         CenterCamera();
         RestoreCameraPreferences();
@@ -34,7 +36,7 @@ void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
     // Only the controlled player's admitted gaze affects the lock. Retain the
     // current camera when the same player temporarily loses the connection.
     if (bPerspectiveLocked)
-        LookYaw=ToSceneYaw(NumberOr(Object(View,TEXT("vision")),TEXT("heading"),NumberOr(Player,TEXT("heading"),0)));
+        LookYaw=GazeYaw();
 }
 
 void AOpenLegendPlayer::CenterCamera()
@@ -80,10 +82,7 @@ void AOpenLegendPlayer::ZoomCamera(double Steps)
 void AOpenLegendPlayer::OrbitCamera(double DeltaYaw, double DeltaPitch)
 {
     if (!bPerspectiveLocked && !bRotationLocked)
-    {
         LookYaw=FRotator::NormalizeAxis(LookYaw+DeltaYaw);
-        if (DeltaYaw!=0 && ViewAngle==ECamera::Follow) RefreshDirection();
-    }
     else if (DeltaYaw!=0)
         Outcome=bPerspectiveLocked ? TEXT("Unlock perspective to turn the camera.") : TEXT("Unlock rotation to turn the camera.");
     LookPitch=FMath::Clamp(LookPitch+DeltaPitch,-75.,-4.);
@@ -186,7 +185,7 @@ void AOpenLegendPlayer::SaveCameraPreferences()
     GConfig->SetDouble(CameraSection,TEXT("Zoom"),Zoom,GGameUserSettingsIni);
     GConfig->SetDouble(CameraSection,TEXT("Pitch"),LookPitch,GGameUserSettingsIni);
     GConfig->SetDouble(CameraSection,TEXT("Yaw"),LookYaw,GGameUserSettingsIni);
-    GConfig->SetBool(CameraSection,TEXT("PerspectiveLock"),bPerspectiveLocked,GGameUserSettingsIni);
+    GConfig->SetBool(CameraSection,TEXT("FollowCharacterGaze"),bPerspectiveLocked,GGameUserSettingsIni);
     GConfig->SetBool(CameraSection,TEXT("RotationLock"),bRotationLocked,GGameUserSettingsIni);
     GConfig->SetBool(CameraSection,TEXT("Orthographic"),bOrthographic,GGameUserSettingsIni);
     GConfig->SetBool(CameraSection,TEXT("Follow"),bFollowing,GGameUserSettingsIni);
@@ -202,7 +201,7 @@ void AOpenLegendPlayer::RestoreCameraPreferences()
         if (GConfig->GetDouble(CameraSection,Name,Saved,GGameUserSettingsIni) && FMath::IsFinite(Saved)) Value=FMath::Clamp(Saved,Min,Max);
     };
     Number(TEXT("Zoom"),Zoom,4,15); Number(TEXT("Pitch"),LookPitch,-75,-4); Number(TEXT("Yaw"),LookYaw,-180,180);
-    GConfig->GetBool(CameraSection,TEXT("PerspectiveLock"),bPerspectiveLocked,GGameUserSettingsIni);
+    GConfig->GetBool(CameraSection,TEXT("FollowCharacterGaze"),bPerspectiveLocked,GGameUserSettingsIni);
     GConfig->GetBool(CameraSection,TEXT("RotationLock"),bRotationLocked,GGameUserSettingsIni);
     GConfig->GetBool(CameraSection,TEXT("Orthographic"),bOrthographic,GGameUserSettingsIni);
     GConfig->GetBool(CameraSection,TEXT("Follow"),bFollowing,GGameUserSettingsIni);
