@@ -2,6 +2,7 @@
   "models": {
     "study:ada-field-tunic": "apps/client/src/props/art-study/source-sheet-people/ada-sheet-model.glb",
     "animal:hare": "apps/client/src/props/library-animals/hare-field.glb",
+    "study:bird-grey-wing": "apps/client/src/props/art-study/source-bird/bird-grey-wing-motion.glb",
     "study:deer-woodland-doe": "apps/client/src/props/art-study/source-woodland-doe/woodland-doe-quiet-motion.glb",
     "study:stag-branching-antlers": "apps/client/src/props/art-study/source-woodland-stag/woodland-stag-quiet-motion.glb",
     "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
@@ -50,6 +51,7 @@
     "apps/client/src/props/art-study/source-sheet-people/catalog.json",
     "apps/client/src/props/library-animals/ATTRIBUTION.md",
     "apps/client/src/props/library-animals/CC0-1.0.txt",
+    "apps/client/src/props/art-study/source-bird/catalog.json",
     "apps/client/src/props/art-study/source-woodland-doe/catalog.json",
     "apps/client/src/props/art-study/source-woodland-stag/catalog.json",
     "apps/client/src/props/art-study/source-nature/catalog.json",
