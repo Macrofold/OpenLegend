@@ -68,26 +68,27 @@ void AOpenLegendScene::RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* 
     for (const auto& Part : Art.Parts) Apply(Part.Get(),true);
 }
 
-void AOpenLegendScene::AttachPictureMask(FBodyArt& Art, UBillboardComponent& Picture, double Height)
+void AOpenLegendScene::AttachPictureSurface(FBodyArt& Art, UBillboardComponent& Picture, double Height, bool bReceiveLight)
 {
     if (!RevealPass || !MaskPlane || !Picture.Sprite) return;
     auto* Mask = Art.PictureMask.Get();
     if (!Mask)
     {
-        // Unreal's sprite draw has no custom-depth pass. Reuse the exact crop,
-        // alpha and camera-facing dimensions in that pass only.
+        // The same cutout receives daylight, casts a silhouette and supports reveal.
+        // A lit flame keeps the original self-lit animated billboard.
         Mask = NewObject<UStaticMeshComponent>(this);
         Mask->SetStaticMesh(MaskPlane);
         Mask->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Mask->SetCanEverAffectNavigation(false);
-        Mask->SetCastShadow(false);
-        Mask->SetRenderInMainPass(false);
-        Mask->SetRenderInDepthPass(false);
+        Mask->SetCastShadow(bReceiveLight);
+        Mask->SetRenderInMainPass(bReceiveLight);
+        Mask->SetRenderInDepthPass(bReceiveLight);
         Mask->SetupAttachment(&Picture);
         Mask->SetAbsolute(false,true,true);
         Mask->SetMaterial(0,UMaterialInstanceDynamic::Create(PictureMaskMaterial,this));
         Mask->RegisterComponent();
         Art.PictureMask = Mask;
+        Picture.SetVisibility(!bReceiveLight);
     }
     auto* Material = CastChecked<UMaterialInstanceDynamic>(Mask->GetMaterial(0));
     const float SheetWidth = Picture.Sprite->GetSizeX();

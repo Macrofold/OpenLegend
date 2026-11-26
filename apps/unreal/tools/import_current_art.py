@@ -236,13 +236,34 @@ def make_reveal_materials():
     wire(uv, "", frame_uv, "uv")
     wire(vector("Frame"), "", frame_uv, "frame")
     wire(frame_uv, "", tex, "")
-    if not graph.connect_material_property(tex, "A", unreal.MaterialProperty.MP_OPACITY_MASK):
-        raise RuntimeError("The picture reveal requires the source alpha.")
+    mask.set_editor_property("tangent_space_normal", False)
+    normal = node(unreal.MaterialExpressionCustom)
+    normal.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    normal.set_editor_property("inputs", custom_inputs("uv", "extent"))
+    # The original painted front has a rounded normal, with a smaller vertical
+    # component. Its lighting can change across the figure as a nearby fire moves.
+    normal.set_editor_property("code", """
+        float across = uv.x * 2 - 1;
+        float3 right = normalize(float3(View.ViewRight.xy, 0));
+        float3 front = float3(-right.y, right.x, 0);
+        return normalize(right * across + front * sqrt(max(.08, 1-across*across))
+            + float3(0,0,(.5-uv.y)*.7*extent.y/max(1.,extent.x)));
+    """)
+    wire(uv, "", normal, "uv")
+    extent = vector("SizeCm")
+    wire(extent, "", normal, "extent")
+    matte = node(unreal.MaterialExpressionConstant)
+    for source, output, prop in ((tex, "RGB", unreal.MaterialProperty.MP_BASE_COLOR),
+                                 (tex, "A", unreal.MaterialProperty.MP_OPACITY_MASK),
+                                 (matte, "", unreal.MaterialProperty.MP_SPECULAR),
+                                 (normal, "", unreal.MaterialProperty.MP_NORMAL)):
+        if not graph.connect_material_property(source, output, prop):
+            raise RuntimeError(f"Could not connect the painted surface to {prop}.")
     facing = node(unreal.MaterialExpressionCustom)
     facing.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     facing.set_editor_property("inputs", custom_inputs("uv", "extent", "centre", "position"))
     facing.set_editor_property("code", "return centre - position + View.ViewRight * ((uv.x-.5)*extent.x) + View.ViewUp * ((.5-uv.y)*extent.y);")
-    for source, name in ((uv, "uv"), (vector("SizeCm"), "extent"), (node(unreal.MaterialExpressionObjectPositionWS), "centre"),
+    for source, name in ((uv, "uv"), (extent, "extent"), (node(unreal.MaterialExpressionObjectPositionWS), "centre"),
                          (node(unreal.MaterialExpressionWorldPosition), "position")):
         wire(source, "", facing, name)
     if not graph.connect_material_property(facing, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):

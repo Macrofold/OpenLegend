@@ -415,7 +415,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         const double CanvasHeight = Art.PictureHeight > 0 ? Art.PictureHeight : Height;
         Picture->SetWorldScale3D(FVector(CanvasHeight * 200.0 / Picture->Sprite->GetSizeY()));
         Picture->SetRelativeLocation(FVector(0, 0, (CanvasHeight - Height) * 50 / Body.GetComponentScale().Z));
-        AttachPictureMask(Art,*Picture,CanvasHeight);
+        AttachPictureSurface(Art,*Picture,CanvasHeight,!Bool(Object(Row,TEXT("heat")),TEXT("lit")));
     }
     if (!Art.Parts.IsEmpty())
     {

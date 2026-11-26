@@ -140,7 +140,7 @@ private:
     void UpdateRevealMode();
     void ProtectGround(UPrimitiveComponent* Shape);
     void RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* Body, const FVector* Foot) const;
-    void AttachPictureMask(FBodyArt& Art, UBillboardComponent& Picture, double CanvasHeight);
+    void AttachPictureSurface(FBodyArt& Art, UBillboardComponent& Picture, double CanvasHeight, bool bReceiveLight);
     TMap<TWeakObjectPtr<UPrimitiveComponent>, int32> PickableSupports;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableBlockers;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableContacts;
