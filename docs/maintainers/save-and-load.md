@@ -137,6 +137,8 @@ Exit: prolonged play remains within the selected storage/work budget; interrupte
 
 ## SL09 — Continuation, recovery and performance qualification
 
+- [ ] Recheck saves on the full woodland while playing. On November 26, with Mac builds running, loading one checkpoint hit PostgreSQL’s five-second timeout measuring 18,359 perception records (21,971,408 bytes) for opening. A second restore stopped the listener with `The listener left a running world owner`. At the wayside hearth a three-row `history_events` insert timed out during an ordinary save and Rust paused the world for storage. A concurrent query for 12 recent jobs also timed out. Repeat on the normal server under ordinary load and check that a refused restore keeps the previous world reachable. [Packaged player evidence](unreal-engine-5-migration.md#native-player-ui-restoration--november-26).
+
 Coordinate new stimulus-state continuation with proposed [EPR08](events-perception-and-reactions.md#epr08--saveload-generation-fencing-and-overload); SL retains capture, restoration and generation-fencing qualification under the active development policy.
 
 Dependencies: SL02–SL07 for the manual release; extend coverage when SL08 or SL10 ships. Develop focused checks alongside each capability.
