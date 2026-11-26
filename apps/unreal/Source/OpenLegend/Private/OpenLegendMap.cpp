@@ -125,22 +125,23 @@ FVector2D SOpenLegendMap::Normalized(FVector2D Point) const
 
 void SOpenLegendMap::PanTo(FVector2D Point)
 {
-    const double Border = 0.5 / Zoom;
-    Center.X = FMath::Clamp(Point.X, Border, 1.0 - Border);
-    Center.Y = FMath::Clamp(Point.Y, Border, 1.0 - Border);
+    const FVector2D Size = GetCachedGeometry().GetLocalSize();
+    if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return;
+    const FVector2D Half = Zoom >= 1. ? Size / PictureSize(Size) * .5 : FVector2D::ZeroVector;
+    Center.X = FMath::Clamp(Point.X, Half.X, 1. - Half.X);
+    Center.Y = FMath::Clamp(Point.Y, Half.Y, 1. - Half.Y);
     Invalidate(EInvalidateWidgetReason::Paint);
 }
 
 void SOpenLegendMap::Focus(FVector2D Point)
 {
     if (!Contains(Point)) return;
-    Zoom = FMath::Max(Zoom, 2.0);
     PanTo(Normalized(Point));
 }
 
 void SOpenLegendMap::ZoomBy(double Factor)
 {
-    Zoom = bMini ? FMath::Clamp(Zoom + (Factor > 1 ? 1 : -1), 1., 3.) : FMath::Clamp(Zoom * Factor, 1.0, 8.0);
+    Zoom = bMini ? FMath::Clamp(Zoom + (Factor > 1 ? 1 : -1), 1., 3.) : FMath::Clamp(Zoom + (Factor > 1 ? .25 : -.25), .75, 4.);
     PanTo(Center);
 }
 
@@ -154,7 +155,7 @@ FVector2D SOpenLegendMap::PictureSize(FVector2D Viewport) const
     double Aspect = (Max.X - Min.X) / (Max.Y - Min.Y);
     if (const auto* Texture = Cast<UTexture2D>(Picture.GetResourceObject()); Texture && Texture->GetSizeY() > 0)
         Aspect = static_cast<double>(Texture->GetSizeX()) / Texture->GetSizeY();
-    const double Height = FMath::Min(Viewport.Y, Viewport.X / Aspect) * Zoom;
+    const double Height = FMath::Max(Viewport.Y, Viewport.X / Aspect) * Zoom;
     return FVector2D(Aspect * Height, Height);
 }
 

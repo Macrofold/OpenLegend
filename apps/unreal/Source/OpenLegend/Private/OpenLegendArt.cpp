@@ -10,6 +10,7 @@
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SNullWidget.h"
+#include "Widgets/Text/STextBlock.h"
 
 namespace OpenLegend
 {
@@ -126,6 +127,14 @@ TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, flo
     const FString* Path = bInstalledRelease && bDetail ? IllustrationTexture(String(Art, TEXT("detailPath"))) : nullptr;
     if (bInstalledRelease && !Path) Path = IllustrationTexture(String(Art, TEXT("path")));
     if (Path) return SNew(SItemArt, *Path, Icon, Size);
-    return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SImage).Image(FMenuStyle::Get().Icon(*Icon))];
+    const auto& Style = FMenuStyle::Get();
+    const auto* Brush = Style.Icon(*Icon);
+    if (Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
+        return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SImage).Image(Brush)];
+    FString Label = String(Item, TEXT("name"));
+    if (Label.IsEmpty()) Label = String(Item, TEXT("label"));
+    return SNew(SBox).WidthOverride(Size).HeightOverride(Size).HAlign(HAlign_Center).VAlign(VAlign_Center)[
+        SNew(STextBlock).Font(Style.Title(FMath::Min(24.f, Size * .55f))).ColorAndOpacity(Style.Ink)
+        .Text(FText::FromString(Label.Left(1).ToUpper()))];
 }
 }
