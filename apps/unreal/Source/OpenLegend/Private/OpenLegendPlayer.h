@@ -13,7 +13,7 @@ class ACameraActor;
 class AOpenLegendScene;
 class SBox;
 class SButton;
-class SEditableTextBox;
+class SMultiLineEditableTextBox;
 class SInputKeySelector;
 struct FInputChord;
 class SVerticalBox;
@@ -61,7 +61,10 @@ private:
     FSlateBrush MenuSeal;
     EOpenLegendMenuPage MenuPage = EOpenLegendMenuPage::Closed;
     TSharedPtr<SWidget> ReadingPanel, TradePanel, NotesPanel, PlacesPanel, NicknamePanel;
-    TSharedPtr<SEditableTextBox> Composer;
+    TSharedPtr<SMultiLineEditableTextBox> Composer;
+    TSharedPtr<SVerticalBox> AppealChoices;
+    OpenLegend::FObject SpeechAvailability;
+    FString PublicAppeal, AppealWords;
     TSharedPtr<SButton> CheckResult;
     TSharedPtr<SWidget> CraftingPanel;
     enum class EComposerMode : uint8 { Speak, Act, Describe };
@@ -99,7 +102,30 @@ private:
     FDelegateHandle ViewListener, StatusListener, ActivationListener;
 
     ECamera ViewAngle = ECamera::Follow;
-    double LookYaw = 0, LookPitch = -12;
+    double LookYaw = 0, LookPitch = -12, Zoom = 5.5;
+    bool bPerspectiveLocked = true, bFollowing = true, bRotationLocked = false, bOrthographic = false;
+    FVector CameraFocus = FVector::ZeroVector;
+    FString CameraWorld, CameraTimeline, CameraBody, CameraPrivateOwner;
+    TWeakPtr<SWidget> MenuOpener;
+    TSharedPtr<SButton> CameraDisclosure;
+    bool bExtraCamera = false, bCameraPreferencesDirty = false;
+    FTimerHandle CameraSaveTimer;
+    void QueueCameraSave();
+    void SaveCameraPreferences();
+    void RestoreCameraPreferences();
+    void RestoreMenuFocus(EOpenLegendMenuPage Previous, EOpenLegendMenuPage Current);
+    double CameraLife = -1;
+    bool bPanGesture = false;
+    FKey CameraPointerButton;
+    void TogglePerspectiveLock();
+    void PanCamera(const FVector2D& Delta);
+    void ZoomCamera(double Steps);
+    void OrbitCamera(double Yaw, double Pitch);
+    void CenterCamera();
+    void ToggleProjection();
+    void UpdateCameraOwner(const OpenLegend::FObject& View);
+    TSharedRef<SWidget> BuildCameraTools();
+    bool CameraShortcut(const FKey& Key);
     struct FCameraTrace
     {
         FVector Pivot, Desired, Result;
@@ -116,10 +142,11 @@ private:
     FString HoverId, HoverMeaning;
     FText HoverText;
     TSharedPtr<SWidget> HoverCard;
+    TSharedPtr<class SConstraintCanvas> HoverCanvas;
     FVector2D WorldPointer = FVector2D::ZeroVector;
     bool bWorldPointer = false, bPreviewPainted = false;
     double HoverSince = 0, NextHover = 0;
-    bool bHoverShortcut = false, bLastHoverModifier = false, bShortcutPressed = false;
+    bool bHoverShortcut = false, bLastHoverModifier = false, bShortcutPressed = false, bContextViaPrimary = false;
     TWeakPtr<const FJsonObject> HoverBody;
     OpenLegend::FObject HoverAction, HoverBinding, PressedBinding;
     uint64 HoverGeneration = 0;
@@ -164,7 +191,7 @@ private:
     void OnApplicationActivationChanged(bool bActive);
     void ApplyInputMode();
     bool CanUseWorldControls() const;
-    void BeginOrbit();
+    void BeginOrbit(const FKey& Button);
     void UpdateOrbit();
     void EndOrbit();
     void ShortcutMenu(const FInputActionInstance&, EOpenLegendMenuPage Page);
@@ -237,6 +264,9 @@ private:
     void BeginWorldComposer(EComposerMode Mode, const FString& Contact);
     void CloseWorldComposer();
     void SaveComposerDraft();
+    bool ComposerSubject(EComposerMode Mode, const FString& Id, FString& Label) const;
+    TSharedRef<SWidget> ComposerSubjects();
+    void RefreshAppeals();
     FString ComposerDraftKey() const;
     void SubmitTypedWords(const FString& Line);
     void SuspendSpeechDraft();

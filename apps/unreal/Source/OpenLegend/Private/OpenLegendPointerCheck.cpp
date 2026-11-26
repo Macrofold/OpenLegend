@@ -19,11 +19,11 @@ void AOpenLegendPlayer::VerifyLastContextDrag()
         && SameWireText(PointerCheck->Scope,SelectionScope) && SameWireText(PointerCheck->Timeline,SelectedTimeline);};
     FSelectionHit Now;
     bool Self=false;
-    if (!Valid() || Algo::AnyOf(bKeys) || !Direction.IsNearlyZero() || !PickContextAtCursor(PointerCheck->Pixel,Now,Self)
+    if (!Valid() || bPerspectiveLocked || bRotationLocked || Algo::AnyOf(bKeys) || !Direction.IsNearlyZero() || !PickContextAtCursor(PointerCheck->Pixel,Now,Self)
         || Self!=PointerCheck->bSelf || !SameWireText(Now.Contact,PointerCheck->Hit.Contact)
         || !SameWireText(Now.Surface,PointerCheck->Hit.Surface))
     {
-        UE_LOG(LogOpenLegendPointer,Warning,TEXT("Gesture check did not run. Stand still, open a subject's menu with a right click, then dismiss it."));
+        UE_LOG(LogOpenLegendPointer,Warning,TEXT("Gesture check did not run. Unlock camera rotation, stand still, open a subject's menu with a right click, then dismiss it."));
         return;
     }
     auto* Viewport=GetWorld()->GetGameViewport()->GetGameViewport();

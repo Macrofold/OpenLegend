@@ -1,11 +1,13 @@
 #include "OpenLegendPlayer.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
+#include "Widgets/Input/SComboButton.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "OpenLegendScene.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Widgets/Input/SButton.h"
-#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SWrapBox.h"
@@ -50,25 +52,98 @@ void AOpenLegendPlayer::OpenTypedAction(const FString& Contact)
     BeginWorldComposer(EComposerMode::Describe, Contact);
 }
 
+bool AOpenLegendPlayer::ComposerSubject(EComposerMode Mode, const FString& Id, FString& Label) const
+{
+    Label.Reset();
+    if (Id.IsEmpty()) return true;
+    if (const auto Contact=Scene ? Scene->CurrentContact(Id) : nullptr)
+    {
+        Label=String(Contact,TEXT("name"));
+        return true;
+    }
+    if (Mode==EComposerMode::Speak && Session())
+    {
+        for (const auto& Entry : Array(Session()->GetView(),TEXT("communicationReferences")))
+        {
+            const auto Reference=Record(Entry);
+            if (SameWireText(String(Reference,TEXT("id")),Id)) { Label=String(Reference,TEXT("label")); return true; }
+        }
+    }
+    return false;
+}
+
+TSharedRef<SWidget> AOpenLegendPlayer::ComposerSubjects()
+{
+    const bool Speak=ComposerMode==EComposerMode::Speak;
+    auto Options=SNew(SVerticalBox);
+    const auto Add=[this,Options](FString Id,FString Label)
+    {
+        Options->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+            .TextStyle(&FMenuStyle::Get().Label).HAlign(HAlign_Left).Text(FText::FromString(Label))
+            .OnClicked_Lambda([this,Id=MoveTemp(Id)] {
+                FSlateApplication::Get().DismissAllMenus();
+                BeginWorldComposer(ComposerMode,Id);
+                return FReply::Handled();
+            })];
+    };
+    Add({},Speak ? TEXT("Anyone who can hear") : TEXT("No target"));
+    const auto View=Session() ? Session()->GetView() : nullptr;
+    for (const auto& Entry : Array(View,Speak ? TEXT("communicationReferences") : TEXT("entities")))
+    {
+        const auto Person=Record(Entry);
+        const auto Id=String(Person,TEXT("id"));
+        if (Id.IsEmpty() || (!Speak && (!Scene || !Scene->CurrentContact(Id)))) continue;
+        Add(Id,String(Person,Speak ? TEXT("label") : TEXT("name")));
+    }
+    return SNew(SJadePane).Padding(5)[SNew(SBox).MaxDesiredHeight(230)[SNew(SScrollBox)+SScrollBox::Slot()[Options]]];
+}
+
+void AOpenLegendPlayer::RefreshAppeals()
+{
+    if (!AppealChoices) return;
+    AppealChoices->ClearChildren();
+    if (!bComposerOpen || ComposerMode!=EComposerMode::Speak || !DraftTarget.IsEmpty()) return;
+    for (const auto& Entry : Array(SpeechAvailability,TEXT("publicAppeals")))
+    {
+        const auto Appeal=Record(Entry);
+        const auto Id=String(Appeal,TEXT("id")), Line=String(Appeal,TEXT("text"));
+        if (Id.IsEmpty() || Line.IsEmpty()) continue;
+        AppealChoices->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+            .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(String(Appeal,TEXT("label"))))
+            .OnClicked_Lambda([this,Id,Line] {
+                if (bMaySpeak && Composer) {
+                    Composer->SetText(FText::FromString(Line)); PublicAppeal=Id; AppealWords=Line;
+                    FSlateApplication::Get().SetKeyboardFocus(Composer);
+                }
+                return FReply::Handled();
+            })];
+    }
+}
+
 void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Contact)
 {
     if (!Session() || !Composer || !Steering.CanControl()) return;
-    const auto Body = Scene ? Scene->CurrentContact(Contact) : nullptr;
-    if (!Contact.IsEmpty() && !Body) return;
+    FString Label;
+    if (!ComposerSubject(Mode,Contact,Label)) return;
+    const auto Body=Scene ? Scene->CurrentContact(Contact) : nullptr;
+    const FString Reference=Mode==EComposerMode::Speak ? String(Body,TEXT("communicationReference")) : FString();
+    FString Recipient=Contact, RememberedLabel;
+    if (!Reference.IsEmpty() && ComposerSubject(Mode,Reference,RememberedLabel)) { Recipient=Reference; Label=RememberedLabel; }
+    const FText Unaddressed = bComposerOpen && bUnaddressedSpeechDraft && Mode==ComposerMode ? Composer->GetText() : FText::GetEmpty();
     SaveComposerDraft();
     if (!ShowMenu(EOpenLegendMenuPage::Closed)) return;
     // Use the explicit entry's subject. Selecting another object never silently
     // redirects words or a receipt that was already submitted.
     ++SelectionGeneration;
     ComposerMode = Mode;
-    DraftTarget = Contact;
-    Target = Contact;
-    TargetName = String(Body, TEXT("name"));
+    DraftTarget = Recipient;
+    Target = Body && SameWireText(Recipient,Contact) ? Contact : FString();
+    TargetName = Label;
     TargetRevision = String(Body, TEXT("contextActionRevision"));
     bComposerOpen = true;
     bUnaddressedSpeechDraft = false;
     ++DraftRevision;
-    Composer->SetText(ComposerDrafts.FindRef(ComposerDraftKey()));
+    Composer->SetText(Unaddressed.IsEmpty() ? ComposerDrafts.FindRef(ComposerDraftKey()) : Unaddressed);
     ReadSpeechAvailability();
     FSlateApplication::Get().SetKeyboardFocus(Composer);
 }
@@ -139,11 +214,24 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer()
                 .TextStyle(&Style.Label).Text(FText::FromString(TEXT("×"))).ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Close"))))
                 .AccessibleText(FText::FromString(TEXT("Close composer")))
                 .OnClicked_Lambda([this] { CloseWorldComposer(); return FReply::Handled(); })]]
+        + SVerticalBox::Slot().AutoHeight().Padding(0,4)[SNew(SComboButton).ButtonStyle(&Style.Button)
+            .OnGetMenuContent_Lambda([this]{return ComposerSubjects();})
+            .Visibility_Lambda([this]{return ComposerMode==EComposerMode::Describe ? EVisibility::Collapsed : EVisibility::Visible;})
+            .ButtonContent()[SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda([this] {
+                return FText::FromString(!TargetName.IsEmpty() ? TargetName : ComposerMode==EComposerMode::Speak ?
+                    TEXT("Anyone who can hear") : TEXT("No target"));
+            })]]
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(AppealChoices,SVerticalBox).Visibility_Lambda([this] {
+            return Composer && Composer->GetText().IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed;
+        })]
         + SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(1)[SAssignNew(Composer,SEditableTextBox).Style(&Style.Field)
+            + SHorizontalBox::Slot().FillWidth(1)[SAssignNew(Composer,SMultiLineEditableTextBox).Style(&Style.Field).AutoWrapText(true).ModiferKeyForNewLine(EModifierKey::Shift)
                 .HintText_Lambda([this] { return FText::FromString(ComposerMode == EComposerMode::Speak ?
                     TEXT("Say something…") : TEXT("Describe your action…")); })
-                .OnTextChanged_Lambda([this](const FText&) { ++DraftRevision; })
+                .OnTextChanged_Lambda([this](const FText& Value) {
+                    ++DraftRevision;
+                    if (!SameWireText(Value.ToString(),AppealWords)) { PublicAppeal.Reset(); AppealWords.Reset(); }
+                })
                 .OnKeyDownHandler(FOnKeyDown::CreateWeakLambda(this,[this](const FGeometry&, const FKeyEvent& Event)
                 { if (Event.GetKey() == EKeys::Escape) { CloseWorldComposer(); return FReply::Handled(); } return FReply::Unhandled(); }))
                 .ClearKeyboardFocusOnCommit(false).OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type Reason)

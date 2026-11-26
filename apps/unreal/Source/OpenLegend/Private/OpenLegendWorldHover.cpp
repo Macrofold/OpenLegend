@@ -118,12 +118,12 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldHover()
         .Text_Lambda([this]{return HoverText;});
     Label->Published=[this]{bPreviewPainted=HoverBinding.IsValid();};
     HoverCard = SNew(SJadePane).Padding(FMargin(10,6))[Label];
-    return SNew(SConstraintCanvas).Visibility(EVisibility::HitTestInvisible)
+    return SAssignNew(HoverCanvas,SConstraintCanvas).Visibility(EVisibility::HitTestInvisible)
         + SConstraintCanvas::Slot().Anchors(FAnchors(0,0)).Alignment(FVector2D::ZeroVector).AutoSize(true)
         .Offset_Lambda([this]
         {
             const FVector2D Size=HoverCard->GetDesiredSize();
-            const FVector2D Bounds=Hud ? FVector2D(Hud->GetCachedGeometry().GetLocalSize()) : FVector2D::ZeroVector;
+            const FVector2D Bounds=HoverCanvas ? FVector2D(HoverCanvas->GetCachedGeometry().GetLocalSize()) : FVector2D::ZeroVector;
             double X=WorldPointer.X+16, Y=WorldPointer.Y-12-Size.Y;
             if (X+Size.X>Bounds.X-12) X=WorldPointer.X-16-Size.X;
             if (Y<12) Y=WorldPointer.Y+12;
@@ -187,7 +187,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
     const auto* Client = GetWorld()->GetGameViewport();
     const auto Leaf=FSlateApplication::Get().GetCursorUser()->GetLastWidgetsUnderCursor().GetLastWidget().Pin();
     if (!Client || !Leaf || Leaf!=Client->GetGameViewportWidget()) { ResetWorldHover(); return; }
-    WorldPointer=Hud->GetCachedGeometry().AbsoluteToLocal(Screen);
+    WorldPointer=HoverCanvas->GetCachedGeometry().AbsoluteToLocal(Screen);
     bWorldPointer=true;
     if (Attack && Attack->IsAttackMode()) {ResetWorldHover(); bWorldPointer=true; return;}
     const double Now=FPlatformTime::Seconds();

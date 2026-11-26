@@ -98,14 +98,14 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
     if (Page != EMenu::Closed && bComposerOpen) CloseWorldComposer();
     SetOpenLegendCraftingOpen(*CraftingPanel, Page == EMenu::Crafting);
     ReleaseInput();
+    const EMenu PreviousPage=MenuPage;
     MenuPage = Page;
     bPickingBuildSite = false;
     ++AllowanceRequest;
     if (Page == EMenu::Allowance) ReadAllowance();
     if (Page == EMenu::Building) ReadBuildChoices();
     else ++BuildRequest;
-    if (Page == EMenu::Closed)
-        FSlateApplication::Get().SetAllUserFocusToGameViewport();
+    RestoreMenuFocus(PreviousPage,Page);
     return true;
 }
 
@@ -387,6 +387,7 @@ void AOpenLegendPlayer::BuildHud()
             { FinishReceipt(); if (Session()) Session()->SignOut(); return FReply::Handled(); }))];
 
     const auto CameraControls = SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()[BuildCameraTools()]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Heading(TEXT("Camera"))]
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SHorizontalBox)
@@ -503,7 +504,8 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14)[
             SNew(SBox).Visibility_Lambda([this, AtEntry]
             { return !AtEntry() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }))
+                Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }),
+                    FSimpleDelegate::CreateWeakLambda(this, [this]{ TogglePerspectiveLock(); }), [Weak]{ return Weak.IsValid() && Weak->bPerspectiveLocked; })
                       : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(12, 12, 12, 68)[
             SNew(SBox).WidthOverride(405)
@@ -585,7 +587,14 @@ void AOpenLegendPlayer::BuildHud()
                             + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Reload allowance"), FOnClicked::CreateWeakLambda(this, [this]
                                 { ReadAllowance(); return FReply::Handled(); }))]]]
                         + SScrollBox::Slot()[ReadingPanel.ToSharedRef()]
-                        + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Crafting))[CraftingPanel.ToSharedRef()]]
+                        + SScrollBox::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Crafting))
+                            + SVerticalBox::Slot().AutoHeight()[CraftingPanel.ToSharedRef()]
+                            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                                .Text_Lambda([this]{return FText::FromString(Outcome);})]
+                            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;})
+                                .IsEnabled_Lambda([this]{return !bSending;}).Text(FText::FromString(TEXT("Check original result")))
+                                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this]
                         { return MenuPage == EMenu::Actions || MenuPage == EMenu::InView ? EVisibility::Visible : EVisibility::Collapsed; })
                         [Interactions]]]]]]
@@ -594,7 +603,7 @@ void AOpenLegendPlayer::BuildHud()
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })[Hotbar]];
     if (auto* Viewport = GetWorld()->GetGameViewport())
     {
-        Hud = SNew(SDPIScaler).DPIScale_Lambda([Weak]
+        Hud = SNew(SDPIScaler).Visibility(EVisibility::SelfHitTestInvisible).DPIScale_Lambda([Weak]
         {
             FVector2D Size(1920, 1080);
             if (auto* P = Weak.Get())
