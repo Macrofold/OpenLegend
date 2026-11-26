@@ -880,6 +880,10 @@ void AOpenLegendPlayer::BrowseContacts()
     ClearSelection(true);
     bChoosingContact = true;
     RefreshContactChoices(Owner->GetView());
+    if (Choices && !ListedContacts.IsEmpty())
+    {
+        FSlateApplication::Get().SetKeyboardFocus(Choices->GetChildren()->GetChildAt(0), EFocusCause::Navigation);
+    }
 }
 
 void AOpenLegendPlayer::RefreshContactChoices(const FObject& View)
