@@ -157,7 +157,8 @@ private:
         for (const auto& Value : Array(Cartography,TEXT("markers")))
         {
             FVector2D Position;
-            if (ReadMapPoint(Record(Value),Position)) Pins.Add({Position,true});
+            const auto Marker = Record(Value);
+            if (ReadMapPoint(Marker, Position)) Pins.Emplace(Position, true, FString(), MapMarkerIcon(Cartography, Marker));
         }
         Map->SetPins(MoveTemp(Pins));
     }

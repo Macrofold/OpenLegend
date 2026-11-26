@@ -8,6 +8,7 @@ struct FStreamableHandle;
 
 namespace OpenLegend
 {
+FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker);
 bool ReadMapPoint(const FObject& Record, FVector2D& Point);
 
 struct FMapPin

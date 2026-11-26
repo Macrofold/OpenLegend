@@ -19,6 +19,20 @@
 
 namespace OpenLegend
 {
+FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker)
+{
+    const auto Id = String(Marker, TEXT("icon"));
+    for (const auto& Value : Array(Cartography, TEXT("markerIcons")))
+    {
+        const auto Option = Record(Value);
+        if (!SameWireText(Id, String(Option, TEXT("id")))) continue;
+        const auto Icon = String(Option, TEXT("icon"));
+        if (!Icon.IsEmpty()) return Icon.Replace(TEXT("."), TEXT("-"));
+        break;
+    }
+    return TEXT("ui-map-marker");
+}
+
 bool ReadMapPoint(const FObject& Record, FVector2D& Point)
 {
     return Number(Record, TEXT("x"), Point.X) && Number(Record, TEXT("z"), Point.Y);
@@ -204,6 +218,9 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         FSlateDrawElement::MakeBox(Elements, Level, Geometry.ToPaintGeometry(
             Extent, FSlateLayoutTransform(Position)), Brush, ESlateDrawEffect::None, Color * Brush->GetTint(Style));
     };
+    const auto& Menu = FMenuStyle::Get();
+    const FSlateRoundedBoxBrush Disc(FLinearColor::FromSRGBColor(FColor(10,15,9,220)), 12.f,
+        FLinearColor::FromSRGBColor(FColor(208,186,133,179)), 1.f);
     if (bMini)
     {
         if (!bValidBounds || !Player || Size.GetMin() < 8) return Layer;
@@ -226,13 +243,13 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Map.SetUVRegion(FBox2d(First, First + Window));
         Box(Layer + 1, Inset, MapSize, &Map, FLinearColor::White);
         const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
-        const FSlateRoundedBoxBrush Dot(FLinearColor::White);
         for (const auto& Pin : Pins)
         {
             const auto Location = Pixel(Pin.Point);
-            if ((Location - Size * .5).Size() + 4 < MapSize.X * .5)
-                Box(Layer + 2, Location - FVector2D(3), FVector2D(6), &Dot,
-                    Pin.bMarker ? FLinearColor(.84f,.69f,.32f) : FLinearColor(.33f,.48f,.28f));
+            if ((Location - Size * .5).Size() + 8 > MapSize.X * .5) continue;
+            Box(Layer + 2, Location - FVector2D(8), FVector2D(16), &Disc, FLinearColor::White);
+            const auto* Glyph = Menu.Icon(Pin.bMarker ? *Pin.Icon : TEXT("ui-places"));
+            Box(Layer + 3, Location - FVector2D(6), FVector2D(12), Glyph, FLinearColor::White);
         }
         if (Contains(*Player))
         {
@@ -240,10 +257,10 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
             const auto Marker = Pixel(*Player);
             const double Angle = FMath::Atan2(FMath::Sin(Heading) / (Max.X - Min.X),
                 -FMath::Cos(Heading) / ((Max.Y - Min.Y) * Aspect));
-            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 3, Geometry.ToPaintGeometry(FVector2D(22),
+            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 4, Geometry.ToPaintGeometry(FVector2D(22),
                 FSlateLayoutTransform(Marker - FVector2D(11))), &Arrow, ESlateDrawEffect::None, Angle);
         }
-        return Layer + 3;
+        return Layer + 4;
     }
     Box(Layer, FVector2D::ZeroVector, Size, White, FLinearColor(0.035, 0.047, 0.046));
     if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return Layer;
@@ -273,9 +290,6 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Box(Level, Pixel - Half, Half * 2, White, FLinearColor(0.052, 0.065, 0.058));
         Box(Level + 1, Pixel - Half + FVector2D(1, 1), (Half - FVector2D(1, 1)) * 2, White, Color);
     };
-    const auto& Menu = FMenuStyle::Get();
-    const FSlateRoundedBoxBrush Disc(FLinearColor::FromSRGBColor(FColor(10,15,9,220)), 12.f,
-        FLinearColor::FromSRGBColor(FColor(208,186,133,179)), 1.f);
     const FLinearColor MapInk = FLinearColor::FromSRGBColor(FColor(42,35,20));
     auto LabelFont = Menu.Body(10);
     LabelFont.OutlineSettings.OutlineSize = 1;
@@ -312,9 +326,11 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
 FReply SOpenLegendMap::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
     if (!bValidBounds) return FReply::Unhandled();
-    const double Step = 0.08 / Zoom;
+    const double Step = 0.05 / Zoom;
     const FKey Key = Event.GetKey();
-    if (Key == EKeys::Left) PanTo(Center - FVector2D(Step, 0));
+    if (Key == EKeys::Equals || Key == EKeys::Add) ZoomBy(2);
+    else if (Key == EKeys::Hyphen || Key == EKeys::Subtract) ZoomBy(.5);
+    else if (Key == EKeys::Left) PanTo(Center - FVector2D(Step, 0));
     else if (Key == EKeys::Right) PanTo(Center + FVector2D(Step, 0));
     else if (Key == EKeys::Up) PanTo(Center - FVector2D(0, Step));
     else if (Key == EKeys::Down) PanTo(Center + FVector2D(0, Step));
