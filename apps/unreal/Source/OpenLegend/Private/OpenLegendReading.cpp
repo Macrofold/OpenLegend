@@ -1039,7 +1039,7 @@ private:
             const FString Unit = String(Attribute, TEXT("unit"));
             if (!Value.IsEmpty() && !Unit.IsEmpty()) Value += TEXT(" ") + Unit;
             if (Value.IsEmpty() && String(Attribute, TEXT("status")) == TEXT("unknown")) Value = TEXT("Unknown");
-            auto Row = SNew(SHorizontalBox).ToolTip(MakeJadeToolTip(FText::FromString(String(Attribute, TEXT("condition")))));
+            auto Row = SNew(SHorizontalBox).ToolTip(MakeOpenLegendConditionTip(Attribute, Value));
             const auto Visual = Object(Attribute, TEXT("presentation"));
             const FString Icon = String(Visual, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
             if (const auto* Brush = FMenuStyle::Get().Icon(*Icon); Brush && Brush->DrawAs != ESlateBrushDrawType::NoDrawType)

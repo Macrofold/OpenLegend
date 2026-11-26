@@ -2,10 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "Misc/Attribute.h"
+#include "OpenLegendJson.h"
 
+class IToolTip;
 class SWidget;
 class UOpenLegendSession;
 
+TSharedRef<IToolTip> MakeOpenLegendConditionTip(const OpenLegend::FObject& Attribute, const FString& DisplayValue);
 FLinearColor OpenLegendConditionInk(bool bCritical);
 TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole, bool bCritical);
 

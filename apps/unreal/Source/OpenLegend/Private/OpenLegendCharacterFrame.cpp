@@ -406,11 +406,9 @@ private:
                 const auto Value=Known?FText::AsNumber(FMath::RoundToInt(V)).ToString():String(Data,TEXT("value"));
                 auto Row=SNew(SHorizontalBox);
                 const bool bCritical = Bool(Data, TEXT("critical"));
-                FString Tip=Known?FString::Printf(TEXT("%s   %s / %s"),*Name,*Value,*FText::AsNumber(Max).ToString()):Name;
-                const auto Condition = String(Data, TEXT("condition"));
-                if (!Condition.IsEmpty()) Tip += TEXT("\n") + Condition;
-                const auto Meaning=String(Data,TEXT("meaning"));if(!Meaning.IsEmpty())Tip+=TEXT("\n")+Meaning;
-                Row->SetToolTip(MakeJadeToolTip(FText::FromString(Tip)));
+                const auto Unit = String(Data, TEXT("unit"));
+                const auto DisplayValue = Unit.IsEmpty() || Value.IsEmpty() ? Value : Value + TEXT(" ") + Unit;
+                Row->SetToolTip(MakeOpenLegendConditionTip(Data, DisplayValue));
                 Meters->AddSlot().AutoHeight().Padding(0,1)[Row];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(16).HeightOverride(14)[SNew(SImage).Image(S.Icon(*Symbol))]];
                 if(Known)
@@ -418,7 +416,7 @@ private:
                         MakeOpenLegendConditionMeter((V-Min)/(Max-Min), String(Look,TEXT("color")), bCritical)];
                 else Row->AddSlot().FillWidth(1)[SNew(STextBlock).Font(S.Body(10)).Text(FText::FromString(Name))];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(23)[SNew(STextBlock).Font(S.Body(10))
-                    .ColorAndOpacity(OpenLegendConditionInk(bCritical)).Justification(ETextJustify::Right).Text(FText::FromString(Value.IsEmpty()?TEXT("Unknown"):Value))]];
+                    .ColorAndOpacity(OpenLegendConditionInk(bCritical)).Justification(ETextJustify::Right).Text(FText::FromString(DisplayValue.IsEmpty()?TEXT("Unknown"):DisplayValue))]];
             }
         }
         const auto States=Player->TryGetField(TEXT("statusEffects")), Scars=Player->TryGetField(TEXT("scars"));
@@ -500,6 +498,32 @@ FLinearColor MeterColor(const FString& Role, bool bCritical)
     const auto Color = String(FFrameCatalog::Get().Colors, *Role);
     return Color.IsEmpty() ? FMenuStyle::Get().Gold : FLinearColor::FromSRGBColor(FColor::FromHex(Color));
 }
+}
+
+TSharedRef<IToolTip> MakeOpenLegendConditionTip(const OpenLegend::FObject& Attribute, const FString& DisplayValue)
+{
+    using namespace OpenLegend;
+    const auto& Style = FMenuStyle::Get();
+    auto Rows = SNew(SVerticalBox);
+    Rows->AddSlot().AutoHeight()[SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Style.Body(13)).Text(FText::FromString(String(Attribute, TEXT("name"))))]
+        + SHorizontalBox::Slot().AutoWidth().Padding(8, 0)[SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(DisplayValue))]];
+    const auto Detail = [&](const FString& Text, FLinearColor Ink)
+    {
+        if (!Text.IsEmpty()) Rows->AddSlot().AutoHeight().Padding(0, 4, 0, 0)[SNew(STextBlock)
+            .TextStyle(&Style.Label).ColorAndOpacity(Ink).AutoWrapText(true).Text(FText::FromString(Text))];
+    };
+    double Min, Max;
+    if (Number(Attribute, TEXT("min"), Min) && Number(Attribute, TEXT("max"), Max))
+    {
+        const auto Unit = String(Attribute, TEXT("unit"));
+        const auto Suffix = Unit.IsEmpty() ? FString() : TEXT(" ") + Unit;
+        Detail(FString::Printf(TEXT("Range: %s%s to %s%s"), *FText::AsNumber(Min).ToString(), *Suffix,
+            *FText::AsNumber(Max).ToString(), *Suffix), Style.Muted);
+    }
+    Detail(String(Attribute, TEXT("condition")), OpenLegendConditionInk(Bool(Attribute, TEXT("critical"))));
+    Detail(String(Attribute, TEXT("meaning")), Style.Muted);
+    return MakeJadeToolTip(SNew(SBox).WidthOverride(268)[Rows]);
 }
 
 FLinearColor OpenLegendConditionInk(bool bCritical)
