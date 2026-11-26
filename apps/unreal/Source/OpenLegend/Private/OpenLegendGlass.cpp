@@ -12,6 +12,8 @@
 #include "Widgets/Layout/SBackgroundBlur.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SLeafWidget.h"
+#include "Widgets/SToolTip.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Widgets/SOverlay.h"
 
 #if PLATFORM_MAC
@@ -153,6 +155,13 @@ void RefreshSystemGlassMotion()
     BOOL bAnimate = TRUE;
     if (SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &bAnimate, 0)) bSystemReduced = !bAnimate;
 #endif
+}
+
+TSharedRef<IToolTip> MakeJadeToolTip(TAttribute<FText> Words)
+{
+    return SNew(SToolTip).TextMargin(0).BorderImage(FStyleDefaults::GetNoBrush())[
+        SNew(SJadePane).Padding(FMargin(12, 8))[
+            SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).WrapTextAt(300).Text(Words)]];
 }
 
 void SJadePane::Construct(const FArguments& Args)

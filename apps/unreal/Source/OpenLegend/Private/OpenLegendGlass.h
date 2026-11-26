@@ -2,6 +2,8 @@
 
 #include "Widgets/SCompoundWidget.h"
 
+class IToolTip;
+
 namespace OpenLegend
 {
 // The decoration sits behind the child. Focus, ticking gameplay, scrolling and
@@ -17,6 +19,7 @@ public:
     void Construct(const FArguments& Args);
 };
 
+TSharedRef<IToolTip> MakeJadeToolTip(TAttribute<FText> Words);
 void SetGlassNight(bool bNight);
 void SetGlassMotionReduced(bool bReduced);
 bool IsGlassMotionReduced();

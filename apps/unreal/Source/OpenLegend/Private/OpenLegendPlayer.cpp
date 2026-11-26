@@ -94,6 +94,9 @@ UOpenLegendSession* AOpenLegendPlayer::Session() const
 void AOpenLegendPlayer::BeginPlay()
 {
     Super::BeginPlay();
+#if UE_BUILD_DEVELOPMENT
+    if (FParse::Param(FCommandLine::Get(), TEXT("OpenLegendVerifyContextGestures"))) PointerCheck.Emplace();
+#endif
     if (!IsLocalController()) return;
     Scene = GetWorld()->SpawnActor<AOpenLegendScene>();
     ViewCamera = GetWorld()->SpawnActor<ACameraActor>();
@@ -198,6 +201,13 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
 {
     if (Params.Event == IE_Pressed && Algo::Find(WalkingKeys(), Params.Key))
         WalkPressedAt = Params.EventTimestamp;
+#if UE_BUILD_DEVELOPMENT
+    if (PointerCheck && Params.Key == EKeys::F8 && Params.Event == IE_Pressed)
+    {
+        VerifyLastContextDrag();
+        return true;
+    }
+#endif
     if (Params.Event == IE_Pressed && QuickSlots && CanUseWorldControls())
     {
         static const FKey NumberKeys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
@@ -385,6 +395,11 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
         ? EMouseCursor::Crosshairs : EMouseCursor::Default;
     UpdateOrbit();
     UpdateWorldHover();
+#if UE_BUILD_DEVELOPMENT
+    if (PointerCheck && PointerCheck->bLoaded && !PointerCheck->bDisplayed && ContextPopup.IsValid())
+        if (const auto Panel=ContextContent.Pin(); Panel && Panel->GetCachedGeometry().GetLocalSize().X>0)
+            PointerCheck->bDisplayed=true;
+#endif
 
     const double Now = FPlatformTime::Seconds();
     double StartAge = 0;
@@ -467,6 +482,12 @@ void AOpenLegendPlayer::ApplyView()
         CancelPick();
         bAttackPointerHeld = false;
         Outcome.Reset();
+        ++AllowanceRequest;
+        ++BuildRequest;
+        AllowanceText.Reset();
+        BuildDefinition.Reset();
+        bPickingBuildSite = false;
+        if (BuildChoices) BuildChoices->ClearChildren();
         ReplyWords.Reset();
         FailedReplyId.Reset();
         FailedReplyMessage.Reset();
@@ -481,6 +502,8 @@ void AOpenLegendPlayer::ApplyView()
         ResetWorldHover();
         bLookReady = false;
     }
+    if (bScopeChanged && View && MenuPage == EOpenLegendMenuPage::Allowance) ReadAllowance();
+    if (bScopeChanged && View && MenuPage == EOpenLegendMenuPage::Building) ReadBuildChoices();
     UpdateDeathNotice(View);
     UpdateRecentSpeech(View);
     ApplyReplyJobs(View);
@@ -1205,6 +1228,9 @@ bool AOpenLegendPlayer::RetainReceipt(const FObject& View)
 
 bool AOpenLegendPlayer::SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJsonObject> Body)
 {
+#if UE_BUILD_DEVELOPMENT
+    if (PointerCheck) ++PointerCheck->Commands;
+#endif
     auto* Owner = Session();
     bSending = Owner && Owner->Send(Route, MoveTemp(Body),
         [Weak = TWeakObjectPtr(this), Original = Receipt](int32 Status, FObject Result)

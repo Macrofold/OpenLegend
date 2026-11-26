@@ -52,6 +52,11 @@ private:
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
     TSharedPtr<SWidget> Hud, QuickSlots, CheckpointsPanel;
+    FString AllowanceText;
+    uint64 AllowanceRequest = 0;
+    void ReadAllowance();
+    FText Opportunities;
+    TSharedPtr<const FJsonValue> MilestoneRows;
     UPROPERTY(Transient)
     FSlateBrush MenuSeal;
     EOpenLegendMenuPage MenuPage = EOpenLegendMenuPage::Closed;
@@ -189,7 +194,20 @@ private:
     };
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen) const;
     TOptional<FOpenLegendAim> SampleAttackAim() const;
+    bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
+#if UE_BUILD_DEVELOPMENT
+    struct FPointerCheck
+    {
+        FVector2D Pixel, Screen;
+        FSelectionHit Hit;
+        FString Timeline, Scope;
+        uint64 Menus = 0, Commands = 0;
+        bool bSelf = false, bLoaded = false, bDisplayed = false;
+    };
+    TOptional<FPointerCheck> PointerCheck;
+    void VerifyLastContextDrag();
+#endif
     void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, const FVector2D& At);
     void RunWorldChoice(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Primary = nullptr);
     TSharedRef<SWidget> BuildWorldHover();
