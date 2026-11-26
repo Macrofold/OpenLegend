@@ -540,7 +540,20 @@ private:
         {
             FVector2D Point;
             if (!ReadMapPoint(Location, Point)) return;
-            Pins.Add({Point, bMarker});
+            FString Glyph = bMarker ? TEXT("ui-map-marker") : TEXT("ui-places");
+            if (bMarker)
+            {
+                const auto Id = String(Row, TEXT("icon"));
+                for (const auto& Option : Array(Cartography, TEXT("markerIcons")))
+                {
+                    const auto Icon = Record(Option);
+                    if (!SameWireText(Id, String(Icon, TEXT("id")))) continue;
+                    const auto Symbol = String(Icon, TEXT("icon"));
+                    if (!Symbol.IsEmpty()) Glyph = Symbol.Replace(TEXT("."), TEXT("-"));
+                    break;
+                }
+            }
+            Pins.Emplace(Point, bMarker, String(Row, TEXT("label")), MoveTemp(Glyph));
             PinRows.Add(Row);
         };
         for (const auto& Place : Places) Add(Place, Object(Place, TEXT("position")), false);

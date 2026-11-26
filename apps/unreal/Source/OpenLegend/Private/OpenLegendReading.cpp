@@ -948,7 +948,9 @@ private:
                 .ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(4))
                 .ToolTip(MakeJadeToolTip(FText::FromString(Name))).AccessibleText(FText::FromString(Name))
                 .OnClicked_Lambda([this, Name] { EquipmentName = FText::FromString(Name); return FReply::Handled(); })
-                [MakeItemArt(Item ? Item : Port, bHasArt, 32)]];
+                [Item || !String(Port, TEXT("icon")).IsEmpty() ? MakeItemArt(Item ? Item : Port, bHasArt, 32)
+                    : StaticCastSharedRef<SWidget>(SNew(SBox).WidthOverride(24).HeightOverride(24)
+                        [SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-inventory")))])]];
         }
         Equipment->AddSlot().AutoHeight()[SNew(SOverlay)
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[MakePlayerFigure(Object(Player, TEXT("portrait")), bHasArt, 227)]

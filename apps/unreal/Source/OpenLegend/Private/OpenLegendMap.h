@@ -14,6 +14,12 @@ struct FMapPin
 {
     FVector2D Point;
     bool bMarker;
+    FString Label, Icon;
+    FVector2D LabelSize = FVector2D::ZeroVector;
+
+    FMapPin(FVector2D InPoint, bool bInMarker, FString InLabel = {}, FString InIcon = {})
+        : Point(InPoint), bMarker(bInMarker), Label(MoveTemp(InLabel)), Icon(MoveTemp(InIcon)) {}
+
 };
 
 class SOpenLegendMap final : public SLeafWidget
@@ -49,14 +55,16 @@ private:
 
     void UpdateArt(const FObject& Art, const FObject& Release);
     void FinishTextureLoad();
+    void FinishPortraitLoad();
     FVector2D PictureSize(FVector2D Viewport) const;
     FVector2D Normalized(FVector2D Point) const;
     void PanTo(FVector2D Point);
 
     TFunction<void(FVector2D, int32)> Select;
-    FObject LastArt, LastRelease;
-    FString MapFile, MapTexture;
-    TSharedPtr<FStreamableHandle> TextureHandle;
+    FObject LastArt, LastRelease, LastPortrait;
+    FString MapFile, MapTexture, PortraitPath;
+    TSharedPtr<FStreamableHandle> TextureHandle, PortraitHandle;
+    FSlateBrush Portrait;
     FSlateBrush Picture;
     TArray<FMapPin> Pins;
     TOptional<FVector2D> Player, Draft, DragStart;

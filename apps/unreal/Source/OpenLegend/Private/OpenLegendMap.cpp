@@ -1,5 +1,9 @@
 #include "OpenLegendMap.h"
 #include "OpenLegendArt.h"
+#include "OpenLegendMenuStyle.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Fonts/FontMeasure.h"
+#include "Rendering/SlateRenderer.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Misc/Paths.h"
@@ -40,6 +44,21 @@ void SOpenLegendMap::SetView(const FObject& View)
     const bool bArtChanged = Art != LastArt || Release != LastRelease;
     if (bArtChanged) UpdateArt(Art, Release);
     const auto Self = Object(View, TEXT("player"));
+    const auto ArtPortrait = Object(Self, TEXT("portrait"));
+    if (!bMini && (ArtPortrait != LastPortrait || bArtChanged))
+    {
+        LastPortrait = ArtPortrait;
+        const auto Path = InstalledIllustrationPath(String(ArtPortrait, TEXT("path")), Release);
+        if (PortraitPath != Path)
+        {
+            if (PortraitHandle) PortraitHandle->CancelHandle();
+            PortraitHandle.Reset();
+            Portrait.SetResourceObject(nullptr);
+            PortraitPath = Path;
+            if (!Path.IsEmpty()) PortraitHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+                FSoftObjectPath(Path), FStreamableDelegate::CreateSP(SharedThis(this), &SOpenLegendMap::FinishPortraitLoad));
+        }
+    }
     FVector2D Point;
     TOptional<FVector2D> Next;
     if (ReadMapPoint(Object(Self, TEXT("position")), Point)) Next = Point;
@@ -95,8 +114,23 @@ void SOpenLegendMap::FinishTextureLoad()
     }
 }
 
+void SOpenLegendMap::FinishPortraitLoad()
+{
+    if (PortraitHandle)
+    {
+        Portrait.SetResourceObject(Cast<UTexture2D>(PortraitHandle->GetLoadedAsset()));
+        Invalidate(EInvalidateWidgetReason::Paint);
+    }
+}
+
 void SOpenLegendMap::SetPins(TArray<FMapPin> Next)
 {
+    if (!bMini)
+    {
+        const auto Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+        const auto Font = FMenuStyle::Get().Body(10);
+        for (auto& Pin : Next) Pin.LabelSize = Measure->Measure(Pin.Label, Font);
+    }
     Pins = MoveTemp(Next);
     Invalidate(EInvalidateWidgetReason::Paint);
 }
@@ -239,19 +273,35 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Box(Level, Pixel - Half, Half * 2, White, FLinearColor(0.052, 0.065, 0.058));
         Box(Level + 1, Pixel - Half + FVector2D(1, 1), (Half - FVector2D(1, 1)) * 2, White, Color);
     };
+    const auto& Menu = FMenuStyle::Get();
+    const FSlateRoundedBoxBrush Disc(FLinearColor(.022f,.032f,.021f), 12.f, Menu.Gold, 1.f);
+    auto LabelFont = Menu.Body(10);
+    LabelFont.OutlineSettings.OutlineSize = 1;
+    LabelFont.OutlineSettings.OutlineColor = FLinearColor(.88,.78,.52);
     for (const auto& Entry : Pins)
-        Pin(Entry.Point, 4, Entry.bMarker ? FLinearColor(0.91, 0.71, 0.24) : FLinearColor(0.42, 0.71, 0.49), Layer + 3);
-    if (Draft) Pin(*Draft, 5, FLinearColor(1, 0.91, 0.55), Layer + 5);
+    {
+        if (!Contains(Entry.Point)) continue;
+        const FVector2D Location = TopLeft + Normalized(Entry.Point) * Extent;
+        Box(Layer + 3, Location - FVector2D(12), FVector2D(24), &Disc, FLinearColor::White);
+        Box(Layer + 4, Location - FVector2D(8), FVector2D(16), Menu.Icon(*Entry.Icon), FLinearColor::White);
+        if (Entry.Label.IsEmpty()) continue;
+        const FVector2D TextAt = Location + FVector2D(-Entry.LabelSize.X * .5, 13);
+        FSlateDrawElement::MakeText(Elements, Layer + 5, Geometry.ToPaintGeometry(Entry.LabelSize, FSlateLayoutTransform(TextAt)),
+            Entry.Label, LabelFont, ESlateDrawEffect::None, FLinearColor(.065,.05,.028));
+    }
+    if (Draft) Pin(*Draft, 7, Menu.Gold, Layer + 6);
     if (Player && Contains(*Player))
     {
-        Pin(*Player, 5, FLinearColor(0.78, 0.92, 0.98), Layer + 7);
-        const FVector2D Tip = TopLeft + Normalized(*Player) * Extent;
-        const FVector2D Direction(FMath::Sin(Heading) * Extent.X / (Max.X - Min.X),
-            FMath::Cos(Heading) * Extent.Y / (Max.Y - Min.Y));
-        const auto End = Tip + Direction.GetSafeNormal() * 12;
-        const TArray<FVector2D> Line{Tip, End};
-        FSlateDrawElement::MakeLines(Elements, Layer + 9, Geometry.ToPaintGeometry(),
-            Line, ESlateDrawEffect::None, FLinearColor(0.78, 0.92, 0.98), true, 2.0f);
+        const auto At = TopLeft + Normalized(*Player) * Extent;
+        const FSlateRoundedBoxBrush Rim(FLinearColor(.022f,.032f,.021f), 24.f, Menu.Gold, 2.f);
+        Box(Layer + 8, At - FVector2D(24), FVector2D(48), &Rim, FLinearColor::White);
+        if (Portrait.GetResourceObject())
+        {
+            FSlateRoundedBoxBrush Art(FLinearColor::White, 20.f);
+            Art.SetResourceObject(Portrait.GetResourceObject());
+            Box(Layer + 9, At - FVector2D(20), FVector2D(40), &Art, FLinearColor::White);
+        }
+        else Box(Layer + 9, At - FVector2D(12), FVector2D(24), Menu.Icon(TEXT("ui-character")), FLinearColor::White);
     }
     Elements.PopClip();
     return Layer + 9;
@@ -294,7 +344,7 @@ FReply SOpenLegendMap::OnMouseButtonUp(const FGeometry& Geometry, const FPointer
         if (Contains(Point) && Local.X >= 0 && Local.X <= Size.X && Local.Y >= 0 && Local.Y <= Size.Y)
         {
             int32 Hit = INDEX_NONE;
-            double Distance = 8 * 8;
+            double Distance = 14 * 14;
             for (int32 Index = 0; Index < Pins.Num(); ++Index)
             {
                 if (!Contains(Pins[Index].Point)) continue;
