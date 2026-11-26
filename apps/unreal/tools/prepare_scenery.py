@@ -73,7 +73,8 @@ def write_shape(path, shape, materials, textures, opaque_textures):
             attrs[semantic] = accessor(part[key], size, kind, 5126, semantic == "POSITION")
         # The selected scenery templates are bottom-anchored and one metre tall.
         # A second UV carries normalized height for wind without changing texture UVs.
-        weights = [component for y in part["positions"][1::3] for component in (min(1, max(0, y)), 0)]
+        weights = [value for y, alpha in zip(part["positions"][1::3], part["colors"][3::4])
+                   for value in (min(1, max(0, y)), alpha)]
         attrs["TEXCOORD_1"] = accessor(weights, 2, "VEC2", 5126)
         primitives.append({"attributes": attrs, "indices": accessor(part["indices"], 1, "SCALAR", 5125),
                            "material": material(part["material"])})
