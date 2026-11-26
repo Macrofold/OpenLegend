@@ -195,11 +195,15 @@ def run(request):
         for number, (appearance, source) in enumerate(plan["illustrations"].items())
     }
     map_texture = import_texture(plan["map"], "/Game/CurrentArt/Map")
+    frames = {style: import_texture(source, f"/Game/CurrentArt/CharacterFrame{number}")
+              for number, (style, source) in enumerate(plan["characterFrames"].items())}
     seal = import_texture(plan["menuSeal"], "/Game/CurrentArt/Interface")
     request.with_name("art-bindings.json").write_text(
-        json.dumps({"contacts": import_static_contacts(plan["contacts"]),
+        json.dumps({"readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
+                                for key, path in plan["readerArt"].items()},
+                    "contacts": import_static_contacts(plan["contacts"]),
                     "terrainMaterial": make_terrain_material(), "scenery": scenery, "models": bindings,
-                    "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
+                    "characterFrames": frames, "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
         encoding="utf-8",
     )
 

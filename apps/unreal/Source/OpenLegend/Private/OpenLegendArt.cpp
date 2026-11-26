@@ -1,0 +1,102 @@
+#include "OpenLegendArt.h"
+#include "OpenLegendMenuStyle.h"
+
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/Texture2D.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/SCompoundWidget.h"
+
+namespace OpenLegend
+{
+bool IsInstalledArtRelease(const FObject& Release)
+{
+    if (!Release || !GConfig) return false;
+    static const TArray<FString> Identity = []
+    {
+        TArray<FString> Values;
+        for (const TCHAR* Field : {TEXT("OwnerKind"), TEXT("OwnerId"), TEXT("AssetId"),
+                 TEXT("RevisionId"), TEXT("ManifestSha256")})
+        {
+            FString Value;
+            if (!GConfig->GetString(TEXT("OpenLegend.Art"), Field, Value, GGameIni) || Value.IsEmpty()) break;
+            Values.Add(MoveTemp(Value));
+        }
+        return Values;
+    }();
+    const auto Owner = Object(Release, TEXT("owner"));
+    return Identity.Num() == 5 && SameWireText(Identity[0], String(Owner, TEXT("kind")))
+        && SameWireText(Identity[1], String(Owner, TEXT("id")))
+        && SameWireText(Identity[2], String(Release, TEXT("assetId")))
+        && SameWireText(Identity[3], String(Release, TEXT("revisionId")))
+        && SameWireText(Identity[4], String(Release, TEXT("manifestSha256")));
+}
+
+namespace
+{
+const FString* IllustrationTexture(const FString& Source)
+{
+    if (Source.IsEmpty()) return nullptr;
+    static const auto Files = []
+    {
+        TArray<TPair<FString, FString>> Table;
+        TArray<FString> Entries;
+        GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("ReaderArt"), Entries, GGameIni);
+        for (const auto& Entry : Entries)
+        {
+            FString Key, Path;
+            if (Entry.Split(TEXT("|"), &Key, &Path)) Table.Emplace(MoveTemp(Key), MoveTemp(Path));
+        }
+        return Table;
+    }();
+    const auto* Hit = Files.FindByPredicate([&Source](const auto& Pair) { return SameWireText(Pair.Key, Source); });
+    return Hit ? &Hit->Value : nullptr;
+}
+
+class SItemArt final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SItemArt) {} SLATE_END_ARGS()
+    void Construct(const FArguments&, const FString& Path, const FString& Icon, float Size)
+    {
+        ChildSlot[SNew(SBox).WidthOverride(Size).HeightOverride(Size)[
+            SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SAssignNew(Image, SImage).Image(FMenuStyle::Get().Icon(*Icon))]]];
+        Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(Path),
+            FStreamableDelegate::CreateSP(this, &SItemArt::Ready));
+    }
+private:
+    void Ready()
+    {
+        if (auto* Texture = Handle ? Cast<UTexture2D>(Handle->GetLoadedAsset()) : nullptr)
+        {
+            Brush.ImageSize = FVector2f(Texture->GetSizeX(), Texture->GetSizeY());
+            Brush.SetResourceObject(Texture);
+            Image->SetImage(&Brush);
+        }
+    }
+    TSharedPtr<FStreamableHandle> Handle;
+    TSharedPtr<SImage> Image;
+    FSlateBrush Brush;
+};
+}
+
+FString InstalledIllustrationPath(const FString& Source, const FObject& Release)
+{
+    if (IsInstalledArtRelease(Release))
+        if (const auto* Path = IllustrationTexture(Source)) return *Path;
+    return {};
+}
+
+TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, float Size, bool bDetail)
+{
+    FString Icon = String(Item, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+    const auto Art = Object(Item, TEXT("art"));
+    const FString* Path = bInstalledRelease && bDetail ? IllustrationTexture(String(Art, TEXT("detailPath"))) : nullptr;
+    if (bInstalledRelease && !Path) Path = IllustrationTexture(String(Art, TEXT("path")));
+    if (Path) return SNew(SItemArt, *Path, Icon, Size);
+    return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SImage).Image(FMenuStyle::Get().Icon(*Icon))];
+}
+}

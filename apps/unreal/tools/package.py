@@ -249,6 +249,12 @@ def selected_static_contacts(revision, files):
 
 
 def prepare_current_art(work, project, editor, revision, env, log):
+    try:
+        from fontTools.ttLib import TTFont
+        from fontTools.varLib.instancer import instantiateVariableFont
+        import brotli  # FontTools needs Brotli to unpack the released WOFF2 fonts.
+    except ImportError as error:
+        raise ValueError("Preparing the released menu fonts requires fonttools[woff].") from error
     recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
     index = json.loads(capture("git", "-C", REPO, "show", f"{revision}:assets/locks/development.json"))
     inputs = {}
@@ -268,13 +274,42 @@ def prepare_current_art(work, project, editor, revision, env, log):
     contact_sources = sorted({path for paths in contacts.values() for path in paths})
     for source in contact_sources:
         add_input(source, "model/gltf-binary")
+    item_directory = PurePosixPath(recipe["itemArtDirectory"])
+    item_art = [source for source in index["files"] if PurePosixPath(source).parent == item_directory
+                and source.endswith(".png")]
+    reader_art = item_art + recipe["portraits"]
+    for source in reader_art:
+        add_input(source, "image/png")
     for source in recipe["illustrations"].values():
         add_input(source, "image/png")
     map_source = recipe["map"]
     add_input(map_source, "image/jpeg")
+    skin = "apps/client/src/design-system/gildmoss"
+    kit_source = recipe["menuKit"]
+    add_input(kit_source, "application/json")
+    crest = {state: str(PurePosixPath(kit_source).parent / f"crest/button-{state}@1x.png")
+             for state in ("normal", "hover", "pressed", "unavailable")}
+    for source in crest.values():
+        add_input(source, "image/png")
+    menu_icons = {
+        f"{tone}/{icon}.svg": f"{skin}/icons/svg/{tone}/{icon}.svg"
+        for icon in recipe["menuIcons"] for tone in ("silver", "gold")
+    }
+    for source in menu_icons.values():
+        add_input(source, "image/svg+xml")
+    menu_fonts = {family: f"{skin}/fonts/{family}/{family}-latin-wght-normal.woff2"
+                  for family in ("gelasio", "figtree")}
+    for family, source in menu_fonts.items():
+        add_input(source, "font/woff2")
+        add_input(f"{skin}/fonts/{family}/OFL.txt", "text/plain")
     menu_seal = recipe["menuSeal"]
     add_input(menu_seal, "image/png")
     add_input(recipe["scenery"], "application/json")
+    panel_root = "apps/client/src/design-system/art/character-panels"
+    add_input(f"{panel_root}/styles.json", "application/json")
+    for source in index["files"]:
+        if source.startswith(panel_root + "/") and source.endswith(("/layout.json", "/plate@2x.png")):
+            add_input(source, "application/json" if source.endswith(".json") else "image/png")
     selected = work / "selected-art.json"
     selected.write_text(json.dumps({"release": index["release"], "files": inputs}), encoding="utf-8")
     workspace = work / "art-source"
@@ -309,6 +344,21 @@ def prepare_current_art(work, project, editor, revision, env, log):
     shutil.copyfile(project / ART_IMPORT, driver)
     scenery = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
                                  workspace / recipe["scenery"], work / "scenery"))
+    panels = json.loads((workspace / panel_root / "styles.json").read_text())
+    tokens = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{skin}/tokens.json"))
+    panels["colors"] = {"meter." + t["name"]: t["value"] for t in tokens["color"]["tokens"]
+                       if t["name"] in ("health", "food", "energy")}
+    frame_request = {}
+    for entry in panels["styles"]:
+        style = entry["id"]
+        layout = json.loads((workspace / panel_root / entry["layout"]).read_text())
+        if layout["id"] != style or style in frame_request or not re.fullmatch(r"[a-z0-9-]+", style):
+            raise ValueError(f"Invalid character frame {style}")
+        frame_request[style] = str(workspace / panel_root / style / "plate@2x.png")
+        # Preserve the release's own coordinates; no per-style UI code or copies of the artwork.
+        positions = layout["layout"]
+        entry.update(portrait=positions["portrait"], needs=positions["glass"]["needs"],
+                     statuses=positions["glass"]["statuses"], rows=positions["needs"]["rows"])
     request = importer / "art-request.json"
     request.write_text(json.dumps({
         "contacts": {source: str(workspace / source) for source in contact_sources},
@@ -316,9 +366,11 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "models": {
             appearance: str(workspace / source) for appearance, source in recipe["models"].items()
         },
+        "readerArt": {source: str(workspace / source) for source in reader_art},
         "illustrations": {key: str(workspace / source) for key, source in recipe["illustrations"].items()},
         "map": str(workspace / map_source),
         "menuSeal": str(workspace / menu_seal),
+        "characterFrames": frame_request,
     }), encoding="utf-8")
     with log.open("ab") as output:
         subprocess.run(
@@ -363,11 +415,42 @@ def prepare_current_art(work, project, editor, revision, env, log):
         if len(sources) > 1:
             bindings[appearance + "#depleted"] = ["static", contact_meshes[sources[1]]]
     shutil.copytree(importer / "Content" / "CurrentArt", project / "Content" / "CurrentArt")
+    # Native Slate reads the same standalone SVGs as the browser. Its FreeType
+    # build requires unpacking the webfont container before loading a typeface.
+    interface = project / "Content/Slate/Gildmoss"
+    for name, source in menu_icons.items():
+        target = interface / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(workspace / source, target)
+    kit = json.loads((workspace / kit_source).read_text(encoding="utf-8"))
+    crest_bindings = []
+    for state, source in crest.items():
+        part = kit["parts"][f"crest.button-{state}"]
+        if part["files"]["1x"]["path"].removeprefix("exports/") != source:
+            raise ValueError(f"The released Crest {state} button differs from its kit.")
+        width, height = part["size"]
+        top, right, bottom, left = part["slice"]
+        margins = (left / width, top / height, right / width, bottom / height)
+        crest_bindings.append("|".join((state, *(str(value) for value in margins))))
+        shutil.copyfile(workspace / source, interface / f"crest-{state}.png")
+    for family, source in menu_fonts.items():
+        with TTFont(workspace / source) as font:
+            font.flavor = None
+            # These are the title and control weights selected in the Gildmoss theme.
+            native_font = instantiateVariableFont(font, {"wght": 600 if family == "gelasio" else 500})
+            native_font.save(interface / f"{family}.ttf")
+        shutil.copyfile(workspace / f"{skin}/fonts/{family}/OFL.txt", interface / f"{family}-OFL.txt")
+    for entry in panels["styles"]:
+        entry["texture"] = imported["characterFrames"][entry["id"]]
+        if not entry["texture"].startswith("/Game/CurrentArt/CharacterFrame"):
+            raise ValueError("Missing cooked character frame")
+    (interface / "CharacterFrames.json").write_text(json.dumps(panels), encoding="utf-8")
     release = index["release"]
     config = project / "Config" / "DefaultGame.ini"
     contents = config.read_text(encoding="utf-8")
     cook = '[/Script/UnrealEd.ProjectPackagingSettings]\n'
     contents = contents.replace(cook, cook + '+DirectoriesToAlwaysCook=(Path="/Game/CurrentArt")\n', 1)
+    contents = contents.replace(cook, cook + '+DirectoriesToAlwaysStageAsUFS=(Path="Slate/Gildmoss")\n', 1)
     fields = {
         "OwnerKind": release["owner"]["kind"], "OwnerId": release["owner"]["id"],
         "AssetId": release["assetId"], "RevisionId": release["revisionId"],
@@ -378,6 +461,14 @@ def prepare_current_art(work, project, editor, revision, env, log):
     }
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]
     settings.extend(f"{key}={json.dumps(value)}" for key, value in fields.items())
+    reader_textures = imported["readerArt"]
+    if reader_textures.keys() != set(reader_art) or not all(
+        re.fullmatch(r"/Game/CurrentArt/ReaderArt/[\w.-]+", path) for path in reader_textures.values()
+    ):
+        raise ValueError("Missing cooked reader artwork from the selected public release.")
+    settings.extend(f"+ReaderArt={json.dumps(key + '|' + path)}" for key, path in reader_textures.items())
+    settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
+    settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
     structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))
     settings.extend(
         f"+Structure={json.dumps(role + ':' + material + '|' + color)}"
@@ -408,6 +499,10 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "illustrations": {source: inputs[source] for source in recipe["illustrations"].values()},
         "map": {"path": map_source, **inputs[map_source]},
         "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
+        "characterPanels": {source: entry for source, entry in inputs.items() if source.startswith(panel_root + "/")},
+        "menuArtwork": {source: inputs[source] for source in
+                       [kit_source, *crest.values(), *menu_icons.values(), *menu_fonts.values(),
+                        *(f"{skin}/fonts/{family}/OFL.txt" for family in menu_fonts)]},
     }, notices
 
 

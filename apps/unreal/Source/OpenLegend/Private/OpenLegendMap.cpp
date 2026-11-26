@@ -1,4 +1,5 @@
 #include "OpenLegendMap.h"
+#include "OpenLegendArt.h"
 
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -20,14 +21,10 @@ void SOpenLegendMap::Construct(const FArguments& Args)
 {
     Select = Args._Select;
     const TCHAR* Section = TEXT("OpenLegend.Art");
-    if (!GConfig || !GConfig->GetString(Section, TEXT("MapFile"), MapFile, GGameIni)
-        || !GConfig->GetString(Section, TEXT("MapTexture"), MapTexture, GGameIni)) return;
-    for (const TCHAR* Key : {TEXT("OwnerKind"), TEXT("OwnerId"), TEXT("AssetId"),
-         TEXT("RevisionId"), TEXT("ManifestSha256")})
+    if (GConfig)
     {
-        FString Value;
-        if (!GConfig->GetString(Section, Key, Value, GGameIni) || Value.IsEmpty()) break;
-        ReleaseIdentity.Add(MoveTemp(Value));
+        GConfig->GetString(Section, TEXT("MapFile"), MapFile, GGameIni);
+        GConfig->GetString(Section, TEXT("MapTexture"), MapTexture, GGameIni);
     }
 }
 
@@ -77,13 +74,7 @@ void SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
     Picture.SetResourceObject(nullptr);
     if (TextureHandle) TextureHandle->CancelHandle();
     TextureHandle.Reset();
-    const auto Owner = Object(Release, TEXT("owner"));
-    if (bValidBounds && ReleaseIdentity.Num() == 5 && SameWireText(File, MapFile) && !MapTexture.IsEmpty()
-        && SameWireText(ReleaseIdentity[0], String(Owner, TEXT("kind")))
-        && SameWireText(ReleaseIdentity[1], String(Owner, TEXT("id")))
-        && SameWireText(ReleaseIdentity[2], String(Release, TEXT("assetId")))
-        && SameWireText(ReleaseIdentity[3], String(Release, TEXT("revisionId")))
-        && SameWireText(ReleaseIdentity[4], String(Release, TEXT("manifestSha256"))))
+    if (bValidBounds && SameWireText(File, MapFile) && !MapTexture.IsEmpty() && IsInstalledArtRelease(Release))
     {
         TextureHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
             FSoftObjectPath(MapTexture), FStreamableDelegate::CreateSP(SharedThis(this), &SOpenLegendMap::FinishTextureLoad));

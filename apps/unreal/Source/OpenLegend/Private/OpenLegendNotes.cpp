@@ -8,6 +8,7 @@
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SResponsiveGridPanel.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
@@ -73,9 +74,9 @@ public:
         ChildSlot[
             SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(STextBlock).Text(FText::FromString(TEXT("Your nickname")))]
+                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Your nickname")))]
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(STextBlock).Text(FText::FromString(TEXT("Only you see this name. Leave it empty to clear it.")))]
+                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Only you see this name. Leave it empty to clear it.")))]
             + SVerticalBox::Slot().AutoHeight()[
                 SAssignNew(Editor, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                 .IsReadOnly(Args._ReadOnly)
@@ -113,71 +114,75 @@ public:
         Session = Args._Session;
         Opened = MoveTemp(InOpened);
         ChildSlot[
-            SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Notes")))
-                .IsEnabled_Lambda([this] { return !Current().Scope.IsEmpty(); })
-                .OnClicked_Lambda([this]
-                {
-                    if (bOpen) Close();
-                    else if (!(Cut = Current()).Actor.IsEmpty())
-                    {
-                        bOpen = true;
-                        Opened();
-                        Read();
-                    }
-                    return FReply::Handled();
-                })]
-            + SVerticalBox::Slot().AutoHeight()[
-                SNew(SVerticalBox).Visibility_Lambda([this]
-                { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).AutoWrapText(true).Text_Lambda([this] { return Status; })]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SBox).MaxDesiredHeight(140)[
+            SNew(SVerticalBox).Visibility_Lambda([this] { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
+            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true).Text_Lambda([this] { return Status; })]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[
+                SNew(SResponsiveGridPanel, 12).ColumnGutter(8).RowGutter(8)
+                + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5)[
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight()[
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                            .Text(FText::FromString(TEXT("Notes list"))).IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
+                            .OnClicked_Lambda([this] { Select(nullptr); Read(); return FReply::Handled(); })]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                            .Text(FText::FromString(TEXT("People"))).IsEnabled_Lambda([this] { return Mind && !bPending && !HasEdit(); })
+                            .OnClicked_Lambda([this] { PeopleQuery.Reset(); ReadPeople(); return FReply::Handled(); })]]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SNew(SBox).MaxDesiredHeight(320)[
                         SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SBox).MinDesiredHeight(65).MaxDesiredHeight(150)[
-                        SAssignNew(Editor, SMultiLineEditableTextBox).Style(&FMenuStyle::Get().Field)
-                        .AutoWrapText(true)
-                        .OnTextChanged_Lambda([this](const FText& Text)
-                        { bDirty = !SameWireText(Text.ToString(), Baseline); })
-                        .IsReadOnly_Lambda([this] { return bPending || !Mind || !Cut.bControlling || IsPlaceNote(); })]]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SAssignNew(Name, SOpenLegendNicknameField)
-                    .Visibility_Lambda([this]
-                    { return Name && Name->CurrentBase().bAvailable ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .ReadOnly_Lambda([this] { return bPending || !bCurrent || bConflict; })]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this]
-                        { return FText::FromString(Name && Name->HasEdit() ? TEXT("Save knowledge") : TEXT("Save note")); })
-                        .IsEnabled_Lambda([this] { return CanSave(); })
-                        .OnClicked(this, &SOpenLegendNotes::Save)]
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Refresh")))
-                        .IsEnabled_Lambda([this] { return !bPending; })
-                        .OnClicked_Lambda([this] { Refresh(); return FReply::Handled(); })]
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Discard edit")))
-                        .Visibility_Lambda([this] { return bConflict ? EVisibility::Visible : EVisibility::Collapsed; })
-                        .OnClicked_Lambda([this] { Select(LatestNote, LatestName); Refresh(); return FReply::Handled(); })]
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("People")))
-                        .IsEnabled_Lambda([this] { return Mind && !bPending && !HasEdit(); })
-                        .OnClicked_Lambda([this] { PeopleQuery.Reset(); ReadPeople(); return FReply::Handled(); })]
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Notes list")))
-                        .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
-                        .OnClicked_Lambda([this] { Select(nullptr); Read(); return FReply::Handled(); })]
-                    + SHorizontalBox::Slot().AutoWidth()[
+                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("More notes")))
-                        .IsEnabled_Lambda([this] { return !bPending && !HasEdit() && !Cursor.IsEmpty(); })
-                        .OnClicked_Lambda([this] { Read(Cursor); return FReply::Handled(); })]]]];
+                            .Visibility_Lambda([this] { return Cursor.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+                            .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
+                            .OnClicked_Lambda([this] { Read(Cursor); return FReply::Handled(); })]]
+                + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 7)[
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
+                        SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).ColorAndOpacity(FMenuStyle::Get().Gold).Text(FText::FromString(TEXT("Your note")))]
+                    + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MinDesiredHeight(140).MaxDesiredHeight(280)[
+                        SAssignNew(Editor, SMultiLineEditableTextBox).Style(&FMenuStyle::Get().Field).AutoWrapText(true)
+                        .OnTextChanged_Lambda([this](const FText& Text) { bDirty = !SameWireText(Text.ToString(), Baseline); })
+                        .IsReadOnly_Lambda([this] { return bPending || !Mind || !Cut.bControlling || IsPlaceNote(); })]]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SAssignNew(Name, SOpenLegendNicknameField)
+                        .Visibility_Lambda([this] { return Name && Name->CurrentBase().bAvailable
+                            ? EVisibility::Visible : EVisibility::Collapsed; })
+                        .ReadOnly_Lambda([this] { return bPending || !bCurrent || bConflict; })]
+                    + SVerticalBox::Slot().AutoHeight()[
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                            .Text_Lambda([this] { return FText::FromString(Name && Name->HasEdit() ? TEXT("Save knowledge") : TEXT("Save note")); })
+                            .IsEnabled_Lambda([this] { return CanSave(); }).OnClicked(this, &SOpenLegendNotes::Save)]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                            .Text(FText::FromString(TEXT("Refresh"))).IsEnabled_Lambda([this] { return !bPending; })
+                            .OnClicked_Lambda([this] { Refresh(); return FReply::Handled(); })]
+                        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                            .Text(FText::FromString(TEXT("Discard edit")))
+                            .Visibility_Lambda([this] { return HasEdit() || bConflict ? EVisibility::Visible : EVisibility::Collapsed; })
+                            .IsEnabled_Lambda([this] { return !bPending; })
+                            .OnClicked_Lambda([this] {
+                                if (bConflict) { Select(LatestNote, LatestName); Refresh(); }
+                                else { Editor->SetText(FText::FromString(Baseline)); Name->SetName(Name->CurrentBase()); }
+                                return FReply::Handled();
+                            })]]]]];
         Args._Session->OnViewChanged.AddSP(this, &SOpenLegendNotes::Verify);
     }
 
+    bool SetOpen(bool bWantOpen)
+    {
+        if (bOpen == bWantOpen) return true;
+        if (bWantOpen)
+        {
+            Cut = Current();
+            if (Cut.Scope.IsEmpty() || Cut.Actor.IsEmpty()) return false;
+            bOpen = true;
+            Opened();
+            Read();
+        }
+        else if (!bWantOpen && !bPending && !HasEdit()) Close();
+        else if (!bWantOpen && HasEdit())
+            Status = FText::FromString(TEXT("Save or discard your changes before leaving your notes."));
+        return bOpen == bWantOpen;
+    }
     ~SOpenLegendNotes()
     {
         if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
@@ -610,7 +615,7 @@ public:
                     return bOpen && IsSelected(SelectedContact()) ? EVisibility::Visible : EVisibility::Collapsed;
                 })
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).Text_Lambda([this]
+                    SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this]
                     {
                         return FText::Format(NSLOCTEXT("OpenLegend", "NicknameKnownName", "Known name: {0}"),
                             FText::FromString(Latest.KnownName.IsEmpty() ? TEXT("Unknown") : Latest.KnownName));
@@ -620,7 +625,7 @@ public:
                     .ReadOnly_Lambda([this] { return !Name || bPending || bNeedsRead || HasConflict(); })
                     .OnSave(FSimpleDelegate::CreateLambda([this] { Save(); }))]
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
+                    SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth()[
@@ -872,4 +877,10 @@ TSharedRef<SWidget> MakeOpenLegendNickname(UOpenLegendSession& Session,
     TFunction<OpenLegend::FObject()> SelectedContact, TFunction<void()> Opened)
 {
     return SNew(SOpenLegendNickname, MoveTemp(SelectedContact), MoveTemp(Opened)).Session(&Session);
+}
+
+
+bool SetOpenLegendNotesOpen(SWidget& Widget, bool bOpen)
+{
+    return static_cast<SOpenLegendNotes&>(Widget).SetOpen(bOpen);
 }

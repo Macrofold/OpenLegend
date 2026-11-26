@@ -55,7 +55,6 @@ private:
     TFunction<void(FVector2D, int32)> Select;
     FObject LastArt, LastRelease;
     FString MapFile, MapTexture;
-    TArray<FString> ReleaseIdentity;
     TSharedPtr<FStreamableHandle> TextureHandle;
     FSlateBrush Picture;
     TArray<FMapPin> Pins;

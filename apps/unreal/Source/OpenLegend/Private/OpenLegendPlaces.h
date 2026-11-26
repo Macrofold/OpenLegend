@@ -13,3 +13,5 @@ TSharedRef<SWidget> MakeOpenLegendPlaces(
     TFunction<void()> OnOpen,
     TFunction<bool()> CanSubmitCommand,
     TFunction<void(TSharedPtr<FJsonObject>)> SubmitCommand);
+
+bool SetOpenLegendPlacesOpen(SWidget& Widget, bool bOpen);

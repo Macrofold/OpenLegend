@@ -7,10 +7,22 @@
     "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
   },
   "map": "apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg",
+  "portraits": [
+    "apps/client/src/design-system/gildmoss/art/sample-characters/portrait-mike.png",
+    "apps/client/src/design-system/gildmoss/art/sample-characters/portrait-mara-reed.png"
+  ],
+  "itemArtDirectory": "apps/client/src/design-system/gildmoss/art/world/base/items",
   "structureColors": "packages/domain/src/worlds/base/structure-colors.json",
   "staticAliases": {
     "crate-mesh": "study:chest-plank-cache"
   },
+  "menuKit": "apps/client/src/design-system/art/gildmoss/gildmoss.json",
+  "menuIcons": [
+    "ui-character", "ui-inventory", "ui-journal", "ui-map", "ui-events", "ui-notes",
+    "ui-act", "ui-inview", "ui-attack-mode", "ui-close", "ui-settings", "ui-play",
+    "ui-pause", "ui-log-out", "ui-back",
+    "meter-health", "meter-food", "meter-energy"
+  ],
   "menuSeal": "apps/client/src/design-system/gildmoss/art/ui/logo-seal-campfire-32@2x.png",
   "notices": [
     "apps/client/src/props/art-study/source-sheet-people/catalog.json",

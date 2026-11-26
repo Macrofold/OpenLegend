@@ -3,6 +3,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendAttack.h"
+#include "OpenLegendMenuPage.h"
 #include "OpenLegendSteering.h"
 #include "Styling/SlateBrush.h"
 #include "OpenLegendPlayer.generated.h"
@@ -50,7 +51,7 @@ private:
     TSharedPtr<SWidget> Hud;
     UPROPERTY(Transient)
     FSlateBrush MenuSeal;
-    bool bMenuOpen = false;
+    EOpenLegendMenuPage MenuPage = EOpenLegendMenuPage::Closed;
     TSharedPtr<SWidget> ReadingPanel, TradePanel, NotesPanel, PlacesPanel, NicknamePanel;
     TSharedPtr<SEditableTextBox> Composer;
     TSharedPtr<SButton> CheckResult;
@@ -82,7 +83,8 @@ private:
     };
     TOptional<FCameraTrace> LastCameraTrace;
     TOptional<FVector2D> PointerPress;
-    bool bMouseLook = true, bCanCaptureMouse = false, bLookReady = false, bShowSight = false;
+    TOptional<FVector2D> OrbitCursor;
+    bool bLookReady = false, bShowSight = false;
     bool bWasActive = false;
     bool bKeys[4]{};
     bool bDirectionChanged = false;
@@ -93,6 +95,9 @@ private:
     FString SelectedTimeline, SelectionScope, PrivateDraftScope;
     FString Outcome, SessionStatus;
     FText LatestSpeech;
+    TWeakPtr<const FJsonObject> DeathShown;
+    FText DeathMessage, DeathPossessions;
+    OpenLegend::FObject ReturnAfterDeath;
     TWeakPtr<FJsonValue> SpeechEvents;
     TWeakPtr<FJsonValue> ReplyJobs;
     FString DraftTarget, PendingJob, ReplyWords, FailedReplyId, FailedReplyMessage;
@@ -118,8 +123,14 @@ private:
     void ApplyView();
     void OnApplicationActivationChanged(bool bActive);
     void ApplyInputMode();
-    bool IsMouseLooking() const { return bMouseLook && bCanCaptureMouse; }
+    bool CanUseWorldControls() const;
+    void BeginOrbit();
+    void UpdateOrbit();
+    void EndOrbit();
+    void ShortcutMenu(const FInputActionInstance&, EOpenLegendMenuPage Page);
     void BuildHud();
+    bool ShowMenu(EOpenLegendMenuPage Page);
+    void UpdateDeathNotice(const OpenLegend::FObject& View);
     void BindKey(const FKey& Key, EAxis Axis);
     void PressAxis(const FInputActionInstance& Instance, EAxis Axis, bool bDown);
     void RefreshDirection();
@@ -128,7 +139,6 @@ private:
     void CycleCamera();
     void SetCameraBinding(const FInputChord& Input);
     void SelectCamera(ECamera Angle);
-    void FreePointer();
     void Escape();
     bool CanPick() const;
     void BeginPick();

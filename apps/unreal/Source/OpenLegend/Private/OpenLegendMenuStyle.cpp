@@ -1,6 +1,16 @@
 #include "OpenLegendMenuStyle.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Brushes/SlateColorBrush.h"
+#include "Brushes/SlateBoxBrush.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
+#include "Styling/SlateStyle.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Fonts/CompositeFont.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Paths.h"
+#include "Styling/StyleDefaults.h"
 #include "Styling/CoreStyle.h"
 
 namespace OpenLegend
@@ -11,16 +21,55 @@ const FMenuStyle& FMenuStyle::Get()
     return Style;
 }
 
+const FSlateBrush* FMenuStyle::Icon(const TCHAR* Id, bool bGold) const
+{
+    const auto* Brush = Icons.Find(FString(bGold ? TEXT("gold/") : TEXT("silver/")) + Id);
+    return Brush ? Brush : FStyleDefaults::GetNoBrush();
+}
+
+FSlateFontInfo FMenuStyle::Title(float Size) const
+{
+    return TitleFamily ? FSlateFontInfo(TitleFamily, Size) : FCoreStyle::GetDefaultFontStyle("Bold", Size);
+}
+
+FSlateFontInfo FMenuStyle::Body(float Size) const
+{
+    return BodyFamily ? FSlateFontInfo(BodyFamily, Size) : FCoreStyle::GetDefaultFontStyle("Regular", Size);
+}
+
 FMenuStyle::FMenuStyle()
 {
     const auto Color = [](const TCHAR* Hex) { return FLinearColor::FromSRGBColor(FColor::FromHex(Hex)); };
+    const FString Art = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss");
+    TArray<FString> Ids;
+    GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("MenuIcon"), Ids, GGameIni);
+    for (const auto& Id : Ids)
+    {
+        for (const auto* Tone : {TEXT("silver/"), TEXT("gold/")})
+        {
+            const FString Key = FString(Tone) + Id;
+            Icons.Add(Key, FSlateVectorImageBrush(Art / (Key + TEXT(".svg")), FVector2f(22, 22)));
+        }
+    }
+    if (!Ids.IsEmpty())
+    {
+        TitleFamily = MakeShared<FCompositeFont>(NAME_None, Art / TEXT("gelasio.ttf"),
+            EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+        BodyFamily = MakeShared<FCompositeFont>(NAME_None, Art / TEXT("figtree.ttf"),
+            EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+    }
     Ink = Color(TEXT("EFE8D2"));
     Gold = Color(TEXT("DBBE7C"));
+    Muted = Color(TEXT("C3BDA5"));
+    Label = FCoreStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText");
+    Label.SetFont(Body(12)).SetColorAndOpacity(FSlateColor::UseForeground());
     const auto Edge = Color(TEXT("C4C9BE38"));
     const auto HoverEdge = Color(TEXT("D0BA85B8"));
     const auto Well = Color(TEXT("0A0F09"));
-    Panel = FSlateRoundedBoxBrush(Color(TEXT("141C11DB")), 16.f, Edge, 1.f);
+    Panel = FSlateRoundedBoxBrush(Color(TEXT("141C11D5")), 16.f, Color(TEXT("828A76CC")), 4.f);
 
+    Hud = FSlateRoundedBoxBrush(Color(TEXT("0C110BD6")), 8.f, Edge, 1.f);
+    Divider = FSlateColorBrush(Edge);
     Button = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("Button");
     Button.SetNormal(FSlateRoundedBoxBrush(Color(TEXT("172014")), 5.f, Edge, 1.f))
         .SetHovered(FSlateRoundedBoxBrush(Color(TEXT("1F2A1A")), 5.f, HoverEdge, 1.f))
@@ -28,10 +77,43 @@ FMenuStyle::FMenuStyle()
         .SetDisabled(FSlateRoundedBoxBrush(Color(TEXT("141C11")), 5.f, Edge, 1.f))
         .SetNormalForeground(Ink).SetHoveredForeground(Ink).SetPressedForeground(Gold)
         .SetDisabledForeground(Color(TEXT("9A967E")))
-        .SetNormalPadding(FMargin(4, 3)).SetPressedPadding(FMargin(4, 3));
+        .SetNormalPadding(FMargin(7, 4)).SetPressedPadding(FMargin(7, 4));
+
+    Tile = Button;
+    Primary = Button;
+    const auto DarkInk = Color(TEXT("252011"));
+    Primary.SetNormal(FSlateRoundedBoxBrush(Gold, 5.f))
+        .SetHovered(FSlateRoundedBoxBrush(Color(TEXT("F1D799")), 5.f))
+        .SetPressed(FSlateRoundedBoxBrush(Color(TEXT("BE9C57")), 5.f))
+        .SetNormalForeground(DarkInk).SetHoveredForeground(DarkInk).SetPressedForeground(DarkInk);
+
+    TArray<FString> States;
+    GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("MenuCrest"), States, GGameIni);
+    if (!States.IsEmpty())
+    {
+        for (const auto& Entry : States)
+        {
+            TArray<FString> Values;
+            Entry.ParseIntoArray(Values, TEXT("|"));
+            if (Values.Num() != 5) continue;
+            const auto& State = Values[0];
+            const FMargin Slice(FCString::Atof(*Values[1]), FCString::Atof(*Values[2]),
+                FCString::Atof(*Values[3]), FCString::Atof(*Values[4]));
+            const FSlateBoxBrush Brush(Art / (TEXT("crest-") + State + TEXT(".png")), Slice);
+            if (State == TEXT("normal")) Button.SetNormal(Brush);
+            else if (State == TEXT("hover")) Button.SetHovered(Brush);
+            else if (State == TEXT("pressed")) Button.SetPressed(Brush);
+            else if (State == TEXT("unavailable")) Button.SetDisabled(Brush);
+        }
+        // Slate loads the four static images into its texture atlas in a single pass.
+        FSlateStyleSet Resources(TEXT("OpenLegend.Gildmoss.Crest"));
+        Resources.Set(TEXT("Button"), Button);
+        FSlateApplication::Get().GetRenderer()->LoadStyleResources(Resources);
+        Button.SetNormalPadding(FMargin(13, 5)).SetPressedPadding(FMargin(13, 5));
+    }
 
     Field = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
-    Field.SetBackgroundImageNormal(FSlateRoundedBoxBrush(Well, 5.f, Edge, 1.f))
+    Field.SetTextStyle(Label).SetBackgroundImageNormal(FSlateRoundedBoxBrush(Well, 5.f, Edge, 1.f))
         .SetBackgroundImageHovered(FSlateRoundedBoxBrush(Well, 5.f, HoverEdge, 1.f))
         .SetBackgroundImageFocused(FSlateRoundedBoxBrush(Well, 5.f, Gold, 1.f))
         .SetForegroundColor(Ink).SetFocusedForegroundColor(Ink);

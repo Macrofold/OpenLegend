@@ -1,8 +1,10 @@
 #include "OpenLegendScene.h"
+#include "OpenLegendArt.h"
 
 #include "Animation/AnimationAsset.h"
 #include "Components/BillboardComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -81,6 +83,13 @@ AOpenLegendScene::AOpenLegendScene()
     Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
     Sky->SetupAttachment(GetRootComponent());
     Sky->SetVisibility(false);
+    // The sky atmosphere loses all scattered light after sunset. Keep the distant
+    // backdrop readable as in the original world view without lighting nearby objects.
+    Horizon = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("DistantHorizon"));
+    Horizon->SetupAttachment(GetRootComponent());
+    Horizon->SetFogInscatteringColor(FLinearColor::FromSRGBColor(FColor(69, 87, 69)));
+    Horizon->SetFogHeightFalloff(0.0f);
+    Horizon->SetVisibility(false);
     Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
     Ambient->SetupAttachment(GetRootComponent());
     Ambient->SetMobility(EComponentMobility::Movable);
@@ -92,18 +101,6 @@ AOpenLegendScene::AOpenLegendScene()
     if (GConfig)
     {
         const TCHAR* Section = TEXT("OpenLegend.Art");
-        const TCHAR* Keys[] = {TEXT("OwnerKind"), TEXT("OwnerId"), TEXT("AssetId"),
-            TEXT("RevisionId"), TEXT("ManifestSha256")};
-        for (const TCHAR* Key : Keys)
-        {
-            FString Value;
-            if (!GConfig->GetString(Section, Key, Value, GGameIni) || Value.IsEmpty())
-            {
-                ArtIdentity.Reset();
-                break;
-            }
-            ArtIdentity.Add(MoveTemp(Value));
-        }
         TArray<FString> Bindings;
         GConfig->GetArray(Section, TEXT("Model"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
@@ -252,17 +249,6 @@ void AOpenLegendScene::ClearGeometry()
     bHasGeometry = false;
     Sight.Reset();
     RefreshSightGuide();
-}
-
-bool AOpenLegendScene::AllowsArt(const FObject& Release) const
-{
-    if (!Release || ArtIdentity.Num() != 5) return false;
-    const auto Owner = Object(Release, TEXT("owner"));
-    return ArtIdentity[0].Equals(String(Owner, TEXT("kind")), ESearchCase::CaseSensitive)
-        && ArtIdentity[1].Equals(String(Owner, TEXT("id")), ESearchCase::CaseSensitive)
-        && ArtIdentity[2].Equals(String(Release, TEXT("assetId")), ESearchCase::CaseSensitive)
-        && ArtIdentity[3].Equals(String(Release, TEXT("revisionId")), ESearchCase::CaseSensitive)
-        && ArtIdentity[4].Equals(String(Release, TEXT("manifestSha256")), ESearchCase::CaseSensitive);
 }
 
 void AOpenLegendScene::ClearArt(FBodyArt& Art)
@@ -461,6 +447,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     Sky->SetVisibility(bHasSun);
     if (!bHasSun)
     {
+        Horizon->SetVisibility(false);
         Sun->SetVisibility(false);
         Ambient->SetIntensity(1.0f);
         return;
@@ -477,7 +464,10 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const FVector ToSun(FMath::Cos(Phase), Height * FMath::Sin(Tilt), Height * FMath::Cos(Tilt));
     Sun->SetWorldRotation((-ToScene(ToSun)).Rotation());
     Sun->SetVisibility(bDay);
-    Sun->SetIntensity(3.0f * FMath::Max(0.0, Height));
+    const float SunIntensity = 3.0f * FMath::Max(0.0, Height);
+    Sun->SetIntensity(SunIntensity);
+    Horizon->SetVisibility(SunIntensity < 1.0f);
+    Horizon->SetFogMaxOpacity(1.0f - FMath::Min(SunIntensity, 1.0f));
     Ambient->SetIntensity(0.3f + 0.7f * FMath::Max(0.0, Height));
 }
 
@@ -565,6 +555,8 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         || Tiles.Num() != Depth || Authored.IsEmpty() || Authored.Num() > 32) return false;
     MapWidth = static_cast<int32>(Width);
     MapHeight = static_cast<int32>(Depth);
+    // Place the backdrop beyond the full public map and the third-person camera.
+    Horizon->SetStartDistance(100.0f * (MapWidth + MapHeight + 10));
     WalkableTiles.Reserve(MapWidth * MapHeight);
 
     for (const auto& Entry : Authored)
@@ -789,7 +781,7 @@ void AOpenLegendScene::Apply(const FObject& View)
     if (ArtRelease != Release)
     {
         ArtRelease = Release;
-        const bool bAllowed = AllowsArt(Release);
+        const bool bAllowed = IsInstalledArtRelease(Release);
         if (bAllowed != bUseArt)
         {
             bUseArt = bAllowed;

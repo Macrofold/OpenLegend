@@ -8,6 +8,7 @@
 class UAnimationAsset;
 class UBillboardComponent;
 class UDirectionalLightComponent;
+class UExponentialHeightFogComponent;
 class ULineBatchComponent;
 class UMeshComponent;
 class UMaterialInterface;
@@ -103,6 +104,8 @@ private:
     UPROPERTY()
     TObjectPtr<USkyAtmosphereComponent> Sky;
     UPROPERTY()
+    TObjectPtr<UExponentialHeightFogComponent> Horizon;
+    UPROPERTY()
     TObjectPtr<USkyLightComponent> Ambient;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> TerrainMaterial;
@@ -122,7 +125,6 @@ private:
     double OwnHeight = 0, OwnWidth = 0;
     OpenLegend::FObject Map;
     OpenLegend::FObject ArtRelease;
-    TArray<FString> ArtIdentity;
     TMap<FString, FString, FDefaultSetAllocator, TAuthoredKeyFuncs<FString>> Models;
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
@@ -152,7 +154,6 @@ private:
     // the server-sized primitive even when the visual mesh replaces its draw.
     bool UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const OpenLegend::FObject& Row,
         double Height);
-    bool AllowsArt(const OpenLegend::FObject& Release) const;
     void ClearArt(FBodyArt& Art);
     static void AnimateBody(FBodyArt& Art, bool bMoving);
     void AnimateContact(const FString& Id, FBodyArt& Art);

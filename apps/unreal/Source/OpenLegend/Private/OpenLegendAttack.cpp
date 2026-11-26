@@ -476,7 +476,7 @@ void FOpenLegendAttack::Cancel()
 
 void FOpenLegendAttack::Toggle()
 {
-    if (!CanAct()) return;
+    if (!bMode && !CanAct()) return;
     if (bMode) Cancel();
     bMode = !bMode;
     Message.Reset();

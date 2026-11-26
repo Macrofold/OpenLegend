@@ -14,6 +14,7 @@
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SResponsiveGridPanel.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
@@ -124,44 +125,14 @@ public:
         CanSubmit = Args._CanSubmitCommand;
         Submit = Args._SubmitCommand;
         ChildSlot[
-            SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight()[
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this] {
-                        return FText::FromString(Object(View(), TEXT("cartography"))
-                            ? TEXT("Map and places") : TEXT("Known places"));
-                    })
-                    .IsEnabled_Lambda([this] {
-                        return !bOpen && !ActiveRead && Session.IsValid() && Session->GetView().IsValid();
-                    })
-                    .OnClicked(this, &SOpenLegendPlaces::Open)]
-                + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close map")))
-                    .Visibility(this, &SOpenLegendPlaces::PanelVisibility)
-                    .IsEnabled_Lambda([this] { return !bNoteDirty && !MarkerDraft && !ActiveRead; })
-                    .OnClicked(this, &SOpenLegendPlaces::Close)]]
-            + SVerticalBox::Slot().AutoHeight()[
-                SNew(SVerticalBox).Visibility(this, &SOpenLegendPlaces::PanelVisibility)
+            SNew(SResponsiveGridPanel, 12).ColumnGutter(8).RowGutter(8).Visibility(this, &SOpenLegendPlaces::PanelVisibility)
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 7)[
+                SNew(SVerticalBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().FillWidth(1)[
-                        SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
-                        .HintText(FText::FromString(TEXT("Search places and markers")))
-                        .ClearKeyboardFocusOnCommit(false)
-                        .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Reason)
-                        {
-                            if (Reason == ETextCommit::OnEnter) SearchPlaces();
-                        })]
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Search")))
-                        .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
-                        .OnClicked(this, &SOpenLegendPlaces::SearchPlaces)]]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SAssignNew(Map, SOpenLegendMap)
+                    SNew(SBox).HeightOverride(330)[SAssignNew(Map, SOpenLegendMap)
                     .Visibility(this, &SOpenLegendPlaces::MapVisibility)
                     .AccessibleText(FText::FromString(TEXT("Map. Use arrow keys to pan. Use the list to find places and markers.")))
-                    .Select([this](FVector2D Point, int32 Pin) { SelectMap(Point, Pin); })]
+                    .Select([this](FVector2D Point, int32 Pin) { SelectMap(Point, Pin); })]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
                     + SHorizontalBox::Slot().AutoWidth()[
@@ -181,9 +152,25 @@ public:
                     + SHorizontalBox::Slot().AutoWidth()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Add marker")))
                         .IsEnabled_Lambda([this] { return CanNavigate() && CanWriteMarkers() && Map->CentrePoint().IsSet(); })
-                        .OnClicked_Lambda([this] { return EditMarker({}); })]]
+                        .OnClicked_Lambda([this] { return EditMarker({}); })]]]
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5)[
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().FillWidth(1)[
+                        SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
+                        .HintText(FText::FromString(TEXT("Search places and markers")))
+                        .ClearKeyboardFocusOnCommit(false)
+                        .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Reason)
+                        {
+                            if (Reason == ETextCommit::OnEnter) SearchPlaces();
+                        })]
+                    + SHorizontalBox::Slot().AutoWidth()[
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Search")))
+                        .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
+                        .OnClicked(this, &SOpenLegendPlaces::SearchPlaces)]]
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
+                    SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SThrobber).Visibility_Lambda([this]
                     {
@@ -191,7 +178,7 @@ public:
                             ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
                     })]
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SBox).MaxDesiredHeight(215)[
+                    SNew(SBox).MaxDesiredHeight(300)[
                         SAssignNew(Scroll, SScrollBox)
                         + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]
                 + SVerticalBox::Slot().AutoHeight()[
@@ -226,6 +213,16 @@ public:
     ~SOpenLegendPlaces() override
     {
         if (auto* Owner = Session.Get()) Owner->OnViewChanged.Remove(ViewChanged);
+    }
+
+    bool SetOpen(bool bWantOpen)
+    {
+        if (bWantOpen == bOpen) return true;
+        if (bWantOpen) Open();
+        else if (CanNavigate()) Close();
+        else if (bNoteDirty || MarkerDraft)
+            Status = FText::FromString(TEXT("Save or discard your changes before leaving the map."));
+        return bWantOpen == bOpen;
     }
 
 private:
@@ -446,7 +443,7 @@ private:
     void AddLine(const FString& Text)
     {
         if (!Text.IsEmpty()) Rows->AddSlot().AutoHeight()[
-            SNew(STextBlock).Text(FText::FromString(Text)).AutoWrapText(true)];
+            SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Text)).AutoWrapText(true)];
     }
 
     void RenderPlaces()
@@ -651,12 +648,12 @@ private:
                 .OptionsSource(&MarkerIcons).InitiallySelectedItem(SelectedIcon)
                 .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers(); })
                 .OnGenerateWidget_Lambda([](TSharedPtr<FJsonValue> Value) {
-                    return SNew(STextBlock).Text(FText::FromString(String(Record(Value), TEXT("label"))));
+                    return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(String(Record(Value), TEXT("label"))));
                 })
                 .OnSelectionChanged_Lambda([this](TSharedPtr<FJsonValue> Value, ESelectInfo::Type) {
                     if (MarkerDraft && Value) MarkerDraft->Icon = String(Record(Value), TEXT("id"));
                 })
-                [SNew(STextBlock).Text_Lambda([this] {
+                [SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] {
                     if (MarkerDraft)
                         for (const auto& Value : MarkerIcons)
                         {
@@ -1131,4 +1128,10 @@ TSharedRef<SWidget> MakeOpenLegendPlaces(
 {
     return SNew(SOpenLegendPlaces).Session(&Session)
         .OnOpen(MoveTemp(OnOpen)).CanSubmitCommand(MoveTemp(CanSubmitCommand)).SubmitCommand(MoveTemp(SubmitCommand));
+}
+
+
+bool SetOpenLegendPlacesOpen(SWidget& Widget, bool bOpen)
+{
+    return static_cast<SOpenLegendPlaces&>(Widget).SetOpen(bOpen);
 }
