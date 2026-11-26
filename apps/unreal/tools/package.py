@@ -476,8 +476,14 @@ def prepare_current_art(work, project, editor, revision, env, log):
     glass_recipe = work / "jade-glass-material.ts"
     glass_recipe.write_text(capture("git", "-C", REPO, "show",
                                     f"{revision}:apps/client/src/design-system/jade-glass-material.ts"), encoding="utf-8")
+    hud_tokens = work / "hud-gradients.json"
+    theme = json.loads(capture("git", "-C", REPO, "show",
+                               f"{revision}:apps/client/src/design-system/tokens/tokens.json"))["themes"]["gildmoss"]["variables"]
+    hud_tokens.write_text(json.dumps({key: theme[key] for key in (
+        "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky"
+    )}), encoding="utf-8")
     with log.open("ab") as output:
-        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface)],
+        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens)],
                        cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=120)
     frame = kit["parts"]["filigree.frame"]
     if frame["files"]["1x"]["path"].removeprefix("exports/") != filigree:

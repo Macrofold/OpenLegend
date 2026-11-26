@@ -8,6 +8,8 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/App.h"
+#include "Styling/SlateStyle.h"
+#include "Rendering/SlateRenderer.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Widgets/Images/SImage.h"
@@ -64,10 +66,14 @@ private:
         const auto Draw = [&](int32 Z,const FSlateBrush& Brush,FVector2D At,FVector2D Size){
             FSlateDrawElement::MakeBox(Out,L+Z,G.ToPaintGeometry(Size,FSlateLayoutTransform(At)),&Brush,ESlateDrawEffect::None);
         };
-        const FSlateRoundedBoxBrush Face(FLinearColor(.065f,.067f,.04f),36.f,FLinearColor(.59f,.53f,.34f),2.f);
-        Draw(0,Face,FVector2D::ZeroVector,FVector2D(72));
-        const FSlateRoundedBoxBrush Sky(bDay ? FLinearColor(.12f,.135f,.08f) : FLinearColor(.045f,.061f,.067f));
-        Draw(1,Sky,FVector2D(13),FVector2D(46));
+        // Rasterized once during packaging from the browser's selected three gradient tokens.
+        static const FSlateStyleSet& DaylightFace = []() -> const FSlateStyleSet& {
+            static FSlateStyleSet Art(TEXT("OpenLegend.Gildmoss.Daylight"));
+            Art.Set(TEXT("Face"),new FSlateImageBrush(FPaths::ProjectContentDir()/TEXT("Slate/Gildmoss/daylight-face.png"),FVector2f(72)));
+            FSlateApplication::Get().GetRenderer()->LoadStyleResources(Art);
+            return Art;
+        }();
+        Draw(0,*DaylightFace.GetBrush(TEXT("Face")),FVector2D::ZeroVector,FVector2D(72));
         Draw(2,Rise,FVector2D(13.5,30.5),FVector2D(10,7));
         Draw(2,Set,FVector2D(48.5,30.5),FVector2D(10,7));
         Draw(3,bDay ? Sun : Moon,FVector2D(31 + 28 * FMath::Cos(Angle),31 + 28 * FMath::Sin(Angle)),FVector2D(10));
@@ -268,14 +274,24 @@ private:
 class SEventQuickView final : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SEventQuickView) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenEvents) SLATE_END_ARGS()
+    SLATE_BEGIN_ARGS(SEventQuickView) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenEvents) SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar) SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
         Session=A._Session;
         const auto& S=FMenuStyle::Get();
         const auto Toggle=FSimpleDelegate::CreateSP(SharedThis(this),&SEventQuickView::Toggle);
-        ChildSlot[SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[SAssignNew(Panel,SBox).WidthOverride(365).Visibility(EVisibility::Collapsed)[
+        Hotbar=A._Hotbar;
+        ChildSlot.Padding(TAttribute<FMargin>::CreateLambda([this]{
+            const auto Bar=Hotbar.Pin();
+            if(!Bar)return FMargin(0);
+            const auto& G=GetCachedGeometry();
+            const auto Bounds=Bar->GetCachedGeometry().GetLayoutBoundingRect();
+            const auto Left=G.AbsoluteToLocal(Bounds.GetTopLeft()).X;
+            const auto Right=G.AbsoluteToLocal(Bounds.GetBottomRight()).X;
+            const double Width=bOpen?427.:52.;
+            return FMargin(0,0,0,Bounds.GetSize().X>0 && Width>Left && Right>0 ? Bar->GetDesiredSize().Y+8 : 0);
+        }))[SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[SAssignNew(Panel,SBox).WidthOverride(427).Visibility(EVisibility::Collapsed)[
                 SNew(SJadePane).Padding(10)[SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
                         +SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(S.Title(16)).Text(FText::FromString(TEXT("Events")))]
@@ -284,7 +300,7 @@ public:
                         +SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
                     +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
                         .Text(FText::FromString(TEXT("Open Events"))).OnClicked_Lambda([Open=A._OpenEvents]{Open.ExecuteIfBound();return FReply::Handled();})]]]]
-            +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SAssignNew(Launcher,SBox).WidthOverride(48).HeightOverride(48)
+            +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SAssignNew(Launcher,SBox).WidthOverride(52).HeightOverride(52)
                 [IconButton(TEXT("ui-events"),TEXT("Events quick view"),Toggle)]]];
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SEventQuickView::Refresh);
     }
@@ -322,6 +338,7 @@ private:
     void Add(const FString& Line){Rows->AddSlot().AutoHeight().Padding(0,2)[SNew(STextBlock)
         .TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true).Text(FText::FromString(Line))];}
     TWeakObjectPtr<UOpenLegendSession> Session;
+    TWeakPtr<SWidget> Hotbar;
     TSharedPtr<SBox> Panel,Launcher;
     TSharedPtr<SVerticalBox> Rows;
     FString LastScope;
@@ -332,5 +349,5 @@ private:
 }
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session,FSimpleDelegate OpenStory)
 { return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory); }
-TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session,FSimpleDelegate OpenEvents)
-{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents); }
+TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session,FSimpleDelegate OpenEvents,TSharedPtr<SWidget> Hotbar)
+{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).Hotbar(Hotbar); }

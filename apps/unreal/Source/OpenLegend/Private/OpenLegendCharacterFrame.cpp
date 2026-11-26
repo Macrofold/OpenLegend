@@ -21,6 +21,7 @@
 #include "Widgets/Input/SComboBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/Text/STextBlock.h"
@@ -285,6 +286,44 @@ private:
     float Width = 0;
 };
 
+class SStatusTime final : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SStatusTime) {}
+        SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_ARGUMENT(FObject, Timing)
+    SLATE_END_ARGS()
+    void Construct(const FArguments& A)
+    {
+        Session=A._Session;
+        Expires=NumberOr(A._Timing,TEXT("expiresAt"),0);
+        Duration=NumberOr(A._Timing,TEXT("durationSeconds"),0);
+        SetVisibility(EVisibility::HitTestInvisible);
+        Session->OnViewChanged.AddSP(SharedThis(this), &SStatusTime::Redraw);
+    }
+private:
+    FVector2D ComputeDesiredSize(float) const override { return FVector2D(32); }
+    void Redraw() { Invalidate(EInvalidateWidgetReason::Paint); }
+    int32 OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect&, FSlateWindowElementList& Out,
+        int32 Layer, const FWidgetStyle&, bool) const override
+    {
+        const auto Clock=Object(Session.IsValid()?Session->GetView():nullptr,TEXT("clock"));
+        const double Remaining=Expires-NumberOr(Clock,TEXT("seconds"),Expires);
+        if (Duration<=0 || Remaining<=0) return Layer;
+        const double Fraction=FMath::Clamp(Remaining/Duration,0.,1.);
+        const int32 Count=FMath::Max(1,FMath::CeilToInt(32*Fraction));
+        TArray<FVector2f> Arc;
+        for(int32 I=0;I<=Count;++I){
+            const double Angle=-PI/2.-2.*PI*Fraction*I/Count;
+            Arc.Emplace(16+14*FMath::Cos(Angle),16+14*FMath::Sin(Angle));
+        }
+        FSlateDrawElement::MakeLines(Out,Layer,G.ToPaintGeometry(),MoveTemp(Arc),ESlateDrawEffect::None,FMenuStyle::Get().Gold,true,1.5f);
+        return Layer;
+    }
+    TWeakObjectPtr<UOpenLegendSession> Session;
+    double Expires=0,Duration=0;
+};
+
 class SConditionHud final : public SCompoundWidget
 {
 public:
@@ -313,7 +352,7 @@ private:
         const auto& S=FMenuStyle::Get();
         if(!bReady || bCompact!=Compact || LastHudFrame!=Frame)
         {
-            bReady=true;bCompact=Compact;LastHudFrame=Frame;LastAttributes.Reset();LastEffects.Reset();LastPortrait.Reset();LastRelease.Reset();
+            bReady=true;bCompact=Compact;LastHudFrame=Frame;LastAttributes.Reset();LastEffects.Reset();LastScars.Reset();LastPortrait.Reset();LastRelease.Reset();
             const auto Click=FOnClicked::CreateLambda([Go=Open]{Go.ExecuteIfBound();return FReply::Handled();});
             if(!Compact)
             {
@@ -341,7 +380,7 @@ private:
                             .ContentPadding(0).OnClicked(Click).ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Character (C)"))))
                             [SAssignNew(Portrait,SBox).WidthOverride(64).HeightOverride(64)]]
                         +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0)[SAssignNew(Meters,SVerticalBox)]]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(Effects,SHorizontalBox)]]]]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(Effects,SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(2,2))]]]]
                     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(16,0,0,0)[LockButton(34)]);
         }
         if(!Compact)return;
@@ -369,27 +408,58 @@ private:
                 if(Known)
                     Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(5,0)[SNew(SBox).HeightOverride(6)[
                         SNew(SProgressBar).Percent(FMath::Clamp(float((V-Min)/(Max-Min)),0.f,1.f))
+                        .FillImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BackgroundImage(&MeterTrack())
                         .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(OpenLegendMeterColor(String(Look,TEXT("color"))))]];
                 else Row->AddSlot().FillWidth(1)[SNew(STextBlock).Font(S.Body(10)).Text(FText::FromString(Name))];
                 Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(23)[SNew(STextBlock).Font(S.Body(10))
                     .Justification(ETextJustify::Right).Text(FText::FromString(Value.IsEmpty()?TEXT("Unknown"):Value))]];
             }
         }
-        const auto States=Player->TryGetField(TEXT("statusEffects"));
-        if(States!=LastEffects)
+        const auto States=Player->TryGetField(TEXT("statusEffects")), Scars=Player->TryGetField(TEXT("scars"));
+        if(States!=LastEffects || Scars!=LastScars)
         {
-            LastEffects=States;Effects->ClearChildren();
-            for(const auto& Entry:Array(Player,TEXT("statusEffects")))
+            LastEffects=States;LastScars=Scars;Effects->ClearChildren();
+            for(bool Timed : {false,true})
             {
-                const auto E=Record(Entry);const FString Label=String(E,TEXT("label"));
-                auto Symbol=String(Object(E,TEXT("presentation")),TEXT("icon")).Replace(TEXT("."),TEXT("-"));
-                if(Symbol.IsEmpty())Symbol=String(E,TEXT("icon")).Replace(TEXT("."),TEXT("-"));
-                if(Symbol.IsEmpty())Symbol=TEXT("ui-condition");
-                Effects->AddSlot().AutoWidth().Padding(1)[SNew(SBox).WidthOverride(28).HeightOverride(28)[
-                    SNew(SButton).ButtonStyle(&S.Tile).ContentPadding(3).ToolTip(MakeJadeToolTip(FText::FromString(Label)))
-                    .OnClicked_Lambda([Go=Open]{Go.ExecuteIfBound();return FReply::Handled();})[SNew(SImage).Image(S.Icon(*Symbol))]]];
+                for(const auto& Entry:Array(Player,TEXT("statusEffects")))
+                {
+                    const auto E=Record(Entry);
+                    if(Object(E,TEXT("timing")).IsValid()==Timed) AddStatus(E,false);
+                }
+                if(!Timed) for(const auto& Entry:Array(Player,TEXT("scars"))) AddStatus(Record(Entry),true);
             }
         }
+    }
+    static const FSlateBrush& MeterTrack()
+    {
+        static const FSlateRoundedBoxBrush Track(FLinearColor::FromSRGBColor(FColor::FromHex(TEXT("191D18"))),2.f);
+        return Track;
+    }
+    void AddStatus(const FObject& Effect,bool bScar)
+    {
+        const auto Name=String(Effect,bScar ? TEXT("name") : TEXT("label"));
+        if(Name.IsEmpty())return;
+        const auto Explanation=String(Effect,bScar ? TEXT("description") : TEXT("explanation"));
+        auto Icon=String(Effect,TEXT("icon")).Replace(TEXT("."),TEXT("-"));
+        if(Icon.IsEmpty())Icon=TEXT("ui-condition");
+        const auto Timing=Object(Effect,TEXT("timing"));
+        const auto Tip=TAttribute<FText>::CreateLambda([Owner=Session,Timing,Name,Explanation]{
+            FString Words=Explanation.IsEmpty()?Name:Name+TEXT(". ")+Explanation;
+            if(const auto Clock=Object(Owner.IsValid()?Owner->GetView():nullptr,TEXT("clock")); Clock && Timing)
+            {
+                const double Rate=NumberOr(Clock,TEXT("baseRatio"),1)*NumberOr(Clock,TEXT("speed"),1);
+                const double Left=FMath::Max(0.,NumberOr(Timing,TEXT("expiresAt"),0)-NumberOr(Clock,TEXT("seconds"),0));
+                if(Rate>0) Words+=FString::Printf(TEXT(". %s%d seconds at the current speed"),Bool(Clock,TEXT("paused"))?TEXT("Paused; "):TEXT(""),FMath::CeilToInt(Left/Rate));
+            }
+            return FText::FromString(Words);
+        });
+        const auto& Style=FMenuStyle::Get();
+        auto Layers=SNew(SOverlay);
+        Layers->AddSlot()[SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(4)
+            .AccessibleText(Tip).ToolTip(MakeJadeToolTip(Tip)).OnClicked_Lambda([Go=Open]{Go.ExecuteIfBound();return FReply::Handled();})[
+                SNew(SImage).Image(Style.Icon(*Icon))]];
+        if(Timing) Layers->AddSlot()[SNew(SStatusTime).Session(Session.Get()).Timing(Timing)];
+        Effects->AddSlot()[SNew(SBox).WidthOverride(32).HeightOverride(32)[Layers]];
     }
     TSharedRef<SWidget> LockButton(float Size)
     {
@@ -408,9 +478,9 @@ private:
     FSimpleDelegate Open;
     TSharedPtr<SBox> Content,Portrait;
     TSharedPtr<SVerticalBox> Meters;
-    TSharedPtr<SHorizontalBox> Effects;
+    TSharedPtr<SWrapBox> Effects;
     FObject LastPortrait,LastRelease;
-    TSharedPtr<FJsonValue> LastAttributes,LastEffects;
+    TSharedPtr<FJsonValue> LastAttributes,LastEffects,LastScars;
     bool bReady=false,bCompact=false;
 };
 

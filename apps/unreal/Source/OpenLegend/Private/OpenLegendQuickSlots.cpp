@@ -1,11 +1,19 @@
 #include "OpenLegendWorldHud.h"
+#include "OpenLegendSettings.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "OpenLegendArt.h"
+#include "OpenLegendChoice.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendMenuStyle.h"
 #include "Net/OpenLegendSession.h"
 #include "Framework/Application/IMenu.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/SWindow.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -44,7 +52,7 @@ public:
         {
             auto& Slot=Slots[I];
             const FString Number=FString::FromInt((I+1)%10);
-            Bar->AddSlot().AutoWidth().Padding(2,0)[SNew(SBox).WidthOverride(48).HeightOverride(48)[
+            Bar->AddSlot().AutoWidth().Padding(2,0)[SNew(SBox).WidthOverride_Lambda([]{return QuickSlotSize().X;}).HeightOverride_Lambda([]{return QuickSlotSize().Y;})[
                 SAssignNew(Slot.Button,SSlotButton).ButtonStyle(&S.Tile).ContentPadding(3)
                     .ToolTip(MakeJadeToolTip(TAttribute<FText>::CreateLambda([this,I]{return Hint(I);}))).AccessibleText_Lambda([this,I]{return Hint(I);})
                     .OnClicked_Lambda([this,I]{Activate(I);return FReply::Handled();})[
@@ -64,16 +72,29 @@ public:
         return true;
     }
 private:
+    static FVector2D QuickSlotSize()
+    {
+        if (!GEngine || !GEngine->GameViewport) return FVector2D(52,52);
+        FVector2D Size;
+        GEngine->GameViewport->GetViewportSize(Size);
+        const float Scale = OpenLegendHudScale(Size);
+        const double Width = Size.X / Scale;
+        if (Width < 720 || Size.Y / Scale <= 600) return FVector2D(FMath::Clamp((Width - 60.) / 10., 28., 48.),40);
+        return Width < 1200 ? FVector2D(40,44) : FVector2D(52,52);
+    }
     struct FSlot {FString Id;FObject Item;TSharedPtr<SSlotButton> Button;TSharedPtr<SBox> Art;TSharedPtr<STextBlock> Quantity;};
     FText Hint(int32 I)const
     {
         const auto& Slot=Slots[I];const auto Name=String(Slot.Item,TEXT("name"));
-        return FText::FromString(FString::Printf(TEXT("Quick slot %d: %s"),(I+1)%10,Name.IsEmpty()?TEXT("Empty"):*Name));
+        return FText::FromString(FString::Printf(TEXT("Quick slot %d: %s"),(I+1)%10,Name.IsEmpty() ? (Scope.IsEmpty() || Slot.Id.IsEmpty() ? TEXT("Empty") : TEXT("Item unavailable")) : *Name));
     }
     void PaintSlot(FSlot& Slot)
     {
         const auto Release=Object(Session.IsValid()?Session->GetView():nullptr,TEXT("presentationRelease"));
-        Slot.Art->SetContent(Slot.Item?MakeItemArt(Slot.Item,IsInstalledArtRelease(Release),32):SNullWidget::NullWidget);
+        if(Slot.Item) Slot.Art->SetContent(MakeItemArt(Slot.Item,IsInstalledArtRelease(Release),44));
+        else if(!Scope.IsEmpty() && !Slot.Id.IsEmpty())
+            Slot.Art->SetContent(SNew(SBox).WidthOverride(20).HeightOverride(20)[SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-unavailable")))]);
+        else Slot.Art->SetContent(SNullWidget::NullWidget);
         const int32 Quantity=FMath::FloorToInt(NumberOr(Slot.Item,TEXT("quantity"),0));
         Slot.Quantity->SetText(Quantity>1?FText::AsNumber(Quantity):FText::GetEmpty());
     }
@@ -81,9 +102,12 @@ private:
     {
         const auto View=Session.IsValid()?Session->GetView():nullptr;
         const auto Player=Object(View,TEXT("player")), Access=Object(View,TEXT("access"));
-        const FString NewOwner=String(View,TEXT("worldId"))+TEXT("|")+String(View,TEXT("saveTimeline"))+TEXT("|")+String(Player,TEXT("id"));
-        const bool bNewOwner=Owner!=NewOwner;
-        const auto NewScope=String(Access,TEXT("scope"));
+        const auto DraftScope=String(Access,TEXT("privateDraftScope"));
+        const bool bHasOwner=!DraftScope.IsEmpty() && SameWireText(String(Access,TEXT("actorId")),String(Player,TEXT("id")));
+        const bool bTemporaryLoss=!View && Session.IsValid() && Session->IsViewTemporarilyUnavailable();
+        const FString NewOwner=bHasOwner ? DraftScope+TEXT("|")+String(View,TEXT("worldId"))+TEXT("|")+String(View,TEXT("saveTimeline")) : bTemporaryLoss ? Owner : FString();
+        const bool bNewOwner=!SameWireText(Owner,NewOwner);
+        const auto NewScope=bHasOwner?String(Access,TEXT("scope")):FString();
         const auto Revision=Object(Player,TEXT("inventoryReadRevision"));
         const double NewInventory=NumberOr(Player,TEXT("inventoryRevision"),-1), NewBindings=NumberOr(Revision,TEXT("bindings"),-1),
             NewDisclosure=NumberOr(Revision,TEXT("disclosure"),-1), NewControl=NumberOr(Access,TEXT("controlGeneration"),-1);
@@ -96,7 +120,7 @@ private:
         {
             const auto& Items=Array(Player,TEXT("inventory"));
             for(int32 I=0;I<UE_ARRAY_COUNT(Slots);++I)
-                Slots[I].Id=Items.IsValidIndex(I)?String(Record(Items[I]),TEXT("id")):FString();
+                Slots[I].Id=bHasOwner && Items.IsValidIndex(I)?String(Record(Items[I]),TEXT("id")):FString();
         }
         ReadBindings();
         if(Editing!=INDEX_NONE)ReadPage({},false);
@@ -123,31 +147,75 @@ private:
     }
     void ClosePicker()
     {
+        if(auto Timer=SearchTimer.Pin())UnRegisterActiveTimer(Timer.ToSharedRef());
+        SearchTimer.Reset();
         if(auto Popup=Menu.Pin())Popup->Dismiss();
-        Menu.Reset();Editing=INDEX_NONE;Rows.Reset();++PageGeneration;
+        Menu.Reset();Editing=INDEX_NONE;Rows.Reset();Grid.Reset();Selection.Reset();++PageGeneration;
     }
     void Choose(int32 I)
     {
         if(Scope.IsEmpty()||!Session.IsValid())return;
-        ClosePicker();Editing=I;Selection=Slots[I].Id;Container.Reset();
+        ClosePicker();Editing=I;Selection=Slots[I].Item;
+        Container.Reset();Query.Reset();Filter.Reset();Sort.Reset();
         const auto& S=FMenuStyle::Get();
-        auto Panel=SNew(SBox).WidthOverride(300).MaxDesiredHeight(375)[SNew(SJadePane).Padding(10)[SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(S.Title(16)).Text(FText::FromString(TEXT("Choose a quick-slot item")))]
-            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(245)[SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
+        auto Filters = SNew(SHorizontalBox);
+        struct FFilter { const TCHAR* Value; const TCHAR* Label; const TCHAR* Icon; };
+        for(const FFilter& F : { FFilter{TEXT(""),TEXT("All items"),TEXT("ui-all")}, FFilter{TEXT("equipped"),TEXT("Equipped"),TEXT("ui-check")},
+            FFilter{TEXT("containers"),TEXT("Containers"),TEXT("ui-inventory")} })
+        {
+            Filters->AddSlot().AutoWidth().Padding(1,0)[SNew(SButton).ButtonStyle(&S.Tile).ContentPadding(4)
+                .AccessibleText(FText::FromString(F.Label)).ToolTip(MakeJadeToolTip(FText::FromString(F.Label)))
+                .OnClicked_Lambda([this,F]{if(Filter!=F.Value){Filter=F.Value;ReadPage({},false);}return FReply::Handled();})[
+                    SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image_Lambda([this,F]{return FMenuStyle::Get().Icon(F.Icon,Filter==F.Value);})]]];
+        }
+        TArray<FMenuChoice> Order{{TEXT(""),TEXT("Default order")},{TEXT("name-asc"),TEXT("Name A–Z")},{TEXT("name-desc"),TEXT("Name Z–A")},{TEXT("quantity-desc"),TEXT("Quantity high–low")}};
+        Filters->AddSlot().AutoWidth().Padding(3,0)[SNew(SMenuChoice).Name(TEXT("Sort your belongings")).Options(MoveTemp(Order))
+            .Current([this]{return Sort;}).Change([this](FString V){if(Sort!=V){Sort=MoveTemp(V);ReadPage({},false);}})];
+        const auto Window=FSlateApplication::Get().FindWidgetWindow(SharedThis(this));
+        const FVector2D Available=Window ? FVector2D(Window->GetClientSizeInScreen()) : FVector2D(1280,800);
+        const float Scale=OpenLegendHudScale(Available);
+        auto Panel=SNew(SBox).WidthOverride(FMath::Min(560.,Available.X/Scale-32)).MaxDesiredHeight(FMath::Min(535.,Available.Y/Scale-32))[SNew(SJadePane).Padding(20)[SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(S.Title(18)).ColorAndOpacity(S.Ink)
+                .Text(FText::FromString(FString::Printf(TEXT("Quick slot %d"),(I+1)%10)))]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(STextBlock).Font(S.Title(16)).ColorAndOpacity(S.Ink).Text(FText::FromString(TEXT("Your belongings")))]
+            +SVerticalBox::Slot().AutoHeight()[SNew(SEditableTextBox).Style(&S.Field).HintText(FText::FromString(TEXT("Search inventory")))
+                .OnTextChanged_Lambda([this](const FText& V){
+                    Query=V.ToString().Left(160);
+                    if(auto Timer=SearchTimer.Pin())UnRegisterActiveTimer(Timer.ToSharedRef());
+                    SearchTimer=RegisterActiveTimer(.2f,FWidgetActiveTimerDelegate::CreateSP(SharedThis(this),&SQuickSlots::Search));
+                })]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Filters]
+            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(265)[SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,4)[SNew(STextBlock).TextStyle(&S.Label).Text_Lambda([this]{
+                return Selection?FText::FromString(TEXT("Selected: ")+String(Selection,TEXT("name"))):FText::GetEmpty();})]
             +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
-                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Primary).TextStyle(&S.Label).Text(FText::FromString(TEXT("Assign")))
-                    .IsEnabled_Lambda([this]{return !Selection.IsEmpty();}).OnClicked_Lambda([this]{Assign(Selection);return FReply::Handled();})]
-                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label).Text(FText::FromString(TEXT("Clear slot")))
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Primary).TextStyle(&S.Label).Text(FText::FromString(TEXT("Set shortcut")))
+                    .IsEnabled_Lambda([this]{return Selection.IsValid();}).OnClicked_Lambda([this]{Assign(String(Selection,TEXT("id")));return FReply::Handled();})]
+                +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label).Text(FText::FromString(TEXT("Empty slot")))
                     .OnClicked_Lambda([this]{Assign({});return FReply::Handled();})]
                 +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label).Text(FText::FromString(TEXT("Cancel")))
                     .OnClicked_Lambda([this]{ClosePicker();return FReply::Handled();})]]]];
         const auto& G=Slots[I].Button->GetCachedGeometry();
-        auto Popup=FSlateApplication::Get().PushMenu(Slots[I].Button.ToSharedRef(),FWidgetPath(),Panel,G.GetAbsolutePosition(),FPopupTransitionEffect(FPopupTransitionEffect::TypeInPopup));
+        FVector2D Anchor=G.GetAbsolutePosition();
+        if(Window)
+        {
+            const FSlateRect Rect=Window->GetClientRectInScreen();
+            Panel->SlatePrepass(G.Scale);
+            Anchor=FVector2D((Rect.Left+Rect.Right)*.5,(Rect.Top+Rect.Bottom)*.5)-FVector2D(Panel->GetDesiredSize())*(G.Scale*.5);
+        }
+        auto Popup=FSlateApplication::Get().PushMenu(Slots[I].Button.ToSharedRef(),FWidgetPath(),Panel,Anchor,
+            FPopupTransitionEffect(FPopupTransitionEffect::TypeInPopup));
         Menu=Popup;
         if(Popup){Popup->GetOnMenuDismissed().AddSP(SharedThis(this),&SQuickSlots::Dismissed);ReadPage({},false);}
     }
+    EActiveTimerReturnType Search(double, float)
+    {
+        SearchTimer.Reset();
+        if (Rows) ReadPage({},false);
+        return EActiveTimerReturnType::Stop;
+    }
     void Dismissed(TSharedRef<IMenu> Which)
-    { if(Menu.Pin()==Which){Menu.Reset();Editing=INDEX_NONE;Rows.Reset();++PageGeneration;} }
+    { if(Menu.Pin()==Which){Menu.Reset();Editing=INDEX_NONE;Rows.Reset();Grid.Reset();Selection.Reset();++PageGeneration;} }
     void Assign(FString Id)
     {
         if(Editing==INDEX_NONE || Scope.IsEmpty())return;
@@ -160,6 +228,9 @@ private:
         if(NextButton){Rows->RemoveSlot(NextButton.ToSharedRef());NextButton.Reset();}
         auto Body=MakeShared<FJsonObject>();if(!Container.IsEmpty())Body->SetStringField(TEXT("containerId"),Container);
         if(!Cursor.IsEmpty())Body->SetStringField(TEXT("cursor"),Cursor);
+        if(!Query.IsEmpty())Body->SetStringField(TEXT("query"),Query);
+        if(!Filter.IsEmpty())Body->SetStringField(TEXT("filter"),Filter);
+        if(!Sort.IsEmpty())Body->SetStringField(TEXT("sort"),Sort);
         const auto Weak=TWeakPtr<SQuickSlots>(SharedThis(this));
         Session->Send(TEXT("/api/inventory"),Body,[Weak,Request,bAppend](int32 Code,FObject Page){
             const auto Self=Weak.Pin();if(!Self || Request!=Self->PageGeneration || !Self->Rows)return;
@@ -168,26 +239,48 @@ private:
             if(!bAppend && !Self->Container.IsEmpty())Self->Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&S.Button)
                 .Text(FText::FromString(TEXT("Your belongings"))).OnClicked_Lambda([Weak]{if(auto P=Weak.Pin()){P->Container.Reset();P->ReadPage({},false);}return FReply::Handled();})];
             const auto& Items=Array(Page,TEXT("items"));
+            if(!bAppend)
+            {
+                Self->Grid=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4,4));
+                Self->Rows->AddSlot().AutoHeight()[Self->Grid.ToSharedRef()];
+                Self->Cells=0;
+            }
+            const bool bInstalled=IsInstalledArtRelease(Object(Self->Session->GetView(),TEXT("presentationRelease")));
             for(const auto& Value:Items){
                 const auto Item=Record(Value);const auto Name=String(Item,TEXT("name"));const auto Id=String(Item,TEXT("id"));if(Id.IsEmpty())continue;
-                auto Row=SNew(SHorizontalBox);Self->Rows->AddSlot().AutoHeight()[Row];
-                Row->AddSlot().FillWidth(1)[SNew(SButton).ButtonStyle(&S.Tile).TextStyle(&S.Label)
-                    .Text_Lambda([Weak,Name,Id]{const auto P=Weak.Pin();return FText::FromString(P&&P->Selection==Id?TEXT("✓ ")+Name:Name);})
-                    .OnClicked_Lambda([Weak,Id]{if(auto P=Weak.Pin())P->Selection=Id;return FReply::Handled();})];
-                if(Object(Item,TEXT("container")))Row->AddSlot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
-                    .Text(FText::FromString(TEXT("Open"))).OnClicked_Lambda([Weak,Id]{if(auto P=Weak.Pin()){P->Container=Id;P->ReadPage({},false);}return FReply::Handled();})];
+                ++Self->Cells;
+                TSharedPtr<SSlotButton> Tile;
+                Self->Grid->AddSlot()[SNew(SBox).WidthOverride(42).HeightOverride(42)[
+                    SAssignNew(Tile,SSlotButton).ButtonStyle(&S.Tile).ContentPadding(2)
+                    .AccessibleText(FText::FromString(Name)).ToolTip(MakeJadeToolTip(FText::FromString(Name)))
+                    .ButtonColorAndOpacity_Lambda([Weak,Id]{const auto P=Weak.Pin();return P&&SameWireText(String(P->Selection,TEXT("id")),Id)?FMenuStyle::Get().Gold:FLinearColor::White;})
+                    .OnClicked_Lambda([Weak,Item]{if(auto P=Weak.Pin())P->Selection=Item;return FReply::Handled();})[
+                        MakeItemArt(Item,bInstalled,38)]]];
+                Tile->Choose=FSimpleDelegate::CreateLambda([Weak,Item,Id]{
+                    if(auto P=Weak.Pin()){
+                        P->Selection=Item;
+                        if(Object(Item,TEXT("container"))){P->Container=Id;P->ReadPage({},false);}
+                    }
+                });
             }
             const auto Next=String(Page,TEXT("next"));
             if(!Next.IsEmpty())Self->Rows->AddSlot().AutoHeight()[SAssignNew(Self->NextButton,SButton).ButtonStyle(&S.Button)
                 .Text(FText::FromString(TEXT("More belongings"))).OnClicked_Lambda([Weak,Next]{if(auto P=Weak.Pin())P->ReadPage(Next,true);return FReply::Handled();})];
-            if(Items.IsEmpty()&&!bAppend)Self->AddText(TEXT("No items here."));
+            if(Next.IsEmpty())
+                for(int32 Empty=Self->Cells;Empty<36;++Empty)
+                    Self->Grid->AddSlot()[SNew(SBox).WidthOverride(42).HeightOverride(42)[SNew(SImage).Image(&S.Tile.Normal).ColorAndOpacity(FLinearColor(.7,.7,.7,.65))]];
+            if(Items.IsEmpty()&&!bAppend)Self->AddText(Self->Query.IsEmpty()?TEXT("No items here."):TEXT("Nothing matches this search."));
         });
     }
     void AddText(const TCHAR* Text){Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Text))];}
     FSlot Slots[10];
     TFunction<void(const FString&)> OpenItem;
     TWeakObjectPtr<UOpenLegendSession> Session;
-    FString Owner,Scope,LastEpoch,Selection,Container;
+    FString Owner,Scope,LastEpoch,Container,Query,Sort,Filter;
+    FObject Selection;
+    TWeakPtr<FActiveTimerHandle> SearchTimer;
+    TSharedPtr<SWrapBox> Grid;
+    int32 Cells=0;
     double Inventory=-1,Bindings=-1,Disclosure=-1,Control=-1;
     uint64 BindingGeneration=0,PageGeneration=0;
     int32 Editing=INDEX_NONE;
