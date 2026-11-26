@@ -126,10 +126,11 @@ bool FOpenLegendSteering::AcceptView(const FObject& View)
         if (bSameSupport && PreviousSpeed == MetersPerGameSecond && NewActive != 0 && NewActive == Active)
         {
             // The server credits the movement window even when a body stops
-            // partway. Use that first short step to suppress prediction past
-            // the stopping point. Allow small differences in the two sweeps.
+            // partway. Suppress prediction on the first short step. A body
+            // that did not move supplies the same evidence at any speed.
             const double Expected = (NewConfirmed - ConfirmedTime) * MetersPerGameSecond;
-            if (Expected - Travelled > FMath::Max(0.01, Expected * .05))
+            const bool bStationary = Travelled <= UE_DOUBLE_KINDA_SMALL_NUMBER && Expected > 0;
+            if (bStationary || Expected - Travelled > FMath::Max(0.01, Expected * .05))
                 if (const auto* Span = History.FindByPredicate([&](const FSpan& Part) { return Part.Sequence == NewActive; }))
                     Blocked = Span->Direction;
         }
