@@ -95,11 +95,12 @@ FMenuStyle::FMenuStyle()
         {
             TArray<FString> Values;
             Entry.ParseIntoArray(Values, TEXT("|"));
-            if (Values.Num() != 5) continue;
+            if (Values.Num() != 7) continue;
             const auto& State = Values[0];
-            const FMargin Slice(FCString::Atof(*Values[1]), FCString::Atof(*Values[2]),
-                FCString::Atof(*Values[3]), FCString::Atof(*Values[4]));
-            const FSlateBoxBrush Brush(Art / (TEXT("crest-") + State + TEXT(".png")), Slice);
+            const FVector2f Size(FCString::Atof(*Values[1]), FCString::Atof(*Values[2]));
+            const FMargin Slice(FCString::Atof(*Values[3]), FCString::Atof(*Values[4]),
+                FCString::Atof(*Values[5]), FCString::Atof(*Values[6]));
+            const FSlateBoxBrush Brush(Art / (TEXT("crest-") + State + TEXT(".png")), Size, Slice);
             if (State == TEXT("normal")) Button.SetNormal(Brush);
             else if (State == TEXT("hover")) Button.SetHovered(Brush);
             else if (State == TEXT("pressed")) Button.SetPressed(Brush);

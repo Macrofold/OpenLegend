@@ -1,0 +1,74 @@
+// Rasterize the selected drawing at build time. In game, Slate independently
+// blurs the live world, lays out the panel and moves the two light layers.
+const { createRequire, stripTypeScriptTypes } = require('node:module');
+const { readFileSync, writeFileSync, existsSync } = require('node:fs');
+const { join, resolve } = require('node:path');
+const { chromium } = createRequire(resolve('package.json'))('@playwright/test');
+
+async function render(source, destination) {
+  const recipe = stripTypeScriptTypes(readFileSync(source, 'utf8'));
+  const installed = chromium.executablePath();
+  const browser = await chromium.launch(existsSync(installed) ? { executablePath: installed } : { channel: 'chrome' });
+  try {
+    const page = await browser.newPage();
+    const textures = await page.evaluate(async (url) => {
+      const art = await import(url);
+      const size = { width: 512, height: 384 };
+      const seed = 1739;
+      const radius = 10;
+      const result = {};
+      const canvas = document.createElement('canvas');
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const ctx = canvas.getContext('2d');
+      async function layer(svg) {
+        const bitmap = new Image();
+        bitmap.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('width="100%" height="100%"', 'width="512" height="384"'));
+        await bitmap.decode();
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      }
+      function clear() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+      function save(name) { result[name] = canvas.toDataURL('image/png').split(',')[1]; }
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(0, 0, size.width, size.height, radius); ctx.clip();
+      await layer(art.createGlassSvg(seed));
+      await layer(art.createStoneSvg(seed, size, 'jade-cloud'));
+      save('jade-pane');
+      ctx.restore();
+      for (const night of [false, true]) {
+        const tone = night ? 'night' : 'day';
+        const lamp = night ? '255,186,120' : '255,222,165';
+        clear();
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(0, 0, size.width, size.height, radius); ctx.clip();
+        // The lamp and its transmission mask stay still as the pointer moves.
+        ctx.save(); ctx.translate(size.width/2, 0);
+        ctx.scale(size.width * (night ? .75 : .52), size.height * (night ? .86 : .53));
+        const light = ctx.createRadialGradient(0,0,0,0,0,1);
+        light.addColorStop(0, 'rgba(' + lamp + ',.2)'); light.addColorStop(1, 'rgba(' + lamp + ',0)');
+        ctx.fillStyle = light; ctx.fillRect(-1,-1,2,2); ctx.restore();
+        ctx.globalCompositeOperation = 'destination-in';
+        await layer(art.createLightMaskSvg(seed, 'jade-cloud'));
+        ctx.globalCompositeOperation = 'source-over';
+        save('jade-lamp-' + tone);
+        clear();
+        await layer(art.createBezelSvg(seed, size, radius, night ? '#ffba78' : '#ffdfa8'));
+        ctx.save(); ctx.translate(size.width / 2, 1); ctx.scale(size.width * .24, 15);
+        const halo = ctx.createRadialGradient(0,0,0,0,0,1);
+        halo.addColorStop(0, 'rgba(' + lamp + ',.38)'); halo.addColorStop(.6, 'rgba(' + lamp + ',.06)'); halo.addColorStop(1, 'rgba(' + lamp + ',0)');
+        ctx.fillStyle = halo; ctx.fillRect(-1,-1,2,2); ctx.restore();
+        save('jade-rim-' + tone); ctx.restore();
+        for (let i = 0; i < art.JADE_LIGHT.layers.length; i++) {
+          canvas.width = Math.round(size.width * 1.4 * art.JADE_POOL_SCALE);
+          canvas.height = Math.round(size.height * 1.4 * art.JADE_POOL_SCALE);
+          await layer(art.createPoolSvg(seed, i, canvas.width, canvas.height, size.width*.2*art.JADE_POOL_SCALE, size.height*.2*art.JADE_POOL_SCALE, night ? [1,186/255,120/255] : undefined));
+          save('jade-pool-' + tone + '-' + i);
+        }
+        canvas.width=size.width; canvas.height=size.height;
+      }
+      return result;
+    }, 'data:text/javascript;base64,' + Buffer.from(recipe).toString('base64'));
+    for (const [name, bytes] of Object.entries(textures)) writeFileSync(join(destination, name+'.png'), Buffer.from(bytes, 'base64'));
+  } finally { await browser.close(); }
+}
+render(process.argv[2], process.argv[3]).catch(error => {console.error(error);process.exitCode=1});

@@ -39,8 +39,9 @@ ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
 SCENERY_IMPORT = "tools/prepare_scenery.py"
 CAMPFIRE_RENDER = "tools/render_campfire.cjs"
+GLASS_RENDER = "tools/render_glass.cjs"
 SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
-                CAMPFIRE_RENDER)
+                CAMPFIRE_RENDER, GLASS_RENDER)
 
 
 def capture(*command, env=None):
@@ -291,6 +292,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
     add_input(kit_source, "application/json")
     crest = {state: str(PurePosixPath(kit_source).parent / f"crest/button-{state}@1x.png")
              for state in ("normal", "hover", "pressed", "unavailable")}
+    filigree = str(PurePosixPath(kit_source).parent / "filigree/frame@1x.png")
+    add_input(filigree, "image/png")
     for source in crest.values():
         add_input(source, "image/png")
     menu_icons = {
@@ -439,6 +442,16 @@ def prepare_current_art(work, project, editor, revision, env, log):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(workspace / source, target)
     kit = json.loads((workspace / kit_source).read_text(encoding="utf-8"))
+    glass_recipe = work / "jade-glass-material.ts"
+    glass_recipe.write_text(capture("git", "-C", REPO, "show",
+                                    f"{revision}:apps/client/src/design-system/jade-glass-material.ts"), encoding="utf-8")
+    with log.open("ab") as output:
+        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface)],
+                       cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=120)
+    frame = kit["parts"]["filigree.frame"]
+    if frame["files"]["1x"]["path"].removeprefix("exports/") != filigree:
+        raise ValueError("Filigree frame differs from the selected kit.")
+    shutil.copyfile(workspace / filigree, interface / "filigree.png")
     crest_bindings = []
     for state, source in crest.items():
         part = kit["parts"][f"crest.button-{state}"]
@@ -447,7 +460,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         width, height = part["size"]
         top, right, bottom, left = part["slice"]
         margins = (left / width, top / height, right / width, bottom / height)
-        crest_bindings.append("|".join((state, *(str(value) for value in margins))))
+        crest_bindings.append("|".join((state, *(str(value) for value in (width, height, *margins)))))
         shutil.copyfile(workspace / source, interface / f"crest-{state}.png")
     for family, source in menu_fonts.items():
         with TTFont(workspace / source) as font:
@@ -482,7 +495,11 @@ def prepare_current_art(work, project, editor, revision, env, log):
         re.fullmatch(r"/Game/CurrentArt/ReaderArt/[\w.-]+", path) for path in reader_textures.values()
     ):
         raise ValueError("Missing cooked reader artwork from the selected public release.")
+    for kind, source in recipe["illustrations"].items():
+        if not source.startswith(panel_root) and source not in reader_art:
+            settings.append(f"+ReaderArt={json.dumps(source + '|' + pictures[kind])}")
     settings.extend(f"+ReaderArt={json.dumps(key + '|' + path)}" for key, path in reader_textures.items())
+    settings.append("MenuFiligree=" + "|".join(map(str, [*frame["size"], *frame["slice"]])))
     settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
     settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
     structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))

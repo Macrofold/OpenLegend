@@ -1,4 +1,5 @@
 #include "OpenLegendScene.h"
+#include "OpenLegendGlass.h"
 #include "OpenLegendArt.h"
 
 #include "Animation/AnimationAsset.h"
@@ -473,6 +474,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     Horizon->SetVisibility(bHasSun);
     if (!bHasSun)
     {
+        SetGlassNight(false);
         Sun->SetVisibility(false);
         Ambient->SetIntensity(1.0f);
         return;
@@ -482,6 +484,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const double Duration = FMath::Fmod(End - Start + 24.0, 24.0);
     const double Elapsed = FMath::Fmod(Hour - Start + 24.0, 24.0);
     const bool bDay = Elapsed < Duration;
+    SetGlassNight(!bDay);
     const double Phase = UE_DOUBLE_PI * (bDay ? Elapsed / Duration
         : 1.0 + (Elapsed - Duration) / (24.0 - Duration));
     const double Height = FMath::Sin(Phase);

@@ -1,4 +1,5 @@
 #include "OpenLegendPlayer.h"
+#include "OpenLegendGlass.h"
 #include "OpenLegendCharacterFrame.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendNotes.h"
@@ -138,6 +139,7 @@ void AOpenLegendPlayer::UpdateDeathNotice(const FObject& View)
 
 void AOpenLegendPlayer::BuildHud()
 {
+    RefreshSystemGlassMotion();
     const auto& Style = FMenuStyle::Get();
     const auto Button = [&Style](const TCHAR* Name, FOnClicked Click)
     {
@@ -328,7 +330,7 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SButton).ButtonStyle(&Style.Primary).TextStyle(&Style.Label).HAlign(HAlign_Center)
             .ContentPadding(FMargin(12, 8)).Text(FText::FromString(TEXT("Back to the world"))).OnClicked(Go(EMenu::Closed))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 3)[Heading(TEXT("Your game"))]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 3)[Heading(TEXT("YOUR GAME"))]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[
             SNew(SButton).ButtonStyle(&Style.Button).HAlign(HAlign_Left).IsEnabled(CanAct)
             .OnClicked_Lambda([this] { TogglePause(); return FReply::Handled(); })[
@@ -341,7 +343,15 @@ void AOpenLegendPlayer::BuildHud()
                     { return FText::FromString(Paused() ? TEXT("Resume") : TEXT("Pause")); })]]]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[InViewButton]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[ActionsButton]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[
+            SNew(STextBlock).Font(Style.Body(11)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+                .Text_Lambda([Name] { return FText::FromString(Name(TEXT("persistence"), TEXT("message"))); })]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[GameButton(TEXT("Settings & help"), TEXT("ui-settings"), Go(EMenu::Controls))]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[GameButton(TEXT("Controls"), TEXT("ui-settings"), Go(EMenu::Controls))]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+            .HAlign(HAlign_Left).IsEnabled(false).Text(FText::FromString(TEXT("Encyclopedia")))]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(STextBlock).TextStyle(&Style.Label)
+            .ColorAndOpacity(Style.Muted).Text(FText::FromString(TEXT("Not available yet.")))]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 2)[
             SNew(SBox).Visibility_Lambda([WorldView]
             { return Bool(Object(WorldView(), TEXT("access")), TEXT("controlling")) ? EVisibility::Collapsed : EVisibility::Visible; })[
@@ -440,7 +450,7 @@ void AOpenLegendPlayer::BuildHud()
                     .OnClicked_Lambda([this] { if (Session()) Session()->SignOut(); return FReply::Handled(); })]]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14)[
             SNew(SBox).Visibility_Lambda([this, AtEntry]
-            { return !AtEntry() && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
+            { return !AtEntry() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
                 Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }))
                       : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(12, 12, 12, 68)[
@@ -485,9 +495,20 @@ void AOpenLegendPlayer::BuildHud()
                     .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda([this]
                     { return Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[AttackPanel]]]]]
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(12, 22, 83, 97)[
+            SNew(SBox).WidthOverride(302).Visibility(VisibleWhen(EMenu::Game))[
+                SNew(SJadePane).Padding(FMargin(14, 12))[
+                    SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
+                            SNew(STextBlock).Font(Style.Title(20)).ColorAndOpacity(Style.Ink).Text(FText::FromString(TEXT("Game")))]
+                        + SHorizontalBox::Slot().AutoWidth()[GameButton(TEXT("Close"), TEXT("ui-close"), Go(EMenu::Closed), true)]]
+                    + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
+                        + SScrollBox::Slot()[GameMenu]]]]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16, 12, 16, 74)[
             SNew(SBox).WidthOverride_Lambda([this] { return FOptionalSize(IsRecord(MenuPage) ? 820.f : 405.f); })
-            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed ? EVisibility::Visible : EVisibility::Collapsed; })[
+            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SBorder).BorderImage(&Style.Panel).ForegroundColor(Style.Ink).Padding(14)[
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight()[
@@ -500,7 +521,6 @@ void AOpenLegendPlayer::BuildHud()
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 8)[
                         SNew(SBox).Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Visible : EVisibility::Collapsed; })[Tabs]]
                     + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
-                        + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Game))[GameMenu]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Controls))[Controls]]
                         + SScrollBox::Slot()[ReadingPanel.ToSharedRef()]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Map))[PlacesPanel.ToSharedRef()]]
