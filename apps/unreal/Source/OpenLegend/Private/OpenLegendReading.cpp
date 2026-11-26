@@ -58,7 +58,7 @@ public:
     {
         for (const auto& Option : Args._Options) Choices.Add(MakeShared<FReaderChoice>(Option));
         ChildSlot[SNew(SComboBox<TSharedPtr<FReaderChoice>>).ButtonStyle(&FMenuStyle::Get().Button).OptionsSource(&Choices)
-            .AccessibleText(FText::FromString(Args._Name)).ToolTipText(FText::FromString(Args._Name))
+            .AccessibleText(FText::FromString(Args._Name)).ToolTip(MakeJadeToolTip(FText::FromString(Args._Name)))
             .OnGenerateWidget_Lambda([](TSharedPtr<FReaderChoice> Choice) { return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Choice->Label)); })
             .OnSelectionChanged_Lambda([Change = Args._Change](TSharedPtr<FReaderChoice> Choice, ESelectInfo::Type)
             {
@@ -537,7 +537,7 @@ private:
     TSharedRef<SWidget> JournalTab(const TCHAR* Name, const TCHAR* Icon, EReading Mode)
     {
         return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(6, 4))
-            .ToolTipText(FText::FromString(Name)).AccessibleText(FText::FromString(Name))
+            .ToolTip(MakeJadeToolTip(FText::FromString(Name))).AccessibleText(FText::FromString(Name))
             .ForegroundColor_Lambda([this, Mode] { return Selected == Mode
                 ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle(); })
             .OnClicked(this, &SOpenLegendReading::Select, Mode)[
@@ -758,7 +758,7 @@ private:
             if (Icon.IsEmpty()) Icon = bEvents ? TEXT("ui-events") : TEXT("ui-story");
             Rows->AddSlot().AutoHeight().Padding(0, 2)[
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).ContentPadding(FMargin(6))
-                .ToolTipText(FText::FromString(Message))
+                .ToolTip(MakeJadeToolTip(FText::FromString(Message)))
                 .OnClicked_Lambda([this, RecordValue, bEvents] { ShowRecord(RecordValue, bEvents); return FReply::Handled(); })[
                     SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[
@@ -953,7 +953,7 @@ private:
             if (bLeft) Ports->AddSlot().AutoHeight().Padding(0, 7, 0, 36)[SAssignNew(Pair, SHorizontalBox)];
             Pair->AddSlot().FillWidth(1).HAlign(bLeft ? HAlign_Left : HAlign_Right)[SNew(SButton)
                 .ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(4))
-                .ToolTipText(FText::FromString(Name)).AccessibleText(FText::FromString(Name))
+                .ToolTip(MakeJadeToolTip(FText::FromString(Name))).AccessibleText(FText::FromString(Name))
                 .OnClicked_Lambda([this, Name] { EquipmentName = FText::FromString(Name); return FReply::Handled(); })
                 [MakeItemArt(Item ? Item : Port, bHasArt, 32)]];
         }
@@ -996,7 +996,7 @@ private:
                 : Section == ECharacterSection::Attributes ? TEXT("ui-attributes") : TEXT("ui-mind");
             Tabs->AddSlot().FillWidth(1).Padding(1)[
                 SNew(SButton).ButtonStyle(Section == CharacterSection ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Tile)
-                .ContentPadding(FMargin(4, 3)).ToolTipText(FText::FromString(Label)).AccessibleText(FText::FromString(Label))
+                .ContentPadding(FMargin(4, 3)).ToolTip(MakeJadeToolTip(FText::FromString(Label))).AccessibleText(FText::FromString(Label))
                 .ForegroundColor(Section == CharacterSection ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle())
                 .OnClicked_Lambda([this, Section]
                 {
@@ -1108,7 +1108,7 @@ private:
                 const auto Command = Object(Choice, TEXT("command"));
                 if (!Command) continue;
                 Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-                    .Text(FText::FromString(String(Choice, TEXT("label")))).ToolTipText(FText::FromString(String(Choice, TEXT("description"))))
+                    .Text(FText::FromString(String(Choice, TEXT("label")))).ToolTip(MakeJadeToolTip(FText::FromString(String(Choice, TEXT("description")))))
                     .IsEnabled_Lambda([this] { return SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
                     .OnClicked_Lambda([this, Command] {
                         if (SubmitCommand && CanSubmitCommand && CanSubmitCommand()) SubmitCommand(MakeShared<FJsonObject>(*Command));
@@ -1614,7 +1614,7 @@ private:
                     const bool bOffered = String(Person, TEXT("fit")) != TEXT("blocked");
                     List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
                         .Text(FText::FromString(TEXT("Trade with ") + String(Person, TEXT("name"))))
-                        .ToolTipText(FText::FromString(String(Person, TEXT("reason"))))
+                        .ToolTip(MakeJadeToolTip(FText::FromString(String(Person, TEXT("reason")))))
                         .IsEnabled_Lambda([Weak, Generation, bOffered] {
                             if (const auto Reader = Weak.Pin()) return bOffered && Reader->CurrentInventoryPage(Generation)
                                 && Reader->CanSubmitCommand && Reader->CanSubmitCommand();

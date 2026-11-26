@@ -105,12 +105,21 @@ bool Bool(const FJsonObject& Object, const TCHAR* Key)
 
 bool ReceiptRouteIsKnown(const FString& Route)
 {
-    return Route.Equals(TEXT("/api/command/receipt"), ESearchCase::CaseSensitive) ||
-        Route.Equals(TEXT("/api/chat/receipt"), ESearchCase::CaseSensitive);
+    return Route.Equals(TEXT("/api/saves/receipt"), ESearchCase::CaseSensitive) ||
+        Route.Equals(TEXT("/api/command/receipt"), ESearchCase::CaseSensitive) ||
+        Route.Equals(TEXT("/api/chat/receipt"), ESearchCase::CaseSensitive) ||
+        Route.Equals(TEXT("/api/action-attempt/receipt"), ESearchCase::CaseSensitive);
 }
 
-FString RecoveryKey(const FString& Origin, const TSharedPtr<const FJsonObject>& View)
+FString RecoveryKey(const FString& Origin, const TSharedPtr<const FJsonObject>& View, EOpenLegendReceiptGroup Group)
 {
+    // The load itself changes timelines. Its separately granted recovery identity survives that change.
+    if (Group == EOpenLegendReceiptGroup::Checkpoint)
+    {
+        const auto* Context = View ? Child(*View, TEXT("checkpoint")) : nullptr;
+        const FString Owner = Context ? Field(*Context, TEXT("recoveryScope")) : FString();
+        return OpenLegendWire::IsSessionCookie(Owner) ? TEXT("checkpoint ") + Origin + TEXT(" ") + Owner : FString();
+    }
     const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
     const FString Owner = Access ? Field(*Access, TEXT("commandRecoveryScope")) : FString();
     return OpenLegendWire::IsSessionCookie(Owner) ? TEXT("receipt ") + Origin + TEXT(" ") + Owner : FString();
@@ -293,10 +302,11 @@ void UOpenLegendSession::SignOut()
 {
     // A signed-out client can still be waiting for the server's bootstrap.
     if (!bProtocolReady) return;
-    const FString Key = RecoveryKey(Origin, View);
-    if (!Key.IsEmpty())
+    for (const auto Group : {EOpenLegendReceiptGroup::Player, EOpenLegendReceiptGroup::Checkpoint})
     {
-        OpenLegendCredentials::RemovePending(Key, OpenLegendCredentials::LoadPending(Key));
+        const FString Key = RecoveryKey(Origin, View, Group);
+        if (!Key.IsEmpty())
+            OpenLegendCredentials::RemovePending(Key, OpenLegendCredentials::LoadPending(Key));
     }
     ResetConnection();
     OpenLegendCredentials::RemoveOwned(Origin, Cookie);
@@ -436,7 +446,8 @@ bool UOpenLegendSession::StorePendingReceipt(
     const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
 {
     FOpenLegendReceiptHandle Pending;
-    Pending.Key = RecoveryKey(Origin, View);
+    Pending.Key = RecoveryKey(Origin, View, Route == TEXT("/api/saves/receipt")
+        ? EOpenLegendReceiptGroup::Checkpoint : EOpenLegendReceiptGroup::Player);
     if (Pending.Key.IsEmpty() || !ReceiptRouteIsKnown(Route))
     {
         return false;
@@ -463,10 +474,10 @@ bool UOpenLegendSession::StorePendingReceipt(
 }
 
 bool UOpenLegendSession::LoadPendingReceipt(
-    FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle)
+    FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
 {
     FOpenLegendReceiptHandle Pending;
-    Pending.Key = RecoveryKey(Origin, View);
+    Pending.Key = RecoveryKey(Origin, View, Group);
     if (Pending.Key.IsEmpty())
     {
         return false;
@@ -487,8 +498,10 @@ bool UOpenLegendSession::LoadPendingReceipt(
     FString StoredRoute;
     const TSharedPtr<FJsonObject>* Payload = nullptr;
     if (!bDecoded || Pending.IsExpired() ||
-        !Field(*Record, TEXT("timeline")).Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive) ||
+        (Group == EOpenLegendReceiptGroup::Player &&
+            !Field(*Record, TEXT("timeline")).Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)) ||
         !Record->TryGetStringField(TEXT("route"), StoredRoute) || !ReceiptRouteIsKnown(StoredRoute) ||
+        (StoredRoute == TEXT("/api/saves/receipt")) != (Group == EOpenLegendReceiptGroup::Checkpoint) ||
         !Record->TryGetObjectField(TEXT("body"), Payload))
     {
         ClearPendingReceipt(Pending);

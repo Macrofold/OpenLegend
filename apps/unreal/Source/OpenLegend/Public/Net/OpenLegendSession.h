@@ -11,6 +11,8 @@ class FOpenLegendHttp;
 struct FOpenLegendHttpCall;
 class FOpenLegendEventReader;
 
+enum class EOpenLegendReceiptGroup { Player, Checkpoint };
+
 /** The exact pending record owned by the local credential vault. */
 struct FOpenLegendReceiptHandle
 {
@@ -62,7 +64,8 @@ public:
     // Commit the viewing owner's one pending record to the local vault before dispatch.
     bool StorePendingReceipt(const FString& ReceiptRoute, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle);
     // Load the current viewing owner's unexpired vault record to recover it.
-    bool LoadPendingReceipt(FString& ReceiptRoute, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle);
+    bool LoadPendingReceipt(FString& ReceiptRoute, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle,
+        EOpenLegendReceiptGroup Group = EOpenLegendReceiptGroup::Player);
     // Remove only the exact record, even after the view has changed or disconnected.
     void ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle);
 
