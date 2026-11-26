@@ -335,56 +335,58 @@ void AOpenLegendPlayer::BuildHud()
     for (const auto& Dest : GameDestinations)
         Tabs->AddSlot()[GameButton(Dest.Label, Dest.Icon, Go(Dest.Page), false, Which(Dest.Page))];
 
+    auto Wordmark = Style.Title(18);
+    Wordmark.LetterSpacing = 160;
     const auto GameMenu = SNew(SVerticalBox)
-        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Seal()]
+        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,9,0,1)[Seal()]
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 5)[
-            SNew(STextBlock).Font(Style.Title(17)).ColorAndOpacity(Style.Ink).Text(FText::FromString(TEXT("OPEN LEGEND")))]
+            SNew(STextBlock).Font(Wordmark).ColorAndOpacity(Style.Ink).Text(FText::FromString(TEXT("OPEN LEGEND")))]
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
-            SNew(STextBlock).Font(Style.Title(16)).Text_Lambda([Name] { return FText::FromString(Name(TEXT("presentation"), TEXT("worldName"))); })]
-        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 14)[
-            SNew(STextBlock).Font(Style.Body(12)).ColorAndOpacity(Style.Muted).Text_Lambda([Name]
+            SNew(STextBlock).Font(Style.Body(11)).ColorAndOpacity(Style.Ink).Text_Lambda([Name] { return FText::FromString(Name(TEXT("presentation"), TEXT("worldName"))); })]
+        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 18, 0, 23)[
+            SNew(STextBlock).Font(Style.Body(10)).ColorAndOpacity(Style.Muted).Text_Lambda([Name]
             {
                 const FString Actor = Name(TEXT("player"), TEXT("name"));
                 return Actor.IsEmpty() ? FText::GetEmpty() : FText::FromString(TEXT("Playing as ") + Actor);
             })]
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SButton).ButtonStyle(&Style.Primary).TextStyle(&Style.Label).HAlign(HAlign_Center)
-            .ContentPadding(FMargin(12, 8)).Text(FText::FromString(TEXT("Back to the world"))).OnClicked(Go(EMenu::Closed))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 3)[Heading(TEXT("YOUR GAME"))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[
+            .ContentPadding(FMargin(12, 6)).Text(FText::FromString(TEXT("Back to the world"))).OnClicked(Go(EMenu::Closed))]
+        + SVerticalBox::Slot().AutoHeight().Padding(18, 30, 8, 10)[Heading(TEXT("YOUR GAME"))]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
             SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[
                 SNew(SButton).ButtonStyle(&Style.Tile).IsEnabled(CanAct)
                 .ToolTip(MakeJadeToolTip(TAttribute<FText>::CreateLambda([Paused] { return FText::FromString(Paused() ? TEXT("Resume") : TEXT("Pause")); })))
                 .OnClicked_Lambda([this] { TogglePause(); return FReply::Handled(); })[
                     SNew(SImage).Image_Lambda([Paused, Resume = Style.Icon(TEXT("ui-play")), Pause = Style.Icon(TEXT("ui-pause"))]
                     { return Paused() ? Resume : Pause; })]]]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[InViewButton]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[ActionsButton]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[
-            SNew(STextBlock).Font(Style.Body(11)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[InViewButton]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[ActionsButton]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 12)[
+            SNew(STextBlock).Font(Style.Body(11)).ColorAndOpacity(Style.Muted).WrapTextAt(270.f)
                 .Text_Lambda([Name] { return FText::FromString(Name(TEXT("persistence"), TEXT("message"))); })]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
             SNew(SBox).Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("access")), TEXT("canManageSaves"))
                 ? EVisibility::Visible : EVisibility::Collapsed; })[GameButton(TEXT("Checkpoints"), TEXT("ui-checkpoints"), Go(EMenu::Checkpoints))]]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SNew(STextBlock).AutoWrapText(true).TextStyle(&Style.Label)
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 12)[SNew(STextBlock).WrapTextAt(270.f).TextStyle(&Style.Label)
             .Text_Lambda([WorldView] { return IsInstalledArtRelease(Object(WorldView(), TEXT("presentationRelease")))
                 ? FText::FromString(TEXT("The artwork installed with this game is selected.")) : FText::GetEmpty(); })]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[GameButton(TEXT("Settings & help"), TEXT("ui-settings"), Go(EMenu::Settings))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[GameButton(TEXT("Controls"), TEXT("ui-settings"), Go(EMenu::Controls))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[GameButton(TEXT("Settings & help"), TEXT("ui-settings"), Go(EMenu::Settings))]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[GameButton(TEXT("Controls"), TEXT("ui-settings"), Go(EMenu::Controls))]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
             .HAlign(HAlign_Left).IsEnabled(false).Text(FText::FromString(TEXT("Encyclopedia")))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(STextBlock).TextStyle(&Style.Label)
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[SNew(STextBlock).TextStyle(&Style.Label)
             .ColorAndOpacity(Style.Muted).Text(FText::FromString(TEXT("Not available yet.")))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[GameButton(TEXT("Intelligence & allowance"), TEXT("ui-help"), Go(EMenu::Allowance))]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[GameButton(TEXT("Intelligence & allowance"), TEXT("ui-help"), Go(EMenu::Allowance))]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 2)[Heading(TEXT("WORLD OPPORTUNITIES"))]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(STextBlock).AutoWrapText(true).TextStyle(&Style.Label)
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(STextBlock).WrapTextAt(270.f).TextStyle(&Style.Label)
             .Text_Lambda([this] { return Opportunities; })]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 2)[
             SNew(SBox).Visibility_Lambda([WorldView]
             { return Bool(Object(WorldView(), TEXT("access")), TEXT("controlling")) ? EVisibility::Collapsed : EVisibility::Visible; })[
                 Button(TEXT("Take control"), FOnClicked::CreateWeakLambda(this, [this]
                 { if (Session()) Session()->AcquireControl(true); return FReply::Handled(); }))]]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
             GameButton(TEXT("Sign out"), TEXT("ui-log-out"), FOnClicked::CreateWeakLambda(this, [this]
             { FinishReceipt(); if (Session()) Session()->SignOut(); return FReply::Handled(); }))];
 
@@ -478,7 +480,7 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map)) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)[
-            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events)) : SNullWidget::NullWidget]]
+            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events),Hotbar) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0,24)[
             SNew(SBox).Visibility_Lambda([this, AtEntry] { return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty()
                 && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[

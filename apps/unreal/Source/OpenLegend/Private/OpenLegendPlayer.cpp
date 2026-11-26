@@ -106,6 +106,8 @@ void AOpenLegendPlayer::BeginPlay()
     {
         ViewCamera->GetCameraComponent()->SetFieldOfView(70);
         ViewCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
+        ViewCamera->GetCameraComponent()->bOverrideAspectRatioAxisConstraint = true;
+        ViewCamera->GetCameraComponent()->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
         SetViewTarget(ViewCamera);
     }
     if (auto* Owner = Session())
@@ -446,13 +448,9 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     const double Distance = bOverhead ? 3200. : (bShoulder ? 200. : 480.) * Zoom / 5.5;
     const FVector Pivot = CameraFocus + FVector(0, 0, bOverhead ? 0 : 150);
     auto* Camera = ViewCamera->GetCameraComponent();
-    if (bOverhead)
-    {
-        int32 Width, Height;
-        GetViewportSize(Width, Height);
-        // The reference zoom is a half-height in metres; Unreal takes horizontal centimetres.
-        if (Height > 0) Camera->SetOrthoWidth(Zoom * 200.f * Width / Height);
-    }
+    // With the vertical axis fixed, UE interprets OrthoWidth as a vertical span.
+    // The browser's zoom is a half-height in metres at every window aspect ratio.
+    if (bOverhead) Camera->SetOrthoWidth(Zoom * 200.f);
     const FVector Desired = Pivot - Ahead * Distance + (bShoulder ? 55 * Right : FVector::ZeroVector);
     const uint64 GeometryRevision = Scene->CameraGeometryRevision();
     if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision
