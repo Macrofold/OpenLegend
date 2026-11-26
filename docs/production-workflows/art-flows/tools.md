@@ -127,7 +127,7 @@ higgsfield generate create seedream_v5_pro --prompt "$(cat views/v01-back.prompt
 
 - `--image` (an alias for `--image-references`) accepts a local path, an upload ID or a previous job ID. Repeat it for several references; Nano Banana Pro takes up to 14 and Seedream 5.0 Pro up to 10.
 - Name each reference's role in the prompt (identity, material, palette, construction or composition) and change one thing per edit.
-- Check whether a model treats a reference as style, identity or a start image before running dependent work.
+- Check whether a model treats a reference as style, identity or a start image before running dependent work. If the primary multi-reference editor triggers a false-positive safety refusal on an innocuous rear or profile turnaround view, generate that view with a second connected multi-reference model (`seedream_v5_pro` or `nano_banana_2_1`) conditioned on the accepted front and profile views so landmark heights stay aligned without blind retries.
 - Never upload an undifferentiated pile of references, anything private, or a reference whose rights forbid it.
 
 **Finishing tools.** Upscaling, layer separation and background removal are available. Upscale only outputs worth keeping, and inspect them again for altered ornament or invented detail. A "Layers" result is not proof of an editable layered source or clean alpha. If a required production format is not supported, keep the concept, finish it with another authorized tool, and record the limit.

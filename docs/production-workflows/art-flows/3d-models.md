@@ -115,7 +115,7 @@ Image-to-3D services rebuild what they are shown. A dramatic, lit, cropped conce
 - A long-lens, near-orthographic look with the camera at mid-height; no wide-angle distortion.
 - **Bodies in an A-pose:** arms about 30–45° down from horizontal and clear of the body, legs slightly apart, hands open and relaxed, head straight, a neutral face with the mouth closed. Use a T-pose only when the chosen rig route asks for it.
 - Gaps visible between arms and torso and between the legs; capes, hems and hair kept off the limbs where the design allows.
-- **Separate what the game separates:** remove held items, weapons and removable packs from the views and make them their own assets. Keep straps, belts and anything sewn on.
+- **Separate what the game separates:** remove held items, weapons and removable packs from the views and make them their own assets. Keep straps, belts and anything sewn on. For paired bilaterally symmetric items (such as left/right boots, gauntlets or pauldrons), depict **one single item** across all views to double 3D/texture resolution and prevent fused pairs, then mirror-pair in Blender with reversed face winding.
 - At least 1,024 px on the long side, PNG.
 
 **Views to make:**
@@ -145,7 +145,7 @@ A tool-neutral prompt for a reference drawing follows. For people, show the comp
 - which side each item, mark or asymmetry is on;
 - colours.
 
-Mirrored left/right mistakes are the most common error. Name the canonical view where views disagree and correct the others with targeted edits. Under `exact`, Mike approves the views before Step 4; otherwise show them beside the model sheet in Step 6.
+Mirrored left/right mistakes and vertical landmark drift are the most common errors. Check multi-view orthographic sets across horizontal alignment ruler lines so collars, waists, joints, cuffs and hems sit at identical heights; if one generated side view introduces perspective stagger on a bilaterally symmetric subject, mirror the clean orthographic side view rather than feeding conflicting silhouettes to 3D reconstruction. Name the canonical view where views disagree and correct the others with targeted edits. Under `exact`, Mike approves the views before Step 4; otherwise show them beside the model sheet in Step 6.
 
 ### Head views
 
@@ -226,8 +226,9 @@ For an unrigged model, `normalize` applies scale/facing/centering, transforms, a
 4. **Separate** held items, removable gear and moving parts into their own objects, with their pivots at their real hinge or grip. Appearance never sets collision, reach or capacity; those stay with the game's own definitions. Generate a part separately only when the extra control earns its fitting work, for example replacing a weak head while keeping an approved body and outfit; production parts, exported draw units and gameplay equipment are three separate decisions.
 5. **Topology:**
    - Rigid models may be decimated to budget after checking the silhouette stays.
+   - Distinguish solid props from **thin or deforming shells** (`1–3 mm` cloth, leather, sheet metal, open containers): image-to-3D generators inflate thin walls into `10–16 mm` foam-like shells and shatter UVs into hundreds of tiny islands that blur fine weave or grain under triangle decimation. Where thin rims, contact seating, joint deformation or surface grain matter, use a generated 3D mesh strictly as an **isolated high-resolution sculpt/bake donor** onto clean quad geometry modeled or draped at true physical thickness—never by decimating and radially inflating the thick generated shell. Bake multi-part or layered items **per isolated piece** so overlapping parts never ray-bleed onto one another.
    - When a generated mesh keeps the intended form and supports the required movement, materials and budgets, refine it directly; repair or rebuild only the topology that fails a needed deformation or silhouette.
-   - A body that will bend needs clean loops at shoulders, elbows, hips and knees. Where it lacks them, use a quad-topology generation setting, Blender's remesh followed by retopology, or a family body, rather than collapsing triangles. Quad output is an authoring option, not an acceptance test: the joints' structure, the exported triangles, the skinning and the rendered result decide.
+   - A body or wearable that will bend needs clean loops at shoulders, elbows, hips and knees. Where it lacks them, use clean retopology/draping or a family template rather than collapsing triangles. Quad output is an authoring option, not an acceptance test: the joints' structure, the exported triangles, the skinning and the rendered result decide.
 6. **Materials and textures:** use the [material recipe](production.md#materials-and-textures), the selected budget and the [look's production notes](../../../art-direction/decisions.md#how-the-current-look-changes-production).
    - Keep usable UVs. Repair or unwrap only where stretching, seams, map resolution or a required edit demands it; preserve the original textured source first. When UVs change, transfer or rebake every map using them onto the new layout, then inspect the face, neck, joints and garment seams at the intended distance.
    - Name materials by region and reuse appropriate sets; the proposed profile allows 8, not 8 per generated part. Use simple material values when they suffice. A high-to-low bake, a texture set for every region and a new shader are not routine finishing requirements.

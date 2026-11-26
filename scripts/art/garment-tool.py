@@ -1,4 +1,14 @@
-"""Body-independent modular garment authoring, inspection, and cleanup helper.
+"""Study-only garment inspection, 2D ruler-sheet, and donor-experiment helper (`2026-11-25-garment-authoring-proof`).
+
+IMPORTANT — NOT THE PRODUCTION WEARABLE WORKFLOW:
+  All 3D clothing, footwear, cloaks, armor, and accessories for OpenLegend MUST follow
+  `docs/production-workflows/art-flows/people.md` ("Author, bind and mask a modular wearable")
+  and bind to canonical neutral bodies via `scripts/art/people.py` (`bind_surface`,
+  `surface_skin_weights`, `hiddenRegions`). Do NOT use `mannequin` or `finish --conform-over`
+  (ghost-mannequin Meshy shell inflation, rejected on visual review in
+  `art-direction/studies/2026-11-25-garment-authoring-proof/README.md`) to author wearables.
+  `views-sheet`, `inspect`, and `ensemble` remain reusable for 2D ruler checks and Cycles
+  cavity/backface/turntable diagnostics.
 
 Run from Blender 5.2+ in background mode:
 

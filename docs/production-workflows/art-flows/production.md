@@ -237,8 +237,8 @@ The optional [motion reference](../../../art-direction/research/ai-asset-prompti
    When changing UVs, inspect a check pattern for stretching and seams; preserve asymmetric
    marks instead of mirroring them, and set island padding for the actual filtering and mip levels.
 2. Finish editable paint/graphs and required maps. Remove unintended baked light from maps
-   used as surface data; derive or author meaningful normal, roughness, height and other
-   channels instead of relabeling a color image.
+   used as surface data (suppressing baked studio specular streaks in `BaseColor` without altering hardware masks); derive or author meaningful normal, roughness, height and other
+   channels instead of relabeling a color image. Align clean, low-island-count UVs to physical material direction (woven warp/weft, leather panels, wood grain); when high-to-low baking or generator textures soften fine tactile structure (for example, woven cloth, stitched leather or timber grain), composite a scale-matched detail normal/roughness pass from a macro material reference rather than shipping smooth clay-like surfaces. Clamp stray metallic noise on matte organic materials (`cloth`, `leather`, `wood` → `metallic = 0.0`) independently of genuine metal hardware (`clasps`, `buckles`, `rivets`), so de-highlighting matte fabric never strips metallic sheen from hardware.
 3. Repair repeated boundaries and test a multi-tile assembly where repetition is required.
    For decals/atlases, define coverage, edge behavior and padding.
 4. Export supported channels with recorded color spaces, normal-map orientation, channel
