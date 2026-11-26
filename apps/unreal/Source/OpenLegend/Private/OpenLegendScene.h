@@ -168,7 +168,7 @@ private:
     TMap<FString, TWeakObjectPtr<UPointLightComponent>> FireLights;
     FVector LastLightViewer = FVector::ZeroVector;
     bool bFireShadows = true;
-    bool bSceneryReduced = false;
+    bool bSceneryStill = false;
     TArray<FSurface> Surfaces;
     TMap<FString, int32, FDefaultSetAllocator, TAuthoredKeyFuncs<int32>> SupportIds;
     TArray<uint8> WalkableTiles;

@@ -909,13 +909,15 @@ void AOpenLegendScene::Apply(const FObject& View)
         ClearActors();
         Scope = NewScope;
     }
-    if (bSceneryReduced != IsGlassMotionReduced())
+    const auto Clock = Object(View, TEXT("clock"));
+    const bool bStill = IsGlassMotionReduced() || Bool(Clock, TEXT("paused"));
+    if (bSceneryStill != bStill)
     {
-        bSceneryReduced = IsGlassMotionReduced();
+        bSceneryStill = bStill;
         for (const auto& Shape : Scenery)
-            if (auto* Mesh = Cast<UStaticMeshComponent>(Shape.Get())) Mesh->SetEvaluateWorldPositionOffset(!bSceneryReduced);
+            if (auto* Mesh = Cast<UStaticMeshComponent>(Shape.Get())) Mesh->SetEvaluateWorldPositionOffset(!bSceneryStill);
     }
-    UpdateDaylight(Object(View, TEXT("clock")));
+    UpdateDaylight(Clock);
     bool bReleaseChanged = false;
     const auto Release = Object(View, TEXT("presentationRelease"));
     if (ArtRelease != Release)

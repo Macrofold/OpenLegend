@@ -4,7 +4,6 @@
 #include "Engine/StaticMesh.h"
 #include "Misc/ConfigCacheIni.h"
 #include "OpenLegendCoordinates.h"
-#include "OpenLegendGlass.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 
@@ -144,7 +143,7 @@ void AOpenLegendScene::RefreshScenery()
             for (int32 Index = 0; Index < Transforms.Num(); ++Index)
                 Part->SetCustomDataValue(Index, 0, Transforms[Index].GetScale3D().Z, false);
             Part->SetBoundsScale(1.06f);
-            Part->SetEvaluateWorldPositionOffset(!IsGlassMotionReduced());
+            Part->SetEvaluateWorldPositionOffset(!bSceneryStill);
             Part->RegisterComponent();
             Scenery.Add(Part);
         }
