@@ -1,0 +1,331 @@
+#include "OpenLegendActions.h"
+#include "OpenLegendPlayer.h"
+#include "OpenLegendScene.h"
+#include "OpenLegendReading.h"
+#include "OpenLegendCoordinates.h"
+#include "OpenLegendTrade.h"
+#include "OpenLegendMenuStyle.h"
+#include "OpenLegendGlass.h"
+#include "Styling/SlateStyle.h"
+#include "Brushes/SlateNoResource.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/IMenu.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
+#include "HAL/PlatformTime.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SCompoundWidget.h"
+#include "Widgets/SViewport.h"
+#include "Widgets/Text/STextBlock.h"
+
+using namespace OpenLegend;
+
+DEFINE_LOG_CATEGORY(LogOpenLegendPointer);
+
+namespace
+{
+FText Words(const FString& Text) { return FText::FromString(Text); }
+
+const FSlateStyleSet& QuickMenuStyle()
+{
+    static const auto Skin=[]{
+        auto Result=MakeUnique<FSlateStyleSet>(TEXT("OpenLegendContext"));
+        Result->SetParentStyleName(FCoreStyle::Get().GetStyleSetName());
+        const auto& Style=FMenuStyle::Get();
+        Result->Set("Menu.Button",Style.Button);
+        Result->Set("Menu.Label",Style.Label);
+        Result->Set("Menu.Heading",FTextBlockStyle(Style.Label).SetFont(Style.Title(15)).SetColorAndOpacity(Style.Gold));
+        Result->Set("Menu.Separator",new FSlateBrush(Style.Divider));
+        Result->Set("Menu.Background",new FSlateNoResource());
+        return Result;
+    }();
+    return *Skin;
+}
+
+FString Help(const FObject& Row)
+{
+    TArray<FString> Parts;
+    for (const TCHAR* Key : {TEXT("description"),TEXT("reason")})
+        if (const auto Value = String(Row,Key); !Value.IsEmpty()) Parts.AddUnique(Value);
+    for (const auto& Entry : Array(Row,TEXT("facts")))
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Pair = nullptr;
+        FString Label,Value;
+        if (Entry && Entry->TryGetArray(Pair) && Pair->Num() == 2 && (*Pair)[0]->TryGetString(Label)
+            && (*Pair)[1]->TryGetString(Value)) Parts.Add(Label + TEXT(" — ") + Value);
+    }
+    return FString::Join(Parts,TEXT("\n"));
+}
+
+bool Displays(const FObject& Row)
+{
+    const FString Kind = String(Object(Row,TEXT("intent")),TEXT("kind"));
+    const auto Command = Object(Object(Row,TEXT("intent")),TEXT("command"));
+    return !String(Row,TEXT("label")).IsEmpty() && (Kind == TEXT("unavailable") || (Kind == TEXT("compose") && String(Object(Row,TEXT("intent")),TEXT("mode")) == TEXT("chat"))
+        || (Kind == TEXT("command") && Command));
+}
+
+class SActionList final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SActionList) {}
+        SLATE_ARGUMENT(TArray<FObject>, Rows)
+        SLATE_ARGUMENT(TFunction<bool()>, Current)
+        SLATE_ARGUMENT(TFunction<void(FObject)>, Execute)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& Args)
+    {
+        Rows = Args._Rows; Current = Args._Current; Execute = Args._Execute;
+        ChildSlot[SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()[SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
+                .HintText(Words(TEXT("Search known actions")))
+                .OnTextChanged_Lambda([this](const FText& Query){ Filter = Query.ToString().TrimStartAndEnd(); Limit=24; Render(); })]
+            + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(300)[SAssignNew(Scroll,SScrollBox)
+                .OnUserScrolled_Lambda([this](float Offset)
+                { if (Scroll && bMore && Offset > 0 && Offset >= Scroll->GetScrollOffsetOfEnd()-1) { Limit+=24; Render(); } })
+                + SScrollBox::Slot()[SAssignNew(Results,SVerticalBox)]]]];
+        Render();
+    }
+
+private:
+    void Render()
+    {
+        Results->ClearChildren(); int32 Count = 0; bMore = false;
+        for (const auto& Row : Rows)
+        {
+            const auto Label = String(Row,TEXT("label")), Category = String(Row,TEXT("category"));
+            if (!Filter.IsEmpty() && !Label.Contains(Filter) && !Category.Contains(Filter)
+                && !String(Row,TEXT("description")).Contains(Filter)
+                && !Array(Row,TEXT("keywords")).ContainsByPredicate([this](const auto& K)
+                    { return K && K->Type == EJson::String && K->AsString().Contains(Filter); })) continue;
+            if (++Count > Limit) { bMore = true; break; }
+            const bool bAllowed = Bool(Row,TEXT("enabled"));
+            const auto Detail = Help(Row);
+            // The outer row retains its tooltip even when its action button is disabled.
+            Results->AddSlot().AutoHeight().Padding(0,2)[SNew(SVerticalBox).ToolTip(MakeJadeToolTip(Words(Detail)))
+                + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .TextStyle(&FMenuStyle::Get().Label).Text(Words(Label))
+                    .IsEnabled_Lambda([this,bAllowed]{return bAllowed && Current();})
+                    .OnClicked_Lambda([this,Row]{if (Current() && Bool(Row,TEXT("enabled"))) Execute(Row); return FReply::Handled();})]
+                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                    .AutoWrapText(true).ColorAndOpacity(FMenuStyle::Get().Muted).Text(Words(String(Row,TEXT("reason"))))
+                    .Visibility(bAllowed || String(Row,TEXT("reason")).IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)]];
+        }
+        if (!Count) Results->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+            .Text(Words(Filter.IsEmpty() ? TEXT("No known actions here.") : TEXT("No actions match.")))];
+        if (bMore) Results->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+            .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Show more choices")))
+            .OnClicked_Lambda([this]{Limit+=24; Render(); return FReply::Handled();})];
+    }
+
+    TArray<FObject> Rows;
+    TFunction<bool()> Current;
+    TFunction<void(FObject)> Execute;
+    TSharedPtr<SScrollBox> Scroll;
+    TSharedPtr<SVerticalBox> Results;
+    FString Filter;
+    int32 Limit = 24;
+    bool bMore = false;
+};
+}
+
+TSharedRef<SWidget> MakeOpenLegendActionList(TArray<FObject> Choices, TFunction<bool()> Current,
+    TFunction<void(FObject)> Execute)
+{
+    Choices.RemoveAll([](const FObject& Row){return !Displays(Row);});
+    return SNew(SActionList).Rows(MoveTemp(Choices)).Current(MoveTemp(Current)).Execute(MoveTemp(Execute));
+}
+
+void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& At)
+{
+    if (!Session() || !Steering.CanControl() || !Hud || !Scene) return;
+    const auto Hit = TraceSelection(Cursor);
+    FVector Start, Ray;
+    const bool bSelf = DeprojectScreenPositionToWorld(Cursor.X, Cursor.Y, Start, Ray)
+        && Scene->HitsOwnBody(Start, Hit ? ToScene(Hit->Position) : Start + Ray * HitResultTraceDistance);
+    if (!bSelf && (!Hit || (Hit->Contact.IsEmpty() && Hit->Surface.IsEmpty()))) return;
+    ClearSelection(true);
+    bSelfContext = bSelf;
+    auto Context = MakeShared<FJsonObject>();
+    if (bSelf)
+    {
+        Context->SetStringField(TEXT("targetId"),String(Object(Session()->GetView(),TEXT("player")),TEXT("id")));
+    }
+    else if (!Hit->Contact.IsEmpty())
+    {
+        Target = Hit->Contact;
+        const auto Body = Scene->CurrentContact(Target);
+        TargetName = String(Body,TEXT("name"));
+        TargetRevision = String(Body,TEXT("contextActionRevision"));
+        Context->SetStringField(TEXT("targetId"), Target);
+    }
+    else
+    {
+        bGroundContext = true;
+        auto Point = EncodePoint(Hit->Position); Point->SetStringField(TEXT("surfaceId"), Hit->Surface);
+        Context->SetObjectField(TEXT("position"), Point);
+    }
+    const auto Weak = TWeakObjectPtr(this);
+    const uint64 Generation = SelectionGeneration;
+    TSharedRef<SBox> Panel = SNew(SBox).MinDesiredWidth(210)[SNew(STextBlock)
+        .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Opening actions…")))];
+    ContextPopup = FSlateApplication::Get().PushMenu(Hud.ToSharedRef(),FWidgetPath(),
+        SNew(SJadePane).Padding(6)[Panel], At, FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
+    if (!ContextPopup.IsValid()) return;
+    ContextContent = Panel;
+    UE_LOG(LogOpenLegendPointer,Verbose,TEXT("Right click opened the %s context menu"), bSelfContext ? TEXT("player") : bGroundContext ? TEXT("ground") : TEXT("subject"));
+    if (!Session()->Send(TEXT("/api/actions"),Context,[Weak,Generation,At](int32 Status,FObject Result)
+    {
+        auto* Self = Weak.Get();
+        if (!Self || !Self->ContextPopup.IsValid() || Self->SelectionGeneration != Generation) return;
+        if (Status != 200 || !Bool(Result,TEXT("ok")) || !Self->OffersAreCurrent(Generation))
+        {
+            if (auto Panel = Self->ContextContent.Pin()) Panel->SetContent(SNew(STextBlock)
+                .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Actions are unavailable. Choose the location again."))));
+            return;
+        }
+        Weak->ShowQuickActions(Object(Result,TEXT("catalogue")),Generation,At);
+    })) Panel->SetContent(SNew(STextBlock).Text(Words(TEXT("Could not check actions."))));
+}
+
+void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Generation, const FVector2D&)
+{
+    auto Panel = ContextContent.Pin();
+    if (!Panel) return;
+    const auto Weak = TWeakObjectPtr(this);
+    const auto Valid = [Weak,Generation]{ auto* Self=Weak.Get(); return Self && Self->OffersAreCurrent(Generation); };
+    FMenuBuilder Menu(true,nullptr,nullptr,false,&QuickMenuStyle());
+    const auto Utility = [&Menu,&Valid](const FString& Label,TFunction<void()> Action)
+    {
+        Menu.AddMenuEntry(Words(Label),FText(),FSlateIcon(),FUIAction(FExecuteAction::CreateLambda([Action=MoveTemp(Action)]{Action();}),
+            FCanExecuteAction::CreateLambda(Valid)));
+    };
+    const auto Entry = [Weak,Valid](FMenuBuilder& TargetMenu,const FObject& Row)
+    {
+        TargetMenu.AddMenuEntry(Words(String(Row,TEXT("label"))),Words(Help(Row)),FSlateIcon(),
+            FUIAction(FExecuteAction::CreateLambda([Weak,Valid,Row]{if (Valid()) Weak->RunWorldChoice(Row);}),
+                FCanExecuteAction::CreateLambda([Valid,Row]{return Valid() && Bool(Row,TEXT("enabled"));})));
+    };
+    const FString Selected = Target;
+    TArray<FObject> All;
+    for (const auto& Value : Array(Catalogue,TEXT("actions"))) if (const auto Row=Record(Value); Displays(Row)) All.Add(Row);
+    const auto Talk = All.FindByPredicate([](const FObject& Row){return Bool(Row,TEXT("enabled")) &&
+        String(Object(Row,TEXT("intent")),TEXT("kind")) == TEXT("compose") && String(Object(Row,TEXT("intent")),TEXT("mode")) == TEXT("chat");});
+    int32 Remaining = 4;
+    TSet<FString> Shown;
+    if (bSelfContext)
+    {
+        Utility(TEXT("Speak"), [Weak] { if (Weak.IsValid()) Weak->OpenWorldComposer(false); });
+        --Remaining;
+    }
+    if (Talk)
+    {
+        Entry(Menu,*Talk);
+        Shown.Add(String(*Talk,TEXT("id")));
+        --Remaining;
+    }
+    Utility(TEXT("Act"),[Weak,Selected]{if (Weak.IsValid()) Weak->OpenWorldComposer(true,Selected);});
+    if (const auto Subject = Scene ? Scene->CurrentContact(Selected) : nullptr)
+    {
+        const auto Storage = Object(Subject,TEXT("storage"));
+        double Revision;
+        if (Number(Storage,TEXT("revision"),Revision))
+        {
+            Utility(TEXT("Open ") + String(Subject,TEXT("name")),[Weak,Selected]{
+                auto* Player = Weak.Get();
+                if (Player && Player->ReadingPanel && Player->ShowMenu(EOpenLegendMenuPage::Character))
+                    OpenOpenLegendStorage(*Player->ReadingPanel,Selected);
+            });
+            --Remaining;
+        }
+        const auto TradeTitle = String(Object(Object(Subject,TEXT("trade")),TEXT("labels")),TEXT("title"));
+        if (!TradeTitle.IsEmpty())
+        {
+            Utility(TradeTitle,[Weak,Selected]{ if (auto* Player=Weak.Get()) Player->OpenTrade(Selected); });
+            --Remaining;
+        }
+        Utility(TEXT("Look closer"),[Weak,Selected]{if (Weak.IsValid()) Weak->OpenOffers(Selected);});
+        --Remaining;
+        bool Focus=false;
+        if (Subject->TryGetBoolField(TEXT("attentionPreference"),Focus))
+        {
+            Menu.AddMenuEntry(Words(Focus ? TEXT("Stop focusing here") : TEXT("Focus here")),FText(),FSlateIcon(),
+                FUIAction(FExecuteAction::CreateLambda([Weak,Selected,Focus,Generation] {
+                    auto* P=Weak.Get(); if (!P || !P->OffersAreCurrent(Generation)) return;
+                    auto Body=MakeShared<FJsonObject>();
+                    if (Focus) Body->SetField(TEXT("targetId"),MakeShared<FJsonValueNull>());
+                    else Body->SetStringField(TEXT("targetId"),Selected);
+                    P->Session()->Send(TEXT("/api/attention"),Body,[Weak,Generation](int32,FObject Reply) {
+                        if (auto* P=Weak.Get(); P && P->SelectionGeneration==Generation) P->Outcome=String(Reply,TEXT("message"));
+                    });
+                }),FCanExecuteAction::CreateLambda([Weak,Valid] {
+                    return Valid() && !Bool(Object(Weak->Session()->GetView(),TEXT("clock")),TEXT("paused"));
+                })));
+        }
+    }
+    const auto Primary = String(Catalogue,TEXT("defaultActionId"));
+    auto AddImmediate = [&](const FObject& Row){
+        const FString Id=String(Row,TEXT("id"));
+        if (Remaining > 0 && Bool(Row,TEXT("enabled")) && !Shown.Contains(Id))
+        { Entry(Menu,Row); Shown.Add(Id); --Remaining; }
+    };
+    if (!Primary.IsEmpty()) for (const auto& Row : All) if (SameWireText(String(Row,TEXT("id")),Primary)) AddImmediate(Row);
+    for (const auto& Row : All) AddImmediate(Row);
+    TMap<FString,TArray<FObject>> Groups;
+    TArray<FString> CategoryOrder;
+    for (const auto& Row : All)
+    {
+        if (Shown.Contains(String(Row,TEXT("id"))) || !Bool(Row,TEXT("enabled"))) continue;
+        const FString Key = String(Row,TEXT("category"));
+        if (!Groups.Contains(Key)) CategoryOrder.Add(Key);
+        Groups.FindOrAdd(Key).Add(Row);
+    }
+    for (const auto& Key : CategoryOrder)
+    {
+        const auto& Group=Groups.FindChecked(Key);
+        if (Group.Num()==1) Entry(Menu,Group[0]);
+        else Menu.AddSubMenu(Words(Key),FText(),FNewMenuDelegate::CreateLambda([Group,Entry](FMenuBuilder& Sub)
+        {Sub.SetStyle(&QuickMenuStyle(),TEXT("Menu")); for (const auto& Row : Group) Entry(Sub,Row);}));
+    }
+    Menu.AddMenuSeparator();
+    Utility(TEXT("All actions"),[Weak,All,Valid] {
+        auto* Self=Weak.Get(); if (!Self || !Valid()) return;
+        if (!Self->ShowMenu(EOpenLegendMenuPage::Actions)) return;
+        Self->Choices->ClearChildren();
+        Self->Choices->AddSlot().AutoHeight()[MakeOpenLegendActionList(All,Valid,[Weak](FObject Row) {
+            if (auto* Owner=Weak.Get()) Owner->RunWorldChoice(Row);
+        })];
+    });
+    Panel->SetContent(Menu.MakeWidget());
+}
+
+void AOpenLegendPlayer::RunWorldChoice(const FObject& Row,const FObject& Primary)
+{
+    if (!CanSubmitCommand() || !Bool(Row,TEXT("enabled"))) return;
+    const auto Intent = Object(Row,TEXT("intent"));
+    const FString Kind = String(Intent,TEXT("kind"));
+    const auto Command = Object(Intent,Kind==TEXT("compose") ? TEXT("preference") : TEXT("command"));
+    if (Command)
+    {
+        auto Exact = MakeShared<FJsonObject>(*Command);
+        if (Primary) Exact->SetObjectField(TEXT("primaryAction"), MakeShared<FJsonObject>(*Primary));
+        if (!SubmitCommand(MoveTemp(Exact))) return;
+    }
+    if (Kind==TEXT("compose") && String(Intent,TEXT("mode"))==TEXT("chat")) OpenComposer(String(Intent,TEXT("npcId")));
+}
+
+
+void AOpenLegendPlayer::OpenTrade(const FString& Contact)
+{
+    const auto Body = Scene ? Scene->CurrentContact(Contact) : nullptr;
+    if (!Body || !Object(Body,TEXT("trade")) || !TradePanel || !Steering.CanControl()) return;
+    OpenOffers(Contact);
+    if (MenuPage == EOpenLegendMenuPage::Actions && SameWireText(Target,Contact))
+        OpenOpenLegendTrade(*TradePanel);
+}

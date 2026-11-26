@@ -1,4 +1,7 @@
 #include "OpenLegendPlayer.h"
+#include "Framework/Application/IMenu.h"
+#include "OpenLegendActions.h"
+#include "OpenLegendWorldHud.h"
 #include "OpenLegendMenuStyle.h"
 
 #include "Algo/AnyOf.h"
@@ -195,6 +198,19 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
 {
     if (Params.Event == IE_Pressed && Algo::Find(WalkingKeys(), Params.Key))
         WalkPressedAt = Params.EventTimestamp;
+    if (Params.Event == IE_Pressed && QuickSlots && CanUseWorldControls())
+    {
+        static const FKey NumberKeys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
+        if (const FKey* NumberKey=Algo::Find(NumberKeys,Params.Key))
+        {
+            const auto Mods=FSlateApplication::Get().GetModifierKeys();
+            if (!Mods.IsControlDown() && !Mods.IsCommandDown() && !Mods.IsShiftDown() && !Mods.IsAltDown())
+            {
+                ActivateOpenLegendQuickSlot(*QuickSlots,static_cast<int32>(NumberKey-NumberKeys));
+                return true;
+            }
+        }
+    }
     // Read the viewport position at each physical edge. A short trackpad drag
     // can begin and end between two player ticks.
     if (Params.Viewport && Params.Key == EKeys::LeftMouseButton)
@@ -202,13 +218,20 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
         if (Params.Event == IE_Pressed || Params.Event == IE_DoubleClick) BeginPick();
         else if (Params.Event == IE_Released) EndPick();
     }
+    else if (OrbitCursor && Params.Event == IE_Axis && (Params.Key == EKeys::MouseX || Params.Key == EKeys::MouseY)) UpdateOrbit();
     else if (Params.Key == EKeys::RightMouseButton)
     {
         if (Params.Event == IE_Pressed) BeginOrbit();
         else if (Params.Event == IE_Released)
         {
             UpdateOrbit();
+            FVector2D Cursor, Screen;
+            const bool Click = OrbitPress.IsSet() && !bOrbitDragged && CanUseWorldControls() && ReadPickCursor(Cursor, Screen);
+            if (bOrbitDragged)
+                UE_LOG(LogOpenLegendPointer,Verbose,TEXT("Right drag released; camera changed yaw %.2f pitch %.2f"),
+                    FRotator::NormalizeAxis(LookYaw-OrbitAngles.X),LookPitch-OrbitAngles.Y);
             EndOrbit();
+            if (Click) OpenContextAtCursor(Cursor, Screen);
         }
     }
     return Super::InputKey(Params);
@@ -237,7 +260,7 @@ bool AOpenLegendPlayer::WouldUseKeyboard() const
 
 bool AOpenLegendPlayer::CanUseWorldControls() const
 {
-    return MenuPage == EOpenLegendMenuPage::Closed && WouldUseKeyboard();
+    return MenuPage == EOpenLegendMenuPage::Closed && !bComposerOpen && !ContextPopup.IsValid() && WouldUseKeyboard();
 }
 
 void AOpenLegendPlayer::ShortcutMenu(const FInputActionInstance&, EOpenLegendMenuPage Page)
@@ -247,9 +270,11 @@ void AOpenLegendPlayer::ShortcutMenu(const FInputActionInstance&, EOpenLegendMen
 
 void AOpenLegendPlayer::BeginOrbit()
 {
-    FVector2D Cursor;
-    if (!CanUseWorldControls() || !Steering.HasPose() || bAttackPointerHeld
-        || !GetMousePosition(Cursor.X, Cursor.Y)) return;
+    FVector2D Cursor, Screen;
+    if (!CanUseWorldControls() || !Steering.HasPose() || bAttackPointerHeld || !ReadPickCursor(Cursor, Screen)) return;
+    OrbitPress = Screen;
+    OrbitAngles = FVector2D(LookYaw, LookPitch);
+    bOrbitDragged = false;
     CancelPick();
     OrbitCursor = Cursor;
 }
@@ -258,13 +283,19 @@ void AOpenLegendPlayer::UpdateOrbit()
 {
     if (!OrbitCursor) return;
     FVector2D Cursor;
-    if (!CanUseWorldControls() || !GetMousePosition(Cursor.X, Cursor.Y))
+    FVector2D Screen;
+    if (!CanUseWorldControls() || !ReadPickCursor(Cursor, Screen))
     {
         EndOrbit();
         return;
     }
     // In viewport pixels right increases X and up decreases Y on both platforms.
     // Unreal camera yaw and pitch increase right and up.
+    if (!bOrbitDragged && OrbitPress)
+    {
+        if (FVector2D::DistSquared(*OrbitPress,Screen) < FSlateApplication::Get().GetDragTriggerDistanceSquared()) return;
+        bOrbitDragged = true;
+    }
     const FVector2D Delta = Cursor - *OrbitCursor;
     OrbitCursor = Cursor;
     LookYaw = FRotator::NormalizeAxis(LookYaw + Delta.X * 0.2);
@@ -275,6 +306,8 @@ void AOpenLegendPlayer::UpdateOrbit()
 void AOpenLegendPlayer::EndOrbit()
 {
     OrbitCursor.Reset();
+    OrbitPress.Reset();
+    bOrbitDragged = false;
 }
 
 void AOpenLegendPlayer::PressAxis(const FInputActionInstance&, EAxis Axis, bool bDown)
@@ -351,6 +384,7 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     CurrentMouseCursor = Attack && Attack->IsAttackMode() && MenuPage == EOpenLegendMenuPage::Closed
         ? EMouseCursor::Crosshairs : EMouseCursor::Default;
     UpdateOrbit();
+    UpdateWorldHover();
 
     const double Now = FPlatformTime::Seconds();
     double StartAge = 0;
@@ -374,15 +408,24 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     const FVector Ahead = FRotator(LookPitch, LookYaw, 0).Vector();
     const FVector Right = FRotator(0, LookYaw + 90, 0).Vector();
     const bool bShoulder = ViewAngle == ECamera::Shoulder;
-    const double Distance = bShoulder ? 200 : ViewAngle == ECamera::Elevated ? 950 : 480;
-    const FVector Pivot = ToScene(Foot) + FVector(0, 0, 150);
+    const bool bOverhead = ViewAngle == ECamera::Elevated;
+    const double Distance = bShoulder ? 200 : bOverhead ? 3200 : 480;
+    const FVector Pivot = ToScene(Foot) + FVector(0, 0, bOverhead ? 0 : 150);
+    auto* Camera = ViewCamera->GetCameraComponent();
+    if (bOverhead)
+    {
+        int32 Width, Height;
+        GetViewportSize(Width, Height);
+        // The browser frames an 11-metre vertical span; UE's ortho width is horizontal centimetres.
+        if (Height > 0) Camera->SetOrthoWidth(1100.f * Width / Height);
+    }
     const FVector Desired = Pivot - Ahead * Distance + (bShoulder ? 55 * Right : FVector::ZeroVector);
     const uint64 GeometryRevision = Scene->CameraGeometryRevision();
     if (!LastCameraTrace || LastCameraTrace->GeometryRevision != GeometryRevision
         || LastCameraTrace->Pivot != Pivot || LastCameraTrace->Desired != Desired)
     {
         FHitResult Obstruction;
-        const bool bHit = GetWorld()->SweepSingleByChannel(Obstruction, Pivot, Desired,
+        const bool bHit = !bOverhead && GetWorld()->SweepSingleByChannel(Obstruction, Pivot, Desired,
             FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12));
         LastCameraTrace = FCameraTrace{Pivot, Desired, bHit ? Obstruction.Location : Desired, GeometryRevision};
     }
@@ -416,7 +459,7 @@ void AOpenLegendPlayer::ApplyView()
         {
             if (bScopeChanged) SuspendSpeechDraft();
         }
-        else SuspendedSpeechDraft.Reset();
+        else { SuspendedSpeechDraft.Reset(); ComposerDrafts.Reset(); }
     }
     if (bScopeChanged)
     {
@@ -434,6 +477,8 @@ void AOpenLegendPlayer::ApplyView()
         SelectionScope = Scope;
         PrivateDraftScope = String(Access, TEXT("privateDraftScope"));
         ClearSelection();
+        bComposerOpen = false;
+        ResetWorldHover();
         bLookReady = false;
     }
     UpdateDeathNotice(View);
@@ -455,7 +500,14 @@ void AOpenLegendPlayer::ApplyView()
     {
         Outcome = TEXT("A previous request may have finished. Check its result.");
     }
-    if (bScopeChanged) RestoreSpeechDraft();
+    if (bScopeChanged)
+    {
+        if (!SameWireText(SpeechDraftOwner, PrivateDraftScope) || !SameWireText(SpeechDraftTimeline, Timeline))
+            ComposerDrafts.Reset();
+        SpeechDraftOwner = PrivateDraftScope;
+        SpeechDraftTimeline = Timeline;
+        RestoreSpeechDraft();
+    }
     if (bChoosingContact) RefreshContactChoices(View);
     if (CatalogueKey.IsSet() && !CatalogueIsCurrent(View))
     {
@@ -479,6 +531,7 @@ void AOpenLegendPlayer::ApplyView()
                 ++SelectionGeneration;
                 ++ComposerGeneration;
                 bMaySpeak = false;
+                if (bComposerOpen) ReadSpeechAvailability();
                 if (Choices)
                 {
                     Choices->ClearChildren();
@@ -488,6 +541,8 @@ void AOpenLegendPlayer::ApplyView()
             }
         }
     }
+    if (bComposerOpen && !bUnaddressedSpeechDraft && (!SpeechAvailabilityKey || *SpeechAvailabilityKey != ReadCatalogueKey(View)
+        || bSpeechControl != Steering.CanControl())) ReadSpeechAvailability();
     if (!bLookReady)
     {
         LookYaw = ToSceneYaw(NumberOr(Object(View, TEXT("player")), TEXT("heading"), 0));
@@ -537,12 +592,18 @@ void AOpenLegendPlayer::SelectCamera(ECamera Angle)
     CancelPick();
     EndOrbit();
     ViewAngle = Angle;
-    LookPitch = ViewAngle == ECamera::Elevated ? -58 : -12;
+    LookPitch = ViewAngle == ECamera::Elevated ? -FMath::RadiansToDegrees(.68) : -12;
+    if (ViewCamera)
+        ViewCamera->GetCameraComponent()->SetProjectionMode(ViewAngle == ECamera::Elevated
+            ? ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective);
+    LastCameraTrace.Reset();
 }
 
 void AOpenLegendPlayer::Escape()
 {
-    if (MenuPage != EOpenLegendMenuPage::Closed) ShowMenu(EOpenLegendMenuPage::Closed);
+    if (bPickingBuildSite) { bPickingBuildSite = false; Outcome.Reset(); ShowMenu(EOpenLegendMenuPage::Building); }
+    else if (bComposerOpen) CloseWorldComposer();
+    else if (MenuPage != EOpenLegendMenuPage::Closed) ShowMenu(EOpenLegendMenuPage::Closed);
     else if (Attack && (Attack->IsAttackMode() || Attack->CanCancel()))
     {
         EndOrbit();
@@ -570,7 +631,11 @@ void AOpenLegendPlayer::BeginPick()
         return;
     }
     FVector2D Cursor, ScreenPosition;
-    if (CanPick() && ReadPickCursor(Cursor, ScreenPosition)) PointerPress = ScreenPosition;
+    if (CanPick() && ReadPickCursor(Cursor, ScreenPosition))
+    {
+        PointerPress = ScreenPosition;
+        BeginPrimaryClick(Cursor);
+    }
 }
 
 bool AOpenLegendPlayer::ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition) const
@@ -599,6 +664,8 @@ bool AOpenLegendPlayer::UpdatePick(FVector2D& Cursor)
 void AOpenLegendPlayer::CancelPick()
 {
     PointerPress.Reset();
+    bShortcutPressed = false;
+    PressedBinding.Reset();
 }
 
 void AOpenLegendPlayer::CancelPointerGesture()
@@ -667,26 +734,33 @@ void AOpenLegendPlayer::EndPick()
     }
     FVector2D Cursor;
     if (!UpdatePick(Cursor)) return;
-    CancelPick();
-
     const auto Hit = TraceSelection(Cursor);
+    if (bPickingBuildSite)
+    {
+        CancelPick();
+        if (Hit && !Hit->Surface.IsEmpty()) ReviewBuildSite(Hit->Position, Hit->Surface);
+        return;
+    }
+    if (bShortcutPressed)
+    {
+        EndPrimaryClick(Hit.IsSet() ? &*Hit : nullptr);
+        CancelPick();
+        return;
+    }
+    CancelPick();
     if (Hit && !Hit->Contact.IsEmpty())
     {
         OpenOffers(Hit->Contact);
         return;
     }
-    if (bChoosingContact || CatalogueKey.IsSet() || !Target.IsEmpty())
-    {
-        ClearSelection();
-        return;
-    }
+    if (bChoosingContact || CatalogueKey.IsSet() || !Target.IsEmpty() || bSelfContext || bGroundContext) ClearSelection();
     if (!Hit || Hit->Surface.IsEmpty()) return;
     auto Command = MakeShared<FJsonObject>();
     Command->SetStringField(TEXT("type"), TEXT("move"));
     auto Destination = EncodePoint(Hit->Position);
     Destination->SetStringField(TEXT("surfaceId"), Hit->Surface);
     Command->SetObjectField(TEXT("position"), Destination);
-    SubmitCommand(Command);
+    if (SubmitCommand(Command)) UE_LOG(LogOpenLegendPointer, Verbose, TEXT("Left click requested a walk"));
 }
 
 bool AOpenLegendPlayer::SelectionIsCurrent(uint64 Generation) const
@@ -704,6 +778,16 @@ void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
     CatalogueKey.Reset();
     CatalogueContacts.Reset();
     CatalogueEntityRows.Reset();
+    if (bKeepUnaddressedDraft && bComposerOpen && !DraftTarget.IsEmpty() && Composer && !Composer->GetText().IsEmpty())
+    {
+        SaveComposerDraft();
+        bUnaddressedSpeechDraft = true;
+        ComposerReason = TEXT("The selected subject is no longer in view. Choose a subject again to use these words.");
+    }
+    if (auto Popup = ContextPopup.Pin()) Popup->Dismiss();
+    ContextPopup.Reset();
+    bGroundContext = false;
+    bSelfContext = false;
     Target.Reset();
     TargetRevision.Reset();
     TargetName.Reset();
@@ -804,7 +888,7 @@ bool AOpenLegendPlayer::OffersAreCurrent(uint64 Generation)
 {
     auto* Owner = Session();
     return Owner && Steering.CanControl() && Generation == SelectionGeneration
-        && (CatalogueKey.IsSet() ? CatalogueIsCurrent(Owner->GetView()) : SelectionIsCurrent(Generation));
+        && (CatalogueKey.IsSet() ? CatalogueIsCurrent(Owner->GetView()) : bGroundContext || bSelfContext || SelectionIsCurrent(Generation));
 }
 
 void AOpenLegendPlayer::OpenOffers(const FString& Contact)
@@ -846,22 +930,34 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
             return;
         }
         Self->Choices->ClearChildren();
+        if (!Self->Target.IsEmpty() && Self->Scene)
+        {
+            const auto Subject = Self->Scene->CurrentContact(Self->Target);
+            const auto AddDetail = [Self](const FString& Detail)
+            {
+                if (!Detail.IsEmpty()) Self->Choices->AddSlot().AutoHeight().Padding(0,2)[
+                    SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Detail)).AutoWrapText(true)];
+            };
+            AddDetail(String(Subject,TEXT("description")));
+            AddDetail(String(Subject,TEXT("status")));
+            for (const auto& Entry : Array(Subject,TEXT("traits")))
+            {
+                const auto Trait=Record(Entry);
+                AddDetail(String(Trait,TEXT("name")) + TEXT(" — ") + String(Trait,TEXT("description")));
+            }
+            for (const auto& Entry : Array(Subject,TEXT("contents")))
+            {
+                const auto Item=Record(Entry);
+                AddDetail(String(Item,TEXT("name")) + TEXT(" × ") + FText::AsNumber(NumberOr(Item,TEXT("quantity"),0)).ToString());
+            }
+        }
+        TArray<FObject> Rows;
         const bool bCatalogue = Self->CatalogueKey.IsSet();
         const auto View = Self->Session()->GetView();
         const FString PlayerId = String(Object(View, TEXT("player")), TEXT("id"));
         for (const auto& Value : Array(Object(Result, TEXT("catalogue")), TEXT("actions")))
         {
             const auto Choice = Record(Value);
-            const bool bEnabled = Bool(Choice, TEXT("enabled"));
-            const FString Label = String(Choice, TEXT("label"));
-            const auto Intent = Object(Choice, TEXT("intent"));
-            const FString Kind = String(Intent, TEXT("kind"));
-            const auto Command = Kind == TEXT("command") ? Object(Intent, TEXT("command")) : nullptr;
-            const FString Contact = String(Intent, TEXT("npcId"));
-            const bool bConversation = !bCatalogue && Kind == TEXT("compose")
-                && String(Intent, TEXT("mode")) == TEXT("chat")
-                && Contact.Equals(Self->Target, ESearchCase::CaseSensitive);
-            if (Label.IsEmpty() || (!Command && !bConversation && Kind != TEXT("unavailable"))) continue;
             if (bCatalogue)
             {
                 const FString Subject = String(Choice, TEXT("targetId"));
@@ -872,40 +968,14 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
                     Self->CatalogueContacts.FindOrAdd(Subject) = String(Body, TEXT("contextActionRevision"));
                 }
             }
-            FString Detail = bEnabled ? FString() : String(Choice, TEXT("reason"));
-            for (const auto& Fact : Array(Choice, TEXT("facts")))
-            {
-                if (!Fact || Fact->Type != EJson::Array) continue;
-                const auto& Pair = Fact->AsArray();
-                if (Pair.Num() == 2 && Pair[0]->Type == EJson::String && Pair[1]->Type == EJson::String)
-                {
-                    if (!Detail.IsEmpty()) Detail += TEXT("\n");
-                    Detail += Pair[0]->AsString() + TEXT(" — ") + Pair[1]->AsString();
-                }
-            }
-            Self->Choices->AddSlot().AutoHeight()[
-                SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
-                    .IsEnabled_Lambda([Weak, bEnabled, bConversation, bCommand = Command.IsValid()]
-                    {
-                        const auto* Player = Weak.Get();
-                        return Player && bEnabled && (bConversation || (bCommand && Player->CanSubmitCommand()));
-                    })
-                    .OnClicked_Lambda([Weak, Contact, Selection, Command, bConversation, bEnabled]
-                    {
-                        auto* Player = Weak.Get();
-                        if (!Player || !bEnabled || !Player->OffersAreCurrent(Selection)) return Done();
-                        if (bConversation) Player->OpenComposer(Contact);
-                        else if (Command) Player->SubmitCommand(MakeShared<FJsonObject>(*Command));
-                        return Done();
-                    })]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).Text(FText::FromString(Detail)).AutoWrapText(true)
-                    .Visibility(Detail.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)]
-            ];
+            Rows.Add(Choice);
         }
-        if (Self->Choices->NumSlots() == 0) Self->ShowOfferMessage(TEXT("No actions are available here."));
+        auto Current = [Weak, Selection] {
+            auto* Player = Weak.Get();
+            return Player && Player->CanSubmitCommand() && Player->OffersAreCurrent(Selection);
+        };
+        Self->Choices->AddSlot().AutoHeight()[MakeOpenLegendActionList(MoveTemp(Rows), Current,
+            [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); })];
     });
     if (!bSent) ShowOfferMessage(TEXT("Could not open actions. Open them again."));
 }
@@ -942,32 +1012,15 @@ bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FSt
     return SendRetainedRequest(TEXT("/api/command"), Receipt);
 }
 
-void AOpenLegendPlayer::OpenComposer(const FString& Contact)
-{
-    if (!Session() || !Composer || !Scene || !Scene->CurrentContact(Contact)
-        || !Target.Equals(Contact, ESearchCase::CaseSensitive)) return;
-    if (bUnaddressedSpeechDraft)
-    {
-        // A newly chosen recipient is different from the address of any
-        // pending request that began before the interruption.
-        bUnaddressedSpeechDraft = false;
-        ++DraftRevision;
-    }
-    DraftTarget = Contact;
-    ReleaseInput();
-    FSlateApplication::Get().SetKeyboardFocus(Composer);
-    ReadSpeechAvailability();
-}
-
 void AOpenLegendPlayer::SuspendSpeechDraft()
 {
-    if (!Composer || (DraftTarget.IsEmpty() && !bUnaddressedSpeechDraft)
+    if (!Composer || (!bComposerOpen && DraftTarget.IsEmpty() && !bUnaddressedSpeechDraft)
         || PrivateDraftScope.IsEmpty() || SelectedTimeline.IsEmpty()) return;
     FText Text = Composer->GetText();
     if (!Text.IsEmpty())
     {
         SuspendedSpeechDraft = FSuspendedSpeechDraft{
-            PrivateDraftScope, SelectedTimeline, DraftTarget, MoveTemp(Text), DraftRevision};
+            PrivateDraftScope, SelectedTimeline, DraftTarget, MoveTemp(Text), DraftRevision, ComposerMode};
     }
 }
 
@@ -978,12 +1031,14 @@ void AOpenLegendPlayer::RestoreSpeechDraft()
     SuspendedSpeechDraft.Reset();
     if (!Composer || !Scene || !Draft.Owner.Equals(PrivateDraftScope, ESearchCase::CaseSensitive)
         || !Draft.Timeline.Equals(SelectedTimeline, ESearchCase::CaseSensitive)) return;
+    ComposerMode = Draft.Mode;
+    bComposerOpen = true;
     Composer->SetText(Draft.Text);
     // Restoring the same text is not a player edit. Keep the pending send
     // bound to it only if the player had not already changed that draft.
     if (SubmittedDraft && *SubmittedDraft == Draft.Revision) SubmittedDraft = DraftRevision;
     const auto Contact = Draft.Target.IsEmpty() ? nullptr : Scene->CurrentContact(Draft.Target);
-    if (!Contact)
+    if (!Contact && !Draft.Target.IsEmpty())
     {
         // A new control grant or sight lease can replace a public contact.
         // Keep the player's words without assuming who they apply to.
@@ -1000,20 +1055,31 @@ void AOpenLegendPlayer::RestoreSpeechDraft()
 
 void AOpenLegendPlayer::ReadSpeechAvailability()
 {
+    const auto View=Session() ? Session()->GetView() : nullptr;
+    if (!View) return;
+    SpeechAvailabilityKey = ReadCatalogueKey(View);
+    bSpeechControl = Steering.CanControl();
     const uint64 Selection = SelectionGeneration;
     const uint64 Draft = ++ComposerGeneration;
     bMaySpeak = false;
     bReply = false;
-    const FString Route = TEXT("/api/player-interaction/availability?mode=speak&targetId=")
-        + FGenericPlatformHttp::UrlEncode(DraftTarget);
+    if (ComposerMode == EComposerMode::Describe)
+    {
+        bMaySpeak = Steering.CanControl();
+        ComposerReason.Reset();
+        return;
+    }
+    FString Route = ComposerMode == EComposerMode::Act ? TEXT("/api/player-interaction/availability?mode=act")
+        : TEXT("/api/player-interaction/availability?mode=speak");
+    if (!DraftTarget.IsEmpty()) Route += TEXT("&targetId=") + FGenericPlatformHttp::UrlEncode(DraftTarget);
+    ComposerReason = TEXT("Checking availability…");
     const bool bStarted = Session()->Read(Route, [Weak = TWeakObjectPtr(this), Selection, Draft](int32, FObject Result)
     {
         auto* Self = Weak.Get();
-        if (!Self || !Self->SelectionIsCurrent(Selection) || Self->ComposerGeneration != Draft) return;
+        if (!Self || !Self->bComposerOpen || Self->SelectionGeneration != Selection || Self->ComposerGeneration != Draft) return;
         Self->bMaySpeak = Bool(Result, TEXT("available"));
         Self->bReply = Bool(Result, TEXT("reply"));
-        if (!Self->Receipt)
-            Self->Outcome = Result ? String(Result, TEXT("reason")) : TEXT("Could not check speech. Choose Speak again.");
+        Self->ComposerReason = Result ? String(Result, TEXT("reason")) : TEXT("Could not check availability. Reopen the composer to try again.");
     });
     if (!bStarted && !Receipt) Outcome = TEXT("Could not check speech. Choose Speak again.");
 }
@@ -1027,20 +1093,24 @@ void AOpenLegendPlayer::Say()
         Outcome = TEXT("Choose a person to use your draft.");
         return;
     }
-    if (!View || !Composer || !bMaySpeak || !Scene || !Scene->CurrentContact(DraftTarget)) return;
-    const FString Line = Composer->GetText().ToString();
+    if (!View || !Composer || !bComposerOpen || !CanSubmitCommand() || !bMaySpeak
+        || (!DraftTarget.IsEmpty() && (!Scene || !Scene->CurrentContact(DraftTarget)))) return;
+    const FString Line = Composer->GetText().ToString().TrimStartAndEnd();
     if (Line.IsEmpty()) return;
+    if (ComposerMode != EComposerMode::Speak) { SubmitTypedWords(Line); return; }
     if (!bReply)
     {
         auto Command = MakeShared<FJsonObject>();
         Command->SetStringField(TEXT("type"), TEXT("say"));
         Command->SetStringField(TEXT("text"), Line);
-        Command->SetStringField(TEXT("targetId"), DraftTarget);
+        Command->SetStringField(TEXT("volume"), SpeechVolume);
+        if (!DraftTarget.IsEmpty()) Command->SetStringField(TEXT("targetId"), DraftTarget);
         SubmitCommand(Command);
         return;
     }
     auto Request = MakeShared<FJsonObject>();
     Request->SetStringField(TEXT("npcId"), DraftTarget);
+    Request->SetStringField(TEXT("volume"), SpeechVolume);
     Request->SetStringField(TEXT("text"), Line);
     SubmitConversation(TEXT("/api/chat"), Request, true);
 }
@@ -1110,7 +1180,7 @@ bool AOpenLegendPlayer::FinishReply(const FString& Status, const FString& Messag
     const bool bFailed = Status == TEXT("failed");
     if (!bFailed && Status != TEXT("completed") && Status != TEXT("cancelled") && Status != TEXT("stale"))
         return false;
-    if (bFailed)
+    if (bFailed && ReceiptRoute == TEXT("/api/chat/receipt"))
     {
         FailedReplyId = PendingJob;
         FailedReplyMessage = Message;
@@ -1210,6 +1280,7 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     if (bAccepted && Composer && SubmittedDraft && *SubmittedDraft == DraftRevision)
     {
         bUnaddressedSpeechDraft = false;
+        ComposerDrafts.Remove(ComposerDraftKey());
         Composer->SetText(FText::GetEmpty());
         SubmittedDraft.Reset();
     }

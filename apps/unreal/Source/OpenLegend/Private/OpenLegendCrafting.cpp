@@ -1,0 +1,365 @@
+#include "OpenLegendCrafting.h"
+
+#include "Net/OpenLegendSession.h"
+#include "OpenLegendArt.h"
+#include "OpenLegendActions.h"
+#include "Widgets/Layout/SBorder.h"
+#include "OpenLegendMenuStyle.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SExpandableArea.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SCompoundWidget.h"
+#include "Widgets/SNullWidget.h"
+#include "Widgets/Text/STextBlock.h"
+
+namespace
+{
+using namespace OpenLegend;
+
+FString Amount(double Value)
+{
+    return FText::AsNumber(Value).ToString();
+}
+
+TSharedRef<STextBlock> Line(const FString& Value, bool bHeading = false)
+{
+    const auto& Style = FMenuStyle::Get();
+    return SNew(STextBlock).Text(FText::FromString(Value)).AutoWrapText(true)
+        .Font(bHeading ? Style.Title(16) : Style.Body(13)).ColorAndOpacity(bHeading ? Style.Gold : Style.Ink);
+}
+
+bool HasSupplies(const FObject& Recipe)
+{
+    for (const auto& Entry : Array(Recipe, TEXT("ingredients")))
+    {
+        const auto Row = Record(Entry);
+        if (NumberOr(Row, TEXT("available"), -1) < NumberOr(Row, TEXT("quantity"), 0)) return false;
+    }
+    for (const auto& Entry : Array(Recipe, TEXT("retainedTools")))
+    {
+        const auto Row = Record(Entry);
+        const double Needed = NumberOr(Row, TEXT("quantity"), 0);
+        if (!Array(Row, TEXT("choices")).ContainsByPredicate([Needed](const auto& Choice)
+        { return NumberOr(Record(Choice), TEXT("available"), -1) >= Needed; })) return false;
+    }
+    return true;
+}
+
+class SCrafting final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SCrafting) {}
+        SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_ARGUMENT(TFunction<bool()>, CanSubmit)
+        SLATE_ARGUMENT(TFunction<void(TSharedPtr<FJsonObject>)>, Submit)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& Args)
+    {
+        Session = Args._Session;
+        CanSubmit = Args._CanSubmit;
+        Submit = Args._Submit;
+        ChildSlot[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(0.23f).Padding(4)[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Owned, SCheckBox)
+                    .OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
+                    { bHaveAll = NewState == ECheckBoxState::Checked; Render(); })[Line(TEXT("Have everything"))]]
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Categories, SVerticalBox)]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+                    .HeaderContent()[Line(TEXT("Method source"))]
+                    .BodyContent()[SAssignNew(Sources, SVerticalBox)]]]
+            + SHorizontalBox::Slot().FillWidth(0.32f).Padding(4)[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
+                    .HintText(FText::FromString(TEXT("Search recipes")))
+                    .OnTextChanged_Lambda([this](const FText& Input) { Query = Input.ToString().TrimStartAndEnd(); Render(); })]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox)
+                    + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
+            + SHorizontalBox::Slot().FillWidth(0.45f).Padding(6, 0)[SNew(SBox).MaxDesiredHeight(520)[SNew(SScrollBox)
+                + SScrollBox::Slot()[SAssignNew(Details, SVerticalBox)]]]];
+        SetVisibility(EVisibility::Collapsed);
+        Session->OnViewChanged.AddSP(this, &SCrafting::Changed);
+    }
+
+    ~SCrafting()
+    {
+        if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
+    }
+
+    void Open(bool bOpen)
+    {
+        if (bOpen == bVisible) return;
+        bVisible = bOpen;
+        SetVisibility(bOpen ? EVisibility::Visible : EVisibility::Collapsed);
+        ++Request;
+        Offer.Reset();
+        MoreOptions.Reset();
+        if (bVisible) UpdateView(true);
+    }
+
+private:
+    void Changed() { UpdateView(false); }
+
+    void UpdateView(bool bForce)
+    {
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        const FString Scope = String(Object(View, TEXT("access")), TEXT("scope"));
+        const FString Timeline = String(View, TEXT("saveTimeline"));
+        if (!SameWireText(Scope, CurrentScope) || !SameWireText(Timeline, CurrentTimeline))
+        {
+            ++Request;
+            CurrentScope = Scope;
+            CurrentTimeline = Timeline;
+            Selected.Reset(); Category.Reset(); Source.Reset(); Query.Reset(); bHaveAll = false;
+            Offer.Reset(); Rows.Reset(); bForce = true;
+            Search->SetText(FText::GetEmpty());
+            Owned->SetIsChecked(ECheckBoxState::Unchecked);
+            Categories->ClearChildren(); Recipes->ClearChildren(); Details->ClearChildren(); Sources->ClearChildren();
+        }
+        if (!bVisible || !View) return;
+        const auto Rec = View->TryGetField(TEXT("recipes"));
+        const auto Clock = Object(View, TEXT("clock"));
+        const bool Paused = Bool(Clock, TEXT("paused"));
+        const double Speed = NumberOr(Clock, TEXT("baseRatio"), 0) * NumberOr(Clock, TEXT("speed"), 0);
+        const bool Control = Bool(Object(View, TEXT("access")), TEXT("controlling"));
+        const auto Body = Object(View, TEXT("player"));
+        const double Stock = NumberOr(Body, TEXT("inventoryRevision"), -1);
+        const bool Alive = Bool(Body, TEXT("alive"));
+        if (!bForce && Rows.Pin() == Rec && bPaused == Paused && Rate == Speed && bControl == Control
+            && Stock == InventoryRevision && bAlive == Alive) return;
+        bPaused = Paused; Rate = Speed; bControl = Control; Rows = Rec; InventoryRevision = Stock; bAlive = Alive;
+        ReadId.Reset();
+        Render();
+    }
+
+    void Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
+    {
+        Box.AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
+            .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Button)
+            .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
+            .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })];
+    }
+
+    void Render()
+    {
+        if (!bVisible || !Session.IsValid()) return;
+        const auto View = Session->GetView();
+        if (!View) return;
+        Categories->ClearChildren(); Sources->ClearChildren(); Recipes->ClearChildren();
+        FObject First, Picked;
+        const bool bArt = IsInstalledArtRelease(Object(View, TEXT("presentationRelease")));
+        TMap<FString, int32> Counts;
+        TArray<FObject> CategoryRows;
+        const auto Config = Object(Object(View, TEXT("presentation")), TEXT("crafting"));
+        for (const auto& Entry : Array(Config, TEXT("categories"))) CategoryRows.Add(Record(Entry));
+        TSet<FString> CategoryIds;
+        for (const auto& Row : CategoryRows) CategoryIds.Add(String(Row,TEXT("id")));
+        int32 Count = 0;
+        for (const auto& Entry : Array(View, TEXT("recipes")))
+        {
+            const auto Row = Record(Entry);
+            const auto Cat = Object(Row, TEXT("category"));
+            const FString CatId = String(Cat, TEXT("id"));
+            if (!CatId.IsEmpty() && !CategoryIds.Contains(CatId))
+            {
+                CategoryRows.Add(Cat); CategoryIds.Add(CatId);
+            }
+            if ((bHaveAll && !HasSupplies(Row)) || (!Source.IsEmpty() && String(Row, TEXT("origin")) != Source)) continue;
+            if (!Query.IsEmpty() && !String(Row, TEXT("name")).Contains(Query)
+                && !String(Row, TEXT("description")).Contains(Query)
+                && !Array(Row, TEXT("outputs")).ContainsByPredicate([this](const auto& V)
+                { return String(Record(V), TEXT("name")).Contains(Query); })) continue;
+            ++Count; ++Counts.FindOrAdd(CatId);
+            if (!Category.IsEmpty() && !SameWireText(Category, CatId)) continue;
+            if (!First) First = Row;
+            const FString Id = String(Row, TEXT("id"));
+            if (SameWireText(Id, Selected)) Picked = Row;
+            const bool bSelected = SameWireText(Id, Selected) || (Selected.IsEmpty() && Row == First);
+            const auto& Outputs=Array(Row,TEXT("outputs"));
+            const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
+            Recipes->AddSlot().AutoHeight().Padding(0,2)[SNew(SButton)
+                .ButtonStyle(bSelected ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Button)
+                .OnClicked_Lambda([this,Id]{Selected=Id; Render(); return FReply::Handled();})
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output,bArt,32)]
+                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(String(Row,TEXT("name")))]
+                ]];
+        }
+        const FString AllLabel = String(Config, TEXT("allLabel"));
+        Choice(*Categories, (AllLabel.IsEmpty() ? FString(TEXT("All recipes")) : AllLabel) + FString::Printf(TEXT(" (%d)"),Count),
+            Category.IsEmpty(), [this] { Category.Reset(); Selected.Reset(); Render(); });
+        for (const auto& Row : CategoryRows)
+        {
+            const FString Id = String(Row,TEXT("id"));
+            Choice(*Categories, String(Row,TEXT("label")) + FString::Printf(TEXT(" (%d)"),Counts.FindRef(Id)),
+                SameWireText(Id,Category), [this,Id]{ Category = Id; Selected.Reset(); Render(); });
+        }
+        const TPair<FString,FString> Origins[] = {{TEXT(""),TEXT("All methods")}, {TEXT("authored"),TEXT("Authored methods")},
+            {TEXT("player"),TEXT("Players")},{TEXT("npc"),TEXT("NPCs")}};
+        for (const auto& Origin : Origins)
+            Choice(*Sources, Origin.Value, Source == Origin.Key, [this, Id=Origin.Key]{ Source = Id; Selected.Reset(); Render(); });
+        const auto Method = Picked ? Picked : First;
+        Selected = String(Method, TEXT("id"));
+        const bool NeedsOffer=!SameWireText(ReadId,Selected);
+        if (NeedsOffer)
+        {
+            ReadId = Selected; Offer.Reset(); OfferMessage.Reset(); ++Request;
+            MoreOptions.Reset();
+            OfferRows.Reset();
+        }
+        Details->ClearChildren();
+        if (!Method)
+        {
+            Recipes->AddSlot().AutoHeight()[Line(Array(View,TEXT("recipes")).IsEmpty() ?
+                TEXT("No methods learned yet.") : TEXT("No recipes match."))];
+            return;
+        }
+        Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("name")),true)];
+        Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("description")))];
+        const FString Provenance=String(Method,TEXT("provenance"));
+        if (!Provenance.IsEmpty()) Details->AddSlot().AutoHeight()[Line(Provenance)];
+        const auto AddStock = [&](const FObject& Row, double Need)
+        {
+            const double Have = NumberOr(Row,TEXT("available"),0);
+            Details->AddSlot().AutoHeight()[SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0,0,4,0)[MakeItemArt(Row,bArt,24)]
+                + SHorizontalBox::Slot().FillWidth(1)[Line(String(Row,TEXT("name")))]
+                + SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                    .ColorAndOpacity(Have < Need ? FLinearColor(1.f,.45f,.36f) : FMenuStyle::Get().Ink)
+                    .Text(FText::FromString(Amount(Have) + TEXT(" / ") + Amount(Need))) ]];
+        };
+        Details->AddSlot().AutoHeight().Padding(0,6)[Line(TEXT("Materials"),true)];
+        for (const auto& Entry : Array(Method, TEXT("ingredients")))
+        {
+            const auto Item = Record(Entry);
+            AddStock(Item, NumberOr(Item,TEXT("quantity"),0));
+        }
+        if (!Array(Method,TEXT("retainedTools")).IsEmpty()) Details->AddSlot().AutoHeight()[Line(TEXT("Kept tools"),true)];
+        for (const auto& Entry : Array(Method,TEXT("retainedTools")))
+        {
+            const auto Tool = Record(Entry);
+            const FString Role = String(Tool,TEXT("role"));
+            if (!Role.IsEmpty()) Details->AddSlot().AutoHeight()[Line(Role)];
+            for (const auto& Item : Array(Tool,TEXT("choices"))) AddStock(Record(Item),NumberOr(Tool,TEXT("quantity"),1));
+        }
+        Details->AddSlot().AutoHeight().Padding(0,6)[Line(TEXT("Makes"),true)];
+        for (const auto& Entry : Array(Method,TEXT("outputs")))
+        {
+            const auto Output = Record(Entry);
+            Details->AddSlot().AutoHeight()[SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output,bArt,40)]
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(Amount(NumberOr(Output,TEXT("quantity"),1))
+                    + TEXT(" ") + String(Output,TEXT("name")))]];
+        }
+        const double Seconds = NumberOr(Method,TEXT("workSeconds"),0);
+        Details->AddSlot().AutoHeight()[Line(bPaused ? TEXT("World paused") : Rate > 0
+            ? FString::Printf(TEXT("About %s real seconds"), *Amount(Seconds / Rate))
+            : Amount(Seconds) + TEXT(" game seconds"))];
+        for (const auto& Entry : Array(Method,TEXT("facts")))
+        {
+            const auto Fact = Record(Entry);
+            const auto Value = Fact ? Fact->TryGetField(TEXT("value")) : nullptr;
+            FString Words;
+            if (Value && Value->TryGetString(Words))
+                Details->AddSlot().AutoHeight()[Line(String(Fact,TEXT("label")) + TEXT("  ") + Words + TEXT(" ") + String(Fact,TEXT("unit")))];
+        }
+        for (const auto& Entry : Array(Method,TEXT("limitations")))
+            if (Entry && Entry->Type == EJson::String) Details->AddSlot().AutoHeight()[Line(Entry->AsString())];
+        Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Primary)
+            .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Craft")))
+            .IsEnabled_Lambda([this]{ return Offer && Bool(Offer,TEXT("enabled")) && bControl && CanSubmit(); })
+            .OnClicked_Lambda([this]{
+                const auto Command = Object(Object(Offer,TEXT("intent")),TEXT("command"));
+                if (Command && Bool(Offer,TEXT("enabled")) && SameWireText(String(Command,TEXT("recipeId")),Selected)
+                    && bControl && CanSubmit()) Submit(MakeShared<FJsonObject>(*Command));
+                return FReply::Handled();
+            })];
+        Details->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+            .AutoWrapText(true).Text_Lambda([this]{ return FText::FromString(OfferMessage); })];
+        Details->AddSlot().AutoHeight().Padding(0,5)[SNew(SExpandableArea).InitiallyCollapsed(true)
+            .HeaderContent()[Line(TEXT("Method details and options"))]
+            .BodyContent()[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(MoreOptions,SBox)]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh crafting")))
+                    .OnClicked_Lambda([this]{++Request; Offer.Reset(); OfferRows.Reset(); DisplayOptions(); ReadOffer(); return FReply::Handled();})]]];
+        DisplayOptions();
+        if (NeedsOffer && bControl) ReadOffer();
+    }
+
+    void DisplayOptions()
+    {
+        if (!MoreOptions) return;
+        if (OfferRows.IsEmpty()) { MoreOptions->SetContent(SNullWidget::NullWidget); return; }
+        const uint64 Generation=Request;
+        const auto Current=[this,Generation]{return Generation==Request && bVisible && bControl && CanSubmit();};
+        MoreOptions->SetContent(MakeOpenLegendActionList(OfferRows,Current,[this,Current](FObject Row)
+        {
+            const auto Command=Object(Object(Row,TEXT("intent")),TEXT("command"));
+            if (Current() && Command && Bool(Row,TEXT("enabled"))) Submit(MakeShared<FJsonObject>(*Command));
+        }));
+    }
+
+    void ReadOffer()
+    {
+        const uint64 Id = Request;
+        auto Body = MakeShared<FJsonObject>();
+        Body->SetStringField(TEXT("recipeId"), Selected);
+        OfferMessage = TEXT("Checking supplies…");
+        if (!Session->Send(TEXT("/api/actions"), Body, [Weak=SharedThis(this).ToWeakPtr(),Id](int32 Status, FObject Result)
+        {
+            const auto Self = Weak.Pin();
+            if (!Self || !Self->bVisible || Self->Request != Id) return;
+            Self->OfferMessage = String(Result,TEXT("message"));
+            if (Status == 200 && Bool(Result,TEXT("ok")))
+            {
+                for (const auto& Entry : Array(Object(Result,TEXT("catalogue")),TEXT("actions")))
+                {
+                    const auto Row = Record(Entry);
+                    const auto Intent = Object(Row,TEXT("intent"));
+                    const auto Command = Object(Intent,TEXT("command"));
+                    if (String(Intent,TEXT("kind"))==TEXT("unavailable")) Self->OfferRows.Add(Row);
+                    if (!Command || !SameWireText(String(Command,TEXT("recipeId")),Self->Selected)) continue;
+                    Self->OfferRows.Add(Row);
+                    if (String(Command,TEXT("type")) == TEXT("craft"))
+                    {
+                        Self->Offer = Row;
+                        Self->OfferMessage = String(Row,TEXT("reason"));
+                    }
+                }
+                Self->DisplayOptions();
+            }
+            if (!Self->Offer && Self->OfferMessage.IsEmpty()) Self->OfferMessage = TEXT("Could not read this recipe’s current action.");
+        })) OfferMessage = TEXT("Could not read this recipe’s current action.");
+    }
+
+    TWeakObjectPtr<UOpenLegendSession> Session;
+    TFunction<bool()> CanSubmit;
+    TFunction<void(TSharedPtr<FJsonObject>)> Submit;
+    TSharedPtr<SEditableTextBox> Search;
+    TSharedPtr<SCheckBox> Owned;
+    TSharedPtr<SVerticalBox> Categories, Sources, Recipes, Details;
+    TWeakPtr<FJsonValue> Rows;
+    FString CurrentScope, CurrentTimeline, Selected, Query, Category, Source, ReadId, OfferMessage;
+    FObject Offer;
+    TSharedPtr<SBox> MoreOptions;
+    TArray<FObject> OfferRows;
+    bool bVisible=false, bHaveAll=false, bPaused=false, bControl=false, bAlive=false;
+    double Rate=0, InventoryRevision=-1;
+    uint64 Request=0;
+};
+}
+
+TSharedRef<SWidget> MakeOpenLegendCrafting(UOpenLegendSession& Session, TFunction<bool()> CanSubmit,
+    TFunction<void(TSharedPtr<FJsonObject>)> Submit)
+{
+    return SNew(SCrafting).Session(&Session).CanSubmit(MoveTemp(CanSubmit)).Submit(MoveTemp(Submit));
+}
+
+void SetOpenLegendCraftingOpen(SWidget& Widget, bool bOpen)
+{
+    static_cast<SCrafting&>(Widget).Open(bOpen);
+}

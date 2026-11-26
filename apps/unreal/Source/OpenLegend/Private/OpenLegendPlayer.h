@@ -8,8 +8,10 @@
 #include "Styling/SlateBrush.h"
 #include "OpenLegendPlayer.generated.h"
 
+class IMenu;
 class ACameraActor;
 class AOpenLegendScene;
+class SBox;
 class SButton;
 class SEditableTextBox;
 class SInputKeySelector;
@@ -49,13 +51,28 @@ private:
     TObjectPtr<UInputAction> CameraCycle;
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
-    TSharedPtr<SWidget> Hud;
+    TSharedPtr<SWidget> Hud, QuickSlots, CheckpointsPanel;
     UPROPERTY(Transient)
     FSlateBrush MenuSeal;
     EOpenLegendMenuPage MenuPage = EOpenLegendMenuPage::Closed;
     TSharedPtr<SWidget> ReadingPanel, TradePanel, NotesPanel, PlacesPanel, NicknamePanel;
     TSharedPtr<SEditableTextBox> Composer;
     TSharedPtr<SButton> CheckResult;
+    TSharedPtr<SWidget> CraftingPanel;
+    enum class EComposerMode : uint8 { Speak, Act, Describe };
+    EComposerMode ComposerMode = EComposerMode::Speak;
+    bool bComposerOpen = false;
+    FString SpeechVolume = TEXT("normal"), ComposerReason, SpeechDraftOwner, SpeechDraftTimeline;
+    TMap<FString, FText> ComposerDrafts;
+    TSharedPtr<SVerticalBox> BuildChoices;
+    OpenLegend::FObject BuildDefinition;
+    FString BuildAction, BuildScope, BuildTimeline;
+    uint64 BuildRequest = 0;
+    bool bPickingBuildSite = false;
+    TSharedRef<SWidget> BuildConstructionPanel();
+    void ReadBuildChoices();
+    bool BuildReadIsCurrent(uint64 Request) const;
+    void ReviewBuildSite(const FVector& Position, const FString& Support);
     TSharedPtr<SVerticalBox> Choices;
     bool bChoosingContact = false;
     TArray<TPair<FString, FString>> ListedContacts;
@@ -66,7 +83,8 @@ private:
         bool bPaused;
         bool operator==(const FCatalogueKey&) const = default;
     };
-    TOptional<FCatalogueKey> CatalogueKey;
+    TOptional<FCatalogueKey> CatalogueKey, SpeechAvailabilityKey;
+    bool bSpeechControl = false;
     TMap<FString, FString> CatalogueContacts;
     TWeakPtr<FJsonValue> CatalogueEntityRows;
     FOpenLegendSteering Steering;
@@ -84,7 +102,22 @@ private:
     };
     TOptional<FCameraTrace> LastCameraTrace;
     TOptional<FVector2D> PointerPress;
-    TOptional<FVector2D> OrbitCursor;
+    TOptional<FVector2D> OrbitCursor, OrbitPress;
+    bool bOrbitDragged = false;
+    FVector2D OrbitAngles = FVector2D::ZeroVector;
+    TWeakPtr<IMenu> ContextPopup;
+    TWeakPtr<SBox> ContextContent;
+    bool bGroundContext = false, bSelfContext = false;
+    FString HoverId, HoverMeaning;
+    FText HoverText;
+    TSharedPtr<SWidget> HoverCard;
+    FVector2D WorldPointer = FVector2D::ZeroVector;
+    bool bWorldPointer = false, bPreviewPainted = false;
+    double HoverSince = 0, NextHover = 0;
+    bool bHoverShortcut = false, bLastHoverModifier = false, bShortcutPressed = false;
+    TWeakPtr<const FJsonObject> HoverBody;
+    OpenLegend::FObject HoverAction, HoverBinding, PressedBinding;
+    uint64 HoverGeneration = 0;
     bool bLookReady = false, bShowSight = false;
     bool bWasActive = false;
     bool bKeys[4]{};
@@ -117,6 +150,7 @@ private:
         FString Owner, Timeline, Target;
         FText Text;
         uint64 Revision;
+        EComposerMode Mode;
     };
     TOptional<FSuspendedSpeechDraft> SuspendedSpeechDraft;
 
@@ -155,6 +189,15 @@ private:
     };
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen) const;
     TOptional<FOpenLegendAim> SampleAttackAim() const;
+    void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
+    void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, const FVector2D& At);
+    void RunWorldChoice(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Primary = nullptr);
+    TSharedRef<SWidget> BuildWorldHover();
+    FString PrimaryMeaning(const OpenLegend::FObject& Body) const;
+    void UpdateWorldHover();
+    void ResetWorldHover();
+    void BeginPrimaryClick(const FVector2D& Cursor);
+    void EndPrimaryClick(const FSelectionHit* Hit);
     void BrowseContacts();
     void RefreshContactChoices(const OpenLegend::FObject& View);
     void BrowseActions();
@@ -162,12 +205,22 @@ private:
     bool CatalogueIsCurrent(const OpenLegend::FObject& View);
     bool OffersAreCurrent(uint64 Generation);
     void OpenOffers(const FString& Contact);
+    void OpenTrade(const FString& Contact);
     /** Requests and displays the scoped options for the current selection. The caller owns the selection lifetime. */
     void RequestOffers(TSharedPtr<FJsonObject> Context);
     void ShowOfferMessage(const FString& Message);
     bool CanSubmitCommand() const;
     bool SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId = {});
+    // World, HUD, inventory and context menu entry points share one draft and receipt owner.
+    TSharedRef<SWidget> BuildWorldComposer();
+    void OpenWorldComposer(bool bAct, const FString& Contact = {});
+    void OpenTypedAction(const FString& Contact = {});
     void OpenComposer(const FString& Contact);
+    void BeginWorldComposer(EComposerMode Mode, const FString& Contact);
+    void CloseWorldComposer();
+    void SaveComposerDraft();
+    FString ComposerDraftKey() const;
+    void SubmitTypedWords(const FString& Line);
     void SuspendSpeechDraft();
     void RestoreSpeechDraft();
     /** Reads current speech and reply eligibility for the selected, permitted contact. */
