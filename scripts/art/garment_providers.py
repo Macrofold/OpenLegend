@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 import urllib.request
@@ -24,12 +23,25 @@ from asset_workspace import external_output  # noqa: E402
 
 def _env() -> dict[str, str]:
     env = dict(os.environ)
-    extra = [str(Path.home() / ".local/bin"), "/usr/local/bin", "/usr/bin", "/bin"]
+    extra = [str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
     cur = env.get("PATH", "")
-    parts = [p for p in extra if p not in cur.split(":")]
+    existing = cur.split(os.pathsep) if cur else []
+    parts = [p for p in extra if p not in existing]
     if parts:
-        env["PATH"] = ":".join(parts + ([cur] if cur else []))
+        env["PATH"] = os.pathsep.join(parts + existing)
     return env
+
+
+def _safe_meshy_balance(raw: str):
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict) and isinstance(parsed.get("result"), dict):
+            return parsed["result"].get("body", parsed)
+        return parsed
+    except Exception:
+        return raw[:400]
 
 
 def _run(cmd: list[str], timeout: int = 1800) -> subprocess.CompletedProcess:
@@ -113,7 +125,7 @@ def cmd_higgs_image(args: argparse.Namespace) -> int:
     job_json_path.write_text(res.stdout, encoding="utf-8")
     payload = json.loads(res.stdout)
     urls = _extract_urls(payload)
-    img_urls = [u for u in urls if not any(u.lower().endswith(ext) for ext in (".mp4", ".webm", ".glb"))]
+    img_urls = [u for u in urls if not any(u.split("?", 1)[0].lower().endswith(ext) for ext in (".mp4", ".webm", ".glb"))]
     if not img_urls:
         sys.stderr.write(f"No image URL found in Higgsfield output: {res.stdout[:800]}\n")
         return 2
@@ -169,8 +181,8 @@ def cmd_meshy_multiview(args: argparse.Namespace) -> int:
     print(json.dumps({
         "ok": True,
         "outDir": str(out_dir),
-        "balanceBefore": json.loads(bal_before)["result"]["body"] if bal_before else None,
-        "balanceAfter": json.loads(bal_after)["result"]["body"] if bal_after else None,
+        "balanceBefore": _safe_meshy_balance(bal_before),
+        "balanceAfter": _safe_meshy_balance(bal_after),
         "files": sorted(p.name for p in out_dir.iterdir()),
     }, indent=2))
     return 0
@@ -179,6 +191,7 @@ def cmd_meshy_multiview(args: argparse.Namespace) -> int:
 def cmd_meshy_remesh(args: argparse.Namespace) -> int:
     out_dir = external_output(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    bal_before = _run(["meshy", "api", "GET", "/balance"]).stdout.strip()
     cmd = [
         "meshy", "remesh", "create",
         "--topology", args.topology,
@@ -197,6 +210,7 @@ def cmd_meshy_remesh(args: argparse.Namespace) -> int:
         raise ValueError("Provide --input-task-id or --model-path")
 
     res = _run(cmd, timeout=900)
+    bal_after = _run(["meshy", "api", "GET", "/balance"]).stdout.strip()
     (out_dir / "cli-stdout.json").write_text(res.stdout, encoding="utf-8")
     if res.returncode != 0:
         sys.stderr.write(f"meshy remesh failed ({res.returncode}):\n{res.stderr}\n{res.stdout}\n")
@@ -204,6 +218,8 @@ def cmd_meshy_remesh(args: argparse.Namespace) -> int:
     print(json.dumps({
         "ok": True,
         "outDir": str(out_dir),
+        "balanceBefore": _safe_meshy_balance(bal_before),
+        "balanceAfter": _safe_meshy_balance(bal_after),
         "files": sorted(p.name for p in out_dir.iterdir()),
     }, indent=2))
     return 0
@@ -228,7 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     mm = sub.add_parser("meshy-multiview")
     mm.add_argument("--images", nargs="+", required=True)
     mm.add_argument("--out-dir", required=True)
-    mm.add_argument("--geometry-resolution", default="standard", choices=["standard", "2k"])
+    mm.add_argument("--geometry-resolution", default="2k", choices=["standard", "2k"])
     mm.add_argument("--texture", action="store_true", default=True)
     mm.add_argument("--no-texture", dest="texture", action="store_false")
     mm.add_argument("--texture-model", default="meshy-7", choices=["meshy-7", "meshy-n1"])
@@ -236,6 +252,7 @@ def build_parser() -> argparse.ArgumentParser:
     mm.add_argument("--no-pbr", dest="pbr", action="store_false")
     mm.add_argument("--texture-resolution", default="4k", choices=["2k", "4k", "8k"])
     mm.add_argument("--remove-lighting", action="store_true", default=True)
+    mm.add_argument("--no-remove-lighting", dest="remove_lighting", action="store_false")
     mm.add_argument("--texture-prompt", default="")
     mm.add_argument("--ai-model", default="")
     mm.add_argument("--operation-id", default="")

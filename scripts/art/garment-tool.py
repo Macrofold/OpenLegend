@@ -8,15 +8,28 @@ Run from Blender 5.2+ in background mode:
 Subcommands:
   mannequin --out GLB [--height 1.80] [--arm-angle-deg 42]
       Export a calibrated anthropometric A-pose tailor's dress-form dummy used
-      strictly as a measurement, clearance, and layering gauge (never a shipped
-      character body).
+      strictly as a fallback measurement gauge when no sculpted character body
+      exists (never a shipped character body).
+
+  views-sheet --out PNG --images IMG ... [--labels A,B,C,D] [--title TEXT]
+      Stitch 2D orthographic reference views side-by-side with horizontal
+      alignment ruler lines before spending 3D generation credits.
 
   inspect --in MODEL --out-dir DIR [--class torso|vest|trousers|cloak|boots]
           [--views FRONT,BACK,LEFT,RIGHT] [--mannequin GLB] [--underlayer GLB]
           [--benchmark GLB] [--label NAME] [--samples 24]
       Render GPU Cycles OptiX visual inspection boards (overview 2D-vs-Clay-vs-PBR,
-      close-up cavity/opening & backface diagnostics, wireframe & on-mannequin fit)
+      close-up cavity/opening & backface diagnostics, wireframe & on-body fit)
       plus a structural garment-report.json.
+
+  finish --in MODEL --out GLB --height M --top-z M [options]
+      Scale, hollow/preserve cavities, decimate or quad-retopo, align limbs to
+      a real body armature, conform over underlayers, calibrate PBR, and export
+      GLB / FBX / .blend / optional sim-shell (implemented in garment_finish.py).
+
+  ensemble --mannequin BODY_GLB --garments G1 [G2 ...] --out-dir DIR [--benchmark GLB]
+      Render full multi-garment Clay + PBR turntables on a fitting body, side-by-side
+      scale/look benchmark views, and stature-scaled multi-layer close-ups.
 
 All outputs are guarded by `scripts/asset_workspace.py` (`external_output`) so
 asset payloads never enter Git (`docs/asset-workflow.md#where-files-belong`).
@@ -82,8 +95,18 @@ def import_model(path: Path, prefix: str = "") -> list[bpy.types.Object]:
         if any(c.name == IMPORTER_HELPERS for c in obj.users_collection):
             obj.hide_render = True
             obj.hide_viewport = True
+        # Clear auto-assigned glTF animation actions (e.g. Head left 25) so animated body GLBs evaluate in bind rest pose.
+        if obj.animation_data is not None:
+            obj.animation_data.action = None
+            for track in obj.animation_data.nla_tracks:
+                track.mute = True
         if obj.type == "ARMATURE":
             obj.data.pose_position = "REST"
+            for pb in obj.pose.bones:
+                pb.location = (0.0, 0.0, 0.0)
+                pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+                pb.rotation_euler = (0.0, 0.0, 0.0)
+                pb.scale = (1.0, 1.0, 1.0)
         if prefix:
             obj.name = f"{prefix}_{obj.name}"
     bpy.context.view_layer.update()
@@ -575,6 +598,11 @@ def render_banner_bar(text: str, width: int, height: int, tmp_path: Path, bg=(0.
 
     arr = render_image_array(label_scene, cam, tmp_path)
     bpy.data.scenes.remove(label_scene)
+    bpy.data.objects.remove(tobj, do_unlink=True)
+    bpy.data.objects.remove(cam, do_unlink=True)
+    bpy.data.curves.remove(curve)
+    bpy.data.cameras.remove(cam_d)
+    bpy.data.worlds.remove(wld)
     return arr
 
 
@@ -598,7 +626,6 @@ def analyze_garment_structure(
     low, high = world_bounds(garment_meshes)
     size = high - low
     verts_w, tris_w, _ = combined_world_mesh(garment_meshes)
-    deps = bpy.context.evaluated_depsgraph_get()
 
     tri_count = int(len(tris_w))
     vert_count = int(len(verts_w))
@@ -816,9 +843,44 @@ def analyze_garment_structure(
             "medianClearanceMm": round(float(np.median(dists_mm)), 2) if dists_mm else None,
         }
 
+    file_bytes = model_path.stat().st_size
+    max_tex_edge = max((max(t["size"]) for t in textures.values()), default=0)
+    tri_status = (
+        "over"
+        if tri_count > GARMENT_BUDGETS["triangles_max"]
+        else ("warn" if tri_count > GARMENT_BUDGETS["triangles_warn"] else "pass")
+    )
+    budgets = {
+        "triangles": {
+            "value": tri_count,
+            "warn": GARMENT_BUDGETS["triangles_warn"],
+            "max": GARMENT_BUDGETS["triangles_max"],
+            "limitId": "A3D04",
+            "status": tri_status,
+        },
+        "textureEdge": {
+            "value": max_tex_edge,
+            "max": GARMENT_BUDGETS["texture_edge_max"],
+            "limitId": "A3D05",
+            "status": "over" if max_tex_edge > GARMENT_BUDGETS["texture_edge_max"] else "pass",
+        },
+        "materials": {
+            "value": len(materials),
+            "max": GARMENT_BUDGETS["materials_max"],
+            "limitId": "A3D05",
+            "status": "over" if len(materials) > GARMENT_BUDGETS["materials_max"] else "pass",
+        },
+        "bytes": {
+            "value": file_bytes,
+            "max": GARMENT_BUDGETS["bytes_max"],
+            "limitId": "A3D02",
+            "status": "over" if file_bytes > GARMENT_BUDGETS["bytes_max"] else "pass",
+        },
+    }
+
     return {
         "file": model_path.name,
-        "bytes": model_path.stat().st_size,
+        "bytes": file_bytes,
         "garmentClass": garment_class,
         "dimensionsMetres": {
             "widthX": round(size.x, 4),
@@ -852,6 +914,7 @@ def analyze_garment_structure(
             "count": len(materials),
             "textures": textures,
         },
+        "budgets": budgets,
         "mannequinClearance": mannequin_clearance,
     }
 
@@ -1102,10 +1165,10 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         restore_materials(g_meshes, saved_mats)
         b3_rows = [np.concatenate(wf_tiles, axis=1)]
 
-        if mannequin_meshes or underlayer_meshes:
-            for o in mannequin_meshes + underlayer_meshes:
+        if mannequin_meshes or underlayer_meshes or benchmark_meshes:
+            for o in mannequin_meshes + underlayer_meshes + benchmark_meshes:
                 o.hide_render = False
-            fit_objs = g_meshes + mannequin_meshes + underlayer_meshes
+            fit_objs = g_meshes + mannequin_meshes + underlayer_meshes + benchmark_meshes
             f_low, f_high = world_bounds(fit_objs)
             f_center = 0.5 * (f_low + f_high)
             f_size = f_high - f_low
@@ -1179,7 +1242,7 @@ def cmd_views_sheet(args: argparse.Namespace) -> int:
 
 
 def cmd_ensemble(args: argparse.Namespace) -> int:
-    """Render full multi-garment dressed ensemble on the 1.80 m mannequin plus Peacock Mercenary benchmark."""
+    """Render full multi-garment dressed ensemble on a fitting body plus optional scale/look benchmark."""
     out_dir = external_output(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     label = args.label or "ensemble"
@@ -1271,16 +1334,17 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
             np.concatenate(pbr_tiles, axis=1),
         ], axis=0)
         tot_tris = sum(s["triangles"] for s in garment_stats)
-        tot_mb = sum(s["bytes"] for s in garment_stats) / (1024 * 1024)
+        tot_mib = sum(s["bytes"] for s in garment_stats) / (1024 * 1024)
         hdr1 = render_banner_bar(
-            f"{label} — Full Modular Ensemble ({len(garment_stats)} garments | {tot_tris} tris | {tot_mb:.1f} MB total)",
+            f"{label} — Full Modular Ensemble ({len(garment_stats)} garments | {tot_tris} tris | {tot_mib:.1f} MiB total)",
             b1_body.shape[1], 48, tmp_dir / "ehdr1.png",
         )
         b1_path = out_dir / f"{label}-01-ensemble-turntable.png"
         save_rgba_png(np.concatenate([hdr1, b1_body], axis=0), b1_path)
 
-        # Board 2: Row 1 = Side-by-side Benchmark vs Peacock Mercenary; Row 2 = 4 Close-Up Seam & Layer Checks
+        # Board 2: Row 1 = Side-by-side Benchmark (when provided); Row 2 = 4 Stature-Scaled Close-Up Checks
         bench_tiles = []
+        bench_name = Path(args.benchmark).stem if args.benchmark else ""
         if bench_meshes:
             for o in bench_meshes:
                 o.hide_render = False
@@ -1293,15 +1357,15 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
             sv_b = override_materials(bench_meshes, clay_mat)
             aim_ortho_camera(cam, b_center, Vector((0.0, -1.0, 0.0)), b_ortho)
             arr = render_image_array(scene, cam, tmp_dir / "bm_c0.png")
-            bench_tiles.append(add_tile_caption(arr, "Clay: Ensemble vs Mercenary", tmp_dir / "cap_bm0.png"))
+            bench_tiles.append(add_tile_caption(arr, "Clay: Ensemble vs Benchmark", tmp_dir / "cap_bm0.png"))
             restore_materials(all_garment_meshes, sv_g)
             restore_materials(bench_meshes, sv_b)
 
             # PBR Front, Back, 3/4 side-by-side
             for bi, (bname, bdir) in enumerate([
-                ("PBR Front: Ensemble vs Mercenary", Vector((0.0, -1.0, 0.0))),
-                ("PBR Back: Ensemble vs Mercenary", Vector((0.0, 1.0, 0.0))),
-                ("PBR 3/4: Ensemble vs Mercenary", Vector((-0.55, -0.82, 0.10))),
+                ("PBR Front: Ensemble vs Benchmark", Vector((0.0, -1.0, 0.0))),
+                ("PBR Back: Ensemble vs Benchmark", Vector((0.0, 1.0, 0.0))),
+                ("PBR 3/4: Ensemble vs Benchmark", Vector((-0.55, -0.82, 0.10))),
             ]):
                 aim_ortho_camera(cam, b_center, bdir, b_ortho)
                 arr = render_image_array(scene, cam, tmp_dir / f"bm_p{bi}.png")
@@ -1309,12 +1373,17 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
             for o in bench_meshes:
                 o.hide_render = True
 
-        # Row 2: 4 Close-up Seam & Multi-Layer Framing Shots (calibrated for 1.83 m Orlando MetaHuman)
+        # Row 2: 4 Stature-Scaled Close-Up Seam & Multi-Layer Framing Shots (scales cleanly across 1.58-2.05 m bodies)
+        body_low, body_high = world_bounds(mann_meshes) if mann_meshes else (mlow, mhigh)
+        body_h = max(0.50, body_high.z - body_low.z)
+        body_cx = 0.5 * (body_low.x + body_high.x)
+        body_cy = 0.5 * (body_low.y + body_high.y) - 0.02
+        s_body = body_h / 1.83
         closeups = [
-            ("Close-Up: Collar / Lacing / Clasp", Vector((0.0, -0.02, 1.48)), Vector((-0.18, -0.85, 0.14)), 0.54),
-            ("Close-Up: Vest over Tunic (3/4)", Vector((0.0, -0.02, 1.18)), Vector((-0.55, -0.82, 0.06)), 0.74),
-            ("Close-Up: Tunic Hem & Trousers", Vector((0.0, -0.02, 0.80)), Vector((0.38, -0.92, 0.05)), 0.72),
-            ("Close-Up: Trousers & Trail Boots", Vector((0.0, -0.02, 0.26)), Vector((-0.45, -0.88, 0.12)), 0.58),
+            ("Close-Up: Collar / Lacing / Clasp", Vector((body_cx, body_cy, body_low.z + 0.809 * body_h)), Vector((-0.18, -0.85, 0.14)), 0.54 * s_body),
+            ("Close-Up: Upper Layer over Base (3/4)", Vector((body_cx, body_cy, body_low.z + 0.645 * body_h)), Vector((-0.55, -0.82, 0.06)), 0.74 * s_body),
+            ("Close-Up: Hem & Lower Garment", Vector((body_cx, body_cy, body_low.z + 0.437 * body_h)), Vector((0.38, -0.92, 0.05)), 0.72 * s_body),
+            ("Close-Up: Lower Legs & Footwear", Vector((body_cx, body_cy, body_low.z + 0.142 * body_h)), Vector((-0.45, -0.88, 0.12)), 0.58 * s_body),
         ]
         cu_tiles = []
         for ci, (cname, ctgt, cdir, cscale) in enumerate(closeups):
@@ -1324,10 +1393,12 @@ def cmd_ensemble(args: argparse.Namespace) -> int:
 
         rows2 = [np.concatenate(bench_tiles, axis=1), np.concatenate(cu_tiles, axis=1)] if bench_tiles else [np.concatenate(cu_tiles, axis=1)]
         b2_body = np.concatenate(rows2, axis=0)
-        hdr2 = render_banner_bar(
-            f"{label} — Peacock Mercenary Scale/Look Benchmark & Multi-Layer Close-Ups",
-            b2_body.shape[1], 48, tmp_dir / "ehdr2.png",
+        hdr2_title = (
+            f"{label} — Scale/Look Benchmark ({bench_name}) & Multi-Layer Close-Ups"
+            if bench_name
+            else f"{label} — Multi-Layer Seam & Fit Close-Ups"
         )
+        hdr2 = render_banner_bar(hdr2_title, b2_body.shape[1], 48, tmp_dir / "ehdr2.png")
         b2_path = out_dir / f"{label}-02-benchmark-closeups.png"
         save_rgba_png(np.concatenate([hdr2, b2_body], axis=0), b2_path)
 
@@ -1382,10 +1453,10 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument("--out-sim-shell", default="", help="Optional single-sided sim shell GLB (outer-shell mode)")
     pf.add_argument("--name", default="")
     pf.add_argument("--hollow-mode", default="outer-shell", choices=["outer-shell", "preserve-cavity"])
-    pf.add_argument("--retopo", default="quad", choices=["quad", "decimate"],
-                    help="quad = QuadriFlow + Shrinkwrap + Cycles 2K PBR bake; decimate = UV-preserving collapse")
+    pf.add_argument("--retopo", default="decimate", choices=["decimate", "quad"],
+                    help="decimate = UV-preserving collapse (default); quad = QuadriFlow + Shrinkwrap + Cycles 2K PBR bake")
     pf.add_argument("--height", type=float, required=True, help="Target real-world garment height in metres")
-    pf.add_argument("--top-z", type=float, required=True, help="Target world Z of garment top on 1.80 m mannequin")
+    pf.add_argument("--top-z", type=float, required=True, help="Target world Z of garment top on target fitting body")
     pf.add_argument("--y-offset", type=float, default=0.0)
     pf.add_argument("--rotate-deg", type=float, default=0.0)
     pf.add_argument("--target-tris", type=int, default=15000)
