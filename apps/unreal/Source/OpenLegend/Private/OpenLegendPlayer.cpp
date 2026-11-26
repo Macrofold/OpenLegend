@@ -985,10 +985,14 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
 {
     auto* Owner = Session();
     if (!Owner || !Choices) return;
+    const bool bWorldCatalogue = Bool(Context, TEXT("catalogue"));
+    // A carried item has no scene contact. Its offers expire when the player's
+    // inventory or other action prerequisites change, like the full action list.
+    if (!String(Context, TEXT("itemId")).IsEmpty()) CatalogueKey = ReadCatalogueKey(Owner->GetView());
     const uint64 Selection = SelectionGeneration;
     ShowOfferMessage(TEXT("Opening actions…"));
     const bool bSent = Owner->Send(TEXT("/api/actions"), MoveTemp(Context),
-        [Weak = TWeakObjectPtr(this), Selection](int32 Status, FObject Result)
+        [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->Choices || !Self->OffersAreCurrent(Selection)) return;
@@ -1021,13 +1025,12 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
             }
         }
         TArray<FObject> Rows;
-        const bool bCatalogue = Self->CatalogueKey.IsSet();
         const auto View = Self->Session()->GetView();
         const FString PlayerId = String(Object(View, TEXT("player")), TEXT("id"));
         for (const auto& Value : Array(Object(Result, TEXT("catalogue")), TEXT("actions")))
         {
             const auto Choice = Record(Value);
-            if (bCatalogue)
+            if (bWorldCatalogue)
             {
                 const FString Subject = String(Choice, TEXT("targetId"));
                 if (!Subject.IsEmpty() && !Subject.Equals(PlayerId, ESearchCase::CaseSensitive))
