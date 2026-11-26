@@ -160,7 +160,7 @@ private:
     void ClearActors();
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
-    void ApplyTerrainColors(const TArray<FColor>& Pixels);
+    void ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Water);
     UMaterialInterface* StructureMaterial(const TCHAR* Role, const OpenLegend::FObject& Definition);
     UMaterialInterface* SolidMaterial(FColor Color);
     // Select only from trusted cooked assets after checking the exact release.

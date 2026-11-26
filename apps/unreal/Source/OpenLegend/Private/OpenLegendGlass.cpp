@@ -138,7 +138,7 @@ namespace
 }
 
 void SetGlassNight(bool bNewNight) { bNight = bNewNight; }
-bool IsGlassMotionReduced() { return bUserReduced; }
+bool IsGlassMotionReduced() { return bUserReduced || bSystemReduced; }
 void SetGlassMotionReduced(bool bReduced)
 {
     bUserReduced = bReduced;

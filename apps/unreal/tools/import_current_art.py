@@ -129,10 +129,17 @@ def make_terrain_material(ground_paint):
     enable.set_editor_property("parameter_name", "PaintGround")
     border = node(unreal.MaterialExpressionScalarParameter)
     border.set_editor_property("parameter_name", "BorderGrass")
+    water = node(unreal.MaterialExpressionTextureObjectParameter)
+    water.set_editor_property("parameter_name", "WaterDetails")
+    water.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    width = node(unreal.MaterialExpressionScalarParameter)
+    width.set_editor_property("parameter_name", "MapWidth")
+    water_on = node(unreal.MaterialExpressionScalarParameter)
+    water_on.set_editor_property("parameter_name", "PaintWater")
     layer = node(unreal.MaterialExpressionCustom)
     layer.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     inputs = []
-    for name in ("tile", "coord", "grass", "earth", "mapHeight", "enable", "border"):
+    for name in ("tile", "coord", "grass", "earth", "mapHeight", "enable", "border", "water", "mapWidth", "waterOn"):
         item = unreal.CustomInput()
         item.set_editor_property("input_name", name)
         inputs.append(item)
@@ -142,11 +149,31 @@ def make_terrain_material(ground_paint):
         float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb;
         float3 earthColor = Texture2DSample(earth, earthSampler, uv / 4).rgb;
         float3 surface = lerp(grassColor, earthColor, saturate(tile.a * 2));
-        return lerp(lerp(tile.rgb, surface, enable * saturate(2 - 2 * tile.a)), grassColor, border);
+        surface = lerp(lerp(tile.rgb, surface, enable * saturate(2 - 2 * tile.a)), grassColor, border);
+        if (waterOn < .5) return surface;
+        float2 dimensions = float2(4 * mapHeight, mapWidth);
+        float2 cell = floor(float2(coord.x, -coord.y) * .01 + .5);
+        float2 first = (float2(cell.x * 4, cell.y) + .5) / dimensions;
+        float4 a = Texture2DSampleLevel(water, waterSampler, first, 0);
+        if (a.a < .25) return surface;
+        float2 pixels = floor(uv * 32);
+        if (a.a < .75) {
+            float band = frac(sin(dot(float2(cell.y, floor(pixels.y / 2)), float2(7.1, 51.3))) * 24735.6);
+            float shore = frac(uv.x) * 32;
+            if (shore < 1 + band * 2) return Texture2DSampleLevel(water, waterSampler, first + float2(1/dimensions.x,0), 0).rgb;
+            return shore < 2 + band * 5 ? a.rgb : surface;
+        }
+        float row = frac(sin(pixels.y * 17.3) * 3167.82);
+        float2 stroke = float2(floor((pixels.x + row * 13) / 9), pixels.y);
+        float mark = frac(sin(dot(stroke, float2(37.5,11.13))) * 18435.7);
+        if (mark < .58 || frac((pixels.x + row * 13)/9) > .8) return surface;
+        float index = floor(frac(mark * 17.2) * 4);
+        return Texture2DSampleLevel(water, waterSampler, first + float2(index / dimensions.x, 0), 0).rgb;
     """)
     for source, output, name in ((tiles, "RGBA", "tile"), (position, "XY", "coord"),
                                   (grass, "", "grass"), (earth, "", "earth"),
-                                  (origin, "", "mapHeight"), (enable, "", "enable"), (border, "", "border")):
+                                  (origin, "", "mapHeight"), (enable, "", "enable"), (border, "", "border"),
+                                  (water, "", "water"), (width, "", "mapWidth"), (water_on, "", "waterOn")):
         if not graph.connect_material_expressions(source, output, layer, name):
             raise RuntimeError(f"Could not bind the painted ground input {name}.")
     tint = node(unreal.MaterialExpressionVectorParameter)

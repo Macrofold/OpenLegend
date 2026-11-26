@@ -92,7 +92,8 @@ AOpenLegendScene::AOpenLegendScene()
     // backdrop readable as in the original world view without lighting nearby objects.
     Horizon = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("DistantHorizon"));
     Horizon->SetupAttachment(GetRootComponent());
-    Horizon->SetFogInscatteringColor(FLinearColor::FromSRGBColor(FColor(69, 87, 69)));
+    Horizon->SetFogDensity(.012f);
+    Horizon->SetStartDistance(750.f);
     Horizon->SetVisibility(false);
     Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
     Ambient->SetupAttachment(GetRootComponent());
@@ -499,8 +500,10 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const float Day = FMath::Clamp<float>(Height * 3, 0, 1);
     Ambient->SetLightColor(FMath::Lerp(FLinearColor(.32f,.41f,.58f), FLinearColor::White, Day));
     Ambient->SetIntensity(0.18f + 0.82f * Day);
-    Horizon->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.004f,.008f,.015f),
-        FLinearColor::FromSRGBColor(FColor(69,87,69)), Day));
+    const float Twilight = FMath::SmoothStep(-.12f, 0.f, float(Height)) * (1-float(FMath::SmoothStep(0., .35, Height)));
+    const auto Haze = FMath::Lerp(FLinearColor(.003f,.006f,.015f), FLinearColor(.23f,.34f,.5f), Day);
+    Horizon->SetFogInscatteringColor(FMath::Lerp(Haze, FLinearColor(.43f,.26f,.23f), Twilight));
+    Sun->SetLightColor(FMath::Lerp(FLinearColor(1.f,.94f,.82f), FLinearColor(1.f,.57f,.28f), Twilight));
 }
 
 void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
@@ -685,7 +688,9 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
     const auto Definitions = Object(NewMap, TEXT("terrain"));
     if (!Definitions) return false;
     TMap<FString, FColor> Palette;
-    TArray<FColor> Pixels;
+    struct FWaterStyle { FColor Ripples[4]; FColor Bank[2]; };
+    TMap<FString, FWaterStyle> WaterStyles;
+    TArray<FColor> Pixels, Water;
     if (TerrainMaterial)
     {
         Pixels.SetNumUninitialized(MapWidth * MapHeight);
@@ -696,9 +701,28 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             FColor Color = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Silver;
             const FString Style = String(Presentation, TEXT("style"));
             Color.A = Style == TEXT("earth") ? 128 : Style == TEXT("ground") ? 0 : 255;
-            Palette.Add(FString(Entry.Key.ToView()), Color);
+            const FString Id(Entry.Key.ToView());
+            Palette.Add(Id, Color);
+            if (bUseArt && Style == TEXT("liquid"))
+            {
+                auto& Paint = WaterStyles.Add(Id);
+                const auto Copy = [&](const TCHAR* Key, TArrayView<FColor> Dest)
+                {
+                    const auto& Colors = Array(Presentation, Key);
+                    for (int32 N = 0; N < Dest.Num(); ++N)
+                    {
+                        const FString HexValue = Colors.IsEmpty() ? FString() : Colors[N % Colors.Num()]->AsString();
+                        Dest[N] = HexValue.StartsWith(TEXT("#")) ? FColor::FromHex(HexValue) : Color;
+                    }
+                };
+                Copy(TEXT("patternColors"), MakeArrayView(Paint.Ripples));
+                Copy(TEXT("bankColors"), MakeArrayView(Paint.Bank));
+            }
         }
     }
+    // Four public colour samples per tile give both the river and its adjoining
+    // banks their authored paint without a full-resolution per-map texture.
+    if (!WaterStyles.IsEmpty()) Water.Init(FColor::Transparent, MapWidth * MapHeight * 4);
     for (int32 Z = 0; Z < MapHeight; ++Z)
     {
         if (!Tiles[Z] || Tiles[Z]->Type != EJson::Array) return false;
@@ -713,6 +737,24 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             if (!Terrain || !Terrain->TryGetBoolField(TEXT("walkable"), bWalkable)) return false;
             WalkableTiles.Add(bWalkable);
             if (!Pixels.IsEmpty()) Pixels[X * MapHeight + Z] = Palette.FindChecked(TerrainId);
+            if (!Water.IsEmpty())
+            {
+                const int32 At = 4 * (X * MapHeight + Z);
+                if (const auto* Style = WaterStyles.Find(TerrainId))
+                {
+                    for (int32 N = 0; N < 4; ++N) Water[At + N] = Style->Ripples[N];
+                    Water[At].A = 255;
+                }
+                else if (X > 0)
+                {
+                    if (const auto* Left = WaterStyles.Find(Row[X-1]->AsString()))
+                    {
+                        Water[At] = Left->Bank[0];
+                        Water[At].A = 128;
+                        Water[At + 1] = Left->Bank[1];
+                    }
+                }
+            }
             const auto Solid = Object(Terrain, TEXT("solid"));
             if (!Solid) continue;
 
@@ -746,7 +788,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             }
         }
     }
-    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels);
+    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels, Water);
     IndexSupportSeams(Authored.Num());
     return true;
 }
@@ -771,21 +813,33 @@ UMaterialInterface* AOpenLegendScene::SolidMaterial(FColor Color)
     return Paint;
 }
 
-void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels)
+void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Water)
 {
-    // Texture U follows scene X (world Z); texture V follows negative scene Y (world X).
-    auto* Texture = UTexture2D::CreateTransient(MapHeight, MapWidth, PF_B8G8R8A8);
+    // Each map is uploaded once. Materials retain their transient textures.
+    const auto Upload = [this](const TArray<FColor>& Samples, int32 Columns, TextureFilter Filter)
+    {
+        auto* Texture = UTexture2D::CreateTransient(Columns, MapWidth, PF_B8G8R8A8);
+        if (!Texture) return Texture;
+        Texture->AddressX = TA_Clamp;
+        Texture->AddressY = TA_Clamp;
+        Texture->Filter = Filter;
+        Texture->SRGB = true;
+        auto& Mip = Texture->GetPlatformData()->Mips[0];
+        FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Samples.GetData(), Samples.Num() * sizeof(FColor));
+        Mip.BulkData.Unlock();
+        Texture->UpdateResource();
+        return Texture;
+    };
+    auto* Texture = Upload(Pixels, MapHeight, TF_Nearest);
     if (!Texture) return;
-    Texture->AddressX = TA_Clamp;
-    Texture->AddressY = TA_Clamp;
-    Texture->Filter = TF_Bilinear;
-    Texture->SRGB = true;
-    auto& Mip = Texture->GetPlatformData()->Mips[0];
-    FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Pixels.GetData(), Pixels.Num() * sizeof(FColor));
-    Mip.BulkData.Unlock();
-    Texture->UpdateResource();
     auto* Ground = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
     Ground->SetTextureParameterValue(TEXT("TileColors"), Texture);
+    if (!Water.IsEmpty())
+    {
+        Ground->SetTextureParameterValue(TEXT("WaterDetails"), Upload(Water, MapHeight * 4, TF_Nearest));
+        Ground->SetScalarParameterValue(TEXT("PaintWater"), 1.f);
+    }
+    Ground->SetScalarParameterValue(TEXT("MapWidth"), MapWidth);
     Ground->SetScalarParameterValue(TEXT("MapHeight"), MapHeight);
     Ground->SetScalarParameterValue(TEXT("PaintGround"), bUseArt ? 1 : 0);
     Ground->SetVectorParameterValue(TEXT("TileScale"),
