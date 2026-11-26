@@ -72,13 +72,13 @@ public:
                 + SVerticalBox::Slot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
                     .HeaderContent()[Line(TEXT("Method source"))]
                     .BodyContent()[SAssignNew(Sources, SVerticalBox)]]]
-            + SHorizontalBox::Slot().FillWidth(0.32f).Padding(4)[SNew(SVerticalBox)
+            + SHorizontalBox::Slot().FillWidth(0.39f).Padding(4)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                     .HintText(FText::FromString(TEXT("Search recipes")))
                     .OnTextChanged_Lambda([this](const FText& Input) { Query = Input.ToString().TrimStartAndEnd(); Render(); })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox)
                     + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
-            + SHorizontalBox::Slot().FillWidth(0.45f).Padding(6, 0)[SNew(SBox).MaxDesiredHeight(520)[SNew(SScrollBox)
+            + SHorizontalBox::Slot().FillWidth(0.38f).Padding(6, 0)[SNew(SBox).MaxDesiredHeight(520)[SNew(SScrollBox)
                 + SScrollBox::Slot()[SAssignNew(Details, SVerticalBox)]]]];
         SetVisibility(EVisibility::Collapsed);
         Session->OnViewChanged.AddSP(this, &SCrafting::Changed);
@@ -217,10 +217,20 @@ private:
                 TEXT("No methods learned yet.") : TEXT("No recipes match."))];
             return;
         }
-        Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("name")),true)];
+        const auto& Outputs=Array(Method,TEXT("outputs"));
+        const auto MainOutput=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
+        TArray<FString> OutputNames;
+        for (const auto& Output : Outputs) OutputNames.Add(String(Record(Output),TEXT("name")));
+        Details->AddSlot().AutoHeight().Padding(0,0,0,7)[SNew(SBorder)
+            .BorderImage(&FMenuStyle::Get().Hud).Padding(8).HAlign(HAlign_Center).VAlign(VAlign_Center)
+            [MakeItemArt(MainOutput,bArt,132,true)]];
+        Details->AddSlot().AutoHeight()[Line(OutputNames.IsEmpty() ? String(Method,TEXT("name")) : FString::Join(OutputNames,TEXT(", ")),true)];
         Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("description")))];
         const FString Provenance=String(Method,TEXT("provenance"));
-        if (!Provenance.IsEmpty()) Details->AddSlot().AutoHeight()[Line(Provenance)];
+        const double Seconds = NumberOr(Method,TEXT("workSeconds"),0);
+        Details->AddSlot().AutoHeight().Padding(0,3)[Line(Rate > 0
+            ? FString::Printf(TEXT("About %s real seconds%s"), *Amount(Seconds / Rate), bPaused ? TEXT(" while running") : TEXT(""))
+            : Amount(Seconds) + TEXT(" game seconds"))];
         const auto AddStock = [&](const FObject& Row, double Need)
         {
             const double Have = NumberOr(Row,TEXT("available"),0);
@@ -231,7 +241,9 @@ private:
                     .ColorAndOpacity(Have < Need ? FLinearColor(1.f,.45f,.36f) : FMenuStyle::Get().Ink)
                     .Text(FText::FromString(Amount(Have) + TEXT(" / ") + Amount(Need))) ]];
         };
-        Details->AddSlot().AutoHeight().Padding(0,6)[Line(TEXT("Materials"),true)];
+        Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1)[Line(TEXT("Ingredients"),true)]
+            + SHorizontalBox::Slot().AutoWidth()[Line(TEXT("Have / need"))]];
         for (const auto& Entry : Array(Method, TEXT("ingredients")))
         {
             const auto Item = Record(Entry);
@@ -254,20 +266,6 @@ private:
                 + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(Amount(NumberOr(Output,TEXT("quantity"),1))
                     + TEXT(" ") + String(Output,TEXT("name")))]];
         }
-        const double Seconds = NumberOr(Method,TEXT("workSeconds"),0);
-        Details->AddSlot().AutoHeight()[Line(bPaused ? TEXT("World paused") : Rate > 0
-            ? FString::Printf(TEXT("About %s real seconds"), *Amount(Seconds / Rate))
-            : Amount(Seconds) + TEXT(" game seconds"))];
-        for (const auto& Entry : Array(Method,TEXT("facts")))
-        {
-            const auto Fact = Record(Entry);
-            const auto Value = Fact ? Fact->TryGetField(TEXT("value")) : nullptr;
-            FString Words;
-            if (Value && Value->TryGetString(Words))
-                Details->AddSlot().AutoHeight()[Line(String(Fact,TEXT("label")) + TEXT("  ") + Words + TEXT(" ") + String(Fact,TEXT("unit")))];
-        }
-        for (const auto& Entry : Array(Method,TEXT("limitations")))
-            if (Entry && Entry->Type == EJson::String) Details->AddSlot().AutoHeight()[Line(Entry->AsString())];
         Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Primary)
             .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Craft")))
             .IsEnabled_Lambda([this]{ return Offer && Bool(Offer,TEXT("enabled")) && bControl && CanSubmit(); })
@@ -279,9 +277,23 @@ private:
             })];
         Details->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
             .AutoWrapText(true).Text_Lambda([this]{ return FText::FromString(OfferMessage); })];
+        auto MethodDetails=SNew(SVerticalBox);
+        MethodDetails->AddSlot().AutoHeight()[Line(String(Method,TEXT("name")),true)];
+        if (!Provenance.IsEmpty()) MethodDetails->AddSlot().AutoHeight()[Line(Provenance)];
+        for (const auto& Entry : Array(Method,TEXT("facts")))
+        {
+            const auto Fact = Record(Entry);
+            const auto Value = Fact ? Fact->TryGetField(TEXT("value")) : nullptr;
+            FString Words;
+            if (Value && Value->TryGetString(Words))
+                MethodDetails->AddSlot().AutoHeight()[Line(String(Fact,TEXT("label")) + TEXT("  ") + Words + TEXT(" ") + String(Fact,TEXT("unit")))];
+        }
+        for (const auto& Entry : Array(Method,TEXT("limitations")))
+            if (Entry && Entry->Type == EJson::String) MethodDetails->AddSlot().AutoHeight()[Line(Entry->AsString())];
         Details->AddSlot().AutoHeight().Padding(0,5)[SNew(SExpandableArea).InitiallyCollapsed(true)
             .HeaderContent()[Line(TEXT("Method details and options"))]
             .BodyContent()[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[MethodDetails]
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(MoreOptions,SBox)]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
                     .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh crafting")))
