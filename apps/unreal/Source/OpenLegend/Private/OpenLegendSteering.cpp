@@ -463,10 +463,12 @@ void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
         {
             if (Duration <= 0) return true;
             if (Direction.Equals(Blocked, UE_DOUBLE_KINDA_SMALL_NUMBER)) return false;
-            if (!Scene.ConstrainStep(Foot, CurrentSupport, Direction,
-                Duration * MetersPerGameSecond, Width, Height, MaxSlope)) return false;
-            Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
-            return true;
+            const FVector Before = Foot;
+            const bool bComplete = Scene.ConstrainStep(Foot, CurrentSupport, Direction,
+                Duration * MetersPerGameSecond, Width, Height, MaxSlope);
+            if (Foot.X != Before.X || Foot.Z != Before.Z)
+                Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
+            return bComplete;
         };
         if (!Apply(Span.Direction, Straight) || !Apply(Pending, Seconds - Straight)) return;
     }
