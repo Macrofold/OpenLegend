@@ -1,7 +1,7 @@
+import { groupedGroundArt } from './art';
 import * as pc from 'playcanvas';
 import { ArtMaterials, candidateArt } from './art-treatment';
 import {
-  groupedGroundArt,
   isFoliageMaterialName,
   prepareFoliageLight,
   prepareGroundLighting,

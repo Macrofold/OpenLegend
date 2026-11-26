@@ -7,6 +7,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LineBatchComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -71,6 +72,8 @@ namespace
 
 AOpenLegendScene::AOpenLegendScene()
 {
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Scene")));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -80,6 +83,7 @@ AOpenLegendScene::AOpenLegendScene()
     Sun->SetupAttachment(GetRootComponent());
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetAtmosphereSunLight(true);
+    Sun->SetLightSourceAngle(1.f);
     Sun->SetVisibility(false);
     Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
     Sky->SetupAttachment(GetRootComponent());
@@ -407,18 +411,6 @@ void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving)
             Skeletal->PlayAnimation(Clip, true);
 }
 
-void AOpenLegendScene::AnimateContact(const FString& Id, FBodyArt& Art)
-{
-    if (!Art.Run.IsValid()) return;
-    AnimateBody(Art, true);
-    // A contact can stop without another movement row. Keep the appearance
-    // stationary and return to idle once the most recent observed step ages out.
-    GetWorldTimerManager().SetTimer(Art.IdleTimer, FTimerDelegate::CreateWeakLambda(this, [this, Id]
-    {
-        if (auto* Contact = Contacts.Find(Id)) AnimateBody(Contact->Art, false);
-    }), 0.3f, false);
-}
-
 void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
     double Height, double Yaw)
 {
@@ -436,6 +428,11 @@ void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, cons
 void AOpenLegendScene::ClearActors()
 {
     EntityRows.Reset();
+    MovingContacts.Reset();
+    SetActorTickEnabled(false);
+    for (auto& Pair : FireLights) if (Pair.Value.IsValid()) Pair.Value->DestroyComponent();
+    VisibleFires.Reset();
+    FireLights.Reset();
     for (auto& Entry : Contacts)
     {
         ClearArt(Entry.Value.Art);
@@ -475,6 +472,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     if (!bHasSun)
     {
         SetGlassNight(false);
+        SetFireShadows(true);
         Sun->SetVisibility(false);
         Ambient->SetIntensity(1.0f);
         return;
@@ -488,6 +486,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const double Phase = UE_DOUBLE_PI * (bDay ? Elapsed / Duration
         : 1.0 + (Elapsed - Duration) / (24.0 - Duration));
     const double Height = FMath::Sin(Phase);
+    SetFireShadows(Height < 0.4);
     const double Tilt = FMath::DegreesToRadians(Elevation);
     const FVector ToSun(FMath::Cos(Phase), Height * FMath::Sin(Tilt), Height * FMath::Cos(Tilt));
     Sun->SetWorldRotation((-ToScene(ToSun)).Rotation());
@@ -497,7 +496,11 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     // In daylight, use UE's ordinary height falloff to keep the blue sky overhead.
     // At night the same far backdrop also supplies the sky above the horizon.
     Horizon->SetFogHeightFalloff(0.2f * FMath::Min(SunIntensity, 1.0f));
-    Ambient->SetIntensity(0.3f + 0.7f * FMath::Max(0.0, Height));
+    const float Day = FMath::Clamp<float>(Height * 3, 0, 1);
+    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.32f,.41f,.58f), FLinearColor::White, Day));
+    Ambient->SetIntensity(0.18f + 0.82f * Day);
+    Horizon->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.004f,.008f,.015f),
+        FLinearColor::FromSRGBColor(FColor(69,87,69)), Day));
 }
 
 void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
@@ -688,9 +691,12 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         Pixels.SetNumUninitialized(MapWidth * MapHeight);
         for (const auto& Entry : Definitions->Values)
         {
-            const FString Hex = String(Object(Record(Entry.Value), TEXT("presentation")), TEXT("color"));
-            const FColor Color = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Transparent;
-            Palette.Add(FString(Entry.Key.ToView()), Color.A ? Color : FColor::Silver);
+            const auto Presentation = Object(Record(Entry.Value), TEXT("presentation"));
+            const FString Hex = String(Presentation, TEXT("color"));
+            FColor Color = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Silver;
+            const FString Style = String(Presentation, TEXT("style"));
+            Color.A = Style == TEXT("earth") ? 128 : Style == TEXT("ground") ? 0 : 255;
+            Palette.Add(FString(Entry.Key.ToView()), Color);
         }
     }
     for (int32 Z = 0; Z < MapHeight; ++Z)
@@ -780,6 +786,8 @@ void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels)
     Texture->UpdateResource();
     auto* Ground = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
     Ground->SetTextureParameterValue(TEXT("TileColors"), Texture);
+    Ground->SetScalarParameterValue(TEXT("MapHeight"), MapHeight);
+    Ground->SetScalarParameterValue(TEXT("PaintGround"), bUseArt ? 1 : 0);
     Ground->SetVectorParameterValue(TEXT("TileScale"),
         FLinearColor(1.0f / (100 * MapHeight), -1.0f / (100 * MapWidth), 0, 0));
     for (const auto& Surface : Surfaces)
@@ -807,6 +815,12 @@ void AOpenLegendScene::Apply(const FObject& View)
     {
         ClearActors();
         Scope = NewScope;
+    }
+    if (bSceneryReduced != IsGlassMotionReduced())
+    {
+        bSceneryReduced = IsGlassMotionReduced();
+        for (const auto& Shape : Scenery)
+            if (auto* Mesh = Cast<UStaticMeshComponent>(Shape.Get())) Mesh->SetEvaluateWorldPositionOffset(!bSceneryReduced);
     }
     UpdateDaylight(Object(View, TEXT("clock")));
     bool bReleaseChanged = false;
@@ -851,7 +865,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (!OwnBody)
         {
             OwnBody = Body();
-            if (OwnBody) OwnBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            if (OwnBody) OwnBody->SetCollisionResponseToAllChannels(ECR_Ignore);
         }
         if (OwnBody && (Width != OwnWidth || Height != OwnHeight))
         {
@@ -863,7 +877,20 @@ void AOpenLegendScene::Apply(const FObject& View)
     }
 
     const auto Rows = View->TryGetField(TEXT("entities"));
-    if (Rows == EntityRows) return;
+    FVector Viewer = FVector::ZeroVector;
+    const bool bHasViewer = Point(Object(Player, TEXT("position")), Viewer);
+    if (Rows == EntityRows)
+    {
+        if (VisibleFires.Num() > 8 && bHasViewer && !Viewer.Equals(LastLightViewer, 0.2))
+            RefreshFireLights(Viewer);
+        return;
+    }
+    const auto Clock = Object(View, TEXT("clock"));
+    double Seconds = 0, BaseRatio = 0, Speed = 0;
+    Number(Clock, TEXT("seconds"), Seconds);
+    Number(Clock, TEXT("baseRatio"), BaseRatio);
+    Number(Clock, TEXT("speed"), Speed);
+    bool bFiresChanged = false;
     EntityRows = Rows;
     const auto& Entities = Array(View, TEXT("entities"));
     TSet<FString> Visible;
@@ -907,9 +934,19 @@ void AOpenLegendScene::Apply(const FObject& View)
             const bool bArtChanged = UpdateArt(Contact.Art, *Mesh, Source, Height);
             const bool bMoved = !bNew && !Foot.Equals(Contact.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER);
             if (bArtChanged || bSizeChanged || bMoved || Heading != Contact.Heading)
-                PlaceBody(*Mesh, Contact.Art, Foot, Height, ToSceneYaw(Heading));
-            if (bMoved) AnimateContact(Id, Contact.Art);
+            {
+                const bool bContinuous = !bSizeChanged && !bArtChanged && !Bool(Clock, TEXT("paused"))
+                    && Contact.Projection && String(Contact.Projection, TEXT("supportSurfaceId")) == String(Source, TEXT("supportSurfaceId"));
+                PlaceContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous);
+            }
         }
+        Contact.SampleTime = Seconds;
+        if (Bool(Object(Source, TEXT("heat")), TEXT("lit")))
+        {
+            const auto* Previous = VisibleFires.Find(Id);
+            if (!Previous || *Previous != Foot) { VisibleFires.Add(Id, Foot); bFiresChanged = true; }
+        }
+        else if (VisibleFires.Remove(Id)) bFiresChanged = true;
         Contact.Foot = Foot;
         Contact.Heading = Heading;
         Contact.Width = Width;
@@ -919,6 +956,8 @@ void AOpenLegendScene::Apply(const FObject& View)
     for (auto It = Contacts.CreateIterator(); It; ++It)
     {
         if (Visible.Contains(It.Key())) continue;
+        MovingContacts.Remove(It.Key());
+        if (VisibleFires.Remove(It.Key())) bFiresChanged = true;
         ClearArt(It.Value().Art);
         if (auto* Mesh = It.Value().Mesh.Get())
         {
@@ -927,6 +966,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         }
         It.RemoveCurrent();
     }
+    if (bFiresChanged || (VisibleFires.Num() > 8 && !Viewer.Equals(LastLightViewer, 0.2))) RefreshFireLights(Viewer);
 }
 
 void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
@@ -1183,6 +1223,12 @@ bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVec
         Foot.Y = Surface->HeightAt(Foot);
     }
     return false;
+}
+
+bool AOpenLegendScene::HitsOwnBody(const FVector& Start, const FVector& End) const
+{
+    FHitResult Hit;
+    return OwnBody && OwnBody->LineTraceComponent(Hit, Start, End, FCollisionQueryParams::DefaultQueryParam);
 }
 
 FString AOpenLegendScene::ContactAt(const FHitResult& Hit) const

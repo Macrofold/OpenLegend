@@ -14,6 +14,7 @@ class UMeshComponent;
 class UMaterialInterface;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class UPointLightComponent;
 class UStaticMeshComponent;
 class UStaticMesh;
 
@@ -24,6 +25,7 @@ class AOpenLegendScene final : public AActor
 
 public:
     AOpenLegendScene();
+    virtual void Tick(float DeltaSeconds) override;
     void Apply(const OpenLegend::FObject& View);
     void Clear();
     void DisplaySelf(const FVector& Foot, double Yaw);
@@ -31,6 +33,8 @@ public:
     bool ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Direction,
         double Metres, double Diameter, double Height, double MaxSlope) const;
     FString ContactAt(const FHitResult& Hit) const;
+    // Context menus may hit the player's body. Camera, movement and attack traces ignore it.
+    bool HitsOwnBody(const FVector& Start, const FVector& End) const;
     OpenLegend::FObject CurrentContact(const FString& PublicId) const;
     // Build the selection choices only when the player opens the nearby view.
     TArray<TPair<FString, FString>> ContactChoices() const;
@@ -68,7 +72,8 @@ private:
     struct FContact
     {
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
-        FVector Foot;
+        FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector, StartFoot = FVector::ZeroVector;
+        double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, SampleTime = 0;
         double Heading = 0, Width = 0, Height = 0;
         OpenLegend::FObject Projection;
         FBodyArt Art;
@@ -119,6 +124,12 @@ private:
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableBlockers;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableContacts;
     TMap<FString, FContact> Contacts;
+    TSet<FString> MovingContacts;
+    TMap<FString, FVector> VisibleFires;
+    TMap<FString, TWeakObjectPtr<UPointLightComponent>> FireLights;
+    FVector LastLightViewer = FVector::ZeroVector;
+    bool bFireShadows = true;
+    bool bSceneryReduced = false;
     TArray<FSurface> Surfaces;
     TMap<FString, int32, FDefaultSetAllocator, TAuthoredKeyFuncs<int32>> SupportIds;
     TArray<uint8> WalkableTiles;
@@ -145,7 +156,7 @@ private:
     void ClearScenery();
     // Batch the licensed scene models at the positions disclosed by the public map.
     void RefreshScenery();
-    void AddSurroundingGround(FColor Color);
+    void AddSurroundingGround();
     void ClearActors();
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
@@ -159,7 +170,10 @@ private:
         double Height);
     void ClearArt(FBodyArt& Art);
     static void AnimateBody(FBodyArt& Art, bool bMoving);
-    void AnimateContact(const FString& Id, FBodyArt& Art);
+    void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
+        double Height, double Seconds, double Rate, bool bContinuous);
+    void RefreshFireLights(const FVector& Viewer);
+    void SetFireShadows(bool bCast);
     static void PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
         double Height, double Yaw);
     void AddSurface(FSurface Surface, UPrimitiveComponent* Shape);

@@ -52,6 +52,12 @@ UE04 now includes visual and interaction parity with the [accepted Gildmoss syst
 
 **Verification order.** Compare the Game menu side by side in a real browser and packaged Mac player, including a live scene behind it. Use that shared surface for the remaining windows; check ordinary interaction, empty/refused states, reopening and input ownership in play. A code match is not a visual or action pass. Record each unavailable server operation beside its screen.
 
+**Same-size review.** The 1280×800 browser and packaged Unreal Game screens in the paused Wilderness at 03:52 exposed a 225 px native panel against a 302 px reference, undersized HUD numbers and an overbright night scene. Check the revised panel and selected portrait frame at 1280×800 and at 1920×1080 with the renderer at 100%, including Gildmoss tooltips. At one target, a short right-click must open its actions; dragging with the same button must turn only the camera.
+
+**Woodland comparison.** Use separate copies of the same world. Record route, camera and time in both clients, painted grass and earth, light filtering through the leaves and moving foliage. On the same hearth compare cold and lit, including cast light and shadows. Watch a living deer walk, change heading and stop in the packaged player. An animation preview does not exercise the server's movement samples. Until compared in play, the native wind, night exposure, fire intensity and contact interpolation are experiments; check each change against the same scene for correctness and frame time.
+
+Rust currently offers NPC recipients for an exact inventory item. It lacks the browser's source-free storage destination search with approach and fit previews; ordinary transfers remain available. Commitments are read-only in the browser and native readers.
+
 ## First packaged Mac playthrough — November 24, 2026
 
 - **Build.** Unreal 5.8.4 (build 58902052), Xcode 26.3 (17C529), macOS SDK 26.2 and the Metal Toolchain compiled and linked the client and its shaders. The unattended recipe built, cooked and archived an arm64 Development app. Initial builds and runs exposed Unreal header, linker and input configuration issues. Unreal's build interception also crashed on this Mac. The Mac recipe uses `-NoUBA` so it can build without that interception. The internal app's ad hoc signature verified.

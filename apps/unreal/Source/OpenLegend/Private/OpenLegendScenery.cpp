@@ -4,6 +4,8 @@
 #include "Engine/StaticMesh.h"
 #include "Misc/ConfigCacheIni.h"
 #include "OpenLegendCoordinates.h"
+#include "OpenLegendGlass.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 
 using namespace OpenLegend;
@@ -18,7 +20,7 @@ void AOpenLegendScene::ClearScenery()
 // The original landscape has a 13 m visual border for its outlying trees.
 // Extend each edge at the same clamped ground height used to place those trees.
 // This mesh never participates in picking, movement, sight or camera collision.
-void AOpenLegendScene::AddSurroundingGround(FColor Color)
+void AOpenLegendScene::AddSurroundingGround()
 {
     constexpr double Margin = 13;
     TArray<FVector> Vertices, Normals;
@@ -61,7 +63,10 @@ void AOpenLegendScene::AddSurroundingGround(FColor Color)
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->SetCastShadow(false);
     Mesh->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, {}, {}, {}, false);
-    Mesh->SetMaterial(0, SolidMaterial(Color));
+    auto* Paint = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
+    Paint->SetScalarParameterValue(TEXT("BorderGrass"), 1);
+    Paint->SetScalarParameterValue(TEXT("MapHeight"), MapHeight);
+    Mesh->SetMaterial(0, Paint);
     Mesh->RegisterComponent();
     Scenery.Add(Mesh);
 }
@@ -109,7 +114,7 @@ void AOpenLegendScene::RefreshScenery()
             if (String(Paint, TEXT("style")) != TEXT("ground")) continue;
             const FColor Ground = FColor::FromHex(String(Paint, TEXT("color")));
             if (!Ground.A) continue;
-            AddSurroundingGround(Ground);
+            AddSurroundingGround();
             break;
         }
     }
@@ -131,7 +136,12 @@ void AOpenLegendScene::RefreshScenery()
             Part->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
             Part->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
             Part->SetCastShadow(bShadow);
+            Part->SetNumCustomDataFloats(1);
             Part->AddInstances(Transforms, false, false, false);
+            for (int32 Index = 0; Index < Transforms.Num(); ++Index)
+                Part->SetCustomDataValue(Index, 0, Transforms[Index].GetScale3D().Z, false);
+            Part->SetBoundsScale(1.06f);
+            Part->SetEvaluateWorldPositionOffset(!IsGlassMotionReduced());
             Part->RegisterComponent();
             Scenery.Add(Part);
         }

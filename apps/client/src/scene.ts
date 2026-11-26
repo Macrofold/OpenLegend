@@ -4,7 +4,7 @@ import { isCurrentAssetRelease } from './asset-files';
 import type { AssetRevisionReference } from '@open-legend/assets';
 import { destroyModelApplication } from './bundled-models';
 import type { ConstructionShape } from '@open-legend/protocol';
-import { itemPileArt } from './art';
+import { groupedGroundArt, itemPileArt } from './art';
 import {
   configureBillboard,
   billboardBodyPoint,
@@ -89,7 +89,6 @@ import {
   type ArtTreatment,
 } from './art-treatment';
 import {
-  groupedGroundArt,
   groupedGrassArt,
   createGroupedScenery,
   prepareGroundLighting,

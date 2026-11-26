@@ -38,10 +38,10 @@ ART_PLUGINS = (
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
 SCENERY_IMPORT = "tools/prepare_scenery.py"
-CAMPFIRE_RENDER = "tools/render_campfire.cjs"
+WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
 SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
-                CAMPFIRE_RENDER, GLASS_RENDER)
+                WORLD_ART_RENDER, GLASS_RENDER)
 
 
 def capture(*command, env=None):
@@ -300,6 +300,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
         f"{tone}/{icon}.svg": f"{skin}/icons/svg/{tone}/{icon}.svg"
         for icon in recipe["menuIcons"] for tone in ("silver", "gold")
     }
+    menu_icons.update({source.removeprefix(f"{skin}/icons/"): source for source in index["files"]
+                       if source.startswith(f"{skin}/icons/hud/") and source.endswith(".svg")})
     for source in menu_icons.values():
         add_input(source, "image/svg+xml")
     menu_fonts = {family: f"{skin}/fonts/{family}/{family}-latin-wght-normal.woff2"
@@ -336,10 +338,12 @@ def prepare_current_art(work, project, editor, revision, env, log):
 
     # The bundled game's hearth has original procedural art in the client source.
     # Bake exactly that revision's frames alongside the released art.
+    opening = capture("git", "-C", REPO, "show", f"{revision}:packages/domain/src/worlds/base/config/first-playable/opening.yaml")
+    ground_seed = re.search(r"^seed: (\d+)\s*$", opening, re.MULTILINE).group(1)
     drawings = work / "art.ts"
     drawings.write_text(capture("git", "-C", REPO, "show", f"{revision}:apps/client/src/art.ts"), encoding="utf-8")
     with log.open("ab") as output:
-        subprocess.run(["node", str(project / CAMPFIRE_RENDER), str(drawings), str(work)],
+        subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
                        cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
     illustrations = {key: str(workspace / source) for key, source in recipe["illustrations"].items()}
     illustrations.update({"station:campfire": str(work / "hearth-cold.png"),
@@ -379,6 +383,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
     request.write_text(json.dumps({
         "contacts": {source: str(workspace / source) for source in contact_sources},
         "scenery": scenery,
+        "groundPaint": {kind: str(work / f"painted-{kind}.png") for kind in ("grass", "earth")},
         "models": {
             appearance: str(workspace / source) for appearance, source in recipe["models"].items()
         },

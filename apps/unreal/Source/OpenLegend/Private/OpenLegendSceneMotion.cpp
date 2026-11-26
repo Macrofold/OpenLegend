@@ -1,0 +1,102 @@
+#include "OpenLegendScene.h"
+#include "OpenLegendCoordinates.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+
+using namespace OpenLegend;
+
+void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVector& Foot,
+    double Heading, double Height, double Seconds, double Rate, bool bContinuous)
+{
+    const double Step = Rate > 0 ? (Seconds - Body.SampleTime) / Rate : 0;
+    // Interpolate only two observed poses on the same support. Long gaps,
+    // a reappearance, a changed model or a clock rewind start a fresh pose.
+    if (bContinuous && Step > 0 && Step <= 0.6)
+    {
+        Body.StartFoot = Body.ShownFoot;
+        Body.StartYaw = Body.ShownYaw;
+        Body.Duration = FMath::Min(Step, 0.25);
+        Body.Elapsed = 0;
+        AnimateBody(Body.Art, !Foot.Equals(Body.ShownFoot));
+        MovingContacts.Add(Id);
+        SetActorTickEnabled(true);
+        return;
+    }
+    MovingContacts.Remove(Id);
+    AnimateBody(Body.Art, false);
+    Body.ShownFoot = Foot;
+    Body.ShownYaw = ToSceneYaw(Heading);
+    PlaceBody(*Body.Mesh, Body.Art, Foot, Height, Body.ShownYaw);
+}
+
+void AOpenLegendScene::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    for (auto It = MovingContacts.CreateIterator(); It; ++It)
+    {
+        auto& Body = Contacts.FindChecked(*It);
+        Body.Elapsed += DeltaSeconds;
+        const double Fraction = FMath::Min(1.0, Body.Elapsed / Body.Duration);
+        Body.ShownFoot = FMath::Lerp(Body.StartFoot, Body.Foot, Fraction);
+        Body.ShownYaw = Body.StartYaw + Fraction * FMath::FindDeltaAngleDegrees(Body.StartYaw, ToSceneYaw(Body.Heading));
+        PlaceBody(*Body.Mesh, Body.Art, Body.ShownFoot, Body.Height, Body.ShownYaw);
+        if (Fraction >= 1)
+        {
+            AnimateBody(Body.Art, false);
+            It.RemoveCurrent();
+        }
+    }
+    if (MovingContacts.IsEmpty()) SetActorTickEnabled(false);
+}
+
+void AOpenLegendScene::SetFireShadows(bool bCast)
+{
+    if (bFireShadows == bCast) return;
+    bFireShadows = bCast;
+    for (auto& Pair : FireLights) if (Pair.Value.IsValid()) Pair.Value->SetCastShadows(bCast);
+}
+
+void AOpenLegendScene::RefreshFireLights(const FVector& Viewer)
+{
+    LastLightViewer = Viewer;
+    TArray<FString> Candidates;
+    VisibleFires.GenerateKeyArray(Candidates);
+    if (Candidates.Num() > 8)
+    {
+        // Keep an admitted emitter until another is a metre nearer. Losing
+        // sight or extinguishing the fire removes it before this ranking.
+        const auto Distance = [&](const FString& Id)
+        { return FVector::Dist(VisibleFires.FindChecked(Id), Viewer) - (FireLights.Contains(Id) ? 1.0 : 0); };
+        Candidates.Sort([&](const FString& A, const FString& B)
+        {
+            const double Left = Distance(A), Right = Distance(B);
+            return Left == Right ? A < B : Left < Right;
+        });
+        Candidates.SetNum(8);
+    }
+    for (auto It = FireLights.CreateIterator(); It; ++It)
+    {
+        if (Candidates.Contains(It.Key())) continue;
+        if (It.Value().IsValid()) It.Value()->DestroyComponent();
+        It.RemoveCurrent();
+    }
+    for (const FString& Id : Candidates)
+    {
+        auto& Slot = FireLights.FindOrAdd(Id);
+        if (!Slot.IsValid())
+        {
+            auto* Light = NewObject<UPointLightComponent>(this);
+            Light->SetMobility(EComponentMobility::Movable);
+            Light->SetupAttachment(GetRootComponent());
+            Light->SetLightColor(FLinearColor(1.f, .64f, .33f));
+            Light->SetIntensityUnits(ELightUnits::Lumens);
+            Light->SetIntensity(650.f);
+            Light->SetAttenuationRadius(800.f);
+            Light->SetSourceRadius(8.f);
+            Light->SetCastShadows(bFireShadows);
+            Light->RegisterComponent();
+            Slot = Light;
+        }
+        Slot->SetWorldLocation(ToScene(VisibleFires.FindChecked(Id)) + FVector(0, 0, 80));
+    }
+}

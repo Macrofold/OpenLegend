@@ -89,7 +89,7 @@ def import_texture(source, destination):
     return textures[0].get_path_name()
 
 
-def make_terrain_material():
+def make_terrain_material(ground_paint):
     material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         "TerrainTiles", "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew()
     )
@@ -117,11 +117,43 @@ def make_terrain_material():
     ):
         if not graph.connect_material_expressions(source, output, target, pin):
             raise RuntimeError(f"Could not bind the terrain material input {target.get_name()}.{pin}.")
+    # World-aligned paint uses the browser's 32 source pixels per metre. Alpha
+    # selects the public tile treatment. Solid surfaces leave PaintGround at zero.
+    grass, earth = [node(unreal.MaterialExpressionTextureObject) for _ in range(2)]
+    for sample, kind in ((grass, "grass"), (earth, "earth")):
+        path = import_texture(ground_paint[kind], "/Game/CurrentArt/Presentation")
+        sample.set_editor_property("texture", unreal.load_asset(path))
+    origin = node(unreal.MaterialExpressionScalarParameter)
+    origin.set_editor_property("parameter_name", "MapHeight")
+    enable = node(unreal.MaterialExpressionScalarParameter)
+    enable.set_editor_property("parameter_name", "PaintGround")
+    border = node(unreal.MaterialExpressionScalarParameter)
+    border.set_editor_property("parameter_name", "BorderGrass")
+    layer = node(unreal.MaterialExpressionCustom)
+    layer.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    inputs = []
+    for name in ("tile", "coord", "grass", "earth", "mapHeight", "enable", "border"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    layer.set_editor_property("inputs", inputs)
+    layer.set_editor_property("code", """
+        float2 uv = float2(-coord.y * .01 + .5, mapHeight - .5 - coord.x * .01);
+        float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb;
+        float3 earthColor = Texture2DSample(earth, earthSampler, uv / 4).rgb;
+        float3 surface = lerp(grassColor, earthColor, saturate(tile.a * 2));
+        return lerp(lerp(tile.rgb, surface, enable * saturate(2 - 2 * tile.a)), grassColor, border);
+    """)
+    for source, output, name in ((tiles, "RGBA", "tile"), (position, "XY", "coord"),
+                                  (grass, "", "grass"), (earth, "", "earth"),
+                                  (origin, "", "mapHeight"), (enable, "", "enable"), (border, "", "border")):
+        if not graph.connect_material_expressions(source, output, layer, name):
+            raise RuntimeError(f"Could not bind the painted ground input {name}.")
     tint = node(unreal.MaterialExpressionVectorParameter)
     tint.set_editor_property("parameter_name", "SurfaceTint")
     tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
     paint = node(unreal.MaterialExpressionMultiply)
-    if not (graph.connect_material_expressions(tiles, "RGB", paint, "A")
+    if not (graph.connect_material_expressions(layer, "", paint, "A")
             and graph.connect_material_expressions(tint, "", paint, "B")
             and graph.connect_material_property(paint, "", unreal.MaterialProperty.MP_BASE_COLOR)):
         raise RuntimeError("Could not bind the authored surface colors.")
@@ -146,7 +178,99 @@ def prepare_instanced_materials(slots, assets):
                 raise RuntimeError(f"Could not prepare an instanced scenery material: {material.get_path_name()}")
 
 
-def import_scenery(source, destination):
+def foliage_material():
+    """One masked leaf shader for the selected scenery; bark keeps its imported material."""
+    path = "/Game/CurrentArt/Presentation"
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset("Canopy", path, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("two_sided", True)
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    material.set_editor_property("shading_model", next(getattr(unreal.MaterialShadingModel, key) for key in dir(unreal.MaterialShadingModel) if key.endswith("_FOLIAGE")))
+    graph = unreal.MaterialEditingLibrary
+    node = lambda kind: graph.create_material_expression(material, kind)
+    def wire(source, output, target, pin):
+        if not graph.connect_material_expressions(source, output, target, pin):
+            raise RuntimeError(f"Could not connect leaf material input {pin}")
+    def result(source, output, prop):
+        if not graph.connect_material_property(source, output, prop):
+            raise RuntimeError(f"Could not connect leaf material output {prop}")
+    leaf = node(unreal.MaterialExpressionTextureSampleParameter2D)
+    leaf.set_editor_property("parameter_name", "Leaf")
+    leaf.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    tint = node(unreal.MaterialExpressionVectorParameter)
+    tint.set_editor_property("parameter_name", "Tint")
+    vertex = node(unreal.MaterialExpressionVertexColor)
+    color = node(unreal.MaterialExpressionMultiply)
+    wire(leaf, "RGB", color, "A")
+    wire(tint, "", color, "B")
+    painted = node(unreal.MaterialExpressionMultiply)
+    wire(color, "", painted, "A")
+    wire(vertex, "RGB", painted, "B")
+    result(painted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    result(painted, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    alpha = node(unreal.MaterialExpressionMultiply)
+    wire(leaf, "A", alpha, "A")
+    wire(vertex, "A", alpha, "B")
+    result(alpha, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    coords = node(unreal.MaterialExpressionTextureCoordinate)
+    coords.set_editor_property("coordinate_index", 1)
+    scale = node(unreal.MaterialExpressionPerInstanceCustomData)
+    position = node(unreal.MaterialExpressionWorldPosition)
+    time = node(unreal.MaterialExpressionTime)
+    sway = node(unreal.MaterialExpressionCustom)
+    sway.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    inputs = []
+    for name in ("weight", "height", "pos", "seconds"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    sway.set_editor_property("inputs", inputs)
+    sway.set_editor_property("code", """
+        float phase = dot(pos.xy, float2(.003,-.005));
+        float gust = sin(phase + seconds * 1.35) + .25 * sin(phase * 2.8 + seconds * 3);
+        float bend = weight.x * weight.x * height * (1 + 6 * exp(-.45 * height)) * .45;
+        return float3(.51,-.86,0) * bend * gust;
+    """)
+    for source, output, name in ((coords, "", "weight"), (scale, "", "height"),
+                                  (position, "XY", "pos"), (time, "", "seconds")):
+        wire(source, output, sway, name)
+    result(sway, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    graph.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    graph.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
+def dress_leaves(mesh, source, master, destination, textures):
+    gltf = json.loads(Path(source).read_text())
+    styles = {m["name"]: m for m in gltf["materials"]}
+    for slot, entry in enumerate(mesh.get_editor_property("static_materials")):
+        key = str(entry.get_editor_property("imported_material_slot_name"))
+        if not key.startswith("Foliage"):
+            continue
+        paint = styles[key]
+        pbr = paint["pbrMetallicRoughness"]
+        instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            key + "Canopy", destination, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        editor = unreal.MaterialEditingLibrary
+        editor.set_material_instance_parent(instance, master)
+        editor.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*pbr["baseColorFactor"]))
+        if "baseColorTexture" in pbr:
+            image = gltf["textures"][pbr["baseColorTexture"]["index"]]["source"]
+            path = Path(source).parent / gltf["images"][image]["uri"]
+            if path not in textures:
+                textures[path] = unreal.load_asset(import_texture(path, "/Game/CurrentArt/CanopyTextures"))
+            editor.set_material_instance_texture_parameter_value(instance, "Leaf", textures[path])
+        overrides = instance.get_editor_property("base_property_overrides")
+        overrides.set_editor_property("override_opacity_mask_clip_value", True)
+        overrides.set_editor_property("opacity_mask_clip_value", paint.get("alphaCutoff", 0.01))
+        instance.set_editor_property("base_property_overrides", overrides)
+        editor.update_material_instance(instance)
+        unreal.EditorAssetLibrary.save_loaded_asset(instance)
+        mesh.set_material(slot, instance)
+
+
+def import_scenery(source, destination, master, textures):
     meshes = [asset for asset in import_assets(Path(source), destination) if isinstance(asset, unreal.StaticMesh)]
     if len(meshes) != 1:
         raise RuntimeError(f"Expected one static scenery mesh for {source}.")
@@ -154,6 +278,7 @@ def import_scenery(source, destination):
     # The Python commandlet loads the mesh editor class without starting its UI
     # subsystem. Its section methods operate only on the mesh passed to them.
     editor = unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
+    dress_leaves(mesh, source, master, destination, textures)
     slots = mesh.get_editor_property("static_materials")
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
     prepare_instanced_materials(slots, assets)
@@ -183,8 +308,9 @@ def import_scenery(source, destination):
 def run(request):
     plan = json.loads(request.read_text(encoding="utf-8"))
     scenery = {}
+    canopy, textures = foliage_material(), {}
     for number, (appearance, source) in enumerate(plan["scenery"].items()):
-        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}")
+        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy, textures)
     bindings = {}
     for number, (appearance, source) in enumerate(plan["models"].items()):
         bindings[appearance] = import_model(
@@ -202,7 +328,7 @@ def run(request):
         json.dumps({"readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
                                 for key, path in plan["readerArt"].items()},
                     "contacts": import_static_contacts(plan["contacts"]),
-                    "terrainMaterial": make_terrain_material(), "scenery": scenery, "models": bindings,
+                    "terrainMaterial": make_terrain_material(plan["groundPaint"]), "scenery": scenery, "models": bindings,
                     "characterFrames": frames, "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
         encoding="utf-8",
     )
