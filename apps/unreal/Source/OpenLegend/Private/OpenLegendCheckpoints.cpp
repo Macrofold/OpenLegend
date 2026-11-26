@@ -31,7 +31,7 @@ struct FCheckpointAccess
     }
 };
 
-TSharedRef<STextBlock> Words(const FString& Value)
+TSharedRef<STextBlock> SaveText(const FString& Value)
 {
     return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Value)).AutoWrapText(true);
 }
@@ -45,7 +45,7 @@ public:
         Session = &Owner;
         ChildSlot[SNew(SVerticalBox).Visibility_Lambda([this] { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
             + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
-                Words(TEXT("A checkpoint preserves the whole world. Loading one opens that world paused."))]
+                SaveText(TEXT("A checkpoint preserves the whole world. Loading one opens that world paused."))]
             + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 6, 0)[SAssignNew(Label, SEditableTextBox)
                     .Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Checkpoint name")))]
@@ -319,7 +319,7 @@ private:
             const auto Line = SNew(SVerticalBox);
             const FString Name = String(Save, TEXT("label"));
             Line->AddSlot().AutoHeight()[SNew(STextBlock).Font(FMenuStyle::Get().Title(15)).Text(FText::FromString(Name))];
-            Line->AddSlot().AutoHeight()[Words(String(Save, TEXT("createdAt")) + TEXT(" · ") + String(Save, TEXT("kind")))];
+            Line->AddSlot().AutoHeight()[SaveText(String(Save, TEXT("createdAt")) + TEXT(" · ") + String(Save, TEXT("kind")))];
             const auto Controls = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 2));
             Controls->AddSlot()[Button(TEXT("Load"), [this, Save] { Ask(ESaveOp::Load, Save); },
                 [this, Save] { return CanWrite() && Key.bLoad && Bool(Save, TEXT("compatible")); },
@@ -331,7 +331,7 @@ private:
                 const bool Load = ConfirmOp == ESaveOp::Load;
                 const auto Question = Load ? TEXT("Replace the current world with this checkpoint and open it paused?")
                                            : TEXT("Permanently delete this checkpoint?");
-                Line->AddSlot().AutoHeight()[Words(Question)];
+                Line->AddSlot().AutoHeight()[SaveText(Question)];
                 const auto Actions = SNew(SHorizontalBox);
                 Actions->AddSlot().AutoWidth()[Button(Load ? TEXT("Confirm load") : TEXT("Confirm delete"),
                     [this] { Mutate(ConfirmOp); }, [this] { return CanWrite(); })];
@@ -340,11 +340,11 @@ private:
             }
             Rows->AddSlot().AutoHeight().Padding(0, 4)[Line];
         }
-        if (!Saves.Num()) Rows->AddSlot().AutoHeight()[Words(TEXT("No checkpoints saved yet."))];
+        if (!Saves.Num()) Rows->AddSlot().AutoHeight()[SaveText(TEXT("No checkpoints saved yet."))];
         if (Next) Rows->AddSlot().AutoHeight()[Button(TEXT("More checkpoints"), [this] { ReadList(true); }, [this] { return Idle(); })];
         if (const auto Failure = Object(Autosaves, TEXT("failure")))
         {
-            Rows->AddSlot().AutoHeight()[Words(String(Failure, TEXT("message")))];
+            Rows->AddSlot().AutoHeight()[SaveText(String(Failure, TEXT("message")))];
             Rows->AddSlot().AutoHeight()[Button(TEXT("Acknowledge failure"), [this, Failure] {
                 auto Body = MakeShared<FJsonObject>(); Body->SetStringField(TEXT("id"), String(Failure, TEXT("id")));
                 Send(ESaveOp::Acknowledge, TEXT("/api/saves/acknowledge"), Body, [this](int32, FObject Result) {
@@ -355,21 +355,21 @@ private:
         if (!Object(Autosaves, TEXT("settings"))) return;
         Rows->AddSlot().AutoHeight().Padding(0, 6)[SNew(STextBlock).Font(FMenuStyle::Get().Title(15))
             .Text(FText::FromString(TEXT("Automatic protection")))];
-        if (Bool(Autosaves, TEXT("saving"))) Rows->AddSlot().AutoHeight()[Words(TEXT("A checkpoint is being written…"))];
+        if (Bool(Autosaves, TEXT("saving"))) Rows->AddSlot().AutoHeight()[SaveText(TEXT("A checkpoint is being written…"))];
         const auto Completed = String(Autosaves, TEXT("lastCompletedAt"));
-        if (!Completed.IsEmpty()) Rows->AddSlot().AutoHeight()[Words(TEXT("Last automatic checkpoint: ") + Completed)];
+        if (!Completed.IsEmpty()) Rows->AddSlot().AutoHeight()[SaveText(TEXT("Last automatic checkpoint: ") + Completed)];
         const auto Issue = String(Autosaves, TEXT("settingsError"));
-        if (!Issue.IsEmpty()) Rows->AddSlot().AutoHeight()[Words(Issue)];
+        if (!Issue.IsEmpty()) Rows->AddSlot().AutoHeight()[SaveText(Issue)];
         const auto Missing = NumberOr(Autosaves, TEXT("unavailableSaves"), 0);
-        if (Missing > 0) Rows->AddSlot().AutoHeight()[Words(FString::Printf(TEXT("Unavailable checkpoints: %.0f"), Missing))];
+        if (Missing > 0) Rows->AddSlot().AutoHeight()[SaveText(FString::Printf(TEXT("Unavailable checkpoints: %.0f"), Missing))];
         const auto Policy = SNew(SVerticalBox);
         Policy->AddSlot().AutoHeight()[SNew(SCheckBox).IsChecked(bAutomatic ? ECheckBoxState::Checked : ECheckBoxState::Unchecked)
             .OnCheckStateChanged_Lambda([this](ECheckBoxState Checked) { bAutomatic = Checked == ECheckBoxState::Checked; PolicyChanged(); })
-            [Words(TEXT("Save automatically while the world is running"))]];
+            [SaveText(TEXT("Save automatically while the world is running"))]];
         const auto AddNumber = [&](const TCHAR* Name, int32 Value, int32 Max, TFunction<void(int32)> Change)
         {
             Policy->AddSlot().AutoHeight()[SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().FillWidth(1)[Words(Name)]
+                + SHorizontalBox::Slot().FillWidth(1)[SaveText(Name)]
                 + SHorizontalBox::Slot().AutoWidth()[SNew(SSpinBox<int32>).Value(Value).MinValue(1).MaxValue(Max)
                     .MinFractionalDigits(0).MaxFractionalDigits(0).OnValueChanged_Lambda([Change](int32 V) { Change(V); })]];
         };
@@ -380,7 +380,7 @@ private:
             [this] { return Idle() && bPolicyDirty; })];
         Rows->AddSlot().AutoHeight().Padding(0, 7)[SNew(SExpandableArea).InitiallyCollapsed(!bPolicyOpen)
             .OnAreaExpansionChanged_Lambda([this](bool Open) { bPolicyOpen = Open; })
-            .HeaderContent()[Words(TEXT("Automatic checkpoint settings"))].BodyContent()[Policy]];
+            .HeaderContent()[SaveText(TEXT("Automatic checkpoint settings"))].BodyContent()[Policy]];
     }
 
     TWeakObjectPtr<UOpenLegendSession> Session;
