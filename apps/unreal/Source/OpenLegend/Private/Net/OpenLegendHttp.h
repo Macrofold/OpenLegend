@@ -17,6 +17,7 @@ struct FOpenLegendHttpCall
         FString Type;
         FString Cookie;
         int32 Status = 0;
+        double EventBytesReceivedAt = 0;
         bool bDone = false;
     };
 

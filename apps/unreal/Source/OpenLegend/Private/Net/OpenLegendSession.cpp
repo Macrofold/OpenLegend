@@ -351,6 +351,7 @@ void UOpenLegendSession::ResetConnection()
     {
         Stream->Cancel();
     }
+    ReleasePreviousStream();
     if (Transport)
     {
         Transport->Wake();
@@ -573,7 +574,10 @@ void UOpenLegendSession::ReadState()
         const auto* Access = Child(*Result.Json, TEXT("access"));
         StreamScope = Field(*Access, TEXT("scope"));
         uint64 ControlGeneration = 0;
-        if (!bTriedControl && bPresent && !Bool(*Access, TEXT("controlling")) &&
+        // Retaining an existing seat also completes entry. A later real disconnect
+        // must not turn this foreground check into a second automatic acquisition.
+        bTriedControl = bTriedControl || Bool(*Access, TEXT("controlling"));
+        if (!bTriedControl && bPresent &&
             !Bool(*Access, TEXT("controlledElsewhere")) &&
             OpenLegendWire::ReadRevision(*Access, TEXT("controlGeneration"), ControlGeneration))
         {
@@ -647,6 +651,16 @@ void UOpenLegendSession::Refresh()
     Publish(nullptr, true);
 }
 
+void UOpenLegendSession::ReleasePreviousStream()
+{
+    if (PreviousStream)
+    {
+        PreviousStream->Cancel();
+        PreviousStream.Reset();
+        Transport->Wake();
+    }
+}
+
 void UOpenLegendSession::OpenEvents(const FJsonObject& InitialState)
 {
     uint64 Revision;
@@ -666,6 +680,7 @@ void UOpenLegendSession::OpenEvents(const FJsonObject& InitialState)
 
 void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
 {
+    ReleasePreviousStream();
     CancelScopedRequests();
     EventReader.Reset();
     StreamScope.Reset();
@@ -773,7 +788,14 @@ void UOpenLegendSession::SetPresent(bool bNowPresent)
     NextPresenceAt = 0;
     if (bNowPresent && bProtocolReady && !Cookie.IsEmpty() && !AccountId.IsEmpty())
     {
-        // The fresh view reestablishes scope for both input and the next presence write.
+        // Dropping the last controlling stream tells Rust this player disconnected.
+        // Keep its transport lease until the fresh scoped stream opens. Refresh
+        // immediately fences its view, input, callbacks and queued event bytes.
+        const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
+        if (Access && Bool(*Access, TEXT("controlling")) && Stream && !PreviousStream)
+        {
+            PreviousStream = MoveTemp(Stream);
+        }
         bTriedControl = false;
         Refresh();
     }
@@ -830,15 +852,22 @@ void UOpenLegendSession::PumpEvents()
         }
         return;
     }
-    if ((Received.bDone && Received.Bytes.IsEmpty()) || Now() >= EventDeadline)
+    if (Received.Bytes.IsEmpty())
+    {
+        if (Received.bDone || Now() >= EventDeadline)
+        {
+            EndEvents(0);
+        }
+        return;
+    }
+    // Curl keeps receiving heartbeats when the game thread is suspended. Judge
+    // buffered data by when it reached the socket, not by the last foreground tick.
+    if (Now() >= Received.EventBytesReceivedAt + EventStall)
     {
         EndEvents(0);
         return;
     }
-    if (Received.Bytes.IsEmpty())
-    {
-        return;
-    }
+    ReleasePreviousStream();
     EStreamEvent Outcome = EStreamEvent::Accepted;
     bool bComplete = false;
     auto Next = View;
@@ -864,7 +893,7 @@ void UOpenLegendSession::PumpEvents()
     }
     else if (bComplete && Next)
     {
-        EventDeadline = Now() + EventStall;
+        EventDeadline = Received.EventBytesReceivedAt + EventStall;
         if (Next != View)
         {
             const bool bFirst = !View;
@@ -875,6 +904,11 @@ void UOpenLegendSession::PumpEvents()
                 NextPresenceAt = 0;
             }
         }
+    }
+    else if (Now() >= EventDeadline)
+    {
+        // Partial bytes alone cannot keep an unresponsive stream alive.
+        EndEvents(0);
     }
 }
 
