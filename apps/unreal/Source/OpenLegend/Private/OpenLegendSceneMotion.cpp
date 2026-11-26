@@ -9,9 +9,11 @@ void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVe
     double Heading, double Height, double Seconds, double Rate, bool bContinuous)
 {
     const double Step = Rate > 0 ? (Seconds - Body.SampleTime) / Rate : 0;
-    // Interpolate only two observed poses on the same support. Long gaps,
-    // a reappearance, a changed model or a clock rewind start a fresh pose.
-    if (bContinuous && Step > 0 && Step <= 0.6)
+    // A standing contact can remain in sight for minutes without a new pose.
+    // Ease its first ordinary step too. Across a long gap, snap corrections
+    // larger than one body height instead of sliding through unseen ground.
+    const bool bShortStep = FVector::DistSquared(Body.Foot, Foot) <= FMath::Square(Height);
+    if (bContinuous && Step > 0 && (Step <= 0.6 || bShortStep))
     {
         Body.StartFoot = Body.ShownFoot;
         Body.StartYaw = Body.ShownYaw;
@@ -19,7 +21,7 @@ void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVe
         // Keep the same walking clip across successive stream samples. Arrival
         // can be one frame later than the expected interval; do not restart the
         // first pose each time we finish interpolating a short segment.
-        Body.ClipUntil = Step + 1./30.;
+        Body.ClipUntil = Step <= 0.6 ? Step + 1./30. : Body.Duration;
         Body.Elapsed = 0;
         AnimateBody(Body.Art, !Foot.Equals(Body.ShownFoot));
         MovingContacts.Add(Id);
