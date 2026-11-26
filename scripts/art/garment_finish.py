@@ -4,11 +4,10 @@ IMPORTANT — NOT THE PRODUCTION WEARABLE WORKFLOW:
   Preserved solely to document and reproduce the `2026-11-25` ghost-mannequin donor study
   (`art-direction/studies/2026-11-25-garment-authoring-proof/README.md`), whose radially
   inflated `10-16 mm` Meshy shells were rejected on visual review. For all OpenLegend
-  wearables, follow `docs/production-workflows/art-flows/people.md` ("Author, bind and mask
-  a modular wearable"): model/drape thin (`1.5-2.5 mm`) quad cloth with `2-4 cm` opening lip
-  returns on the canonical neutral body against Set A on-body references, bake high-res donors
-  in isolation, and bind via `scripts/art/people.py` (`bind_surface`, `surface_skin_weights`,
-  `hiddenRegions`).
+  wearables, follow `docs/production-workflows/art-flows/wardrobe.md`: model/drape thin
+  (`1.5-2.5 mm`) quad cloth with `2-4 cm` opening lip returns on the canonical neutral body
+  against Set A on-body references, bake high-res donors in isolation, and bind via
+  `scripts/art/people.py` (`bind_surface`, `surface_skin_weights`, `hiddenRegions`).
 
 Runs inside Blender 5.2+ (invoked by `scripts/art/garment-tool.py finish`).
 Preserves visual fidelity to the high-resolution Meshy/sculpt donor while solving:

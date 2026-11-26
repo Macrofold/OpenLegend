@@ -132,7 +132,7 @@ Image-to-3D services rebuild what they are shown. A dramatic, lit, cropped conce
    - Back views come back as two figures, front and back side by side (all five did); crop the back figure.
    - About one side view in five faces the wrong way (two of ten). Check every side view's facing and regenerate wrong ones with the direction spelled out, for example "the nose points to the LEFT edge of the image".
 
-A tool-neutral prompt for a reference drawing follows. For people, show the complete body in the selected world’s [fitted baseline undergarments](../../worlds/base/people-appearance.md#baseline-coverage), with its torso and pelvis visible around the coverage pieces. Make separate modeling references for each wearable as the [people procedure](people.md) describes.
+A tool-neutral prompt for a reference drawing follows. For people, show the complete body in the selected world’s [fitted baseline undergarments](../../worlds/base/people-appearance.md#baseline-coverage), with its torso and pelvis visible around the coverage pieces. Make two-set references for each wearable as [Modular wardrobe](wardrobe.md) describes.
 
 > The same character as the reference image, shown as a clean modeling reference: full body from head to feet, **[front / back / left side / right side]** view, A-pose with arms angled about 40 degrees down from horizontal and clear of the body, hands open, legs slightly apart, neutral expression. Even soft studio light, no shadows, plain light-grey background, orthographic, centred, nothing cropped. Keep exactly: **[locks]**. Do not include: **[separate items]**.
 
