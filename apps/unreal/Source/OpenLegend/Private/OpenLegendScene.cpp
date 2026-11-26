@@ -83,12 +83,11 @@ AOpenLegendScene::AOpenLegendScene()
     Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
     Sky->SetupAttachment(GetRootComponent());
     Sky->SetVisibility(false);
-    // The sky atmosphere loses all scattered light after sunset. Keep the distant
+    // The sky atmosphere has no visible surface below the horizon. Keep the distant
     // backdrop readable as in the original world view without lighting nearby objects.
     Horizon = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("DistantHorizon"));
     Horizon->SetupAttachment(GetRootComponent());
     Horizon->SetFogInscatteringColor(FLinearColor::FromSRGBColor(FColor(69, 87, 69)));
-    Horizon->SetFogHeightFalloff(0.0f);
     Horizon->SetVisibility(false);
     Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
     Ambient->SetupAttachment(GetRootComponent());
@@ -471,9 +470,9 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
         && Number(Policy, TEXT("endHour"), End) && Number(Policy, TEXT("noonElevationDegrees"), Elevation)
         && Start != End;
     Sky->SetVisibility(bHasSun);
+    Horizon->SetVisibility(bHasSun);
     if (!bHasSun)
     {
-        Horizon->SetVisibility(false);
         Sun->SetVisibility(false);
         Ambient->SetIntensity(1.0f);
         return;
@@ -492,8 +491,9 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     Sun->SetVisibility(bDay);
     const float SunIntensity = 3.0f * FMath::Max(0.0, Height);
     Sun->SetIntensity(SunIntensity);
-    Horizon->SetVisibility(SunIntensity < 1.0f);
-    Horizon->SetFogMaxOpacity(1.0f - FMath::Min(SunIntensity, 1.0f));
+    // In daylight, use UE's ordinary height falloff to keep the blue sky overhead.
+    // At night the same far backdrop also supplies the sky above the horizon.
+    Horizon->SetFogHeightFalloff(0.2f * FMath::Min(SunIntensity, 1.0f));
     Ambient->SetIntensity(0.3f + 0.7f * FMath::Max(0.0, Height));
 }
 
