@@ -9,6 +9,8 @@
 #include "Styling/SlateStyle.h"
 #include "Brushes/SlateNoResource.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 #include "Framework/Application/IMenu.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
@@ -188,6 +190,19 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     ContextPopup = FSlateApplication::Get().PushMenu(Hud.ToSharedRef(),FWidgetPath(),
         SNew(SJadePane).Padding(6)[Panel], At, FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
     if (!ContextPopup.IsValid()) return;
+    ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this](TSharedRef<IMenu>)
+    {
+        // Slate clears focus after removing an in-window popup. A selected
+        // command may open a text field or a reader in the same input event.
+        if (auto* World=GetWorld()) World->GetTimerManager().SetTimerForNextTick(
+            FTimerDelegate::CreateWeakLambda(this,[this]
+        {
+            auto& Slate=FSlateApplication::Get();
+            if (bWasActive && MenuPage==EOpenLegendMenuPage::Closed && !bComposerOpen &&
+                !Slate.AnyMenusVisible() && !Slate.GetKeyboardFocusedWidget())
+                Slate.SetAllUserFocusToGameViewport();
+        }));
+    });
     ContextContent = Panel;
 #if UE_BUILD_DEVELOPMENT
     if (PointerCheck)
