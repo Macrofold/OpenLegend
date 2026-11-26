@@ -199,35 +199,65 @@ namespace
 class SWorldNotices final : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SWorldNotices) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenStory) SLATE_END_ARGS()
+    SLATE_BEGIN_ARGS(SWorldNotices) {}
+        SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_EVENT(FSimpleDelegate, OpenStory)
+        SLATE_ARGUMENT(TFunction<FVector2D()>, WorkspaceSize)
+        SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar)
+    SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
         Session=A._Session;
         const auto& S=FMenuStyle::Get();
-        ChildSlot[SNew(SBox).WidthOverride(460)[SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight()[SAssignNew(Opening,SBox)[
-                SNew(SJadePane).Filigree(true).Padding(FMargin(12,7))[SNew(SVerticalBox)
-                    +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
-                        .ContentPadding(0).HAlign(HAlign_Left).TextStyle(&S.Label).Text(FText::FromString(TEXT("Arriving here")))
-                        .OnClicked_Lambda([this]{bExpanded=!bExpanded;Disclosure();return FReply::Handled();})]
-                    +SVerticalBox::Slot().AutoHeight()[SAssignNew(Intro,STextBlock).AutoWrapText(true).TextStyle(&S.Label)]]]]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,3)[SAssignNew(Caption,SBox)[
-                SNew(SJadePane).Filigree(true).Padding(12)[SNew(SVerticalBox)
-                    +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font(S.Title(16)).AutoWrapText(true).ColorAndOpacity(S.Ink)]
-                    +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
-                        +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
-                            .Text(FText::FromString(TEXT("Read your story"))).OnClicked_Lambda([this,Open=A._OpenStory]{
-                                Hide();Open.ExecuteIfBound();return FReply::Handled();})]
-                        +SHorizontalBox::Slot().AutoWidth()[IconButton(TEXT("ui-close"),TEXT("Dismiss narrator"),
-                            FSimpleDelegate::CreateSP(SharedThis(this),&SWorldNotices::Hide))]]]]]
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(Performance,STextBlock)
+        const auto Size=A._WorkspaceSize;
+        const auto Narrow=[Size]{const auto V=Size();return V.X<720 || V.Y<=600;};
+        const auto Width=[Size,Narrow]{return Narrow()?Size().X-32:FMath::Min(460.,Size().X*.4);};
+        const TWeakPtr<SWidget> Bar=A._Hotbar;
+        SetVisibility(EVisibility::SelfHitTestInvisible);
+        ChildSlot[SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+            +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
+                .Padding(TAttribute<FMargin>::CreateLambda([Narrow]{return FMargin(0,Narrow()?188:116,0,0);}))[
+                SAssignNew(Opening,SBox).WidthOverride_Lambda([Width]{return FOptionalSize(Width());})
+                    .MinDesiredHeight(64.5f)[
+                    SNew(SJadePane).Filigree(true).Padding(FMargin(32,16))[SNew(SVerticalBox)
+                        +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
+                            .ContentPadding(0).HAlign(HAlign_Left).AccessibleText(FText::FromString(TEXT("Arriving here")))
+                            .OnClicked_Lambda([this]{bExpanded=!bExpanded;Disclosure();return FReply::Handled();})[
+                                SNew(SHorizontalBox)
+                                +SHorizontalBox::Slot().AutoWidth().Padding(0,0,5,0)[SNew(STextBlock).Font(S.Body(10))
+                                    .Text_Lambda([this]{return FText::FromString(bExpanded?TEXT("▾"):TEXT("▸"));})]
+                                +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(S.Body(10))
+                                    .Text(FText::FromString(TEXT("Arriving here")))]]]
+                        +SVerticalBox::Slot().AutoHeight()[SAssignNew(IntroArea,SBox)
+                            .MaxDesiredHeight_Lambda([Size]{return FOptionalSize(FMath::Max(32.,Size().Y*.3-64.));})[
+                            SNew(SScrollBox)+SScrollBox::Slot().Padding(0,8,0,0)[
+                                SAssignNew(Intro,STextBlock).Font(S.Body(10))
+                                .WrapTextAt_Lambda([Width]{return float(Width()-64.);})]]]]]]
+            +SOverlay::Slot().HAlign(HAlign_Center)
+                .VAlign(VAlign_Top)
+                .Padding(TAttribute<FMargin>::CreateLambda([this,Size,Narrow,Bar]{
+                    const auto B=Bar.Pin();
+                    const float Top=Narrow() && Caption ? FMath::Max(0.,Size().Y-32-(B?B->GetDesiredSize().Y:0)-Caption->GetDesiredSize().Y) : 24.;
+                    return FMargin(0,Top,0,0);}))[
+                SAssignNew(Caption,SBox).WidthOverride_Lambda([Size,Narrow]{
+                    return FOptionalSize(FMath::Min(640.,Narrow()?Size().X-80:Size().X*.4));})[
+                    SNew(SJadePane).Filigree(true).Padding(FMargin(24,16))[SNew(SVerticalBox)
+                        +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font(S.Title(16))
+                            .Justification(ETextJustify::Center).AutoWrapText(true).ColorAndOpacity(S.Ink)]
+                        +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SHorizontalBox)
+                            +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
+                                .Text(FText::FromString(TEXT("Read your story"))).OnClicked_Lambda([this,Open=A._OpenStory]{
+                                    Hide();Open.ExecuteIfBound();return FReply::Handled();})]
+                            +SHorizontalBox::Slot().AutoWidth()[IconButton(TEXT("ui-close"),TEXT("Dismiss narrator"),
+                                FSimpleDelegate::CreateSP(SharedThis(this),&SWorldNotices::Hide))]]]]]
+            +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[SAssignNew(Performance,STextBlock)
                 .TextStyle(&S.Label).Visibility_Lambda([]{return OpenLegendShowFrameRate()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
-                .Text_Lambda([]{return FText::FromString(FString::Printf(TEXT("%.0f FPS"),1. / FMath::Max(0.001, FApp::GetDeltaTime())));})]]];
+                .Text_Lambda([]{return FText::FromString(FString::Printf(TEXT("%.0f FPS"),1. / FMath::Max(0.001, FApp::GetDeltaTime())));})]];
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SWorldNotices::Refresh);
         Refresh();
     }
 private:
-    void Disclosure(){Intro->SetVisibility(bExpanded?EVisibility::HitTestInvisible:EVisibility::Collapsed);}
+    void Disclosure(){IntroArea->SetVisibility(bExpanded?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);}
     void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
     void Refresh()
     {
@@ -262,7 +292,7 @@ private:
         Hide();Timer.Reset();return EActiveTimerReturnType::Stop;
     }
     TWeakObjectPtr<UOpenLegendSession> Session;
-    TSharedPtr<SBox> Opening,Caption;
+    TSharedPtr<SBox> Opening,IntroArea,Caption;
     TSharedPtr<STextBlock> Intro,Line,Performance;
     TWeakPtr<FActiveTimerHandle> Timer;
     FString LastId,LastScope;
@@ -347,7 +377,8 @@ private:
     bool bOpen=false;
 };
 }
-TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session,FSimpleDelegate OpenStory)
-{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory); }
+TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,
+    TFunction<FVector2D()> WorkspaceSize, TSharedPtr<SWidget> Hotbar)
+{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize)).Hotbar(Hotbar); }
 TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session,FSimpleDelegate OpenEvents,TSharedPtr<SWidget> Hotbar)
 { return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).Hotbar(Hotbar); }

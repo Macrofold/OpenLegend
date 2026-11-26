@@ -488,10 +488,10 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map)) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)[
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events),Hotbar) : SNullWidget::NullWidget]]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0,24)[
+        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
             SNew(SBox).Visibility_Lambda([this, AtEntry] { return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty()
                 && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal)) : SNullWidget::NullWidget]]
+                Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, Hotbar) : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 92)[BuildWorldComposer()]
         + SOverlay::Slot()[
@@ -521,7 +521,10 @@ void AOpenLegendPlayer::BuildHud()
                     .Visibility_Lambda([this] { return Session() && !Session()->NeedsSignIn()
                         ? EVisibility::Visible : EVisibility::Collapsed; })
                     .OnClicked_Lambda([this] { if (Session()) Session()->SignOut(); return FReply::Handled(); })]]]
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(14)[
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(TAttribute<FMargin>::CreateLambda([WorkspaceSize]{
+            const auto Size=WorkspaceSize();
+            return FMargin(Size.X < 720 || Size.Y <= 600 ? 8 : 24);
+        }))[
             SNew(SBox).Visibility_Lambda([this, AtEntry]
             { return !AtEntry() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
                 Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }),
