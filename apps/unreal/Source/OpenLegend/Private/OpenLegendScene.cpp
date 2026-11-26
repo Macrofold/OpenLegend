@@ -94,7 +94,9 @@ AOpenLegendScene::AOpenLegendScene()
     Horizon = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("DistantHorizon"));
     Horizon->SetupAttachment(GetRootComponent());
     Horizon->SetFogDensity(.012f);
-    Horizon->SetStartDistance(750.f);
+    // The playable woodland reference starts its distant haze at 63 metres.
+    // Keeping nearby ground clear also applies to the elevated camera, 32 m away.
+    Horizon->SetStartDistance(6300.f);
     Horizon->SetVisibility(false);
     Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
     Ambient->SetupAttachment(GetRootComponent());
