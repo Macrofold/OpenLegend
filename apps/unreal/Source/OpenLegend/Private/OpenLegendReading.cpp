@@ -1,7 +1,12 @@
 #include "OpenLegendReading.h"
+#include "OpenLegendNotes.h"
+#include "OpenLegendPlaces.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendMenuPage.h"
 #include "OpenLegendCharacterFrame.h"
+#include "OpenLegendGlass.h"
+#include "Widgets/Layout/SResponsiveGridPanel.h"
+#include "Widgets/SOverlay.h"
 #include "OpenLegendArt.h"
 
 #include "Net/OpenLegendSession.h"
@@ -16,6 +21,8 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SComboBox.h"
+#include "Widgets/Layout/SExpandableArea.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Layout/SBox.h"
@@ -29,7 +36,43 @@ namespace
 {
 using namespace OpenLegend;
 
-using EReading = EOpenLegendMenuPage;
+enum class EReading { Closed, Character, Skills, Inventory, Events, Journal, Memories, Commitments, Notes, People, Places, Map, ObjectHistory, Activity };
+enum class ECharacterSection { Condition, Attributes, Mind };
+
+struct FReaderChoice
+{
+    FString Id, Label;
+};
+
+// Option storage belongs to the combo for its entire open/closed lifetime.
+class SReaderChoice final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SReaderChoice) {}
+        SLATE_ARGUMENT(TArray<FReaderChoice>, Options)
+        SLATE_ARGUMENT(TFunction<FString()>, Current)
+        SLATE_ARGUMENT(TFunction<void(FString)>, Change)
+        SLATE_ARGUMENT(FString, Name)
+    SLATE_END_ARGS()
+    void Construct(const FArguments& Args)
+    {
+        for (const auto& Option : Args._Options) Choices.Add(MakeShared<FReaderChoice>(Option));
+        ChildSlot[SNew(SComboBox<TSharedPtr<FReaderChoice>>).ButtonStyle(&FMenuStyle::Get().Button).OptionsSource(&Choices)
+            .AccessibleText(FText::FromString(Args._Name)).ToolTipText(FText::FromString(Args._Name))
+            .OnGenerateWidget_Lambda([](TSharedPtr<FReaderChoice> Choice) { return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Choice->Label)); })
+            .OnSelectionChanged_Lambda([Change = Args._Change](TSharedPtr<FReaderChoice> Choice, ESelectInfo::Type)
+            {
+                if (Choice) Change(Choice->Id);
+            })[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this, Current = Args._Current] {
+                const FString Value = Current();
+                for (const auto& Choice : Choices)
+                    if (Choice->Id == Value) return FText::FromString(Choice->Label);
+                return FText::GetEmpty();
+            })]];
+    }
+private:
+    TArray<TSharedPtr<FReaderChoice>> Choices;
+};
 
 struct FReadKey
 {
@@ -226,6 +269,8 @@ class SOpenLegendReading : public SCompoundWidget
 {
 public:
     SLATE_BEGIN_ARGS(SOpenLegendReading) {}
+        SLATE_ARGUMENT(TSharedPtr<SWidget>, Notes)
+        SLATE_ARGUMENT(TSharedPtr<SWidget>, Places)
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
         SLATE_ARGUMENT(TFunction<bool()>, CanSubmitCommand)
         SLATE_ARGUMENT(TFunction<void(TSharedPtr<FJsonObject>)>, SubmitCommand)
@@ -234,40 +279,131 @@ public:
     void Construct(const FArguments& Args)
     {
         Session = Args._Session;
+        Notes = Args._Notes;
+        Places = Args._Places;
         CanSubmitCommand = Args._CanSubmitCommand;
         SubmitCommand = Args._SubmitCommand;
-        ChildSlot[
-                SNew(SVerticalBox).Visibility_Lambda([this] { return ActiveVisibility(); })
+        const auto& Style = FMenuStyle::Get();
+        TArray<FReaderChoice> Sorts{{TEXT(""), TEXT("Default order")}, {TEXT("name-asc"), TEXT("Name A–Z")},
+            {TEXT("name-desc"), TEXT("Name Z–A")}, {TEXT("quantity-desc"), TEXT("Quantity high–low")}};
+        TArray<FReaderChoice> Filters{{TEXT(""), TEXT("All items")}, {TEXT("equipped"), TEXT("Equipped")},
+            {TEXT("containers"), TEXT("Containers")}};
+        TArray<FReaderChoice> Categories{{TEXT(""), TEXT("All events")}, {TEXT("speech"), TEXT("Speech")},
+            {TEXT("actions"), TEXT("Actions")}, {TEXT("conflict"), TEXT("Conflict")},
+            {TEXT("body"), TEXT("Body")}, {TEXT("observations"), TEXT("Observations")}};
+        ChildSlot[SNew(SHorizontalBox).Visibility_Lambda([this] { return ActiveVisibility(); })
+            + SHorizontalBox::Slot().FillWidth(1.62f).Padding(0, 0, 12, 0)[SNew(SBox)
+                .Visibility_Lambda([this] { return bShowCharacter ? EVisibility::Visible : EVisibility::Collapsed; })
+                .MaxDesiredHeight(550)[SNew(SScrollBox) + SScrollBox::Slot()[
+                    SNew(SResponsiveGridPanel, 12).ColumnGutter(10).RowGutter(10)
+                    + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(415, 6)[SAssignNew(CharacterRows, SVerticalBox)]
+                    + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(415, 6)[SAssignNew(FigurePanel, SBox)]]]]
+            + SHorizontalBox::Slot().FillWidth(1)[
+                SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[
-                    SNew(SHorizontalBox).Visibility_Lambda([this] { return bJournal ? EVisibility::Visible : EVisibility::Collapsed; })
-                    + SHorizontalBox::Slot().AutoWidth()[JournalTab(TEXT("Events"), TEXT("ui-events"), EReading::Events)]
-                    + SHorizontalBox::Slot().AutoWidth().Padding(6, 0)[JournalTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal)]]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).Text_Lambda([this] { return ReadError.IsEmpty() ? Status : ReadError; }).AutoWrapText(true)]
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(STextBlock).Text_Lambda([this] { return CurrentStory; }).AutoWrapText(true)
-                    .Visibility_Lambda([this] {
-                        return Selected == EReading::Journal && !CurrentStory.IsEmpty()
+                    SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3))
+                    .Visibility_Lambda([this] { return bJournal ? EVisibility::Visible : EVisibility::Collapsed; })
+                    + SWrapBox::Slot()[JournalTab(TEXT("Events"), TEXT("ui-events"), EReading::Events)]
+                    + SWrapBox::Slot()[JournalTab(TEXT("Memories"), TEXT("ui-memories"), EReading::Memories)]
+                    + SWrapBox::Slot()[JournalTab(TEXT("Notes"), TEXT("ui-notes"), EReading::Notes)]
+                    + SWrapBox::Slot()[JournalTab(TEXT("People"), TEXT("ui-people"), EReading::People)]
+                    + SWrapBox::Slot()[JournalTab(TEXT("Commitments"), TEXT("ui-commitments"), EReading::Commitments)]
+                    + SWrapBox::Slot()[JournalTab(TEXT("Places"), TEXT("ui-places"), EReading::Places)]
+                    + SWrapBox::Slot()[JournalTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal)]]
+                + SVerticalBox::Slot().AutoHeight()[Notes ? Notes.ToSharedRef() : SNullWidget::NullWidget]
+                + SVerticalBox::Slot().AutoHeight()[Places ? Places.ToSharedRef() : SNullWidget::NullWidget]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
+                    SNew(SHorizontalBox).Visibility_Lambda([this] {
+                        return Selected == EReading::Events || Selected == EReading::Memories
                             ? EVisibility::Visible : EVisibility::Collapsed;
-                    })]
+                    })
+                    + SHorizontalBox::Slot().FillWidth(1)[SAssignNew(RecordSearch, SEditableTextBox).Style(&Style.Field)
+                        .HintText_Lambda([this] { return FText::FromString(Selected == EReading::Memories
+                            ? TEXT("Search memories") : TEXT("Search perceived events")); })
+                        .OnTextCommitted_Lambda([this](const FText& Words, ETextCommit::Type Kind) {
+                            if (Kind != ETextCommit::OnEnter) return;
+                            RecordQuery = Words.ToString().TrimStartAndEnd();
+                            ReloadFirst();
+                        })]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SReaderChoice).Name(TEXT("Event category")).Options(Categories)
+                        .Visibility_Lambda([this] { return Selected == EReading::Events ? EVisibility::Visible : EVisibility::Collapsed; })
+                        .Current([this] { return EventCategory; }).Change([this](FString Value) {
+                            if (Value != EventCategory) { EventCategory = MoveTemp(Value); ReloadFirst(); }
+                        })]
+                    + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Button)
+                        .Visibility_Lambda([this] { return Selected == EReading::Memories ? EVisibility::Visible : EVisibility::Collapsed; })
+                        .Text_Lambda([this] { return FText::FromString(bMemoryThoughts ? TEXT("Include thoughts: on") : TEXT("Include thoughts: off")); })
+                        .OnClicked_Lambda([this] { bMemoryThoughts = !bMemoryThoughts; ReloadFirst(); return FReply::Handled(); })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 2))
+                    .Visibility_Lambda([this] { return bJournal && Selected == EReading::Events ? EVisibility::Visible : EVisibility::Collapsed; })
+                    + SWrapBox::Slot()[SText(TEXT("Jump to time"))]
+                    + SWrapBox::Slot()[SAssignNew(EventDay, SSpinBox<int32>).MinValue(1)
+                        .MinDesiredWidth(62).Value(1).AccessibleText(FText::FromString(TEXT("Calendar number")))]
+                    + SWrapBox::Slot()[SAssignNew(EventClock, SEditableTextBox).Style(&Style.Field).MinDesiredWidth(60)
+                        .HintText(FText::FromString(TEXT("HH:MM"))).AccessibleText(FText::FromString(TEXT("Time")))]
+                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).Text(FText::FromString(TEXT("Jump")))
+                        .OnClicked_Lambda([this] {
+                            FString H, M;
+                            if (!EventClock->GetText().ToString().Split(TEXT(":"), &H, &M) || H.IsEmpty() || H.Len() > 2 || M.Len() != 2
+                                || !H.IsNumeric() || !M.IsNumeric() || FCString::Atoi(*H) < 0 || FCString::Atoi(*H) > 23
+                                || FCString::Atoi(*M) < 0 || FCString::Atoi(*M) > 59)
+                            { ReadError = FText::FromString(TEXT("Enter a time from 00:00 to 23:59.")); return FReply::Handled(); }
+                            const auto Clock = Object(Session.IsValid() ? Session->GetView() : nullptr, TEXT("clock"));
+                            EventAt = (static_cast<double>(EventDay->GetValue()) - 1) * 86400 + FCString::Atoi(*H) * 3600
+                                + FCString::Atoi(*M) * 60 - NumberOr(Clock, TEXT("offsetHours"), 0) * 3600;
+                            if (*EventAt < 0 || *EventAt > NumberOr(Clock, TEXT("seconds"), 0))
+                            { EventAt.Reset(); ReadError = FText::FromString(TEXT("Choose a time that has already passed.")); return FReply::Handled(); }
+                            ReloadFirst();
+                            return FReply::Handled();
+                        })]
+                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).Text(FText::FromString(TEXT("Latest")))
+                        .OnClicked_Lambda([this] { EventAt.Reset(); ReloadFirst(); return FReply::Handled(); })]
+                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).Text(FText::FromString(TEXT("Newer")))
+                        .Visibility_Lambda([this] { return NewerEvents.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+                        .IsEnabled_Lambda([this] { return !ActiveRead; })
+                        .OnClicked_Lambda([this] { Request(false, 0, true); return FReply::Handled(); })]]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda([this] { return ReadError.IsEmpty() ? Status : ReadError; })
+                    .Visibility_Lambda([this] { return ReadError.IsEmpty() && Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+                    .AutoWrapText(true)]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SJadePane).Filigree(true).Padding(FMargin(14, 10))
+                    .Visibility_Lambda([this] { return Selected == EReading::Journal && !CurrentStory.IsEmpty()
+                        ? EVisibility::Visible : EVisibility::Collapsed; })[
+                        SNew(STextBlock).Font(Style.Title(16)).ColorAndOpacity(Style.Ink)
+                            .Text_Lambda([this] { return CurrentStory; }).AutoWrapText(true)]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SVerticalBox).Visibility_Lambda([this] {
                         return Selected == EReading::Inventory && !Key.Scope.IsEmpty()
                             ? EVisibility::Visible : EVisibility::Collapsed;
                     })
+                    + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda([this]
+                        { return FText::FromString(InventoryTitle.IsEmpty() ? TEXT("Your belongings") : InventoryTitle); })]
                     + SVerticalBox::Slot().AutoHeight()[SAssignNew(InventoryPath, SHorizontalBox)]
                     + SVerticalBox::Slot().AutoHeight()[
                         SAssignNew(InventorySearch, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                         .HintText(FText::FromString(TEXT("Search inventory")))
-                        .OnTextCommitted(this, &SOpenLegendReading::SearchInventory)]]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[
-                    SNew(SBox).Visibility_Lambda([this] {
-                        return Selected == EReading::Character ? EVisibility::Visible : EVisibility::Collapsed;
-                    })[MakeOpenLegendCharacterFrame(*Args._Session, SAssignNew(CharacterRows, SVerticalBox))]]
+                        .OnTextCommitted(this, &SOpenLegendReading::SearchInventory)]
+                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SButton).ButtonStyle(&Style.Button)
+                    .Visibility_Lambda([this] { return Selected == EReading::Inventory || Selected == EReading::ObjectHistory
+                        ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .Text_Lambda([this] { return FText::FromString(Selected == EReading::Inventory
+                        ? TEXT("Object history") : TEXT("Back to belongings")); })
+                    .OnClicked_Lambda([this] {
+                        ChangeTo(Selected == EReading::Inventory ? EReading::ObjectHistory : EReading::Inventory, bShowCharacter);
+                        return FReply::Handled();
+                    })]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth()[SNew(SReaderChoice).Name(TEXT("Inventory filter"))
+                            .Options(Filters).Current([this] { return InventoryFilter; }).Change([this](FString Value) {
+                                if (Value != InventoryFilter) { InventoryFilter = MoveTemp(Value); ReloadFirst(); }
+                            })]
+                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SReaderChoice).Name(TEXT("Inventory order"))
+                            .Options(Sorts).Current([this] { return InventorySort; }).Change([this](FString Value) {
+                                if (Value != InventorySort) { InventorySort = MoveTemp(Value); ReloadFirst(); }
+                            })]]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[
-                    SNew(SHorizontalBox).Visibility_Lambda([this] {
-                        return Selected == EReading::Character ? EVisibility::Collapsed : EVisibility::Visible;
-                    })
+                    SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().FillWidth(1)[
                         SNew(SBox).MaxDesiredHeight(390)[
                             SAssignNew(Scroll, SScrollBox) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]
@@ -298,7 +434,7 @@ public:
                         })
                         .IsEnabled_Lambda([this] {
                             return !ActiveRead && !Key.Scope.IsEmpty() && (Selected == EReading::Events
-                                ? !bHistoricEvents || !EventsCursor.IsEmpty() : Older.IsSet() || !InventoryCursor.IsEmpty());
+                                ? !bHistoricEvents || !EventsCursor.IsEmpty() : NextActivity.IsSet() || Older.IsSet() || !InventoryCursor.IsEmpty() || !RecordCursor.IsEmpty());
                         })
                         .OnClicked(this, &SOpenLegendReading::Navigate, true)]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0)[
@@ -306,6 +442,9 @@ public:
                             return ActiveRead && FPlatformTime::Seconds() - Started >= 0.5
                                 ? EVisibility::HitTestInvisible : EVisibility::Hidden;
                         })]]
+        ]
+            + SHorizontalBox::Slot().FillWidth(1).Padding(8, 0, 0, 0)[SAssignNew(BagHost, SBox)
+                .Visibility_Lambda([this] { return Bag ? EVisibility::Visible : EVisibility::Collapsed; })]
         ];
         if (auto* Owner = Session.Get())
         {
@@ -320,7 +459,11 @@ public:
 
 private:
     bool IsPaged() const { return Selected == EReading::Events || LoadsOnOpen(); }
-    bool LoadsOnOpen() const { return Selected == EReading::Journal || Selected == EReading::Inventory; }
+    bool LoadsOnOpen() const
+    {
+        return Selected == EReading::Journal || Selected == EReading::Inventory
+            || Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::ObjectHistory || Selected == EReading::Activity;
+    }
 
     EVisibility ActiveVisibility() const
     {
@@ -328,52 +471,117 @@ private:
     }
 
 public:
-    void SetPage(EReading Page)
+    TFunction<void(const FString&)> OpenTrade;
+
+    bool OpenStorage(const FString& Id)
     {
-        const bool bJournalChanged = bJournal != (Page == EReading::Journal);
-        bJournal = Page == EReading::Journal;
-        if (bJournalChanged && Selected == EReading::Events && (bJournal || Page == EReading::Events))
+        if (!Session.IsValid() || Id.IsEmpty() || Selected != EReading::Inventory) return false;
+        if (bInsideBag) { ChangeInventory(Id); return true; }
+        if (!Bag)
         {
-            Invalidate();
-            ViewChangedNow();
+            Bag = SNew(SOpenLegendReading).Session(Session.Get())
+                .CanSubmitCommand(CanSubmitCommand).SubmitCommand(SubmitCommand);
+            Bag->bInsideBag = true;
+            Bag->OpenTrade = OpenTrade;
+            Bag->ViewChangedNow();
+            BagHost->SetContent(SNew(SJadePane).Padding(FMargin(8))[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[SNew(SButton)
+                    .ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close container")))
+                    .OnClicked_Lambda([this] { CloseBag(); return FReply::Handled(); })]
+                + SVerticalBox::Slot().AutoHeight()[Bag.ToSharedRef()]]);
         }
-        if (bJournal)
+        Bag->InventoryContainer = Id;
+        if (Bag->Selected != EReading::Inventory) Bag->ChangeTo(EReading::Inventory);
+        else Bag->ChangeInventory(Id);
+        return true;
+    }
+
+    void CloseBag()
+    {
+        if (!Bag) return;
+        BagHost->SetContent(SNullWidget::NullWidget);
+        Bag.Reset();
+    }
+
+    bool SetPage(EOpenLegendMenuPage Page)
+    {
+        EReading Mode = EReading::Closed;
+        switch (Page)
         {
-            if (bJournalChanged) Select(EReading::Events);
-            return;
+        case EOpenLegendMenuPage::Journal: Mode = bJournal ? Selected : LastJournal; break;
+        case EOpenLegendMenuPage::Character: Mode = EReading::Character; break;
+        case EOpenLegendMenuPage::Skills: Mode = EReading::Skills; break;
+        case EOpenLegendMenuPage::Inventory: Mode = EReading::Inventory; break;
+        case EOpenLegendMenuPage::Events: Mode = EReading::Events; break;
+        case EOpenLegendMenuPage::Notes: if (Notes) Mode = EReading::Notes; break;
+        case EOpenLegendMenuPage::Map: if (Places) Mode = EReading::Map; break;
+        default: break;
         }
-        Select(Page == EReading::Events || Page == EReading::Character || Page == EReading::Inventory
-            ? Page : EReading::Closed);
+        const bool bNewJournal = Page == EOpenLegendMenuPage::Journal;
+        const bool bWasJournal = bJournal;
+        bJournal = bNewJournal;
+        if (ChangeTo(Mode))
+        {
+            if (bNewJournal != bWasJournal && Mode == EReading::Events)
+            {
+                LastEvents.Reset();
+                ViewChangedNow();
+            }
+            return true;
+        }
+        bJournal = bWasJournal;
+        return false;
     }
 
 private:
     TSharedRef<SWidget> JournalTab(const TCHAR* Name, const TCHAR* Icon, EReading Mode)
     {
-        return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+        return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(6, 4))
+            .ToolTipText(FText::FromString(Name)).AccessibleText(FText::FromString(Name))
             .ForegroundColor_Lambda([this, Mode] { return Selected == Mode
                 ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle(); })
             .OnClicked(this, &SOpenLegendReading::Select, Mode)[
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
-                    SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image(FMenuStyle::Get().Icon(Icon))]]
+                    SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image_Lambda([this, Mode, Icon] { return FMenuStyle::Get().Icon(Icon, Selected == Mode); })]]
                 + SHorizontalBox::Slot().AutoWidth().Padding(5, 0)[SText(Name)]];
     }
 
     FReply Select(EReading Mode)
     {
-        if (Mode == Selected) return FReply::Handled();
+        if (ChangeTo(Mode) && bJournal) LastJournal = Mode;
+        return FReply::Handled();
+    }
+
+    bool ChangeTo(EReading Mode, bool bMindMemories = false)
+    {
+        const bool bCharacter = Mode == EReading::Character || bMindMemories;
+        if (Mode == EReading::Character) Mode = EReading::Inventory;
+        if (Mode == Selected && bCharacter == bShowCharacter) return true;
+        const bool bNeedsNotes = Mode == EReading::Notes || Mode == EReading::People;
+        const bool bNeedsPlaces = Mode == EReading::Places || Mode == EReading::Map;
+        if ((bNeedsNotes && !Notes) || (bNeedsPlaces && !Places)) return false;
+        if (Notes && !bNeedsNotes && !SetOpenLegendNotesOpen(*Notes, false)) return false;
+        if (Places && !bNeedsPlaces && !SetOpenLegendPlacesOpen(*Places, false)) return false;
+        if (bNeedsNotes && !SetOpenLegendNotesOpen(*Notes, true, Mode == EReading::People)) return false;
+        if (bNeedsPlaces && !SetOpenLegendPlacesOpen(*Places, true, Mode == EReading::Map)) return false;
+        bShowCharacter = bCharacter;
+        if (Mode != EReading::Inventory) CloseBag();
+        if (Selected != Mode) { Sources[0].Reset(); Sources[1].Reset(); }
         Selected = Mode;
+        RecordQuery.Reset(); EventCategory.Reset(); EventAt.Reset(); bMemoryThoughts = false;
+        RecordSearch->SetText(FText::GetEmpty());
         Invalidate();
         bRefresh = LoadsOnOpen();
         ViewChangedNow();
-        return FReply::Handled();
+        return true;
     }
 
     FReply Navigate(bool bOlder)
     {
         if (!ActiveRead && IsPaged() && !Key.Scope.IsEmpty())
         {
-            if (Selected == EReading::Events && !bOlder)
+            if (Selected == EReading::Events && !bOlder && !FilteredEvents())
             {
                 Invalidate();
                 ViewChangedNow();
@@ -407,17 +615,23 @@ private:
     {
         ++Revision;
         InventoryCursor.Reset();
+        InventoryTitle.Reset();
+        RecordCursor.Reset();
+        NextActivity.Reset();
         Older.Reset();
         Watermark.Reset();
         LastEvents.Reset();
-        LastStory.Reset();
+        LastStory.Reset(); LastPractice.Reset(); bRenderedSkills = false;
         EventsCursor.Reset();
+        NewerEvents.Reset();
         LoadedJournalRevision.Reset();
         bHistoricEvents = false;
         bJournalLoaded = false;
+        bRequestedEvents = false;
         CurrentStory = FText::GetEmpty();
         CurrentRecord.Reset();
         CharacterFields.Reset();
+        if (!bShowCharacter) ResetAppearance();
         CharacterRows->ClearChildren();
         ClearDetail();
         bRefresh = false;
@@ -439,16 +653,18 @@ private:
         FReadKey Next;
         Next.Scope = String(Object(View, TEXT("access")), TEXT("scope"));
         Next.Timeline = String(View, TEXT("saveTimeline"));
-        if (Selected == EReading::Journal || Selected == EReading::Events)
+        if (Selected == EReading::Journal || Selected == EReading::Events || Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::Activity)
         {
             Next.Epoch = String(View, TEXT("historyEpoch"));
+            // The history epoch includes the private disclosure revision.
             if (Selected == EReading::Journal) Next.Revision = String(View, TEXT("historyRevision"));
         }
-        else if (Selected == EReading::Inventory)
+        else if (Selected == EReading::Inventory || Selected == EReading::ObjectHistory)
         {
             const auto Player = Object(View, TEXT("player"));
             const auto Hints = Object(Player, TEXT("inventoryReadRevision"));
             Next.Disclosure = String(Hints, TEXT("disclosure"));
+            if (bShowCharacter) Next.Epoch = String(View, TEXT("historyEpoch"));
             const auto& Details = Array(Hints, TEXT("details"));
             if (Details.Num() == Next.Details.Num())
                 for (int32 Index = 0; Index < Details.Num(); ++Index)
@@ -461,10 +677,14 @@ private:
         }
         if (!(Next == Key))
         {
+            if (!Next.SameOwner(Key) || Next.Epoch != Key.Epoch) { Sources[0].Reset(); Sources[1].Reset(); }
             if (!Next.SameOwner(Key))
             {
+                CloseBag();
+                ResetAppearance();
                 ActiveRead = 0;
                 InventoryContainer.Reset();
+                RecordQuery.Reset(); RecordSearch->SetText(FText::GetEmpty()); EventCategory.Reset(); EventAt.Reset(); InventoryFilter.Reset(); InventorySort.Reset();
                 ResetInventorySearch();
             }
             const bool bJournalAppend = Selected == EReading::Journal && Next.SameOwner(Key)
@@ -484,11 +704,14 @@ private:
             Status = FText::FromString(TEXT("Return to play to see your records."));
             return;
         }
+        if (bShowCharacter) RenderCharacter(View);
         if (Selected == EReading::Events)
         {
-            if (!bHistoricEvents && !ActiveRead) RenderEvents(View);
+            if (bJournal && !bHistoricEvents && !ActiveRead && !bRequestedEvents) { bRequestedEvents = true; Request(false); }
+            else if (!bJournal && !bHistoricEvents && !ActiveRead && !FilteredEvents()) RenderEvents(View);
+            else if (bRefresh && !ActiveRead) Request(false);
         }
-        else if (Selected == EReading::Character) RenderCharacter(View);
+        else if (Selected == EReading::Skills) RenderSkills(View);
         else
         {
             if (Selected == EReading::Journal) UpdateCurrentStory(View);
@@ -507,18 +730,7 @@ private:
 
     void RenderEventRows(const TArray<TSharedPtr<FJsonValue>>& Items, const TCHAR* Empty)
     {
-        if (bJournal) { RenderRecords(Items, true, Empty); return; }
-        bool bAny = false;
-        for (const auto& Value : Items)
-        {
-            const auto Event = Record(Value);
-            if (!VisibleEvent(Event)) continue;
-            const FString Message = RecordText(Event, true);
-            if (Message.IsEmpty()) continue;
-            AddLine(Message);
-            bAny = true;
-        }
-        Status = bAny ? FText::GetEmpty() : FText::FromString(Empty);
+        RenderRecords(Items, true, Empty);
     }
 
     static bool VisibleEvent(const FObject& Event)
@@ -568,12 +780,83 @@ private:
         return Words.IsEmpty() ? String(Entry, TEXT("text")) : Words;
     }
 
+    FString GameTime(const FObject& Entry, const TCHAR* Field) const
+    {
+        double Time;
+        if (!Number(Entry, Field, Time) || !Session.IsValid()) return {};
+        const auto Clock = Object(Session->GetView(), TEXT("clock"));
+        const double Local = Time + NumberOr(Clock, TEXT("offsetHours"), 0) * 3600;
+        const double Day = FMath::FloorToDouble(Local / 86400);
+        const int32 Minutes = FMath::FloorToInt((Local - Day * 86400) / 60);
+        const FString Label = String(Clock, TEXT("dayLabel"));
+        return FString::Printf(TEXT("%s%s%.0f, %02d:%02d"), *Label, Label.IsEmpty() ? TEXT("") : TEXT(" "),
+            Day + 1, Minutes / 60, Minutes % 60);
+    }
+
+    void ReadEventSources(const TSharedRef<SVerticalBox>& Output)
+    {
+        auto* Owner = Session.Get();
+        if (!Owner) return;
+        TArray<TSharedPtr<FJsonValue>> References;
+        for (const auto& Source : Sources)
+            if (Source) References.Add(MakeShared<FJsonValueObject>(MakeShared<FJsonObject>(*Source)));
+        if (References.IsEmpty()) return;
+        const auto RequestData = MakeShared<FJsonObject>();
+        RequestData->SetArrayField(TEXT("references"), References);
+        Output->ClearChildren();
+        const uint64 RequestId = ++EvidenceRead;
+        const bool bSent = Owner->Send(TEXT("/api/world-events/sources"), RequestData,
+            [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Panel = TWeakPtr<SVerticalBox>(Output),
+                RequestId, Generation = Revision](int32 Code, FObject Result)
+            {
+                const auto Self = Weak.Pin();
+                const auto Target = Panel.Pin();
+                if (!Self || !Target || Self->EvidenceRead != RequestId || Self->Revision != Generation) return;
+                Target->ClearChildren();
+                if (Code != 200 || !Bool(Result, TEXT("ok")))
+                {
+                    Target->AddSlot().AutoHeight()[SText(TEXT("These sources could not be opened."))];
+                    return;
+                }
+                for (const auto& Value : Array(Result, TEXT("sources")))
+                {
+                    const auto Source = Record(Value);
+                    for (const TCHAR* Field : {TEXT("sourceLabel"), TEXT("acquisitionLabel"), TEXT("text"),
+                            TEXT("inscription"), TEXT("correctionNote"), TEXT("reason")})
+                    {
+                        const FString Words = String(Source, Field);
+                        if (!Words.IsEmpty()) Target->AddSlot().AutoHeight().Padding(0, 2)[SText(Words)];
+                    }
+                }
+            });
+        if (!bSent) Output->AddSlot().AutoHeight()[SText(TEXT("These sources could not be opened."))];
+    }
+
     void ShowRecord(const FObject& Entry, bool bEvent)
     {
         CurrentRecord = String(Entry, TEXT("id"));
         const auto Body = SNew(SVerticalBox);
         Body->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Heading(bEvent ? TEXT("Event") : TEXT("Story entry"))];
+        Body->AddSlot().AutoHeight()[SText(GameTime(Entry, TEXT("time")))];
         Body->AddSlot().AutoHeight()[SText(RecordText(Entry, bEvent))];
+        if (const auto Reference = bEvent ? Object(Entry, TEXT("source")) : nullptr)
+        {
+            const auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3));
+            const auto Output = SNew(SVerticalBox);
+            for (int32 Index = 0; Index < 2; ++Index)
+                Buttons->AddSlot()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .Text(FText::FromString(Index ? TEXT("Compare as source 2") : TEXT("Read as source 1")))
+                    .OnClicked_Lambda([this, Index, Reference, Output]
+                    {
+                        Sources[Index] = Reference;
+                        if (SameWireText(String(Sources[1 - Index], TEXT("sourceId")), String(Reference, TEXT("sourceId"))))
+                            Sources[1 - Index].Reset();
+                        ReadEventSources(Output);
+                        return FReply::Handled();
+                    })];
+            Body->AddSlot().AutoHeight().Padding(0, 5)[Buttons];
+            Body->AddSlot().AutoHeight()[Output];
+        }
         if (!bEvent && String(Entry, TEXT("status")) == TEXT("pending"))
             Body->AddSlot().AutoHeight().Padding(0, 6)[SText(TEXT("Prose is being prepared. The recorded facts are shown here."))];
         if (!bEvent && String(Entry, TEXT("sourceStatus")) == TEXT("unavailable"))
@@ -602,42 +885,153 @@ private:
         return FText::AsNumber(Value, &Format).ToString();
     }
 
+    void RenderSkills(const FObject& View)
+    {
+        const auto Player = Object(View, TEXT("player"));
+        if (!Player) return;
+        const auto Practice = Player->TryGetField(TEXT("practice"));
+        if (LastPractice.Pin() == Practice && bRenderedSkills) return;
+        bRenderedSkills = true;
+        LastPractice = Practice;
+        Rows->ClearChildren();
+        for (const auto& Value : Array(Player, TEXT("practice")))
+        {
+            const auto Skill = Record(Value);
+            Rows->AddSlot().AutoHeight().Padding(0, 6, 0, 3)[Heading(String(Skill, TEXT("name")))];
+            for (const TCHAR* Field : {TEXT("rankLabel"), TEXT("progressText"), TEXT("scope"), TEXT("effect")})
+                AddLine(String(Skill, Field));
+            if (Bool(Skill, TEXT("starting"))) AddLine(String(Skill, TEXT("authoredStartingText")));
+            const auto Evidence = SNew(SVerticalBox);
+            const auto& Items = Array(Skill, TEXT("evidence"));
+            int32 Number = 0;
+            for (const auto& Fact : Items)
+            {
+                const FString Words = String(Skill, TEXT("evidenceItemTemplate"))
+                    .Replace(TEXT("{number}"), *FString::FromInt(++Number))
+                    .Replace(TEXT("{description}"), *String(Record(Fact), TEXT("description")));
+                Evidence->AddSlot().AutoHeight()[SText(Words)];
+            }
+            Rows->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+                .HeaderContent()[SText(String(Skill, TEXT("evidenceHeading")) + FString::Printf(TEXT(" (%d)"), Items.Num()))]
+                .BodyContent()[Evidence]];
+        }
+        if (!Rows->NumSlots()) AddLine(TEXT("No practiced skills yet"));
+    }
+
+    void ResetAppearance()
+    {
+        Appearance.Reset();
+        if (FigurePanel) FigurePanel->SetContent(SNullWidget::NullWidget);
+        LastPortrait.Reset();
+        LastPorts.Reset();
+        LastRelease.Reset();
+        EquipmentName = FText::GetEmpty();
+    }
+
+    TSharedRef<SWidget> CharacterAppearance(const FObject& Player, const FObject& View)
+    {
+        const auto Portrait = Player->TryGetField(TEXT("portrait"));
+        const auto PortsField = Player->TryGetField(TEXT("equipmentPorts"));
+        const auto Release = View->TryGetField(TEXT("presentationRelease"));
+        if (Appearance && Portrait == LastPortrait.Pin() && PortsField == LastPorts.Pin() && Release == LastRelease.Pin())
+            return Appearance.ToSharedRef();
+        LastPortrait = Portrait;
+        LastPorts = PortsField;
+        LastRelease = Release;
+        EquipmentName = FText::GetEmpty();
+        const auto Equipment = SNew(SVerticalBox);
+        const bool bHasArt = IsInstalledArtRelease(Object(View, TEXT("presentationRelease")));
+        const auto Ports = SNew(SVerticalBox);
+        TSharedPtr<SHorizontalBox> Pair;
+        int32 Slot = 0;
+        for (const auto& Value : Array(Player, TEXT("equipmentPorts")))
+        {
+            const auto Port = Record(Value);
+            const auto Item = Object(Port, TEXT("item"));
+            const FString Name = String(Port, TEXT("label")) + TEXT(": ") + (Item ? String(Item, TEXT("name")) : TEXT("Empty"));
+            const bool bLeft = Slot++ % 2 == 0;
+            if (bLeft) Ports->AddSlot().AutoHeight().Padding(0, 7, 0, 36)[SAssignNew(Pair, SHorizontalBox)];
+            Pair->AddSlot().FillWidth(1).HAlign(bLeft ? HAlign_Left : HAlign_Right)[SNew(SButton)
+                .ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(4))
+                .ToolTipText(FText::FromString(Name)).AccessibleText(FText::FromString(Name))
+                .OnClicked_Lambda([this, Name] { EquipmentName = FText::FromString(Name); return FReply::Handled(); })
+                [MakeItemArt(Item ? Item : Port, bHasArt, 32)]];
+        }
+        Equipment->AddSlot().AutoHeight()[SNew(SOverlay)
+            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[MakePlayerFigure(Object(Player, TEXT("portrait")), bHasArt, 227)]
+            + SOverlay::Slot()[Ports]];
+        Equipment->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+            .AutoWrapText(true).Text_Lambda([this] { return EquipmentName; })];
+        Appearance = Equipment;
+        return Appearance.ToSharedRef();
+    }
+
     void RenderCharacter(const FObject& View)
     {
         const auto Player = Object(View, TEXT("player"));
         if (!Player) return;
-        TArray<TSharedPtr<FJsonValue>, TInlineAllocator<9>> Fields;
+        TArray<TSharedPtr<FJsonValue>, TInlineAllocator<16>> Fields;
         for (const TCHAR* Field : {TEXT("name"), TEXT("alive"), TEXT("departureNotice"), TEXT("attributes"),
-                TEXT("statusEffects"), TEXT("action"), TEXT("activity"), TEXT("hasWork")})
+                TEXT("statusEffects"), TEXT("action"), TEXT("activity"), TEXT("hasWork"), TEXT("scars"),
+                TEXT("traits"), TEXT("equipmentPorts"), TEXT("portrait"), TEXT("outings"),
+                TEXT("actionAttempts"), TEXT("controls")})
             Fields.Add(Player->TryGetField(Field));
+        Fields.Add(View->TryGetField(TEXT("presentationRelease")));
         if (const auto Persistence = Object(View, TEXT("persistence")))
             Fields.Add(Persistence->TryGetField(TEXT("message")));
         if (Fields == CharacterFields) return;
         CharacterFields = MoveTemp(Fields);
         CharacterRows->ClearChildren();
         CharacterRows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Heading(String(Player, TEXT("name")))];
+        const auto PreviousFigure = Appearance;
+        const auto Figure = CharacterAppearance(Player, View);
+        if (PreviousFigure != Appearance) FigurePanel->SetContent(Figure);
         auto Tabs = SNew(SHorizontalBox);
         CharacterRows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Tabs];
-        for (const bool Attributes : {false, true})
+        for (const auto Section : {ECharacterSection::Condition, ECharacterSection::Attributes, ECharacterSection::Mind})
         {
-            Tabs->AddSlot().AutoWidth().Padding(0, 0, 5, 0)[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-                .ForegroundColor(Attributes == bAttributeDetails ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle())
-                .Text(FText::FromString(Attributes ? TEXT("Attributes") : TEXT("Condition")))
-                .OnClicked_Lambda([this, Attributes]
+            const TCHAR* Label = Section == ECharacterSection::Condition ? TEXT("Condition")
+                : Section == ECharacterSection::Attributes ? TEXT("Attributes") : TEXT("Mind");
+            const TCHAR* Icon = Section == ECharacterSection::Condition ? TEXT("ui-condition")
+                : Section == ECharacterSection::Attributes ? TEXT("ui-attributes") : TEXT("ui-mind");
+            Tabs->AddSlot().FillWidth(1).Padding(1)[
+                SNew(SButton).ButtonStyle(Section == CharacterSection ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Tile)
+                .ContentPadding(FMargin(4, 3)).ToolTipText(FText::FromString(Label)).AccessibleText(FText::FromString(Label))
+                .ForegroundColor(Section == CharacterSection ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle())
+                .OnClicked_Lambda([this, Section]
                 {
-                    if (bAttributeDetails != Attributes && Session.IsValid())
+                    if (CharacterSection != Section && Session.IsValid())
                     {
-                        bAttributeDetails = Attributes;
+                        CharacterSection = Section;
                         CharacterFields.Reset();
                         RenderCharacter(Session->GetView());
                     }
                     return FReply::Handled();
-                })];
+                })[SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(16).HeightOverride(16)[
+                        SNew(SImage).Image(FMenuStyle::Get().Icon(Icon, CharacterSection == Section))]]
+                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SText(Label)]]];
         }
         auto TextLine = [this](const FString& Text) {
             if (!Text.IsEmpty()) CharacterRows->AddSlot().AutoHeight().Padding(0, 2)[SText(Text)];
         };
+        if (CharacterSection == ECharacterSection::Mind)
+        {
+            CharacterRows->AddSlot().AutoHeight()[Heading(TEXT("Traits"))];
+            for (const auto& Entry : Array(Player, TEXT("traits")))
+            {
+                const auto Trait = Record(Entry);
+                CharacterRows->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+                    .HeaderContent()[SText(String(Trait, TEXT("name")))]
+                    .BodyContent()[SText(String(Trait, TEXT("description")))]];
+            }
+            if (Array(Player, TEXT("traits")).IsEmpty()) TextLine(TEXT("No traits recorded."));
+            CharacterRows->AddSlot().AutoHeight()[
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Selected == EReading::Memories ? TEXT("Your belongings") : TEXT("Read memories")))
+                    .OnClicked_Lambda([this] { ChangeTo(Selected == EReading::Memories ? EReading::Character : EReading::Memories, true); return FReply::Handled(); })];
+            return;
+        }
+        const bool bAttributeDetails = CharacterSection == ECharacterSection::Attributes;
         bool bAlive;
         if (Player->TryGetBoolField(TEXT("alive"), bAlive) && !bAlive) TextLine(TEXT("Cannot act"));
         TextLine(String(Player, TEXT("departureNotice")));
@@ -678,6 +1072,16 @@ private:
             TextLine(String(Effect, TEXT("label")));
             TextLine(String(Effect, TEXT("explanation")));
         }
+        if (!Array(Player, TEXT("scars")).IsEmpty()) CharacterRows->AddSlot().AutoHeight()[Heading(TEXT("Injuries"))];
+        for (const auto& Entry : Array(Player, TEXT("scars")))
+        {
+            const auto Scar = Record(Entry);
+            TextLine(String(Scar, TEXT("name")));
+            TextLine(String(Scar, TEXT("description")));
+            double Remaining;
+            if (Number(Scar, TEXT("treatmentsRemaining"), Remaining))
+                TextLine(FString::Printf(TEXT("Treatments remaining: %s"), *FText::AsNumber(Remaining).ToString()));
+        }
         const auto Action = Object(Player, TEXT("action"));
         const auto Activity = Object(Player, TEXT("activity"));
         const bool bHasWork = Bool(Player, TEXT("hasWork"));
@@ -693,10 +1097,53 @@ private:
             TextLine(String(Action, TEXT("detail")));
             TextLine(String(Activity, TEXT("reason")));
         }
+        const auto Contents = SNew(SVerticalBox);
+        for (const auto& Entry : Array(Player, TEXT("outings")))
+        {
+            const auto Outing = Record(Entry);
+            Contents->AddSlot().AutoHeight()[SText(String(Outing, TEXT("description")))];
+            for (const auto& Value : Array(Outing, TEXT("choices")))
+            {
+                const auto Choice = Record(Value);
+                const auto Command = Object(Choice, TEXT("command"));
+                if (!Command) continue;
+                Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .Text(FText::FromString(String(Choice, TEXT("label")))).ToolTipText(FText::FromString(String(Choice, TEXT("description"))))
+                    .IsEnabled_Lambda([this] { return SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
+                    .OnClicked_Lambda([this, Command] {
+                        if (SubmitCommand && CanSubmitCommand && CanSubmitCommand()) SubmitCommand(MakeShared<FJsonObject>(*Command));
+                        return FReply::Handled();
+                    })];
+            }
+        }
+        for (const auto& Value : Array(Player, TEXT("actionAttempts")))
+        {
+            const auto Attempt = Record(Value);
+            Contents->AddSlot().AutoHeight()[SText(String(Attempt, TEXT("description")))];
+            const auto Reason = String(Attempt, TEXT("reason"));
+            if (!Reason.IsEmpty()) Contents->AddSlot().AutoHeight()[SText(Reason)];
+        }
+        Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+            .Text(FText::FromString(Selected == EReading::Activity ? TEXT("Back to belongings") : TEXT("Actions and learned activities")))
+            .OnClicked_Lambda([this] { ChangeTo(Selected == EReading::Activity ? EReading::Inventory : EReading::Activity, true);
+                return FReply::Handled(); })];
+        CharacterRows->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(!bShowAbilities)
+            .OnAreaExpansionChanged_Lambda([this](bool bOpen) { bShowAbilities = bOpen; })
+            .HeaderContent()[SText(TEXT("Actions and abilities"))].BodyContent()[Contents]];
         TextLine(String(Object(View, TEXT("persistence")), TEXT("message")));
     }
 
-    void Request(bool bOlder)
+    bool FilteredEvents() const { return !RecordQuery.IsEmpty() || !EventCategory.IsEmpty(); }
+
+    void ReloadFirst()
+    {
+        Invalidate();
+        if (Key.Scope.IsEmpty()) return;
+        if (ActiveRead) bRefresh = true;
+        else Request(false);
+    }
+
+    void Request(bool bOlder, int32 Method = 0, bool bNewer = false)
     {
         auto* Owner = Session.Get();
         if (!Owner || !IsPaged()) return;
@@ -716,7 +1163,13 @@ private:
         if (Selected == EReading::Events)
         {
             FString Route = TEXT("/api/world-events");
-            if (bOlder && !EventsCursor.IsEmpty()) Route += TEXT("?cursor=") + OpenLegendWire::UrlEncode(EventsCursor);
+            TArray<FString> Parameters;
+            if (bNewer) Parameters.Add(TEXT("cursor=") + OpenLegendWire::UrlEncode(NewerEvents));
+            else if (!bOlder && EventAt) Parameters.Add(TEXT("at=") + FString::SanitizeFloat(*EventAt));
+            if (bOlder && !EventsCursor.IsEmpty()) Parameters.Add(TEXT("cursor=") + OpenLegendWire::UrlEncode(EventsCursor));
+            if (!RecordQuery.IsEmpty()) Parameters.Add(TEXT("q=") + OpenLegendWire::UrlEncode(RecordQuery));
+            if (!EventCategory.IsEmpty()) Parameters.Add(TEXT("category=") + OpenLegendWire::UrlEncode(EventCategory));
+            if (Parameters.Num()) Route += TEXT("?") + FString::Join(Parameters, TEXT("&"));
             bSent = Owner->Read(Route, MoveTemp(Completion));
         }
         else if (Selected == EReading::Journal)
@@ -730,11 +1183,34 @@ private:
             }
             bSent = Owner->Read(Route, MoveTemp(Completion));
         }
+        else if (Selected == EReading::Activity)
+        {
+            auto Body = MakeShared<FJsonObject>();
+            Body->SetStringField(TEXT("actorId"), String(Object(Owner->GetView(), TEXT("player")), TEXT("id")));
+            Body->SetNumberField(TEXT("after"), bOlder ? NextActivity.Get(-1) : -1);
+            Body->SetNumberField(TEXT("methodAfter"), Method);
+            bSent = Owner->Send(TEXT("/api/activity-history"), Body, MoveTemp(Completion));
+        }
+        else if (Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::ObjectHistory)
+        {
+            const bool bMemory = Selected == EReading::Memories;
+            auto Body = MakeShared<FJsonObject>();
+            if (bMemory)
+            {
+                Body->SetStringField(TEXT("actorId"), String(Object(Owner->GetView(), TEXT("player")), TEXT("id")));
+                if (!RecordQuery.IsEmpty()) Body->SetStringField(TEXT("query"), RecordQuery);
+                Body->SetBoolField(TEXT("thoughts"), bMemoryThoughts);
+            }
+            if (bOlder && !RecordCursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), RecordCursor);
+            bSent = Owner->Send(bMemory ? TEXT("/api/memories") : Selected == EReading::ObjectHistory ? TEXT("/api/inventory/history") : TEXT("/api/commitments"), Body, MoveTemp(Completion));
+        }
         else
         {
             auto Body = MakeShared<FJsonObject>();
             if (!InventoryContainer.IsEmpty()) Body->SetStringField(TEXT("containerId"), InventoryContainer);
             if (!InventoryQuery.IsEmpty()) Body->SetStringField(TEXT("query"), InventoryQuery);
+            if (!InventoryFilter.IsEmpty()) Body->SetStringField(TEXT("filter"), InventoryFilter);
+            if (!InventorySort.IsEmpty()) Body->SetStringField(TEXT("sort"), InventorySort);
             if (bOlder && !InventoryCursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), InventoryCursor);
             bSent = Owner->Send(TEXT("/api/inventory"), Body, MoveTemp(Completion));
         }
@@ -755,8 +1231,35 @@ private:
             if (bRefresh && !Key.Scope.IsEmpty()) Request(false);
             return;
         }
+        if (Selected == EReading::Activity)
+        {
+            const auto History = Object(Page, TEXT("page"));
+            if (Code != 200 || !Bool(Page, TEXT("ok")) || !History)
+            {
+                ReadError = FText::FromString(TEXT("Action history could not be opened. Refresh to try again."));
+                return;
+            }
+            Rows->ClearChildren();
+            Scroll->ScrollToStart();
+            NextActivity.Reset();
+            AddLine(String(History, TEXT("learningStatus")));
+            for (const auto& Entry : Array(History, TEXT("entries"))) AddLine(String(Record(Entry), TEXT("text")));
+            if (Array(History, TEXT("entries")).IsEmpty()) AddLine(TEXT("No actions on this page."));
+            Rows->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[Heading(TEXT("Personally learned activities"))];
+            for (const auto& Entry : Array(History, TEXT("methods"))) AddLine(String(Record(Entry), TEXT("text")));
+            if (Array(History, TEXT("methods")).IsEmpty()) AddLine(TEXT("No activities learned yet."));
+            double Next;
+            if (Number(History, TEXT("next"), Next)) NextActivity = static_cast<int64>(Next);
+            if (Number(History, TEXT("methodNext"), Next))
+                Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .Text(FText::FromString(TEXT("Next learned activities"))).IsEnabled_Lambda([this] { return !ActiveRead; })
+                    .OnClicked_Lambda([this, Method = static_cast<int32>(Next)] { Request(false, Method); return FReply::Handled(); })];
+            Status = FText::GetEmpty();
+            return;
+        }
         const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
-        const TCHAR* ItemField = Selected == EReading::Events ? TEXT("events") : TEXT("items");
+        const TCHAR* ItemField = Selected == EReading::Events ? TEXT("events")
+            : (Selected == EReading::Memories || Selected == EReading::ObjectHistory) ? TEXT("entries") : Selected == EReading::Commitments ? TEXT("past") : TEXT("items");
         if (Code != 200 || !Page || !Page->TryGetArrayField(ItemField, Items)
             || (Selected == EReading::Inventory && !Bool(Page, TEXT("ok"))))
         {
@@ -773,11 +1276,67 @@ private:
             return;
         }
 
+        if (Selected == EReading::ObjectHistory)
+        {
+            RecordCursor = String(Page, TEXT("next"));
+            Rows->ClearChildren();
+            Scroll->ScrollToStart();
+            for (const auto& Value : *Items)
+            {
+                const auto Entry = Record(Value);
+                const auto Type = String(Entry, TEXT("type"));
+                const TCHAR* Action = Type == TEXT("consume") ? TEXT("consumed") : Type == TEXT("merge")
+                    ? TEXT("merged into another lot") : TEXT("split into a new lot");
+                AddLine(FString::Printf(TEXT("%s · %s %s"), *String(Entry, TEXT("name")),
+                    *FText::AsNumber(NumberOr(Entry, TEXT("quantity"), 0)).ToString(), Action));
+            }
+            Status = FText::FromString(Items->IsEmpty() ? TEXT("No object history on this page.") : TEXT(""));
+            return;
+        }
+        if (Selected == EReading::Memories || Selected == EReading::Commitments)
+        {
+            if (!bOlder) { Rows->ClearChildren(); Scroll->ScrollToStart(); }
+            RecordCursor = String(Page, TEXT("next"));
+            if (Selected == EReading::Memories)
+            {
+                for (const auto& Item : *Items)
+                {
+                    const auto Memory = Record(Item);
+                    AddLine(GameTime(Memory, TEXT("time")));
+                    AddLine(String(Memory, TEXT("text")));
+                }
+                Status = FText::FromString(Rows->NumSlots() ? FString() : RecordQuery.IsEmpty()
+                    ? TEXT("No memories recorded.") : TEXT("No memories match this search."));
+                if (Bool(Page, TEXT("scanLimited"))) AddLine(TEXT("More records may be available on older pages."));
+            }
+            else
+            {
+                const auto AddPromise = [this](const FObject& Promise)
+                {
+                    Rows->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Heading(String(Promise, TEXT("words")))];
+                    AddLine(GameTime(Promise, TEXT("madeAt")));
+                    const FString To = String(Promise, TEXT("recipient"));
+                    if (!To.IsEmpty()) AddLine(TEXT("To ") + To);
+                    AddLine(String(Promise, TEXT("terms")));
+                    AddLine(String(Promise, TEXT("status")));
+                    const FString Due = GameTime(Promise, TEXT("dueAt"));
+                    if (!Due.IsEmpty()) AddLine(TEXT("Due ") + Due);
+                    AddLine(String(Promise, TEXT("evidence")));
+                    AddLine(GameTime(Promise, TEXT("keptAt")));
+                };
+                if (!bOlder)
+                    for (const auto& Item : Array(Page, TEXT("open"))) AddPromise(Record(Item));
+                for (const auto& Item : *Items) AddPromise(Record(Item));
+                Status = FText::FromString(Rows->NumSlots() ? TEXT("") : TEXT("You have not made a promise yet."));
+            }
+            return;
+        }
         Rows->ClearChildren();
         Scroll->ScrollToStart();
         if (Selected == EReading::Events)
         {
             bHistoricEvents = true;
+            NewerEvents = String(Page, TEXT("newerCursor"));
             EventsCursor = String(Page, TEXT("nextCursor"));
             RenderEventRows(*Items, TEXT("No recorded events."));
             return;
@@ -815,8 +1374,7 @@ private:
     {
         InventoryContainer = MoveTemp(Container);
         ResetInventorySearch();
-        Invalidate();
-        Request(false);
+        ReloadFirst();
     }
 
     void SearchInventory(const FText& Text, ETextCommit::Type Commit)
@@ -845,7 +1403,12 @@ private:
     void RenderInventory(const FObject& Page, const TArray<TSharedPtr<FJsonValue>>& Items)
     {
         InventoryCursor = String(Page, TEXT("next"));
-        const FString Container = String(Object(Page, TEXT("container")), TEXT("id"));
+        const auto Source = Object(Page, TEXT("container"));
+        const FString Container = String(Source, TEXT("id"));
+        uint64 CurrentRevision;
+        ContainerRevision.Reset();
+        if (Source && OpenLegendWire::ReadRevision(*Source, TEXT("revision"), CurrentRevision)) ContainerRevision = CurrentRevision;
+        InventoryTitle = InventoryContainer.IsEmpty() ? TEXT("Your belongings") : String(Source, TEXT("name"));
         const auto& InventoryBreadcrumbs = Array(Page, TEXT("breadcrumbs"));
         const FString Actor = InventoryBreadcrumbs.IsEmpty()
             ? FString() : String(Record(InventoryBreadcrumbs[0]), TEXT("id"));
@@ -867,7 +1430,9 @@ private:
                         return FReply::Handled();
                     })];
             }
-            AddLine(String(Object(Page, TEXT("container")), TEXT("name")));
+            double Load, Capacity;
+            if (Number(Source, TEXT("load"), Load) && Number(Source, TEXT("capacity"), Capacity))
+                AddLine(FString::Printf(TEXT("Load %s / %s"), *FText::AsNumber(Load).ToString(), *FText::AsNumber(Capacity).ToString()));
         }
         ClearDetail();
         const auto Grid = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
@@ -898,6 +1463,18 @@ private:
                             SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Name)).WrapTextAt(96)
                             .Justification(ETextJustify::Center)]]]];
         }
+        if (const auto Inspect = Object(Object(Page, TEXT("inspection")), TEXT("next")))
+        {
+            Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                .Text(FText::FromString(TEXT("Inspect more contents")))
+                .IsEnabled_Lambda([this, Generation = Revision] {
+                    return CurrentInventoryPage(Generation) && CanSubmitCommand && CanSubmitCommand(); })
+                .OnClicked_Lambda([this, Inspect, Generation = Revision] {
+                    if (CurrentInventoryPage(Generation) && SubmitCommand && CanSubmitCommand && CanSubmitCommand())
+                        SubmitCommand(MakeShared<FJsonObject>(*Inspect));
+                    return FReply::Handled();
+                })];
+        }
         Status = FText::GetEmpty();
         if (Items.IsEmpty())
         {
@@ -926,6 +1503,18 @@ private:
         if (!Description.IsEmpty())
             Details->AddSlot().AutoHeight()[SText(Description)];
 
+        const FString Owner = String(Object(Item, TEXT("declaredOwner")), TEXT("name"));
+        if (!Owner.IsEmpty()) Details->AddSlot().AutoHeight()[SText(TEXT("Owner: ") + Owner)];
+        const FString Condition = String(Object(Item, TEXT("materialCondition")), TEXT("label"));
+        if (!Condition.IsEmpty()) Details->AddSlot().AutoHeight()[SText(Condition)];
+        for (const auto& Value : Array(Item, TEXT("characteristics")))
+        {
+            const auto Fact = Record(Value);
+            if (Fact) Details->AddSlot().AutoHeight()[SText(String(Fact, TEXT("label")) + TEXT(": ")
+                + DisplayValue(Fact) + TEXT(" ") + String(Fact, TEXT("unit")))];
+        }
+        const FString Method = String(Object(Item, TEXT("recipeRecord")), TEXT("message"));
+        if (!Method.IsEmpty()) Details->AddSlot().AutoHeight()[SText(Method)];
         const FString Id = String(Item, TEXT("id"));
         if (Object(Item, TEXT("container")) && !Id.IsEmpty())
         {
@@ -933,7 +1522,7 @@ private:
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Open")))
                 .IsEnabled_Lambda([this, Page] { return CurrentInventoryPage(Page); })
                 .OnClicked_Lambda([this, Id, Page] {
-                    if (CurrentInventoryPage(Page)) ChangeInventory(Id);
+                    if (CurrentInventoryPage(Page)) OpenStorage(Id);
                     return FReply::Handled();
                 })];
         }
@@ -948,7 +1537,106 @@ private:
         for (const auto& Entry : Array(Item, TEXT("actions")))
             AddInventoryAction(Details, Item, Record(Entry), Page);
         AddCarriedMove(Details, Item, Container, Actor, Spot, Page);
+        AddRecipients(Details, Item, Container, Page);
         SelectedSpot->SetContent(Details);
+    }
+
+    void AddRecipients(const TSharedRef<SVerticalBox>& Details, const FObject& Item, const FString& Container, uint64 Generation)
+    {
+        uint64 Quantity, RevisionValue, Placement;
+        if (!OpenTrade || !ContainerRevision || !OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Quantity)
+            || !Quantity || !OpenLegendWire::ReadRevision(*Item, TEXT("revision"), RevisionValue)
+            || !OpenLegendWire::ReadRevision(*Item, TEXT("placementRevision"), Placement)) return;
+        auto Source = MakeShared<FJsonObject>();
+        Source->SetStringField(TEXT("itemId"), String(Item, TEXT("id")));
+        Source->SetStringField(TEXT("containerId"), Container);
+        Source->SetNumberField(TEXT("containerRevision"), *ContainerRevision);
+        Source->SetNumberField(TEXT("revision"), RevisionValue);
+        Source->SetNumberField(TEXT("placementRevision"), Placement);
+        uint64 Contents;
+        if (const auto BagContents = Object(Item, TEXT("container")); BagContents
+            && OpenLegendWire::ReadRevision(*BagContents, TEXT("revision"), Contents))
+            Source->SetNumberField(TEXT("contentsRevision"), Contents);
+        const auto Output = SNew(SVerticalBox);
+        const auto Search = SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
+            .HintText(FText::FromString(TEXT("Find a recipient")));
+        const auto Amount = SNew(SSpinBox<int64>).MinValue(1).MaxValue(static_cast<int64>(Quantity))
+            .Value(1).Delta(1).MinFractionalDigits(0).MaxFractionalDigits(0);
+        const auto Read = [this, Source, Search, Amount, Generation, Output] {
+            if (!CurrentInventoryPage(Generation)) return FReply::Handled();
+            auto Selection = MakeShared<FJsonObject>(*Source);
+            Selection->SetNumberField(TEXT("quantity"), Amount->GetValue());
+            ReadRecipients(Selection, Search->GetText().ToString().TrimStartAndEnd(), {}, Generation, Output);
+            return FReply::Handled();
+        };
+        Details->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+            .HeaderContent()[SText(TEXT("Offer to someone"))]
+            .BodyContent()[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[Search]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 5, 2)[SText(TEXT("Quantity"))]
+                    + SHorizontalBox::Slot().AutoWidth()[Amount]
+                    + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                        .Text(FText::FromString(TEXT("Find recipients"))).OnClicked_Lambda(Read)]]
+                + SVerticalBox::Slot().AutoHeight()[Output]]];
+    }
+
+    void ReadRecipients(TSharedPtr<FJsonObject> Source, const FString& Query, const FString& Cursor, uint64 Generation,
+        const TSharedRef<SVerticalBox>& Output)
+    {
+        if (!CurrentInventoryPage(Generation) || !Session.IsValid()) return;
+        auto Body = MakeShared<FJsonObject>();
+        Body->SetObjectField(TEXT("source"), Source);
+        if (!Query.IsEmpty()) Body->SetStringField(TEXT("query"), Query);
+        if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), Cursor);
+        Output->ClearChildren();
+        const uint64 RequestId = ++RecipientRead;
+        const bool Sent = Session->Send(TEXT("/api/inventory/destinations"), Body,
+            [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Target = TWeakPtr<SVerticalBox>(Output),
+             Source, Query, RequestId, Generation](int32 Code, FObject Result)
+            {
+                const auto Self = Weak.Pin();
+                const auto List = Target.Pin();
+                if (!Self || !List || !Self->CurrentInventoryPage(Generation) || Self->RecipientRead != RequestId) return;
+                if (Code != 200 || !Bool(Result, TEXT("ok")))
+                {
+                    const FString Message = String(Result, TEXT("message"));
+                    List->AddSlot().AutoHeight()[SText(Message.IsEmpty() ? TEXT("Recipients could not be found.") : Message)];
+                    return;
+                }
+                const auto& People = Array(Result, TEXT("destinations"));
+                if (People.IsEmpty()) List->AddSlot().AutoHeight()[SText(TEXT("No recipients on this page."))];
+                for (const auto& Value : People)
+                {
+                    const auto Person = Record(Value);
+                    const FString Id = String(Person, TEXT("id"));
+                    if (Id.IsEmpty()) continue;
+                    const bool bOffered = String(Person, TEXT("fit")) != TEXT("blocked");
+                    List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                        .Text(FText::FromString(TEXT("Trade with ") + String(Person, TEXT("name"))))
+                        .ToolTipText(FText::FromString(String(Person, TEXT("reason"))))
+                        .IsEnabled_Lambda([Weak, Generation, bOffered] {
+                            if (const auto Reader = Weak.Pin()) return bOffered && Reader->CurrentInventoryPage(Generation)
+                                && Reader->CanSubmitCommand && Reader->CanSubmitCommand();
+                            return false;
+                        })
+                        .OnClicked_Lambda([Weak, Id, Generation] {
+                            if (const auto Reader = Weak.Pin(); Reader && Reader->OpenTrade && Reader->CurrentInventoryPage(Generation))
+                                Reader->OpenTrade(Id);
+                            return FReply::Handled();
+                        })];
+                }
+                const FString Next = String(Result, TEXT("next"));
+                if (!Next.IsEmpty()) List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .Text(FText::FromString(TEXT("More recipients")))
+                    .OnClicked_Lambda([Weak, Target, Source, Query, Next, Generation] {
+                        const auto Reader = Weak.Pin();
+                        const auto Rows = Target.Pin();
+                        if (Reader && Rows) Reader->ReadRecipients(Source, Query, Next, Generation, Rows.ToSharedRef());
+                        return FReply::Handled();
+                    })];
+            });
+        if (!Sent) Output->AddSlot().AutoHeight()[SText(TEXT("Recipients could not be found."))];
     }
 
     void AddCarriedMove(const TSharedRef<SVerticalBox>& Details, const FObject& Item,
@@ -1083,18 +1771,40 @@ private:
     TSharedPtr<SEditableTextBox> InventorySearch;
     TSharedPtr<SBox> Detail;
     TWeakPtr<SBox> OpenInventoryDetail;
-    bool bAttributeDetails = false;
+    ECharacterSection CharacterSection = ECharacterSection::Condition;
     TSharedPtr<SVerticalBox> CharacterRows;
-    TArray<TSharedPtr<FJsonValue>, TInlineAllocator<9>> CharacterFields;
-    bool bHasDetail = false, bJournal = false;
+    TArray<TSharedPtr<FJsonValue>, TInlineAllocator<16>> CharacterFields;
+    bool bHasDetail = false, bJournal = false, bShowCharacter = false;
+    FString RecordQuery, EventCategory, RecordCursor, InventoryFilter, InventorySort;
+    bool bMemoryThoughts = false;
     FString CurrentRecord;
     FDelegateHandle ViewChanged;
     TSharedPtr<SVerticalBox> Rows;
+    TSharedPtr<SEditableTextBox> RecordSearch;
     TSharedPtr<SScrollBox> Scroll;
-    TWeakPtr<FJsonValue> LastEvents, LastStory;
+    TSharedPtr<SSpinBox<int32>> EventDay;
+    TSharedPtr<SEditableTextBox> EventClock;
+    TOptional<double> EventAt;
+    FString NewerEvents;
+    TSharedPtr<SBox> FigurePanel;
+    TSharedPtr<SWidget> Appearance;
+    TWeakPtr<FJsonValue> LastPortrait, LastPorts, LastRelease;
+    TWeakPtr<FJsonValue> LastEvents, LastStory, LastPractice;
+    FObject Sources[2];
+    bool bShowAbilities = false;
+    TOptional<int64> NextActivity;
+    TOptional<uint64> ContainerRevision;
+    uint64 EvidenceRead = 0, RecipientRead = 0;
+    bool bRequestedEvents = false, bRenderedSkills = false;
+    TSharedPtr<SWidget> Notes, Places;
+    TSharedPtr<SOpenLegendReading> Bag;
+    TSharedPtr<SBox> BagHost;
+    bool bInsideBag = false;
+    FString InventoryTitle;
+    EReading LastJournal = EReading::Events;
     EReading Selected = EReading::Closed;
     FReadKey Key;
-    FText Status, ReadError, CurrentStory;
+    FText Status, ReadError, CurrentStory, EquipmentName;
     FString InventoryCursor, InventoryContainer, InventoryQuery, EventsCursor, LoadedJournalRevision;
     bool bHistoricEvents = false;
     bool bJournalLoaded = false;
@@ -1108,13 +1818,23 @@ private:
 }
 
 TSharedRef<SWidget> MakeOpenLegendReading(UOpenLegendSession& Session, TFunction<bool()> CanSubmitCommand,
-    TFunction<void(TSharedPtr<FJsonObject>)> SubmitCommand)
+    TFunction<void(TSharedPtr<FJsonObject>)> SubmitCommand, TSharedRef<SWidget> Notes, TSharedRef<SWidget> Places)
 {
-    return SNew(SOpenLegendReading).Session(&Session).CanSubmitCommand(MoveTemp(CanSubmitCommand))
+    return SNew(SOpenLegendReading).Notes(Notes).Places(Places).Session(&Session).CanSubmitCommand(MoveTemp(CanSubmitCommand))
         .SubmitCommand(MoveTemp(SubmitCommand));
 }
 
-void SetOpenLegendReadingPage(SWidget& Widget, EOpenLegendMenuPage Page)
+bool SetOpenLegendReadingPage(SWidget& Widget, EOpenLegendMenuPage Page)
 {
-    static_cast<SOpenLegendReading&>(Widget).SetPage(Page);
+    return static_cast<SOpenLegendReading&>(Widget).SetPage(Page);
+}
+
+bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact)
+{
+    return static_cast<SOpenLegendReading&>(Widget).OpenStorage(Contact);
+}
+
+void SetOpenLegendReaderTrade(SWidget& Widget, TFunction<void(const FString&)> OpenTrade)
+{
+    static_cast<SOpenLegendReading&>(Widget).OpenTrade = MoveTemp(OpenTrade);
 }

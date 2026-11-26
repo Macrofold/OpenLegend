@@ -120,19 +120,11 @@ public:
                 SNew(SResponsiveGridPanel, 12).ColumnGutter(8).RowGutter(8)
                 + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5)[
                     SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()[
-                        SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-                            .Text(FText::FromString(TEXT("Notes list"))).IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
-                            .OnClicked_Lambda([this] { Select(nullptr); Read(); return FReply::Handled(); })]
-                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-                            .Text(FText::FromString(TEXT("People"))).IsEnabled_Lambda([this] { return Mind && !bPending && !HasEdit(); })
-                            .OnClicked_Lambda([this] { PeopleQuery.Reset(); ReadPeople(); return FReply::Handled(); })]]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SNew(SBox).MaxDesiredHeight(320)[
                         SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("More notes")))
-                            .Visibility_Lambda([this] { return Cursor.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+                            .Visibility_Lambda([this] { return bPeoplePage || Cursor.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
                             .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
                             .OnClicked_Lambda([this] { Read(Cursor); return FReply::Handled(); })]]
                 + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 7)[
@@ -167,14 +159,31 @@ public:
         Args._Session->OnViewChanged.AddSP(this, &SOpenLegendNotes::Verify);
     }
 
-    bool SetOpen(bool bWantOpen)
+    bool SetOpen(bool bWantOpen, bool bPeople)
     {
-        if (bOpen == bWantOpen) return true;
+        if (bOpen == bWantOpen)
+        {
+            if (bOpen && bPeople != bPeoplePage)
+            {
+                if (bPending || HasEdit())
+                {
+                    Status = FText::FromString(TEXT("Finish editing before switching pages."));
+                    return false;
+                }
+                bPeoplePage = bPeople;
+                PeopleQuery.Reset();
+                Select(nullptr);
+                if (bPeople && Mind) ReadPeople();
+                else Read();
+            }
+            return true;
+        }
         if (bWantOpen)
         {
             Cut = Current();
             if (Cut.Scope.IsEmpty() || Cut.Actor.IsEmpty()) return false;
             bOpen = true;
+            bPeoplePage = bPeople;
             Opened();
             Read();
         }
@@ -329,6 +338,7 @@ private:
         Mind = Reply;
         Cut = Now;
         bCurrent = true;
+        if (bPeoplePage) { ReadPeople(); return; }
         Cursor = String(Object(Mind, TEXT("continuity")), TEXT("cursor"));
         Choices->ClearChildren();
         FObject General, Match;
@@ -585,6 +595,7 @@ private:
     FString Baseline, Cursor, PeopleQuery;
     FText Status;
     uint64 RequestId = 0;
+    bool bPeoplePage = false;
     bool bOpen = false, bPending = false, bCurrent = false, bDirty = false, bConflict = false;
 };
 class SOpenLegendNickname final : public SCompoundWidget
@@ -880,7 +891,7 @@ TSharedRef<SWidget> MakeOpenLegendNickname(UOpenLegendSession& Session,
 }
 
 
-bool SetOpenLegendNotesOpen(SWidget& Widget, bool bOpen)
+bool SetOpenLegendNotesOpen(SWidget& Widget, bool bOpen, bool bPeople)
 {
-    return static_cast<SOpenLegendNotes&>(Widget).SetOpen(bOpen);
+    return static_cast<SOpenLegendNotes&>(Widget).SetOpen(bOpen, bPeople);
 }

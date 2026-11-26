@@ -8,6 +8,7 @@
 #include "HAL/PlatformTime.h"
 #include "Misc/Guid.h"
 #include "Widgets/Images/SThrobber.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SComboBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -215,8 +216,10 @@ public:
         if (auto* Owner = Session.Get()) Owner->OnViewChanged.Remove(ViewChanged);
     }
 
-    bool SetOpen(bool bWantOpen)
+    bool SetOpen(bool bWantOpen, bool bMap)
     {
+        if (bOpen && bWantOpen && bMap != bShowMap && !CanNavigate()) return false;
+        if (bWantOpen) bShowMap = bMap;
         if (bWantOpen == bOpen) return true;
         if (bWantOpen) Open();
         else if (CanNavigate()) Close();
@@ -226,8 +229,9 @@ public:
     }
 
 private:
+    bool bShowMap = true;
     EVisibility PanelVisibility() const { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; }
-    EVisibility MapVisibility() const { return Map && Map->HasBounds() ? EVisibility::Visible : EVisibility::Collapsed; }
+    EVisibility MapVisibility() const { return bShowMap && Map && Map->HasBounds() ? EVisibility::Visible : EVisibility::Collapsed; }
     bool CanRead() const { return bOpen && Key.IsUsable() && !ActiveRead; }
     bool CanNavigate() const { return CanRead() && !bNoteDirty && !MarkerDraft; }
 
@@ -446,25 +450,41 @@ private:
             SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Text)).AutoWrapText(true)];
     }
 
+    static TSharedRef<SWidget> PlaceLabel(const FString& Label, const TCHAR* Icon)
+    {
+        return SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(18).HeightOverride(18)[
+                SNew(SImage).Image(FMenuStyle::Get().Icon(Icon))]]
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(6, 0)[SNew(STextBlock)
+                .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label)).AutoWrapText(true)];
+    }
+
+    void PlaceHeading(const FString& Title)
+    {
+        Rows->AddSlot().AutoHeight().Padding(0, 6, 0, 3)[SNew(STextBlock).Font(FMenuStyle::Get().Title(16))
+            .ColorAndOpacity(FMenuStyle::Get().Gold).Text(FText::FromString(Title))];
+    }
+
     void RenderPlaces()
     {
         Inspection.Reset();
         ClearEditor();
         Rows->ClearChildren();
         Scroll->ScrollToStart();
+        if (Places.Num()) PlaceHeading(TEXT("Known places"));
         for (const auto& Place : Places)
         {
             const FString Label = String(Place, TEXT("label"));
             if (Label.IsEmpty()) continue;
             Rows->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).AccessibleText(FText::FromString(Label))
                 .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
-                .OnClicked(this, &SOpenLegendPlaces::Inspect, FPlaceReference(Place))];
+                .OnClicked(this, &SOpenLegendPlaces::Inspect, FPlaceReference(Place))[PlaceLabel(Label, TEXT("ui-places"))]];
             AddLine(String(Place, TEXT("locationLabel")));
         }
         Cartography = Object(View(), TEXT("cartography"));
         const auto& Markers = Array(Cartography, TEXT("markers"));
-        if (!Markers.IsEmpty()) AddLine(TEXT("Your map markers"));
+        if (!Markers.IsEmpty()) PlaceHeading(TEXT("Your map markers"));
         for (const auto& Entry : Markers)
         {
             const auto Marker = Record(Entry);
@@ -473,9 +493,9 @@ private:
             if (Label.IsEmpty() || (!Query.IsEmpty() && !Label.Contains(Query)
                 && !String(Note, TEXT("text")).Contains(Query))) continue;
             Rows->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).AccessibleText(FText::FromString(Label))
                 .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
-                .OnClicked(this, &SOpenLegendPlaces::EditMarker, String(Marker, TEXT("id")))];
+                .OnClicked(this, &SOpenLegendPlaces::EditMarker, String(Marker, TEXT("id")))[PlaceLabel(Label, TEXT("ui-map-marker"))]];
         }
         UpdatePins();
     }
@@ -1131,7 +1151,7 @@ TSharedRef<SWidget> MakeOpenLegendPlaces(
 }
 
 
-bool SetOpenLegendPlacesOpen(SWidget& Widget, bool bOpen)
+bool SetOpenLegendPlacesOpen(SWidget& Widget, bool bOpen, bool bMap)
 {
-    return static_cast<SOpenLegendPlaces&>(Widget).SetOpen(bOpen);
+    return static_cast<SOpenLegendPlaces&>(Widget).SetOpen(bOpen, bMap);
 }

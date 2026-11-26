@@ -9,6 +9,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SCompoundWidget.h"
+#include "Widgets/SNullWidget.h"
 
 namespace OpenLegend
 {
@@ -60,9 +61,10 @@ class SItemArt final : public SCompoundWidget
 {
 public:
     SLATE_BEGIN_ARGS(SItemArt) {} SLATE_END_ARGS()
-    void Construct(const FArguments&, const FString& Path, const FString& Icon, float Size)
+    void Construct(const FArguments&, const FString& Path, const FString& Icon, float Size, float Height = 0, FString IfMissing = {})
     {
-        ChildSlot[SNew(SBox).WidthOverride(Size).HeightOverride(Size)[
+        Fallback = MoveTemp(IfMissing);
+        ChildSlot[SNew(SBox).WidthOverride(Size).HeightOverride(Height > 0 ? Height : Size)[
             SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SAssignNew(Image, SImage).Image(FMenuStyle::Get().Icon(*Icon))]]];
         Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(Path),
             FStreamableDelegate::CreateSP(this, &SItemArt::Ready));
@@ -76,7 +78,15 @@ private:
             Brush.SetResourceObject(Texture);
             Image->SetImage(&Brush);
         }
+        else if (!Fallback.IsEmpty())
+        {
+            const FString Next = MoveTemp(Fallback);
+            Fallback.Reset();
+            Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(Next),
+                FStreamableDelegate::CreateSP(this, &SItemArt::Ready));
+        }
     }
+    FString Fallback;
     TSharedPtr<FStreamableHandle> Handle;
     TSharedPtr<SImage> Image;
     FSlateBrush Brush;
@@ -88,6 +98,18 @@ FString InstalledIllustrationPath(const FString& Source, const FObject& Release)
     if (IsInstalledArtRelease(Release))
         if (const auto* Path = IllustrationTexture(Source)) return *Path;
     return {};
+}
+
+TSharedRef<SWidget> MakePlayerFigure(const FObject& Portrait, bool bInstalledRelease, float Size)
+{
+    if (bInstalledRelease)
+    {
+        const auto* Head = IllustrationTexture(String(Portrait, TEXT("path")));
+        if (const auto* Figure = IllustrationTexture(String(Portrait, TEXT("figurePath"))))
+            return SNew(SItemArt, *Figure, FString(), Size, Size * (560.f / 227.f), Head ? *Head : FString());
+        if (Head) return SNew(SItemArt, *Head, FString(), Size);
+    }
+    return SNullWidget::NullWidget;
 }
 
 TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, float Size, bool bDetail)

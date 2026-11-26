@@ -311,20 +311,17 @@ TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSim
         [SNew(SCharacterPlate).Session(&Session).Width(280)];
 }
 
-TSharedRef<SWidget> MakeOpenLegendCharacterFrame(UOpenLegendSession& Session, TSharedRef<SWidget> Content)
+TSharedRef<SWidget> MakeOpenLegendCharacterFrameSelector()
 {
     using namespace OpenLegend;
     auto& Catalog = FFrameCatalog::Get();
-    return SNew(SScrollBox)
-        + SScrollBox::Slot().HAlign(HAlign_Center)[SNew(SCharacterPlate).Session(&Session).Width(390)]
-        + SScrollBox::Slot().Padding(12, 6).HAlign(HAlign_Center)[SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)
-                [SNew(STextBlock).Text(FText::FromString(TEXT("Character frame"))).TextStyle(&FMenuStyle::Get().Label)]
-            + SHorizontalBox::Slot().AutoWidth()[SNew(SComboBox<FObject>).OptionsSource(&Catalog.Choices)
-                .InitiallySelectedItem(Catalog.Current).OnGenerateWidget_Lambda([](FObject Choice) { return FrameName(Choice); })
-                .OnSelectionChanged_Lambda([](FObject Choice, ESelectInfo::Type) { FFrameCatalog::Get().Select(Choice); })
-                [SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([] {
-                    return FText::FromString(String(FFrameCatalog::Get().Current, TEXT("name")));
-                })]]]
-        + SScrollBox::Slot().Padding(12, 10)[Content];
+    return SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)
+            [SNew(STextBlock).Text(FText::FromString(TEXT("Character frame"))).TextStyle(&FMenuStyle::Get().Label)]
+        + SHorizontalBox::Slot().AutoWidth()[SNew(SComboBox<FObject>).ButtonStyle(&FMenuStyle::Get().Button).OptionsSource(&Catalog.Choices)
+            .InitiallySelectedItem(Catalog.Current).OnGenerateWidget_Lambda([](FObject Choice) { return FrameName(Choice); })
+            .OnSelectionChanged_Lambda([](FObject Choice, ESelectInfo::Type) { FFrameCatalog::Get().Select(Choice); })
+            [SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([] {
+                return FText::FromString(String(FFrameCatalog::Get().Current, TEXT("name")));
+            })]];
 }
