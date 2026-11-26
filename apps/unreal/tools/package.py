@@ -383,7 +383,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         frame_request[style] = str(workspace / panel_root / style / "plate@2x.png")
         # Preserve the release's own coordinates; no per-style UI code or copies of the artwork.
         positions = layout["layout"]
-        entry.update(portrait=positions["portrait"], needs=positions["glass"]["needs"],
+        entry.update(portrait=positions["portrait"], lockButton=positions["lockButton"], needs=positions["glass"]["needs"],
                      statuses=positions["glass"]["statuses"], rows=positions["needs"]["rows"])
     request = importer / "art-request.json"
     request.write_text(json.dumps({
