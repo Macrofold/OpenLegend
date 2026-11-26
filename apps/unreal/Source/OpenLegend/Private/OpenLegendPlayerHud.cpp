@@ -532,7 +532,8 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([this, AtEntry]
             { return !AtEntry() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
                 Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }),
-                    FSimpleDelegate::CreateWeakLambda(this, [this]{ TogglePerspectiveLock(); }), [Weak]{ return Weak.IsValid() && Weak->bPerspectiveLocked; })
+                    FSimpleDelegate::CreateWeakLambda(this, [this]{ TogglePerspectiveLock(); }),
+                    TAttribute<bool>::CreateLambda([Weak]{ return Weak.IsValid() && Weak->bPerspectiveLocked; }))
                       : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(12, 12, 12, 68)[
             SNew(SBox).WidthOverride(405)
