@@ -33,6 +33,25 @@ The packaged Mac client received reply outcomes from the signed stream, sent a s
 
 **Windows build.** The unattended recipe supports Win64. Compilation remains open until an x64 Windows host with Unreal 5.8.4, Visual Studio 2022 or 2026, and its Windows SDK is available. The broader [product and release sequence](../projects/unreal-engine-5-migration-feature-spec.md#longer-term-product-and-release-sequence) retains packaged device qualification and public cutover.
 
+## Native player UI restoration · November 26
+
+UE04 now includes visual and interaction parity with the [accepted Gildmoss system](../../apps/client/src/design-system/gildmoss/README.md), the [working screens](../ui-ux/interface-coverage.md), and Mike’s later decisions. The newest pointer decision applies to every camera: a free cursor, left-click to walk or inspect, and hold right and drag to look. Ordinary panels use continuous bezels. Secondary buttons use Crest. Narration and opening guidance use Filigree. Character and Inventory share a workspace; Skills and Journal retain their own destinations. Player UI runs in native Slate. The browser remains a comparison reference.
+
+| Player surface | Starting point in Mac build `09f9addfa` | What needs restoring or checking in play |
+| --- | --- | --- |
+| Shared windows and tooltips | Partial. Gelasio, Figtree, selected icons and four Crest states match. Flat translucent panels and generic hints remain. | Live backdrop blur, mineral grain, fixed lamp, two pointer-following pools, reduced motion, daylight, continuous bevel, Filigree, window position, focus, tooltip placement and control states. |
+| HUD and minimap | Partial portrait and three vitals. Minimap absent. | Time, place, orientation, minimap zoom, click to open Map, status tray, Events preview, narration and collapsible opening guidance. |
+| Hotbar and navigation | Partial action, combat, menu buttons. | Ten bound item slots, key labels, Speak/Act, combat toggle, grouped panel shortcuts, settings, and protected typing and dragging. |
+| Character, Skills and Inventory | Partial condition, attributes, frame selector, searchable inventory and item actions. Skills absent. | Paired equipment/belongings, worn slots, bags and item detail, profession and practice evidence, status and mind details. Rust exposes inventory access, bindings, history, equipment and practice. |
+| Journal, Events and Notes | Partial Events/Story, private notes, known places. | Retained Events, Memories, Notes, People, Commitments, Places and Story tabs, source/time/category filters, details and drafts. |
+| Main map | Parchment, position, pins, zoom/pan, known places and saved markers match functionally. Layout partial. | Compass, compact controls, distinct places and markers, responsive detail and editing. |
+| Crafting | Partial single craft in All actions. Workspace absent. | Known recipes, categories, search, time, yield, ingredients and tools, availability and one craft through the offered command. Rust lacks finite batch preview and batch start. |
+| Speak, Act, nearby and world actions | Partial speech drafts, receipts and target actions. World tooltip absent. | Speak/Act composer, captions, scoped targets/items, short right-click context menu, quick choices, reasons, keyboard route, delayed world hover, suppression after a drag. Rust interprets explicit walk/stop attempts; arbitrary typed executable actions are unsupported. |
+| Combat, trade and death | Partial native timing, trade terms and quantities, consequence confirmation and campfire return. | Match placement, review details, offer states, cancellation and the gated fresh-world review. |
+| Entry, Game, Settings and guidance | Partial sign-in, Game menu and camera settings. | Restore the entry/observer states, menu sections and player settings (display, UI scale, motion, shortcuts, tooltips, sound where supported). Keep creator-only tools outside this player pass. |
+
+**Verification order.** Compare the Game menu side by side in a real browser and packaged Mac player, including a live scene behind it. Use that shared surface for the remaining windows; check ordinary interaction, empty/refused states, reopening and input ownership in play. A code match is not a visual or action pass. Record each unavailable server operation beside its screen.
+
 ## First packaged Mac playthrough — November 24, 2026
 
 - **Build.** Unreal 5.8.4 (build 58902052), Xcode 26.3 (17C529), macOS SDK 26.2 and the Metal Toolchain compiled and linked the client and its shaders. The unattended recipe built, cooked and archived an arm64 Development app. Initial builds and runs exposed Unreal header, linker and input configuration issues. Unreal's build interception also crashed on this Mac. The Mac recipe uses `-NoUBA` so it can build without that interception. The internal app's ad hoc signature verified.
