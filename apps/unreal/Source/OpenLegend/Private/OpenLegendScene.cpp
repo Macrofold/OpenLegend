@@ -968,6 +968,20 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (OwnBody) UpdateArt(OwnArt, *OwnBody, Player, Height);
     }
 
+    const auto Clock = Object(View, TEXT("clock"));
+    if (Bool(Clock,TEXT("paused")) && !MovingContacts.IsEmpty())
+    {
+        for (const auto& Id : MovingContacts)
+        {
+            auto& Contact = Contacts.FindChecked(Id);
+            Contact.ShownFoot = Contact.Foot;
+            Contact.ShownYaw = ToSceneYaw(Contact.Heading);
+            PlaceBody(*Contact.Mesh,Contact.Art,Contact.Foot,Contact.Height,Contact.ShownYaw);
+            AnimateBody(Contact.Art,false);
+        }
+        MovingContacts.Reset();
+        SetActorTickEnabled(false);
+    }
     const auto Rows = View->TryGetField(TEXT("entities"));
     FVector Viewer = FVector::ZeroVector;
     const bool bHasViewer = Point(Object(Player, TEXT("position")), Viewer);
@@ -982,7 +996,6 @@ void AOpenLegendScene::Apply(const FObject& View)
             RefreshFireLights(Viewer);
         return;
     }
-    const auto Clock = Object(View, TEXT("clock"));
     double Seconds = 0, BaseRatio = 0, Speed = 0;
     Number(Clock, TEXT("seconds"), Seconds);
     Number(Clock, TEXT("baseRatio"), BaseRatio);

@@ -80,7 +80,7 @@ private:
     {
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
         FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector, StartFoot = FVector::ZeroVector;
-        double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, SampleTime = 0;
+        double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, ClipUntil = 0, SampleTime = 0;
         double Heading = 0, Width = 0, Height = 0;
         OpenLegend::FObject Projection;
         FBodyArt Art;

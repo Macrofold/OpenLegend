@@ -16,6 +16,10 @@ void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVe
         Body.StartFoot = Body.ShownFoot;
         Body.StartYaw = Body.ShownYaw;
         Body.Duration = FMath::Min(Step, 0.25);
+        // Keep the same walking clip across successive stream samples. Arrival
+        // can be one frame later than the expected interval; do not restart the
+        // first pose each time we finish interpolating a short segment.
+        Body.ClipUntil = Step + 1./30.;
         Body.Elapsed = 0;
         AnimateBody(Body.Art, !Foot.Equals(Body.ShownFoot));
         MovingContacts.Add(Id);
@@ -37,10 +41,13 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
         auto& Body = Contacts.FindChecked(*It);
         Body.Elapsed += DeltaSeconds;
         const double Fraction = FMath::Min(1.0, Body.Elapsed / Body.Duration);
-        Body.ShownFoot = FMath::Lerp(Body.StartFoot, Body.Foot, Fraction);
-        Body.ShownYaw = Body.StartYaw + Fraction * FMath::FindDeltaAngleDegrees(Body.StartYaw, ToSceneYaw(Body.Heading));
-        PlaceBody(*Body.Mesh, Body.Art, Body.ShownFoot, Body.Height, Body.ShownYaw);
-        if (Fraction >= 1)
+        if (Body.Elapsed-DeltaSeconds < Body.Duration)
+        {
+            Body.ShownFoot = FMath::Lerp(Body.StartFoot, Body.Foot, Fraction);
+            Body.ShownYaw = Body.StartYaw + Fraction * FMath::FindDeltaAngleDegrees(Body.StartYaw, ToSceneYaw(Body.Heading));
+            PlaceBody(*Body.Mesh, Body.Art, Body.ShownFoot, Body.Height, Body.ShownYaw);
+        }
+        if (Body.Elapsed >= Body.ClipUntil)
         {
             AnimateBody(Body.Art, false);
             It.RemoveCurrent();
