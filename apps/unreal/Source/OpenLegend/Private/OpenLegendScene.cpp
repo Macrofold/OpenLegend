@@ -8,6 +8,7 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -117,6 +118,21 @@ AOpenLegendScene::AOpenLegendScene()
         FString MaterialPath;
         if (GConfig->GetString(Section, TEXT("TerrainMaterial"), MaterialPath, GGameIni))
             TerrainMaterial = LoadObject<UMaterialInterface>(nullptr, *MaterialPath);
+        if (GConfig->GetString(Section,TEXT("PictureMask"),MaterialPath,GGameIni))
+            PictureMaskMaterial = LoadObject<UMaterialInterface>(nullptr,*MaterialPath);
+        if (GConfig->GetString(Section,TEXT("SceneReveal"),MaterialPath,GGameIni))
+        {
+            auto* Material = LoadObject<UMaterialInterface>(nullptr,*MaterialPath);
+            if (Material && PictureMaskMaterial)
+            {
+                MaskPlane = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane"));
+                RevealPass = CreateDefaultSubobject<UPostProcessComponent>(TEXT("SeeThroughReveal"));
+                RevealPass->SetupAttachment(GetRootComponent());
+                RevealPass->bUnbound = true;
+                RevealPass->bEnabled = false;
+                RevealPass->Settings.AddBlendable(Material,1.f);
+            }
+        }
         Bindings.Reset();
         GConfig->GetArray(Section, TEXT("Structure"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
@@ -244,6 +260,7 @@ void AOpenLegendScene::ClearGeometry()
     for (const auto& Part : Geometry)
         if (Part.IsValid()) Part->DestroyComponent();
     Geometry.Reset();
+    ProtectedGround.Reset();
     PickableSupports.Reset();
     PickableBlockers.Reset();
     SupportIds.Reset();
@@ -265,6 +282,7 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
         SceneWorld->GetTimerManager().ClearTimer(Art.IdleTimer);
     for (const auto& Part : Art.Parts)
         if (Part.IsValid()) Part->DestroyComponent();
+    if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();
     if (Art.Illustration.IsValid()) Art.Illustration->DestroyComponent();
     Art = {};
 }
@@ -317,6 +335,10 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                             FTimerDelegate::CreateWeakLambda(Picture, [Picture, Width, Rows]
                             {
                                 Picture->SetUV(Picture->U == Width ? 2 * Width : Width, Width, 0, Rows);
+                                for (const auto& Child : Picture->GetAttachChildren())
+                                    if (auto* Mask = Cast<UStaticMeshComponent>(Child))
+                                        if (auto* Paint = Cast<UMaterialInstanceDynamic>(Mask->GetMaterial(0)))
+                                            Paint->SetVectorParameterValue(TEXT("Frame"),FLinearColor(float(Width)/Picture->Sprite->GetSizeX(),float(Picture->U)/Picture->Sprite->GetSizeX(),0,0));
                             }), 0.25f, true);
                     }
                 }
@@ -391,6 +413,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         const double CanvasHeight = Art.PictureHeight > 0 ? Art.PictureHeight : Height;
         Picture->SetWorldScale3D(FVector(CanvasHeight * 200.0 / Picture->Sprite->GetSizeY()));
         Picture->SetRelativeLocation(FVector(0, 0, (CanvasHeight - Height) * 50 / Body.GetComponentScale().Z));
+        AttachPictureMask(Art,*Picture,CanvasHeight);
     }
     if (!Art.Parts.IsEmpty())
     {
@@ -432,6 +455,7 @@ void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, cons
 void AOpenLegendScene::ClearActors()
 {
     EntityRows.Reset();
+    RevealOrigin.Reset();
     MovingContacts.Reset();
     SetActorTickEnabled(false);
     for (auto& Pair : FireLights) if (Pair.Value.IsValid()) Pair.Value->DestroyComponent();
@@ -642,6 +666,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         {
             Shape = Prism(Top, Bottom, true, true, Paint);
         }
+        if (Surface.bTerrain) ProtectGround(Shape);
         SetSoundBarrier(Shape, Surface.Id, RecordValue);
         AddSurface(MoveTemp(Surface), Shape);
     }
@@ -791,6 +816,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
                 StructureMaterial(TEXT("terrainSolid"), Solid));
             if (!Shape) return false;
             FString Id = FString::Printf(TEXT("terrain-solid:%d:%d"), X, Z);
+            ProtectGround(Shape);
             SetSoundBarrier(Shape, Id, Solid);
             if (bMovement)
             {
@@ -945,6 +971,11 @@ void AOpenLegendScene::Apply(const FObject& View)
     const auto Rows = View->TryGetField(TEXT("entities"));
     FVector Viewer = FVector::ZeroVector;
     const bool bHasViewer = Point(Object(Player, TEXT("position")), Viewer);
+    const bool bViewerMoved = bHasViewer != RevealOrigin.IsSet() || (bHasViewer && !Viewer.Equals(*RevealOrigin,.01));
+    if (bViewerMoved) RevealOrigin = bHasViewer ? TOptional<FVector>(Viewer) : TOptional<FVector>();
+    RefreshReveal(OwnArt,OwnBody,nullptr);
+    if (bViewerMoved && bRevealActive && !bHeldReveal && Reveal.Mode==TEXT("nearby"))
+        for (auto& Entry : Contacts) RefreshReveal(Entry.Value.Art,Entry.Value.Mesh.Get(),&Entry.Value.Foot);
     if (Rows == EntityRows)
     {
         if (VisibleFires.Num() > 8 && bHasViewer && !Viewer.Equals(LastLightViewer, 0.2))
@@ -1018,6 +1049,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         Contact.Width = Width;
         Contact.Height = Height;
         Contact.Projection = Source;
+        RefreshReveal(Contact.Art,Contact.Mesh.Get(),&Contact.Foot);
     }
     for (auto It = Contacts.CreateIterator(); It; ++It)
     {

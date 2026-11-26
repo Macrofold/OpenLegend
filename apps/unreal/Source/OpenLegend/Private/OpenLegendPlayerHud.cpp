@@ -105,6 +105,8 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
     if (Page == EMenu::Allowance) ReadAllowance();
     if (Page == EMenu::Building) ReadBuildChoices();
     else ++BuildRequest;
+    if (SettingsPanel && (Page==EMenu::Settings || Page==EMenu::Controls))
+        SetOpenLegendSettingsPage(*SettingsPanel,Page==EMenu::Controls);
     RestoreMenuFocus(PreviousPage,Page);
     return true;
 }
@@ -416,7 +418,10 @@ void AOpenLegendPlayer::BuildHud()
             .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Show the approximate ranges for clear words, partial speech and faint sound."))))
             .OnClicked_Lambda([this] { bShowHearing = !bShowHearing; if (Scene) Scene->SetHearingGuide(bShowHearing); return FReply::Handled(); })];
 
-    const auto Controls = Owner ? MakeOpenLegendSettings(*Owner, CameraControls) : SNullWidget::NullWidget;
+    SettingsPanel = Owner ? MakeOpenLegendSettings(*Owner,CameraControls,[Weak](const FOpenLegendReveal& Preferences)
+    {
+        if (auto* Player=Weak.Get(); Player && Player->Scene) Player->Scene->SetRevealPreferences(Preferences);
+    }) : SNullWidget::NullWidget;
     const auto Hotbar = SNew(SHorizontalBox);
     const auto AddHotkey = [&Hotbar](TSharedRef<SWidget> Widget)
     {
@@ -467,12 +472,13 @@ void AOpenLegendPlayer::BuildHud()
 
 
     const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
+    const auto InWorld = [AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
     const auto OpenPage = [this](EMenu Page) { return FSimpleDelegate::CreateWeakLambda(this, [this, Page] { ShowMenu(Page); }); };
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
-            Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map)) : SNullWidget::NullWidget]
+            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map)) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)[
-            Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events)) : SNullWidget::NullWidget]
+            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events)) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0,24)[
             SNew(SBox).Visibility_Lambda([this, AtEntry] { return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty()
                 && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
@@ -582,7 +588,7 @@ void AOpenLegendPlayer::BuildHud()
                         SNew(SBox).Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Visible : EVisibility::Collapsed; })[Tabs]]
                     + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this] { return MenuPage == EMenu::Controls || MenuPage == EMenu::Settings
-                            ? EVisibility::Visible : EVisibility::Collapsed; })[Controls]]
+                            ? EVisibility::Visible : EVisibility::Collapsed; })[SettingsPanel.ToSharedRef()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Checkpoints))[CheckpointsPanel.ToSharedRef()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Building))[BuildConstructionPanel()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Allowance))[SNew(SVerticalBox)

@@ -192,6 +192,85 @@ def make_terrain_material(ground_paint):
     return material.get_path_name()
 
 
+def make_reveal_materials():
+    """The nearest protected silhouette wins, including alpha-cut illustrations."""
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    graph = unreal.MaterialEditingLibrary
+    def new(name):
+        return tools.create_asset(name, "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew())
+    def wire(source, output, target, name):
+        if not graph.connect_material_expressions(source, output, target, name):
+            raise RuntimeError(f"Could not connect reveal material input {name}.")
+    def custom_inputs(*names):
+        inputs = []
+        for name in names:
+            item = unreal.CustomInput()
+            item.set_editor_property("input_name", name)
+            inputs.append(item)
+        return inputs
+
+    def finish(material):
+        errors = graph.recompile_material(material)
+        if errors or not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(material):
+            raise RuntimeError(f"Could not prepare {material.get_name()}: {errors}")
+        return material.get_path_name()
+
+    mask = new("PictureSilhouette")
+    mask.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    mask.set_editor_property("two_sided", True)
+    mask.set_editor_property("opacity_mask_clip_value", .5)
+    def node(kind):
+        return graph.create_material_expression(mask, kind)
+    def vector(name):
+        value = node(unreal.MaterialExpressionVectorParameter)
+        value.set_editor_property("parameter_name", name)
+        return value
+    tex = node(unreal.MaterialExpressionTextureSampleParameter2D)
+    tex.set_editor_property("parameter_name", "Picture")
+    tex.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    uv = node(unreal.MaterialExpressionTextureCoordinate)
+    frame_uv = node(unreal.MaterialExpressionCustom)
+    frame_uv.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    frame_uv.set_editor_property("inputs", custom_inputs("uv", "frame"))
+    frame_uv.set_editor_property("code", "return float2(uv.x * frame.x + frame.y, uv.y);")
+    wire(uv, "", frame_uv, "uv")
+    wire(vector("Frame"), "", frame_uv, "frame")
+    wire(frame_uv, "", tex, "")
+    if not graph.connect_material_property(tex, "A", unreal.MaterialProperty.MP_OPACITY_MASK):
+        raise RuntimeError("The picture reveal requires the source alpha.")
+    facing = node(unreal.MaterialExpressionCustom)
+    facing.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    facing.set_editor_property("inputs", custom_inputs("uv", "extent", "centre", "position"))
+    facing.set_editor_property("code", "return centre - position + View.ViewRight * ((uv.x-.5)*extent.x) + View.ViewUp * ((.5-uv.y)*extent.y);")
+    for source, name in ((uv, "uv"), (vector("SizeCm"), "extent"), (node(unreal.MaterialExpressionObjectPositionWS), "centre"),
+                         (node(unreal.MaterialExpressionWorldPosition), "position")):
+        wire(source, "", facing, name)
+    if not graph.connect_material_property(facing, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+        raise RuntimeError("Could not orient the picture reveal toward the camera.")
+
+    tone = new("SceneryReveal")
+    tone.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
+    mix = graph.create_material_expression(tone, unreal.MaterialExpressionCustom)
+    mix.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    mix.set_editor_property("inputs", custom_inputs("original","nearest","world","weight","uv"))
+    mix.set_editor_property("code", """
+        float strength = saturate(weight.r/255);
+        float gap = smoothstep(1, 6, nearest.r-world.r);
+        float stipple = .80 + .20 * frac(dot(floor(uv.xy * View.ViewSizeAndInvSize.xy),float2(.754877,.569840)));
+        return lerp(original.rgb, float3(.62,.66,.47), strength * gap * stipple);
+    """)
+    for name, scene_id in (("original", "PPI_POST_PROCESS_INPUT0"), ("nearest", "PPI_CUSTOM_DEPTH"),
+                           ("world", "PPI_SCENE_DEPTH"), ("weight", "PPI_CUSTOM_STENCIL")):
+        sample = graph.create_material_expression(tone, unreal.MaterialExpressionSceneTexture)
+        sample.set_editor_property("scene_texture_id", getattr(unreal.SceneTextureId, scene_id))
+        wire(sample, "", mix, name)
+    pos = graph.create_material_expression(tone, unreal.MaterialExpressionScreenPosition)
+    wire(pos, "", mix, "uv")
+    if not graph.connect_material_property(mix, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Could not attach the scenery reveal to the world view.")
+    return {"pictureMask": finish(mask), "sceneReveal": finish(tone)}
+
+
 def prepare_instanced_materials(slots, assets):
     # Stock glTF imports material instances. Cook the instanced mesh shaders on
     # those local instances so bark textures and masked foliage survive packaging.
@@ -357,7 +436,7 @@ def run(request):
               for number, (style, source) in enumerate(plan["characterFrames"].items())}
     seal = import_texture(plan["menuSeal"], "/Game/CurrentArt/Interface")
     request.with_name("art-bindings.json").write_text(
-        json.dumps({"readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
+        json.dumps({**make_reveal_materials(), "readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
                                 for key, path in plan["readerArt"].items()},
                     "contacts": import_static_contacts(plan["contacts"]),
                     "terrainMaterial": make_terrain_material(plan["groundPaint"]), "scenery": scenery, "models": bindings,

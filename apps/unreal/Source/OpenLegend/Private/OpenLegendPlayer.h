@@ -51,7 +51,7 @@ private:
     TObjectPtr<UInputAction> CameraCycle;
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
-    TSharedPtr<SWidget> Hud, QuickSlots, CheckpointsPanel;
+    TSharedPtr<SWidget> Hud, QuickSlots, CheckpointsPanel, SettingsPanel;
     FString AllowanceText;
     uint64 AllowanceRequest = 0;
     void ReadAllowance();

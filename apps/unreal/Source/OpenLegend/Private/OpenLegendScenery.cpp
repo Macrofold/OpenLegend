@@ -15,6 +15,7 @@ void AOpenLegendScene::ClearScenery()
     for (const auto& Part : Scenery)
         if (Part.IsValid()) Part->DestroyComponent();
     Scenery.Reset();
+    ProtectedGround.RemoveAll([](const auto& Part){ return !Part.IsValid(); });
 }
 
 // The original landscape has a 13 m visual border for its outlying trees.
@@ -67,6 +68,7 @@ void AOpenLegendScene::AddSurroundingGround()
     Paint->SetScalarParameterValue(TEXT("BorderGrass"), 1);
     Paint->SetScalarParameterValue(TEXT("MapHeight"), MapHeight);
     Mesh->SetMaterial(0, Paint);
+    ProtectGround(Mesh);
     Mesh->RegisterComponent();
     Scenery.Add(Mesh);
 }
@@ -135,6 +137,7 @@ void AOpenLegendScene::RefreshScenery()
             Part->SetCollisionResponseToAllChannels(ECR_Ignore);
             Part->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
             Part->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+            if (!bHasWood) ProtectGround(Part);
             Part->SetCastShadow(bShadow);
             Part->SetNumCustomDataFloats(1);
             Part->AddInstances(Transforms, false, false, false);

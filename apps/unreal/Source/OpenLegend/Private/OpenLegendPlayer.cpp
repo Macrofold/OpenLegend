@@ -355,6 +355,7 @@ void AOpenLegendPlayer::RefreshDirection()
 
 void AOpenLegendPlayer::ReleaseInput()
 {
+    if (Scene) Scene->SetHeldReveal(false);
     EndOrbit();
     CancelPointerGesture();
     ReleaseSteering();
@@ -389,6 +390,8 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     Super::PlayerTick(DeltaSeconds);
     auto* Owner = Session();
     if (!Owner || !ViewCamera || !Scene) return;
+    const bool bAlt = bWasActive && FSlateApplication::Get().GetModifierKeys().IsAltDown();
+    Scene->SetHeldReveal(bAlt && CanUseWorldControls());
     bool bWalkKeyHeld = Algo::AnyOf(bKeys);
     if ((bWalkKeyHeld || bAttackPointerHeld || OrbitCursor.IsSet()) && !CanUseWorldControls())
     {

@@ -517,6 +517,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "ManifestSha256": release["manifestSha256"],
         "MapFile": map_source, "MapTexture": map_texture,
         "TerrainMaterial": imported["terrainMaterial"],
+        "PictureMask": imported["pictureMask"], "SceneReveal": imported["sceneReveal"],
         "MenuSeal": seal_texture,
     }
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]

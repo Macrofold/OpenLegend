@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "OpenLegendJson.h"
+#include "OpenLegendSettings.h"
 #include "TimerManager.h"
 #include "OpenLegendScene.generated.h"
 
@@ -15,6 +16,8 @@ class UMaterialInterface;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UPointLightComponent;
+class UPostProcessComponent;
+class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UStaticMesh;
 
@@ -31,6 +34,8 @@ public:
     void DisplaySelf(const FVector& Foot, double Yaw);
     void SetSightGuide(bool bEnabled);
     void SetHearingGuide(bool bEnabled);
+    void SetRevealPreferences(const FOpenLegendReveal& Preferences);
+    void SetHeldReveal(bool bHeld);
     bool ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Direction,
         double Metres, double Diameter, double Height, double MaxSlope) const;
     FString ContactAt(const FHitResult& Hit) const;
@@ -60,6 +65,7 @@ private:
     {
         TArray<TWeakObjectPtr<UMeshComponent>> Parts;
         TWeakObjectPtr<UBillboardComponent> Illustration;
+        TWeakObjectPtr<UStaticMeshComponent> PictureMask;
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         FTimerHandle IdleTimer;
         bool bMoving = false;
@@ -121,6 +127,20 @@ private:
     TMap<FColor, TObjectPtr<UMaterialInterface>> SolidPaints;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Scenery;
+    UPROPERTY()
+    TObjectPtr<UPostProcessComponent> RevealPass;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> PictureMaskMaterial;
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> MaskPlane;
+    TArray<TWeakObjectPtr<UPrimitiveComponent>> ProtectedGround;
+    FOpenLegendReveal Reveal;
+    bool bHeldReveal = false, bRevealActive = false;
+    TOptional<FVector> RevealOrigin;
+    void UpdateRevealMode();
+    void ProtectGround(UPrimitiveComponent* Shape);
+    void RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* Body, const FVector* Foot) const;
+    void AttachPictureMask(FBodyArt& Art, UBillboardComponent& Picture, double CanvasHeight);
     TMap<TWeakObjectPtr<UPrimitiveComponent>, int32> PickableSupports;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableBlockers;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableContacts;
