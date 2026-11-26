@@ -104,7 +104,7 @@ def checkout_project(work, revision):
 def native_target():
     machine = platform.machine().lower()
     if sys.platform == "darwin" and machine == "arm64":
-        return "Mac", "arm64", "RunUAT.sh", "UnrealEditor.app/Contents/MacOS/UnrealEditor"
+        return "Mac", "arm64", "RunUAT.sh", "UnrealEditor-Cmd"
     if sys.platform == "win32" and machine in {"amd64", "x86_64"}:
         return "Win64", "x64", "RunUAT.bat", "UnrealEditor.exe"
     raise ValueError("Use native Python on an Apple Silicon Mac or x64 Windows build host.")
