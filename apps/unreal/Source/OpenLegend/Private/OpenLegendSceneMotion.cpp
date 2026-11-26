@@ -95,11 +95,13 @@ void AOpenLegendScene::RefreshFireLights(const FVector& Viewer)
             auto* Light = NewObject<UPointLightComponent>(this);
             Light->SetMobility(EComponentMobility::Movable);
             Light->SetupAttachment(GetRootComponent());
-            Light->SetLightColor(FLinearColor(1.f, .42f, .13f));
-            Light->SetIntensityUnits(ELightUnits::Lumens);
-            // The matched noon hearth exposed a white pool at 650 lm against the
-            // game's low-exposure sun. Preserve the warm rim and painted ground.
-            Light->SetIntensity(100.f);
+            // The original 8 m painted pool fades over its range. Inverse-square
+            // light instead left a tiny, overexposed patch at the night hearth.
+            Light->SetLightColor(FLinearColor(1.f, .37f, .09f));
+            Light->SetUseInverseSquaredFalloff(false);
+            Light->SetIntensityUnits(ELightUnits::Unitless);
+            Light->SetLightFalloffExponent(3.f);
+            Light->SetIntensity(2.8f);
             Light->SetAttenuationRadius(800.f);
             Light->SetSourceRadius(8.f);
             Light->SetCastShadows(bFireShadows);
