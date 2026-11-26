@@ -266,7 +266,9 @@ void AOpenLegendPlayer::BuildHud()
     }
     const auto Interactions = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[
-            SNew(SBox).MaxDesiredHeight(190)[SNew(SScrollBox)
+            // Keep Trade and Rename under the pointer while a contact's actions arrive.
+            SNew(SBox).MaxDesiredHeight(190).HeightOverride_Lambda([this]
+            { return MenuPage == EMenu::Actions && !Target.IsEmpty() ? FOptionalSize(190.f) : FOptionalSize(); })[SNew(SScrollBox)
             + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SBox).Visibility_Lambda([this] { return Target.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })[
