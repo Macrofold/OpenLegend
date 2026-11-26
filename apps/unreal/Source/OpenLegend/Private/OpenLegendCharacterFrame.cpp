@@ -1,6 +1,9 @@
 #include "OpenLegendCharacterFrame.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendMenuStyle.h"
+#include "OpenLegendGlass.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Notifications/SProgressBar.h"
 #include "Net/OpenLegendSession.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/AssetManager.h"
@@ -171,18 +174,10 @@ private:
         const auto& Needs = Array(Frame, TEXT("rows"));
         const auto& Attributes = Array(Player, TEXT("attributes"));
         Rows.Reset();
-        for (const auto& Entry : Needs)
-        {
-            const auto Layout = Record(Entry);
-            const FString Role = TEXT("meter.") + String(Layout, TEXT("need"));
-            // The frame names its meter slots; only projected attributes can fill one.
-            const auto* Match = Attributes.FindByPredicate([&Role](const auto& Field) {
-                const auto Attribute = Record(Field);
-                return SameWireText(String(Attribute, TEXT("display")), TEXT("meter"))
-                    && SameWireText(String(Object(Attribute, TEXT("presentation")), TEXT("icon")), Role);
-            });
-            if (Match) Rows.Emplace(Layout, Record(*Match));
-        }
+        // The selected frame reserves art positions one through three in the
+        // same order as the world's projection. Art never chooses an attribute.
+        for (int32 Index = 0; Index < FMath::Min(Needs.Num(), Attributes.Num()); ++Index)
+            Rows.Emplace(Record(Needs[Index]), Record(Attributes[Index]));
         TArray<FString> Labels;
         for (const auto& Effect : Array(Player, TEXT("statusEffects")))
         {
@@ -289,6 +284,106 @@ private:
     float Width = 0;
 };
 
+class SConditionHud final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SConditionHud) {} SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_EVENT(FSimpleDelegate, OpenCharacter) SLATE_END_ARGS()
+    void Construct(const FArguments& A)
+    {
+        Session=A._Session;Open=A._OpenCharacter;
+        ChildSlot[SAssignNew(Content,SBox)];
+        A._Session->OnViewChanged.AddSP(SharedThis(this),&SConditionHud::Refresh);
+        FFrameCatalog::Get().Changed.AddSP(SharedThis(this),&SConditionHud::Refresh);
+        Refresh();
+    }
+private:
+    void Refresh()
+    {
+        const auto View=Session.IsValid()?Session->GetView():nullptr;
+        const auto Player=Object(View,TEXT("player"));
+        if(!Player)
+        {
+            if(bReady){Content->SetContent(SNullWidget::NullWidget);bReady=false;LastPortrait.Reset();LastRelease.Reset();}
+            return;
+        }
+        const auto Frame=FFrameCatalog::Get().Current;
+        const bool Compact=!Frame || Array(Player,TEXT("attributes")).Num()>Array(Frame,TEXT("rows")).Num();
+        const auto& S=FMenuStyle::Get();
+        if(!bReady || bCompact!=Compact)
+        {
+            bReady=true;bCompact=Compact;LastAttributes.Reset();LastEffects.Reset();LastPortrait.Reset();LastRelease.Reset();
+            const auto Click=FOnClicked::CreateLambda([Go=Open]{Go.ExecuteIfBound();return FReply::Handled();});
+            if(!Compact)
+                Content->SetContent(SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder").ContentPadding(0)
+                    .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Open Character")))).OnClicked(Click)
+                    [SNew(SCharacterPlate).Session(Session.Get()).Width(280)]);
+            else
+                Content->SetContent(SNew(SBox).WidthOverride(284)[SNew(SJadePane).Padding(12)[
+                    SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
+                            .ContentPadding(0).OnClicked(Click).ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Character (C)"))))
+                            [SAssignNew(Portrait,SBox).WidthOverride(64).HeightOverride(64)]]
+                        +SHorizontalBox::Slot().FillWidth(1).Padding(12,0,0,0)[SAssignNew(Meters,SVerticalBox)]]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(Effects,SHorizontalBox)]]]);
+        }
+        if(!Compact)return;
+        const auto PortraitData=Object(Player,TEXT("portrait")),Release=Object(View,TEXT("presentationRelease"));
+        if(LastPortrait!=PortraitData || LastRelease!=Release)
+        {LastPortrait=PortraitData;LastRelease=Release;Portrait->SetContent(MakePlayerPortrait(PortraitData,Release,64));}
+        const auto Attributes=Player->TryGetField(TEXT("attributes"));
+        if(LastAttributes!=Attributes)
+        {
+            LastAttributes=Attributes;Meters->ClearChildren();
+            for(const auto& Entry:Array(Player,TEXT("attributes")))
+            {
+                const auto Data=Record(Entry);const auto Look=Object(Data,TEXT("presentation"));
+                const auto Name=String(Data,TEXT("name"));const auto Symbol=String(Look,TEXT("icon")).Replace(TEXT("."),TEXT("-"));
+                double V,Min,Max;const bool Known=SameWireText(String(Data,TEXT("status")),TEXT("known")) &&
+                    SameWireText(String(Data,TEXT("display")),TEXT("meter")) && Number(Data,TEXT("value"),V)
+                    && Number(Data,TEXT("min"),Min) && Number(Data,TEXT("max"),Max) && Max>Min;
+                const auto Value=Known?FText::AsNumber(FMath::RoundToInt(V)).ToString():String(Data,TEXT("value"));
+                auto Row=SNew(SHorizontalBox);
+                FString Tip=Known?FString::Printf(TEXT("%s   %s / %s"),*Name,*Value,*FText::AsNumber(Max).ToString()):Name;
+                const auto Meaning=String(Data,TEXT("meaning"));if(!Meaning.IsEmpty())Tip+=TEXT("\n")+Meaning;
+                Row->SetToolTip(MakeJadeToolTip(FText::FromString(Tip)));
+                Meters->AddSlot().AutoHeight().Padding(0,1)[Row];
+                Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(16).HeightOverride(14)[SNew(SImage).Image(S.Icon(*Symbol))]];
+                if(Known)
+                    Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(5,0)[SNew(SBox).HeightOverride(6)[
+                        SNew(SProgressBar).Percent(FMath::Clamp(float((V-Min)/(Max-Min)),0.f,1.f))
+                        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(OpenLegendMeterColor(String(Look,TEXT("color"))))]];
+                else Row->AddSlot().FillWidth(1)[SNew(STextBlock).Font(S.Body(10)).Text(FText::FromString(Name))];
+                Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(23)[SNew(STextBlock).Font(S.Body(10))
+                    .Justification(ETextJustify::Right).Text(FText::FromString(Value.IsEmpty()?TEXT("Unknown"):Value))]];
+            }
+        }
+        const auto States=Player->TryGetField(TEXT("statusEffects"));
+        if(States!=LastEffects)
+        {
+            LastEffects=States;Effects->ClearChildren();
+            for(const auto& Entry:Array(Player,TEXT("statusEffects")))
+            {
+                const auto E=Record(Entry);const FString Label=String(E,TEXT("label"));
+                auto Symbol=String(Object(E,TEXT("presentation")),TEXT("icon")).Replace(TEXT("."),TEXT("-"));
+                if(Symbol.IsEmpty())Symbol=String(E,TEXT("icon")).Replace(TEXT("."),TEXT("-"));
+                if(Symbol.IsEmpty())Symbol=TEXT("ui-condition");
+                Effects->AddSlot().AutoWidth().Padding(1)[SNew(SBox).WidthOverride(28).HeightOverride(28)[
+                    SNew(SButton).ButtonStyle(&S.Tile).ContentPadding(3).ToolTip(MakeJadeToolTip(FText::FromString(Label)))
+                    .OnClicked_Lambda([Go=Open]{Go.ExecuteIfBound();return FReply::Handled();})[SNew(SImage).Image(S.Icon(*Symbol))]]];
+            }
+        }
+    }
+    TWeakObjectPtr<UOpenLegendSession> Session;
+    FSimpleDelegate Open;
+    TSharedPtr<SBox> Content,Portrait;
+    TSharedPtr<SVerticalBox> Meters;
+    TSharedPtr<SHorizontalBox> Effects;
+    FObject LastPortrait,LastRelease;
+    TSharedPtr<FJsonValue> LastAttributes,LastEffects;
+    bool bReady=false,bCompact=false;
+};
+
 TSharedRef<SWidget> FrameName(const FObject& Frame)
 {
     return SNew(STextBlock).Font(FMenuStyle::Get().Body(14)).ColorAndOpacity(FMenuStyle::Get().Ink)
@@ -305,10 +400,7 @@ FLinearColor OpenLegendMeterColor(const FString& Role)
 
 TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter)
 {
-    return SNew(SButton).ButtonStyle(FCoreStyle::Get(), "NoBorder").ContentPadding(0)
-        .ToolTipText(FText::FromString(TEXT("Open Character")))
-        .OnClicked_Lambda([OpenCharacter] { OpenCharacter.ExecuteIfBound(); return FReply::Handled(); })
-        [SNew(SCharacterPlate).Session(&Session).Width(280)];
+    return SNew(SConditionHud).Session(&Session).OpenCharacter(OpenCharacter);
 }
 
 TSharedRef<SWidget> MakeOpenLegendCharacterFrameSelector()

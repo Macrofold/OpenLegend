@@ -1,5 +1,8 @@
 #include "OpenLegendMap.h"
 #include "OpenLegendArt.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Misc/Paths.h"
 
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -20,6 +23,8 @@ bool ReadMapPoint(const FObject& Record, FVector2D& Point)
 void SOpenLegendMap::Construct(const FArguments& Args)
 {
     Select = Args._Select;
+    bMini = Args._Minimap;
+    Zoom = bMini ? 2.0 : 1.0;
     const TCHAR* Section = TEXT("OpenLegend.Art");
     if (GConfig)
     {
@@ -53,7 +58,7 @@ void SOpenLegendMap::ResetView()
     Pins.Reset();
     Draft.Reset();
     Center = FVector2D(0.5, 0.5);
-    Zoom = 1.0;
+    Zoom = bMini ? 2.0 : 1.0;
     DragStart.Reset();
 }
 
@@ -109,13 +114,13 @@ bool SOpenLegendMap::Contains(FVector2D Point) const
 
 TOptional<FVector2D> SOpenLegendMap::CentrePoint() const
 {
-    return bValidBounds ? TOptional<FVector2D>(FVector2D(FMath::Lerp(Min.X, Max.X, Center.X), FMath::Lerp(Max.Y, Min.Y, Center.Y))) : TOptional<FVector2D>();
+    return bValidBounds ? TOptional<FVector2D>(FVector2D(FMath::Lerp(Min.X, Max.X, Center.X), FMath::Lerp(Min.Y, Max.Y, Center.Y))) : TOptional<FVector2D>();
 }
 
 FVector2D SOpenLegendMap::Normalized(FVector2D Point) const
 {
     const auto Span = Max - Min;
-    return FVector2D((Point.X - Min.X) / Span.X, (Max.Y - Point.Y) / Span.Y);
+    return FVector2D((Point.X - Min.X) / Span.X, (Point.Y - Min.Y) / Span.Y);
 }
 
 void SOpenLegendMap::PanTo(FVector2D Point)
@@ -135,13 +140,13 @@ void SOpenLegendMap::Focus(FVector2D Point)
 
 void SOpenLegendMap::ZoomBy(double Factor)
 {
-    Zoom = FMath::Clamp(Zoom * Factor, 1.0, 8.0);
+    Zoom = bMini ? FMath::Clamp(Zoom + (Factor > 1 ? 1 : -1), 1., 3.) : FMath::Clamp(Zoom * Factor, 1.0, 8.0);
     PanTo(Center);
 }
 
 FVector2D SOpenLegendMap::ComputeDesiredSize(float LayoutScaleMultiplier) const
 {
-    return FVector2D(240, 185);
+    return bMini ? FVector2D(206, 206) : FVector2D(240, 185);
 }
 
 FVector2D SOpenLegendMap::PictureSize(FVector2D Viewport) const
@@ -164,6 +169,47 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         FSlateDrawElement::MakeBox(Elements, Level, Geometry.ToPaintGeometry(
             Extent, FSlateLayoutTransform(Position)), Brush, ESlateDrawEffect::None, Color);
     };
+    if (bMini)
+    {
+        if (!bValidBounds || !Player || Size.GetMin() < 8) return Layer;
+        const double Diameter = Size.GetMin();
+        const FVector2D MapSize(Diameter - 6, Diameter - 6);
+        const FVector2D Inset = (Size - MapSize) * 0.5;
+        const auto* Texture = Cast<UTexture2D>(Picture.GetResourceObject());
+        const double Aspect = Texture && Texture->GetSizeY() > 0 ? double(Texture->GetSizeX()) / Texture->GetSizeY()
+            : (Max.X - Min.X) / (Max.Y - Min.Y);
+        const FVector2D Window(1. / (Zoom * FMath::Max(1., Aspect)), 1. / (Zoom * FMath::Max(1., 1. / Aspect)));
+        const auto Half = Window * 0.5;
+        const auto At = Normalized(*Player);
+        const FVector2D First(FMath::Clamp(At.X, Half.X, 1. - Half.X) - Half.X,
+            FMath::Clamp(At.Y, Half.Y, 1. - Half.Y) - Half.Y);
+        const FSlateRoundedBoxBrush Rim(FLinearColor(0.40f, 0.34f, 0.18f), float(Diameter / 2.),
+            FLinearColor(0.84f, 0.76f, 0.51f), 1.f);
+        Box(Layer, (Size - FVector2D(Diameter)) * 0.5, FVector2D(Diameter), &Rim, FLinearColor::White);
+        FSlateRoundedBoxBrush Map(Texture ? FLinearColor::White : FLinearColor(0.22f, 0.22f, 0.14f));
+        Map.SetResourceObject(Picture.GetResourceObject());
+        Map.SetUVRegion(FBox2d(First, First + Window));
+        Box(Layer + 1, Inset, MapSize, &Map, FLinearColor::White);
+        const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
+        const FSlateRoundedBoxBrush Dot(FLinearColor::White);
+        for (const auto& Pin : Pins)
+        {
+            const auto Location = Pixel(Pin.Point);
+            if ((Location - Size * .5).Size() + 4 < MapSize.X * .5)
+                Box(Layer + 2, Location - FVector2D(3), FVector2D(6), &Dot,
+                    Pin.bMarker ? FLinearColor(.84f,.69f,.32f) : FLinearColor(.33f,.48f,.28f));
+        }
+        if (Contains(*Player))
+        {
+            static const FSlateVectorImageBrush Arrow(FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud/hud-player-marker.svg"), FVector2f(22,22));
+            const auto Marker = Pixel(*Player);
+            const double Angle = FMath::Atan2(FMath::Sin(Heading) / (Max.X - Min.X),
+                -FMath::Cos(Heading) / ((Max.Y - Min.Y) * Aspect));
+            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 3, Geometry.ToPaintGeometry(FVector2D(22),
+                FSlateLayoutTransform(Marker - FVector2D(11))), &Arrow, ESlateDrawEffect::None, Angle);
+        }
+        return Layer + 3;
+    }
     Box(Layer, FVector2D::ZeroVector, Size, White, FLinearColor(0.035, 0.047, 0.046));
     if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return Layer;
     const auto Extent = PictureSize(Size);
@@ -200,7 +246,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Pin(*Player, 5, FLinearColor(0.78, 0.92, 0.98), Layer + 7);
         const FVector2D Tip = TopLeft + Normalized(*Player) * Extent;
         const FVector2D Direction(FMath::Sin(Heading) * Extent.X / (Max.X - Min.X),
-            -FMath::Cos(Heading) * Extent.Y / (Max.Y - Min.Y));
+            FMath::Cos(Heading) * Extent.Y / (Max.Y - Min.Y));
         const auto End = Tip + Direction.GetSafeNormal() * 12;
         const TArray<FVector2D> Line{Tip, End};
         FSlateDrawElement::MakeLines(Elements, Layer + 9, Geometry.ToPaintGeometry(),
@@ -243,7 +289,7 @@ FReply SOpenLegendMap::OnMouseButtonUp(const FGeometry& Geometry, const FPointer
         const auto Extent = PictureSize(Size);
         const auto Relative = Local - Size * 0.5 + Center * Extent;
         const FVector2D Normal(Relative.X / Extent.X, Relative.Y / Extent.Y);
-        const FVector2D Point(Min.X + Normal.X * (Max.X - Min.X), Max.Y - Normal.Y * (Max.Y - Min.Y));
+        const FVector2D Point(Min.X + Normal.X * (Max.X - Min.X), Min.Y + Normal.Y * (Max.Y - Min.Y));
         if (Contains(Point) && Local.X >= 0 && Local.X <= Size.X && Local.Y >= 0 && Local.Y <= Size.Y)
         {
             int32 Hit = INDEX_NONE;

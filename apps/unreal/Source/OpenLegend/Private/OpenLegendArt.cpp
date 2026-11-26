@@ -100,6 +100,13 @@ FString InstalledIllustrationPath(const FString& Source, const FObject& Release)
     return {};
 }
 
+TSharedRef<SWidget> MakePlayerPortrait(const FObject& Portrait, const FObject& Release, float Size)
+{
+    const auto Path = InstalledIllustrationPath(String(Portrait, TEXT("path")), Release);
+    if (Path.IsEmpty()) return SNullWidget::NullWidget;
+    return SNew(SItemArt, Path, FString(TEXT("ui-character")), Size);
+}
+
 TSharedRef<SWidget> MakePlayerFigure(const FObject& Portrait, bool bInstalledRelease, float Size)
 {
     if (bInstalledRelease)

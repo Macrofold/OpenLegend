@@ -1,0 +1,336 @@
+#include "OpenLegendWorldHud.h"
+#include "OpenLegendGlass.h"
+#include "OpenLegendMap.h"
+#include "OpenLegendMenuStyle.h"
+#include "OpenLegendSettings.h"
+#include "Net/OpenLegendSession.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/App.h"
+#include "Misc/Paths.h"
+#include "Rendering/DrawElements.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+
+using namespace OpenLegend;
+namespace
+{
+TSharedRef<SButton> IconButton(const TCHAR* Icon, const TCHAR* Label, FSimpleDelegate Click)
+{
+    const auto& Style = FMenuStyle::Get();
+    const auto Name = FText::FromString(Label);
+    return SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(2).HAlign(HAlign_Center)
+        .AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).OnClicked_Lambda([Click]{ Click.ExecuteIfBound(); return FReply::Handled(); })[
+            SNew(SImage).Image(Style.Icon(Icon))];
+}
+class SDaylight final : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SDaylight) {} SLATE_END_ARGS()
+    void Construct(const FArguments&) { SetVisibility(EVisibility::HitTestInvisible); }
+    void SetClock(const FObject& Clock)
+    {
+        double Hour, Start, End;
+        const auto Daylight = Object(Clock,TEXT("daylight"));
+        if (!Number(Clock,TEXT("hour"),Hour) || !Number(Daylight,TEXT("startHour"),Start) || !Number(Daylight,TEXT("endHour"),End) || Start == End)
+        { SetVisibility(EVisibility::Collapsed); return; }
+        const double Day = FMath::Fmod(End - Start + 24.,24.);
+        const double Elapsed = FMath::Fmod(Hour - Start + 24.,24.);
+        const bool NewDay = Elapsed < Day;
+        const double NewAngle = NewDay ? PI * (1. + Elapsed / Day) : PI * (Elapsed - Day) / (24. - Day);
+        SetVisibility(EVisibility::HitTestInvisible);
+        if (NewDay != bDay || !FMath::IsNearlyEqual(NewAngle,Angle,0.001))
+        { bDay = NewDay; Angle = NewAngle; Invalidate(EInvalidateWidgetReason::Paint); }
+    }
+private:
+    bool bDay = false;
+    double Angle = 0;
+    FVector2D ComputeDesiredSize(float) const override { return FVector2D(72); }
+    int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&, FSlateWindowElementList& Out,
+        int32 L,const FWidgetStyle&,bool) const override
+    {
+        static const FString Root = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud");
+        static const FSlateVectorImageBrush Sun(Root / TEXT("hud-sun.svg"),FVector2f(10));
+        static const FSlateVectorImageBrush Moon(Root / TEXT("hud-moon.svg"),FVector2f(10));
+        static const FSlateVectorImageBrush Rise(Root / TEXT("hud-horizon-sunrise.svg"),FVector2f(10,7));
+        static const FSlateVectorImageBrush Set(Root / TEXT("hud-horizon-sunset.svg"),FVector2f(10,7));
+        const auto Draw = [&](int32 Z,const FSlateBrush& Brush,FVector2D At,FVector2D Size){
+            FSlateDrawElement::MakeBox(Out,L+Z,G.ToPaintGeometry(Size,FSlateLayoutTransform(At)),&Brush,ESlateDrawEffect::None);
+        };
+        const FSlateRoundedBoxBrush Face(FLinearColor(.065f,.067f,.04f),36.f,FLinearColor(.59f,.53f,.34f),2.f);
+        Draw(0,Face,FVector2D::ZeroVector,FVector2D(72));
+        const FSlateRoundedBoxBrush Sky(bDay ? FLinearColor(.12f,.135f,.08f) : FLinearColor(.045f,.061f,.067f));
+        Draw(1,Sky,FVector2D(13),FVector2D(46));
+        Draw(2,Rise,FVector2D(13.5,30.5),FVector2D(10,7));
+        Draw(2,Set,FVector2D(48.5,30.5),FVector2D(10,7));
+        Draw(3,bDay ? Sun : Moon,FVector2D(31 + 28 * FMath::Cos(Angle),31 + 28 * FMath::Sin(Angle)),FVector2D(10));
+        return L+3;
+    }
+};
+
+class SMapCorner final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SMapCorner) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenMap) SLATE_END_ARGS()
+    void Construct(const FArguments& Args)
+    {
+        Session = Args._Session;
+        const auto& S = FMenuStyle::Get();
+        const auto Text = [&S](TSharedPtr<STextBlock>& Widget, float Size){ return SAssignNew(Widget,STextBlock)
+            .Font(S.Body(Size)).ColorAndOpacity(S.Ink).Justification(ETextJustify::Center); };
+        const auto Zoom = [this](const TCHAR* Id,const TCHAR* Name,double Factor){
+            return SNew(SBox).WidthOverride(28).HeightOverride(28)[IconButton(Id,Name,
+                FSimpleDelegate::CreateSP(SharedThis(this),&SMapCorner::ZoomMap,Factor))]; };
+        ChildSlot[SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0,0,6,0)[
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(Dial,SDaylight)]
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,7,0,0)[Text(Day,12)]
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(Time,15)]
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(State,11)]]
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SAssignNew(MapGroup,SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[SNew(SOverlay)
+                    +SOverlay::Slot().Padding(0,7,0,0)[SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
+                        .ContentPadding(0).ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Open Map")))).AccessibleText(FText::FromString(TEXT("Open Map")))
+                        .OnClicked_Lambda([Open=Args._OpenMap]{Open.ExecuteIfBound();return FReply::Handled();})
+                        [SAssignNew(Map,SOpenLegendMap).Minimap(true).Visibility(EVisibility::HitTestInvisible)]]
+                    +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[
+                        SNew(SBorder).BorderImage(&NorthFace).Padding(FMargin(5,1)).Visibility(EVisibility::HitTestInvisible)
+                        [SNew(STextBlock).Font(S.Title(11)).ColorAndOpacity(S.Ink).Text(FText::FromString(TEXT("N")))]]
+                    +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(-27,0,0,17)[
+                        SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Zoom(TEXT("ui-zoom-in"),TEXT("Zoom map in"),2)]
+                        +SVerticalBox::Slot().AutoHeight().Padding(15,0,0,0)[Zoom(TEXT("ui-zoom-out"),TEXT("Zoom map out"),.5)]]]
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,4)[Text(Place,13)]]];
+        Args._Session->OnViewChanged.AddSP(SharedThis(this),&SMapCorner::Refresh);
+        Refresh();
+    }
+private:
+    void ZoomMap(double Factor){ Map->ZoomBy(Factor); }
+    void Refresh()
+    {
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        const auto Clock = Object(View,TEXT("clock"));
+        Dial->SetClock(Clock);
+        if (LastClock != Clock)
+        {
+            const int32 Minutes = FMath::FloorToInt(NumberOr(Clock,TEXT("hour"),0)*60.);
+            Day->SetText(FText::FromString(FString::Printf(TEXT("%s %d"),*String(Clock,TEXT("dayLabel")),
+                FMath::RoundToInt(NumberOr(Clock,TEXT("day"),0)))));
+            Time->SetText(FText::FromString(FString::Printf(TEXT("%02d:%02d"),Minutes/60,Minutes%60)));
+            State->SetText(FText::FromString(Bool(Clock,TEXT("paused")) ? TEXT("Paused") : TEXT("")));
+            LastClock = Clock;
+        }
+        const auto Cartography = Object(View,TEXT("cartography"));
+        MapGroup->SetVisibility(Cartography ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
+        Map->SetView(View);
+        const auto Markers = Cartography ? Cartography->TryGetField(TEXT("markers")) : nullptr;
+        const auto NextScope = String(Object(View,TEXT("access")),TEXT("scope"));
+        const auto NextEpoch = String(View,TEXT("historyEpoch"));
+        const auto Revision = String(Cartography,TEXT("placesRevision"));
+        const bool NewOwner = NextScope != Scope || NextEpoch != Epoch;
+        if (NewOwner || Revision != PlacesRevision)
+        {
+            Scope = NextScope; Epoch = NextEpoch; PlacesRevision = Revision;
+            ++Request; Known.Reset(); LastMarkers.Reset(); MarkPins(Cartography);
+            if (Cartography && !Scope.IsEmpty()) ReadKnown({},Request);
+        }
+        if (LastMarkers != Markers) { LastMarkers = Markers; MarkPins(Cartography); }
+        Place->SetText(FText::FromString(String(Object(View,TEXT("presentation")),TEXT("locationName"))));
+        SetVisibility(View ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
+    }
+    void MarkPins(const FObject& Cartography)
+    {
+        TArray<FMapPin> Pins = Known;
+        for (const auto& Value : Array(Cartography,TEXT("markers")))
+        {
+            FVector2D Position;
+            if (ReadMapPoint(Record(Value),Position)) Pins.Add({Position,true});
+        }
+        Map->SetPins(MoveTemp(Pins));
+    }
+    void ReadKnown(const FString& Cursor,uint64 Generation)
+    {
+        auto Body=MakeShared<FJsonObject>();
+        if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"),Cursor);
+        Session->Send(TEXT("/api/known-places"),Body,[Weak=TWeakPtr<SMapCorner>(SharedThis(this)),Generation,Cursor](int32 Code,FObject Page){
+            const auto Self=Weak.Pin();
+            if (!Self || Self->Request!=Generation || !Self->Session.IsValid() || Code!=200 || !Bool(Page,TEXT("ok"))) return;
+            for (const auto& Value:Array(Page,TEXT("entries")))
+            {
+                FVector2D Position;
+                if (ReadMapPoint(Object(Record(Value),TEXT("position")),Position)) Self->Known.Add({Position,false});
+            }
+            Self->MarkPins(Object(Self->Session->GetView(),TEXT("cartography")));
+            const auto Next=String(Page,TEXT("next"));
+            if (!Next.IsEmpty() && Cursor!=Next) Self->ReadKnown(Next,Generation);
+        });
+    }
+    TArray<FMapPin> Known;
+    FString Scope,Epoch,PlacesRevision;
+    uint64 Request=0;
+    TWeakObjectPtr<UOpenLegendSession> Session;
+    TSharedPtr<SOpenLegendMap> Map;
+    TSharedPtr<SVerticalBox> MapGroup;
+    TSharedPtr<SDaylight> Dial;
+    TSharedPtr<STextBlock> Day,Time,State,Place;
+    FObject LastClock;
+    TSharedPtr<FJsonValue> LastMarkers;
+    FSlateRoundedBoxBrush NorthFace{FLinearColor(.14f,.13f,.08f)};
+};
+}
+TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap)
+{ return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap); }
+
+namespace
+{
+class SWorldNotices final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SWorldNotices) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenStory) SLATE_END_ARGS()
+    void Construct(const FArguments& A)
+    {
+        Session=A._Session;
+        const auto& S=FMenuStyle::Get();
+        ChildSlot[SNew(SBox).WidthOverride(460)[SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()[SAssignNew(Opening,SBox)[
+                SNew(SJadePane).Padding(FMargin(12,7))[SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
+                        .ContentPadding(0).HAlign(HAlign_Left).TextStyle(&S.Label).Text(FText::FromString(TEXT("Arriving here")))
+                        .OnClicked_Lambda([this]{bExpanded=!bExpanded;Disclosure();return FReply::Handled();})]
+                    +SVerticalBox::Slot().AutoHeight()[SAssignNew(Intro,STextBlock).AutoWrapText(true).TextStyle(&S.Label)]]]]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,3)[SAssignNew(Caption,SBox)[
+                SNew(SJadePane).Filigree(true).Padding(12)[SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font(S.Title(16)).AutoWrapText(true).ColorAndOpacity(S.Ink)]
+                    +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
+                            .Text(FText::FromString(TEXT("Read your story"))).OnClicked_Lambda([this,Open=A._OpenStory]{
+                                Hide();Open.ExecuteIfBound();return FReply::Handled();})]
+                        +SHorizontalBox::Slot().AutoWidth()[IconButton(TEXT("ui-close"),TEXT("Dismiss narrator"),
+                            FSimpleDelegate::CreateSP(SharedThis(this),&SWorldNotices::Hide))]]]]]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(Performance,STextBlock)
+                .TextStyle(&S.Label).Visibility_Lambda([]{return OpenLegendShowFrameRate()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
+                .Text_Lambda([]{return FText::FromString(FString::Printf(TEXT("%.0f FPS"),1. / FMath::Max(0.001, FApp::GetDeltaTime())));})]]];
+        A._Session->OnViewChanged.AddSP(SharedThis(this),&SWorldNotices::Refresh);
+        Refresh();
+    }
+private:
+    void Disclosure(){Intro->SetVisibility(bExpanded?EVisibility::HitTestInvisible:EVisibility::Collapsed);}
+    void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
+    void Refresh()
+    {
+        const auto View=Session.IsValid()?Session->GetView():nullptr;
+        const FString Scope=String(Object(View,TEXT("access")),TEXT("scope"));
+        const auto Narrator=Object(View,TEXT("narrator"));
+        const auto Id=String(Narrator,TEXT("id"));
+        const auto Introduction=String(Object(View,TEXT("presentation")),TEXT("introduction"));
+        Opening->SetVisibility(Introduction.IsEmpty()?EVisibility::Collapsed:EVisibility::SelfHitTestInvisible);
+        Intro->SetText(FText::FromString(Introduction));
+        if (!View || !bInitialized || !SameWireText(Scope,LastScope))
+        {
+            bInitialized=!!View;LastScope=Scope;bExpanded=true;Disclosure();Hide();LastId=Id;return;
+        }
+        if (SameWireText(LastId,Id) || String(Narrator,TEXT("status"))==TEXT("pending")) return;
+        LastId=Id;
+        const auto Words=String(Narrator,TEXT("text"));
+        if(Words.IsEmpty()){Hide();return;}
+        Line->SetText(FText::FromString(Words));
+        TArray<FString> Tokens;Words.ParseIntoArrayWS(Tokens);
+        Remaining=FMath::Clamp(2.f + FMath::Max(Tokens.Num()*.3f,Words.Len()*.045f),4.f,12.f) * OpenLegendCaptionReadingScale();
+        LastTick=FPlatformTime::Seconds();
+        Caption->SetVisibility(EVisibility::SelfHitTestInvisible);
+        if(!Timer.IsValid()) Timer=RegisterActiveTimer(0.15f,FWidgetActiveTimerDelegate::CreateSP(SharedThis(this),&SWorldNotices::ReadTime));
+    }
+    EActiveTimerReturnType ReadTime(double Now,float)
+    {
+        if(FSlateApplication::Get().IsActive() && !OpenLegendCaptionTimersPaused() && !IsHovered())
+            Remaining-=static_cast<float>(Now-LastTick);
+        LastTick=Now;
+        if(Remaining>0)return EActiveTimerReturnType::Continue;
+        Hide();Timer.Reset();return EActiveTimerReturnType::Stop;
+    }
+    TWeakObjectPtr<UOpenLegendSession> Session;
+    TSharedPtr<SBox> Opening,Caption;
+    TSharedPtr<STextBlock> Intro,Line,Performance;
+    TWeakPtr<FActiveTimerHandle> Timer;
+    FString LastId,LastScope;
+    double LastTick=0;
+    float Remaining=0;
+    bool bExpanded=true,bInitialized=false;
+};
+
+class SEventQuickView final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SEventQuickView) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenEvents) SLATE_END_ARGS()
+    void Construct(const FArguments& A)
+    {
+        Session=A._Session;
+        const auto& S=FMenuStyle::Get();
+        const auto Toggle=FSimpleDelegate::CreateSP(SharedThis(this),&SEventQuickView::Toggle);
+        ChildSlot[SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[SAssignNew(Panel,SBox).WidthOverride(365).Visibility(EVisibility::Collapsed)[
+                SNew(SJadePane).Padding(10)[SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(S.Title(16)).Text(FText::FromString(TEXT("Events")))]
+                        +SHorizontalBox::Slot().AutoWidth()[IconButton(TEXT("ui-minus"),TEXT("Minimize events"),Toggle)]]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(SBox).MaxDesiredHeight(190)[SNew(SScrollBox)
+                        +SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
+                    +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
+                        .Text(FText::FromString(TEXT("Open Events"))).OnClicked_Lambda([Open=A._OpenEvents]{Open.ExecuteIfBound();return FReply::Handled();})]]]]
+            +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SAssignNew(Launcher,SBox).WidthOverride(48).HeightOverride(48)
+                [IconButton(TEXT("ui-events"),TEXT("Events quick view"),Toggle)]]];
+        A._Session->OnViewChanged.AddSP(SharedThis(this),&SEventQuickView::Refresh);
+    }
+private:
+    void Toggle()
+    {
+        bOpen=!bOpen;
+        Panel->SetVisibility(bOpen?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);
+        Launcher->SetVisibility(bOpen?EVisibility::Collapsed:EVisibility::Visible);
+        LastRevision.Reset();++Generation;Rows->ClearChildren();if(bOpen)Refresh();
+    }
+    void Refresh()
+    {
+        if(!bOpen)return;
+        const auto View=Session.IsValid()?Session->GetView():nullptr;
+        const auto Scope=String(Object(View,TEXT("access")),TEXT("scope"));
+        if(Scope!=LastScope){Rows->ClearChildren();LastRevision.Reset();LastScope=Scope;++Generation;}
+        if(Scope.IsEmpty())return;
+        const auto Revision=String(View,TEXT("worldEventsRevision"));
+        if(LastRevision && *LastRevision==Revision)return;
+        LastRevision=Revision;
+        const uint64 Request=++Generation;
+        Session->Read(TEXT("/api/world-events?limit=8"),[Weak=TWeakPtr<SEventQuickView>(SharedThis(this)),Request](int32 Code,FObject Page){
+            const auto Self=Weak.Pin();if(!Self || Request!=Self->Generation)return;
+            Self->Rows->ClearChildren();
+            if(Code==200)for(const auto& Value:Array(Page,TEXT("events"))){
+                const auto Item=Record(Value);const auto Look=Object(Item,TEXT("presentation"));bool Show;
+                if(Look && Look->TryGetBoolField(TEXT("displayToPlayer"),Show) && !Show)continue;
+                FString Words=String(Object(Item,TEXT("speechPresentation")),TEXT("personalText"));
+                if(Words.IsEmpty())Words=String(Item,TEXT("text"));if(!Words.IsEmpty())Self->Add(Words);
+            }
+            if(!Self->Rows->NumSlots())Self->Add(Code==200?TEXT("No recent events."):TEXT("Could not read recent events."));
+        });
+    }
+    void Add(const FString& Line){Rows->AddSlot().AutoHeight().Padding(0,2)[SNew(STextBlock)
+        .TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true).Text(FText::FromString(Line))];}
+    TWeakObjectPtr<UOpenLegendSession> Session;
+    TSharedPtr<SBox> Panel,Launcher;
+    TSharedPtr<SVerticalBox> Rows;
+    FString LastScope;
+    TOptional<FString> LastRevision;
+    uint64 Generation=0;
+    bool bOpen=false;
+};
+}
+TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session,FSimpleDelegate OpenStory)
+{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory); }
+TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session,FSimpleDelegate OpenEvents)
+{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents); }

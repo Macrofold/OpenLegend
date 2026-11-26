@@ -19,7 +19,8 @@ struct FMapPin
 class SOpenLegendMap final : public SLeafWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SOpenLegendMap) {}
+    SLATE_BEGIN_ARGS(SOpenLegendMap) : _Minimap(false) {}
+        SLATE_ARGUMENT(bool, Minimap)
         SLATE_ARGUMENT(TFunction<void(FVector2D, int32)>, Select)
     SLATE_END_ARGS()
 
@@ -61,6 +62,6 @@ private:
     TOptional<FVector2D> Player, Draft, DragStart;
     FVector2D Min, Max, Center = FVector2D(0.5, 0.5), StartCenter;
     double Zoom = 1.0, Heading = 0.0;
-    bool bValidBounds = false, bDragged = false;
+    bool bValidBounds = false, bDragged = false, bMini = false;
 };
 }
