@@ -221,7 +221,8 @@ private:
     void RefreshSightGuide();
     bool IsWalkable(const FSurface& Surface, const FVector& Point) const;
     bool TileWalkable(int32 X, int32 Z) const;
-    bool TerrainSegment(const FVector& From, const FVector& To) const;
+    // Stop at the first closed tile or map edge along the public ground.
+    double TerrainTravelFraction(const FVector& From, const FVector& To) const;
     bool SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
         double Diameter, double Height) const;
     UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight,

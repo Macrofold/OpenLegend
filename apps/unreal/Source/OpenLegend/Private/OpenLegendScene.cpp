@@ -1211,27 +1211,34 @@ bool AOpenLegendScene::IsWalkable(const FSurface& Surface, const FVector& P) con
         && TileWalkable(FMath::RoundToInt(P.X), FMath::RoundToInt(P.Z)));
 }
 
-bool AOpenLegendScene::TerrainSegment(const FVector& From, const FVector& To) const
+double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVector& To) const
 {
-    // Tile centres are integral metres in the public map. Cross boundaries at half
-    // metres, including side neighbours at a diagonal corner.
-    int32 X = FMath::RoundToInt(From.X), Z = FMath::RoundToInt(From.Z);
-    const int32 EndX = FMath::RoundToInt(To.X), EndZ = FMath::RoundToInt(To.Z);
     const FVector Delta = To - From;
-    const int32 SX = Delta.X >= 0 ? 1 : -1;
-    const int32 SZ = Delta.Z >= 0 ? 1 : -1;
+    double Edge = 1;
+    if (Delta.X > 0) Edge = FMath::Min(Edge, (MapWidth - 1 - From.X) / Delta.X);
+    if (Delta.X < 0) Edge = FMath::Min(Edge, -From.X / Delta.X);
+    if (Delta.Z > 0) Edge = FMath::Min(Edge, (MapHeight - 1 - From.Z) / Delta.Z);
+    if (Delta.Z < 0) Edge = FMath::Min(Edge, -From.Z / Delta.Z);
+    if (Edge <= 0) return 0;
+
+    // Walk tile boundaries in order, including both neighbours of a
+    // diagonal corner. Keep the clear prefix when any later tile is closed.
+    int32 X = FMath::RoundToInt(From.X), Z = FMath::RoundToInt(From.Z);
+    const int32 SX = Delta.X >= 0 ? 1 : -1, SZ = Delta.Z >= 0 ? 1 : -1;
     const double Never = TNumericLimits<double>::Max();
-    while (TileWalkable(X, Z))
+    while (true)
     {
-        if (X == EndX && Z == EndZ) return true;
-        const double TX = X == EndX ? Never : (X + 0.5 * SX - From.X) / Delta.X;
-        const double TZ = Z == EndZ ? Never : (Z + 0.5 * SZ - From.Z) / Delta.Z;
-        if (FMath::Min(TX, TZ) >= 1) return TileWalkable(EndX, EndZ);
-        if (TX == TZ && (!TileWalkable(X + SX, Z) || !TileWalkable(X, Z + SZ))) return false;
+        const double TX = Delta.X == 0 ? Never : (X + 0.5 * SX - From.X) / Delta.X;
+        const double TZ = Delta.Z == 0 ? Never : (Z + 0.5 * SZ - From.Z) / Delta.Z;
+        const double Crossing = FMath::Min(TX, TZ);
+        if (Crossing > Edge) return Edge;
+        if ((TX <= TZ && !TileWalkable(X + SX, Z))
+            || (TZ <= TX && !TileWalkable(X, Z + SZ))
+            || (TX == TZ && !TileWalkable(X + SX, Z + SZ)))
+            return FMath::Max(0.0, Crossing - SeamEpsilon / Delta.Size());
         if (TX <= TZ) X += SX;
         if (TZ <= TX) Z += SZ;
     }
-    return false;
 }
 
 bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
@@ -1315,9 +1322,11 @@ bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVec
         const double Step = FMath::Min(Requested, Surface->DistanceToEdge(Foot, Dir));
         FVector Next = Foot + FVector(Dir.X, 0, Dir.Y) * Step;
         Next.Y = Surface->HeightAt(Next);
-        if (!IsWalkable(*Surface, Next) || (Surface->bTerrain && !TerrainSegment(Foot, Next)))
-            return false;
+        const double Clear = Surface->bTerrain && Step > 0 ? TerrainTravelFraction(Foot, Next) : 1;
+        if (Clear <= 0) return false;
+        if (Clear < 1) Next = FMath::Lerp(Foot, Next, Clear);
         if (Step > 0 && !SweepLeg(*Surface, Foot, Next, Diameter, Height)) return false;
+        if (Clear < 1) return false;
         if (Requested <= Step + SeamEpsilon) return true;
 
         Metres -= Step * AlongPlane;

@@ -99,9 +99,12 @@ bool FOpenLegendSteering::AcceptView(const FObject& View)
     bControlling = bNewControl;
     const FVector PreviousFoot = ConfirmedFoot;
     const bool bPreviousPose = bPose;
+    const double PreviousSpeed = MetersPerGameSecond;
     bPose = Point(Object(Player, TEXT("position")), ConfirmedFoot);
     ConfirmedYaw = ToSceneYaw(NumberOr(Player, TEXT("heading"), 0));
-    Support = String(Player, TEXT("supportSurfaceId"));
+    FString NewSupport = String(Player, TEXT("supportSurfaceId"));
+    const bool bSameSupport = NewSupport.Equals(Support, ESearchCase::CaseSensitive);
+    Support = MoveTemp(NewSupport);
     const auto BodySize = Object(Player, TEXT("bodySize"));
     Width = NumberOr(BodySize, TEXT("width"), 0);
     Height = NumberOr(BodySize, TEXT("height"), 0);
@@ -116,11 +119,21 @@ bool FOpenLegendSteering::AcceptView(const FObject& View)
     const auto Current = Object(Progress, TEXT("active"));
     const int64 NewActive = ReadSequence(Current, TEXT("sequence"));
     const double NewConfirmed = NumberOr(Current, TEXT("gameSeconds"), 0);
-    if (bPreviousPose && bPose && !PreviousFoot.Equals(ConfirmedFoot, UE_DOUBLE_KINDA_SMALL_NUMBER))
-        Blocked = FVector2D::ZeroVector;
-    else if (NewActive != 0 && NewActive == Active && NewConfirmed > ConfirmedTime)
-        if (const auto* Span = History.FindByPredicate([&](const FSpan& Part) { return Part.Sequence == NewActive; }))
-            Blocked = Span->Direction;
+    if (bPreviousPose && bPose)
+    {
+        const double Travelled = FVector::Dist(PreviousFoot, ConfirmedFoot);
+        if (!bSameSupport || Travelled > UE_DOUBLE_KINDA_SMALL_NUMBER) RecheckBlockedDirection();
+        if (bSameSupport && PreviousSpeed == MetersPerGameSecond && NewActive != 0 && NewActive == Active)
+        {
+            // The server credits the movement window even when a body stops
+            // partway. Use that first short step to suppress prediction past
+            // the stopping point. Allow small differences in the two sweeps.
+            const double Expected = (NewConfirmed - ConfirmedTime) * MetersPerGameSecond;
+            if (Expected - Travelled > FMath::Max(0.01, Expected * .05))
+                if (const auto* Span = History.FindByPredicate([&](const FSpan& Part) { return Part.Sequence == NewActive; }))
+                    Blocked = Span->Direction;
+        }
+    }
     // Free only the credit Rust actually processed.
     const double NewTotal = NumberOr(Progress, TEXT("totalGameSeconds"), 0);
     const double NewlyProcessed = FMath::Max(0.0, NewTotal - ConfirmedTotal);
