@@ -185,8 +185,13 @@ void AOpenLegendPlayer::UpdateWorldHover()
     if (!Hud || !CanUseWorldControls() || !Steering.CanControl() || OrbitCursor || ContextPopup.IsValid() || !ReadPickCursor(Cursor,Screen))
     { ResetWorldHover(); return; }
     const auto* Client = GetWorld()->GetGameViewport();
-    const auto Leaf=FSlateApplication::Get().GetCursorUser()->GetLastWidgetsUnderCursor().GetLastWidget().Pin();
-    if (!Client || !Leaf || Leaf!=Client->GetGameViewportWidget()) { ResetWorldHover(); return; }
+    // On opening or returning to a window Slate can have a cursor position before it has a hovered widget.
+    const auto& CursorPath = FSlateApplication::Get().GetCursorUser()->GetLastWidgetsUnderCursor();
+    if (!Client || !CursorPath.IsValid() || CursorPath.GetLastWidget().Pin() != Client->GetGameViewportWidget())
+    {
+        ResetWorldHover();
+        return;
+    }
     WorldPointer=HoverCanvas->GetCachedGeometry().AbsoluteToLocal(Screen);
     bWorldPointer=true;
     if (Attack && Attack->IsAttackMode()) {ResetWorldHover(); bWorldPointer=true; return;}
