@@ -138,7 +138,7 @@ private:
     void Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
     {
         Box.AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
-            .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Button)
+            .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Button)
             .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
             .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })];
     }
@@ -181,7 +181,7 @@ private:
             const auto& Outputs=Array(Row,TEXT("outputs"));
             const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
             Recipes->AddSlot().AutoHeight().Padding(0,2)[SNew(SButton)
-                .ButtonStyle(bSelected ? &FMenuStyle::Get().Primary : &FMenuStyle::Get().Button)
+                .ButtonStyle(bSelected ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Button)
                 .OnClicked_Lambda([this,Id]{Selected=Id; Render(); return FReply::Handled();})
                 [SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output,bArt,32)]
