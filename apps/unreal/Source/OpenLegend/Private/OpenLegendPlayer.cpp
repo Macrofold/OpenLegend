@@ -30,6 +30,8 @@
 #include "OpenLegendPlaces.h"
 #include "OpenLegendReading.h"
 #include "OpenLegendTrade.h"
+#include "Slate/SceneViewport.h"
+#include "Widgets/SViewport.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SInputKeySelector.h"
@@ -180,12 +182,13 @@ void AOpenLegendPlayer::SetupInputComponent()
         Mapping->MapKey(Action, Shortcut.Key);
         Input->BindAction(Action, ETriggerEvent::Started, this, &AOpenLegendPlayer::ShortcutMenu, Shortcut.Value);
     }
-    auto* Pointer = NewObject<UInputAction>(Mapping);
-    Mapping->MapKey(Pointer, EKeys::LeftMouseButton);
-    Input->BindAction(Pointer, ETriggerEvent::Started, this, &AOpenLegendPlayer::BeginPick);
-    Input->BindAction(Pointer, ETriggerEvent::Completed, this, &AOpenLegendPlayer::EndPick);
-    Input->BindAction(Pointer, ETriggerEvent::Canceled, this, &AOpenLegendPlayer::CancelPointerGesture);
     Subsystem->AddMappingContext(Mapping, 0);
+}
+
+void AOpenLegendPlayer::FlushPressedKeys()
+{
+    CancelPointerGesture();
+    Super::FlushPressedKeys();
 }
 
 bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
@@ -194,7 +197,12 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
         WalkPressedAt = Params.EventTimestamp;
     // Read the viewport position at each physical edge. A short trackpad drag
     // can begin and end between two player ticks.
-    if (Params.Key == EKeys::RightMouseButton)
+    if (Params.Viewport && Params.Key == EKeys::LeftMouseButton)
+    {
+        if (Params.Event == IE_Pressed || Params.Event == IE_DoubleClick) BeginPick();
+        else if (Params.Event == IE_Released) EndPick();
+    }
+    else if (Params.Key == EKeys::RightMouseButton)
     {
         if (Params.Event == IE_Pressed) BeginOrbit();
         else if (Params.Event == IE_Released)
@@ -337,10 +345,8 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
 
     if (PointerPress)
     {
-        const auto& Slate = FSlateApplication::Get();
-        if (!CanPick() || FVector2D::DistSquared(*PointerPress, Slate.GetCursorPos())
-                > Slate.GetDragTriggerDistanceSquared())
-            CancelPick();
+        FVector2D Cursor;
+        UpdatePick(Cursor);
     }
     CurrentMouseCursor = Attack && Attack->IsAttackMode() && MenuPage == EOpenLegendMenuPage::Closed
         ? EMouseCursor::Crosshairs : EMouseCursor::Default;
@@ -391,6 +397,7 @@ void AOpenLegendPlayer::ApplyView()
     const auto View = Owner ? Owner->GetView() : nullptr;
     const bool bKeepGesture = Steering.AcceptView(View);
     if (Attack) Attack->AcceptView(View);
+    if (!Steering.CanControl()) CancelPointerGesture();
     if (Scene)
     {
         const uint64 Before = Scene->CameraGeometryRevision();
@@ -562,9 +569,31 @@ void AOpenLegendPlayer::BeginPick()
         Attack->Begin(SampleAttackAim());
         return;
     }
-    // Slate's drag threshold uses screen units. GetMousePosition returns
-    // viewport pixels and is needed only for the final scene trace.
-    if (CanPick()) PointerPress = FVector2D(FSlateApplication::Get().GetCursorPos());
+    FVector2D Cursor, ScreenPosition;
+    if (CanPick() && ReadPickCursor(Cursor, ScreenPosition)) PointerPress = ScreenPosition;
+}
+
+bool AOpenLegendPlayer::ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition) const
+{
+    const auto* Client = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+    const auto* Viewport = Client ? Client->GetGameViewport() : nullptr;
+    if (!Viewport || !GetMousePosition(Cursor.X, Cursor.Y)) return false;
+    // Invert FSceneViewport::UpdateCachedCursorPos for this event. Slate's drag
+    // distance is in screen space; scene picking uses the original viewport pixels.
+    const auto& Geometry = Viewport->GetCachedGeometry();
+    const auto Scale = UE::Slate::Viewport::GetViewportLocalToPixelScale(Geometry, FVector2D(Viewport->GetSizeXY()));
+    ScreenPosition = Geometry.LocalToAbsolute(Cursor / Scale);
+    return true;
+}
+
+bool AOpenLegendPlayer::UpdatePick(FVector2D& Cursor)
+{
+    FVector2D ScreenPosition;
+    if (PointerPress && CanPick() && ReadPickCursor(Cursor, ScreenPosition)
+        && FVector2D::DistSquared(*PointerPress, ScreenPosition) < FSlateApplication::Get().GetDragTriggerDistanceSquared())
+        return true;
+    CancelPick();
+    return false;
 }
 
 void AOpenLegendPlayer::CancelPick()
@@ -627,17 +656,18 @@ void AOpenLegendPlayer::EndPick()
 {
     if (bAttackPointerHeld && Attack)
     {
+        if (!CanUseWorldControls() || !Steering.CanControl())
+        {
+            CancelPointerGesture();
+            return;
+        }
         bAttackPointerHeld = false;
         Attack->Release(SampleAttackAim());
         return;
     }
-    const auto Press = PointerPress;
-    CancelPick();
-    const auto& Slate = FSlateApplication::Get();
     FVector2D Cursor;
-    if (!Press || !CanPick() || FVector2D::DistSquared(*Press, Slate.GetCursorPos())
-            > Slate.GetDragTriggerDistanceSquared()
-        || !GetMousePosition(Cursor.X, Cursor.Y)) return;
+    if (!UpdatePick(Cursor)) return;
+    CancelPick();
 
     const auto Hit = TraceSelection(Cursor);
     if (Hit && !Hit->Contact.IsEmpty())

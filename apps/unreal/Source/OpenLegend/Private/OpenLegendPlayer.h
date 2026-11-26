@@ -33,6 +33,7 @@ protected:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void SetupInputComponent() override;
     virtual void PlayerTick(float DeltaSeconds) override;
+    virtual void FlushPressedKeys() override;
     virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
 private:
@@ -141,6 +142,8 @@ private:
     void SelectCamera(ECamera Angle);
     void Escape();
     bool CanPick() const;
+    bool ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition) const;
+    bool UpdatePick(FVector2D& Cursor);
     void BeginPick();
     void EndPick();
     void CancelPick();

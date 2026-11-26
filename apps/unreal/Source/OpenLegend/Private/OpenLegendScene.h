@@ -61,6 +61,7 @@ private:
         FString Paths;
         FVector Offset = FVector::ZeroVector;
         double ModelHeight = 0;
+        double PictureHeight = 0;
         double Height = 0;
     };
 

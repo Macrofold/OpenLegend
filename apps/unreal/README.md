@@ -10,7 +10,7 @@ Use an installed or built Unreal Engine 5.8.4 with its native SDK. Use the same 
 
 Configure the trusted world origin and world ID in the external build staging configuration. For development only, use `-OpenLegendOrigin=http://127.0.0.1:PORT -OpenLegendWorld=WORLD_ID` with the Rust server's explicit local development authentication. Hosted sign-in opens the system browser. The desktop session has its own credential.
 
-The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Use it with a fresh external destination. For builds with artwork, install the Python build dependency `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts.
+The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Use it with a fresh external destination. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures.
 
 ```sh
 python3 apps/unreal/tools/package.py --engine /path/to/UnrealEngine \

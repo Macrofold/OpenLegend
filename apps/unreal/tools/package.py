@@ -38,7 +38,9 @@ ART_PLUGINS = (
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
 SCENERY_IMPORT = "tools/prepare_scenery.py"
-SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT)
+CAMPFIRE_RENDER = "tools/render_campfire.cjs"
+SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
+                CAMPFIRE_RENDER)
 
 
 def capture(*command, env=None):
@@ -329,6 +331,17 @@ def prepare_current_art(work, project, editor, revision, env, log):
             cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
         )
 
+    # The bundled game's hearth has original procedural art in the client source.
+    # Bake exactly that revision's frames alongside the released art.
+    drawings = work / "art.ts"
+    drawings.write_text(capture("git", "-C", REPO, "show", f"{revision}:apps/client/src/art.ts"), encoding="utf-8")
+    with log.open("ab") as output:
+        subprocess.run(["node", str(project / CAMPFIRE_RENDER), str(drawings), str(work)],
+                       cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
+    illustrations = {key: str(workspace / source) for key, source in recipe["illustrations"].items()}
+    illustrations.update({"station:campfire": str(work / "hearth-cold.png"),
+                          "station:campfire#lit": str(work / "hearth-lit.png")})
+
     # A module-free editor project imports content before the game module is
     # compiled. Both projects use the same logical /Game/CurrentArt root.
     importer = work / "importer"
@@ -367,7 +380,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
             appearance: str(workspace / source) for appearance, source in recipe["models"].items()
         },
         "readerArt": {source: str(workspace / source) for source in reader_art},
-        "illustrations": {key: str(workspace / source) for key, source in recipe["illustrations"].items()},
+        "illustrations": illustrations,
         "map": str(workspace / map_source),
         "menuSeal": str(workspace / menu_seal),
         "characterFrames": frame_request,
@@ -393,15 +406,18 @@ def prepare_current_art(work, project, editor, revision, env, log):
         for paths in bindings.values()
     ):
         raise ValueError("The Unreal importer did not return one binding per released model.")
-    illustrations = imported["illustrations"]
-    if illustrations.keys() != recipe["illustrations"].keys() or not all(
+    pictures = imported["illustrations"]
+    if pictures.keys() != illustrations.keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/Illustration[0-9]+/[\w.-]+", path)
-        for path in illustrations.values()
+        for path in pictures.values()
     ):
         raise ValueError("The Unreal importer did not return each released illustration.")
     for key, source in recipe["models"].items():
         bindings[key].insert(0, str(neutral_model_height(revision, source, inputs[source])))
-    bindings.update({key: [path] for key, path in illustrations.items()})
+    bindings.update({key: [path] for key, path in pictures.items()})
+    # Preserve the game's 1.65 m drawing canvas, including its transparent sky above the fire.
+    for key, frames in (("station:campfire", "1"), ("station:campfire#lit", "3")):
+        bindings[key] = ["picture", "1.65", frames, pictures[key]]
     contact_meshes = imported["contacts"]
     if contact_meshes.keys() != set(contact_sources) or not all(
         re.fullmatch(r"/Game/CurrentArt/Contact[0-9]+/[\w./·-]+", path)

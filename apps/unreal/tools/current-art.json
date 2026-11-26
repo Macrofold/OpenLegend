@@ -14,7 +14,10 @@
   "itemArtDirectory": "apps/client/src/design-system/gildmoss/art/world/base/items",
   "structureColors": "packages/domain/src/worlds/base/structure-colors.json",
   "staticAliases": {
-    "crate-mesh": "study:chest-plank-cache"
+    "crate-mesh": "study:chest-plank-cache",
+    "resource:berries": "study:berry-bush-fruit-groups",
+    "resource:stone": "study:river-stones-loose-stones",
+    "resource:wood": "study:fallen-wood-loose-branches"
   },
   "menuKit": "apps/client/src/design-system/art/gildmoss/gildmoss.json",
   "menuIcons": [

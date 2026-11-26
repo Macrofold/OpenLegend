@@ -269,10 +269,17 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     {
         const FString Key = String(Row, TEXT("appearance"));
         double Quantity;
-        const FString* Assets = Number(Row, TEXT("quantity"), Quantity) && Quantity == 0
-            ? Models.Find(Key + TEXT("#depleted")) : nullptr;
-        if (!Assets) Assets = Models.Find(Key);
-        if (!Assets) Assets = Models.Find(String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")));
+        FString State;
+        if (Number(Row, TEXT("quantity"), Quantity) && Quantity == 0) State = TEXT("#depleted");
+        else if (Bool(Object(Row, TEXT("heat")), TEXT("lit"))) State = TEXT("#lit");
+        const auto FindAppearance = [&](const FString& Appearance) -> const FString*
+        {
+            if (!State.IsEmpty())
+                if (const auto* Variant = Models.Find(Appearance + State)) return Variant;
+            return Models.Find(Appearance);
+        };
+        const FString* Assets = FindAppearance(Key);
+        if (!Assets) Assets = FindAppearance(String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")));
         if (Assets) Path = *Assets;
     }
     if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height) return false;
@@ -282,19 +289,36 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         ClearArt(Art);
         TArray<FString> Parts;
         Path.ParseIntoArray(Parts, TEXT("|"));
-        if (Parts.Num() == 1)
+        const bool bPicture = Parts.Num() == 4 && Parts[0] == TEXT("picture");
+        if (Parts.Num() == 1 || bPicture)
         {
-            if (auto* Texture = LoadObject<UTexture2D>(nullptr, *Parts[0]))
+            if (auto* Texture = LoadObject<UTexture2D>(nullptr, *Parts.Last()))
             {
                 auto* Picture = NewObject<UBillboardComponent>(this);
                 Picture->SetSprite(Texture);
+                if (bPicture)
+                {
+                    Art.PictureHeight = FCString::Atod(*Parts[1]);
+                    const int32 Frames = FCString::Atoi(*Parts[2]);
+                    if (Frames > 1)
+                    {
+                        const int32 Width = Texture->GetSizeX() / Frames, Rows = Texture->GetSizeY();
+                        Picture->SetUV(0, Width, 0, Rows);
+                        // After its first pose the original flame alternates its two moving drawings at 4 fps.
+                        GetWorldTimerManager().SetTimer(Art.IdleTimer,
+                            FTimerDelegate::CreateWeakLambda(Picture, [Picture, Width, Rows]
+                            {
+                                Picture->SetUV(Picture->U == Width ? 2 * Width : Width, Width, 0, Rows);
+                            }), 0.25f, true);
+                    }
+                }
                 Picture->SetHiddenInGame(false);
                 Picture->SetupAttachment(&Body);
                 Picture->RegisterComponent();
                 Art.Illustration = Picture;
             }
         }
-        const bool bAnimated = Parts.Num() >= 4;
+        const bool bAnimated = !bPicture && !bStatic && Parts.Num() >= 4;
         if (bAnimated)
         {
             Art.ModelHeight = FCString::Atod(*Parts[0]);
@@ -309,7 +333,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 Art.Run = Run;
             }
         }
-        const int32 FirstMesh = bStatic ? 1 : 3;
+        const int32 FirstMesh = bStatic ? 1 : bAnimated ? 3 : Parts.Num();
         for (int32 I = FirstMesh; I < Parts.Num(); ++I)
         {
             auto* Mesh = LoadObject<UObject>(nullptr, *Parts[I]);
@@ -356,7 +380,9 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     {
         // UE draws each billboard half-extent at a quarter centimetre per texel.
         // The server-sized body owns its position, picking and movement.
-        Picture->SetWorldScale3D(FVector(Height * 200.0 / Picture->Sprite->GetSizeY()));
+        const double CanvasHeight = Art.PictureHeight > 0 ? Art.PictureHeight : Height;
+        Picture->SetWorldScale3D(FVector(CanvasHeight * 200.0 / Picture->Sprite->GetSizeY()));
+        Picture->SetRelativeLocation(FVector(0, 0, (CanvasHeight - Height) * 50 / Body.GetComponentScale().Z));
     }
     if (!Art.Parts.IsEmpty())
     {

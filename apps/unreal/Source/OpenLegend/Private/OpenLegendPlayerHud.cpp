@@ -477,10 +477,10 @@ void AOpenLegendPlayer::BuildHud()
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (!Outcome.IsEmpty() || !LatestSpeech.IsEmpty() ||
                 (Attack && Attack->ShowsControls())) ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Visibility_Lambda([this] { return Outcome.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
                     .Text_Lambda([this] { return FText::FromString(Outcome); })]
-                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
                     .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda([this]

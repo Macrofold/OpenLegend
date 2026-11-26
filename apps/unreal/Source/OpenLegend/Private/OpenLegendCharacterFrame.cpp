@@ -114,6 +114,7 @@ private:
         if (Image.Path == Path) return;
         Image.Path = Path;
         Image.Brush.SetResourceObject(nullptr);
+        Invalidate(EInvalidateWidgetReason::Paint);
         if (Image.Handle) Image.Handle->CancelHandle();
         Image.Handle.Reset();
         if (!Path.IsEmpty())
@@ -170,8 +171,18 @@ private:
         const auto& Needs = Array(Frame, TEXT("rows"));
         const auto& Attributes = Array(Player, TEXT("attributes"));
         Rows.Reset();
-        for (int32 I = 0; I < FMath::Min(Needs.Num(), Attributes.Num()); ++I)
-            Rows.Emplace(Record(Needs[I]), Record(Attributes[I]));
+        for (const auto& Entry : Needs)
+        {
+            const auto Layout = Record(Entry);
+            const FString Role = TEXT("meter.") + String(Layout, TEXT("need"));
+            // The frame names its meter slots; only projected attributes can fill one.
+            const auto* Match = Attributes.FindByPredicate([&Role](const auto& Field) {
+                const auto Attribute = Record(Field);
+                return SameWireText(String(Attribute, TEXT("display")), TEXT("meter"))
+                    && SameWireText(String(Object(Attribute, TEXT("presentation")), TEXT("icon")), Role);
+            });
+            if (Match) Rows.Emplace(Layout, Record(*Match));
+        }
         TArray<FString> Labels;
         for (const auto& Effect : Array(Player, TEXT("statusEffects")))
         {
@@ -208,8 +219,27 @@ private:
         Box(0, Pair(Frame, TEXT("needs")), Pair(Frame, TEXT("needs"), 2), White, FLinearColor(0.018, 0.03, 0.022));
         const auto Portrait = Object(Frame, TEXT("portrait"));
         const auto Radius = Pair(Portrait, TEXT("drawRadius"));
+        const auto TopLeft = Pair(Portrait, TEXT("centre")) - Radius;
         const auto* Brush = Face.Brush.GetResourceObject() ? &Face.Brush : Theme.Icon(TEXT("ui-character"));
-        if (Brush) Box(1, Pair(Portrait, TEXT("centre")) - Radius, Radius * 2., Brush, FLinearColor::White);
+        if (const auto Window = Object(Portrait, TEXT("windowClip")); Window && Radius.Y > 0
+            && Brush && Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
+        {
+            const double MinY = NumberOr(Window, TEXT("minY"), TopLeft.Y);
+            const double MaxY = NumberOr(Window, TEXT("maxY"), TopLeft.Y + 2 * Radius.Y);
+            const double MaxX = NumberOr(Window, TEXT("maxX"), TopLeft.X + 2 * Radius.X);
+            Out.PushClip(FSlateClippingZone(Area({0, MinY}, {MaxX, MaxY - MinY})));
+            // This window joins the left half of an ellipse to a square right half.
+            // Stretch the square after rounding so the art's two radii stay independent.
+            FSlateBrush Masked = *Brush;
+            Masked.DrawAs = ESlateBrushDrawType::RoundedBox;
+            Masked.OutlineSettings = FSlateBrushOutlineSettings(FVector4(Radius.Y, 0, 0, Radius.Y));
+            const auto Shape = Geometry.ToPaintGeometry(FVector2f(2 * Radius.Y, 2 * Radius.Y),
+                FSlateLayoutTransform(Scale, TopLeft * Scale), FSlateRenderTransform(FScale2D(Radius.X / Radius.Y, 1)),
+                FVector2f::ZeroVector);
+            FSlateDrawElement::MakeBox(Out, Layer + 1, Shape, &Masked, ESlateDrawEffect::None, FLinearColor::White);
+            Out.PopClip();
+        }
+        else if (Brush) Box(1, TopLeft, Radius * 2., Brush, FLinearColor::White);
         if (Plate.Brush.GetResourceObject()) Box(2, FVector2D::ZeroVector, FrameSize, &Plate.Brush, FLinearColor::White);
         for (const auto& Row : Rows)
         {
