@@ -7,6 +7,7 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/SlateColor.h"
 
@@ -671,33 +672,33 @@ TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Atta
     auto ReviewVisibility = [Attack] { return Attack->BlocksSteering() ? EVisibility::Visible : EVisibility::Collapsed; };
     return SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth()[
+            SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(3,3))
+            + SWrapBox::Slot()[
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([Attack]
                 {
                     return FText::FromString(Attack->IsAttackMode() ? TEXT("Leave attack mode") : TEXT("Attack mode"));
                 }).IsEnabled_Lambda([Attack] { return Attack->CanToggle(); })
                 .OnClicked_Lambda([Attack] { Attack->Toggle(); return FReply::Handled(); })]
-            + SHorizontalBox::Slot().AutoWidth()[
+            + SWrapBox::Slot()[
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Attack normally"))).Visibility_Lambda(Visibility)
                 .IsEnabled_Lambda([Attack] { return Attack->CanBegin() || Attack->CanRelease(); })
                 .OnClicked_Lambda([Attack, SampleAim] { Attack->AttackNormally(SampleAim()); return FReply::Handled(); })]
-            + SHorizontalBox::Slot().AutoWidth()[
+            + SWrapBox::Slot()[
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Cancel attack"))).Visibility_Lambda([Attack, Visibility]
                 {
                     return Attack->BlocksSteering() ? EVisibility::Collapsed : Visibility();
                 }).IsEnabled_Lambda([Attack] { return Attack->CanCancel(); })
                 .OnClicked_Lambda([Attack] { Attack->Cancel(); return FReply::Handled(); })]]
         + SVerticalBox::Slot().AutoHeight()[
-            SNew(SHorizontalBox).Visibility_Lambda([Attack, Visibility]
+            SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(3,3)).Visibility_Lambda([Attack, Visibility]
             {
                 return Attack->BlocksSteering() ? EVisibility::Collapsed : Visibility();
             })
-            + SHorizontalBox::Slot().AutoWidth()[
+            + SWrapBox::Slot()[
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Prepare")))
                 .IsEnabled_Lambda([Attack] { return Attack->CanPrepare(); })
                 .OnClicked_Lambda([Attack, SampleAim] { Attack->Prepare(SampleAim()); return FReply::Handled(); })]
-            + SHorizontalBox::Slot().AutoWidth()[
+            + SWrapBox::Slot()[
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Release")))
                 .IsEnabled_Lambda([Attack] { return Attack->CanRelease(); })
                 .OnClicked_Lambda([Attack, SampleAim] { Attack->ReleasePrepared(SampleAim()); return FReply::Handled(); })]]
@@ -715,12 +716,12 @@ TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Atta
             + SVerticalBox::Slot().AutoHeight()[
                 SNew(STextBlock).AutoWrapText(true).Text_Lambda([Attack] { return Attack->ReviewText(TEXT("summary")); })]
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth()[
+                SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(3,3))
+                + SWrapBox::Slot()[
                     SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([Attack] { return Attack->ReviewText(TEXT("confirmLabel")); })
                     .IsEnabled_Lambda([Attack] { return Attack->CanConfirm(); })
                     .OnClicked_Lambda([Attack] { Attack->ConfirmReview(); return FReply::Handled(); })]
-                + SHorizontalBox::Slot().AutoWidth()[
+                + SWrapBox::Slot()[
                     SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([Attack] { return Attack->ReviewText(TEXT("cancelLabel")); })
                     .IsEnabled_Lambda([Attack] { return Attack->CanCancel(); })
                     .OnClicked_Lambda([Attack] { Attack->Cancel(); return FReply::Handled(); })]]];
