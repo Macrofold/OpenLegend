@@ -1,4 +1,5 @@
 import { studyAppearance } from './study-assets';
+import structureColors from '@open-legend/domain/base-structure-colors';
 import { isCurrentAssetRelease } from './asset-files';
 import type { AssetRevisionReference } from '@open-legend/assets';
 import { destroyModelApplication } from './bundled-models';
@@ -2546,11 +2547,11 @@ export class WildernessScene implements WorldRenderer {
       });
       this.landscape.addChild(surround);
     }
-    const stone = this.material('#7b8178'),
-      naturalStone = this.material('#747c70'),
-      timber = this.material('#715438'),
-      deck = this.material('#b48b57'),
-      ramp = this.material('#8b8e7a');
+    const stone = this.material(structureColors.blocker.stone),
+      naturalStone = this.material(structureColors.terrainSolid.stone),
+      timber = this.material(structureColors.blocker.timber),
+      deck = this.material(structureColors.surface.timber),
+      ramp = this.material(structureColors.surface.stone);
     for (const material of [stone, naturalStone, timber, deck, ramp])
       setVisibilityStencil(material, sceneryStencil);
     this.structureMaterials = { stone, naturalStone, timber, deck, ramp };

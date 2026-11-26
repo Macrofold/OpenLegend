@@ -8,6 +8,7 @@ promotion, and platform signing are separate operations.
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import platform
@@ -198,6 +199,23 @@ def run_uat(uat, arguments, env, log):
         ).returncode
 
 
+def neutral_model_height(revision, source, released):
+    """Read the grounded model's authored height in metres, matched to its exact motion export."""
+    prefix = PurePosixPath(source).parent
+    if source.startswith("apps/client/src/props/art-study/"):
+        catalog = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{prefix}/catalog.json"))
+        matches = [asset["bounds"] for asset in catalog["assets"]
+                   if asset.get("animatedFile") == PurePosixPath(source).name
+                   and asset.get("animatedSha256") == released["sha256"]]
+        heights = [box["max"][1] - box["min"][1] for box in matches]
+    else:
+        preparation = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{prefix}/preparation.json"))
+        heights = [entry["heightMetres"] for entry in preparation if entry["runtimeSha256"] == released["sha256"]]
+    if len(heights) != 1 or not math.isfinite(heights[0]) or heights[0] <= 0:
+        raise ValueError(f"Missing neutral height for the selected animated model {source}.")
+    return heights[0]
+
+
 def selected_static_contacts(revision, files):
     """Resolve the player’s selected appearances against this exact public release."""
     root = "apps/client/src/props/art-study/"
@@ -329,6 +347,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
         for path in illustrations.values()
     ):
         raise ValueError("The Unreal importer did not return each released illustration.")
+    for key, source in recipe["models"].items():
+        bindings[key].insert(0, str(neutral_model_height(revision, source, inputs[source])))
     bindings.update({key: [path] for key, path in illustrations.items()})
     contact_meshes = imported["contacts"]
     if contact_meshes.keys() != set(contact_sources) or not all(
@@ -358,6 +378,11 @@ def prepare_current_art(work, project, editor, revision, env, log):
     }
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]
     settings.extend(f"{key}={json.dumps(value)}" for key, value in fields.items())
+    structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))
+    settings.extend(
+        f"+Structure={json.dumps(role + ':' + material + '|' + color)}"
+        for role, materials in structure_colors.items() for material, color in materials.items()
+    )
     settings.extend(
         f"+Model={json.dumps('|'.join((key, *paths)), ensure_ascii=False)}"
         for key, paths in bindings.items()

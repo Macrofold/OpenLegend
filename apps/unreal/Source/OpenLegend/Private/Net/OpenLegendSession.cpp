@@ -251,7 +251,7 @@ void UOpenLegendSession::RetryBootstrap()
 
 bool UOpenLegendSession::SignIn(const FString& Invitation)
 {
-    if (!bProtocolReady || bSigningIn || View || !Cookie.IsEmpty())
+    if (!CanSignIn())
     {
         return false;
     }
@@ -797,6 +797,7 @@ void UOpenLegendSession::SetPresent(bool bNowPresent)
             PreviousStream = MoveTemp(Stream);
         }
         bTriedControl = false;
+        ShowStatus(LOCTEXT("ReturningToWorld", "Returning to the world…"));
         Refresh();
     }
     else

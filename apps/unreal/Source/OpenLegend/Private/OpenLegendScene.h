@@ -57,9 +57,9 @@ private:
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         FTimerHandle IdleTimer;
         bool bMoving = false;
-        FBox Bounds = FBox(ForceInit);
         FString Paths;
         FVector Offset = FVector::ZeroVector;
+        double ModelHeight = 0;
         double Height = 0;
     };
 
@@ -106,6 +106,9 @@ private:
     TObjectPtr<USkyLightComponent> Ambient;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> TerrainMaterial;
+    TMap<FString, FColor, FDefaultSetAllocator, TAuthoredKeyFuncs<FColor>> StructureColors;
+    UPROPERTY()
+    TMap<FColor, TObjectPtr<UMaterialInterface>> SolidPaints;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Scenery;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, int32> PickableSupports;
@@ -143,6 +146,7 @@ private:
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
     void ApplyTerrainColors(const TArray<FColor>& Pixels);
+    UMaterialInterface* StructureMaterial(const TCHAR* Role, const OpenLegend::FObject& Definition);
     // Select only from trusted cooked assets after checking the exact release.
     // Loads each currently observed body model on first use. Picking retains
     // the server-sized primitive even when the visual mesh replaces its draw.
@@ -163,7 +167,9 @@ private:
     bool TerrainSegment(const FVector& From, const FVector& To) const;
     bool SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
         double Diameter, double Height) const;
-    UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight);
-    UPrimitiveComponent* Prism(const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight);
+    UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight,
+        UMaterialInterface* Material);
+    UPrimitiveComponent* Prism(const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,
+        UMaterialInterface* Material);
     UStaticMeshComponent* Body();
 };

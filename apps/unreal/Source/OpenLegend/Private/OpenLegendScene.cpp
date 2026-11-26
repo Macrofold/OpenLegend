@@ -115,6 +115,14 @@ AOpenLegendScene::AOpenLegendScene()
         FString MaterialPath;
         if (GConfig->GetString(Section, TEXT("TerrainMaterial"), MaterialPath, GGameIni))
             TerrainMaterial = LoadObject<UMaterialInterface>(nullptr, *MaterialPath);
+        Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("Structure"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            FString Key, Hex;
+            if (Binding.Split(TEXT("|"), &Key, &Hex))
+                StructureColors.Add(MoveTemp(Key), FColor::FromHex(Hex));
+        }
     }
 }
 
@@ -153,11 +161,12 @@ UStaticMeshComponent* AOpenLegendScene::Body()
 }
 
 UStaticMeshComponent* AOpenLegendScene::Box(const FVector& Center, const FVector& Size,
-    bool bMovement, bool bSight)
+    bool bMovement, bool bSight, UMaterialInterface* Material)
 {
     if (!BoxShape) return nullptr;
     auto* Mesh = NewObject<UStaticMeshComponent>(this);
     Mesh->SetStaticMesh(BoxShape);
+    if (Material) Mesh->SetMaterial(0, Material);
     SetPublicCollision(*Mesh, bMovement, bSight);
     Mesh->SetupAttachment(GetRootComponent());
     Mesh->SetRelativeLocation(Center);
@@ -168,7 +177,8 @@ UStaticMeshComponent* AOpenLegendScene::Box(const FVector& Center, const FVector
 }
 
 UPrimitiveComponent* AOpenLegendScene::Prism(
-    const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight)
+    const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,
+    UMaterialInterface* Material)
 {
     TArray<FVector> Hull;
     Hull.Reserve(8);
@@ -218,7 +228,7 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
     Mesh->bUseComplexAsSimpleCollision = false;
     SetPublicCollision(*Mesh, bMovement, bSight);
     Mesh->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UV, {}, {}, false);
-    if (BoxShape) Mesh->SetMaterial(0, BoxShape->GetMaterial(0));
+    if (Material) Mesh->SetMaterial(0, Material);
     Mesh->AddCollisionConvexMesh(MoveTemp(Hull));
     Mesh->RegisterComponent();
     Geometry.Add(Mesh);
@@ -298,20 +308,22 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 Art.Illustration = Picture;
             }
         }
-        if (Parts.Num() >= 3)
+        const bool bAnimated = Parts.Num() >= 4;
+        if (bAnimated)
         {
-            if (auto* Idle = LoadObject<UAnimationAsset>(nullptr, *Parts[0]))
+            Art.ModelHeight = FCString::Atod(*Parts[0]);
+            if (auto* Idle = LoadObject<UAnimationAsset>(nullptr, *Parts[1]))
             {
                 LoadedClips.AddUnique(Idle);
                 Art.Idle = Idle;
             }
-            if (auto* Run = LoadObject<UAnimationAsset>(nullptr, *Parts[1]))
+            if (auto* Run = LoadObject<UAnimationAsset>(nullptr, *Parts[2]))
             {
                 LoadedClips.AddUnique(Run);
                 Art.Run = Run;
             }
         }
-        const int32 FirstMesh = bStatic ? 1 : 2;
+        const int32 FirstMesh = bStatic ? 1 : 3;
         for (int32 I = FirstMesh; I < Parts.Num(); ++I)
         {
             auto* Mesh = LoadObject<UObject>(nullptr, *Parts[I]);
@@ -320,14 +332,18 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             {
                 auto* Component = NewObject<USkeletalMeshComponent>(this);
                 Component->SetSkeletalMeshAsset(Skeletal);
-                Art.Bounds += Skeletal->GetBounds().GetBox();
                 Visual = Component;
             }
             else if (auto* Static = Cast<UStaticMesh>(Mesh))
             {
                 auto* Component = NewObject<UStaticMeshComponent>(this);
                 Component->SetStaticMesh(Static);
-                Art.Bounds += Static->GetBoundingBox();
+                if (bStatic)
+                {
+                    const FBox Bounds = Static->GetBoundingBox();
+                    const FVector Center = Bounds.GetCenter();
+                    Art.Offset = FVector(-Center.X, -Center.Y, -Bounds.Min.Z);
+                }
                 Visual = Component;
             }
             if (!Visual) break;
@@ -341,9 +357,8 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             }
             Art.Parts.Add(Visual);
         }
-        if ((bStatic || Parts.Num() >= 3) && (Art.Parts.Num() != Parts.Num() - FirstMesh
-            || (!bStatic && (!Art.Idle.IsValid() || !Art.Run.IsValid()))
-            || Art.Bounds.GetSize().Z <= UE_DOUBLE_SMALL_NUMBER))
+        if ((bStatic || bAnimated) && (Art.Parts.Num() != Parts.Num() - FirstMesh
+            || (bAnimated && (!Art.Idle.IsValid() || !Art.Run.IsValid() || Art.ModelHeight <= 0))))
             ClearArt(Art);
         Art.Paths = Path;
         const bool bDrawBody = Art.Parts.IsEmpty() && !Art.Illustration.IsValid();
@@ -359,11 +374,10 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     }
     if (!Art.Parts.IsEmpty())
     {
-        // Props are authored in real metres and imported in centimetres. Their
-        // selection/interaction body can be the same size for a stone and a tree.
-        const double Scale = bStatic ? 1.0 : Height * 100 / Art.Bounds.GetSize().Z;
-        const FVector Center = Art.Bounds.GetCenter();
-        Art.Offset = FVector(-Center.X, -Center.Y, -Art.Bounds.Min.Z) * Scale;
+        // Animated exports stand on their origin. The imported binding pose can
+        // be far smaller or higher than the body rendered by Idle and Run.
+        // Static props retain authored metres independently of interaction size.
+        const double Scale = bStatic ? 1.0 : Height / Art.ModelHeight;
         for (const auto& Part : Art.Parts)
             if (Part.IsValid()) Part->SetWorldScale3D(FVector(Scale));
     }
@@ -583,29 +597,31 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             if (Bottom[I].Y > Top[I].Y) return false;
         }
         UPrimitiveComponent* Shape = nullptr;
+        auto* Paint = Surface.bTerrain ? nullptr : StructureMaterial(TEXT("surface"), RecordValue);
         if (BoxShape && Surface.SlopeX == 0 && Surface.SlopeZ == 0 && Top[0].Y > Bottom[0].Y)
         {
             // Level slabs share the cube's collision resource. A sloped support
             // uses its own convex hull so it keeps the actual walkable plane.
             const FVector Min = Bottom[0], Max = Top[2];
-            Shape = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), true, true);
+            Shape = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), true, true, Paint);
         }
         else
         {
-            Shape = Prism(Top, Bottom, true, true);
+            Shape = Prism(Top, Bottom, true, true, Paint);
         }
         AddSurface(MoveTemp(Surface), Shape);
     }
 
     int32 Pieces = 0;
-    auto AddBox = [&](const FString& Id, const FObject& Bounds, bool bMovement, bool bSight)
+    auto AddBox = [&](const FString& Id, const FObject& Bounds, bool bMovement, bool bSight,
+        UMaterialInterface* Paint)
     {
         FVector Min, Max;
         if (++Pieces > 256 || !Point(Object(Bounds, TEXT("min")), Min)
             || !Point(Object(Bounds, TEXT("max")), Max)
             || Min.X >= Max.X || Min.Y >= Max.Y || Min.Z >= Max.Z)
             return false;
-        auto* Shape = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), bMovement, bSight);
+        auto* Shape = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), bMovement, bSight, Paint);
         if (Shape && bSight && !Id.IsEmpty()) PickableBlockers.Add(Shape, Id);
         return Shape != nullptr;
     };
@@ -616,6 +632,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         const FString Id = String(Blocker, TEXT("id"));
         const bool bMovement = Bool(Blocker, TEXT("movement"));
         const bool bSight = Bool(Blocker, TEXT("sight"));
+        auto* Paint = StructureMaterial(TEXT("blocker"), Blocker);
         if (const auto Panel = Object(Blocker, TEXT("panel")))
         {
             double Thickness;
@@ -630,15 +647,15 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             if (Normal.IsNearlyZero()) return false;
             for (int32 I = 0; I < 4; ++I)
                 Bottom[I] = Top[I] - Normal * Thickness;
-            if (auto* Shape = Prism(Top, Bottom, bMovement, bSight); Shape && bSight && !Id.IsEmpty())
+            if (auto* Shape = Prism(Top, Bottom, bMovement, bSight, Paint); Shape && bSight && !Id.IsEmpty())
                 PickableBlockers.Add(Shape, Id);
         }
         else if (const auto& Boxes = Array(Blocker, TEXT("boxes")); !Boxes.IsEmpty())
         {
             for (const auto& Bounds : Boxes)
-                if (!AddBox(Id, Record(Bounds), bMovement, bSight)) return false;
+                if (!AddBox(Id, Record(Bounds), bMovement, bSight, Paint)) return false;
         }
-        else if (!AddBox(Id, Object(Blocker, TEXT("bounds")), bMovement, bSight)) return false;
+        else if (!AddBox(Id, Object(Blocker, TEXT("bounds")), bMovement, bSight, Paint)) return false;
     }
 
     const auto Definitions = Object(NewMap, TEXT("terrain"));
@@ -691,7 +708,8 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             High += Height;
             const bool bMovement = Bool(Solid, TEXT("movement"));
             auto* Shape = Box(ToScene(FVector(X, (Low + High) / 2, Z)),
-                FVector(100, 100, (High - Low) * 100), bMovement, Bool(Solid, TEXT("sight")));
+                FVector(100, 100, (High - Low) * 100), bMovement, Bool(Solid, TEXT("sight")),
+                StructureMaterial(TEXT("terrainSolid"), Solid));
             if (!Shape) return false;
             if (bMovement)
             {
@@ -704,6 +722,22 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
     if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels);
     IndexSupportSeams(Authored.Num());
     return true;
+}
+
+UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* Role, const FObject& Definition)
+{
+    if (!TerrainMaterial) return nullptr;
+    const auto* Authored = bUseArt
+        ? StructureColors.Find(FString(Role) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
+    const FColor Tint = Authored ? *Authored : FColor(128, 128, 128);
+    auto& Paint = SolidPaints.FindOrAdd(Tint);
+    if (!Paint)
+    {
+        auto* Instance = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
+        Instance->SetVectorParameterValue(TEXT("SurfaceTint"), FLinearColor(Tint));
+        Paint = Instance;
+    }
+    return Paint;
 }
 
 void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels)
@@ -750,18 +784,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         Scope = NewScope;
     }
     UpdateDaylight(Object(View, TEXT("clock")));
-    bool bRefreshScenery = false;
-    const auto NewMap = Object(View, TEXT("map"));
-    if (NewMap != Map)
-    {
-        if (bHasGeometry && SamePublicMap(NewMap, Map)) Map = NewMap;
-        else
-        {
-            BuildPublicScene(NewMap);
-            bRefreshScenery = true;
-        }
-    }
-
+    bool bReleaseChanged = false;
     const auto Release = Object(View, TEXT("presentationRelease"));
     if (ArtRelease != Release)
     {
@@ -770,13 +793,22 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (bAllowed != bUseArt)
         {
             bUseArt = bAllowed;
-            bRefreshScenery = true;
+            bReleaseChanged = true;
             // Force re-evaluation even if the permission update reused the body rows.
             EntityRows.Reset();
             for (auto& Entry : Contacts) Entry.Value.Projection.Reset();
         }
     }
-    if (bRefreshScenery) RefreshScenery();
+    const auto NewMap = Object(View, TEXT("map"));
+    if (bReleaseChanged || NewMap != Map)
+    {
+        if (!bReleaseChanged && bHasGeometry && SamePublicMap(NewMap, Map)) Map = NewMap;
+        else
+        {
+            BuildPublicScene(NewMap);
+            RefreshScenery();
+        }
+    }
     const auto Player = Object(View, TEXT("player"));
     CaptureSight(View, Player);
     const auto PlayerSize = Object(Player, TEXT("bodySize"));

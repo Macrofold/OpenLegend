@@ -43,6 +43,8 @@ public:
 
     bool Connect(const FString& ConfiguredOrigin, const FString& ExpectedWorld = FString());
     bool SignIn(const FString& Invitation = FString());
+    bool NeedsSignIn() const { return Cookie.IsEmpty() && !View; }
+    bool CanSignIn() const { return NeedsSignIn() && bProtocolReady && !bSigningIn; }
     void SignOut();
     void Disconnect();
     void AcquireControl(bool bReplace);

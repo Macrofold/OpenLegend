@@ -1224,7 +1224,7 @@ FText AOpenLegendPlayer::HudLine() const
 {
     const auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    if (!View) return FText::FromString(SessionStatus);
+    if (!View) return FText::FromString(SessionStatus.IsEmpty() ? TEXT("Opening the world…") : SessionStatus);
     FString Top = String(Object(View, TEXT("presentation")), TEXT("worldName"));
     if (!TargetName.IsEmpty()) Top += TEXT("  |  ") + TargetName;
     if (Bool(Object(View, TEXT("access")), TEXT("controlledElsewhere")))
@@ -1350,8 +1350,6 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[NotesPanel.ToSharedRef()]
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Sign in"), FOnClicked::CreateWeakLambda(this, [this]
-            { if (Session()) Session()->SignIn(); return Done(); }))]
             + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Take control"), FOnClicked::CreateWeakLambda(this, [this]
             { if (Session()) Session()->AcquireControl(true); return Done(); }))]
             + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Play / Pause"), FOnClicked::CreateWeakLambda(this, [this]
@@ -1436,9 +1434,39 @@ void AOpenLegendPlayer::BuildHud()
                 .OnClicked_Lambda([this] { RetryConversation(); return Done(); })]
         ];
 
+    // Only the public application seal is available before the world grants access.
+    const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
     Hud = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+        + SOverlay::Slot()[
+            SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center)
+            .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Visible : EVisibility::Collapsed; })
+            .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor::FromHex(TEXT("141C11"))))[
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
+                    SNew(SImage).Image(&MenuSeal)
+                    .Visibility(MenuSeal.GetResourceObject() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8)[
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26))
+                    .ColorAndOpacity(FMenuStyle::Get().Gold).Text(FText::FromString(TEXT("Open Legend")))]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)[
+                    SNew(STextBlock).WrapTextAt(360).ColorAndOpacity(FMenuStyle::Get().Ink)
+                    .Text_UObject(this, &AOpenLegendPlayer::HudLine)]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).ContentPadding(FMargin(18, 6))
+                    .Text(FText::FromString(TEXT("Sign in"))).Visibility_Lambda([this]
+                    { return Session() && Session()->NeedsSignIn() ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .IsEnabled_Lambda([this]
+                    { return Session() && Session()->CanSignIn(); }).OnClicked_Lambda([this]
+                    { if (Session()) Session()->SignIn(); return Done(); })]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Sign out")))
+                    .Visibility_Lambda([this] { return Session() && !Session()->NeedsSignIn()
+                        ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .OnClicked_Lambda([this] { if (Session()) Session()->SignOut(); return Done(); })]]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(12)[
-            SNew(SBorder).BorderImage(&FMenuStyle::Get().Panel).ForegroundColor(FMenuStyle::Get().Ink).Padding(10)[
+            SNew(SBorder).Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })
+            .BorderImage(&FMenuStyle::Get().Panel).ForegroundColor(FMenuStyle::Get().Ink).Padding(10)[
                 SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox)

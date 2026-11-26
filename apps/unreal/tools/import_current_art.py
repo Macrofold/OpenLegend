@@ -117,14 +117,33 @@ def make_terrain_material():
     ):
         if not graph.connect_material_expressions(source, output, target, pin):
             raise RuntimeError(f"Could not bind the terrain material input {target.get_name()}.{pin}.")
-    if not graph.connect_material_property(tiles, "RGB", unreal.MaterialProperty.MP_BASE_COLOR):
-        raise RuntimeError("Could not bind the authored terrain colors.")
+    tint = node(unreal.MaterialExpressionVectorParameter)
+    tint.set_editor_property("parameter_name", "SurfaceTint")
+    tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
+    paint = node(unreal.MaterialExpressionMultiply)
+    if not (graph.connect_material_expressions(tiles, "RGB", paint, "A")
+            and graph.connect_material_expressions(tint, "", paint, "B")
+            and graph.connect_material_property(paint, "", unreal.MaterialProperty.MP_BASE_COLOR)):
+        raise RuntimeError("Could not bind the authored surface colors.")
     errors = graph.recompile_material(material)
     if errors:
         raise RuntimeError(f"The terrain material did not compile: {', '.join(errors)}")
     if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(material):
         raise RuntimeError("Could not save the authored terrain material.")
     return material.get_path_name()
+
+
+def prepare_instanced_materials(slots, assets):
+    # Stock glTF imports material instances. Cook the instanced mesh shaders on
+    # those local instances so bark textures and masked foliage survive packaging.
+    editor = unreal.MaterialEditingLibrary
+    usage = unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES
+    for slot in slots:
+        material = slot.get_editor_property("material_interface")
+        if not editor.has_material_usage(material, usage):
+            editor.set_material_usage_override(material, usage, True, True)
+            if not editor.has_material_usage(material, usage) or not assets.save_loaded_asset(material):
+                raise RuntimeError(f"Could not prepare an instanced scenery material: {material.get_path_name()}")
 
 
 def import_scenery(source, destination):
@@ -136,6 +155,8 @@ def import_scenery(source, destination):
     # subsystem. Its section methods operate only on the mesh passed to them.
     editor = unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
     slots = mesh.get_editor_property("static_materials")
+    assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
+    prepare_instanced_materials(slots, assets)
     has_solid_section = False
     for section in range(mesh.get_num_sections(0)):
         slot = editor.get_lod_material_slot(mesh, 0, section)
@@ -154,7 +175,7 @@ def import_scenery(source, destination):
         mesh.get_editor_property("body_setup").set_editor_property(
             "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
         )
-    if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(mesh, False):
+    if not assets.save_loaded_asset(mesh, False):
         raise RuntimeError(f"Could not save scenery collision for {source}.")
     return mesh.get_path_name()
 

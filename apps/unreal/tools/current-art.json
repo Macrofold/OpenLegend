@@ -7,6 +7,7 @@
     "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
   },
   "map": "apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg",
+  "structureColors": "packages/domain/src/worlds/base/structure-colors.json",
   "staticAliases": {
     "crate-mesh": "study:chest-plank-cache"
   },
