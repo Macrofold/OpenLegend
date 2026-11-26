@@ -524,18 +524,18 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const FVector ToSun(FMath::Cos(Phase), Height * FMath::Sin(Tilt), Height * FMath::Cos(Tilt));
     Sun->SetWorldRotation((-ToScene(ToSun)).Rotation());
     Sun->SetVisibility(bDay);
-    const float SunIntensity = 3.0f * FMath::Max(0.0, Height);
+    const float SunIntensity = 1.2f * FMath::Max(0.0, Height);
     Sun->SetIntensity(SunIntensity);
     // In daylight, use UE's ordinary height falloff to keep the blue sky overhead.
     // At night the same far backdrop also supplies the sky above the horizon.
     Horizon->SetFogHeightFalloff(0.2f * FMath::Min(SunIntensity, 1.0f));
     const float Day = FMath::Clamp<float>(Height * 3, 0, 1);
-    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.32f,.41f,.58f), FLinearColor::White, Day));
+    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.32f,.41f,.58f), FLinearColor(.58f,.62f,.62f), Day));
     Ambient->SetIntensity(0.18f + 0.82f * Day);
     const float Twilight = FMath::SmoothStep(-.12f, 0.f, float(Height)) * (1-float(FMath::SmoothStep(0., .35, Height)));
     const auto Haze = FMath::Lerp(FLinearColor(.003f,.006f,.015f), FLinearColor(.23f,.34f,.5f), Day);
     Horizon->SetFogInscatteringColor(FMath::Lerp(Haze, FLinearColor(.43f,.26f,.23f), Twilight));
-    Sun->SetLightColor(FMath::Lerp(FLinearColor(1.f,.94f,.82f), FLinearColor(1.f,.57f,.28f), Twilight));
+    Sun->SetLightColor(FMath::Lerp(FLinearColor(1.f,.81f,.48f), FLinearColor(1.f,.57f,.28f), Twilight));
 }
 
 void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
