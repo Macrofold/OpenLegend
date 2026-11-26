@@ -142,14 +142,24 @@ TSharedRef<SWidget> MakeOpenLegendActionList(TArray<FObject> Choices, TFunction<
     return SNew(SActionList).Rows(MoveTemp(Choices)).Current(MoveTemp(Current)).Execute(MoveTemp(Execute));
 }
 
+bool AOpenLegendPlayer::PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const
+{
+    if (!Scene) return false;
+    const auto WorldHit = TraceSelection(Cursor);
+    FVector Start, Ray;
+    bSelf = DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Start,Ray)
+        && Scene->HitsOwnBody(Start,WorldHit ? ToScene(WorldHit->Position) : Start+Ray*HitResultTraceDistance);
+    if (!bSelf && (!WorldHit || (WorldHit->Contact.IsEmpty() && WorldHit->Surface.IsEmpty()))) return false;
+    Hit = bSelf ? FSelectionHit{} : *WorldHit;
+    return true;
+}
+
 void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& At)
 {
     if (!Session() || !Steering.CanControl() || !Hud || !Scene) return;
-    const auto Hit = TraceSelection(Cursor);
-    FVector Start, Ray;
-    const bool bSelf = DeprojectScreenPositionToWorld(Cursor.X, Cursor.Y, Start, Ray)
-        && Scene->HitsOwnBody(Start, Hit ? ToScene(Hit->Position) : Start + Ray * HitResultTraceDistance);
-    if (!bSelf && (!Hit || (Hit->Contact.IsEmpty() && Hit->Surface.IsEmpty()))) return;
+    FSelectionHit Hit;
+    bool bSelf = false;
+    if (!PickContextAtCursor(Cursor, Hit, bSelf)) return;
     ClearSelection(true);
     bSelfContext = bSelf;
     auto Context = MakeShared<FJsonObject>();
@@ -157,9 +167,9 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     {
         Context->SetStringField(TEXT("targetId"),String(Object(Session()->GetView(),TEXT("player")),TEXT("id")));
     }
-    else if (!Hit->Contact.IsEmpty())
+    else if (!Hit.Contact.IsEmpty())
     {
-        Target = Hit->Contact;
+        Target = Hit.Contact;
         const auto Body = Scene->CurrentContact(Target);
         TargetName = String(Body,TEXT("name"));
         TargetRevision = String(Body,TEXT("contextActionRevision"));
@@ -168,7 +178,7 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     else
     {
         bGroundContext = true;
-        auto Point = EncodePoint(Hit->Position); Point->SetStringField(TEXT("surfaceId"), Hit->Surface);
+        auto Point = EncodePoint(Hit.Position); Point->SetStringField(TEXT("surfaceId"), Hit.Surface);
         Context->SetObjectField(TEXT("position"), Point);
     }
     const auto Weak = TWeakObjectPtr(this);
@@ -179,6 +189,16 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
         SNew(SJadePane).Padding(6)[Panel], At, FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
     if (!ContextPopup.IsValid()) return;
     ContextContent = Panel;
+#if UE_BUILD_DEVELOPMENT
+    if (PointerCheck)
+    {
+        PointerCheck->Pixel=Cursor; PointerCheck->Screen=At; PointerCheck->Hit=Hit; PointerCheck->bSelf=bSelf;
+        PointerCheck->Timeline=SelectedTimeline; PointerCheck->Scope=SelectionScope;
+        PointerCheck->bLoaded=false; PointerCheck->bDisplayed=false; ++PointerCheck->Menus;
+        PointerCheck->bClickOnlyOpenedMenu = PointerCheck->Commands == PointerCheck->CommandsOnPress
+            && OrbitAngles.Equals(FVector2D(LookYaw,LookPitch),.0001);
+    }
+#endif
     UE_LOG(LogOpenLegendPointer,Verbose,TEXT("Right click opened the %s context menu"), bSelfContext ? TEXT("player") : bGroundContext ? TEXT("ground") : TEXT("subject"));
     if (!Session()->Send(TEXT("/api/actions"),Context,[Weak,Generation,At](int32 Status,FObject Result)
     {
@@ -303,6 +323,9 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
         })];
     });
     Panel->SetContent(Menu.MakeWidget());
+#if UE_BUILD_DEVELOPMENT
+    if (PointerCheck) PointerCheck->bLoaded=true;
+#endif
 }
 
 void AOpenLegendPlayer::RunWorldChoice(const FObject& Row,const FObject& Primary)

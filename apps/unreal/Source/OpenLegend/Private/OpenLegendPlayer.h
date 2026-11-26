@@ -202,8 +202,8 @@ private:
         FVector2D Pixel, Screen;
         FSelectionHit Hit;
         FString Timeline, Scope;
-        uint64 Menus = 0, Commands = 0;
-        bool bSelf = false, bLoaded = false, bDisplayed = false;
+        uint64 Menus = 0, Commands = 0, CommandsOnPress = 0;
+        bool bSelf = false, bLoaded = false, bDisplayed = false, bClickOnlyOpenedMenu = false;
     };
     TOptional<FPointerCheck> PointerCheck;
     void VerifyLastContextDrag();

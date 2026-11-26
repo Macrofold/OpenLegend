@@ -284,6 +284,9 @@ void AOpenLegendPlayer::BeginOrbit()
     if (!CanUseWorldControls() || !Steering.HasPose() || bAttackPointerHeld || !ReadPickCursor(Cursor, Screen)) return;
     OrbitPress = Screen;
     OrbitAngles = FVector2D(LookYaw, LookPitch);
+#if UE_BUILD_DEVELOPMENT
+    if (PointerCheck) PointerCheck->CommandsOnPress=PointerCheck->Commands;
+#endif
     bOrbitDragged = false;
     CancelPick();
     OrbitCursor = Cursor;
