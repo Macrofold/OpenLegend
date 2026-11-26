@@ -972,7 +972,6 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (OwnBody) UpdateArt(OwnArt, *OwnBody, Player, Height);
     }
 
-    const auto Clock = Object(View, TEXT("clock"));
     if (Bool(Clock,TEXT("paused")) && !MovingContacts.IsEmpty())
     {
         for (const auto& Id : MovingContacts)
