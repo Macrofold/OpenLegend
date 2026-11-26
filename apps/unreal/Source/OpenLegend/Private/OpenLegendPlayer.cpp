@@ -445,8 +445,13 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     const FVector Right = FRotator(0, LookYaw + 90, 0).Vector();
     const bool bShoulder = ViewAngle == ECamera::Shoulder;
     const bool bOverhead = bOrthographic;
-    const double Distance = bOverhead ? 3200. : (bShoulder ? 200. : 480.) * Zoom / 5.5;
-    const FVector Pivot = CameraFocus + FVector(0, 0, bOverhead ? 0 : 150);
+    // Both projections of the elevated camera frame the same ground point
+    // and vertical span (world-camera.ts). Follow and shoulder use a close pivot.
+    const bool bElevated = ViewAngle == ECamera::Elevated;
+    const double PerspectiveDistance = bElevated ? 100. * Zoom / FMath::Tan(FMath::DegreesToRadians(22.5))
+        : (bShoulder ? 200. : 480.) * Zoom / 5.5;
+    const double Distance = bOverhead ? FMath::Max(3200., 250. * Zoom) : PerspectiveDistance;
+    const FVector Pivot = CameraFocus + FVector(0, 0, bOverhead || bElevated ? 0 : 150);
     auto* Camera = ViewCamera->GetCameraComponent();
     // With the vertical axis fixed, UE interprets OrthoWidth as a vertical span.
     // The browser's zoom is a half-height in metres at every window aspect ratio.
@@ -638,8 +643,11 @@ void AOpenLegendPlayer::SelectCamera(ECamera Angle)
     LookPitch = ViewAngle == ECamera::Elevated ? -FMath::RadiansToDegrees(.68) : -12;
     bOrthographic = ViewAngle == ECamera::Elevated;
     if (ViewCamera)
+    {
+        ViewCamera->GetCameraComponent()->SetFieldOfView(ViewAngle == ECamera::Elevated ? 45 : 70);
         ViewCamera->GetCameraComponent()->SetProjectionMode(bOrthographic
             ? ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective);
+    }
     LastCameraTrace.Reset();
 }
 
