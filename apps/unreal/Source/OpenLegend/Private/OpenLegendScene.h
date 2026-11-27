@@ -173,6 +173,7 @@ private:
     FVector LastLightViewer = FVector::ZeroVector;
     bool bFireShadows = true;
     bool bSceneryStill = false;
+    bool bPictureAnimationPaused = false;
     TArray<FSurface> Surfaces;
     TMap<FString, int32, FDefaultSetAllocator, TAuthoredKeyFuncs<int32>> SupportIds;
     TArray<uint8> WalkableTiles;
@@ -212,6 +213,7 @@ private:
     bool UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const OpenLegend::FObject& Row,
         double Height);
     void ClearArt(FBodyArt& Art);
+    void UpdatePictureAnimation(FBodyArt& Art);
     static void AnimateBody(FBodyArt& Art, bool bMoving);
     void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, bool bContinuous);

@@ -69,6 +69,19 @@ namespace
             && SameNumber(A, B, TEXT("width")) && SameNumber(A, B, TEXT("height"))
             && SameNumber(A, B, TEXT("seed"));
     }
+
+    void SetPictureFrame(UBillboardComponent& Picture, int32 Frame, int32 Width, int32 Height)
+    {
+        Picture.SetUV(Frame * Width, Width, 0, Height);
+        for (const auto& Child : Picture.GetAttachChildren())
+            if (auto* Mask = Cast<UStaticMeshComponent>(Child))
+                if (auto* Paint = Cast<UMaterialInstanceDynamic>(Mask->GetMaterial(0)))
+                {
+                    const float FrameWidth = float(Width) / Picture.Sprite->GetSizeX();
+                    Paint->SetVectorParameterValue(TEXT("Frame"),
+                        FLinearColor(FrameWidth, Frame * FrameWidth, 0, 0));
+                }
+    }
 }
 
 AOpenLegendScene::AOpenLegendScene()
@@ -290,6 +303,20 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
     Art = {};
 }
 
+void AOpenLegendScene::UpdatePictureAnimation(FBodyArt& Art)
+{
+    if (!Art.IdleTimer.IsValid()) return;
+    if (bPictureAnimationPaused)
+    {
+        GetWorldTimerManager().PauseTimer(Art.IdleTimer);
+        // A paused browser hearth shows the opening frame of its sheet.
+        if (auto* Picture = Art.Illustration.Get(); Picture && Picture->U != 0)
+            SetPictureFrame(*Picture, 0, int32(Picture->UL), int32(Picture->VL));
+    }
+    else
+        GetWorldTimerManager().UnPauseTimer(Art.IdleTimer);
+}
+
 bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const FObject& Row,
     double Height)
 {
@@ -337,11 +364,8 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                         GetWorldTimerManager().SetTimer(Art.IdleTimer,
                             FTimerDelegate::CreateWeakLambda(Picture, [Picture, Width, Rows]
                             {
-                                Picture->SetUV(Picture->U == Width ? 2 * Width : Width, Width, 0, Rows);
-                                for (const auto& Child : Picture->GetAttachChildren())
-                                    if (auto* Mask = Cast<UStaticMeshComponent>(Child))
-                                        if (auto* Paint = Cast<UMaterialInstanceDynamic>(Mask->GetMaterial(0)))
-                                            Paint->SetVectorParameterValue(TEXT("Frame"),FLinearColor(float(Width)/Picture->Sprite->GetSizeX(),float(Picture->U)/Picture->Sprite->GetSizeX(),0,0));
+                                const int32 NextFrame = Picture->U == Width ? 2 : 1;
+                                SetPictureFrame(*Picture, NextFrame, Width, Rows);
                             }), 0.25f, true);
                     }
                 }
@@ -349,6 +373,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 Picture->SetupAttachment(&Body);
                 Picture->RegisterComponent();
                 Art.Illustration = Picture;
+                UpdatePictureAnimation(Art);
             }
         }
         const bool bAnimated = !bPicture && !bStatic && Parts.Num() >= 4;
@@ -913,7 +938,15 @@ void AOpenLegendScene::Apply(const FObject& View)
         Scope = NewScope;
     }
     const auto Clock = Object(View, TEXT("clock"));
-    const bool bStill = IsGlassMotionReduced() || Bool(Clock, TEXT("paused"));
+    const bool bPaused = Bool(Clock, TEXT("paused"));
+    const bool bPicturePaused = bPaused || Bool(Clock, TEXT("preparingNavigation"));
+    if (bPictureAnimationPaused != bPicturePaused)
+    {
+        bPictureAnimationPaused = bPicturePaused;
+        UpdatePictureAnimation(OwnArt);
+        for (auto& Entry : Contacts) UpdatePictureAnimation(Entry.Value.Art);
+    }
+    const bool bStill = IsGlassMotionReduced() || bPaused;
     if (bSceneryStill != bStill)
     {
         bSceneryStill = bStill;
@@ -975,7 +1008,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (OwnBody) UpdateArt(OwnArt, *OwnBody, Player, Height);
     }
 
-    if (Bool(Clock,TEXT("paused")) && !MovingContacts.IsEmpty())
+    if (bPaused && !MovingContacts.IsEmpty())
     {
         for (const auto& Id : MovingContacts)
         {
