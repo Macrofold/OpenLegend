@@ -6,3 +6,10 @@ export const BASE_BIRD_REFUGES = {
 } as const;
 
 export const BASE_BIRD_REFUGE_CLEARANCE = 1.5;
+
+export const BASE_BIRD_DECK_ROUTE = 'clearing-bird-deck';
+export const BASE_BIRD_DECK_PERCH = {
+  position: { x: 22, y: 3, z: 5.5 },
+  landingSurfaceId: 'lookout-deck',
+  waitSeconds: 0,
+} as const;

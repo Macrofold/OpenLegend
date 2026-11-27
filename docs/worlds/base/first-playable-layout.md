@@ -74,7 +74,7 @@ This distant stock is an optional opportunity: a player might negotiate, receive
 
 ## Wildlife and recovery places
 
-Preserve the original ordinary hares/deer, original flight bird and territorial stag placements. Relocate the existing three outer wolves to `(96,80)`, `(99,82)`, `(102,78)`, and two bears to `(88,96)`, `(58,94)`. Their stable entity identities remain the ones from the original initializer; the authored logical role maps resolve those IDs once. Do not create new wolves while leaving the old three active.
+Preserve the original ordinary hares/deer, the bird on the lookout deck and the territorial stag placements. Relocate the existing three outer wolves to `(96,80)`, `(99,82)`, `(102,78)`, and two bears to `(88,96)`, `(58,94)`. Their stable entity identities remain the ones from the original initializer; the authored logical role maps resolve those IDs once. Do not create new wolves while leaving the old three active.
 
 Wolf home anchor is `(99,82)`; familiar destinations `(71,54)`, `(48,72)`, `(75,37)` and the western pasture at `(26,36)`. The pasture is known hunting habitat, not knowledge that a particular prey animal is there. This gives real wildlife travel a reason to cross western resource routes while keeping arrival and target choice independent of player construction. Bears use homes at their initial positions and known foraging anchors `(71,54)`, `(48,72)`, `(20,61)` as physically reachable. Prey keep their existing local homes and receive the nearest two pasture anchors as authored habitat familiarity. Pasture anchors are `(26,36)`, `(50,58)`, `(81,74)`, each with the finite units defined in roaming. A familiar anchor is not a current route/stock guarantee. No animal receives a player-camp anchor.
 

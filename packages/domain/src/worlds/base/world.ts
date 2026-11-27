@@ -16,6 +16,7 @@ import { BASE_PERSON_ROLES } from './people-config.js';
 import { BASE_WORK_ACTIVITY_HOST } from './work-activity.js';
 import { BASE_MEAL_ACTIVITY_HOST } from './meal-activity.js';
 import { baseAnimalResponse } from './animal-response-profile.js';
+import { BASE_BIRD_DECK_PERCH, BASE_BIRD_DECK_ROUTE } from './flight-profile.js';
 import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
 import { emptyEntities } from '../../entity-collection.js';
 import { BASE_NATIVE_ACTIVITY_HOSTS } from './native-activities.js';
@@ -780,11 +781,16 @@ function buildBaseWorld(
       name: 'Woodland bird',
       appearance: 'study:bird-grey-wing',
       kind: 'animal',
-      placement: worldPlacement({ x: 22, y: 3, z: 5.5 }, 'lookout-deck'),
+      placement: worldPlacement(BASE_BIRD_DECK_PERCH.position, BASE_BIRD_DECK_PERCH.landingSurfaceId),
       spatial: {
         ...baseSpatial('bird'),
         heading: 0,
-        flight: { routeId: 'clearing-bird-loop', next: 1, waitSeconds: 180 },
+        flight: {
+          routeId: BASE_BIRD_DECK_ROUTE,
+          next: world.flightRoutes[BASE_BIRD_DECK_ROUTE]!.points.length - 1,
+          waitSeconds: 0,
+          atRest: true,
+        },
       },
       actor: nativeActor(
         'bird',
@@ -793,7 +799,7 @@ function buildBaseWorld(
           (definition) => definition.id === 'wilderness:energy',
         ),
       ),
-      animal: baseAnimalResponse(world, 'bird', 0, 'clearing-bird-loop'),
+      animal: baseAnimalResponse(world, 'bird', 0, BASE_BIRD_DECK_ROUTE),
     },
   ];
   for (const entity of entities) {

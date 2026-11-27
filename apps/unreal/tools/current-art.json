@@ -6,7 +6,10 @@
     "mercenary-model": "apps/client/src/characters/mercenary-assets/mercenary.glb",
     "study:deer-woodland-doe": "apps/client/src/props/art-study/source-woodland-doe/woodland-doe-quiet-motion.glb",
     "study:stag-branching-antlers": "apps/client/src/props/art-study/source-woodland-stag/woodland-stag-quiet-motion.glb",
-    "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
+    "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb",
+    "study:kest-travel-coat": "apps/client/src/props/art-study/source-kest/kest-travel-coat-motion.glb",
+    "study:orin-field-tunic": "apps/client/src/props/art-study/source-orin/orin-field-tunic-motion.glb",
+    "study:tavin-work-vest": "apps/client/src/props/art-study/source-tavin/tavin-work-vest-motion.glb"
   },
   "mercenary": {
     "motion": "apps/client/src/characters/mercenary-assets/mercenary-motion.glb",
@@ -57,6 +60,9 @@
   "menuSeal": "apps/client/src/design-system/gildmoss/art/ui/logo-seal-campfire-32@2x.png",
   "notices": [
     "apps/client/src/props/art-study/source-sheet-people/catalog.json",
+    "apps/client/src/props/art-study/source-kest/catalog.json",
+    "apps/client/src/props/art-study/source-orin/catalog.json",
+    "apps/client/src/props/art-study/source-tavin/catalog.json",
     "apps/client/src/props/library-animals/ATTRIBUTION.md",
     "apps/client/src/props/library-animals/CC0-1.0.txt",
     "apps/client/src/props/art-study/source-bird/catalog.json",
