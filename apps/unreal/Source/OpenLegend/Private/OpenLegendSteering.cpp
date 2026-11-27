@@ -53,7 +53,7 @@ bool FOpenLegendSteering::ConsumeGestureInterruption()
     return bInterrupted;
 }
 
-bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene* Scene)
+bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene* Scene, bool bWalkDestination)
 {
     if (!View)
     {
@@ -134,18 +134,24 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         const double Interval = WorldStep / Ratio;
         const FVector Delta = ConfirmedFoot - DisplayedFoot;
         const FVector2D Direction(Delta.X,Delta.Z);
+        const double Distance = Delta.Size();
+        const double MetresPerSecond = Ratio * MetersPerGameSecond;
+        const double CatchUp = bWalkDestination ? Expiry : Interval;
         // Only interpolate between admitted positions on the same support.
-        // An interrupted stream, jump, or newly blocked leg goes straight to its safe pose.
-        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= 0.18 && !Direction.IsNearlyZero()
-            && Delta.Size() <= WorldStep * MetersPerGameSecond + Width)
+        // A planned walk can first arrive with several steps already included.
+        // A current click permits one lease of confirmed travel while the local
+        // route is clear. Larger jumps still go straight to the confirmed pose.
+        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= FMath::Max(.18, CatchUp)
+            && !Direction.IsNearlyZero() && Distance <= CatchUp * MetresPerSecond + Width)
         {
             FVector Checked = DisplayedFoot;
             FString Surface = Support;
             if (Scene->ConstrainStep(Checked, Surface, Direction.GetSafeNormal(),
-                    Delta.Size(), Width, Height, MaxSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
+                    Distance, Width, Height, MaxSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
             {
+                const double Playback = bWalkDestination ? FMath::Max(Interval, Distance / MetresPerSecond) : Interval;
                 ConfirmedStep = FConfirmedStep{DisplayedFoot, DisplayedYaw, Now,
-                    FMath::Clamp(Interval, 1. / 60., .10), Scene->CameraGeometryRevision()};
+                    FMath::Clamp(Playback, 1. / 60., .10), Scene->CameraGeometryRevision()};
             }
         }
     }

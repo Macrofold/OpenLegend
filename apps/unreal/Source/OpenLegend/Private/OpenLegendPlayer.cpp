@@ -485,7 +485,8 @@ void AOpenLegendPlayer::ApplyView()
 {
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    const bool bKeepGesture = Steering.AcceptView(View, Scene);
+    const bool bWalkDestination = WalkMarker && !WalkMarker->BatchedLines.IsEmpty();
+    const bool bKeepGesture = Steering.AcceptView(View, Scene, bWalkDestination);
     if (Attack) Attack->AcceptView(View);
     if (!Steering.CanControl()) CancelPointerGesture();
     if (Scene)
@@ -782,7 +783,8 @@ void AOpenLegendPlayer::ShowWalkMarker(const FSelectionHit& Hit)
 {
     if (!WalkMarker)
     {
-        WalkMarker = NewObject<ULineBatchComponent>(this);
+        WalkMarker = NewObject<ULineBatchComponent>(Scene);
+        WalkMarker->SetupAttachment(Scene->GetRootComponent());
         WalkMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         WalkMarker->RegisterComponent();
     }
@@ -1448,7 +1450,11 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     const bool bAccepted = Bool(Result, TEXT("ok")) || !JobStatus.IsEmpty();
     const bool bWalk = String(Object(Original, TEXT("command")), TEXT("type")) == TEXT("move");
     if (bAccepted && bWalk) Outcome.Reset();
-    else Outcome = Message.IsEmpty() ? (bAccepted ? TEXT("Request accepted.") : TEXT("Request refused.")) : Message;
+    else
+    {
+        if (bWalk && WalkMarker) WalkMarker->Flush();
+        Outcome = Message.IsEmpty() ? (bAccepted ? TEXT("Request accepted.") : TEXT("Request refused.")) : Message;
+    }
     if (bAccepted && Composer && SubmittedDraft && *SubmittedDraft == DraftRevision)
     {
         bUnaddressedSpeechDraft = false;
