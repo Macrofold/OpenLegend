@@ -700,7 +700,7 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty())
-                ? EVisibility::Visible : EVisibility::Collapsed; })[
+                ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[
                 SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()

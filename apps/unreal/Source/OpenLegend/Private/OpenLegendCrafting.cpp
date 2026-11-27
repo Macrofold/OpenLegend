@@ -84,7 +84,13 @@ public:
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 9).VAlign(VAlign_Top)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                     .HintText(FText::FromString(TEXT("Search recipes")))
-                    .OnTextChanged_Lambda([this](const FText& Input) { Query = Input.ToString().TrimStartAndEnd(); Render(); })]
+                    .OnTextChanged_Lambda([this](const FText& Input)
+                    {
+                        auto Next = Input.ToString().TrimStartAndEnd();
+                        if (SameWireText(Query, Next)) return;
+                        Query = MoveTemp(Next);
+                        Render();
+                    })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                     + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 10).VAlign(VAlign_Top)[
@@ -103,10 +109,12 @@ public:
         if (bOpen == bVisible) return;
         bVisible = bOpen;
         SetVisibility(bOpen ? EVisibility::Visible : EVisibility::Collapsed);
-        ++Request;
-        Offer.Reset();
-        MoreOptions.Reset();
         if (bVisible) UpdateView(true);
+        else
+        {
+            ResetOffer();
+            DisplayOptions();
+        }
     }
 
 private:
@@ -119,11 +127,13 @@ private:
         const FString Timeline = String(View, TEXT("saveTimeline"));
         if (!SameWireText(Scope, CurrentScope) || !SameWireText(Timeline, CurrentTimeline))
         {
-            ++Request;
+            ResetOffer();
+            ReadId.Reset();
+            MoreOptions.Reset();
             CurrentScope = Scope;
             CurrentTimeline = Timeline;
             Selected.Reset(); Category.Reset(); Source.Reset(); Query.Reset(); bHaveAll = false;
-            Offer.Reset(); Rows.Reset(); bForce = true;
+            Rows.Reset(); ShownMethod.Reset(); bForce = true;
             Search->SetText(FText::GetEmpty());
             Owned->SetIsChecked(ECheckBoxState::Unchecked);
             Categories->ClearChildren(); Recipes->ClearChildren(); Details->ClearChildren(); Sources->ClearChildren();
@@ -137,11 +147,17 @@ private:
         const auto Body = Object(View, TEXT("player"));
         const double Stock = NumberOr(Body, TEXT("inventoryRevision"), -1);
         const bool Alive = Bool(Body, TEXT("alive"));
-        if (!bForce && Rows.Pin() == Rec && bPaused == Paused && Rate == Speed && bControl == Control
-            && Stock == InventoryRevision && bAlive == Alive) return;
+        const auto Presentation = Object(View, TEXT("presentation"));
+        const auto Config = Object(Presentation, TEXT("crafting"));
+        const auto Release = Object(View, TEXT("presentationRelease"));
+        const bool bOffersChanged = bForce || Rows.Pin() != Rec || bPaused != Paused
+            || bControl != Control || Stock != InventoryRevision || bAlive != Alive;
+        if (!bOffersChanged && Rate == Speed && CraftingConfig.Pin() == Config && ArtRelease.Pin() == Release) return;
+        CraftingConfig = Config;
+        ArtRelease = Release;
         bPaused = Paused; Rate = Speed; bControl = Control; Rows = Rec; InventoryRevision = Stock; bAlive = Alive;
-        ReadId.Reset();
-        Render();
+        if (bOffersChanged) ReadId.Reset();
+        Render(true);
     }
 
     void Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
@@ -153,13 +169,14 @@ private:
             .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })];
     }
 
-    void Render()
+    void Render(bool bRefreshDetails = false)
     {
         if (!bVisible || !Session.IsValid()) return;
         const auto View = Session->GetView();
         if (!View) return;
         Categories->ClearChildren(); Sources->ClearChildren(); Recipes->ClearChildren();
-        FObject First, Picked;
+        FObject Method;
+        TArray<FObject, TInlineAllocator<32>> VisibleMethods;
         const auto& Style = FMenuStyle::Get();
         const bool bArt = IsInstalledArtRelease(Object(View, TEXT("presentationRelease")));
         TMap<FString, int32> Counts;
@@ -185,17 +202,24 @@ private:
                 { return String(Record(V), TEXT("name")).Contains(Query); })) continue;
             ++Count; ++Counts.FindOrAdd(CatId);
             if (!Category.IsEmpty() && !SameWireText(Category, CatId)) continue;
-            if (!First) First = Row;
+            VisibleMethods.Add(Row);
+            if (SameWireText(String(Row, TEXT("id")), Selected)) Method = Row;
+        }
+        if (!Method && !VisibleMethods.IsEmpty()) Method = VisibleMethods[0];
+        Selected = String(Method, TEXT("id"));
+        for (const auto& Row : VisibleMethods)
+        {
             const FString Id = String(Row, TEXT("id"));
-            if (SameWireText(Id, Selected)) Picked = Row;
-            const bool bSelected = SameWireText(Id, Selected) || (Selected.IsEmpty() && Row == First);
             const auto& Outputs=Array(Row,TEXT("outputs"));
             const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
             const FText Title = FText::FromString(RecipeTitle(Row));
             Recipes->AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
-                .ButtonStyle(bSelected ? &Style.SelectedTile : &Style.Quiet).AccessibleText(Title)
+                .ButtonStyle(Row == Method ? &Style.SelectedTile : &Style.Quiet).AccessibleText(Title)
                 .ContentPadding(FMargin(8, 4))
-                .OnClicked_Lambda([this,Id]{Selected=Id; Render(); return FReply::Handled();})
+                .OnClicked_Lambda([this, Id]{
+                    if (!SameWireText(Selected, Id)) { Selected = Id; Render(); }
+                    return FReply::Handled();
+                })
                 [SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[
                         SNew(SBorder).BorderImage(&Style.Well).Padding(0)[
@@ -221,22 +245,30 @@ private:
             {TEXT("player"),TEXT("Players")},{TEXT("npc"),TEXT("NPCs")}};
         for (const auto& Origin : Origins)
             Choice(*Sources, Origin.Value, Source == Origin.Key, [this, Id=Origin.Key]{ Source = Id; Selected.Reset(); Render(); });
-        const auto Method = Picked ? Picked : First;
-        Selected = String(Method, TEXT("id"));
-        const bool NeedsOffer=!SameWireText(ReadId,Selected);
-        if (NeedsOffer)
+        const bool bNeedsOffer = !SameWireText(ReadId, Selected);
+        if (bNeedsOffer)
         {
-            ReadId = Selected; Offer.Reset(); OfferMessage.Reset(); ++Request;
-            MoreOptions.Reset();
-            OfferRows.Reset();
+            ReadId = Selected;
+            ResetOffer();
         }
-        Details->ClearChildren();
         if (!Method)
         {
+            ShownMethod.Reset();
+            MoreOptions.Reset();
+            Details->ClearChildren();
             Recipes->AddSlot().AutoHeight()[Line(Array(View,TEXT("recipes")).IsEmpty() ?
                 TEXT("No methods learned yet.") : TEXT("No recipes match."))];
             return;
         }
+        if (!bRefreshDetails && !bNeedsOffer && ShownMethod.Pin() == Method) return;
+        ShownMethod = Method;
+        RenderDetails(Method, bArt);
+        if (bNeedsOffer && bControl) ReadOffer();
+    }
+
+    void RenderDetails(const FObject& Method, bool bArt)
+    {
+        Details->ClearChildren();
         const auto& Outputs=Array(Method,TEXT("outputs"));
         const auto MainOutput=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
         Details->AddSlot().AutoHeight().Padding(0,0,0,7)[SNew(SBorder)
@@ -315,9 +347,16 @@ private:
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(MoreOptions,SBox)]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
                     .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh crafting")))
-                    .OnClicked_Lambda([this]{++Request; Offer.Reset(); OfferRows.Reset(); DisplayOptions(); ReadOffer(); return FReply::Handled();})]]];
+                    .OnClicked_Lambda([this]{ResetOffer(); DisplayOptions(); ReadOffer(); return FReply::Handled();})]]];
         DisplayOptions();
-        if (NeedsOffer && bControl) ReadOffer();
+    }
+
+    void ResetOffer()
+    {
+        ++Request;
+        Offer.Reset();
+        OfferMessage.Reset();
+        OfferRows.Reset();
     }
 
     void DisplayOptions()
@@ -373,6 +412,7 @@ private:
     TSharedPtr<SCheckBox> Owned;
     TSharedPtr<SVerticalBox> Categories, Sources, Recipes, Details;
     TWeakPtr<FJsonValue> Rows;
+    TWeakPtr<const FJsonObject> CraftingConfig, ArtRelease, ShownMethod;
     FString CurrentScope, CurrentTimeline, Selected, Query, Category, Source, ReadId, OfferMessage;
     FObject Offer;
     TSharedPtr<SBox> MoreOptions;

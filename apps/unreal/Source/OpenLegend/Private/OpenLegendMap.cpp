@@ -17,6 +17,33 @@
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 
+namespace
+{
+// Bucket by screen row to avoid testing names against distant pins on each
+// paint. The exact rectangle check still determines what can be drawn.
+class FMapLabelSpace
+{
+public:
+    void Add(const FSlateRect& Rect)
+    {
+        for (int32 Band = Row(Rect.Top); Band <= Row(Rect.Bottom); ++Band)
+            Bands.FindOrAdd(Band).Add(Rect);
+    }
+
+    bool Intersects(const FSlateRect& Rect) const
+    {
+        for (int32 Band = Row(Rect.Top); Band <= Row(Rect.Bottom); ++Band)
+            if (const auto* Items = Bands.Find(Band); Items && Items->ContainsByPredicate([&](const FSlateRect& Other)
+                { return FSlateRect::DoRectanglesIntersect(Rect, Other); })) return true;
+        return false;
+    }
+
+private:
+    static int32 Row(float Top) { return FMath::FloorToInt(Top / 32.f); }
+    TMap<int32, TArray<FSlateRect, TInlineAllocator<8>>, TInlineSetAllocator<16>> Bands;
+};
+}
+
 namespace OpenLegend
 {
 bool FInitialKnownPlaces::Matches(const FObject& View) const
@@ -304,22 +331,30 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     LabelFont.OutlineSettings.OutlineSize = 1;
     LabelFont.OutlineSettings.OutlineColor = FLinearColor::FromSRGBColor(FColor(255,248,228,180));
     const FSlateRect MapArea(0, 0, Size.X, Size.Y);
-    TArray<FSlateRect, TInlineAllocator<16>> Occupied;
-    if (Player && Contains(*Player))
+    constexpr double PinRadius = 12.;
+    constexpr double LabelGap = 2.;
+    FMapLabelSpace Occupied;
+    const auto ReserveMarker = [&](const TOptional<FVector2D>& Point, double Radius)
     {
-        const auto At = TopLeft + Normalized(*Player) * Extent;
-        Occupied.Emplace(At.X - 24, At.Y - 24, At.X + 24, At.Y + 24);
-    }
+        if (!Point || !Contains(*Point)) return;
+        const auto At = TopLeft + Normalized(*Point) * Extent;
+        const FSlateRect Rect(At.X - Radius, At.Y - Radius, At.X + Radius, At.Y + Radius);
+        if (FSlateRect::DoRectanglesIntersect(MapArea, Rect)) Occupied.Add(Rect);
+    };
+    ReserveMarker(Player, 24.);
+    ReserveMarker(Draft, 7.);
     TArray<TPair<const FMapPin*, FVector2D>, TInlineAllocator<16>> VisiblePins;
     for (const auto& Entry : Pins)
     {
         if (!Contains(Entry.Point)) continue;
         const FVector2D Location = TopLeft + Normalized(Entry.Point) * Extent;
-        if (Location.X < -12 || Location.Y < -12 || Location.X > Size.X + 12 || Location.Y > Size.Y + 12) continue;
-        Box(Layer + 3, Location - FVector2D(12), FVector2D(24), &Disc, FLinearColor::White);
+        const FSlateRect Rect(Location.X - PinRadius, Location.Y - PinRadius,
+            Location.X + PinRadius, Location.Y + PinRadius);
+        if (!FSlateRect::DoRectanglesIntersect(MapArea, Rect)) continue;
+        Box(Layer + 3, Location - FVector2D(PinRadius), FVector2D(PinRadius * 2), &Disc, FLinearColor::White);
         Box(Layer + 4, Location - FVector2D(8), FVector2D(16), Menu.Icon(*Entry.Icon), FLinearColor::White);
         VisiblePins.Emplace(&Entry, Location);
-        Occupied.Emplace(Location.X - 12, Location.Y - 12, Location.X + 12, Location.Y + 12);
+        Occupied.Add(Rect);
     }
     for (const auto& PinAt : VisiblePins)
     {
@@ -329,11 +364,10 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         const double X = FMath::Clamp(Location.X - Entry.LabelSize.X * .5, 2., Size.X - Entry.LabelSize.X - 2);
         // Keep every pin selectable. At crowded zoom levels, try either side
         // of the pin before leaving its name to the places list or a closer view.
-        for (const double Y : {Location.Y + 13, Location.Y - Entry.LabelSize.Y - 13})
+        for (const double Y : {Location.Y + PinRadius + LabelGap, Location.Y - Entry.LabelSize.Y - PinRadius - LabelGap})
         {
             const FSlateRect Label(X - 2, Y - 1, X + Entry.LabelSize.X + 2, Y + Entry.LabelSize.Y + 1);
-            if (!FSlateRect::IsRectangleContained(MapArea, Label) || Occupied.ContainsByPredicate([&](const FSlateRect& Other)
-            { return FSlateRect::DoRectanglesIntersect(Label, Other); })) continue;
+            if (!FSlateRect::IsRectangleContained(MapArea, Label) || Occupied.Intersects(Label)) continue;
             Occupied.Add(Label);
             FSlateDrawElement::MakeText(Elements, Layer + 5, Geometry.ToPaintGeometry(Entry.LabelSize,
                 FSlateLayoutTransform(FVector2D(X, Y))), Entry.Label, LabelFont, ESlateDrawEffect::None, MapInk);

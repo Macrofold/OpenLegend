@@ -296,38 +296,54 @@ private:
         const FString Scope=String(Access,TEXT("scope"));
         const auto Narrator=Object(View,TEXT("narrator"));
         const auto Id=String(Narrator,TEXT("id"));
-        const auto Introduction=String(Object(View,TEXT("presentation")),TEXT("introduction"));
-        bHasIntroduction=!Introduction.IsEmpty();
-        Intro->SetText(FText::FromString(Introduction));
-        const auto Player=Object(View,TEXT("player"));
-        FVector Foot;
-        if (bHasIntroduction && Point(Object(Player,TEXT("position")),Foot))
+        const auto Presentation=Object(View,TEXT("presentation"));
+        const auto Introduction=Presentation ? Presentation->TryGetField(TEXT("introduction")) : nullptr;
+        if (Introduction != IntroductionSource)
         {
+            IntroductionSource=Introduction;
+            FString Text;
+            bHasIntroduction=Introduction && Introduction->TryGetString(Text) && !Text.IsEmpty();
+            Intro->SetText(FText::FromString(MoveTemp(Text)));
+        }
+        const bool bControlling=Bool(Access,TEXT("controlling"));
+        if (bHasIntroduction)
+        {
+            const auto Player=Object(View,TEXT("player"));
             auto World=String(View,TEXT("worldId")), Timeline=String(View,TEXT("saveTimeline"));
             auto Actor=String(Player,TEXT("id"));
             const double Life=NumberOr(Player,TEXT("life"),0);
-            if (!SameWireText(OpeningState.World,World) || !SameWireText(OpeningState.Timeline,Timeline)
-                || !SameWireText(OpeningState.Actor,Actor) || OpeningState.Life!=Life)
+            const bool bNewOpening=!SameWireText(OpeningState.World,World) || !SameWireText(OpeningState.Timeline,Timeline)
+                || !SameWireText(OpeningState.Actor,Actor) || OpeningState.Life!=Life;
+            FVector Foot;
+            if ((bNewOpening || OpeningState.Origin) && Point(Object(Player,TEXT("position")),Foot))
             {
-                OpeningState={MoveTemp(World),MoveTemp(Timeline),MoveTemp(Actor),Life,Foot};
-                bDismissed=false;
-                bExpanded=true;
-                Disclosure();
-            }
-            else if (OpeningState.Origin && Bool(Access,TEXT("controlling")))
-            {
-                // Only the admitted player pose can clear the expanded guide.
-                // Ignore small corrections and height changes at the same spot.
-                constexpr double ArrivalTravelMetres=.75;
-                const auto Delta=Foot-*OpeningState.Origin;
-                if (FVector2D(Delta.X,Delta.Z).SizeSquared() >= FMath::Square(ArrivalTravelMetres))
+                if (bNewOpening)
                 {
-                    OpeningState.Origin.Reset();
-                    bExpanded=false;
+                    OpeningState={MoveTemp(World),MoveTemp(Timeline),MoveTemp(Actor),Life,Foot};
+                    bDismissed=false;
+                    bExpanded=true;
                     Disclosure();
+                }
+                else if (!bControlling || !bPreviouslyControlling)
+                {
+                    // A new control grant starts at the admitted pose. Another
+                    // controller's movement does not close this player's guide.
+                    OpeningState.Origin=Foot;
+                }
+                else
+                {
+                    constexpr double ArrivalTravelMetres=.75;
+                    const auto Delta=Foot-*OpeningState.Origin;
+                    if (FVector2D(Delta.X,Delta.Z).SizeSquared() >= FMath::Square(ArrivalTravelMetres))
+                    {
+                        OpeningState.Origin.Reset();
+                        bExpanded=false;
+                        Disclosure();
+                    }
                 }
             }
         }
+        bPreviouslyControlling=bControlling;
         if (!View || !bInitialized || !SameWireText(Scope,LastScope))
         {
             bInitialized=!!View;LastScope=Scope;Hide();LastId=Id;return;
@@ -345,7 +361,7 @@ private:
     }
     EActiveTimerReturnType ReadTime(double Now,float)
     {
-        if(FSlateApplication::Get().IsActive() && !OpenLegendCaptionTimersPaused() && !IsHovered())
+        if(FSlateApplication::Get().IsActive() && !OpenLegendCaptionTimersPaused() && !Caption->IsHovered())
             Remaining-=static_cast<float>(Now-LastTick);
         LastTick=Now;
         if(Remaining>0)return EActiveTimerReturnType::Continue;
@@ -354,6 +370,7 @@ private:
     TWeakObjectPtr<UOpenLegendSession> Session;
     TSharedPtr<SBox> Opening,IntroArea,Caption;
     TSharedPtr<STextBlock> Intro,Line,Performance;
+    TSharedPtr<FJsonValue> IntroductionSource;
     TWeakPtr<FActiveTimerHandle> Timer;
     FString LastId,LastScope;
     struct FOpeningState
@@ -365,7 +382,7 @@ private:
     TAttribute<bool> ShowOpening;
     double LastTick=0;
     float Remaining=0;
-    bool bExpanded=true,bInitialized=false,bHasIntroduction=false,bDismissed=false;
+    bool bExpanded=true,bInitialized=false,bHasIntroduction=false,bDismissed=false,bPreviouslyControlling=false;
 };
 
 class SEventQuickView final : public SCompoundWidget
