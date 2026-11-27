@@ -166,8 +166,8 @@ void AOpenLegendPlayer::RestoreMenuFocus(EOpenLegendMenuPage Previous,EOpenLegen
     if (Current!=EOpenLegendMenuPage::Closed) return;
     const auto Opener=MenuOpener.Pin();
     MenuOpener.Reset();
-    if (Opener && Opener->GetVisibility().IsVisible() && Opener->SupportsKeyboardFocus()) Slate.SetKeyboardFocus(Opener);
-    else Slate.SetAllUserFocusToGameViewport();
+    if (!Opener || !Opener->SupportsKeyboardFocus() || !Slate.SetKeyboardFocus(Opener))
+        Slate.SetAllUserFocusToGameViewport();
 }
 
 void AOpenLegendPlayer::QueueCameraSave()

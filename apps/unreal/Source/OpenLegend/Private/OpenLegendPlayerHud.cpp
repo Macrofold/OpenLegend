@@ -405,6 +405,8 @@ void AOpenLegendPlayer::BuildHud()
 
     auto Wordmark = Style.Title(18);
     Wordmark.LetterSpacing = 160;
+    const auto PauseLabel = TAttribute<FText>::CreateLambda([Paused]
+        { return FText::FromString(Paused() ? TEXT("Resume") : TEXT("Pause")); });
     const auto GameMenu = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,9,0,1)[Seal()]
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 5)[
@@ -424,7 +426,7 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
             SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[
                 SNew(SButton).ButtonStyle(&Style.Tile).IsEnabled(CanAct)
-                .ToolTip(MakeJadeToolTip(TAttribute<FText>::CreateLambda([Paused] { return FText::FromString(Paused() ? TEXT("Resume") : TEXT("Pause")); })))
+                .AccessibleText(PauseLabel).ToolTip(MakeJadeToolTip(PauseLabel))
                 .OnClicked_Lambda([this] { TogglePause(); return FReply::Handled(); })[
                     SNew(SImage).Image_Lambda([Paused, Resume = Style.Icon(TEXT("ui-play")), Pause = Style.Icon(TEXT("ui-pause"))]
                     { return Paused() ? Resume : Pause; })]]]
