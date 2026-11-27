@@ -46,6 +46,13 @@ bool FOpenLegendSteering::CanSteer() const
         && Ratio > 0 && Renewal > 0 && Expiry > 0 && MetersPerGameSecond > 0;
 }
 
+void FOpenLegendSteering::BeginWalkPresentation()
+{
+    // Rust withholds manual steering terms while executing its own route.
+    // The last permitted pace bounds playback of confirmed positions only.
+    if (CanSteer()) WalkPresentation = FWalkPresentation{MetersPerGameSecond, MaxSlope};
+}
+
 bool FOpenLegendSteering::ConsumeGestureInterruption()
 {
     const bool bInterrupted = bGestureInterrupted;
@@ -124,8 +131,11 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     const double NewConfirmed = NumberOr(Current, TEXT("gameSeconds"), 0);
     const double WorldSeconds = NumberOr(Clock, TEXT("seconds"), -1);
     const double WorldStep = WorldSeconds - ConfirmedWorldSeconds;
+    if (!bWalkDestination) WalkPresentation.Reset();
+    const double PlaybackSpeed = WalkPresentation ? WalkPresentation->Speed : MetersPerGameSecond;
+    const double PlaybackSlope = WalkPresentation ? WalkPresentation->MaxSlope : MaxSlope;
     const bool bConfirmedOnly = Scene && bPreviousPose && bPose && bSameInput && bSameSupport
-        && Ratio > 0 && MetersPerGameSecond > 0 && NewActive == 0 && Active == 0 && History.IsEmpty();
+        && Ratio > 0 && PlaybackSpeed > 0 && NewActive == 0 && Active == 0 && History.IsEmpty();
     if (!bConfirmedOnly)
         ConfirmedStep.Reset();
     else if (!PreviousFoot.Equals(ConfirmedFoot, UE_DOUBLE_KINDA_SMALL_NUMBER))
@@ -135,7 +145,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         const FVector Delta = ConfirmedFoot - DisplayedFoot;
         const FVector2D Direction(Delta.X,Delta.Z);
         const double Distance = Delta.Size();
-        const double MetresPerSecond = Ratio * MetersPerGameSecond;
+        const double MetresPerSecond = Ratio * PlaybackSpeed;
         const double CatchUp = bWalkDestination ? Expiry : Interval;
         // Only interpolate between admitted positions on the same support.
         // A planned walk can first arrive with several steps already included.
@@ -147,7 +157,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
             FVector Checked = DisplayedFoot;
             FString Surface = Support;
             if (Scene->ConstrainStep(Checked, Surface, Direction.GetSafeNormal(),
-                    Distance, Width, Height, MaxSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
+                    Distance, Width, Height, PlaybackSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
             {
                 const double Playback = bWalkDestination ? FMath::Max(Interval, Distance / MetresPerSecond) : Interval;
                 ConfirmedStep = FConfirmedStep{DisplayedFoot, DisplayedYaw, Now,

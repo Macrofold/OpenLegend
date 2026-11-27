@@ -21,6 +21,7 @@ public:
     bool CanControl() const { return bControlling; }
     // An eligible controller can keep its held direction while Update waits for recovery.
     bool CanSteer() const;
+    void BeginWalkPresentation();
     // Clear held keys when the interruption cannot preserve movement intent.
     bool ConsumeGestureInterruption();
     void Stop(UOpenLegendSession& Session, double Now);
@@ -51,6 +52,11 @@ private:
         uint64 GeometryRevision;
     };
     TOptional<FConfirmedStep> ConfirmedStep;
+    struct FWalkPresentation
+    {
+        double Speed, MaxSlope;
+    };
+    TOptional<FWalkPresentation> WalkPresentation;
     void SampleConfirmedStep(double Now, uint64 GeometryRevision, FVector& Foot, double& Yaw) const;
     double Ratio = 0, MetersPerGameSecond = 0, Width = 0, Height = 0, MaxSlope = 0;
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;

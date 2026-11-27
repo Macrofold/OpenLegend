@@ -891,6 +891,7 @@ void AOpenLegendPlayer::EndPick()
     if (SubmitCommand(Command))
     {
         bOpeningDismissedByPlay = true;
+        Steering.BeginWalkPresentation();
         ShowWalkMarker(*Hit);
         UE_LOG(LogOpenLegendPointer, Verbose, TEXT("Left click requested a walk"));
     }
