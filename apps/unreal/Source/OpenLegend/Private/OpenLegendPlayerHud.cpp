@@ -553,7 +553,7 @@ void AOpenLegendPlayer::BuildHud()
                                 SNew(SBox).HeightOverride(1)[SNew(SImage).Image(&Style.Divider)]]
                             + SVerticalBox::Slot().AutoHeight()[
                                 SNew(STextBlock).Font(Style.Body(13)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
-                                .Text(FText::FromString(TEXT("Have an invitation? Open your invitation link before signing in.")))]]]]]
+                                .Text(FText::FromString(TEXT("Have an invitation? Open your invitation link before signing in.")))]]]]]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(TAttribute<FMargin>::CreateLambda([WorkspaceSize]{
             const auto Size=WorkspaceSize();
             return FMargin(Size.X < 720 || Size.Y <= 600 ? 8 : 24);
