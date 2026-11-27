@@ -300,7 +300,8 @@ bool AOpenLegendPlayer::WouldUseKeyboard() const
 
 bool AOpenLegendPlayer::CanUseWorldControls() const
 {
-    return MenuPage == EOpenLegendMenuPage::Closed && !bComposerOpen && !ContextPopup.IsValid() && WouldUseKeyboard();
+    return bHasPresentedWorld && MenuPage == EOpenLegendMenuPage::Closed
+        && !bComposerOpen && !ContextPopup.IsValid() && WouldUseKeyboard();
 }
 
 void AOpenLegendPlayer::ShortcutMenu(const FInputActionInstance&, EOpenLegendMenuPage Page)
@@ -495,6 +496,16 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     const FRotator Rotation(LookPitch, LookYaw, 0);
     if (ViewCamera->GetActorLocation() != LastCameraTrace->Result || !ViewCamera->GetActorRotation().Equals(Rotation))
         ViewCamera->SetActorLocationAndRotation(LastCameraTrace->Result, Rotation);
+    if (!bHasPresentedWorld && Owner->GetView())
+    {
+        const auto Frame = Scene->OpeningFrameState();
+        bOpeningFrameUnavailable = Frame == EOpenLegendOpeningFrame::Unavailable;
+        if (Frame == EOpenLegendOpeningFrame::Ready)
+        {
+            bHasPresentedWorld = true;
+            if (bWasActive) FSlateApplication::Get().SetAllUserFocusToGameViewport();
+        }
+    }
 }
 
 void AOpenLegendPlayer::ApplyView()
@@ -523,7 +534,14 @@ void AOpenLegendPlayer::ApplyView()
         {
             if (bScopeChanged) SuspendSpeechDraft();
         }
-        else { SuspendedSpeechDraft.Reset(); ComposerDrafts.Reset(); bLookReady=false; }
+        else
+        {
+            SuspendedSpeechDraft.Reset();
+            ComposerDrafts.Reset();
+            bLookReady = false;
+            bHasPresentedWorld = false;
+            bOpeningFrameUnavailable = false;
+        }
     }
     if (bScopeChanged)
     {
@@ -1564,6 +1582,8 @@ FText AOpenLegendPlayer::HudLine() const
     const auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
     if (!View) return FText::FromString(SessionStatus.IsEmpty() ? TEXT("Opening the world…") : SessionStatus);
+    if (!bHasPresentedWorld) return FText::FromString(bOpeningFrameUnavailable
+        ? TEXT("The scene could not load. Sign out to try again.") : TEXT("Preparing the scene…"));
     FString Top = String(Object(View, TEXT("presentation")), TEXT("worldName"));
     if (!TargetName.IsEmpty()) Top += TEXT("  |  ") + TargetName;
     if (Bool(Object(View, TEXT("access")), TEXT("controlledElsewhere")))

@@ -120,7 +120,7 @@ namespace
 
 bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
 {
-    if (!Session() || (Page != EMenu::Closed && !Session()->GetView())) return false;
+    if (!Session() || (Page != EMenu::Closed && (!bHasPresentedWorld || !Session()->GetView()))) return false;
     if (MenuPage == Page && Page != EMenu::Map && Page != EMenu::Notes) return true;
     if (MenuPage == EMenu::Checkpoints && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, false)) return false;
     if (!SetOpenLegendReadingPage(*ReadingPanel, Page)) return false;
@@ -589,7 +589,7 @@ void AOpenLegendPlayer::BuildHud()
         }
         return FMargin(FMath::Max(0., Size.X - 504. - 92.), 250, 92, 168);
     };
-    const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
+    const auto AtEntry = [this] { return !bHasPresentedWorld || !Session() || !Session()->GetView(); };
     const auto InWorld = [AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
     const auto OfferSignIn = [this] { return Session() && Session()->CanSignIn(); };
     const auto SignInCopy = [OfferSignIn] { return OfferSignIn() ? EVisibility::Visible : EVisibility::Collapsed; };

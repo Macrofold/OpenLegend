@@ -167,6 +167,8 @@ private:
     void ShowOutcome(FString Text);
     bool HasVisibleOutcome() const;
     bool bOpeningDismissedByPlay = false;
+    bool bHasPresentedWorld = false;
+    bool bOpeningFrameUnavailable = false;
     FText LatestSpeech;
     TWeakPtr<const FJsonObject> DeathShown;
     FText DeathMessage, DeathPossessions;
