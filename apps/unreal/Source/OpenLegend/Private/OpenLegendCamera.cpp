@@ -26,7 +26,7 @@ void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
     {
         CameraWorld=World; CameraTimeline=Save; CameraBody=Body; CameraLife=Life; CameraPrivateOwner=Private;
         bLookReady=false;
-        bFollowing=true; bRotationLocked=false; bPerspectiveLocked=false; Zoom=5.5;
+        bFollowing=true; bRotationLocked=false; Zoom=5.5;
         LookYaw=GazeYaw();
         // Start with the browser's established projection and angle.
         // RestoreCameraPreferences applies any explicit camera choice afterward.
@@ -35,10 +35,6 @@ void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
         RestoreCameraPreferences();
         bLookReady=true;
     }
-    // Only the controlled player's admitted gaze affects the lock. Retain the
-    // current camera when the same player temporarily loses the connection.
-    if (bPerspectiveLocked)
-        LookYaw=GazeYaw();
 }
 
 void AOpenLegendPlayer::CenterCamera()
@@ -48,13 +44,9 @@ void AOpenLegendPlayer::CenterCamera()
     if (Point(Object(Object(View,TEXT("player")),TEXT("position")),Foot)) CameraFocus=ToScene(Foot);
 }
 
-void AOpenLegendPlayer::TogglePerspectiveLock()
+void AOpenLegendPlayer::ToggleCameraAngleLock()
 {
-    bPerspectiveLocked=!bPerspectiveLocked;
-    bFollowing=true;
-    bRotationLocked=false;
-    CenterCamera();
-    if (bPerspectiveLocked && Session() && Session()->GetView()) UpdateCameraOwner(Session()->GetView());
+    bRotationLocked=!bRotationLocked;
     QueueCameraSave();
 }
 
@@ -66,7 +58,6 @@ void AOpenLegendPlayer::PanCamera(const FVector2D& Delta)
     if (Height<=0) return;
     if (bFollowing) CenterCamera();
     bFollowing=false;
-    bPerspectiveLocked=false;
     const double WorldPerPixel=200.*Zoom/Height;
     const double PitchFactor=FMath::Max(.12,FMath::Abs(FMath::Sin(FMath::DegreesToRadians(LookPitch))));
     const auto Forward=FRotator(0,LookYaw,0).Vector(), Right=FRotator(0,LookYaw+90,0).Vector();
@@ -83,10 +74,8 @@ void AOpenLegendPlayer::ZoomCamera(double Steps)
 
 void AOpenLegendPlayer::OrbitCamera(double DeltaYaw, double DeltaPitch)
 {
-    if (!bPerspectiveLocked && !bRotationLocked)
-        LookYaw=FRotator::NormalizeAxis(LookYaw+DeltaYaw);
-    else if (DeltaYaw!=0)
-        ShowOutcome(bPerspectiveLocked ? TEXT("Unlock perspective to turn the camera.") : TEXT("Unlock rotation to turn the camera."));
+    if (bRotationLocked) return;
+    LookYaw=FRotator::NormalizeAxis(LookYaw+DeltaYaw);
     LookPitch=FMath::Clamp(LookPitch+DeltaPitch,-75.,-4.);
     if (!OrbitCursor) QueueCameraSave();
 }
@@ -139,12 +128,12 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildCameraTools()
     Add(Words(TEXT("Zoom out")),[this]{ZoomCamera(.65);});
     Add(Words(TEXT("Recenter")),[this]{CenterCamera();});
     Add(TAttribute<FText>::CreateLambda([this]{return FText::FromString(bFollowing ? TEXT("Stop following") : TEXT("Follow character"));}),
-        [this]{bFollowing=!bFollowing; if (bFollowing) CenterCamera(); else bPerspectiveLocked=false; QueueCameraSave();});
+        [this]{bFollowing=!bFollowing; if (bFollowing) CenterCamera(); QueueCameraSave();});
     Tools=SNew(SWrapBox).UseAllottedSize(true);
     Add(TAttribute<FText>::CreateLambda([this]{return FText::FromString(bOrthographic ? TEXT("Use perspective") : TEXT("Use orthographic"));}),
         [this]{ToggleProjection();});
-    Add(TAttribute<FText>::CreateLambda([this]{return FText::FromString(bRotationLocked ? TEXT("Unlock rotation") : TEXT("Lock rotation"));}),
-        [this]{bRotationLocked=!bRotationLocked; bPerspectiveLocked=false; QueueCameraSave();});
+    Add(TAttribute<FText>::CreateLambda([this]{return FText::FromString(bRotationLocked ? TEXT("Unlock camera angle") : TEXT("Lock camera angle"));}),
+        [this]{ToggleCameraAngleLock();});
     Add(Words(TEXT("Rotate left")),[this]{OrbitCamera(-22.5,0);});
     Add(Words(TEXT("Rotate right")),[this]{OrbitCamera(22.5,0);});
     Add(Words(TEXT("Tilt up")),[this]{OrbitCamera(0,6.9);});
@@ -187,7 +176,6 @@ void AOpenLegendPlayer::SaveCameraPreferences()
     GConfig->SetDouble(CameraSection,TEXT("Zoom"),Zoom,GGameUserSettingsIni);
     GConfig->SetDouble(CameraSection,TEXT("Pitch"),LookPitch,GGameUserSettingsIni);
     GConfig->SetDouble(CameraSection,TEXT("Yaw"),LookYaw,GGameUserSettingsIni);
-    GConfig->SetBool(CameraSection,TEXT("FollowCharacterGaze"),bPerspectiveLocked,GGameUserSettingsIni);
     GConfig->SetBool(CameraSection,TEXT("RotationLock"),bRotationLocked,GGameUserSettingsIni);
     GConfig->SetBool(CameraSection,TEXT("Orthographic"),bOrthographic,GGameUserSettingsIni);
     GConfig->SetBool(CameraSection,TEXT("Follow"),bFollowing,GGameUserSettingsIni);
@@ -203,11 +191,9 @@ void AOpenLegendPlayer::RestoreCameraPreferences()
         if (GConfig->GetDouble(CameraSection,Name,Saved,GGameUserSettingsIni) && FMath::IsFinite(Saved)) Value=FMath::Clamp(Saved,Min,Max);
     };
     Number(TEXT("Zoom"),Zoom,4,15); Number(TEXT("Pitch"),LookPitch,-75,-4); Number(TEXT("Yaw"),LookYaw,-180,180);
-    GConfig->GetBool(CameraSection,TEXT("FollowCharacterGaze"),bPerspectiveLocked,GGameUserSettingsIni);
     GConfig->GetBool(CameraSection,TEXT("RotationLock"),bRotationLocked,GGameUserSettingsIni);
     GConfig->GetBool(CameraSection,TEXT("Orthographic"),bOrthographic,GGameUserSettingsIni);
     GConfig->GetBool(CameraSection,TEXT("Follow"),bFollowing,GGameUserSettingsIni);
-    if (bPerspectiveLocked) {bRotationLocked=false; bFollowing=true;}
     if (ViewCamera) ViewCamera->GetCameraComponent()->SetProjectionMode(bOrthographic ?
         ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective);
 }

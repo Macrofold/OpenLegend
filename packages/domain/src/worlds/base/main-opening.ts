@@ -78,7 +78,7 @@ export function createBaseMainWorldCandidate(
     rngState: seed || 0x6d2b79f5,
     title: 'Main world',
     premise:
-      'Arrive empty handed at the wayside clearing. Gather food and materials, make useful tools, choose company and explore distant encounters.',
+      'Arrive at the wayside clearing with a knife, a bow and six arrows. Gather food and materials, make useful tools, choose company and explore distant encounters.',
     playerId: identities.ids['player'],
     residentId: identities.ids['resident'],
   };

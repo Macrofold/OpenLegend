@@ -83,7 +83,7 @@ export function installWatchpost(
   makeActor: typeof createActor,
   offset?: { x: number; z: number },
   conditions?: Record<'kest' | 'orin', { fullness: number; energy: number }>,
-): void {
+) {
   const layout = watchpostLayout(offset);
   const ground = (p: { x: number; z: number }) => starterGroundAt(world.map.spatial, p.x, p.z);
   const bow = installRecipe(world, FIELD_BOW_METHOD, {
@@ -223,4 +223,5 @@ export function installWatchpost(
     },
   };
   addItem(world, 'riverside-workshop', 'watchpost-directions', 1);
+  return { bow: bow.outputs[0]!.definition.id, arrow: arrow.outputs[0]!.definition.id };
 }

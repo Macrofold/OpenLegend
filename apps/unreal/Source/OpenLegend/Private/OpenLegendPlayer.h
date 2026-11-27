@@ -66,6 +66,9 @@ private:
     EOpenLegendMenuPage MenuPage = EOpenLegendMenuPage::Closed;
     TSharedPtr<SWidget> ReadingPanel, TradePanel, NotesPanel, PlacesPanel, NicknamePanel;
     TSharedPtr<SMultiLineEditableTextBox> Composer;
+    TSharedPtr<SBox> ComposerPortrait;
+    FString ComposerPortraitContact, LastComposerPortraitPath;
+    TWeakPtr<const FJsonObject> LastComposerPortrait, LastComposerRelease;
     TSharedPtr<SVerticalBox> AppealChoices;
     OpenLegend::FObject SpeechAvailability;
     FString PublicAppeal, AppealWords;
@@ -108,7 +111,7 @@ private:
 
     ECamera ViewAngle = ECamera::Follow;
     double LookYaw = 0, LookPitch = -12, Zoom = 5.5;
-    bool bPerspectiveLocked = false, bFollowing = true, bRotationLocked = false, bOrthographic = false;
+    bool bFollowing = true, bRotationLocked = false, bOrthographic = false;
     FVector CameraFocus = FVector::ZeroVector;
     FString CameraWorld, CameraTimeline, CameraBody, CameraPrivateOwner;
     TWeakPtr<SWidget> MenuOpener;
@@ -122,7 +125,7 @@ private:
     double CameraLife = -1;
     bool bPanGesture = false;
     FKey CameraPointerButton;
-    void TogglePerspectiveLock();
+    void ToggleCameraAngleLock();
     void PanCamera(const FVector2D& Delta);
     void ZoomCamera(double Steps);
     void OrbitCamera(double Yaw, double Pitch);
@@ -272,7 +275,9 @@ private:
     bool CanSubmitCommand() const;
     bool SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId = {});
     // World, HUD, inventory and context menu entry points share one draft and receipt owner.
-    TSharedRef<SWidget> BuildWorldComposer();
+    TSharedRef<SWidget> BuildWorldComposer(TFunction<FVector2D()> AvailableSpace);
+    void SetComposerPortraitContact(const FString& Contact, const OpenLegend::FObject& View);
+    void RefreshComposerPortrait(const OpenLegend::FObject& View);
     void OpenWorldComposer(bool bAct, const FString& Contact = {});
     void OpenTypedAction(const FString& Contact = {});
     void OpenComposer(const FString& Contact);

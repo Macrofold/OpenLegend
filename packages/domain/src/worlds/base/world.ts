@@ -968,7 +968,7 @@ function buildBaseWorld(
   installFirstThreat(world);
   installExpeditions(world);
   installMissingBelonging(world, playerId, people, prepared?.opening.content.conditions);
-  installWatchpost(
+  const fieldArms = installWatchpost(
     world,
     createActor,
     prepared?.opening.content.watchpostOffset,
@@ -977,6 +977,9 @@ function buildBaseWorld(
   // Resolve the complete existing scene first: a new source cannot overwrite a
   // person, item or later-installed encounter. Families then see actual sources.
   if (prepared) {
+    addItem(world, playerId, 'knife', 1);
+    addItem(world, playerId, fieldArms.bow, 1);
+    addItem(world, playerId, fieldArms.arrow, 6);
     installBaseOpeningContent(world, prepared.opening.content, resolvedPeople!);
     installBaseCampSuggestions(world, prepared.opening.campReservations);
     installBaseEcology(world, prepared.ecology);

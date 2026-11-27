@@ -466,7 +466,7 @@ private:
     {
         const auto& S=FMenuStyle::Get();
         const auto Hint=TAttribute<FText>::CreateLambda([Value=Locked]{return FText::FromString(
-            Value.Get()?TEXT("Unlock perspective"):TEXT("Lock perspective"));});
+            Value.Get()?TEXT("Unlock camera angle"):TEXT("Lock camera angle"));});
         return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SButton).ButtonStyle(&S.Tile)
             .AccessibleText(Hint).ToolTip(MakeJadeToolTip(Hint)).ContentPadding(3)
             .OnClicked_Lambda([Go=Toggle]{Go.ExecuteIfBound();return FReply::Handled();})
@@ -565,13 +565,26 @@ FLinearColor OpenLegendConditionInk(bool bCritical)
 
 TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole, bool bCritical)
 {
+    const auto Bar = MakeOpenLegendConditionBar();
+    UpdateOpenLegendConditionBar(*Bar, Fraction, ColorRole, bCritical);
+    return SNew(SBox).HeightOverride(6)[Bar];
+}
+
+TSharedRef<SProgressBar> MakeOpenLegendConditionBar()
+{
+    static const FSlateRoundedBoxBrush Fill(FLinearColor::White, 3.f);
+    return SNew(SProgressBar).Percent(0.f).BarFillStyle(EProgressBarFillStyle::Scale)
+        .FillImage(&Fill).BorderPadding(FVector2D::ZeroVector);
+}
+
+void UpdateOpenLegendConditionBar(SProgressBar& Bar, double Fraction, const FString& ColorRole, bool bCritical)
+{
     static const auto Base = FLinearColor::FromSRGBColor(FColor(12, 16, 13));
     static const FSlateRoundedBoxBrush Track(Base, 3.f);
     static const FSlateRoundedBoxBrush WarningTrack(Base, 3.f, ConditionDanger, 1.f);
-    static const FSlateRoundedBoxBrush Fill(FLinearColor::White, 3.f);
-    return SNew(SBox).HeightOverride(6)[SNew(SProgressBar).Percent(FMath::Clamp(float(Fraction), 0.f, 1.f))
-        .BarFillStyle(EProgressBarFillStyle::Scale).FillImage(&Fill).BackgroundImage(bCritical ? &WarningTrack : &Track)
-        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(MeterColor(ColorRole, bCritical))];
+    Bar.SetPercent(TOptional<float>(FMath::Clamp(float(Fraction), 0.f, 1.f)));
+    Bar.SetBackgroundImage(bCritical ? &WarningTrack : &Track);
+    Bar.SetFillColorAndOpacity(MeterColor(ColorRole, bCritical));
 }
 
 TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,

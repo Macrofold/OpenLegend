@@ -243,12 +243,11 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
         }
         static const FKey NumberKeys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
         const FKey* NumberKey = QuickSlots ? Algo::Find(NumberKeys, Params.Key) : nullptr;
-        if (NumberKey || Params.Key == EKeys::P)
+        if (NumberKey)
         {
             if (!Mods.IsControlDown() && !Mods.IsCommandDown() && !bShift && !Mods.IsAltDown())
             {
-                if (NumberKey) ActivateOpenLegendQuickSlot(*QuickSlots,static_cast<int32>(NumberKey-NumberKeys));
-                else TogglePause();
+                ActivateOpenLegendQuickSlot(*QuickSlots,static_cast<int32>(NumberKey-NumberKeys));
                 return true;
             }
         }
@@ -646,6 +645,7 @@ void AOpenLegendPlayer::ApplyView()
     }
     if (bComposerOpen && !bUnaddressedSpeechDraft && (!SpeechAvailabilityKey || *SpeechAvailabilityKey != ReadCatalogueKey(View)
         || bSpeechControl != Steering.CanControl())) ReadSpeechAvailability();
+    if (bComposerOpen) RefreshComposerPortrait(View);
     UpdateCameraOwner(View);
 }
 
@@ -965,6 +965,7 @@ void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
     TargetRevision.Reset();
     TargetName.Reset();
     DraftTarget.Reset();
+    SetComposerPortraitContact({}, nullptr);
     PublicAppeal.Reset(); AppealWords.Reset(); SpeechAvailability.Reset(); RefreshAppeals();
     bMaySpeak = false;
     bReply = false;
@@ -1275,6 +1276,7 @@ void AOpenLegendPlayer::RestoreSpeechDraft()
     Target = Contact ? Draft.Target : FString();
     TargetName = Label;
     TargetRevision = String(Contact, TEXT("contextActionRevision"));
+    SetComposerPortraitContact(Target, Session()->GetView());
     if (Steering.CanControl()) ReadSpeechAvailability();
 }
 
@@ -1299,7 +1301,8 @@ void AOpenLegendPlayer::ReadSpeechAvailability()
         : TEXT("/api/player-interaction/availability?mode=speak");
     if (!DraftTarget.IsEmpty()) Route += TEXT("&targetId=") + FGenericPlatformHttp::UrlEncode(DraftTarget);
     ComposerReason = TEXT("Checking availability…");
-    const bool bStarted = Session()->Read(Route, [Weak = TWeakObjectPtr(this), Selection, Draft](int32, FObject Result)
+    const FString Unconfirmed = TEXT("Could not check availability. Reopen the text bar to try again.");
+    const bool bStarted = Session()->Read(Route, [Weak = TWeakObjectPtr(this), Selection, Draft, Unconfirmed](int32, FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->bComposerOpen || Self->SelectionGeneration != Selection || Self->ComposerGeneration != Draft) return;
@@ -1309,9 +1312,10 @@ void AOpenLegendPlayer::ReadSpeechAvailability()
         const auto Name=String(Result,TEXT("recipientName"));
         if (!Name.IsEmpty()) Self->TargetName=Name;
         Self->RefreshAppeals();
-        Self->ComposerReason = Result ? String(Result, TEXT("reason")) : TEXT("Could not check availability. Reopen the composer to try again.");
+        Self->ComposerReason = String(Result, TEXT("reason"));
+        if (!Self->bMaySpeak && Self->ComposerReason.IsEmpty()) Self->ComposerReason = Unconfirmed;
     });
-    if (!bStarted && !Receipt) ShowOutcome(TEXT("Could not check speech. Choose Speak again."));
+    if (!bStarted) ComposerReason = Unconfirmed;
 }
 
 void AOpenLegendPlayer::Say()
@@ -1663,7 +1667,7 @@ void AOpenLegendPlayer::TogglePause()
 {
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    if (!View || !Steering.CanControl()) return;
+    if (!View || MenuPage != EOpenLegendMenuPage::Game || !Bool(Object(View, TEXT("access")), TEXT("canPauseWorld"))) return;
     auto Request = MakeShared<FJsonObject>();
     Request->SetBoolField(TEXT("paused"), !Bool(Object(View, TEXT("clock")), TEXT("paused")));
     ReleaseInput();

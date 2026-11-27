@@ -61,7 +61,7 @@ private:
     TOptional<FSteeringAdjustment> Adjustment;
     struct FWalkPresentation
     {
-        double Speed, MaxSlope;
+        double Speed, MaxSlope, SampleWorldSeconds, SampleAt;
         FString Action;
     };
     TOptional<FWalkPresentation> WalkPresentation;

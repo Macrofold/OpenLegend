@@ -19,7 +19,7 @@ void AOpenLegendPlayer::VerifyLastContextDrag()
         && SameWireText(PointerCheck->Scope,SelectionScope) && SameWireText(PointerCheck->Timeline,SelectedTimeline);};
     FSelectionHit Now;
     bool Self=false;
-    if (!Valid() || bPerspectiveLocked || bRotationLocked || Algo::AnyOf(bKeys) || !Direction.IsNearlyZero() || !PickContextAtCursor(PointerCheck->Pixel,Now,Self)
+    if (!Valid() || bRotationLocked || Algo::AnyOf(bKeys) || !Direction.IsNearlyZero() || !PickContextAtCursor(PointerCheck->Pixel,Now,Self)
         || Self!=PointerCheck->bSelf || !SameWireText(Now.Contact,PointerCheck->Hit.Contact)
         || !SameWireText(Now.Surface,PointerCheck->Hit.Surface))
     {

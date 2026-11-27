@@ -55,8 +55,10 @@ impl Solid {
         ).expect("supported box contact").is_some_and(|contact| f64::from(contact.dist) < -EPS)
     }
 
-    pub(super) fn sweep(&self, from: Point, to: Point, body: &BodyProfile) -> Option<f64> {
-        sweep(&self.pose, self.shape.as_ref(), from, to, body, false)
+    pub(super) fn sweep(
+        &self, from: Point, to: Point, body: &BodyProfile, can_leave_skin: bool,
+    ) -> Option<f64> {
+        sweep(&self.pose, self.shape.as_ref(), from, to, body, can_leave_skin)
     }
 }
 
@@ -123,7 +125,15 @@ fn sweep(
     if velocity.x.abs() + velocity.y.abs() + velocity.z.abs() < 1e-9 {
         let contact =
             query::contact(&pos, shape, other_pos, other, 0.0).expect("supported shape contact")?;
-        (f64::from(contact.dist) < -1e-5).then_some(0.0)
+        // A valid resting point must retain the same clearance as a tangent
+        // step. Otherwise the endpoint check can strand the next movement.
+        let separation = f64::from(contact.dist);
+        let blocked = if can_leave_skin {
+            separation <= -SKIN / 2.0
+        } else {
+            separation < -EPS
+        };
+        blocked.then_some(0.0)
     } else {
         let velocity = vector(velocity);
         let hit = query::cast_shapes(
@@ -142,7 +152,7 @@ fn sweep(
         )
         .expect("supported shape cast")?;
         if can_leave_skin && hit.time_of_impact == 0.0 {
-            // A rounded stop against another body can land just inside the skin.
+            // Rounding after a collision can leave the accepted foot inside the skin.
             // Let a separating or tangent move leave that margin if the contact
             // plane keeps at least half the nominal clearance over the entire
             // leg. Keep that margin for the f32 contact calculation.

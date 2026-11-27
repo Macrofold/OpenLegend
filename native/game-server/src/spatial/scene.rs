@@ -321,14 +321,24 @@ impl Scene {
 
     pub(super) fn supports_in(&self, bounds: &Bounds) -> Vec<&StandardSupport> {
         let mut indices = Vec::new();
+        self.visit_supports(bounds, |id, _| indices.push(id));
+        indices.sort_unstable();
+        indices.into_iter().map(|i| &self.supports[i]).collect()
+    }
+
+    /// Visit nearby support tops in index order without allocating candidates.
+    /// Callers selecting a single surface use its original index to break ties.
+    pub(super) fn visit_supports<'a>(
+        &'a self,
+        bounds: &Bounds,
+        mut visit: impl FnMut(usize, &'a StandardSupport),
+    ) {
         if let Some(index) = &self.supports_index {
             index.visit(&|b| super::overlaps(b, bounds, EPS), &mut |id| {
-                indices.push(id);
+                visit(id, &self.supports[id]);
                 false
             });
         }
-        indices.sort_unstable();
-        indices.into_iter().map(|i| &self.supports[i]).collect()
     }
 
     pub(super) fn visit_segment<'a>(

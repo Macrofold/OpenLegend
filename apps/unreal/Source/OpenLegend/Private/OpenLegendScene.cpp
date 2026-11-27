@@ -36,6 +36,9 @@ namespace
     constexpr ECollisionChannel PublicSight = ECC_GameTraceChannel2;
     // This is a numerical tolerance for coincident public planes in the preview.
     constexpr double SeamEpsilon = 0.00001;
+    // Match the server's public capsule clearance without predicting hidden geometry.
+    constexpr double WalkSkinCm = 1.0;
+    constexpr double SupportContactTolerance = 0.015;
 
     void SetSize(UStaticMeshComponent& Mesh, double Diameter, double Height)
     {
@@ -1329,10 +1332,14 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
     const double Radius = Diameter * 50;
     const double HalfHeight = Height * 50;
     const FVector Center(0, 0, HalfHeight);
-    const auto Shape = FCollisionShape::MakeCapsule(Radius, FMath::Max(Radius, HalfHeight));
+    const auto Shape = FCollisionShape::MakeCapsule(Radius + WalkSkinCm,
+        FMath::Max(Radius, HalfHeight) + WalkSkinCm);
+    const FVector Delta = ToScene(Next - Foot);
+    const double ContactTolerance = SupportContactTolerance
+        + Diameter * 0.5 * FVector2D(Surface.SlopeX, Surface.SlopeZ).Size();
     FCollisionQueryParams Query;
     Query.AddIgnoredComponent(Surface.Mesh);
-    for (int32 Attempt = 0; Attempt <= Surfaces.Num(); ++Attempt)
+    for (int32 Attempt = 0; Attempt <= Geometry.Num(); ++Attempt)
     {
         FHitResult Hit;
         if (!GetWorld()->SweepSingleByChannel(Hit, ToScene(Foot) + Center,
@@ -1349,7 +1356,7 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
             {
                 const FVector Nearest(FMath::Clamp(P.X, Neighbour.MinX, Neighbour.MaxX), P.Y,
                     FMath::Clamp(P.Z, Neighbour.MinZ, Neighbour.MaxZ));
-                return P.Y + SeamEpsilon >= Neighbour.HeightAt(Nearest);
+                return P.Y + ContactTolerance >= Neighbour.HeightAt(Nearest);
             };
             const auto AtEdges = [&](double A, double B, double Min, double Max)
             {
@@ -1365,6 +1372,19 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
                 && AtEdges(Foot.Z, Next.Z, Neighbour.MinZ, Neighbour.MaxZ))
             {
                 Query.AddIgnoredComponent(Neighbour.Mesh);
+                continue;
+            }
+        }
+        // Each movement component on this scene is one convex piece. Its
+        // separating plane is safe to ignore for this outward or tangent leg
+        // only if the entire move keeps at least half the capsule clearance.
+        if (Hit.Time == 0 && Hit.GetActor() == this && Hit.GetComponent() && !Hit.Normal.IsNearlyZero())
+        {
+            const double Inward = -FVector::DotProduct(Delta, Hit.Normal);
+            if (Inward <= SeamEpsilon * Delta.Size()
+                && Hit.PenetrationDepth + FMath::Max(0.0, Inward) < WalkSkinCm * 0.5)
+            {
+                Query.AddIgnoredComponent(Hit.GetComponent());
                 continue;
             }
         }
@@ -1387,23 +1407,56 @@ bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVec
         || !FMath::IsFinite(Metres) || Metres <= 0 || Diameter <= 0 || Height <= 0 || MaxSlope < 0)
         return false;
     const double Limit = MaxSlope * MaxSlope;
-    const auto Eligible = [&](const FSurface& S)
+    const auto Eligible = [&](const FSurface& S, const FVector& At)
     {
-        return S.Contains(Foot) && IsWalkable(S, Foot)
+        return S.Contains(At) && IsWalkable(S, At)
             && FMath::Square(S.SlopeX) + FMath::Square(S.SlopeZ) <= Limit
-            && FMath::Abs(Foot.Y - S.HeightAt(Foot)) <= SeamEpsilon;
+            && FMath::Abs(At.Y - S.HeightAt(At)) <= SeamEpsilon;
     };
     const FSurface* Surface = &Surfaces[*Index];
     // Every successful transition moves into another finite patch. Never find
     // a new floor solely by testing which one is above or below the camera.
-    for (int32 Leg = 0; Leg < Surfaces.Num() && Eligible(*Surface); ++Leg)
+    for (int32 Leg = 0; Leg < Surfaces.Num() && Eligible(*Surface, Foot); ++Leg)
     {
         const double Rise = Surface->SlopeX * Dir.X + Surface->SlopeZ * Dir.Y;
         const double AlongPlane = FMath::Sqrt(1 + Rise * Rise);
         const double Requested = Metres / AlongPlane;
-        const double Step = FMath::Min(Requested, Surface->DistanceToEdge(Foot, Dir));
-        FVector Next = Foot + FVector(Dir.X, 0, Dir.Y) * Step;
-        Next.Y = Surface->HeightAt(Next);
+        const double Edge = Surface->DistanceToEdge(Foot, Dir);
+        double Step = FMath::Min(Requested, Edge);
+        const auto PointAt = [&](double Distance)
+        {
+            FVector Point = Foot + FVector(Dir.X, 0, Dir.Y) * Distance;
+            Point.Y = Surface->HeightAt(Point);
+            return Point;
+        };
+        // The server can step onto a rising ramp at its foot, even when the
+        // ground patch continues underneath it. Use only indexed nearby seams.
+        int32 Candidate = INDEX_NONE;
+        for (const int32 Neighbour : Surface->SeamCandidates)
+        {
+            const auto& NextSupport = Surfaces[Neighbour];
+            const double Gain = (NextSupport.SlopeX - Surface->SlopeX) * Dir.X
+                + (NextSupport.SlopeZ - Surface->SlopeZ) * Dir.Y;
+            double Seam = Edge;
+            if (Gain > 0)
+            {
+                const double Offset = NextSupport.HeightAt(Foot) - Foot.Y;
+                const double Crossing = FMath::Abs(Offset) <= SeamEpsilon ? 0.0 : -Offset / Gain;
+                if (Crossing >= 0 && Crossing < Edge && Crossing <= Step)
+                {
+                    const FVector At = PointAt(Crossing);
+                    if (NextSupport.Contains(At) && NextSupport.DistanceToEdge(At, Dir) > SeamEpsilon)
+                        Seam = Crossing;
+                }
+            }
+            if (Seam > Step || Seam >= Requested
+                || (Seam == Step && Candidate != INDEX_NONE && Neighbour >= Candidate)) continue;
+            const FVector At = PointAt(Seam);
+            if (!Eligible(NextSupport, At) || NextSupport.DistanceToEdge(At, Dir) <= SeamEpsilon) continue;
+            Candidate = Neighbour;
+            Step = Seam;
+        }
+        FVector Next = PointAt(Step);
         const double Clear = Surface->bTerrain && Step > 0 ? TerrainTravelFraction(Foot, Next) : 1;
         if (Clear <= 0) return false;
         if (Clear < 1) Next = FMath::Lerp(Foot, Next, Clear);
@@ -1411,19 +1464,9 @@ bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVec
         if (Clear < 1) return false;
         if (Requested <= Step + SeamEpsilon) return true;
 
+        if (Candidate == INDEX_NONE) return false;
         Metres -= Step * AlongPlane;
-        const FSurface* Candidate = nullptr;
-        for (const int32 Neighbour : Surface->SeamCandidates)
-        {
-            const auto& NextSupport = Surfaces[Neighbour];
-            if (Eligible(NextSupport) && NextSupport.DistanceToEdge(Foot, Dir) > SeamEpsilon)
-            {
-                Candidate = &NextSupport;
-                break;
-            }
-        }
-        if (!Candidate) return false;
-        Surface = Candidate;
+        Surface = &Surfaces[Candidate];
         Support = Surface->Id;
         Foot.Y = Surface->HeightAt(Foot);
     }

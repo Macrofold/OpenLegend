@@ -89,13 +89,6 @@ namespace
                     SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Style.Gold)]]];
     }
 
-    class SGameDestinationButton final : public SButton
-    {
-    public:
-        // Use Slate's own pressed appearance for the currently open destination.
-        using SButton::SetAppearPressed;
-    };
-
     TSharedRef<SButton> GameButton(const TCHAR* Label, const TCHAR* Icon, FOnClicked Click,
         bool bIconOnly = false, TAttribute<bool> Selected = false)
     {
@@ -111,7 +104,7 @@ namespace
         if (!bIconOnly || !bHasArt)
             Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(bHasArt ? 6.f : 0.f, 0.f)[
                 SNew(STextBlock).TextStyle(&Style.Label).Text(Name)];
-        auto Result = SNew(SGameDestinationButton).ButtonStyle(bIconOnly || Selected.IsBound() ? &Style.Tile : &Style.Button).HAlign(HAlign_Center)
+        auto Result = SNew(SMenuToggleButton).ButtonStyle(bIconOnly || Selected.IsBound() ? &Style.Tile : &Style.Button).HAlign(HAlign_Center)
             .AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).ContentPadding(bIconOnly ? FMargin(7) : FMargin(9, 5))
             .OnClicked(Click)[Row];
         Result->SetAppearPressed(Selected);
@@ -426,6 +419,8 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
             SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[
                 SNew(SButton).ButtonStyle(&Style.Tile).IsEnabled(CanAct)
+                .Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("access")), TEXT("canPauseWorld"))
+                    ? EVisibility::Visible : EVisibility::Collapsed; })
                 .AccessibleText(PauseLabel).ToolTip(MakeJadeToolTip(PauseLabel))
                 .OnClicked_Lambda([this] { TogglePause(); return FReply::Handled(); })[
                     SNew(SImage).Image_Lambda([Paused, Resume = Style.Icon(TEXT("ui-play")), Pause = Style.Icon(TEXT("ui-pause"))]
@@ -617,7 +612,12 @@ void AOpenLegendPlayer::BuildHud()
                     : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
-            [HotbarClearance] { return FMargin(0, 0, 0, FMath::Max(92., HotbarClearance())); }))[BuildWorldComposer()]
+            [HotbarClearance] { return FMargin(0, 0, 0, FMath::Max(92., HotbarClearance())); }))[
+            BuildWorldComposer([WorkspaceSize, HotbarClearance] {
+                FVector2D Space = WorkspaceSize();
+                Space.Y -= FMath::Max(92., HotbarClearance());
+                return Space;
+            })]
         + SOverlay::Slot()[
             SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -672,8 +672,8 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([this, AtEntry]
             { return !AtEntry() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
                 Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }),
-                    FSimpleDelegate::CreateWeakLambda(this, [this]{ TogglePerspectiveLock(); }),
-                    TAttribute<bool>::CreateLambda([Weak]{ return Weak.IsValid() && Weak->bPerspectiveLocked; }))
+                    FSimpleDelegate::CreateWeakLambda(this, [this]{ ToggleCameraAngleLock(); }),
+                    TAttribute<bool>::CreateLambda([Weak]{ return Weak.IsValid() && Weak->bRotationLocked; }))
                       : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
             [HotbarClearance] { return FMargin(12, 12, 12, HotbarClearance()); }))[

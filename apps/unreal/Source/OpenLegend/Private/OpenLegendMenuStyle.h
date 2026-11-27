@@ -1,9 +1,17 @@
 #pragma once
 
 #include "Styling/SlateTypes.h"
+#include "Widgets/Input/SButton.h"
 
 namespace OpenLegend
 {
+// A native button can show a selected state independently of an active press.
+class SMenuToggleButton final : public SButton
+{
+public:
+    using SButton::SetAppearPressed;
+};
+
 // Native controls share the Gildmoss surface, text and interaction roles from
 // apps/client/src/design-system/gildmoss/tokens.json.
 struct FMenuStyle
