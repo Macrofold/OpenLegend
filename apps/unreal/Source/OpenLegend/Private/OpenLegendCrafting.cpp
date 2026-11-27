@@ -280,7 +280,7 @@ private:
         {
             const auto Output = Record(Entry);
             Details->AddSlot().AutoHeight()[SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output,bArt,40)]
+                + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output, bArt, 40, false, TEXT("ui-crafting"))]
                 + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(Amount(NumberOr(Output,TEXT("quantity"),1))
                     + TEXT(" ") + String(Output,TEXT("name")))]];
         }
