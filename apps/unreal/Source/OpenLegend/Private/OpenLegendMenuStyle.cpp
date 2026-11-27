@@ -93,10 +93,11 @@ FMenuStyle::FMenuStyle()
     SelectedTile = Tile;
     SelectedTile.SetNormal(Tile.Pressed).SetNormalForeground(Gold);
     Primary = Button;
-    const auto DarkInk = Color(TEXT("252011"));
-    Primary.SetNormal(FSlateRoundedBoxBrush(Gold, 5.f))
-        .SetHovered(FSlateRoundedBoxBrush(Color(TEXT("F1D799")), 5.f))
-        .SetPressed(FSlateRoundedBoxBrush(Color(TEXT("BE9C57")), 5.f))
+    const auto DarkInk = Color(TEXT("211A0B"));
+    const auto PrimaryEdge = Color(TEXT("BE933A"));
+    Primary.SetNormal(FSlateRoundedBoxBrush(Color(TEXT("E9C264")), 5.f, PrimaryEdge, 1.f))
+        .SetHovered(FSlateRoundedBoxBrush(Color(TEXT("F0CD77")), 5.f, PrimaryEdge, 1.f))
+        .SetPressed(FSlateRoundedBoxBrush(Color(TEXT("D8AA46")), 5.f, PrimaryEdge, 1.f))
         .SetNormalForeground(DarkInk).SetHoveredForeground(DarkInk).SetPressedForeground(DarkInk);
 
     TArray<FString> States;

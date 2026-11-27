@@ -491,6 +491,8 @@ void AOpenLegendPlayer::BuildHud()
     };
     const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
     const auto InWorld = [AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
+    const auto OfferSignIn = [this] { return Session() && Session()->CanSignIn(); };
+    const auto SignInCopy = [OfferSignIn] { return OfferSignIn() ? EVisibility::Visible : EVisibility::Collapsed; };
     const auto OpenPage = [this](EMenu Page) { return FSimpleDelegate::CreateWeakLambda(this, [this, Page] { ShowMenu(Page); }); };
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
@@ -509,29 +511,49 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Visible : EVisibility::Collapsed; })
             .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor::FromHex(TEXT("141C11"))))[
-                SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
-                    SNew(SImage).Image(&MenuSeal)
-                    .Visibility(MenuSeal.GetResourceObject() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8)[
-                    SNew(STextBlock).Font(Style.Title(26))
-                    .ColorAndOpacity(FMenuStyle::Get().Gold).Text(FText::FromString(TEXT("Open Legend")))]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)[
-                    SNew(STextBlock).Font(Style.Body(13)).WrapTextAt(360).ColorAndOpacity(FMenuStyle::Get().Ink)
-                    .Text_UObject(this, &AOpenLegendPlayer::HudLine)]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).ContentPadding(FMargin(18, 6))
-                    .Text(FText::FromString(TEXT("Sign in"))).Visibility_Lambda([this]
-                    { return Session() && Session()->NeedsSignIn() ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .IsEnabled_Lambda([this]
-                    { return Session() && Session()->CanSignIn(); }).OnClicked_Lambda([this]
-                    { if (Session()) Session()->SignIn(); return FReply::Handled(); })]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Sign out")))
-                    .Visibility_Lambda([this] { return Session() && !Session()->NeedsSignIn()
-                        ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .OnClicked_Lambda([this] { if (Session()) Session()->SignOut(); return FReply::Handled(); })]]]
+            .BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor::FromHex(TEXT("0C110B"))))[
+                SNew(SBox).WidthOverride_Lambda([WorkspaceSize]
+                { return FOptionalSize(FMath::Clamp(WorkspaceSize().X - 32., 0., 440.)); })[
+                    SNew(SJadePane).Padding_Lambda([WorkspaceSize] { return FMargin(WorkspaceSize().X <= 480 ? 24 : 32); })[
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[
+                            SNew(STextBlock).Font(Style.Body(12)).ColorAndOpacity(Style.Gold)
+                            .Text(FText::FromString(TEXT("WELCOME")))]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 24)[
+                            SNew(STextBlock).Font(Style.Title(28)).ColorAndOpacity(Style.Gold)
+                            .Text(FText::FromString(TEXT("Open Legend")))]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[
+                            SNew(STextBlock).Font(Style.Title(20)).ColorAndOpacity(Style.Ink)
+                            .Text(FText::FromString(TEXT("Enter your world"))).Visibility_Lambda(SignInCopy)]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[
+                            SNew(STextBlock).Font(Style.Body(14)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+                            .Text(FText::FromString(TEXT("Sign in with an account that has access to this world.")))
+                            .Visibility_Lambda(SignInCopy)]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[
+                            SNew(STextBlock).Font(Style.Body(14)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
+                            .Visibility_Lambda([this, OfferSignIn] { return OfferSignIn() && Session()->GetStatus().IsEmpty()
+                                ? EVisibility::Collapsed : EVisibility::Visible; })
+                            .Text_UObject(this, &AOpenLegendPlayer::HudLine)]
+                        + SVerticalBox::Slot().AutoHeight()[
+                            SNew(SBox).HeightOverride(40).Visibility_Lambda(SignInCopy)[
+                                SNew(SButton).ButtonStyle(&Style.Primary).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                                .AccessibleText(FText::FromString(TEXT("Sign in"))).OnClicked_Lambda([this]
+                                { if (Session()) Session()->SignIn(); return FReply::Handled(); })[
+                                    SNew(STextBlock).Font(Style.Body(14)).ColorAndOpacity(FSlateColor::UseForeground())
+                                    .Text(FText::FromString(TEXT("Sign in")))]]]
+                        + SVerticalBox::Slot().AutoHeight()[
+                            SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                            .Text(FText::FromString(TEXT("Sign out")))
+                            .Visibility_Lambda([this] { return Session() && !Session()->NeedsSignIn()
+                                ? EVisibility::Visible : EVisibility::Collapsed; })
+                            .OnClicked_Lambda([this] { if (Session()) Session()->SignOut(); return FReply::Handled(); })]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 24, 0, 0)[
+                            SNew(SVerticalBox).Visibility_Lambda(SignInCopy)
+                            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 16)[
+                                SNew(SBox).HeightOverride(1)[SNew(SImage).Image(&Style.Divider)]]
+                            + SVerticalBox::Slot().AutoHeight()[
+                                SNew(STextBlock).Font(Style.Body(13)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+                                .Text(FText::FromString(TEXT("Have an invitation? Open your invitation link before signing in.")))]]]]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(TAttribute<FMargin>::CreateLambda([WorkspaceSize]{
             const auto Size=WorkspaceSize();
             return FMargin(Size.X < 720 || Size.Y <= 600 ? 8 : 24);

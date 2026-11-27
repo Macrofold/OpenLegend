@@ -536,7 +536,7 @@ void UOpenLegendSession::Enter()
 {
     if (Cookie.IsEmpty())
     {
-        ShowStatus(LOCTEXT("SignIn", "Sign in to play."));
+        ShowStatus(FText::GetEmpty());
         return;
     }
     ShowStatus(LOCTEXT("Entering", "Joining your world…"));
