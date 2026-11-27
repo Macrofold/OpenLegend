@@ -3,6 +3,8 @@
 #include "OpenLegendCoordinates.h"
 #include "OpenLegendScene.h"
 #include "Net/OpenLegendSession.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 using namespace OpenLegend;
 
@@ -11,6 +13,26 @@ namespace
     // End the gesture if unconfirmed turns fill the local history.
     constexpr int32 MaxSpans = 32;
     constexpr int64 MaxSequence = 9007199254740991LL;
+    constexpr double ContinuousUpdateSeconds = 0.18;
+
+    bool BlendSteeringCorrection()
+    {
+#if UE_BUILD_DEVELOPMENT
+        static const bool bEnabled = !FParse::Param(FCommandLine::Get(), TEXT("OpenLegendDisableSteeringBlend"));
+        return bEnabled;
+#else
+        return true;
+#endif
+    }
+
+    double ConfirmedWalkPlaybackLimit()
+    {
+#if UE_BUILD_DEVELOPMENT
+        static const bool bUseOldLimit = FParse::Param(FCommandLine::Get(), TEXT("OpenLegendUseShortWalkPlayback"));
+        if (bUseOldLimit) return .10;
+#endif
+        return ContinuousUpdateSeconds;
+    }
 
     int64 ReadSequence(const FObject& Object, const TCHAR* Field)
     {
@@ -90,6 +112,56 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     const bool bSameInput = bSameOwner && bSameToken;
     const bool bRecoveryToken = bSameOwner && !bSameToken && !NewToken.IsEmpty()
         && (Recovery != ERecovery::None || (bMoving && Now >= RenewThrough));
+
+    const int64 Retired = ReadSequence(Progress, TEXT("retiredThrough"));
+    const auto Current = Object(Progress, TEXT("active"));
+    const int64 NewActive = ReadSequence(Current, TEXT("sequence"));
+    const double NewConfirmed = NumberOr(Current, TEXT("gameSeconds"), 0);
+    const double WorldSeconds = NumberOr(Clock, TEXT("seconds"), -1);
+    const double WorldStep = WorldSeconds - ConfirmedWorldSeconds;
+    const double NewRatio = Bool(Clock, TEXT("paused")) ? 0
+        : NumberOr(Clock, TEXT("speed"), 0) * NumberOr(Clock, TEXT("baseRatio"), 0);
+    const double Interval = NewRatio > 0 ? WorldStep / NewRatio : 0;
+    FString NewSupport = String(Player, TEXT("supportSurfaceId"));
+    const bool bSameSupport = SameWireText(NewSupport, Support);
+    const auto BodySize = Object(Player, TEXT("bodySize"));
+    const double NewWidth = NumberOr(BodySize, TEXT("width"), 0);
+    const double NewHeight = NumberOr(BodySize, TEXT("height"), 0);
+    const double NewMaxSlope = NumberOr(Profile, TEXT("maxSlope"), 0);
+    const double NewSpeed = NumberOr(Profile, TEXT("metresPerGameSecond"), 0);
+    const bool bSamePace = NewRatio == Ratio && NewSpeed == MetersPerGameSecond && NewMaxSlope == MaxSlope
+        && NewWidth == Width && NewHeight == Height;
+    FVector NewFoot = FVector::ZeroVector;
+    const bool bNewPose = Point(Object(Player, TEXT("position")), NewFoot);
+    const bool bCutChanged = NewFoot != ConfirmedFoot || NewActive != Active || NewConfirmed != ConfirmedTime
+        || !bSameInput || !bSameSupport || !bSamePace || !bNewPose;
+
+    const bool bContinuousPrediction = Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose
+        && CanSteer() && bMoving && Now < RenewThrough
+        && Active == Sequence && NewActive == Sequence && NewConfirmed > ConfirmedTime && Retired < Sequence
+        && History.Num() == 1 && PendingTurnAt == 0 && Blocked.IsNearlyZero()
+        && Interval > 0 && Interval <= ContinuousUpdateSeconds && BlendSteeringCorrection();
+    TOptional<FVector> PreviousPrediction;
+    bool bRebasePrediction = false;
+    if (bContinuousPrediction)
+    {
+        const FVector ConfirmedTravel = NewFoot - ConfirmedFoot;
+        const FVector2D FlatTravel(ConfirmedTravel.X, ConfirmedTravel.Z);
+        const double CreditedTravel = (NewConfirmed - ConfirmedTime) * MetersPerGameSecond;
+        // A cut that settles exactly its share of the straight span leaves the
+        // replay endpoint unchanged. Skip both sweeps for that ordinary case.
+        bRebasePrediction = NewConfirmed > History.Last().Time
+            || !FMath::IsNearlyEqual(ConfirmedTravel.Size(), CreditedTravel, UE_DOUBLE_KINDA_SMALL_NUMBER)
+            || !FlatTravel.GetSafeNormal().Equals(Dispatched, UE_DOUBLE_KINDA_SMALL_NUMBER);
+        if (bRebasePrediction)
+        {
+            // Compare both predictions at the same point in the held gesture.
+            const auto Before = Replay(*Scene, Now);
+            if (Before.bComplete && SameWireText(Before.Surface, Support))
+                PreviousPrediction = AdjustedFoot(Before, Now, Scene->CameraGeometryRevision());
+        }
+    }
+    if (bCutChanged && (!bContinuousPrediction || bRebasePrediction)) Adjustment.Reset();
     if (!bSameInput)
     {
         const int64 LastRenewalSequence = RenewalSequence;
@@ -110,27 +182,18 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     FVector DisplayedFoot = PreviousFoot;
     double DisplayedYaw = ConfirmedYaw;
     if (Scene) SampleConfirmedStep(Now, Scene->CameraGeometryRevision(), DisplayedFoot, DisplayedYaw);
-    bPose = Point(Object(Player, TEXT("position")), ConfirmedFoot);
+    bPose = bNewPose;
+    ConfirmedFoot = NewFoot;
     ConfirmedYaw = ToSceneYaw(NumberOr(Player, TEXT("heading"), 0));
-    FString NewSupport = String(Player, TEXT("supportSurfaceId"));
-    const bool bSameSupport = NewSupport.Equals(Support, ESearchCase::CaseSensitive);
     Support = MoveTemp(NewSupport);
-    const auto BodySize = Object(Player, TEXT("bodySize"));
-    Width = NumberOr(BodySize, TEXT("width"), 0);
-    Height = NumberOr(BodySize, TEXT("height"), 0);
-    MaxSlope = NumberOr(Profile, TEXT("maxSlope"), 0);
-    MetersPerGameSecond = NumberOr(Profile, TEXT("metresPerGameSecond"), 0);
-    Ratio = Bool(Clock, TEXT("paused")) ? 0
-        : NumberOr(Clock, TEXT("speed"), 0) * NumberOr(Clock, TEXT("baseRatio"), 0);
+    Width = NewWidth;
+    Height = NewHeight;
+    MaxSlope = NewMaxSlope;
+    MetersPerGameSecond = NewSpeed;
+    Ratio = NewRatio;
     Renewal = NumberOr(Scope, TEXT("renewalIntervalMs"), 0) / 1000;
     Expiry = NumberOr(Scope, TEXT("expiryMs"), 0) / 1000;
 
-    const int64 Retired = ReadSequence(Progress, TEXT("retiredThrough"));
-    const auto Current = Object(Progress, TEXT("active"));
-    const int64 NewActive = ReadSequence(Current, TEXT("sequence"));
-    const double NewConfirmed = NumberOr(Current, TEXT("gameSeconds"), 0);
-    const double WorldSeconds = NumberOr(Clock, TEXT("seconds"), -1);
-    const double WorldStep = WorldSeconds - ConfirmedWorldSeconds;
     if (WalkPresentation)
     {
         const FString Action = String(Object(Player, TEXT("action")), TEXT("id"));
@@ -153,7 +216,6 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     else if (!PreviousFoot.Equals(ConfirmedFoot, UE_DOUBLE_KINDA_SMALL_NUMBER))
     {
         ConfirmedStep.Reset();
-        const double Interval = WorldStep / Ratio;
         const FVector Delta = ConfirmedFoot - DisplayedFoot;
         const FVector2D Direction(Delta.X,Delta.Z);
         const double Distance = Delta.Size();
@@ -163,7 +225,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         // Match the browser's 600 ms discontinuity limit for confirmed walks.
         // The extra tenth of a second covers the previous blend still on screen.
         const double CatchUp = bDrawWalk ? FMath::Min(.6, Interval + .1) : Interval;
-        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= (bDrawWalk ? .6 : .18)
+        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= (bDrawWalk ? .6 : ContinuousUpdateSeconds)
             && !Direction.IsNearlyZero() && Distance <= CatchUp * MetresPerSecond + Width)
         {
             FVector Checked = DisplayedFoot;
@@ -172,8 +234,10 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
                     Distance, Width, Height, PlaybackSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
             {
                 const double Playback = bDrawWalk ? FMath::Max(Interval, Distance / MetresPerSecond) : Interval;
+                // Use the update interval, including a modest coalesced update.
+                // A fixed 100 ms ceiling made these steps finish early and stop.
                 ConfirmedStep = FConfirmedStep{DisplayedFoot, DisplayedYaw, Now,
-                    FMath::Clamp(Playback, 1. / 60., .10), Scene->CameraGeometryRevision()};
+                    FMath::Clamp(Playback, 1. / 60., bDrawWalk ? ConfirmedWalkPlaybackLimit() : .10), Scene->CameraGeometryRevision()};
             }
         }
     }
@@ -227,6 +291,24 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         Recovery = ERecovery::None;
     }
     if (Recovery != ERecovery::Waiting) StopToRetry = 0;
+    if (PreviousPrediction && bMoving && Blocked.IsNearlyZero())
+    {
+        const auto After = Replay(*Scene, Now);
+        const FVector Delta = After.Foot - *PreviousPrediction;
+        const FVector2D Horizontal(Delta.X, Delta.Z);
+        const double Along = FVector2D::DotProduct(Horizontal, Dispatched);
+        const double Distance = Delta.Size();
+        if (After.bComplete && SameWireText(After.Surface, Support) && Distance > UE_DOUBLE_KINDA_SMALL_NUMBER
+            && Distance <= Interval * Ratio * MetersPerGameSecond
+            && (Horizontal - Dispatched * Along).IsNearlyZero(UE_DOUBLE_KINDA_SMALL_NUMBER))
+        {
+            FVector Checked = *PreviousPrediction;
+            FString CheckedSupport = Support;
+            if (Scene->ConstrainStep(Checked, CheckedSupport, Horizontal.GetSafeNormal(), Distance, Width, Height, MaxSlope)
+                && SameWireText(CheckedSupport, Support) && Checked.Equals(After.Foot, .01))
+                Adjustment = FSteeringAdjustment{*PreviousPrediction, Now, Interval, Scene->CameraGeometryRevision()};
+        }
+    }
     return (bSameInput || Recovery == ERecovery::Ready) && CanSteer() && !bGestureRetired;
 }
 
@@ -259,6 +341,7 @@ void FOpenLegendSteering::Interrupt(UOpenLegendSession& Session, double Now, boo
     bMoving = false;
     bDirectionAccepted = false;
     History.Reset();
+    Adjustment.Reset();
     PendingTurnAt = 0;
     Pending = Dispatched = Blocked = FVector2D::ZeroVector;
 
@@ -299,6 +382,7 @@ void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVecto
         return;
     }
     Dispatched = Direction;
+    Adjustment.Reset();
     PendingTurnAt = 0;
     bMoving = !bStop;
     bDirectionAccepted = false;
@@ -500,17 +584,24 @@ void FOpenLegendSteering::Update(UOpenLegendSession& Session, double Now,
 void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
     FVector& Foot, double& Yaw) const
 {
-    Foot = ConfirmedFoot;
-    Yaw = ConfirmedYaw;
     if (History.IsEmpty())
     {
+        Foot = ConfirmedFoot;
+        Yaw = ConfirmedYaw;
         SampleConfirmedStep(Now, Scene.CameraGeometryRevision(), Foot, Yaw);
         return;
     }
-    if (Ratio <= 0 || Width <= 0 || Height <= 0
-        || MetersPerGameSecond <= 0 || Support.IsEmpty()) return;
+    const auto Prediction = Replay(Scene, Now);
+    Foot = AdjustedFoot(Prediction, Now, Scene.CameraGeometryRevision());
+    Yaw = Prediction.Yaw;
+}
 
-    FString CurrentSupport = Support;
+FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendScene& Scene, double Now) const
+{
+    FPrediction Pose{ConfirmedFoot, ConfirmedYaw, Support};
+    if (Ratio <= 0 || Width <= 0 || Height <= 0
+        || MetersPerGameSecond <= 0 || Support.IsEmpty()) return Pose;
+
     // A slower clock or credited progress on an earlier direction can leave
     // more time in the replay history than fits into the current lease.
     double Remaining = Expiry * Ratio;
@@ -528,15 +619,33 @@ void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
         {
             if (Duration <= 0) return true;
             if (Direction.Equals(Blocked, UE_DOUBLE_KINDA_SMALL_NUMBER)) return false;
-            const FVector Before = Foot;
-            const bool bComplete = Scene.ConstrainStep(Foot, CurrentSupport, Direction,
+            const FVector Before = Pose.Foot;
+            const bool bComplete = Scene.ConstrainStep(Pose.Foot, Pose.Surface, Direction,
                 Duration * MetersPerGameSecond, Width, Height, MaxSlope);
-            if (Foot.X != Before.X || Foot.Z != Before.Z)
-                Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
+            if (Pose.Foot.X != Before.X || Pose.Foot.Z != Before.Z)
+                Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
             return bComplete;
         };
-        if (!Apply(Span.Direction, Straight) || !Apply(Pending, Seconds - Straight)) return;
+        if (!Apply(Span.Direction, Straight) || !Apply(Pending, Seconds - Straight)) return Pose;
     }
+    Pose.bComplete = true;
+    return Pose;
+}
+
+FVector FOpenLegendSteering::AdjustedFoot(const FPrediction& Prediction, double Now, uint64 GeometryRevision) const
+{
+    if (!Adjustment || !bMoving || Now >= RenewThrough || !Prediction.bComplete || PendingTurnAt > 0
+        || Adjustment->GeometryRevision != GeometryRevision || !SameWireText(Prediction.Surface, Support))
+        return Prediction.Foot;
+
+    const auto& Blend = *Adjustment;
+    const double Alpha = FMath::Clamp((Now - Blend.StartsAt) / Blend.Duration, 0., 1.);
+    if (Alpha >= 1.) return Prediction.Foot;
+    // Both positions belong to the same checked straight corridor. Wait for a
+    // small backward correction to catch up without drawing a reverse step.
+    const FVector Delta = Prediction.Foot - Blend.From;
+    const double Advance = FVector2D::DotProduct(FVector2D(Delta.X, Delta.Z), Dispatched);
+    return Advance > 0 ? FMath::Lerp(Blend.From, Prediction.Foot, Alpha) : Blend.From;
 }
 
 void FOpenLegendSteering::SampleConfirmedStep(double Now, uint64 GeometryRevision, FVector& Foot, double& Yaw) const

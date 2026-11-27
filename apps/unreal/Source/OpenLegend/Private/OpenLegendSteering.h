@@ -52,6 +52,13 @@ private:
         uint64 GeometryRevision;
     };
     TOptional<FConfirmedStep> ConfirmedStep;
+    struct FSteeringAdjustment
+    {
+        FVector From;
+        double StartsAt, Duration;
+        uint64 GeometryRevision;
+    };
+    TOptional<FSteeringAdjustment> Adjustment;
     struct FWalkPresentation
     {
         double Speed, MaxSlope;
@@ -59,6 +66,16 @@ private:
     };
     TOptional<FWalkPresentation> WalkPresentation;
     void SampleConfirmedStep(double Now, uint64 GeometryRevision, FVector& Foot, double& Yaw) const;
+    struct FPrediction
+    {
+        FVector Foot;
+        double Yaw;
+        FString Surface;
+        bool bComplete = false;
+    };
+    FPrediction Replay(const AOpenLegendScene& Scene, double Now) const;
+    // Apply only to a successful replay along an unchanged held direction.
+    FVector AdjustedFoot(const FPrediction& Prediction, double Now, uint64 GeometryRevision) const;
     double Ratio = 0, MetersPerGameSecond = 0, Width = 0, Height = 0, MaxSlope = 0;
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;
     double UnconfirmedGameSeconds = 0;
