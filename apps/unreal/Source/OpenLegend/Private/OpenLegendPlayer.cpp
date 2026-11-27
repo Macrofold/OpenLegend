@@ -70,7 +70,7 @@ namespace
 
     bool AvailableCameraKey(const FKey& Key)
     {
-        static const FKey ReservedCamera[] = {EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,EKeys::Home,
+        static const FKey ReservedCamera[] = {EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,EKeys::Home,EKeys::P,
             EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
         return Key.IsValid() && !Algo::Find(ReservedCamera,Key) && !Key.IsMouseButton() && !Key.IsGamepadKey()
             && !Algo::Find(WalkingKeys(), Key)
@@ -215,20 +215,22 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
         return true;
     }
 #endif
-    if (Params.Event == IE_Pressed && QuickSlots && CanUseWorldControls())
+    if (Params.Event == IE_Pressed && CanUseWorldControls())
     {
         static const FKey NumberKeys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
-        if (const FKey* NumberKey=Algo::Find(NumberKeys,Params.Key))
+        const FKey* NumberKey = QuickSlots ? Algo::Find(NumberKeys, Params.Key) : nullptr;
+        if (NumberKey || Params.Key == EKeys::P)
         {
             const auto Mods=FSlateApplication::Get().GetModifierKeys();
             if (!Mods.IsControlDown() && !Mods.IsCommandDown() && !Mods.IsShiftDown() && !Mods.IsAltDown())
             {
-                ActivateOpenLegendQuickSlot(*QuickSlots,static_cast<int32>(NumberKey-NumberKeys));
+                if (NumberKey) ActivateOpenLegendQuickSlot(*QuickSlots,static_cast<int32>(NumberKey-NumberKeys));
+                else TogglePause();
                 return true;
             }
         }
+        if (CameraShortcut(Params.Key)) return true;
     }
-    if (Params.Event == IE_Pressed && CanUseWorldControls() && CameraShortcut(Params.Key)) return true;
     // Read the viewport position at each physical edge. A short trackpad drag
     // can begin and end between two player ticks.
     if (Params.Viewport && Params.Key == EKeys::LeftMouseButton)
