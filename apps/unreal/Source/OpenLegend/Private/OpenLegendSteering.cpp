@@ -53,7 +53,7 @@ bool FOpenLegendSteering::ConsumeGestureInterruption()
     return bInterrupted;
 }
 
-bool FOpenLegendSteering::AcceptView(const FObject& View)
+bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene* Scene)
 {
     if (!View)
     {
@@ -100,6 +100,9 @@ bool FOpenLegendSteering::AcceptView(const FObject& View)
     const FVector PreviousFoot = ConfirmedFoot;
     const bool bPreviousPose = bPose;
     const double PreviousSpeed = MetersPerGameSecond;
+    FVector DisplayedFoot = PreviousFoot;
+    double DisplayedYaw = ConfirmedYaw;
+    if (Scene) SampleConfirmedStep(Now, Scene->CameraGeometryRevision(), DisplayedFoot, DisplayedYaw);
     bPose = Point(Object(Player, TEXT("position")), ConfirmedFoot);
     ConfirmedYaw = ToSceneYaw(NumberOr(Player, TEXT("heading"), 0));
     FString NewSupport = String(Player, TEXT("supportSurfaceId"));
@@ -119,6 +122,34 @@ bool FOpenLegendSteering::AcceptView(const FObject& View)
     const auto Current = Object(Progress, TEXT("active"));
     const int64 NewActive = ReadSequence(Current, TEXT("sequence"));
     const double NewConfirmed = NumberOr(Current, TEXT("gameSeconds"), 0);
+    const double WorldSeconds = NumberOr(Clock, TEXT("seconds"), -1);
+    const double WorldStep = WorldSeconds - ConfirmedWorldSeconds;
+    const bool bConfirmedOnly = Scene && bPreviousPose && bPose && bSameInput && bSameSupport
+        && Ratio > 0 && MetersPerGameSecond > 0 && NewActive == 0 && Active == 0 && History.IsEmpty();
+    if (!bConfirmedOnly)
+        ConfirmedStep.Reset();
+    else if (!PreviousFoot.Equals(ConfirmedFoot, UE_DOUBLE_KINDA_SMALL_NUMBER))
+    {
+        ConfirmedStep.Reset();
+        const double Interval = WorldStep / Ratio;
+        const FVector Delta = ConfirmedFoot - DisplayedFoot;
+        const FVector2D Direction(Delta.X,Delta.Z);
+        // Only interpolate between admitted positions on the same support.
+        // An interrupted stream, jump, or newly blocked leg goes straight to its safe pose.
+        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= 0.18 && !Direction.IsNearlyZero()
+            && Delta.Size() <= WorldStep * MetersPerGameSecond + Width)
+        {
+            FVector Checked = DisplayedFoot;
+            FString Surface = Support;
+            if (Scene->ConstrainStep(Checked, Surface, Direction.GetSafeNormal(),
+                    Delta.Size(), Width, Height, MaxSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
+            {
+                ConfirmedStep = FConfirmedStep{DisplayedFoot, DisplayedYaw, Now,
+                    FMath::Clamp(Interval, 1. / 60., .10), Scene->CameraGeometryRevision()};
+            }
+        }
+    }
+    ConfirmedWorldSeconds = WorldSeconds;
     if (bPreviousPose && bPose)
     {
         const double Travelled = FVector::Dist(PreviousFoot, ConfirmedFoot);
@@ -442,7 +473,12 @@ void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
 {
     Foot = ConfirmedFoot;
     Yaw = ConfirmedYaw;
-    if (History.IsEmpty() || Ratio <= 0 || Width <= 0 || Height <= 0
+    if (History.IsEmpty())
+    {
+        SampleConfirmedStep(Now, Scene.CameraGeometryRevision(), Foot, Yaw);
+        return;
+    }
+    if (Ratio <= 0 || Width <= 0 || Height <= 0
         || MetersPerGameSecond <= 0 || Support.IsEmpty()) return;
 
     FString CurrentSupport = Support;
@@ -472,4 +508,13 @@ void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
         };
         if (!Apply(Span.Direction, Straight) || !Apply(Pending, Seconds - Straight)) return;
     }
+}
+
+void FOpenLegendSteering::SampleConfirmedStep(double Now, uint64 GeometryRevision, FVector& Foot, double& Yaw) const
+{
+    if (!ConfirmedStep || ConfirmedStep->GeometryRevision != GeometryRevision) return;
+    const auto& Step = *ConfirmedStep;
+    const double Alpha = FMath::Clamp((Now - Step.StartsAt) / Step.Duration, 0., 1.);
+    Foot = FMath::Lerp(Step.From, ConfirmedFoot, Alpha);
+    Yaw = Step.FromYaw + Alpha * FMath::FindDeltaAngleDegrees(Step.FromYaw, ConfirmedYaw);
 }

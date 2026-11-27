@@ -20,6 +20,7 @@ class SVerticalBox;
 class SWidget;
 class UInputAction;
 class UInputMappingContext;
+class ULineBatchComponent;
 struct FInputActionInstance;
 
 UCLASS()
@@ -45,6 +46,8 @@ private:
     TObjectPtr<ACameraActor> ViewCamera;
     UPROPERTY()
     TObjectPtr<AOpenLegendScene> Scene;
+    UPROPERTY(Transient)
+    TObjectPtr<ULineBatchComponent> WalkMarker;
     UPROPERTY()
     TObjectPtr<UInputMappingContext> Mapping;
     UPROPERTY()
@@ -160,6 +163,7 @@ private:
     uint64 SelectionGeneration = 0, ComposerGeneration = 0;
     FString SelectedTimeline, SelectionScope, PrivateDraftScope;
     FString Outcome, SessionStatus;
+    bool bOpeningDismissedByPlay = false;
     FText LatestSpeech;
     TWeakPtr<const FJsonObject> DeathShown;
     FText DeathMessage, DeathPossessions;
@@ -171,6 +175,8 @@ private:
     FOpenLegendReceiptHandle ReceiptHandle;
     TSharedPtr<FJsonObject> Receipt;
     bool bSending = false;
+    double PendingNoticeAt = 0;
+    bool ShowsPendingNotice() const;
     bool bCheckedReceipt = false;
     bool bReply = false;
     bool bMaySpeak = false;
@@ -218,7 +224,9 @@ private:
     {
         FVector Position;
         FString Contact, Surface, Blocker;
+        FVector Normal = FVector::UpVector;
     };
+    void ShowWalkMarker(const FSelectionHit& Hit);
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen) const;
     TOptional<FOpenLegendAim> SampleAttackAim() const;
     bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;

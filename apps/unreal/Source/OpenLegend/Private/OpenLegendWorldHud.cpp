@@ -17,6 +17,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
@@ -24,13 +25,14 @@
 using namespace OpenLegend;
 namespace
 {
-TSharedRef<SButton> IconButton(const TCHAR* Icon, const TCHAR* Label, FSimpleDelegate Click)
+TSharedRef<SButton> IconButton(const TCHAR* Icon, const TCHAR* Label, FSimpleDelegate Click, float IconSize = 16)
 {
     const auto& Style = FMenuStyle::Get();
     const auto Name = FText::FromString(Label);
-    return SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(2).HAlign(HAlign_Center)
+    return SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(2).HAlign(HAlign_Center).VAlign(VAlign_Center)
         .AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).OnClicked_Lambda([Click]{ Click.ExecuteIfBound(); return FReply::Handled(); })[
-            SNew(SImage).Image(Style.Icon(Icon))];
+            SNew(SBox).WidthOverride(IconSize).HeightOverride(IconSize)[
+                SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SNew(SImage).Image(Style.Icon(Icon))]]];
 }
 class SDaylight final : public SLeafWidget
 {
@@ -84,10 +86,15 @@ private:
 class SMapCorner final : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SMapCorner) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenMap) SLATE_END_ARGS()
+    SLATE_BEGIN_ARGS(SMapCorner) {}
+        SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_EVENT(FSimpleDelegate, OpenMap)
+        SLATE_ARGUMENT(TSharedPtr<FInitialKnownPlaces>, InitialPlaces)
+    SLATE_END_ARGS()
     void Construct(const FArguments& Args)
     {
         Session = Args._Session;
+        InitialPlaces = Args._InitialPlaces;
         const auto& S = FMenuStyle::Get();
         const auto Text = [&S](TSharedPtr<STextBlock>& Widget, float Size){ return SAssignNew(Widget,STextBlock)
             .Font(S.Body(Size)).ColorAndOpacity(S.Ink).Justification(ETextJustify::Center); };
@@ -144,6 +151,7 @@ private:
         if (NewOwner || Revision != PlacesRevision)
         {
             Scope = NextScope; Epoch = NextEpoch; PlacesRevision = Revision;
+            *InitialPlaces = FInitialKnownPlaces{Scope, Epoch, PlacesRevision, nullptr};
             ++Request; Known.Reset(); LastMarkers.Reset(); MarkPins(Cartography);
             if (Cartography && !Scope.IsEmpty()) ReadKnown({},Request);
         }
@@ -169,6 +177,7 @@ private:
         Session->Send(TEXT("/api/known-places"),Body,[Weak=TWeakPtr<SMapCorner>(SharedThis(this)),Generation,Cursor](int32 Code,FObject Page){
             const auto Self=Weak.Pin();
             if (!Self || Self->Request!=Generation || !Self->Session.IsValid() || Code!=200 || !Bool(Page,TEXT("ok"))) return;
+            if (Cursor.IsEmpty()) Self->InitialPlaces->Page = Page;
             for (const auto& Value:Array(Page,TEXT("entries")))
             {
                 FVector2D Position;
@@ -188,12 +197,14 @@ private:
     TSharedPtr<SDaylight> Dial;
     TSharedPtr<STextBlock> Day,Time,State,Place;
     FObject LastClock;
+    TSharedPtr<FInitialKnownPlaces> InitialPlaces;
     TSharedPtr<FJsonValue> LastMarkers;
     FSlateRoundedBoxBrush NorthFace{FLinearColor(.14f,.13f,.08f)};
 };
 }
-TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap)
-{ return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap); }
+TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
+    TSharedRef<FInitialKnownPlaces> InitialPlaces)
+{ return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap).InitialPlaces(InitialPlaces); }
 
 namespace
 {
@@ -205,10 +216,12 @@ public:
         SLATE_EVENT(FSimpleDelegate, OpenStory)
         SLATE_ARGUMENT(TFunction<FVector2D()>, WorkspaceSize)
         SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar)
+        SLATE_ATTRIBUTE(bool, ShowOpening)
     SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
         Session=A._Session;
+        ShowOpening=A._ShowOpening;
         const auto& S=FMenuStyle::Get();
         const auto Size=A._WorkspaceSize;
         const auto Narrow=[Size]{const auto V=Size();return V.X<720 || V.Y<=600;};
@@ -219,9 +232,13 @@ public:
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
                 .Padding(TAttribute<FMargin>::CreateLambda([Narrow]{return FMargin(0,Narrow()?188:116,0,0);}))[
                 SAssignNew(Opening,SBox).WidthOverride_Lambda([Width]{return FOptionalSize(Width());})
+                    .Visibility_Lambda([this]{
+                        return bHasIntroduction && !bDismissed && ShowOpening.Get()
+                            ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;})
                     .MinDesiredHeight(64.5f)[
                     SNew(SJadePane).Filigree(true).Padding(FMargin(32,16))[SNew(SVerticalBox)
-                        +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
+                        +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
                             .ContentPadding(0).HAlign(HAlign_Left).AccessibleText(FText::FromString(TEXT("Arriving here")))
                             .OnClicked_Lambda([this]{bExpanded=!bExpanded;Disclosure();return FReply::Handled();})[
                                 SNew(SHorizontalBox)
@@ -229,6 +246,9 @@ public:
                                     .Text_Lambda([this]{return FText::FromString(bExpanded?TEXT("▾"):TEXT("▸"));})]
                                 +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(S.Body(10))
                                     .Text(FText::FromString(TEXT("Arriving here")))]]]
+                        +SHorizontalBox::Slot().AutoWidth()[
+                            IconButton(TEXT("ui-close"),TEXT("Dismiss introduction"),FSimpleDelegate::CreateSP(
+                                SharedThis(this), &SWorldNotices::DismissIntroduction))]]
                         +SVerticalBox::Slot().AutoHeight()[SAssignNew(IntroArea,SBox)
                             .MaxDesiredHeight_Lambda([Size]{return FOptionalSize(FMath::Max(32.,Size().Y*.3-64.));})[
                             SNew(SScrollBox)+SScrollBox::Slot().Padding(0,8,0,0)[
@@ -243,7 +263,7 @@ public:
                 SAssignNew(Caption,SBox).WidthOverride_Lambda([Size,Narrow]{
                     return FOptionalSize(FMath::Min(640.,Narrow()?Size().X-80:Size().X*.4));})[
                     SNew(SJadePane).Filigree(true).Padding(FMargin(24,16))[SNew(SVerticalBox)
-                        +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font(S.Title(16))
+                        +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font(S.Narration(16))
                             .Justification(ETextJustify::Center).AutoWrapText(true).ColorAndOpacity(S.Ink)]
                         +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SHorizontalBox)
                             +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
@@ -258,6 +278,7 @@ public:
         Refresh();
     }
 private:
+    void DismissIntroduction(){bDismissed=true;}
     void Disclosure(){IntroArea->SetVisibility(bExpanded?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);}
     void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
     void Refresh()
@@ -267,11 +288,23 @@ private:
         const auto Narrator=Object(View,TEXT("narrator"));
         const auto Id=String(Narrator,TEXT("id"));
         const auto Introduction=String(Object(View,TEXT("presentation")),TEXT("introduction"));
-        Opening->SetVisibility(Introduction.IsEmpty()?EVisibility::Collapsed:EVisibility::SelfHitTestInvisible);
+        bHasIntroduction=!Introduction.IsEmpty();
         Intro->SetText(FText::FromString(Introduction));
+        if (View)
+        {
+            const auto Owner=String(View,TEXT("worldId"))+TEXT("/")+
+                String(Object(View,TEXT("player")),TEXT("id"));
+            if (!SameWireText(IntroductionOwner,Owner))
+            {
+                IntroductionOwner=Owner;
+                bDismissed=false;
+                bExpanded=true;
+                Disclosure();
+            }
+        }
         if (!View || !bInitialized || !SameWireText(Scope,LastScope))
         {
-            bInitialized=!!View;LastScope=Scope;bExpanded=true;Disclosure();Hide();LastId=Id;return;
+            bInitialized=!!View;LastScope=Scope;Hide();LastId=Id;return;
         }
         if (SameWireText(LastId,Id) || String(Narrator,TEXT("status"))==TEXT("pending")) return;
         LastId=Id;
@@ -297,9 +330,11 @@ private:
     TSharedPtr<STextBlock> Intro,Line,Performance;
     TWeakPtr<FActiveTimerHandle> Timer;
     FString LastId,LastScope;
+    FString IntroductionOwner;
+    TAttribute<bool> ShowOpening;
     double LastTick=0;
     float Remaining=0;
-    bool bExpanded=true,bInitialized=false;
+    bool bExpanded=true,bInitialized=false,bHasIntroduction=false,bDismissed=false;
 };
 
 class SEventQuickView final : public SCompoundWidget
@@ -332,7 +367,7 @@ public:
                     +SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
                         .Text(FText::FromString(TEXT("Open Events"))).OnClicked_Lambda([Open=A._OpenEvents]{Open.ExecuteIfBound();return FReply::Handled();})]]]]
             +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SAssignNew(Launcher,SBox).WidthOverride(52).HeightOverride(52)
-                [IconButton(TEXT("ui-events"),TEXT("Events quick view"),Toggle)]]];
+                [IconButton(TEXT("ui-events"),TEXT("Events quick view"),Toggle,26)]]];
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SEventQuickView::Refresh);
     }
 private:
@@ -379,7 +414,7 @@ private:
 };
 }
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,
-    TFunction<FVector2D()> WorkspaceSize, TSharedPtr<SWidget> Hotbar)
-{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize)).Hotbar(Hotbar); }
+    TFunction<FVector2D()> WorkspaceSize, TSharedPtr<SWidget> Hotbar, TAttribute<bool> ShowOpening)
+{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize)).Hotbar(Hotbar).ShowOpening(ShowOpening); }
 TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session,FSimpleDelegate OpenEvents,TSharedPtr<SWidget> Hotbar)
 { return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).Hotbar(Hotbar); }

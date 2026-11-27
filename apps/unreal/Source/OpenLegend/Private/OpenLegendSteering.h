@@ -9,7 +9,7 @@ class FOpenLegendSteering
 {
 public:
     // False ends the old gesture. The controller clears its held keys and releases a still-live lease.
-    bool AcceptView(const OpenLegend::FObject& View);
+    bool AcceptView(const OpenLegend::FObject& View, const AOpenLegendScene* Scene);
     // Notify the release owner when its exact local lease expires or Rust replaces its input scope.
     using FReleaseRenewed = TFunction<void(const OpenLegend::FObject&, const OpenLegend::FObject&)>;
     void Update(UOpenLegendSession& Session, double Now, const FVector2D& Wanted,
@@ -43,6 +43,15 @@ private:
     double Life = 0;
     FVector ConfirmedFoot = FVector::ZeroVector;
     double ConfirmedYaw = 0;
+    double ConfirmedWorldSeconds = -1;
+    struct FConfirmedStep
+    {
+        FVector From;
+        double FromYaw, StartsAt, Duration;
+        uint64 GeometryRevision;
+    };
+    TOptional<FConfirmedStep> ConfirmedStep;
+    void SampleConfirmedStep(double Now, uint64 GeometryRevision, FVector& Foot, double& Yaw) const;
     double Ratio = 0, MetersPerGameSecond = 0, Width = 0, Height = 0, MaxSlope = 0;
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;
     double UnconfirmedGameSeconds = 0;

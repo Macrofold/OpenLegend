@@ -8,6 +8,7 @@
 #include "OpenLegendCheckpoints.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "OpenLegendMenuStyle.h"
+#include "OpenLegendMap.h"
 #include "OpenLegendNotes.h"
 #include "OpenLegendPlaces.h"
 #include "OpenLegendReading.h"
@@ -218,13 +219,17 @@ void AOpenLegendPlayer::BuildHud()
         return Player && Player->Scene && Player->Steering.CanControl()
             ? Player->Scene->CurrentContact(Player->Target) : nullptr;
     };
-    TradePanel = Owner ? MakeOpenLegendTrade(*Owner, {SelectedContact, CanSubmit, Submit, Inspect, [Weak]
-        { if (auto* P = Weak.Get()) P->OpenWorldComposer(false, P->Target); }})
+    TradePanel = Owner ? MakeOpenLegendTrade(*Owner, {SelectedContact, CanSubmit, Submit, Inspect, [Weak, SelectedContact]
+        {
+            if (auto* P = Weak.Get(); P && Bool(SelectedContact(), TEXT("canTalk")))
+                P->OpenWorldComposer(false, P->Target);
+        }})
         : SNullWidget::NullWidget;
     NicknamePanel = Owner ? MakeOpenLegendNickname(*Owner, SelectedContact, Inspect)
         : SNullWidget::NullWidget;
     NotesPanel = Owner ? MakeOpenLegendNotes(*Owner, Inspect) : SNullWidget::NullWidget;
-    PlacesPanel = Owner ? MakeOpenLegendPlaces(*Owner, Inspect, CanSubmit, Submit) : SNullWidget::NullWidget;
+    const auto InitialPlaces = MakeShared<FInitialKnownPlaces>();
+    PlacesPanel = Owner ? MakeOpenLegendPlaces(*Owner, InitialPlaces, Inspect, CanSubmit, Submit) : SNullWidget::NullWidget;
     ReadingPanel = Owner ? MakeOpenLegendReading(*Owner, CanSubmit, Submit, NotesPanel.ToSharedRef(), PlacesPanel.ToSharedRef())
         : SNullWidget::NullWidget;
     CraftingPanel = Owner ? MakeOpenLegendCrafting(*Owner, CanSubmit, Submit) : SNullWidget::NullWidget;
@@ -489,13 +494,15 @@ void AOpenLegendPlayer::BuildHud()
     const auto OpenPage = [this](EMenu Page) { return FSimpleDelegate::CreateWeakLambda(this, [this, Page] { ShowMenu(Page); }); };
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
-            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map)) : SNullWidget::NullWidget]]
+            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map), InitialPlaces) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)[
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events),Hotbar) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
             SNew(SBox).Visibility_Lambda([this, AtEntry] { return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty()
                 && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, Hotbar) : SNullWidget::NullWidget]]
+                Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, Hotbar,
+                    TAttribute<bool>::CreateLambda([this]{ return !bOpeningDismissedByPlay && !ContextPopup.IsValid(); }))
+                    : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 92)[BuildWorldComposer()]
         + SOverlay::Slot()[
@@ -566,12 +573,14 @@ void AOpenLegendPlayer::BuildHud()
                         .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
-            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (!Outcome.IsEmpty() || !LatestSpeech.IsEmpty() ||
+            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (!Outcome.IsEmpty() || ShowsPendingNotice() || !LatestSpeech.IsEmpty() ||
                 (Attack && Attack->ShowsControls())) ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
-                    .Visibility_Lambda([this] { return Outcome.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-                    .Text_Lambda([this] { return FText::FromString(Outcome); })]
+                    .Visibility_Lambda([this] { return Outcome.IsEmpty() && !ShowsPendingNotice()
+                        ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                    .Text_Lambda([this] { return FText::FromString(Outcome.IsEmpty() && ShowsPendingNotice()
+                        ? TEXT("Waiting for the game…") : Outcome); })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
                     .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
@@ -589,8 +598,11 @@ void AOpenLegendPlayer::BuildHud()
                     + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
                         + SScrollBox::Slot()[GameMenu]]]]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16, 0, 16, 24)[
-            SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize] { return FOptionalSize(IsRecord(MenuPage) ? FMath::Min(1152.,WorkspaceSize().X-48) : 510.f); })
-            .HeightOverride_Lambda([this,WorkspaceSize] { return IsRecord(MenuPage) ? FOptionalSize(FMath::Min(848.,WorkspaceSize().Y-160)) : FOptionalSize(); })
+            SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize] {
+                const double Preferred = MenuPage == EMenu::Inventory ? 686. : IsRecord(MenuPage) ? 1152. : 510.;
+                return FOptionalSize(FMath::Min(Preferred,WorkspaceSize().X-48)); })
+            .HeightOverride_Lambda([this,WorkspaceSize] { return IsRecord(MenuPage) && MenuPage != EMenu::Inventory
+                ? FOptionalSize(FMath::Min(848.,WorkspaceSize().Y-160)) : FOptionalSize(); })
             .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y-48); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(FMargin(16))[

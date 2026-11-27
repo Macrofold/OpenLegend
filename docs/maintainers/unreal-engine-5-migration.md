@@ -33,6 +33,14 @@ The packaged Mac client received reply outcomes from the signed stream, sent a s
 
 **Windows build.** The unattended recipe supports Win64. Compilation remains open until an x64 Windows host with Unreal 5.8.4, Visual Studio 2022 or 2026, and its Windows SDK is available. The broader [product and release sequence](../projects/unreal-engine-5-migration-feature-spec.md#longer-term-product-and-release-sequence) retains packaged device qualification and public cutover.
 
+## Packaged Mac parity follow-up · November 27
+
+Continue from `codex/ue5-playable-scene-recovery` at `e47f9c3eb` in `Macrofold/OpenLegend`. The accepted browser UI and Mike’s latest packaged screenshots define the comparison. Keep the native widgets and Rust-authorized facts.
+
+- Compare every player surface at matching dimensions, then check a small window. Review the Gildmoss controls, fields, tabs, empty states, focus, overlays, tooltips, glass and trim as well as the individual layouts.
+- Measure the time from input to visible acknowledgement and from input to the first admitted movement. Compare click-to-walk and held steering along the same saved route. Check focus return, action popup timing, outline visibility and map pins. Reopen the checked-in opening separately from the continuing Main save.
+- Use separate sunlit ground, leaf crown and shaded ground samples at noon. Match the time and camera for the dusk, night and cold/lit hearth comparisons. Compare the resulting Mac package with the browser before updating the launcher.
+
 ## Native player UI restoration · November 26
 
 UE04 now includes visual and interaction parity with the [accepted Gildmoss system](../../apps/client/src/design-system/gildmoss/README.md), the [working screens](../ui-ux/interface-coverage.md), and Mike’s later decisions. The newest pointer decision applies to every camera: a free cursor, left-click to walk or inspect, and hold right and drag to look. Ordinary panels use continuous bezels. Secondary buttons use Crest. Narration and opening guidance use Filigree. Character and Inventory share a workspace; Skills and Journal retain their own destinations. Player UI runs in native Slate. The browser remains a comparison reference.

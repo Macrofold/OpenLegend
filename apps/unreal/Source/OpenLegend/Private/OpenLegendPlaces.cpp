@@ -118,6 +118,7 @@ class SOpenLegendPlaces final : public SCompoundWidget
 public:
     SLATE_BEGIN_ARGS(SOpenLegendPlaces) {}
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_ARGUMENT(TSharedPtr<FInitialKnownPlaces>, InitialPlaces)
         SLATE_ARGUMENT(TFunction<void()>, OnOpen)
         SLATE_ARGUMENT(TFunction<bool()>, CanSubmitCommand)
         SLATE_ARGUMENT(TFunction<void(TSharedPtr<FJsonObject>)>, SubmitCommand)
@@ -126,12 +127,13 @@ public:
     void Construct(const FArguments& Args)
     {
         Session = Args._Session;
+        InitialPlaces = Args._InitialPlaces;
         OnOpen = Args._OnOpen;
         CanSubmit = Args._CanSubmitCommand;
         Submit = Args._SubmitCommand;
         const auto Button = [](const TCHAR* Label, TFunction<void()> Action, const TCHAR* Description = nullptr)
         {
-            return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
+            return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
                 .AccessibleText(FText::FromString(Description ? Description : Label))
                 .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); });
         };
@@ -159,7 +161,7 @@ public:
                             if (Reason == ETextCommit::OnEnter) SearchPlaces();
                         })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Search")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Search")))
                         .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
                         .OnClicked(this, &SOpenLegendPlaces::SearchPlaces)]]
                 + SVerticalBox::Slot().AutoHeight()[
@@ -172,28 +174,28 @@ public:
                     })]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SBox).MaxDesiredHeight(340).Visibility(this, &SOpenLegendPlaces::ResultVisibility)[
-                        SNew(SJadePane).Padding(FMargin(5))[SAssignNew(Scroll, SScrollBox)
+                        SNew(SJadePane).Padding(FMargin(5))[SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                         + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox).Visibility(this, &SOpenLegendPlaces::ResultVisibility)
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Refresh")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh")))
                         .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
                         .OnClicked(this, &SOpenLegendPlaces::Navigate, false)]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Check note")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check note")))
                         .Visibility_Lambda([this] {
                             return PendingNote ? EVisibility::Visible : EVisibility::Collapsed;
                         })
                         .IsEnabled(this, &SOpenLegendPlaces::CanRead)
                         .OnClicked_Lambda([this] { CheckNote(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Check marker")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check marker")))
                         .Visibility_Lambda([this] { return MarkerReadback ? EVisibility::Visible : EVisibility::Collapsed; })
                         .IsEnabled(this, &SOpenLegendPlaces::CanRead)
                         .OnClicked_Lambda([this] { CheckMarker(); return FReply::Handled(); })]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("More places")))
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("More places")))
                         .IsEnabled_Lambda([this] { return CanNavigate() && !Cursor.IsEmpty() && !Inspection; })
                         .OnClicked(this, &SOpenLegendPlaces::Navigate, true)]];
         ChildSlot[
@@ -217,7 +219,7 @@ public:
                         if (ReadMapPoint(Object(Object(View(), TEXT("player")), TEXT("position")), Point)) Map->Focus(Point);
                     })]
                     + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Places and markers"), [this] { bShowList = !bShowList; })]
-                    + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                         .Text(FText::FromString(TEXT("Add marker")))
                         .IsEnabled(CanAddMarker).OnClicked(AddMarker)]]
                 + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Map tools"), [this] { bTools = !bTools; })]]
@@ -274,9 +276,14 @@ private:
         if (!Key.IsUsable()) return FReply::Handled();
         bOpen = true;
         Map->SetView(View());
-        RenderPlaces();
         if (OnOpen) OnOpen();
-        Navigate(false);
+        if (InitialPlaces && InitialPlaces->Matches(View()))
+            UsePlacePage(InitialPlaces->Page, Array(InitialPlaces->Page, TEXT("entries")), {});
+        else
+        {
+            RenderPlaces();
+            Navigate(false);
+        }
         return FReply::Handled();
     }
 
@@ -462,11 +469,16 @@ private:
             RenderInspection(Place);
             return;
         }
+        UsePlacePage(Result, *Entries, RequestedCursor);
+    }
+
+    void UsePlacePage(const FObject& Result, const TArray<TSharedPtr<FJsonValue>>& Entries, const FString& RequestedCursor)
+    {
         Cursor = String(Result, TEXT("next"));
         PageStart = RequestedCursor;
         PlacesGeneration = String(Result, TEXT("generation"));
         Places.Reset();
-        for (const auto& Entry : *Entries)
+        for (const auto& Entry : Entries)
         {
             const auto Row = Record(Entry);
             if (FPlaceReference(Row).IsUsable()) Places.Add(Row);
@@ -696,7 +708,8 @@ private:
                 .IsReadOnly_Lambda([this] { return !CanRead() || !CanWriteMarkers(); })
                 .OnTextChanged_Lambda([this](const FText& Text) { if (MarkerDraft) MarkerDraft->Label = Text.ToString(); })];
             Rows->AddSlot().AutoHeight()[
-                SNew(SComboBox<TSharedPtr<FJsonValue>>)
+                SNew(SComboBox<TSharedPtr<FJsonValue>>).ComboBoxStyle(&FMenuStyle::Get().Combo)
+            .ItemStyle(&FMenuStyle::Get().ChoiceRow).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                 .OptionsSource(&MarkerIcons).InitiallySelectedItem(SelectedIcon)
                 .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers(); })
                 .OnGenerateWidget_Lambda([](TSharedPtr<FJsonValue> Value) {
@@ -718,7 +731,7 @@ private:
             Rows->AddSlot().AutoHeight()[
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Move marker")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Move marker")))
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers() && !bPlacingMarker; })
                     .OnClicked_Lambda([this] {
                         bPlacingMarker = true;
@@ -726,7 +739,7 @@ private:
                         return FReply::Handled();
                     })]
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Use map centre")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Use map centre")))
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers() && bPlacingMarker; })
                     .OnClicked_Lambda([this] {
                         if (const auto Point = Map->CentrePoint()) PlaceMarker(*Point);
@@ -735,14 +748,14 @@ private:
             Rows->AddSlot().AutoHeight()[
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Save marker")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Save marker")))
                     .IsEnabled_Lambda([this] {
                         return MarkerDraft && CanRead() && CanWriteMarkers() && !bPlacingMarker
                             && !MarkerDraft->Label.TrimStartAndEnd().IsEmpty() && !MarkerDraft->Icon.IsEmpty();
                     })
                     .OnClicked(this, &SOpenLegendPlaces::SaveMarker, EMarkerWrite::Place)]
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Delete marker")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Delete marker")))
                     .Visibility_Lambda([this] { return MarkerDraft && !MarkerDraft->bNew
                         ? EVisibility::Visible : EVisibility::Collapsed; })
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers(); })
@@ -756,13 +769,13 @@ private:
                     .IsReadOnly_Lambda([this] { return !CanRead() || !CanWriteMarkers(); })
                     .OnTextChanged_Lambda([this](const FText& Text) { if (MarkerDraft) MarkerDraft->Note = Text.ToString(); })];
                 Rows->AddSlot().AutoHeight()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Save note")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Save note")))
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers(); })
                     .OnClicked(this, &SOpenLegendPlaces::SaveMarker, EMarkerWrite::Note)];
             }
         }
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Back to places")))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Back to places")))
             .IsEnabled(this, &SOpenLegendPlaces::CanRead)
             .OnClicked_Lambda([this] {
                 ClearMarker();
@@ -920,7 +933,7 @@ private:
         if (!Label.IsEmpty() && Object(Movement, TEXT("command")))
         {
             Rows->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
                 .IsEnabled_Lambda([this] { return CanMove(); })
                 .OnClicked_Lambda([this]
                 {
@@ -934,7 +947,7 @@ private:
         }
         BuildNoteEditor(FPlaceReference(Place));
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Back to places")))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Back to places")))
             .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
             .OnClicked_Lambda([this]
             {
@@ -991,11 +1004,11 @@ private:
         Rows->AddSlot().AutoHeight()[
             SNew(SHorizontalBox)
             + SHorizontalBox::Slot().AutoWidth()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Save note")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Save note")))
                 .IsEnabled_Lambda([this] { return bNoteDirty && CanRead() && CanEditNote(); })
                 .OnClicked(this, &SOpenLegendPlaces::SaveNote)]
             + SHorizontalBox::Slot().AutoWidth()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Discard changes")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Discard changes")))
                 .IsEnabled_Lambda([this] { return bNoteDirty && CanRead(); })
                 .OnClicked_Lambda([this]
                 {
@@ -1145,6 +1158,7 @@ private:
     }
 
     TWeakObjectPtr<UOpenLegendSession> Session;
+    TSharedPtr<FInitialKnownPlaces> InitialPlaces;
     FDelegateHandle ViewChanged;
     TFunction<void()> OnOpen;
     TFunction<bool()> CanSubmit;
@@ -1174,11 +1188,12 @@ private:
 
 TSharedRef<SWidget> MakeOpenLegendPlaces(
     UOpenLegendSession& Session,
+    TSharedRef<FInitialKnownPlaces> InitialPlaces,
     TFunction<void()> OnOpen,
     TFunction<bool()> CanSubmitCommand,
     TFunction<void(TSharedPtr<FJsonObject>)> SubmitCommand)
 {
-    return SNew(SOpenLegendPlaces).Session(&Session)
+    return SNew(SOpenLegendPlaces).Session(&Session).InitialPlaces(InitialPlaces)
         .OnOpen(MoveTemp(OnOpen)).CanSubmitCommand(MoveTemp(CanSubmitCommand)).SubmitCommand(MoveTemp(SubmitCommand));
 }
 

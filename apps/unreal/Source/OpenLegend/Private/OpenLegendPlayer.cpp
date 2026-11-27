@@ -9,6 +9,7 @@
 #include "Algo/Find.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/LineBatchComponent.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
@@ -341,6 +342,7 @@ void AOpenLegendPlayer::PressAxis(const FInputActionInstance&, EAxis Axis, bool 
 {
     if (Steering.ConsumeGestureInterruption()) ReleaseSteering();
     if (bDown && (!CanUseWorldControls() || !Steering.CanSteer() || (Attack && Attack->BlocksSteering()))) return;
+    if (bDown) bOpeningDismissedByPlay = true;
     // The action still owns admission. Use its local timestamp if the input
     // producer did not supply a raw hardware timestamp.
     if (bDown && WalkPressedAt == 0) WalkPressedAt = FPlatformTime::Cycles64();
@@ -385,7 +387,7 @@ void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
         ReleaseInput();
         if (Attack) Attack->Cancel();
     }
-    // Fence the previous view when the app returns, before the session ticker pumps callbacks.
+    // Process queued withdrawals before accepting foreground input.
     if (auto* Owner = Session()) Owner->SetPresent(bActive);
 }
 
@@ -477,7 +479,7 @@ void AOpenLegendPlayer::ApplyView()
 {
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    const bool bKeepGesture = Steering.AcceptView(View);
+    const bool bKeepGesture = Steering.AcceptView(View, Scene);
     if (Attack) Attack->AcceptView(View);
     if (!Steering.CanControl()) CancelPointerGesture();
     if (Scene)
@@ -502,6 +504,8 @@ void AOpenLegendPlayer::ApplyView()
     }
     if (bScopeChanged)
     {
+        bOpeningDismissedByPlay = false;
+        if (WalkMarker) WalkMarker->Flush();
         EndOrbit();
         CancelPick();
         bAttackPointerHeld = false;
@@ -761,11 +765,48 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(co
         // A nearer visible surface also occludes a farther simple hit. Decorative
         // wood has no support or target ID, so hitting it cannot issue a command.
         if (!bHit || Visible.GetComponent() != Surface.GetComponent())
-            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible)};
+            return FSelectionHit{ToWorld(Visible.ImpactPoint), {}, Scene->SupportAt(Visible), Scene->BlockerAt(Visible), Visible.ImpactNormal};
     }
     if (!bHit) return {};
     return FSelectionHit{ToWorld(Surface.ImpactPoint), Scene->ContactAt(Surface),
-        Scene->SupportAt(Surface), Scene->BlockerAt(Surface)};
+        Scene->SupportAt(Surface), Scene->BlockerAt(Surface), Surface.ImpactNormal};
+}
+
+void AOpenLegendPlayer::ShowWalkMarker(const FSelectionHit& Hit)
+{
+    if (!WalkMarker)
+    {
+        WalkMarker = NewObject<ULineBatchComponent>(this);
+        WalkMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        WalkMarker->RegisterComponent();
+    }
+    // Match the browser's pale dashed ring, one metre across and on the
+    // surface picked by the player. Depth testing keeps it behind cover.
+    constexpr int32 DashCount = 10, DashSegments = 4;
+    constexpr double Radius = 54.7, Lift = 3.5;
+    constexpr float Duration = 1.7f;
+    FVector AxisX, AxisY;
+    Hit.Normal.FindBestAxisVectors(AxisX, AxisY);
+    const FVector Centre = ToScene(Hit.Position) + Hit.Normal * Lift;
+    const FLinearColor Color = FLinearColor(FColor(207, 223, 182));
+    const auto PointAt = [&](double Angle) {
+        return Centre + Radius * (FMath::Cos(Angle) * AxisX + FMath::Sin(Angle) * AxisY);
+    };
+    auto& Lines = WalkMarker->BatchedLines;
+    Lines.Reset(DashCount * DashSegments);
+    for (int32 Dash = 0; Dash < DashCount; ++Dash)
+    {
+        const double DashAngle = UE_DOUBLE_TWO_PI / DashCount;
+        FVector Previous = PointAt(DashAngle * Dash);
+        for (int32 Segment = 1; Segment <= DashSegments; ++Segment)
+        {
+            const FVector Next = PointAt(DashAngle * (Dash + (11. / 16.) * Segment / DashSegments));
+            Lines.Emplace(Previous, Next, Color, Duration, 2.f, SDPG_World);
+            Previous = Next;
+        }
+    }
+    WalkMarker->UpdateBounds();
+    WalkMarker->MarkRenderStateDirty();
 }
 
 TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim() const
@@ -839,7 +880,12 @@ void AOpenLegendPlayer::EndPick()
     auto Destination = EncodePoint(Hit->Position);
     Destination->SetStringField(TEXT("surfaceId"), Hit->Surface);
     Command->SetObjectField(TEXT("position"), Destination);
-    if (SubmitCommand(Command)) UE_LOG(LogOpenLegendPointer, Verbose, TEXT("Left click requested a walk"));
+    if (SubmitCommand(Command))
+    {
+        bOpeningDismissedByPlay = true;
+        ShowWalkMarker(*Hit);
+        UE_LOG(LogOpenLegendPointer, Verbose, TEXT("Left click requested a walk"));
+    }
 }
 
 bool AOpenLegendPlayer::SelectionIsCurrent(uint64 Generation) const
@@ -1005,39 +1051,44 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
     // inventory or other action prerequisites change, like the full action list.
     if (!String(Context, TEXT("itemId")).IsEmpty()) CatalogueKey = ReadCatalogueKey(Owner->GetView());
     const uint64 Selection = SelectionGeneration;
-    ShowOfferMessage(TEXT("Opening actions…"));
+    Choices->ClearChildren();
+    const auto Subject = Scene ? Scene->CurrentContact(Target) : nullptr;
+    const auto AddDetail = [this](const FString& Detail)
+    {
+        if (!Detail.IsEmpty()) Choices->AddSlot().AutoHeight().Padding(0, 2)[
+            SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Detail)).AutoWrapText(true)];
+    };
+    AddDetail(String(Subject, TEXT("description")));
+    AddDetail(String(Subject, TEXT("status")));
+    for (const auto& Entry : Array(Subject, TEXT("traits")))
+    {
+        const auto Trait = Record(Entry);
+        AddDetail(String(Trait, TEXT("name")) + TEXT(" — ") + String(Trait, TEXT("description")));
+    }
+    for (const auto& Entry : Array(Subject, TEXT("contents")))
+    {
+        const auto Item = Record(Entry);
+        AddDetail(String(Item, TEXT("name")) + TEXT(" × ") + FText::AsNumber(NumberOr(Item, TEXT("quantity"), 0)).ToString());
+    }
+    const double NoticeAt = FPlatformTime::Seconds() + 0.5;
+    const auto Offers = SNew(SBox)[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+        .Visibility_Lambda([NoticeAt] {
+            return FPlatformTime::Seconds() >= NoticeAt ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
+        .Text(FText::FromString(TEXT("Finding available actions…")))];
+    Choices->AddSlot().AutoHeight()[Offers];
+    const auto ShowError = [Offers](const FString& Reason) {
+        Offers->SetContent(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
+            .Text(FText::FromString(Reason.IsEmpty() ? TEXT("Could not load actions. Try opening them again.") : Reason)));
+    };
     const bool bSent = Owner->Send(TEXT("/api/actions"), MoveTemp(Context),
-        [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue](int32 Status, FObject Result)
+        [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue, Offers, ShowError](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->Choices || !Self->OffersAreCurrent(Selection)) return;
         if (Status != 200 || !Bool(Result, TEXT("ok")))
         {
-            const FString Reason = String(Result, TEXT("message"));
-            Self->ShowOfferMessage(Reason.IsEmpty() ? TEXT("Could not open actions. Open them again.") : Reason);
+            ShowError(String(Result, TEXT("message")));
             return;
-        }
-        Self->Choices->ClearChildren();
-        if (!Self->Target.IsEmpty() && Self->Scene)
-        {
-            const auto Subject = Self->Scene->CurrentContact(Self->Target);
-            const auto AddDetail = [Self](const FString& Detail)
-            {
-                if (!Detail.IsEmpty()) Self->Choices->AddSlot().AutoHeight().Padding(0,2)[
-                    SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Detail)).AutoWrapText(true)];
-            };
-            AddDetail(String(Subject,TEXT("description")));
-            AddDetail(String(Subject,TEXT("status")));
-            for (const auto& Entry : Array(Subject,TEXT("traits")))
-            {
-                const auto Trait=Record(Entry);
-                AddDetail(String(Trait,TEXT("name")) + TEXT(" — ") + String(Trait,TEXT("description")));
-            }
-            for (const auto& Entry : Array(Subject,TEXT("contents")))
-            {
-                const auto Item=Record(Entry);
-                AddDetail(String(Item,TEXT("name")) + TEXT(" × ") + FText::AsNumber(NumberOr(Item,TEXT("quantity"),0)).ToString());
-            }
         }
         TArray<FObject> Rows;
         const auto View = Self->Session()->GetView();
@@ -1061,10 +1112,10 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
             auto* Player = Weak.Get();
             return Player && Player->CanSubmitCommand() && Player->OffersAreCurrent(Selection);
         };
-        Self->Choices->AddSlot().AutoHeight()[MakeOpenLegendActionList(MoveTemp(Rows), Current,
-            [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); })];
+        Offers->SetContent(MakeOpenLegendActionList(MoveTemp(Rows), Current,
+            [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); }));
     });
-    if (!bSent) ShowOfferMessage(TEXT("Could not open actions. Open them again."));
+    if (!bSent) ShowError({});
 }
 
 void AOpenLegendPlayer::ShowOfferMessage(const FString& Message)
@@ -1319,12 +1370,19 @@ bool AOpenLegendPlayer::SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJson
         });
     if (bSending)
     {
-        Outcome = TEXT("Sending request…");
+        Outcome.Reset();
+        const bool bWalk = String(Object(Receipt, TEXT("command")), TEXT("type")) == TEXT("move");
+        PendingNoticeAt = bWalk ? 0 : FPlatformTime::Seconds() + 0.5;
         return true;
     }
     FinishReceipt();
     Outcome = TEXT("Could not send the request. Try again.");
     return false;
+}
+
+bool AOpenLegendPlayer::ShowsPendingNotice() const
+{
+    return bSending && PendingNoticeAt > 0 && FPlatformTime::Seconds() >= PendingNoticeAt;
 }
 
 bool AOpenLegendPlayer::ReceiptOwnerMatches(const FObject& View) const
@@ -1382,7 +1440,9 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     }
     const FString JobStatus = String(Result, TEXT("jobStatus"));
     const bool bAccepted = Bool(Result, TEXT("ok")) || !JobStatus.IsEmpty();
-    Outcome = Message.IsEmpty() ? (bAccepted ? TEXT("Request accepted.") : TEXT("Request refused.")) : Message;
+    const bool bWalk = String(Object(Original, TEXT("command")), TEXT("type")) == TEXT("move");
+    if (bAccepted && bWalk) Outcome.Reset();
+    else Outcome = Message.IsEmpty() ? (bAccepted ? TEXT("Request accepted.") : TEXT("Request refused.")) : Message;
     if (bAccepted && Composer && SubmittedDraft && *SubmittedDraft == DraftRevision)
     {
         bUnaddressedSpeechDraft = false;

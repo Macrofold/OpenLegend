@@ -11,6 +11,16 @@ namespace OpenLegend
 FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker);
 bool ReadMapPoint(const FObject& Record, FVector2D& Point);
 
+// The minimap reads this page on entry. The main map can reuse that exact
+// unfiltered page within the same disclosure and place revision.
+struct FInitialKnownPlaces
+{
+    FString Scope, Epoch, Revision;
+    FObject Page;
+
+    bool Matches(const FObject& View) const;
+};
+
 struct FMapPin
 {
     FVector2D Point;
