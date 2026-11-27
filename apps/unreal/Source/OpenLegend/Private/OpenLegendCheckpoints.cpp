@@ -9,7 +9,7 @@
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SExpandableArea.h"
+#include "OpenLegendDisclosure.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
@@ -109,7 +109,7 @@ private:
 
     TSharedRef<SWidget> Button(const FString& Name, TFunction<void()> Run, TFunction<bool()> Allowed, const FString& Hint = {})
     {
-        const auto Result = SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Name))
+        const auto Result = SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Name))
             .IsEnabled_Lambda([Allowed] { return Allowed(); }).OnClicked_Lambda([Allowed, Run] {
                 if (Allowed()) Run();
                 return FReply::Handled();
@@ -363,14 +363,14 @@ private:
         const auto Missing = NumberOr(Autosaves, TEXT("unavailableSaves"), 0);
         if (Missing > 0) Rows->AddSlot().AutoHeight()[SaveText(FString::Printf(TEXT("Unavailable checkpoints: %.0f"), Missing))];
         const auto Policy = SNew(SVerticalBox);
-        Policy->AddSlot().AutoHeight()[SNew(SCheckBox).IsChecked(bAutomatic ? ECheckBoxState::Checked : ECheckBoxState::Unchecked)
+        Policy->AddSlot().AutoHeight()[SNew(SCheckBox).Style(&FMenuStyle::Get().Check).IsChecked(bAutomatic ? ECheckBoxState::Checked : ECheckBoxState::Unchecked)
             .OnCheckStateChanged_Lambda([this](ECheckBoxState Checked) { bAutomatic = Checked == ECheckBoxState::Checked; PolicyChanged(); })
             [SaveText(TEXT("Save automatically while the world is running"))]];
         const auto AddNumber = [&](const TCHAR* Name, int32 Value, int32 Max, TFunction<void(int32)> Change)
         {
             Policy->AddSlot().AutoHeight()[SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().FillWidth(1)[SaveText(Name)]
-                + SHorizontalBox::Slot().AutoWidth()[SNew(SSpinBox<int32>).Value(Value).MinValue(1).MaxValue(Max)
+                + SHorizontalBox::Slot().AutoWidth()[SNew(SSpinBox<int32>).Style(&FMenuStyle::Get().NumberField).Font(FMenuStyle::Get().Body(12)).Value(Value).MinValue(1).MaxValue(Max)
                     .MinFractionalDigits(0).MaxFractionalDigits(0).OnValueChanged_Lambda([Change](int32 V) { Change(V); })]];
         };
         AddNumber(TEXT("Minutes between automatic checkpoints"), Minutes, 1440, [this](int32 V) { Minutes = V; PolicyChanged(); });
@@ -378,7 +378,7 @@ private:
         Policy->AddSlot().AutoHeight()[Button(TEXT("Save settings"), [this] { SavePolicy(); }, [this] { return CanWrite() && bPolicyDirty; })];
         Policy->AddSlot().AutoHeight()[Button(TEXT("Discard edits"), [this] { ResetPolicy(); Render(); },
             [this] { return Idle() && bPolicyDirty; })];
-        Rows->AddSlot().AutoHeight().Padding(0, 7)[SNew(SExpandableArea).InitiallyCollapsed(!bPolicyOpen)
+        Rows->AddSlot().AutoHeight().Padding(0, 7)[SNew(SMenuDisclosure).InitiallyCollapsed(!bPolicyOpen)
             .OnAreaExpansionChanged_Lambda([this](bool Open) { bPolicyOpen = Open; })
             .HeaderContent()[SaveText(TEXT("Automatic checkpoint settings"))].BodyContent()[Policy]];
     }

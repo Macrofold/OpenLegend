@@ -197,7 +197,7 @@ private:
                     SearchTimer=RegisterActiveTimer(.2f,FWidgetActiveTimerDelegate::CreateSP(SharedThis(this),&SQuickSlots::Search));
                 })]
             +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Filters]
-            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(265)[SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
+            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(265)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)+SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
             +SVerticalBox::Slot().AutoHeight().Padding(0,4)[SNew(STextBlock).TextStyle(&S.Label).Text_Lambda([this]{
                 return Selection?FText::FromString(TEXT("Selected: ")+String(Selection,TEXT("name"))):FText::GetEmpty();})]
             +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)

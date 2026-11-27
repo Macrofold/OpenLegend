@@ -9,8 +9,9 @@
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SExpandableArea.h"
+#include "OpenLegendDisclosure.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SResponsiveGridPanel.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SNullWidget.h"
@@ -63,23 +64,24 @@ public:
         Session = Args._Session;
         CanSubmit = Args._CanSubmit;
         Submit = Args._Submit;
-        ChildSlot[SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(0.23f).Padding(4)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Owned, SCheckBox)
+        ChildSlot[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar) + SScrollBox::Slot()[
+            SNew(SResponsiveGridPanel, 24).ColumnGutter(4).RowGutter(5)
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 5).VAlign(VAlign_Top)[SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Owned, SCheckBox).Style(&FMenuStyle::Get().Check)
                     .OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
                     { bHaveAll = NewState == ECheckBoxState::Checked; Render(); })[Line(TEXT("Have everything"))]]
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(Categories, SVerticalBox)]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+                + SVerticalBox::Slot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
                     .HeaderContent()[Line(TEXT("Method source"))]
                     .BodyContent()[SAssignNew(Sources, SVerticalBox)]]]
-            + SHorizontalBox::Slot().FillWidth(0.39f).Padding(4)[SNew(SVerticalBox)
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 9).VAlign(VAlign_Top)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                     .HintText(FText::FromString(TEXT("Search recipes")))
                     .OnTextChanged_Lambda([this](const FText& Input) { Query = Input.ToString().TrimStartAndEnd(); Render(); })]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox)
+                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                     + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
-            + SHorizontalBox::Slot().FillWidth(0.38f).Padding(6, 0)[SNew(SBox).MaxDesiredHeight(520)[SNew(SScrollBox)
-                + SScrollBox::Slot()[SAssignNew(Details, SVerticalBox)]]]];
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 10).VAlign(VAlign_Top)[
+                SAssignNew(Details, SVerticalBox)]]];
         SetVisibility(EVisibility::Collapsed);
         Session->OnViewChanged.AddSP(this, &SCrafting::Changed);
     }
@@ -138,7 +140,8 @@ private:
     void Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
     {
         Box.AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
-            .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Button)
+            .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Quiet)
+            .HAlign(HAlign_Left)
             .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
             .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })];
     }
@@ -181,7 +184,8 @@ private:
             const auto& Outputs=Array(Row,TEXT("outputs"));
             const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
             Recipes->AddSlot().AutoHeight().Padding(0,2)[SNew(SButton)
-                .ButtonStyle(bSelected ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Button)
+                .ButtonStyle(bSelected ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Quiet)
+                .ContentPadding(FMargin(8, 4))
                 .OnClicked_Lambda([this,Id]{Selected=Id; Render(); return FReply::Handled();})
                 [SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output,bArt,32)]
@@ -290,7 +294,7 @@ private:
         }
         for (const auto& Entry : Array(Method,TEXT("limitations")))
             if (Entry && Entry->Type == EJson::String) MethodDetails->AddSlot().AutoHeight()[Line(Entry->AsString())];
-        Details->AddSlot().AutoHeight().Padding(0,5)[SNew(SExpandableArea).InitiallyCollapsed(true)
+        Details->AddSlot().AutoHeight().Padding(0,5)[SNew(SMenuDisclosure).InitiallyCollapsed(true)
             .HeaderContent()[Line(TEXT("Method details and options"))]
             .BodyContent()[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[MethodDetails]

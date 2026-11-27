@@ -22,7 +22,7 @@
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "OpenLegendChoice.h"
-#include "Widgets/Layout/SExpandableArea.h"
+#include "OpenLegendDisclosure.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Layout/SBox.h"
@@ -38,6 +38,14 @@ using namespace OpenLegend;
 
 enum class EReading { Closed, Character, Skills, Inventory, Events, Journal, Memories, Commitments, Notes, People, Places, Map, ObjectHistory, Activity };
 enum class ECharacterSection { Condition, Attributes, Mind };
+
+const TArray<FMenuChoice>& EventCategories()
+{
+    static const TArray<FMenuChoice> Options{{TEXT(""), TEXT("All events")}, {TEXT("speech"), TEXT("Speech")},
+        {TEXT("actions"), TEXT("Actions")}, {TEXT("conflict"), TEXT("Conflict")},
+        {TEXT("body"), TEXT("Body")}, {TEXT("observations"), TEXT("Observations")}};
+    return Options;
+}
 
 struct FReadKey
 {
@@ -122,7 +130,7 @@ public:
         ChildSlot[
             SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(STextBlock).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
+                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
             + SVerticalBox::Slot().AutoHeight()[SAssignNew(Rows, SVerticalBox)]];
     }
 
@@ -209,9 +217,9 @@ private:
         TSharedPtr<SSpinBox<int64>> Amount;
         if (Move.Available > 1)
         {
-            Rows->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Amount to move")))];
+            Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Amount to move")))];
             Rows->AddSlot().AutoHeight()[
-                SAssignNew(Amount, SSpinBox<int64>).Value(1).MinValue(1)
+                SAssignNew(Amount, SSpinBox<int64>).Style(&FMenuStyle::Get().NumberField).Font(FMenuStyle::Get().Body(12)).Value(1).MinValue(1)
                 .MaxValue(static_cast<int64>(Move.Available)).Delta(1)
                 .MinFractionalDigits(0).MaxFractionalDigits(0)];
         }
@@ -231,7 +239,7 @@ private:
     void Button(const FString& Label, TFunction<void()> Action)
     {
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
             .IsEnabled_Lambda([this] { return Ready(); })
             .OnClicked_Lambda([this, Action = MoveTemp(Action)] {
                 if (Ready()) Action();
@@ -273,31 +281,22 @@ public:
             {TEXT("name-desc"), TEXT("Name Z–A")}, {TEXT("quantity-desc"), TEXT("Quantity high–low")}};
         TArray<FMenuChoice> Filters{{TEXT(""), TEXT("All items")}, {TEXT("equipped"), TEXT("Equipped")},
             {TEXT("containers"), TEXT("Containers")}};
-        TArray<FMenuChoice> Categories{{TEXT(""), TEXT("All events")}, {TEXT("speech"), TEXT("Speech")},
-            {TEXT("actions"), TEXT("Actions")}, {TEXT("conflict"), TEXT("Conflict")},
-            {TEXT("body"), TEXT("Body")}, {TEXT("observations"), TEXT("Observations")}};
-        ChildSlot[SNew(SHorizontalBox).Visibility_Lambda([this] { return ActiveVisibility(); })
-            + SHorizontalBox::Slot().FillWidth(1.62f).Padding(0, 0, 12, 0)[SNew(SBox)
-                .Visibility_Lambda([this] { return bShowCharacter ? EVisibility::Visible : EVisibility::Collapsed; })
-                .MaxDesiredHeight(550)[SNew(SScrollBox) + SScrollBox::Slot()[
-                    SNew(SResponsiveGridPanel, 12).ColumnGutter(10).RowGutter(10)
-                    + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(415, 6)[SAssignNew(CharacterRows, SVerticalBox)]
-                    + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(415, 6)[SAssignNew(FigurePanel, SBox)]]]]
-            + SHorizontalBox::Slot().AutoWidth()[SNew(SBox)
-                .Visibility_Lambda([this] { return bJournal ? EVisibility::Visible : EVisibility::Collapsed; })
-                .WidthOverride_Lambda([this] { return FOptionalSize(GetCachedGeometry().GetLocalSize().X < 720 ? 116 : 198); })
-                .Padding(FMargin(0, 0, 12, 0))[
-                    SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("Events"), TEXT("ui-events"), EReading::Events)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("Memories"), TEXT("ui-memories"), EReading::Memories)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("Notes"), TEXT("ui-notes"), EReading::Notes)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("People"), TEXT("ui-people"), EReading::People)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("Commitments"), TEXT("ui-commitments"), EReading::Commitments)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("Places"), TEXT("ui-places"), EReading::Places)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 3)[JournalTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal)]
-                ]]
-            + SHorizontalBox::Slot().FillWidth(1)[
-                SNew(SVerticalBox)
+        CharacterSheet = SNew(SResponsiveGridPanel, 12).ColumnGutter(6).RowGutter(4)
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(540, 6)[SAssignNew(CharacterRows, SVerticalBox)]
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(540, 6)[SAssignNew(FigurePanel, SBox)];
+        const auto Tabs = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3));
+        auto AddTab = [&](const TCHAR* Name, const TCHAR* Icon, EReading Page) {
+            Tabs->AddSlot().FillLineWhenSizeLessThan(250)[JournalTab(Name, Icon, Page)];
+        };
+        AddTab(TEXT("Events"), TEXT("ui-events"), EReading::Events);
+        AddTab(TEXT("Memories"), TEXT("ui-memories"), EReading::Memories);
+        AddTab(TEXT("Notes"), TEXT("ui-notes"), EReading::Notes);
+        AddTab(TEXT("People"), TEXT("ui-people"), EReading::People);
+        AddTab(TEXT("Commitments"), TEXT("ui-commitments"), EReading::Commitments);
+        AddTab(TEXT("Places"), TEXT("ui-places"), EReading::Places);
+        AddTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal);
+        JournalNav = Tabs;
+        Reader = SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[Notes ? Notes.ToSharedRef() : SNullWidget::NullWidget]
                 + SVerticalBox::Slot().AutoHeight()[Places ? Places.ToSharedRef() : SNullWidget::NullWidget]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
@@ -305,6 +304,9 @@ public:
                         return Selected == EReading::Events || Selected == EReading::Memories
                             ? EVisibility::Visible : EVisibility::Collapsed;
                     })
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[SNew(STextBlock)
+                        .Font(Style.Title(16)).ColorAndOpacity(Style.Ink)
+                        .Text_Lambda([this] { return FText::FromString(Selected == EReading::Memories ? TEXT("Memories") : TEXT("Events")); })]
                     + SHorizontalBox::Slot().FillWidth(1)[SAssignNew(RecordSearch, SEditableTextBox).Style(&Style.Field)
                         .HintText_Lambda([this] { return FText::FromString(Selected == EReading::Memories
                             ? TEXT("Search memories") : TEXT("Search perceived events")); })
@@ -313,7 +315,7 @@ public:
                             RecordQuery = Words.ToString().TrimStartAndEnd();
                             ReloadFirst();
                         })]
-                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SMenuChoice).Name(TEXT("Event category")).Options(Categories)
+                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SMenuChoice).Name(TEXT("Event category")).Options(EventCategories())
                         .Visibility_Lambda([this] { return Selected == EReading::Events ? EVisibility::Visible : EVisibility::Collapsed; })
                         .Current([this] { return EventCategory; }).Change([this](FString Value) {
                             if (Value != EventCategory) { EventCategory = MoveTemp(Value); ReloadFirst(); }
@@ -322,14 +324,15 @@ public:
                         .Visibility_Lambda([this] { return Selected == EReading::Memories ? EVisibility::Visible : EVisibility::Collapsed; })
                         .Text_Lambda([this] { return FText::FromString(bMemoryThoughts ? TEXT("Include thoughts: on") : TEXT("Include thoughts: off")); })
                         .OnClicked_Lambda([this] { bMemoryThoughts = !bMemoryThoughts; ReloadFirst(); return FReply::Handled(); })]]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 2))
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 2)[SNew(SMenuDisclosure).InitiallyCollapsed(true)
                     .Visibility_Lambda([this] { return bJournal && Selected == EReading::Events ? EVisibility::Visible : EVisibility::Collapsed; })
-                    + SWrapBox::Slot()[SText(TEXT("Jump to time"))]
-                    + SWrapBox::Slot()[SAssignNew(EventDay, SSpinBox<int32>).MinValue(1)
+                    .HeaderContent()[SText(TEXT("Jump to time"))]
+                    .BodyContent()[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 2))
+                    + SWrapBox::Slot()[SAssignNew(EventDay, SSpinBox<int32>).Style(&FMenuStyle::Get().NumberField).Font(FMenuStyle::Get().Body(12)).MinValue(1)
                         .MinDesiredWidth(62).Value(1).AccessibleText(FText::FromString(TEXT("Calendar number")))]
                     + SWrapBox::Slot()[SAssignNew(EventClock, SEditableTextBox).Style(&Style.Field).MinDesiredWidth(60)
                         .HintText(FText::FromString(TEXT("HH:MM"))).AccessibleText(FText::FromString(TEXT("Time")))]
-                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).Text(FText::FromString(TEXT("Jump")))
+                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Jump")))
                         .OnClicked_Lambda([this] {
                             FString H, M;
                             if (!EventClock->GetText().ToString().Split(TEXT(":"), &H, &M) || H.IsEmpty() || H.Len() > 2 || M.Len() != 2
@@ -344,35 +347,46 @@ public:
                             ReloadFirst();
                             return FReply::Handled();
                         })]
-                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).Text(FText::FromString(TEXT("Latest")))
+                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Latest")))
                         .OnClicked_Lambda([this] { EventAt.Reset(); ReloadFirst(); return FReply::Handled(); })]
-                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).Text(FText::FromString(TEXT("Newer")))
+                    + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Newer")))
                         .Visibility_Lambda([this] { return NewerEvents.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
                         .IsEnabled_Lambda([this] { return !ActiveRead; })
-                        .OnClicked_Lambda([this] { Request(false, 0, true); return FReply::Handled(); })]]
+                        .OnClicked_Lambda([this] { Request(false, 0, true); return FReply::Handled(); })]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda([this] { return ReadError.IsEmpty() ? Status : ReadError; })
                     .Visibility_Lambda([this] { return ReadError.IsEmpty() && Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
                     .AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SJadePane).Filigree(true).Padding(FMargin(14, 10))
+                    SNew(SJadePane).Filigree(true).Padding(FMargin(32, 16))
                     .Visibility_Lambda([this] { return Selected == EReading::Journal && !CurrentStory.IsEmpty()
                         ? EVisibility::Visible : EVisibility::Collapsed; })[
-                        SNew(STextBlock).Font(Style.Title(16)).ColorAndOpacity(Style.Ink)
+                        SNew(STextBlock).Font(Style.Narration(16)).ColorAndOpacity(Style.Ink)
                             .Text_Lambda([this] { return CurrentStory; }).AutoWrapText(true)]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SVerticalBox).Visibility_Lambda([this] {
                         return Selected == EReading::Inventory && !Key.Scope.IsEmpty()
                             ? EVisibility::Visible : EVisibility::Collapsed;
                     })
-                    + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda([this]
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[SNew(STextBlock).Font(Style.Title(16)).ColorAndOpacity(Style.Ink).Text_Lambda([this]
                         { return FText::FromString(InventoryTitle.IsEmpty() ? TEXT("Your belongings") : InventoryTitle); })]
                     + SVerticalBox::Slot().AutoHeight()[SAssignNew(InventoryPath, SHorizontalBox)]
                     + SVerticalBox::Slot().AutoHeight()[
                         SAssignNew(InventorySearch, SEditableTextBox).Style(&FMenuStyle::Get().Field)
                         .HintText(FText::FromString(TEXT("Search inventory")))
                         .OnTextCommitted(this, &SOpenLegendReading::SearchInventory)]
-                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SButton).ButtonStyle(&Style.Button)
+                    + SVerticalBox::Slot().AutoHeight().Padding(0, 5)[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 3))
+                        + SWrapBox::Slot()[SNew(SMenuChoice).Name(TEXT("Inventory filter"))
+                            .Options(Filters).Current([this] { return InventoryFilter; }).Change([this](FString Value) {
+                                if (Value != InventoryFilter) { InventoryFilter = MoveTemp(Value); ReloadFirst(); }
+                            })]
+                        + SWrapBox::Slot()[SNew(SMenuChoice).Name(TEXT("Inventory order"))
+                            .Options(Sorts).Current([this] { return InventorySort; }).Change([this](FString Value) {
+                                if (Value != InventorySort) { InventorySort = MoveTemp(Value); ReloadFirst(); }
+                            })]]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[
+                    SAssignNew(RecordColumns, SResponsiveGridPanel, 12).ColumnGutter(4).RowGutter(4)]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
                     .Visibility_Lambda([this] { return Selected == EReading::Inventory || Selected == EReading::ObjectHistory
                         ? EVisibility::Visible : EVisibility::Collapsed; })
                     .Text_Lambda([this] { return FText::FromString(Selected == EReading::Inventory
@@ -381,35 +395,12 @@ public:
                         ChangeTo(Selected == EReading::Inventory ? EReading::ObjectHistory : EReading::Inventory, bShowCharacter);
                         return FReply::Handled();
                     })]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().AutoWidth()[SNew(SMenuChoice).Name(TEXT("Inventory filter"))
-                            .Options(Filters).Current([this] { return InventoryFilter; }).Change([this](FString Value) {
-                                if (Value != InventoryFilter) { InventoryFilter = MoveTemp(Value); ReloadFirst(); }
-                            })]
-                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SMenuChoice).Name(TEXT("Inventory order"))
-                            .Options(Sorts).Current([this] { return InventorySort; }).Change([this](FString Value) {
-                                if (Value != InventorySort) { InventorySort = MoveTemp(Value); ReloadFirst(); }
-                            })]]]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[
-                    SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().FillWidth(1)[
-                        SNew(SBox).MaxDesiredHeight(390)[
-                            SAssignNew(Scroll, SScrollBox) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]
-                    + SHorizontalBox::Slot().FillWidth(1).Padding(12, 0, 0, 0)[
-                        SNew(SBox).MaxDesiredHeight(390)
-                        .Visibility_Lambda([this] {
-                            return bHasDetail || (bJournal && Selected == EReading::Events) ? EVisibility::Visible : EVisibility::Collapsed;
-                        })[SNew(SOverlay)
-                            + SOverlay::Slot()[SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(Detail, SBox)]]
-                            + SOverlay::Slot().VAlign(VAlign_Top)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
-                                .Visibility_Lambda([this] { return bHasDetail ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-                                .Text(FText::FromString(TEXT("Choose an event to read what happened and what you remember.")))]]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox).Visibility_Lambda([this] {
                         return IsPaged() ? EVisibility::Visible : EVisibility::Collapsed;
                     })
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this] {
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] {
                             if (Selected == EReading::Events) return FText::FromString(TEXT("Recent"));
                             if (Selected == EReading::Journal)
                                 return FText::FromString(bJournalLoaded
@@ -420,7 +411,7 @@ public:
                         .IsEnabled_Lambda([this] { return !ActiveRead && !Key.Scope.IsEmpty(); })
                         .OnClicked(this, &SOpenLegendReading::Navigate, false)]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                         .Text_Lambda([this] {
                             return FText::FromString(Selected == EReading::Inventory ? TEXT("Next") : TEXT("Older"));
                         })
@@ -433,11 +424,21 @@ public:
                         SNew(SThrobber).Visibility_Lambda([this] {
                             return ActiveRead && FPlatformTime::Seconds() - Started >= 0.5
                                 ? EVisibility::HitTestInvisible : EVisibility::Hidden;
-                        })]]
-        ]
-            + SHorizontalBox::Slot().FillWidth(1).Padding(8, 0, 0, 0)[SAssignNew(BagHost, SBox)
-                .Visibility_Lambda([this] { return Bag ? EVisibility::Visible : EVisibility::Collapsed; })]
-        ];
+                        })]];
+        ListPane = SNew(SBox).MaxDesiredHeight_Lambda([this] {
+            return FOptionalSize(Selected == EReading::Inventory ? 360.f : 640.f);
+        })[SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]];
+        DetailPane = SNew(SBox).MaxDesiredHeight(640)[SNew(SOverlay)
+            + SOverlay::Slot()[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Detail, SBox)]]
+            + SOverlay::Slot().VAlign(VAlign_Top)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                .Visibility_Lambda([this] { return bHasDetail ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                .Text(FText::FromString(TEXT("Choose an event to read what happened and what you remember."))) ]];
+        LayoutRecords();
+        BagHost = SNew(SBox);
+        ChildSlot[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+            .Visibility_Lambda([this] { return ActiveVisibility(); })
+            + SScrollBox::Slot()[SAssignNew(Columns, SResponsiveGridPanel, 12).ColumnGutter(6).RowGutter(4)]];
+        LayoutColumns();
         if (auto* Owner = Session.Get())
         {
             ViewChanged = Owner->OnViewChanged.AddSP(SharedThis(this), &SOpenLegendReading::ViewChangedNow);
@@ -476,9 +477,10 @@ public:
             Bag->bInsideBag = true;
             Bag->OpenTrade = OpenTrade;
             Bag->ViewChangedNow();
+            LayoutColumns();
             BagHost->SetContent(SNew(SJadePane).Padding(FMargin(8))[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[SNew(SButton)
-                    .ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close container")))
+                    .ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Close container")))
                     .OnClicked_Lambda([this] { CloseBag(); return FReply::Handled(); })]
                 + SVerticalBox::Slot().AutoHeight()[Bag.ToSharedRef()]]);
         }
@@ -493,6 +495,7 @@ public:
         if (!Bag) return;
         BagHost->SetContent(SNullWidget::NullWidget);
         Bag.Reset();
+        LayoutColumns();
     }
 
     bool SetPage(EOpenLegendMenuPage Page)
@@ -514,6 +517,7 @@ public:
         bJournal = bNewJournal;
         if (ChangeTo(Mode))
         {
+            if (bNewJournal != bWasJournal) LayoutColumns();
             if (bNewJournal != bWasJournal && Mode == EReading::Events)
             {
                 LastEvents.Reset();
@@ -526,9 +530,40 @@ public:
     }
 
 private:
+    void LayoutRecords()
+    {
+        const bool bSplit = bHasDetail || (bJournal && Selected == EReading::Events);
+        if (RecordColumns->GetChildren()->Num() == (bSplit ? 2 : 1)) return;
+        RecordColumns->ClearChildren();
+        RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(560, bSplit ? 7 : 12).VAlign(VAlign_Top)[ListPane.ToSharedRef()];
+        if (bSplit)
+            RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(560, 5).VAlign(VAlign_Top)[DetailPane.ToSharedRef()];
+    }
+
+    // Keep the same reader, dirty editors and focusable controls when changing
+    // destinations. Only their columns change between compact and wide layouts.
+    void LayoutColumns()
+    {
+        Columns->ClearChildren();
+        int32 Remaining = 12;
+        auto Column = [&](const TSharedRef<SWidget>& Widget, int32 WideSpan) {
+            Columns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(720, WideSpan).VAlign(VAlign_Top)[Widget];
+            Remaining -= WideSpan;
+        };
+        if (bJournal) Column(JournalNav.ToSharedRef(), 2);
+        if (bShowCharacter) Column(CharacterSheet.ToSharedRef(), Bag ? 6 : 7);
+        const int32 BagSpan = Bag ? Remaining / 2 : 0;
+        Column(Reader.ToSharedRef(), Remaining - BagSpan);
+        if (Bag) Column(BagHost.ToSharedRef(), BagSpan);
+        LayoutRecords();
+    }
+
     TSharedRef<SWidget> JournalTab(const TCHAR* Name, const TCHAR* Icon, EReading Mode)
     {
-        return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(6, 4))
+        const auto& Style = FMenuStyle::Get();
+        return SNew(SBorder).Padding(0).BorderImage_Lambda([this, Mode, &Style] {
+            return Selected == Mode ? &Style.SelectedTile.Normal : FStyleDefaults::GetNoBrush();
+        })[SNew(SButton).ButtonStyle(&Style.Quiet).HAlign(HAlign_Left).ContentPadding(FMargin(8, 6))
             .ToolTip(MakeJadeToolTip(FText::FromString(Name))).AccessibleText(FText::FromString(Name))
             .ForegroundColor_Lambda([this, Mode] { return Selected == Mode
                 ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle(); })
@@ -536,7 +571,7 @@ private:
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
                     SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image_Lambda([this, Mode, Icon] { return FMenuStyle::Get().Icon(Icon, Selected == Mode); })]]
-                + SHorizontalBox::Slot().AutoWidth().Padding(5, 0)[SText(Name)]];
+                + SHorizontalBox::Slot().AutoWidth().Padding(5, 0)[SText(Name)]]];
     }
 
     FReply Select(EReading Mode)
@@ -557,7 +592,11 @@ private:
         if (Places && !bNeedsPlaces && !SetOpenLegendPlacesOpen(*Places, false)) return false;
         if (bNeedsNotes && !SetOpenLegendNotesOpen(*Notes, true, Mode == EReading::People)) return false;
         if (bNeedsPlaces && !SetOpenLegendPlacesOpen(*Places, true, Mode == EReading::Map)) return false;
-        bShowCharacter = bCharacter;
+        if (bShowCharacter != bCharacter)
+        {
+            bShowCharacter = bCharacter;
+            LayoutColumns();
+        }
         if (Mode != EReading::Inventory) CloseBag();
         if (Selected != Mode) { Sources[0].Reset(); Sources[1].Reset(); }
         Selected = Mode;
@@ -592,6 +631,7 @@ private:
     void ClearDetail()
     {
         bHasDetail = false;
+        LayoutRecords();
         OpenInventoryDetail.Reset();
         Detail->SetContent(SNullWidget::NullWidget);
     }
@@ -736,6 +776,7 @@ private:
     {
         ClearDetail();
         FObject Latest, Chosen;
+        FString LastDay;
         for (const auto& Entry : Items)
         {
             const auto RecordValue = Record(Entry);
@@ -748,18 +789,30 @@ private:
             if (!Id.IsEmpty() && SameWireText(Id, CurrentRecord)) Chosen = RecordValue;
             FString Icon = String(Presentation, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
             if (Icon.IsEmpty()) Icon = bEvents ? TEXT("ui-events") : TEXT("ui-story");
-            Rows->AddSlot().AutoHeight().Padding(0, 2)[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).ContentPadding(FMargin(6))
+            FString Day, TimeOfDay;
+            GameTime(RecordValue, TEXT("time"), &Day, &TimeOfDay);
+            if (!Day.IsEmpty() && !SameWireText(Day, LastDay))
+            {
+                Rows->AddSlot().AutoHeight().Padding(6, 8, 0, 2)[SNew(STextBlock)
+                    .Font(FMenuStyle::Get().Body(10)).ColorAndOpacity(FMenuStyle::Get().Gold).Text(FText::FromString(Day))];
+                LastDay = Day;
+            }
+            Rows->AddSlot().AutoHeight().Padding(0, 1)[SNew(SBorder).Padding(0).BorderImage_Lambda([this, Id] {
+                return !Id.IsEmpty() && SameWireText(Id, CurrentRecord) ? &FMenuStyle::Get().SelectedTile.Normal : FStyleDefaults::GetNoBrush();
+            })[
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Quiet).ContentPadding(FMargin(8, 6))
                 .ToolTip(MakeJadeToolTip(FText::FromString(Message)))
                 .OnClicked_Lambda([this, RecordValue, bEvents] { ShowRecord(RecordValue, bEvents); return FReply::Handled(); })[
                     SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[SNew(STextBlock)
+                        .Font(FMenuStyle::Get().Body(10)).ColorAndOpacity(FMenuStyle::Get().Muted).Text(FText::FromString(TimeOfDay))]
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[
                         SNew(SBox).WidthOverride(18).HeightOverride(18)[SNew(SImage).Image(FMenuStyle::Get().Icon(*Icon))]]
                     + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
                         SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
                         .ColorAndOpacity_Lambda([this, Id] { return !Id.IsEmpty() && SameWireText(Id, CurrentRecord)
                             ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseForeground(); })
-                        .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(FText::FromString(Message))]]];
+                        .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(FText::FromString(Message))]]]];
         }
         if (Latest) ShowRecord(Chosen ? Chosen : Latest, bEvents);
         else CurrentRecord.Reset();
@@ -772,7 +825,7 @@ private:
         return Words.IsEmpty() ? String(Entry, TEXT("text")) : Words;
     }
 
-    FString GameTime(const FObject& Entry, const TCHAR* Field) const
+    FString GameTime(const FObject& Entry, const TCHAR* Field, FString* OutDay = nullptr, FString* OutTime = nullptr) const
     {
         double Time;
         if (!Number(Entry, Field, Time) || !Session.IsValid()) return {};
@@ -781,8 +834,11 @@ private:
         const double Day = FMath::FloorToDouble(Local / 86400);
         const int32 Minutes = FMath::FloorToInt((Local - Day * 86400) / 60);
         const FString Label = String(Clock, TEXT("dayLabel"));
-        return FString::Printf(TEXT("%s%s%.0f, %02d:%02d"), *Label, Label.IsEmpty() ? TEXT("") : TEXT(" "),
-            Day + 1, Minutes / 60, Minutes % 60);
+        const FString DayText = FString::Printf(TEXT("%s%s%.0f"), *Label, Label.IsEmpty() ? TEXT("") : TEXT(" "), Day + 1);
+        const FString TimeText = FString::Printf(TEXT("%02d:%02d"), Minutes / 60, Minutes % 60);
+        if (OutDay) *OutDay = DayText;
+        if (OutTime) *OutTime = TimeText;
+        return DayText + TEXT(", ") + TimeText;
     }
 
     void ReadEventSources(const TSharedRef<SVerticalBox>& Output)
@@ -828,15 +884,44 @@ private:
     {
         CurrentRecord = String(Entry, TEXT("id"));
         const auto Body = SNew(SVerticalBox);
-        Body->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Heading(bEvent ? TEXT("Event") : TEXT("Story entry"))];
-        Body->AddSlot().AutoHeight()[SText(GameTime(Entry, TEXT("time")))];
-        Body->AddSlot().AutoHeight()[SText(RecordText(Entry, bEvent))];
+        const auto& Style = FMenuStyle::Get();
+        const auto Presentation = Object(Entry, TEXT("presentation"));
+        const auto Category = String(Presentation, TEXT("category"));
+        const auto* Match = !Category.IsEmpty() ? EventCategories().FindByPredicate(
+            [&Category](const auto& Candidate) { return SameWireText(Candidate.Id, Category); }) : nullptr;
+        auto Icon = String(Presentation, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+        if (Icon.IsEmpty()) Icon = bEvent ? TEXT("ui-events") : TEXT("ui-story");
+        Body->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[
+                SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(*Icon, true))]]
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock)
+                .Font(Style.Body(12)).ColorAndOpacity(Style.Gold)
+                .Text(FText::FromString(bEvent ? Match ? Match->Label : TEXT("Event") : TEXT("Story entry"))) ]];
+        Body->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNew(STextBlock).TextStyle(&Style.Label)
+            .LineHeightPercentage(1.4f).AutoWrapText(true).Text(FText::FromString(RecordText(Entry, bEvent)))];
+        auto Fact = [&](const TCHAR* Label, const FString& Value) {
+            if (!Value.IsEmpty()) Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[SNew(STextBlock)
+                    .Font(Style.Body(11)).ColorAndOpacity(Style.Muted).Text(FText::FromString(Label))]
+                + SHorizontalBox::Slot().FillWidth(1)[SText(Value)]];
+        };
+        Fact(TEXT("When"), GameTime(Entry, TEXT("time")));
+        TSet<FString> Seen;
+        TArray<FString> Names;
+        for (const auto& Value : Array(Entry, TEXT("references")))
+        {
+            const auto Ref = Record(Value);
+            const auto Id = String(Ref, TEXT("id"));
+            const auto Name = String(Ref, TEXT("label"));
+            if (!Name.IsEmpty() && !Seen.Contains(Id)) { Names.Add(Name); Seen.Add(Id); }
+        }
+        Fact(TEXT("Who"), FString::Join(Names, TEXT(", ")));
         if (const auto Reference = bEvent ? Object(Entry, TEXT("source")) : nullptr)
         {
             const auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3));
             const auto Output = SNew(SVerticalBox);
             for (int32 Index = 0; Index < 2; ++Index)
-                Buttons->AddSlot()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                Buttons->AddSlot()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                     .Text(FText::FromString(Index ? TEXT("Compare as source 2") : TEXT("Read as source 1")))
                     .OnClicked_Lambda([this, Index, Reference, Output]
                     {
@@ -846,14 +931,16 @@ private:
                         ReadEventSources(Output);
                         return FReply::Handled();
                     })];
-            Body->AddSlot().AutoHeight().Padding(0, 5)[Buttons];
-            Body->AddSlot().AutoHeight()[Output];
+            Body->AddSlot().AutoHeight().Padding(0, 5)[SNew(SMenuDisclosure).InitiallyCollapsed(true)
+                .HeaderContent()[SText(TEXT("Event details"))].BodyContent()[SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight()[Buttons] + SVerticalBox::Slot().AutoHeight()[Output]]];
         }
         if (!bEvent && String(Entry, TEXT("status")) == TEXT("pending"))
             Body->AddSlot().AutoHeight().Padding(0, 6)[SText(TEXT("Prose is being prepared. The recorded facts are shown here."))];
         if (!bEvent && String(Entry, TEXT("sourceStatus")) == TEXT("unavailable"))
             Body->AddSlot().AutoHeight().Padding(0, 6)[SText(TEXT("The original source is no longer available."))];
         bHasDetail = true;
+        LayoutRecords();
         Detail->SetContent(Body);
     }
 
@@ -889,10 +976,22 @@ private:
         for (const auto& Value : Array(Player, TEXT("practice")))
         {
             const auto Skill = Record(Value);
-            Rows->AddSlot().AutoHeight().Padding(0, 6, 0, 3)[Heading(String(Skill, TEXT("name")))];
-            for (const TCHAR* Field : {TEXT("rankLabel"), TEXT("progressText"), TEXT("scope"), TEXT("effect")})
-                AddLine(String(Skill, Field));
-            if (Bool(Skill, TEXT("starting"))) AddLine(String(Skill, TEXT("authoredStartingText")));
+            const auto& Style = FMenuStyle::Get();
+            const auto SkillBody = SNew(SVerticalBox);
+            Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNew(SBorder).BorderImage(&Style.Hud).Padding(12)[SkillBody]];
+            SkillBody->AddSlot().AutoHeight()[SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1)[Heading(String(Skill, TEXT("name")))]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)[
+                    SNew(STextBlock).Font(Style.Body(12)).ColorAndOpacity(Style.Gold).Text(FText::FromString(String(Skill, TEXT("rankLabel"))))]];
+            for (const TCHAR* Field : {TEXT("progressText"), TEXT("authoredStartingText"), TEXT("scope"), TEXT("effect")})
+            {
+                if (FCString::Strcmp(Field, TEXT("authoredStartingText")) == 0 && !Bool(Skill, TEXT("starting"))) continue;
+                const auto Text = String(Skill, Field);
+                if (!Text.IsEmpty())
+                    SkillBody->AddSlot().AutoHeight().Padding(0, 2)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                        .ColorAndOpacity(FCString::Strcmp(Field, TEXT("progressText")) == 0 ? Style.Ink : Style.Muted)
+                        .Text(FText::FromString(Text))];
+            }
             const auto Evidence = SNew(SVerticalBox);
             const auto& Items = Array(Skill, TEXT("evidence"));
             int32 Number = 0;
@@ -903,7 +1002,7 @@ private:
                     .Replace(TEXT("{description}"), *String(Record(Fact), TEXT("description")));
                 Evidence->AddSlot().AutoHeight()[SText(Words)];
             }
-            Rows->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+            SkillBody->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
                 .HeaderContent()[SText(String(Skill, TEXT("evidenceHeading")) + FString::Printf(TEXT(" (%d)"), Items.Num()))]
                 .BodyContent()[Evidence]];
         }
@@ -942,14 +1041,15 @@ private:
             const auto Item = Object(Port, TEXT("item"));
             const FString Name = String(Port, TEXT("label")) + TEXT(": ") + (Item ? String(Item, TEXT("name")) : TEXT("Empty"));
             const bool bLeft = Slot++ % 2 == 0;
-            if (bLeft) Ports->AddSlot().AutoHeight().Padding(0, 7, 0, 36)[SAssignNew(Pair, SHorizontalBox)];
-            Pair->AddSlot().FillWidth(1).HAlign(bLeft ? HAlign_Left : HAlign_Right)[SNew(SButton)
+            if (bLeft) Ports->AddSlot().AutoHeight().Padding(0, Slot == 1 ? 16 : 64, 0, 0)[SAssignNew(Pair, SHorizontalBox)];
+            Pair->AddSlot().FillWidth(1).HAlign(bLeft ? HAlign_Left : HAlign_Right)[
+                SNew(SBox).WidthOverride(48).HeightOverride(48)[SNew(SButton)
                 .ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(4))
                 .ToolTip(MakeJadeToolTip(FText::FromString(Name))).AccessibleText(FText::FromString(Name))
                 .OnClicked_Lambda([this, Name] { EquipmentName = FText::FromString(Name); return FReply::Handled(); })
-                [Item || !String(Port, TEXT("icon")).IsEmpty() ? MakeItemArt(Item ? Item : Port, bHasArt, 32)
+                [Item || !String(Port, TEXT("icon")).IsEmpty() ? MakeItemArt(Item ? Item : Port, bHasArt, Item ? 40 : 20)
                     : StaticCastSharedRef<SWidget>(SNew(SBox).WidthOverride(24).HeightOverride(24)
-                        [SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-inventory")))])]];
+                        [SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-inventory")))])]]];
         }
         Equipment->AddSlot().AutoHeight()[SNew(SOverlay)
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[MakePlayerFigure(Object(Player, TEXT("portrait")), bHasArt, 227)]
@@ -976,7 +1076,9 @@ private:
         if (Fields == CharacterFields) return;
         CharacterFields = MoveTemp(Fields);
         CharacterRows->ClearChildren();
-        CharacterRows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Heading(String(Player, TEXT("name")))];
+        CharacterRows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNew(STextBlock)
+            .Font(FMenuStyle::Get().Title(22)).ColorAndOpacity(FMenuStyle::Get().Ink)
+            .AutoWrapText(true).Text(FText::FromString(String(Player, TEXT("name"))))];
         const auto PreviousFigure = Appearance;
         const auto Figure = CharacterAppearance(Player, View);
         if (PreviousFigure != Appearance) FigurePanel->SetContent(Figure);
@@ -1016,13 +1118,13 @@ private:
             for (const auto& Entry : Array(Player, TEXT("traits")))
             {
                 const auto Trait = Record(Entry);
-                CharacterRows->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+                CharacterRows->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
                     .HeaderContent()[SText(String(Trait, TEXT("name")))]
                     .BodyContent()[SText(String(Trait, TEXT("description")))]];
             }
             if (Array(Player, TEXT("traits")).IsEmpty()) TextLine(TEXT("No traits recorded."));
             CharacterRows->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Selected == EReading::Memories ? TEXT("Your belongings") : TEXT("Read memories")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Selected == EReading::Memories ? TEXT("Your belongings") : TEXT("Read memories")))
                     .OnClicked_Lambda([this] { ChangeTo(Selected == EReading::Memories ? EReading::Character : EReading::Memories, true); return FReply::Handled(); })];
             return;
         }
@@ -1105,7 +1207,7 @@ private:
                 const auto Choice = Record(Value);
                 const auto Command = Object(Choice, TEXT("command"));
                 if (!Command) continue;
-                Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                     .Text(FText::FromString(String(Choice, TEXT("label")))).ToolTip(MakeJadeToolTip(FText::FromString(String(Choice, TEXT("description")))))
                     .IsEnabled_Lambda([this] { return SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
                     .OnClicked_Lambda([this, Command] {
@@ -1121,11 +1223,11 @@ private:
             const auto Reason = String(Attempt, TEXT("reason"));
             if (!Reason.IsEmpty()) Contents->AddSlot().AutoHeight()[SText(Reason)];
         }
-        Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+        Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
             .Text(FText::FromString(Selected == EReading::Activity ? TEXT("Back to belongings") : TEXT("Actions and learned activities")))
             .OnClicked_Lambda([this] { ChangeTo(Selected == EReading::Activity ? EReading::Inventory : EReading::Activity, true);
                 return FReply::Handled(); })];
-        CharacterRows->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(!bShowAbilities)
+        CharacterRows->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(!bShowAbilities)
             .OnAreaExpansionChanged_Lambda([this](bool bOpen) { bShowAbilities = bOpen; })
             .HeaderContent()[SText(TEXT("Actions and abilities"))].BodyContent()[Contents]];
         TextLine(String(Object(View, TEXT("persistence")), TEXT("message")));
@@ -1249,7 +1351,7 @@ private:
             double Next;
             if (Number(History, TEXT("next"), Next)) NextActivity = static_cast<int64>(Next);
             if (Number(History, TEXT("methodNext"), Next))
-                Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                     .Text(FText::FromString(TEXT("Next learned activities"))).IsEnabled_Lambda([this] { return !ActiveRead; })
                     .OnClicked_Lambda([this, Method = static_cast<int32>(Next)] { Request(false, Method); return FReply::Handled(); })];
             Status = FText::GetEmpty();
@@ -1403,16 +1505,17 @@ private:
         if (Whole || Available == 1) { Send(Available); return FReply::Handled(); }
         ClearDetail();
         bHasDetail = true;
-        const auto Amount = SNew(SSpinBox<int64>).MinValue(1).MaxValue(static_cast<int64>(Available))
+        LayoutRecords();
+        const auto Amount = SNew(SSpinBox<int64>).Style(&FMenuStyle::Get().NumberField).Font(FMenuStyle::Get().Body(12)).MinValue(1).MaxValue(static_cast<int64>(Available))
             .Value(1).Delta(1).MinFractionalDigits(0).MaxFractionalDigits(0);
         Detail->SetContent(SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[Heading(String(Item, TEXT("name")))]
             + SVerticalBox::Slot().AutoHeight()[SText(TEXT("Amount to move to ") + InventoryTitle)]
             + SVerticalBox::Slot().AutoHeight()[Amount]
-            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Primary)
+            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Primary).TextStyle(&FMenuStyle::Get().Label)
                 .Text(FText::FromString(TEXT("Move"))).IsEnabled_Lambda(CanMove)
                 .OnClicked_Lambda([this, Amount, Send] { Send(Amount->GetValue()); ClearDetail(); return FReply::Handled(); })]
-            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Cancel")))
+            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Cancel")))
                 .OnClicked_Lambda([this] { ClearDetail(); return FReply::Handled(); })]);
         return FReply::Handled();
     }
@@ -1439,7 +1542,7 @@ private:
     void AddInventoryHome()
     {
         InventoryPath->AddSlot().AutoWidth()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Your belongings")))
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Your belongings")))
             .IsEnabled_Lambda([this, Page = Revision] { return CurrentInventoryPage(Page); })
             .OnClicked_Lambda([this, Page = Revision] {
                 if (CurrentInventoryPage(Page)) ChangeInventory(FString());
@@ -1471,7 +1574,7 @@ private:
                 const FString Id = String(Crumb, TEXT("id"));
                 const FString Name = String(Crumb, TEXT("name"));
                 if (!Id.IsEmpty() && !Name.IsEmpty()) InventoryPath->AddSlot().FillWidth(1)[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Name))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Name))
                     .IsEnabled_Lambda([this, Generation = Revision] { return CurrentInventoryPage(Generation); })
                     .OnClicked_Lambda([this, Id, Generation = Revision] {
                         if (CurrentInventoryPage(Generation)) ChangeInventory(Id);
@@ -1508,7 +1611,7 @@ private:
                         return FReply::Handled();
                     })[
                         SNew(SOverlay)
-                        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[MakeItemArt(Item, Key.bItemArt, 32)]
+                        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[MakeItemArt(Item, Key.bItemArt, 40)]
                         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)[
                             SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
                                 .Text(Quantity > 1 ? FText::AsNumber(Quantity) : FText::GetEmpty())]
@@ -1531,10 +1634,10 @@ private:
         const int32 Cells = bShowCharacter ? 36 : InventoryContainer.IsEmpty() ? 56 : 18;
         for (int32 Cell = Items.Num(); Cell < Cells; ++Cell)
             Grid->AddSlot()[SNew(SBox).WidthOverride(48).HeightOverride(48).Visibility(EVisibility::HitTestInvisible)[
-                SNew(SBorder).BorderImage(&FMenuStyle::Get().Tile.Normal)]];
+                SNew(SBorder).BorderImage(&FMenuStyle::Get().EmptySlot)]];
         if (const auto Inspect = Object(Object(Page, TEXT("inspection")), TEXT("next")))
         {
-            Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+            Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                 .Text(FText::FromString(TEXT("Inspect more contents")))
                 .IsEnabled_Lambda([this, Generation = Revision] {
                     return CurrentInventoryPage(Generation) && CanSubmitCommand && CanSubmitCommand(); })
@@ -1547,7 +1650,9 @@ private:
         Status = FText::GetEmpty();
         if (Items.IsEmpty())
         {
-            Status = FText::FromString(!InventoryQuery.IsEmpty() ? TEXT("Nothing matches this search.")
+            Status = FText::FromString(!InventoryCursor.IsEmpty() || Object(Object(Page, TEXT("inspection")), TEXT("next"))
+                ? TEXT("No matching items on this page. More contents remain to search.")
+                : !InventoryQuery.IsEmpty() || !InventoryFilter.IsEmpty() ? TEXT("No items match the search or filter.")
                 : InventoryContainer.IsEmpty() ? TEXT("You are carrying nothing.") : TEXT("This container is empty."));
         }
     }
@@ -1562,6 +1667,7 @@ private:
         ClearDetail();
         if (bSame) return;
         bHasDetail = true;
+        LayoutRecords();
         OpenInventoryDetail = SelectedSpot;
         Detail->SetContent(SelectedSpot.ToSharedRef());
         const auto Details = SNew(SVerticalBox);
@@ -1588,7 +1694,7 @@ private:
         if (Object(Item, TEXT("container")) && !Id.IsEmpty())
         {
             Details->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Open")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Open")))
                 .IsEnabled_Lambda([this, Page] { return CurrentInventoryPage(Page); })
                 .OnClicked_Lambda([this, Id, Page] {
                     if (CurrentInventoryPage(Page)) OpenStorage(Id);
@@ -1650,7 +1756,7 @@ private:
         const auto Output = SNew(SVerticalBox);
         const auto Search = SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
             .HintText(FText::FromString(TEXT("Find a recipient")));
-        const auto Amount = SNew(SSpinBox<int64>).MinValue(1).MaxValue(static_cast<int64>(Quantity))
+        const auto Amount = SNew(SSpinBox<int64>).Style(&FMenuStyle::Get().NumberField).Font(FMenuStyle::Get().Body(12)).MinValue(1).MaxValue(static_cast<int64>(Quantity))
             .Value(1).Delta(1).MinFractionalDigits(0).MaxFractionalDigits(0);
         const auto Read = [this, Source, Search, Amount, Generation, Output] {
             if (!CurrentInventoryPage(Generation)) return FReply::Handled();
@@ -1659,14 +1765,14 @@ private:
             ReadRecipients(Selection, Search->GetText().ToString().TrimStartAndEnd(), {}, Generation, Output);
             return FReply::Handled();
         };
-        Details->AddSlot().AutoHeight()[SNew(SExpandableArea).InitiallyCollapsed(true)
+        Details->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
             .HeaderContent()[SText(TEXT("Offer to someone"))]
             .BodyContent()[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[Search]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 5, 2)[SText(TEXT("Quantity"))]
                     + SHorizontalBox::Slot().AutoWidth()[Amount]
-                    + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                         .Text(FText::FromString(TEXT("Find recipients"))).OnClicked_Lambda(Read)]]
                 + SVerticalBox::Slot().AutoHeight()[Output]]];
     }
@@ -1702,7 +1808,7 @@ private:
                     const FString Id = String(Person, TEXT("id"));
                     if (Id.IsEmpty()) continue;
                     const bool bOffered = String(Person, TEXT("fit")) != TEXT("blocked");
-                    List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                         .Text(FText::FromString(TEXT("Trade with ") + String(Person, TEXT("name"))))
                         .ToolTip(MakeJadeToolTip(FText::FromString(String(Person, TEXT("reason")))))
                         .IsEnabled_Lambda([Weak, Generation, bOffered] {
@@ -1717,7 +1823,7 @@ private:
                         })];
                 }
                 const FString Next = String(Result, TEXT("next"));
-                if (!Next.IsEmpty()) List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                if (!Next.IsEmpty()) List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                     .Text(FText::FromString(TEXT("More recipients")))
                     .OnClicked_Lambda([Weak, Target, Source, Query, Next, Generation] {
                         const auto Reader = Weak.Pin();
@@ -1754,7 +1860,7 @@ private:
                 && Owner->SubmitCommand && Owner->CanSubmitCommand && Owner->CanSubmitCommand();
         };
         Details->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([Open] {
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([Open] {
                 return FText::FromString(*Open ? TEXT("Close destinations") : TEXT("Move…"));
             })
             .IsEnabled_Lambda([Open, CanMove] { return *Open || CanMove(); })
@@ -1824,7 +1930,7 @@ private:
         const uint64 Maximum = bHasAmount ? MaximumAmount(Item, Command) : 0;
         TSharedPtr<SSpinBox<int64>> Amount;
         if (Maximum > 1)
-            SAssignNew(Amount, SSpinBox<int64>).Value(1).MinValue(1).MaxValue(static_cast<int64>(Maximum))
+            SAssignNew(Amount, SSpinBox<int64>).Style(&FMenuStyle::Get().NumberField).Font(FMenuStyle::Get().Body(12)).Value(1).MinValue(1).MaxValue(static_cast<int64>(Maximum))
                 .Delta(1).MinFractionalDigits(0).MaxFractionalDigits(0);
         const auto CanApply = [this, Page, bOffered, bHasAmount, Maximum] {
             return bOffered && (!bHasAmount || Maximum > 0) && CurrentInventoryPage(Page)
@@ -1834,11 +1940,11 @@ private:
         if (Amount)
         {
             Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[
-                SNew(STextBlock).Text(FText::FromString(TEXT("Amount")))];
+                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Amount")))];
             Row->AddSlot().FillWidth(1).Padding(0, 0, 4, 0)[Amount.ToSharedRef()];
         }
         Row->AddSlot().AutoWidth()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(Label)).IsEnabled_Lambda(CanApply)
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label)).IsEnabled_Lambda(CanApply)
             .OnClicked_Lambda([this, Command, Amount, CanApply, bHasAmount] {
                 if (CanApply())
                 {
@@ -1887,6 +1993,9 @@ private:
     TSharedPtr<SWidget> Notes, Places;
     TSharedPtr<SOpenLegendReading> Bag;
     TSharedPtr<SBox> BagHost;
+    TSharedPtr<SResponsiveGridPanel> Columns, RecordColumns;
+    TSharedPtr<SWidget> ListPane, DetailPane;
+    TSharedPtr<SWidget> CharacterSheet, JournalNav, Reader;
     bool bInsideBag = false;
     FString InventoryTitle, DisplayedContainer;
     EReading LastJournal = EReading::Events;

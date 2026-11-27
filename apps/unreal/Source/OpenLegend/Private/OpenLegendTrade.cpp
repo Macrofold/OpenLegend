@@ -74,7 +74,7 @@ public:
             + SVerticalBox::Slot().AutoHeight()[
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text_Lambda([this] { return FText::FromString(Title()); })
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return FText::FromString(Title()); })
                     .Visibility_Lambda([this]
                     {
                         return Title().IsEmpty() || !Key.Contact.IsEmpty()
@@ -82,7 +82,7 @@ public:
                     })
                     .OnClicked(this, &SOpenLegendTrade::Open)]
                 + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Close")))
+                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Close")))
                     .Visibility_Lambda([this] { return PanelVisibility(); })
                     .OnClicked(this, &SOpenLegendTrade::ClosePanel)]]
             + SVerticalBox::Slot().AutoHeight()[
@@ -91,7 +91,7 @@ public:
                     SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SBox).MaxDesiredHeight(465)[
-                        SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]];
+                        SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]];
         Args._Session->OnViewChanged.AddSP(this, &SOpenLegendTrade::ViewChanged);
     }
 
@@ -243,7 +243,7 @@ private:
         Status = FText::FromString(Reason.IsEmpty() ? TEXT("Offers are unavailable.") : Reason);
         Rows->ClearChildren();
         Rows->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(FText::FromString(TEXT("Refresh"))).OnClicked_Lambda([this]
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh"))).OnClicked_Lambda([this]
             {
                 ViewChanged();
                 Read();
@@ -404,7 +404,7 @@ private:
         if (Actions.Negotiate)
             Button(TEXT("Speak"),[this]{Actions.Negotiate();});
         Rows->AddSlot().AutoHeight().Padding(0,5)[SNew(SBox).MaxDesiredHeight(100)
-            [SAssignNew(HeardScroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(HeardRows,SVerticalBox)]]];
+            [SAssignNew(HeardScroll,SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)+SScrollBox::Slot()[SAssignNew(HeardRows,SVerticalBox)]]];
         Conversation.Reset();
         UpdateSpeech();
     }

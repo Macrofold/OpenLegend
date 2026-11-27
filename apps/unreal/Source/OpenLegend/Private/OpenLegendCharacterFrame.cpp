@@ -555,7 +555,8 @@ TSharedRef<SWidget> MakeOpenLegendCharacterFrameSelector()
     return SNew(SHorizontalBox)
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)
             [SNew(STextBlock).Text(FText::FromString(TEXT("Character frame"))).TextStyle(&FMenuStyle::Get().Label)]
-        + SHorizontalBox::Slot().AutoWidth()[SNew(SComboBox<FObject>).ButtonStyle(&FMenuStyle::Get().Button).OptionsSource(&Catalog.Choices)
+        + SHorizontalBox::Slot().AutoWidth()[SNew(SComboBox<FObject>).ComboBoxStyle(&FMenuStyle::Get().Combo)
+            .ItemStyle(&FMenuStyle::Get().ChoiceRow).ScrollBarStyle(&FMenuStyle::Get().ScrollBar).OptionsSource(&Catalog.Choices)
             .InitiallySelectedItem(Catalog.Current).OnGenerateWidget_Lambda([](FObject Choice) { return FrameName(Choice); })
             .OnSelectionChanged_Lambda([](FObject Choice, ESelectInfo::Type) { FFrameCatalog::Get().Select(Choice); })
             [SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([] {

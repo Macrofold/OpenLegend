@@ -10,6 +10,8 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -54,14 +56,15 @@ public:
     SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
-        auto Tabs=SNew(SHorizontalBox);Camera=A._Camera;
+        auto Tabs=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4));Camera=A._Camera;
         Session=A._Session;
         ApplyReveal=A._ApplyReveal;
         static const TCHAR* Names[]={TEXT("Appearance & reading"),TEXT("Camera & graphics"),TEXT("Controls & help")};
-        for(int32 I=0;I<3;++I)Tabs->AddSlot().AutoWidth().Padding(0,0,3,0)[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile).TextStyle(&FMenuStyle::Get().Label)
+        for(int32 I=0;I<3;++I)Tabs->AddSlot()[SNew(SBorder).Padding(0).BorderImage_Lambda([this,I] {
+            return I == Page ? &FMenuStyle::Get().SelectedTile.Normal : FStyleDefaults::GetNoBrush();
+        })[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Quiet).TextStyle(&FMenuStyle::Get().Label)
                 .ForegroundColor_Lambda([this,I]{return FSlateColor(I==Page?FMenuStyle::Get().Gold:FMenuStyle::Get().Ink);})
-                .Text(FText::FromString(Names[I])).OnClicked_Lambda([this,I]{Page=I;Render();return FReply::Handled();})];
+                .Text(FText::FromString(Names[I])).OnClicked_Lambda([this,I]{Page=I;Render();return FReply::Handled();})]];
         ChildSlot[SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight()[Tabs]+SVerticalBox::Slot().AutoHeight().Padding(0,8)[SAssignNew(Body,SVerticalBox)]];
         Render();
         Session->OnViewChanged.AddSP(SharedThis(this), &SSettings::RefreshProfile);
@@ -163,15 +166,15 @@ private:
     void Add(const TSharedRef<SWidget>& W){Body->AddSlot().AutoHeight().Padding(0,3)[W];}
     void Toggle(const TCHAR* Label,TFunction<bool()> Get,TFunction<void(bool)> Set)
     {
-        Add(SNew(SCheckBox).IsChecked_Lambda([Get]{return Get()?ECheckBoxState::Checked:ECheckBoxState::Unchecked;})
+        Add(SNew(SCheckBox).Style(&FMenuStyle::Get().Check).IsChecked_Lambda([Get]{return Get()?ECheckBoxState::Checked:ECheckBoxState::Unchecked;})
             .OnCheckStateChanged_Lambda([Set](ECheckBoxState S){Set(S==ECheckBoxState::Checked);})[Words(Label)]);
     }
     void Options(const TCHAR* Label,const TArray<TPair<FString,float>>& Items,TFunction<float()> Get,TFunction<void(float)> Set)
     {
-        auto Row=SNew(SHorizontalBox);
-        Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,8,0)[Words(Label)];
+        auto Row=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4,3));
+        Row->AddSlot().VAlign(VAlign_Center).Padding(0,0,4,0)[Words(Label)];
         for(const auto& Entry:Items)
-            Row->AddSlot().AutoWidth().Padding(1,0)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile)
+            Row->AddSlot()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile)
                 .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Entry.Key)).ContentPadding(FMargin(6,4))
                 .ForegroundColor_Lambda([Get,V=Entry.Value]{return FSlateColor(FMath::IsNearlyEqual(Get(),V)?FMenuStyle::Get().Gold:FMenuStyle::Get().Ink);})
                 .OnClicked_Lambda([Set,V=Entry.Value]{Set(V);return FReply::Handled();})];

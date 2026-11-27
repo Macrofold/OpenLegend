@@ -26,7 +26,9 @@ public:
     void Construct(const FArguments& Args)
     {
         for (const auto& Option : Args._Options) Choices.Add(MakeShared<FMenuChoice>(Option));
-        ChildSlot[SNew(SComboBox<TSharedPtr<FMenuChoice>>).ButtonStyle(&FMenuStyle::Get().Button).OptionsSource(&Choices)
+        ChildSlot[SNew(SComboBox<TSharedPtr<FMenuChoice>>).ComboBoxStyle(&FMenuStyle::Get().Combo)
+            .ItemStyle(&FMenuStyle::Get().ChoiceRow).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+            .ContentPadding(FMargin(8, 5)).OptionsSource(&Choices)
             .AccessibleText(FText::FromString(Args._Name)).ToolTip(MakeJadeToolTip(FText::FromString(Args._Name)))
             .OnGenerateWidget_Lambda([](TSharedPtr<FMenuChoice> Choice) { return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Choice->Label)); })
             .OnSelectionChanged_Lambda([Change = Args._Change](TSharedPtr<FMenuChoice> Choice, ESelectInfo::Type)

@@ -151,16 +151,19 @@ FMenuStyle::FMenuStyle()
         .SetActiveBackgroundBrush(Field.BackgroundImageFocused).SetActiveFillBrush(Tile.Pressed)
         .SetInactiveFillBrush(*FStyleDefaults::GetNoBrush()).SetHoveredFillBrush(Tile.Hovered)
         .SetForegroundColor(Ink).SetTextPadding(FMargin(7, 4));
-    auto SmallIcon = [&](const TCHAR* Name, float Size) {
+    auto SmallIcon = [&](const TCHAR* Name, float Size, const FSlateBrush& Default) {
         auto Brush = *Icon(Name);
+        if (Brush.DrawAs == ESlateBrushDrawType::NoDrawType) return Default;
         Brush.SetImageSize(FVector2f(Size, Size));
         return Brush;
     };
-    Disclosure.SetCollapsedImage(SmallIcon(TEXT("ui-plus"), 14)).SetExpandedImage(SmallIcon(TEXT("ui-minus"), 14));
+    Disclosure = FCoreStyle::Get().GetWidgetStyle<FExpandableAreaStyle>("ExpandableArea");
+    Disclosure.SetCollapsedImage(SmallIcon(TEXT("ui-plus"), 14, Disclosure.CollapsedImage))
+        .SetExpandedImage(SmallIcon(TEXT("ui-minus"), 14, Disclosure.ExpandedImage));
     Check = FCoreStyle::Get().GetWidgetStyle<FCheckBoxStyle>("Checkbox");
     const auto Off = FSlateRoundedBoxBrush(WellColor, 4.f, Muted, 1.f, FVector2f(17, 17));
     const auto Over = FSlateRoundedBoxBrush(WellColor, 4.f, Gold, 1.f, FVector2f(17, 17));
-    const auto On = SmallIcon(TEXT("ui-check"), 17);
+    const auto On = SmallIcon(TEXT("ui-check"), 17, Check.CheckedImage);
     Check.SetUncheckedImage(Off).SetUncheckedHoveredImage(Over).SetUncheckedPressedImage(Over)
         .SetCheckedImage(On).SetCheckedHoveredImage(On).SetCheckedPressedImage(On)
         .SetPadding(FMargin(6,0,0,0)).SetForegroundColor(Ink).SetHoveredForegroundColor(Gold)
