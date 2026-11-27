@@ -147,8 +147,8 @@ private:
         const auto NextScope = String(Object(View,TEXT("access")),TEXT("scope"));
         const auto NextEpoch = String(View,TEXT("historyEpoch"));
         const auto Revision = String(Cartography,TEXT("placesRevision"));
-        const bool NewOwner = NextScope != Scope || NextEpoch != Epoch;
-        if (NewOwner || Revision != PlacesRevision)
+        const bool NewOwner = !SameWireText(NextScope, Scope) || !SameWireText(NextEpoch, Epoch);
+        if (NewOwner || !SameWireText(Revision, PlacesRevision))
         {
             Scope = NextScope; Epoch = NextEpoch; PlacesRevision = Revision;
             *InitialPlaces = FInitialKnownPlaces{Scope, Epoch, PlacesRevision, nullptr};
@@ -185,7 +185,7 @@ private:
             }
             Self->MarkPins(Object(Self->Session->GetView(),TEXT("cartography")));
             const auto Next=String(Page,TEXT("next"));
-            if (!Next.IsEmpty() && Cursor!=Next) Self->ReadKnown(Next,Generation);
+            if (!Next.IsEmpty() && !SameWireText(Cursor, Next)) Self->ReadKnown(Next,Generation);
         });
     }
     TArray<FMapPin> Known;

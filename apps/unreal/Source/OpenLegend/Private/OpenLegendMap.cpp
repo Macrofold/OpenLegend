@@ -22,10 +22,10 @@ namespace OpenLegend
 bool FInitialKnownPlaces::Matches(const FObject& View) const
 {
     return Page && !Scope.IsEmpty()
-        && Scope == String(Object(View, TEXT("access")), TEXT("scope"))
-        && Epoch == String(View, TEXT("historyEpoch"))
-        && Revision == String(Object(View, TEXT("cartography")), TEXT("placesRevision"))
-        && String(Page, TEXT("worldId")) == String(View, TEXT("worldId"));
+        && SameWireText(Scope, String(Object(View, TEXT("access")), TEXT("scope")))
+        && SameWireText(Epoch, String(View, TEXT("historyEpoch")))
+        && SameWireText(Revision, String(Object(View, TEXT("cartography")), TEXT("placesRevision")))
+        && SameWireText(String(Page, TEXT("worldId")), String(View, TEXT("worldId")));
 }
 
 FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker)
