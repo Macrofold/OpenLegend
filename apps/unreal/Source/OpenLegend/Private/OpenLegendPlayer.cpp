@@ -63,6 +63,11 @@ namespace
         return MakeArrayView(Keys);
     }
 
+    bool HasWalkingModifier(const FModifierKeysState& Mods)
+    {
+        return Mods.IsShiftDown() || Mods.IsControlDown() || Mods.IsCommandDown() || Mods.IsAltDown();
+    }
+
     const TPair<FKey, EOpenLegendMenuPage> MenuShortcuts[] = {
         {EKeys::C, EOpenLegendMenuPage::Character}, {EKeys::I, EOpenLegendMenuPage::Character},
         {EKeys::J, EOpenLegendMenuPage::Journal}, {EKeys::M, EOpenLegendMenuPage::Map},
@@ -364,7 +369,8 @@ void AOpenLegendPlayer::EndOrbit()
 void AOpenLegendPlayer::PressAxis(const FInputActionInstance&, EAxis Axis, bool bDown)
 {
     if (Steering.ConsumeGestureInterruption()) ReleaseSteering();
-    if (bDown && (!CanUseWorldControls() || !Steering.CanSteer() || (Attack && Attack->BlocksSteering()))) return;
+    if (bDown && (!CanUseWorldControls() || !Steering.CanSteer() || (Attack && Attack->BlocksSteering())
+        || HasWalkingModifier(FSlateApplication::Get().GetModifierKeys()))) return;
     // The action still owns admission. Use its local timestamp if the input
     // producer did not supply a raw hardware timestamp.
     if (bDown && WalkPressedAt == 0) WalkPressedAt = FPlatformTime::Cycles64();
@@ -418,7 +424,8 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     Super::PlayerTick(DeltaSeconds);
     auto* Owner = Session();
     if (!Owner || !ViewCamera || !Scene) return;
-    const bool bAlt = bWasActive && FSlateApplication::Get().GetModifierKeys().IsAltDown();
+    const auto Mods = FSlateApplication::Get().GetModifierKeys();
+    const bool bAlt = bWasActive && Mods.IsAltDown();
     Scene->SetHeldReveal(bAlt && CanUseWorldControls());
     bool bWalkKeyHeld = Algo::AnyOf(bKeys);
     if ((bWalkKeyHeld || bAttackPointerHeld || OrbitCursor.IsSet()) && !CanUseWorldControls())
@@ -426,7 +433,7 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
         ReleaseInput();
         bWalkKeyHeld = false;
     }
-    else if (bWalkKeyHeld && Attack && Attack->BlocksSteering())
+    else if (bWalkKeyHeld && (HasWalkingModifier(Mods) || (Attack && Attack->BlocksSteering())))
     {
         ReleaseSteering();
         bWalkKeyHeld = false;
@@ -1154,6 +1161,12 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
                 }
             }
             Rows.Add(Choice);
+        }
+        if (bWorldCatalogue)
+        {
+            // The response adds dependencies after checking the request's scope.
+            Self->CheckedCatalogueView.Reset();
+            Self->CatalogueEntityRows.Reset();
         }
         auto Current = [Weak, Selection] {
             auto* Player = Weak.Get();
