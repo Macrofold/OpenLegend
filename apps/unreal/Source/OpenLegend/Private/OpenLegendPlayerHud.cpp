@@ -603,7 +603,7 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([this, AtEntry] { return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty()
                 && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
                 Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, Hotbar,
-                    TAttribute<bool>::CreateLambda([this]{ return !bOpeningDismissedByPlay && !ContextPopup.IsValid(); }))
+                    TAttribute<bool>::CreateLambda([this]{ return !ContextPopup.IsValid(); }))
                     : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(

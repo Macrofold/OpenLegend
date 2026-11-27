@@ -7,6 +7,7 @@
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Math/TransformCalculus2D.h"
 #include "Misc/App.h"
 #include "Styling/SlateStyle.h"
 #include "Rendering/SlateRenderer.h"
@@ -238,13 +239,16 @@ public:
                     .MinDesiredHeight(64.5f)[
                     SNew(SJadePane).Filigree(true).Padding(FMargin(32,16))[SNew(SVerticalBox)
                         +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
-                        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(SButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
+                        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(SButton).ButtonStyle(&S.Quiet)
                             .ContentPadding(0).HAlign(HAlign_Left).AccessibleText(FText::FromString(TEXT("Arriving here")))
-                            .OnClicked_Lambda([this]{bExpanded=!bExpanded;Disclosure();return FReply::Handled();})[
+                            .OnClicked_Lambda([this]{OpeningState.Origin.Reset();bExpanded=!bExpanded;Disclosure();return FReply::Handled();})[
                                 SNew(SHorizontalBox)
-                                +SHorizontalBox::Slot().AutoWidth().Padding(0,0,5,0)[SNew(STextBlock).Font(S.Body(10))
-                                    .Text_Lambda([this]{return FText::FromString(bExpanded?TEXT("▾"):TEXT("▸"));})]
-                                +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(S.Body(10))
+                                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)[
+                                    SNew(SBox).WidthOverride(12).HeightOverride(12)[SNew(SImage).Image(S.Icon(TEXT("ui-submenu")))
+                                        .RenderTransformPivot(FVector2D(.5,.5))
+                                        .RenderTransform_Lambda([this]() -> TOptional<FSlateRenderTransform> {
+                                            return FSlateRenderTransform(FQuat2D(bExpanded ? UE_HALF_PI : 0.f)); })]]
+                                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(S.Body(12)).ColorAndOpacity(S.Ink)
                                     .Text(FText::FromString(TEXT("Arriving here")))]]]
                         +SHorizontalBox::Slot().AutoWidth()[
                             IconButton(TEXT("ui-close"),TEXT("Dismiss introduction"),FSimpleDelegate::CreateSP(
@@ -278,28 +282,46 @@ public:
         Refresh();
     }
 private:
-    void DismissIntroduction(){bDismissed=true;}
+    void DismissIntroduction(){OpeningState.Origin.Reset();bDismissed=true;}
     void Disclosure(){IntroArea->SetVisibility(bExpanded?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);}
     void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
     void Refresh()
     {
         const auto View=Session.IsValid()?Session->GetView():nullptr;
-        const FString Scope=String(Object(View,TEXT("access")),TEXT("scope"));
+        const auto Access=Object(View,TEXT("access"));
+        const FString Scope=String(Access,TEXT("scope"));
         const auto Narrator=Object(View,TEXT("narrator"));
         const auto Id=String(Narrator,TEXT("id"));
         const auto Introduction=String(Object(View,TEXT("presentation")),TEXT("introduction"));
         bHasIntroduction=!Introduction.IsEmpty();
         Intro->SetText(FText::FromString(Introduction));
-        if (View)
+        const auto Player=Object(View,TEXT("player"));
+        FVector Foot;
+        if (bHasIntroduction && Point(Object(Player,TEXT("position")),Foot))
         {
-            const auto Owner=String(View,TEXT("worldId"))+TEXT("/")+
-                String(Object(View,TEXT("player")),TEXT("id"));
-            if (!SameWireText(IntroductionOwner,Owner))
+            auto World=String(View,TEXT("worldId")), Timeline=String(View,TEXT("saveTimeline"));
+            auto Actor=String(Player,TEXT("id"));
+            const double Life=NumberOr(Player,TEXT("life"),0);
+            if (!SameWireText(OpeningState.World,World) || !SameWireText(OpeningState.Timeline,Timeline)
+                || !SameWireText(OpeningState.Actor,Actor) || OpeningState.Life!=Life)
             {
-                IntroductionOwner=Owner;
+                OpeningState={MoveTemp(World),MoveTemp(Timeline),MoveTemp(Actor),Life,Foot};
                 bDismissed=false;
                 bExpanded=true;
                 Disclosure();
+            }
+            else if (OpeningState.Origin && Bool(Access,TEXT("controlling")))
+            {
+                // Only the admitted player pose can clear the expanded guide.
+                // Ignore small corrections and height changes at the same spot.
+                constexpr double ArrivalTravelMetres=.75;
+                const auto Delta=Foot-*OpeningState.Origin;
+                if (FVector2D(Delta.X,Delta.Z).SizeSquared() >= FMath::Square(ArrivalTravelMetres))
+                {
+                    OpeningState.Origin.Reset();
+                    bExpanded=false;
+                    Disclosure();
+                }
             }
         }
         if (!View || !bInitialized || !SameWireText(Scope,LastScope))
@@ -330,7 +352,12 @@ private:
     TSharedPtr<STextBlock> Intro,Line,Performance;
     TWeakPtr<FActiveTimerHandle> Timer;
     FString LastId,LastScope;
-    FString IntroductionOwner;
+    struct FOpeningState
+    {
+        FString World, Timeline, Actor;
+        double Life=0;
+        TOptional<FVector> Origin;
+    } OpeningState;
     TAttribute<bool> ShowOpening;
     double LastTick=0;
     float Remaining=0;

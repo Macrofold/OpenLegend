@@ -365,7 +365,6 @@ void AOpenLegendPlayer::PressAxis(const FInputActionInstance&, EAxis Axis, bool 
 {
     if (Steering.ConsumeGestureInterruption()) ReleaseSteering();
     if (bDown && (!CanUseWorldControls() || !Steering.CanSteer() || (Attack && Attack->BlocksSteering()))) return;
-    if (bDown) bOpeningDismissedByPlay = true;
     // The action still owns admission. Use its local timestamp if the input
     // producer did not supply a raw hardware timestamp.
     if (bDown && WalkPressedAt == 0) WalkPressedAt = FPlatformTime::Cycles64();
@@ -545,7 +544,6 @@ void AOpenLegendPlayer::ApplyView()
     }
     if (bScopeChanged)
     {
-        bOpeningDismissedByPlay = false;
         if (WalkMarker) WalkMarker->Flush();
         EndOrbit();
         CancelPick();
@@ -924,7 +922,6 @@ void AOpenLegendPlayer::EndPick()
     Command->SetObjectField(TEXT("position"), Destination);
     if (SubmitCommand(Command))
     {
-        bOpeningDismissedByPlay = true;
         Steering.BeginWalkPresentation();
         ShowWalkMarker(*Hit);
         UE_LOG(LogOpenLegendPointer, Verbose, TEXT("Left click requested a walk"));

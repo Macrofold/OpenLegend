@@ -166,7 +166,6 @@ private:
     double OutcomeUntil = 0;
     void ShowOutcome(FString Text);
     bool HasVisibleOutcome() const;
-    bool bOpeningDismissedByPlay = false;
     bool bHasPresentedWorld = false;
     bool bOpeningFrameUnavailable = false;
     FText LatestSpeech;
