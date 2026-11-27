@@ -128,11 +128,12 @@ private:
         if (!SameWireText(Scope, CurrentScope) || !SameWireText(Timeline, CurrentTimeline))
         {
             ResetOffer();
-            ReadId.Reset();
+            ActiveRecipe.Reset();
             MoreOptions.Reset();
+            Duration.Reset();
             CurrentScope = Scope;
             CurrentTimeline = Timeline;
-            Selected.Reset(); Category.Reset(); Source.Reset(); Query.Reset(); bHaveAll = false;
+            ChosenRecipe.Reset(); Category.Reset(); Source.Reset(); Query.Reset(); bHaveAll = false;
             Rows.Reset(); ShownMethod.Reset(); bForce = true;
             Search->SetText(FText::GetEmpty());
             Owned->SetIsChecked(ECheckBoxState::Unchecked);
@@ -150,14 +151,19 @@ private:
         const auto Presentation = Object(View, TEXT("presentation"));
         const auto Config = Object(Presentation, TEXT("crafting"));
         const auto Release = Object(View, TEXT("presentationRelease"));
-        const bool bOffersChanged = bForce || Rows.Pin() != Rec || bPaused != Paused
+        const bool bNewRecipes = Rows.Pin() != Rec;
+        const bool bNewArt = ArtRelease.Pin() != Release;
+        const bool bListChanged = bForce || bNewRecipes || bNewArt || CraftingConfig.Pin() != Config;
+        const bool bOffersChanged = bForce || bNewRecipes || bPaused != Paused
             || bControl != Control || Stock != InventoryRevision || bAlive != Alive;
-        if (!bOffersChanged && Rate == Speed && CraftingConfig.Pin() == Config && ArtRelease.Pin() == Release) return;
+        const bool bTimingChanged = Rate != Speed || bPaused != Paused;
+        if (!bListChanged && !bOffersChanged && !bTimingChanged) return;
         CraftingConfig = Config;
         ArtRelease = Release;
         bPaused = Paused; Rate = Speed; bControl = Control; Rows = Rec; InventoryRevision = Stock; bAlive = Alive;
-        if (bOffersChanged) ReadId.Reset();
-        Render(true);
+        if (bListChanged) Render(bNewArt, bOffersChanged);
+        else if (bOffersChanged) RefreshOffer();
+        if (bTimingChanged) UpdateDuration();
     }
 
     void Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
@@ -169,7 +175,7 @@ private:
             .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })];
     }
 
-    void Render(bool bRefreshDetails = false)
+    void Render(bool bNewArt = false, bool bRefreshOffer = false)
     {
         if (!bVisible || !Session.IsValid()) return;
         const auto View = Session->GetView();
@@ -195,6 +201,7 @@ private:
             {
                 CategoryRows.Add(Cat); CategoryIds.Add(CatId);
             }
+            if (!ChosenRecipe.IsEmpty() && SameWireText(String(Row, TEXT("id")), ChosenRecipe)) Method = Row;
             if ((bHaveAll && !HasSupplies(Row)) || (!Source.IsEmpty() && String(Row, TEXT("origin")) != Source)) continue;
             if (!Query.IsEmpty() && !String(Row, TEXT("name")).Contains(Query)
                 && !String(Row, TEXT("description")).Contains(Query)
@@ -203,10 +210,8 @@ private:
             ++Count; ++Counts.FindOrAdd(CatId);
             if (!Category.IsEmpty() && !SameWireText(Category, CatId)) continue;
             VisibleMethods.Add(Row);
-            if (SameWireText(String(Row, TEXT("id")), Selected)) Method = Row;
         }
         if (!Method && !VisibleMethods.IsEmpty()) Method = VisibleMethods[0];
-        Selected = String(Method, TEXT("id"));
         for (const auto& Row : VisibleMethods)
         {
             const FString Id = String(Row, TEXT("id"));
@@ -217,7 +222,7 @@ private:
                 .ButtonStyle(Row == Method ? &Style.SelectedTile : &Style.Quiet).AccessibleText(Title)
                 .ContentPadding(FMargin(8, 4))
                 .OnClicked_Lambda([this, Id]{
-                    if (!SameWireText(Selected, Id)) { Selected = Id; Render(); }
+                    if (!SameWireText(ChosenRecipe, Id)) { ChosenRecipe = Id; Render(); }
                     return FReply::Handled();
                 })
                 [SNew(SHorizontalBox)
@@ -234,41 +239,37 @@ private:
         }
         const FString AllLabel = String(Config, TEXT("allLabel"));
         Choice(*Categories, (AllLabel.IsEmpty() ? FString(TEXT("All recipes")) : AllLabel) + FString::Printf(TEXT(" (%d)"),Count),
-            Category.IsEmpty(), [this] { Category.Reset(); Selected.Reset(); Render(); });
+            Category.IsEmpty(), [this] { if (!Category.IsEmpty()) { Category.Reset(); Render(); } });
         for (const auto& Row : CategoryRows)
         {
             const FString Id = String(Row,TEXT("id"));
             Choice(*Categories, String(Row,TEXT("label")) + FString::Printf(TEXT(" (%d)"),Counts.FindRef(Id)),
-                SameWireText(Id,Category), [this,Id]{ Category = Id; Selected.Reset(); Render(); });
+                SameWireText(Id,Category), [this,Id]{ if (!SameWireText(Id, Category)) { Category = Id; Render(); } });
         }
         const TPair<FString,FString> Origins[] = {{TEXT(""),TEXT("All methods")}, {TEXT("authored"),TEXT("Authored methods")},
             {TEXT("player"),TEXT("Players")},{TEXT("npc"),TEXT("NPCs")}};
         for (const auto& Origin : Origins)
-            Choice(*Sources, Origin.Value, Source == Origin.Key, [this, Id=Origin.Key]{ Source = Id; Selected.Reset(); Render(); });
-        const bool bNeedsOffer = !SameWireText(ReadId, Selected);
-        if (bNeedsOffer)
-        {
-            ReadId = Selected;
-            ResetOffer();
-        }
-        if (!Method)
-        {
-            ShownMethod.Reset();
-            MoreOptions.Reset();
-            Details->ClearChildren();
+            Choice(*Sources, Origin.Value, Source == Origin.Key, [this, Id=Origin.Key]{ if (Source != Id) { Source = Id; Render(); } });
+        if (VisibleMethods.IsEmpty())
             Recipes->AddSlot().AutoHeight()[Line(Array(View,TEXT("recipes")).IsEmpty() ?
                 TEXT("No methods learned yet.") : TEXT("No recipes match."))];
-            return;
+        const FString MethodId = String(Method, TEXT("id"));
+        bRefreshOffer |= !SameWireText(ActiveRecipe, MethodId);
+        ActiveRecipe = MethodId;
+        if (bNewArt || ShownMethod != Method)
+        {
+            ShownMethod = Method;
+            MoreOptions.Reset();
+            Duration.Reset();
+            Details->ClearChildren();
+            if (Method) RenderDetails(Method, bArt);
+            if (!bRefreshOffer) DisplayOptions();
         }
-        if (!bRefreshDetails && !bNeedsOffer && ShownMethod.Pin() == Method) return;
-        ShownMethod = Method;
-        RenderDetails(Method, bArt);
-        if (bNeedsOffer && bControl) ReadOffer();
+        if (bRefreshOffer) RefreshOffer();
     }
 
     void RenderDetails(const FObject& Method, bool bArt)
     {
-        Details->ClearChildren();
         const auto& Outputs=Array(Method,TEXT("outputs"));
         const auto MainOutput=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
         Details->AddSlot().AutoHeight().Padding(0,0,0,7)[SNew(SBorder)
@@ -277,10 +278,9 @@ private:
         Details->AddSlot().AutoHeight()[Line(RecipeTitle(Method), true)];
         Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("description")))];
         const FString Provenance=String(Method,TEXT("provenance"));
-        const double Seconds = NumberOr(Method,TEXT("workSeconds"),0);
-        Details->AddSlot().AutoHeight().Padding(0,3)[Line(Rate > 0
-            ? FString::Printf(TEXT("About %s real seconds%s"), *Amount(Seconds / Rate), bPaused ? TEXT(" while running") : TEXT(""))
-            : Amount(Seconds) + TEXT(" game seconds"))];
+        Duration = Line({});
+        Details->AddSlot().AutoHeight().Padding(0,3)[Duration.ToSharedRef()];
+        UpdateDuration();
         const auto AddStock = [&](const FObject& Row, double Need)
         {
             const double Have = NumberOr(Row,TEXT("available"),0);
@@ -321,7 +321,7 @@ private:
             .IsEnabled_Lambda([this]{ return Offer && Bool(Offer,TEXT("enabled")) && bControl && CanSubmit(); })
             .OnClicked_Lambda([this]{
                 const auto Command = Object(Object(Offer,TEXT("intent")),TEXT("command"));
-                if (Command && Bool(Offer,TEXT("enabled")) && SameWireText(String(Command,TEXT("recipeId")),Selected)
+                if (Command && Bool(Offer,TEXT("enabled")) && SameWireText(String(Command,TEXT("recipeId")),ActiveRecipe)
                     && bControl && CanSubmit()) Submit(MakeShared<FJsonObject>(*Command));
                 return FReply::Handled();
             })];
@@ -347,8 +347,23 @@ private:
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(MoreOptions,SBox)]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
                     .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh crafting")))
-                    .OnClicked_Lambda([this]{ResetOffer(); DisplayOptions(); ReadOffer(); return FReply::Handled();})]]];
+                    .OnClicked_Lambda([this]{RefreshOffer(); return FReply::Handled();})]]];
+    }
+
+    void UpdateDuration()
+    {
+        if (!Duration) return;
+        const double Seconds = NumberOr(ShownMethod, TEXT("workSeconds"), 0);
+        Duration->SetText(FText::FromString(Rate > 0
+            ? FString::Printf(TEXT("About %s real seconds%s"), *Amount(Seconds / Rate), bPaused ? TEXT(" while running") : TEXT(""))
+            : Amount(Seconds) + TEXT(" game seconds")));
+    }
+
+    void RefreshOffer()
+    {
+        ResetOffer();
         DisplayOptions();
+        if (!ActiveRecipe.IsEmpty() && bControl) ReadOffer();
     }
 
     void ResetOffer()
@@ -376,7 +391,7 @@ private:
     {
         const uint64 Id = Request;
         auto Body = MakeShared<FJsonObject>();
-        Body->SetStringField(TEXT("recipeId"), Selected);
+        Body->SetStringField(TEXT("recipeId"), ActiveRecipe);
         OfferMessage = TEXT("Checking supplies…");
         if (!Session->Send(TEXT("/api/actions"), Body, [Weak=SharedThis(this).ToWeakPtr(),Id](int32 Status, FObject Result)
         {
@@ -391,7 +406,7 @@ private:
                     const auto Intent = Object(Row,TEXT("intent"));
                     const auto Command = Object(Intent,TEXT("command"));
                     if (String(Intent,TEXT("kind"))==TEXT("unavailable")) Self->OfferRows.Add(Row);
-                    if (!Command || !SameWireText(String(Command,TEXT("recipeId")),Self->Selected)) continue;
+                    if (!Command || !SameWireText(String(Command,TEXT("recipeId")),Self->ActiveRecipe)) continue;
                     Self->OfferRows.Add(Row);
                     if (String(Command,TEXT("type")) == TEXT("craft"))
                     {
@@ -410,11 +425,12 @@ private:
     TFunction<void(TSharedPtr<FJsonObject>)> Submit;
     TSharedPtr<SEditableTextBox> Search;
     TSharedPtr<SCheckBox> Owned;
+    TSharedPtr<STextBlock> Duration;
     TSharedPtr<SVerticalBox> Categories, Sources, Recipes, Details;
     TWeakPtr<FJsonValue> Rows;
-    TWeakPtr<const FJsonObject> CraftingConfig, ArtRelease, ShownMethod;
-    FString CurrentScope, CurrentTimeline, Selected, Query, Category, Source, ReadId, OfferMessage;
-    FObject Offer;
+    TWeakPtr<const FJsonObject> CraftingConfig, ArtRelease;
+    FString CurrentScope, CurrentTimeline, ChosenRecipe, Query, Category, Source, ActiveRecipe, OfferMessage;
+    FObject ShownMethod, Offer;
     TSharedPtr<SBox> MoreOptions;
     TArray<FObject> OfferRows;
     bool bVisible=false, bHaveAll=false, bPaused=false, bControl=false, bAlive=false;
