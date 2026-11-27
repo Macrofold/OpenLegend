@@ -225,9 +225,13 @@ private:
         else
         {
             Add(Words(TEXT("Interacting with the world"),true));
-            Add(Words(TEXT("Click the ground to move. Right-click a subject for its actions. Hold the right mouse button and drag to look around. Release it to use the pointer.")));
+            Add(Words(TEXT("Click the ground to walk or a subject to look closer. A short right-click opens the subject’s actions. Press V to browse what your character can see.")));
+            Add(Words(TEXT("Camera"),true));
+            Add(Words(TEXT("Hold the right mouse button and drag to turn or tilt. Hold Shift while right-dragging, or drag with the middle button, to pan. Scroll to zoom.")));
+            Add(Words(TEXT("Use the arrow keys to turn or tilt, Shift + arrows to pan, and Home to recenter. Camera & graphics lets you lock rotation and change the camera shortcut.")));
             Add(Words(TEXT("Keyboard shortcuts"),true));
-            Add(Words(TEXT("W A S D   Move\n1–9, 0   Choose a quick slot\nC   Character    I   Inventory    J   Journal    M   Map    K   Crafting\nShift + S   Speak    Shift + A   Act\nEscape   Close the current choice or open Game")));
+            Add(Words(TEXT("W / A / S / D   Walk\n1–9, 0   Choose a quick slot\nC or I   Character and inventory\nJ   Journal    M   Map    K   Crafting    B   Building\nP   Pause or resume    X   Switch cameras (default)\nShift + S   Speak    Shift + A   Act    Shift + T   Combat mode\nEscape   Cancel the current choice or open Game")));
+            Add(Words(TEXT("While writing, Enter sends and Shift + Enter starts a new line.")));
         }
     }
     TWeakObjectPtr<UOpenLegendSession> Session;

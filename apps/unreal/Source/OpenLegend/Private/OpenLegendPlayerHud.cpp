@@ -299,11 +299,32 @@ void AOpenLegendPlayer::BuildHud()
             MenuSeal = FSlateImageBrush(Texture, FVector2f(40, 40));
     }
     const auto Interactions = SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[
+            SNew(STextBlock).TextStyle(&Style.Label).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+            .Visibility_Lambda([this] { return MenuPage == EMenu::InView ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+            .Text(NSLOCTEXT("OpenLegend", "InViewIntroduction", "Within your character’s sight. Select a name to look closer."))]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 20)[
+            SNew(SVerticalBox)
+            .Visibility_Lambda([this] { return MenuPage == EMenu::InView && ListedContacts.IsEmpty()
+                ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 8)[
+                SNew(SImage).Image(Style.Icon(TEXT("ui-inview")))]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
+                SNew(STextBlock).Font(Style.Body(14)).ColorAndOpacity(Style.Ink)
+                .Text(NSLOCTEXT("OpenLegend", "InViewEmptyTitle", "Nothing else in view"))]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)[
+                SNew(STextBlock).TextStyle(&Style.Label).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+                .Justification(ETextJustify::Center)
+                .Text(NSLOCTEXT("OpenLegend", "InViewEmptyDetail", "Only currently visible objects appear here."))]]
         + SVerticalBox::Slot().AutoHeight()[
             // Keep Trade and Rename under the pointer while a contact's actions arrive.
-            SNew(SBox).MaxDesiredHeight(190).HeightOverride_Lambda([this]
-            { return MenuPage == EMenu::Actions && !Target.IsEmpty() ? FOptionalSize(190.f) : FOptionalSize(); })[SNew(SScrollBox)
-            + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
+            SNew(SBox).Visibility_Lambda([this] { return MenuPage == EMenu::InView && ListedContacts.IsEmpty()
+                ? EVisibility::Collapsed : EVisibility::Visible; })
+            .MaxDesiredHeight_Lambda([this] { return MenuPage == EMenu::InView ? FOptionalSize() : FOptionalSize(190.f); })
+            .HeightOverride_Lambda([this]
+            { return MenuPage == EMenu::Actions && !Target.IsEmpty() ? FOptionalSize(190.f) : FOptionalSize(); })[
+                SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
         + SVerticalBox::Slot().AutoHeight()[
             SNew(SBox).Visibility_Lambda([this] { return Target.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })[
                 NicknamePanel.ToSharedRef()]]
@@ -540,17 +561,32 @@ void AOpenLegendPlayer::BuildHud()
             StaticCastSharedRef<SWidget>(SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Game menu"))))]);
 
 
+    const auto HotbarClearance = [NarrowHotbar, Bar = TWeakPtr<SWidget>(Hotbar)]
+    {
+        // Include the bar's padding and lower inset, plus space before the
+        // next overlay. The fallback protects the first layout before prepass.
+        const auto Slots = Bar.Pin();
+        return 36. + FMath::Max(NarrowHotbar() ? 104. : 52., Slots ? Slots->GetDesiredSize().Y : 0.);
+    };
     const auto IsDockedTask = [this]
     {
-        return MenuPage == EMenu::Settings || MenuPage == EMenu::Controls || MenuPage == EMenu::Checkpoints;
+        return MenuPage == EMenu::Settings || MenuPage == EMenu::Controls
+            || MenuPage == EMenu::Checkpoints || MenuPage == EMenu::InView;
     };
-    const auto TaskMargins = [IsDockedTask](FVector2D Size)
+    const auto TaskMargins = [this, IsDockedTask, NarrowHotbar, HotbarClearance](FVector2D Size)
     {
-        if (!IsDockedTask()) return FMargin(16, 0, 16, 48);
+        const double Bar = HotbarClearance();
+        if (IsRecord(MenuPage)) return FMargin(16, 16, 16, Bar);
+        if (!IsDockedTask()) return FMargin(16, 0, 16, Bar);
         // Match the right-side task panel below the map. Short windows use the
         // full-width scrolling sheet above the hotbar, as in the browser.
-        if (Size.X < 720 || Size.Y <= 600)
-            return FMargin(8, FMath::Clamp(float(Size.Y - 408), 8.f, 156.f), 8, 88);
+        if (NarrowHotbar())
+            return FMargin(8, FMath::Clamp(Size.Y - Bar - 316., 8., 156.), 8, Bar);
+        if (MenuPage == EMenu::InView)
+        {
+            const double Top = FMath::Min(250., Size.Y - Bar - 260.);
+            return FMargin(FMath::Max(0., Size.X - 336. - 92.), Top, 92, FMath::Max(Bar, Size.Y - Top - 316.));
+        }
         return FMargin(FMath::Max(0., Size.X - 504. - 92.), 250, 92, 168);
     };
     const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
@@ -570,7 +606,8 @@ void AOpenLegendPlayer::BuildHud()
                     TAttribute<bool>::CreateLambda([this]{ return !bOpeningDismissedByPlay && !ContextPopup.IsValid(); }))
                     : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 92)[BuildWorldComposer()]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
+            [HotbarClearance] { return FMargin(0, 0, 0, FMath::Max(92., HotbarClearance())); }))[BuildWorldComposer()]
         + SOverlay::Slot()[
             SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -659,20 +696,20 @@ void AOpenLegendPlayer::BuildHud()
                         .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
-            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (!Outcome.IsEmpty() || ShowsPendingNotice() || !LatestSpeech.IsEmpty() ||
+            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty() ||
                 (Attack && Attack->ShowsControls())) ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
-                    .Visibility_Lambda([this] { return Outcome.IsEmpty() && !ShowsPendingNotice()
+                    .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
                         ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-                    .Text_Lambda([this] { return FText::FromString(Outcome.IsEmpty() && ShowsPendingNotice()
-                        ? TEXT("Waiting for the game…") : Outcome); })]
+                    .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…")); })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
                     .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda([this]
                     { return Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[AttackPanel]]]]]
-        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(12, 24, 92, 108)[
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(TAttribute<FMargin>::CreateLambda(
+            [HotbarClearance] { return FMargin(12, 24, 92, FMath::Max(108., HotbarClearance())); }))[
             SNew(SBox).WidthOverride(336).Visibility(VisibleWhen(EMenu::Game))[
                 SNew(SJadePane).Padding(FMargin(14, 12))[
                     SNew(SVerticalBox)
@@ -695,8 +732,10 @@ void AOpenLegendPlayer::BuildHud()
                 const auto Size = WorkspaceSize();
                 if (IsDockedTask()) return FOptionalSize(Size.Y - TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>());
                 return IsRecord(MenuPage) && MenuPage != EMenu::Inventory
-                    ? FOptionalSize(FMath::Min(848.,Size.Y-160)) : FOptionalSize(); })
-            .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y-48); })
+                    ? FOptionalSize(FMath::Min(848., Size.Y - FMath::Max(160., TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>()))) : FOptionalSize(); })
+            .MaxDesiredHeight_Lambda([WorkspaceSize,TaskMargins] {
+                const auto Size = WorkspaceSize();
+                return FOptionalSize(FMath::Max(1., Size.Y - TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>())); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(FMargin(16))[
                     SNew(SVerticalBox)
