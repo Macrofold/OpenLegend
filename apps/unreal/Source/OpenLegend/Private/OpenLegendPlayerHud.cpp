@@ -526,6 +526,19 @@ void AOpenLegendPlayer::BuildHud()
             if (auto* Viewport=Player->GetWorld()->GetGameViewport()) Viewport->GetViewportSize(Size);
         return Size / OpenLegendHudScale(Size);
     };
+    const auto IsDockedTask = [this]
+    {
+        return MenuPage == EMenu::Settings || MenuPage == EMenu::Controls || MenuPage == EMenu::Checkpoints;
+    };
+    const auto TaskMargins = [IsDockedTask](FVector2D Size)
+    {
+        if (!IsDockedTask()) return FMargin(16, 0, 16, 24);
+        // Match the right-side task panel below the map. Short windows use the
+        // full-width scrolling sheet above the hotbar, as in the browser.
+        if (Size.X < 720 || Size.Y <= 600)
+            return FMargin(8, FMath::Clamp(float(Size.Y - 408), 8.f, 156.f), 8, 88);
+        return FMargin(FMath::Max(0., Size.X - 504. - 92.), 250, 92, 168);
+    };
     const auto AtEntry = [this] { return !Session() || !Session()->GetView(); };
     const auto InWorld = [AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
     const auto OfferSignIn = [this] { return Session() && Session()->CanSignIn(); };
@@ -656,12 +669,18 @@ void AOpenLegendPlayer::BuildHud()
                         + SHorizontalBox::Slot().AutoWidth()[GameButton(TEXT("Close"), TEXT("ui-close"), Go(EMenu::Closed), true)]]
                     + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
                         + SScrollBox::Slot()[GameMenu]]]]]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16, 0, 16, 24)[
-            SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize] {
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(TAttribute<FMargin>::CreateLambda(
+            [TaskMargins,WorkspaceSize] { return TaskMargins(WorkspaceSize()); }))[
+            SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize,IsDockedTask,TaskMargins] {
+                const auto Size = WorkspaceSize();
+                if (IsDockedTask()) return FOptionalSize(Size.X - TaskMargins(Size).GetTotalSpaceAlong<Orient_Horizontal>());
                 const double Preferred = MenuPage == EMenu::Inventory ? 686. : IsRecord(MenuPage) ? 1152. : 510.;
-                return FOptionalSize(FMath::Min(Preferred,WorkspaceSize().X-48)); })
-            .HeightOverride_Lambda([this,WorkspaceSize] { return IsRecord(MenuPage) && MenuPage != EMenu::Inventory
-                ? FOptionalSize(FMath::Min(848.,WorkspaceSize().Y-160)) : FOptionalSize(); })
+                return FOptionalSize(FMath::Min(Preferred,Size.X-48)); })
+            .HeightOverride_Lambda([this,WorkspaceSize,IsDockedTask,TaskMargins] {
+                const auto Size = WorkspaceSize();
+                if (IsDockedTask()) return FOptionalSize(Size.Y - TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>());
+                return IsRecord(MenuPage) && MenuPage != EMenu::Inventory
+                    ? FOptionalSize(FMath::Min(848.,Size.Y-160)) : FOptionalSize(); })
             .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y-48); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(FMargin(16))[
@@ -685,7 +704,7 @@ void AOpenLegendPlayer::BuildHud()
                                 .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;})
                                 .IsEnabled_Lambda([this]{return !bSending;}).Text(FText::FromString(TEXT("Check original result")))
                                 .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]]
-                        + SOverlay::Slot()[SNew(SScrollBox).Visibility_Lambda([this]
+                        + SOverlay::Slot()[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar).Visibility_Lambda([this]
                             { return IsRecord(MenuPage) ? EVisibility::Collapsed : EVisibility::Visible; })
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this] { return MenuPage == EMenu::Controls || MenuPage == EMenu::Settings
                             ? EVisibility::Visible : EVisibility::Collapsed; })[SettingsPanel.ToSharedRef()]]

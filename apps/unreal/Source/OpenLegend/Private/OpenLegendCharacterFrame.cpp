@@ -3,6 +3,7 @@
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SMenuAnchor.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Notifications/SProgressBar.h"
 #include "Net/OpenLegendSession.h"
@@ -428,17 +429,18 @@ private:
                 for(const auto& Entry:Array(Player,TEXT("statusEffects")))
                 {
                     const auto E=Record(Entry);
-                    if(Object(E,TEXT("timing")).IsValid()==Timed) AddStatus(E,false);
+                    if(Object(E,TEXT("timing")).IsValid()==Timed) AddEffect(E);
                 }
-                if(!Timed) for(const auto& Entry:Array(Player,TEXT("scars"))) AddStatus(Record(Entry),true);
+                if(!Timed) for(const auto& Entry:Array(Player,TEXT("scars")))
+                    Effects->AddSlot()[MakeOpenLegendInjuryIcon(Record(Entry), Open)];
             }
         }
     }
-    void AddStatus(const FObject& Effect,bool bScar)
+    void AddEffect(const FObject& Effect)
     {
-        const auto Name=String(Effect,bScar ? TEXT("name") : TEXT("label"));
+        const auto Name=String(Effect,TEXT("label"));
         if(Name.IsEmpty())return;
-        const auto Explanation=String(Effect,bScar ? TEXT("description") : TEXT("explanation"));
+        const auto Explanation=String(Effect,TEXT("explanation"));
         auto Icon=String(Effect,TEXT("icon")).Replace(TEXT("."),TEXT("-"));
         if(Icon.IsEmpty())Icon=TEXT("ui-condition");
         const auto Timing=Object(Effect,TEXT("timing"));
@@ -498,6 +500,36 @@ FLinearColor MeterColor(const FString& Role, bool bCritical)
     const auto Color = String(FFrameCatalog::Get().Colors, *Role);
     return Color.IsEmpty() ? FMenuStyle::Get().Gold : FLinearColor::FromSRGBColor(FColor::FromHex(Color));
 }
+}
+
+TSharedRef<SWidget> MakeOpenLegendInjuryIcon(const OpenLegend::FObject& Injury, FSimpleDelegate OpenCharacter)
+{
+    const FString Name = String(Injury, TEXT("name"));
+    if (Name.IsEmpty()) return SNullWidget::NullWidget;
+    TArray<FString> Details{ Name };
+    const FString Description = String(Injury, TEXT("description"));
+    if (!Description.IsEmpty()) Details.Add(Description);
+    double Remaining;
+    if (Number(Injury, TEXT("treatmentsRemaining"), Remaining))
+        Details.Add(FString::Printf(TEXT("Treatments remaining: %s"), *FText::AsNumber(Remaining).ToString()));
+    const FText Words = FText::FromString(FString::Join(Details, TEXT("\n")));
+    FString Icon = String(Injury, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+    if (Icon.IsEmpty()) Icon = TEXT("ui-condition");
+    const auto& Style = FMenuStyle::Get();
+    const auto Anchor = SNew(SMenuAnchor).OnGetMenuContent_Lambda([Words, &Style]
+    {
+        return SNew(SJadePane).Padding(12)[SNew(STextBlock).TextStyle(&Style.Label)
+            .ColorAndOpacity(Style.Ink).WrapTextAt(275).Text(Words)];
+    });
+    Anchor->SetContent(SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(4)
+        .ToolTip(MakeJadeToolTip(Words)).AccessibleText(Words)
+        .OnClicked_Lambda([OpenCharacter, Weak = TWeakPtr<SMenuAnchor>(Anchor)]
+        {
+            if (OpenCharacter.IsBound()) OpenCharacter.Execute();
+            else if (auto Menu = Weak.Pin()) Menu->SetIsOpen(Menu->ShouldOpenDueToClick());
+            return FReply::Handled();
+        })[SNew(SImage).Image(Style.Icon(*Icon))]);
+    return SNew(SBox).WidthOverride(32).HeightOverride(32)[Anchor];
 }
 
 TSharedRef<IToolTip> MakeOpenLegendConditionTip(const OpenLegend::FObject& Attribute, const FString& DisplayValue)

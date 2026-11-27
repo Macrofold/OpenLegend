@@ -369,7 +369,7 @@ public:
                             ? EVisibility::Visible : EVisibility::Collapsed;
                     })
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[SNew(STextBlock).Font(Style.Title(16)).ColorAndOpacity(Style.Ink).Text_Lambda([this]
-                        { return FText::FromString(InventoryTitle.IsEmpty() ? TEXT("Your belongings") : InventoryTitle); })]
+                        { return FText::FromString(InventoryTitle.IsEmpty() ? TEXT("Inventory") : InventoryTitle); })]
                     + SVerticalBox::Slot().AutoHeight()[SAssignNew(InventoryPath, SHorizontalBox)]
                     + SVerticalBox::Slot().AutoHeight()[
                         SAssignNew(InventorySearch, SEditableTextBox).Style(&FMenuStyle::Get().Field)
@@ -1172,15 +1172,15 @@ private:
             TextLine(String(Effect, TEXT("label")));
             TextLine(String(Effect, TEXT("explanation")));
         }
-        if (!Array(Player, TEXT("scars")).IsEmpty()) CharacterRows->AddSlot().AutoHeight()[Heading(TEXT("Injuries"))];
-        for (const auto& Entry : Array(Player, TEXT("scars")))
+        const auto& Injuries = Array(Player, TEXT("scars"));
+        if (!Injuries.IsEmpty())
         {
-            const auto Scar = Record(Entry);
-            TextLine(String(Scar, TEXT("name")));
-            TextLine(String(Scar, TEXT("description")));
-            double Remaining;
-            if (Number(Scar, TEXT("treatmentsRemaining"), Remaining))
-                TextLine(FString::Printf(TEXT("Treatments remaining: %s"), *FText::AsNumber(Remaining).ToString()));
+            CharacterRows->AddSlot().AutoHeight().Padding(0, 8, 0, 4)[
+                SNew(STextBlock).Font(FMenuStyle::Get().Body(9)).ColorAndOpacity(FMenuStyle::Get().Muted)
+                    .Text(FText::FromString(TEXT("INJURIES")))];
+            auto Icons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4));
+            for (const auto& Entry : Injuries) Icons->AddSlot()[MakeOpenLegendInjuryIcon(Record(Entry))];
+            CharacterRows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Icons];
         }
         const auto Action = Object(Player, TEXT("action"));
         const auto Activity = Object(Player, TEXT("activity"));
@@ -1559,7 +1559,7 @@ private:
         uint64 CurrentRevision;
         ContainerRevision.Reset();
         if (Source && OpenLegendWire::ReadRevision(*Source, TEXT("revision"), CurrentRevision)) ContainerRevision = CurrentRevision;
-        InventoryTitle = InventoryContainer.IsEmpty() ? TEXT("Your belongings") : String(Source, TEXT("name"));
+        InventoryTitle = InventoryContainer.IsEmpty() ? TEXT("Inventory") : String(Source, TEXT("name"));
         const auto& InventoryBreadcrumbs = Array(Page, TEXT("breadcrumbs"));
         const FString Actor = InventoryBreadcrumbs.IsEmpty()
             ? FString() : String(Record(InventoryBreadcrumbs[0]), TEXT("id"));
