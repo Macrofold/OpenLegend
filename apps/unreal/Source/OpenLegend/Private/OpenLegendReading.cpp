@@ -1106,7 +1106,7 @@ private:
         const auto PreviousFigure = Appearance;
         const auto Figure = CharacterAppearance(Player, View);
         if (PreviousFigure != Appearance) FigurePanel->SetContent(Figure);
-        auto Tabs = SNew(SHorizontalBox);
+        auto Tabs = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(2, 2));
         CharacterRows->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Tabs];
         for (const auto Section : {ECharacterSection::Condition, ECharacterSection::Attributes, ECharacterSection::Mind})
         {
@@ -1114,7 +1114,7 @@ private:
                 : Section == ECharacterSection::Attributes ? TEXT("Attributes") : TEXT("Mind");
             const TCHAR* Icon = Section == ECharacterSection::Condition ? TEXT("ui-condition")
                 : Section == ECharacterSection::Attributes ? TEXT("ui-attributes") : TEXT("ui-mind");
-            Tabs->AddSlot().FillWidth(1).Padding(1)[
+            Tabs->AddSlot()[
                 SNew(SButton).ButtonStyle(Section == CharacterSection ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Tile)
                 .ContentPadding(FMargin(4, 3)).ToolTip(MakeJadeToolTip(FText::FromString(Label))).AccessibleText(FText::FromString(Label))
                 .ForegroundColor(Section == CharacterSection ? FSlateColor(FMenuStyle::Get().Gold) : FSlateColor::UseStyle())
@@ -1130,7 +1130,7 @@ private:
                 })[SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(14).HeightOverride(14)[
                         SNew(SImage).Image(FMenuStyle::Get().Icon(Icon, CharacterSection == Section))]]
-                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(3,0)[
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(3,0)[
                         SNew(STextBlock).Font(FMenuStyle::Get().Body(10)).Text(FText::FromString(Label))]]];
         }
         auto TextLine = [this](const FString& Text) {

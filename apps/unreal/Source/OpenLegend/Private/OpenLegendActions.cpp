@@ -399,7 +399,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     TArray<FString> CategoryOrder;
     for (const auto& Row : All)
     {
-        if (Shown.Contains(String(Row,TEXT("id")))) continue;
+        if (!Bool(Row,TEXT("enabled")) || Shown.Contains(String(Row,TEXT("id")))) continue;
         const FString Key = String(Row,TEXT("category"));
         if (!Groups.Contains(Key)) CategoryOrder.Add(Key);
         Groups.FindOrAdd(Key).Add(Row);
