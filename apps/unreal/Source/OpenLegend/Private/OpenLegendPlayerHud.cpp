@@ -546,7 +546,7 @@ void AOpenLegendPlayer::BuildHud()
     };
     const auto TaskMargins = [IsDockedTask](FVector2D Size)
     {
-        if (!IsDockedTask()) return FMargin(16, 0, 16, 24);
+        if (!IsDockedTask()) return FMargin(16, 0, 16, 48);
         // Match the right-side task panel below the map. Short windows use the
         // full-width scrolling sheet above the hotbar, as in the browser.
         if (Size.X < 720 || Size.Y <= 600)
@@ -683,8 +683,9 @@ void AOpenLegendPlayer::BuildHud()
                         + SHorizontalBox::Slot().AutoWidth()[GameButton(TEXT("Close"), TEXT("ui-close"), Go(EMenu::Closed), true)]]
                     + SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)
                         + SScrollBox::Slot()[GameMenu]]]]]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(TAttribute<FMargin>::CreateLambda(
+        + SOverlay::Slot().Padding(TAttribute<FMargin>::CreateLambda(
             [TaskMargins,WorkspaceSize] { return TaskMargins(WorkspaceSize()); }))[
+            SNew(SBox).Visibility(EVisibility::SelfHitTestInvisible).HAlign(HAlign_Center).VAlign(VAlign_Center)[
             SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize,IsDockedTask,TaskMargins] {
                 const auto Size = WorkspaceSize();
                 if (IsDockedTask()) return FOptionalSize(Size.X - TaskMargins(Size).GetTotalSpaceAlong<Orient_Horizontal>());
@@ -732,7 +733,7 @@ void AOpenLegendPlayer::BuildHud()
                                 { ReadAllowance(); return FReply::Handled(); }))]]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this]
                         { return MenuPage == EMenu::Actions || MenuPage == EMenu::InView ? EVisibility::Visible : EVisibility::Collapsed; })
-                        [Interactions]]]]]]]
+                        [Interactions]]]]]]]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 18)[
             SNew(SBox).Padding(6)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })[Hotbar]];
