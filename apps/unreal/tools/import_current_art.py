@@ -288,12 +288,26 @@ def make_reveal_materials():
     tone.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
     mix = graph.create_material_expression(tone, unreal.MaterialExpressionCustom)
     mix.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    mix.set_editor_property("inputs", custom_inputs("original","nearest","world","weight","uv"))
+    mix.set_editor_property("inputs", custom_inputs("original","nearest","world","weight","uv","hover"))
     mix.set_editor_property("code", """
-        float strength = saturate(weight.r/255);
+        bool onTarget = weight.r > 254.5;
+        float strength = onTarget ? 0 : saturate(weight.r/254);
         float gap = smoothstep(1, 6, nearest.r-world.r);
         float stipple = .80 + .20 * frac(dot(floor(uv.xy * View.ViewSizeAndInvSize.xy),float2(.754877,.569840)));
-        return lerp(original.rgb, float3(.62,.66,.47), strength * gap * stipple);
+        float3 result = lerp(original.rgb, float3(.62,.66,.47), strength * gap * stipple);
+        if (hover < .5 || onTarget) return result;
+        const float2 offsets[4] = {float2(-2,0),float2(2,0),float2(0,-2),float2(0,2)};
+        float2 sceneUV = GetDefaultSceneTextureUV(Parameters, PPI_CustomStencil);
+        float2 pixel = GetSceneTextureBufferSize(PPI_CustomStencil).zw;
+        [unroll] for (int i = 0; i < 4; ++i) {
+            float2 tap = ClampSceneTextureUV(sceneUV + offsets[i] * pixel, PPI_CustomStencil);
+            if (SceneTextureLookup(Parameters,tap,PPI_CustomStencil,false).r <= 254.5) continue;
+            float targetDepth = SceneTextureLookup(Parameters,tap,PPI_CustomDepth,false).r;
+            float visibleDepth = SceneTextureLookup(Parameters,tap,PPI_SceneDepth,false).r;
+            if (targetDepth <= visibleDepth + 2 && targetDepth <= world.r + 2)
+                return float3(.93,.96,.89);
+        }
+        return result;
     """)
     for name, scene_id in (("original", "PPI_POST_PROCESS_INPUT0"), ("nearest", "PPI_CUSTOM_DEPTH"),
                            ("world", "PPI_SCENE_DEPTH"), ("weight", "PPI_CUSTOM_STENCIL")):
@@ -302,6 +316,9 @@ def make_reveal_materials():
         wire(sample, "", mix, name)
     pos = graph.create_material_expression(tone, unreal.MaterialExpressionScreenPosition)
     wire(pos, "", mix, "uv")
+    hover = graph.create_material_expression(tone, unreal.MaterialExpressionScalarParameter)
+    hover.set_editor_property("parameter_name", "HoverEnabled")
+    wire(hover, "", mix, "hover")
     if not graph.connect_material_property(mix, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not attach the scenery reveal to the world view.")
     return {"pictureMask": finish(mask), "sceneReveal": finish(tone)}

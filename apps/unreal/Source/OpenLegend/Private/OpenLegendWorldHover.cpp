@@ -173,6 +173,7 @@ void AOpenLegendPlayer::ResetWorldHover()
 {
     bWorldPointer=false;
     if (HoverId.IsEmpty()) return;
+    if (Scene) Scene->SetHoveredContact({});
     ++HoverGeneration;
     bPreviewPainted=false;
     HoverId.Reset(); HoverMeaning.Reset(); HoverAction.Reset(); HoverBinding.Reset(); HoverBody.Reset();
@@ -201,6 +202,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
     {
         const float Alpha=Shortcut || IsGlassMotionReduced() ? 1.f : FMath::Clamp(float((Now-HoverSince-.2)/.08),0.f,1.f);
         if (HoverCard->GetRenderOpacity()!=Alpha) HoverCard->SetRenderOpacity(Alpha);
+        if (Alpha>0 && Scene) Scene->SetHoveredContact(HoverId);
     }
     if (Now<NextHover && Shortcut==bLastHoverModifier) return;
     bLastHoverModifier=Shortcut;
@@ -216,7 +218,11 @@ void AOpenLegendPlayer::UpdateWorldHover()
         return;
     }
     ++HoverGeneration;
-    if (!SameWireText(Hit->Contact,HoverId)) HoverSince=Now;
+    if (!SameWireText(Hit->Contact,HoverId))
+    {
+        HoverSince=Now;
+        Scene->SetHoveredContact({});
+    }
     HoverId=Hit->Contact; HoverMeaning=Meaning; bHoverShortcut=Shortcut; HoverBody=Body;
     HoverAction.Reset(); HoverBinding.Reset(); bPreviewPainted=false;
     HoverText=FText::FromString(HoverWords(Body,nullptr,Shortcut ? TEXT("Checking action…") : TEXT("")));

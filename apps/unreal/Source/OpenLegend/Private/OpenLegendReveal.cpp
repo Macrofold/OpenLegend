@@ -7,6 +7,19 @@
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+void AOpenLegendScene::SetHoveredContact(const FString& Contact)
+{
+    if (!RevealPass || Contact == HoveredContact) return;
+    const FString Previous = MoveTemp(HoveredContact);
+    HoveredContact = Contacts.Contains(Contact) ? Contact : FString();
+    if (const auto* Before = Contacts.Find(Previous))
+        RefreshReveal(Before->Art, Before->Mesh.Get(), &Before->Foot);
+    if (const auto* Current = Contacts.Find(HoveredContact))
+        RefreshReveal(Current->Art, Current->Mesh.Get(), &Current->Foot, true);
+    RevealMaterial->SetScalarParameterValue(TEXT("HoverEnabled"), HoveredContact.IsEmpty() ? 0.f : 1.f);
+    RevealPass->bEnabled = bRevealActive || !HoveredContact.IsEmpty();
+}
+
 void AOpenLegendScene::SetRevealPreferences(const FOpenLegendReveal& Preferences)
 {
     Reveal = Preferences;
@@ -34,15 +47,15 @@ void AOpenLegendScene::UpdateRevealMode()
     if (Active != bRevealActive)
     {
         bRevealActive = Active;
-        RevealPass->bEnabled = Active;
+        RevealPass->bEnabled = Active || !HoveredContact.IsEmpty();
         for (const auto& Shape : ProtectedGround)
             if (Shape.IsValid()) Shape->SetRenderCustomDepth(Active);
     }
     RefreshReveal(OwnArt,OwnBody,nullptr);
-    for (auto& Pair : Contacts) RefreshReveal(Pair.Value.Art,Pair.Value.Mesh.Get(),&Pair.Value.Foot);
+    for (auto& Pair : Contacts) RefreshReveal(Pair.Value.Art,Pair.Value.Mesh.Get(),&Pair.Value.Foot,Pair.Key==HoveredContact);
 }
 
-void AOpenLegendScene::RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* Body, const FVector* Foot) const
+void AOpenLegendScene::RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* Body, const FVector* Foot, bool bHovered) const
 {
     if (!RevealPass || !Body) return;
     // A zero stencil still protects a nearer person, object or ground surface.
@@ -56,12 +69,15 @@ void AOpenLegendScene::RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* 
         const float Feather = FMath::Min(1.5f,Reveal.Radius*.3f);
         Strength = Reveal.Strength*FMath::Clamp((Reveal.Radius-Distance)/Feather,0.f,1.f);
     }
-    const int32 Stencil = FMath::RoundToInt(255*Strength);
-    const auto Apply = [this,Stencil](UPrimitiveComponent* Shape, bool bDraw)
+    // Stencil 255 belongs to the hovered silhouette. The remaining values
+    // still encode existing reveal strength and zero still occludes.
+    const int32 Stencil = bHovered ? 255 : FMath::RoundToInt(254*Strength);
+    const auto Apply = [this,Stencil,bHovered](UPrimitiveComponent* Shape, bool bDraw)
     {
         if (!Shape) return;
-        Shape->SetRenderCustomDepth(bRevealActive && bDraw);
-        if (bRevealActive && bDraw) Shape->SetCustomDepthStencilValue(Stencil);
+        const bool bWriteDepth = bDraw && (bRevealActive || bHovered);
+        Shape->SetRenderCustomDepth(bWriteDepth);
+        if (bWriteDepth) Shape->SetCustomDepthStencilValue(Stencil);
     };
     Apply(Body,Art.Parts.IsEmpty() && !Art.Illustration.IsValid());
     Apply(Art.PictureMask.Get(),true);

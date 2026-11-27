@@ -36,6 +36,7 @@ public:
     void SetHearingGuide(bool bEnabled);
     void SetRevealPreferences(const FOpenLegendReveal& Preferences);
     void SetHeldReveal(bool bHeld);
+    void SetHoveredContact(const FString& Contact);
     bool ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Direction,
         double Metres, double Diameter, double Height, double MaxSlope) const;
     FString ContactAt(const FHitResult& Hit) const;
@@ -130,16 +131,19 @@ private:
     UPROPERTY()
     TObjectPtr<UPostProcessComponent> RevealPass;
     UPROPERTY()
+    TObjectPtr<UMaterialInstanceDynamic> RevealMaterial;
+    UPROPERTY()
     TObjectPtr<UMaterialInterface> PictureMaskMaterial;
     UPROPERTY()
     TObjectPtr<UStaticMesh> MaskPlane;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> ProtectedGround;
     FOpenLegendReveal Reveal;
     bool bHeldReveal = false, bRevealActive = false;
+    FString HoveredContact;
     TOptional<FVector> RevealOrigin;
     void UpdateRevealMode();
     void ProtectGround(UPrimitiveComponent* Shape);
-    void RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* Body, const FVector* Foot) const;
+    void RefreshReveal(const FBodyArt& Art, UStaticMeshComponent* Body, const FVector* Foot, bool bHovered = false) const;
     void AttachPictureSurface(FBodyArt& Art, UBillboardComponent& Picture, double CanvasHeight, bool bReceiveLight);
     TMap<TWeakObjectPtr<UPrimitiveComponent>, int32> PickableSupports;
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FString> PickableBlockers;

@@ -132,7 +132,8 @@ AOpenLegendScene::AOpenLegendScene()
                 RevealPass->SetupAttachment(GetRootComponent());
                 RevealPass->bUnbound = true;
                 RevealPass->bEnabled = false;
-                RevealPass->Settings.AddBlendable(Material,1.f);
+                RevealMaterial = UMaterialInstanceDynamic::Create(Material,this);
+                RevealPass->Settings.AddBlendable(RevealMaterial,1.f);
             }
         }
         Bindings.Reset();
@@ -994,7 +995,7 @@ void AOpenLegendScene::Apply(const FObject& View)
     if (bViewerMoved) RevealOrigin = bHasViewer ? TOptional<FVector>(Viewer) : TOptional<FVector>();
     RefreshReveal(OwnArt,OwnBody,nullptr);
     if (bViewerMoved && bRevealActive && !bHeldReveal && Reveal.Mode==TEXT("nearby"))
-        for (auto& Entry : Contacts) RefreshReveal(Entry.Value.Art,Entry.Value.Mesh.Get(),&Entry.Value.Foot);
+        for (auto& Entry : Contacts) RefreshReveal(Entry.Value.Art,Entry.Value.Mesh.Get(),&Entry.Value.Foot,Entry.Key==HoveredContact);
     if (Rows == EntityRows)
     {
         if (VisibleFires.Num() > 8 && bHasViewer && !Viewer.Equals(LastLightViewer, 0.2))
@@ -1067,7 +1068,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         Contact.Width = Width;
         Contact.Height = Height;
         Contact.Projection = Source;
-        RefreshReveal(Contact.Art,Contact.Mesh.Get(),&Contact.Foot);
+        RefreshReveal(Contact.Art,Contact.Mesh.Get(),&Contact.Foot,Id==HoveredContact);
     }
     for (auto It = Contacts.CreateIterator(); It; ++It)
     {
