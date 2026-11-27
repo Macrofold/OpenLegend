@@ -1434,7 +1434,7 @@ void AOpenLegendPlayer::ShowOutcome(FString Text)
 
 bool AOpenLegendPlayer::HasVisibleOutcome() const
 {
-    return !Outcome.IsEmpty() && (Receipt || FPlatformTime::Seconds() < OutcomeUntil);
+    return !Outcome.IsEmpty() && (bPickingBuildSite || Receipt || FPlatformTime::Seconds() < OutcomeUntil);
 }
 
 bool AOpenLegendPlayer::ReceiptOwnerMatches(const FObject& View) const

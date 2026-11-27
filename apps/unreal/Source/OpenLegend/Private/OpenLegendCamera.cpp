@@ -84,7 +84,7 @@ void AOpenLegendPlayer::OrbitCamera(double DeltaYaw, double DeltaPitch)
     if (!bPerspectiveLocked && !bRotationLocked)
         LookYaw=FRotator::NormalizeAxis(LookYaw+DeltaYaw);
     else if (DeltaYaw!=0)
-        Outcome=bPerspectiveLocked ? TEXT("Unlock perspective to turn the camera.") : TEXT("Unlock rotation to turn the camera.");
+        ShowOutcome(bPerspectiveLocked ? TEXT("Unlock perspective to turn the camera.") : TEXT("Unlock rotation to turn the camera."));
     LookPitch=FMath::Clamp(LookPitch+DeltaPitch,-75.,-4.);
     if (!OrbitCursor) QueueCameraSave();
 }

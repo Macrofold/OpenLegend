@@ -258,7 +258,7 @@ void AOpenLegendPlayer::BeginPrimaryClick(const FVector2D& Cursor)
     if (Hit && SameWireText(Hit->Contact,HoverId) && bPreviewPainted && HoverBinding
         && Bool(HoverAction,TEXT("enabled")) && SameWireText(HoverMeaning,PrimaryMeaning(Scene->CurrentContact(HoverId))))
         PressedBinding=HoverBinding;
-    else Outcome=TEXT("Wait for the action to appear before clicking.");
+    else ShowOutcome(TEXT("Wait for the action to appear before clicking."));
 }
 
 void AOpenLegendPlayer::EndPrimaryClick(const FSelectionHit* Hit)
