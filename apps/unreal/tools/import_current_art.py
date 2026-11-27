@@ -136,10 +136,14 @@ def make_terrain_material(ground_paint):
     width.set_editor_property("parameter_name", "MapWidth")
     water_on = node(unreal.MaterialExpressionScalarParameter)
     water_on.set_editor_property("parameter_name", "PaintWater")
+    water_daylight = node(unreal.MaterialExpressionScalarParameter)
+    water_daylight.set_editor_property("parameter_name", "WaterDaylight")
+    water_daylight.set_editor_property("default_value", 1.0)
     layer = node(unreal.MaterialExpressionCustom)
     layer.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     inputs = []
-    for name in ("tile", "coord", "grass", "earth", "mapHeight", "enable", "border", "water", "mapWidth", "waterOn"):
+    for name in ("tile", "coord", "grass", "earth", "mapHeight", "enable", "border",
+                 "water", "mapWidth", "waterOn", "waterDaylight"):
         item = unreal.CustomInput()
         item.set_editor_property("input_name", name)
         inputs.append(item)
@@ -186,12 +190,16 @@ def make_terrain_material(ground_paint):
             float index = floor(frac(mark * 17.2) * 4);
             surface = Texture2DSampleLevel(water, waterSampler, first + float2(index / dimensions.x, 0), 0).rgb;
         }
-        return surface * float3(1.40, 1.55, 1.43);
+        // Keep the exposed river's daylight paint. Under cool sky fill the
+        // blue ripples stay legible without taking the green hue of the bank.
+        float3 lowLight = lerp(float3(.68, .56, .8), 1, waterDaylight);
+        return surface * float3(1.40, 1.55, 1.43) * lowLight;
     """)
     for source, output, name in ((tiles, "RGBA", "tile"), (position, "XY", "coord"),
                                   (grass, "", "grass"), (earth, "", "earth"),
                                   (origin, "", "mapHeight"), (enable, "", "enable"), (border, "", "border"),
-                                  (water, "", "water"), (width, "", "mapWidth"), (water_on, "", "waterOn")):
+                                  (water, "", "water"), (width, "", "mapWidth"),
+                                  (water_on, "", "waterOn"), (water_daylight, "", "waterDaylight")):
         if not graph.connect_material_expressions(source, output, layer, name):
             raise RuntimeError(f"Could not bind the painted ground input {name}.")
     tint = node(unreal.MaterialExpressionVectorParameter)

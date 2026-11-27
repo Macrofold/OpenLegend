@@ -125,6 +125,8 @@ private:
     TObjectPtr<USkyLightComponent> Ambient;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> TerrainMaterial;
+    TWeakObjectPtr<UMaterialInstanceDynamic> WaterPaint;
+    float WaterDaylight = 1.f;
     TMap<FString, FColor, FDefaultSetAllocator, TAuthoredKeyFuncs<FColor>> StructureColors;
     UPROPERTY()
     TMap<FColor, TObjectPtr<UMaterialInterface>> SolidPaints;
@@ -205,6 +207,7 @@ private:
     void AddSurroundingGround();
     void ClearActors();
     void UpdateDaylight(const OpenLegend::FObject& Clock);
+    void UpdateWaterDaylight(float Daylight);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
     void ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Water);
     UMaterialInterface* StructureMaterial(const TCHAR* Role, const OpenLegend::FObject& Definition);

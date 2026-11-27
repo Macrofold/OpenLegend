@@ -284,6 +284,7 @@ void AOpenLegendScene::ClearGeometry()
     SupportIds.Reset();
     Surfaces.Reset();
     WalkableTiles.Reset();
+    WaterPaint.Reset();
     MapWidth = MapHeight = 0;
     Map.Reset();
     bHasGeometry = false;
@@ -536,6 +537,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
         SetFireShadows(true);
         Sun->SetVisibility(false);
         Ambient->SetIntensity(1.0f);
+        UpdateWaterDaylight(1.f);
         return;
     }
     // Mirror the public clock's tilted orbit (docs/world-presentation.md#sun-path).
@@ -558,6 +560,7 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     // At night the same far backdrop also supplies the sky above the horizon.
     Horizon->SetFogHeightFalloff(0.2f * FMath::Min(SunIntensity, 1.0f));
     const float Day = FMath::Clamp<float>(Height * 3, 0, 1);
+    UpdateWaterDaylight(Day);
     // Moonless sky fill keeps the painted river and thin leaves legible. It
     // illuminates materials independently of the distant sky shown to the player.
     Ambient->SetLightColor(FMath::Lerp(FLinearColor(.30f,.44f,.65f), FLinearColor(.58f,.62f,.62f), Day));
@@ -566,6 +569,14 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const auto Haze = FMath::Lerp(FLinearColor(.003f,.006f,.015f), FLinearColor(.23f,.34f,.5f), Day);
     Horizon->SetFogInscatteringColor(FMath::Lerp(Haze, FLinearColor(.43f,.26f,.23f), Twilight));
     Sun->SetLightColor(FMath::Lerp(FLinearColor(1.f,.81f,.48f), FLinearColor(1.f,.57f,.28f), Twilight));
+}
+
+void AOpenLegendScene::UpdateWaterDaylight(float Daylight)
+{
+    if (WaterDaylight == Daylight) return;
+    WaterDaylight = Daylight;
+    if (auto* Paint = WaterPaint.Get())
+        Paint->SetScalarParameterValue(TEXT("WaterDaylight"), Daylight);
 }
 
 void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
@@ -934,6 +945,8 @@ void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TA
     {
         Ground->SetTextureParameterValue(TEXT("WaterDetails"), Upload(Water, MapHeight * 4, TF_Nearest));
         Ground->SetScalarParameterValue(TEXT("PaintWater"), 1.f);
+        Ground->SetScalarParameterValue(TEXT("WaterDaylight"), WaterDaylight);
+        WaterPaint = Ground;
     }
     Ground->SetScalarParameterValue(TEXT("MapWidth"), MapWidth);
     Ground->SetScalarParameterValue(TEXT("MapHeight"), MapHeight);
