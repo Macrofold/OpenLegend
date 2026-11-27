@@ -310,6 +310,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         const auto At = TopLeft + Normalized(*Player) * Extent;
         Occupied.Emplace(At.X - 24, At.Y - 24, At.X + 24, At.Y + 24);
     }
+    TArray<TPair<const FMapPin*, FVector2D>, TInlineAllocator<16>> VisiblePins;
     for (const auto& Entry : Pins)
     {
         if (!Contains(Entry.Point)) continue;
@@ -317,6 +318,13 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         if (Location.X < -12 || Location.Y < -12 || Location.X > Size.X + 12 || Location.Y > Size.Y + 12) continue;
         Box(Layer + 3, Location - FVector2D(12), FVector2D(24), &Disc, FLinearColor::White);
         Box(Layer + 4, Location - FVector2D(8), FVector2D(16), Menu.Icon(*Entry.Icon), FLinearColor::White);
+        VisiblePins.Emplace(&Entry, Location);
+        Occupied.Emplace(Location.X - 12, Location.Y - 12, Location.X + 12, Location.Y + 12);
+    }
+    for (const auto& PinAt : VisiblePins)
+    {
+        const auto& Entry = *PinAt.Key;
+        const auto& Location = PinAt.Value;
         if (Entry.Label.IsEmpty() || Entry.LabelSize.X + 4 > Size.X) continue;
         const double X = FMath::Clamp(Location.X - Entry.LabelSize.X * .5, 2., Size.X - Entry.LabelSize.X - 2);
         // Keep every pin selectable. At crowded zoom levels, try either side
