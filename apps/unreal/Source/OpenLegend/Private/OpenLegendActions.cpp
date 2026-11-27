@@ -40,7 +40,7 @@ const FSlateStyleSet& QuickMenuStyle()
         auto Result=MakeUnique<FSlateStyleSet>(TEXT("OpenLegendContext"));
         Result->SetParentStyleName(FCoreStyle::Get().GetStyleSetName());
         const auto& Style=FMenuStyle::Get();
-        Result->Set("Menu.Button",Style.Button);
+        Result->Set("Menu.Button",Style.Quiet);
         Result->Set("Menu.Label",Style.Label);
         Result->Set("Menu.Heading",FTextBlockStyle(Style.Label).SetFont(Style.Title(15)).SetColorAndOpacity(Style.Gold));
         Result->Set("Menu.Separator",new FSlateBrush(Style.Divider));
@@ -95,7 +95,7 @@ public:
             + SVerticalBox::Slot().AutoHeight()[SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
                 .HintText(Words(TEXT("Search known actions")))
                 .OnTextChanged_Lambda([this](const FText& Query){ Filter = Query.ToString().TrimStartAndEnd(); Limit=24; Render(); })]
-            + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(300)[SAssignNew(Scroll,SScrollBox)
+            + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(300)[SAssignNew(Scroll,SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                 .OnUserScrolled_Lambda([this](float Offset)
                 { if (Scroll && bMore && Offset > 0 && Offset >= Scroll->GetScrollOffsetOfEnd()-1) { Limit+=24; Render(); } })
                 + SScrollBox::Slot()[SAssignNew(Results,SVerticalBox)]]]];
@@ -118,7 +118,7 @@ private:
             const auto Detail = Help(Row);
             // The outer row retains its tooltip even when its action button is disabled.
             Results->AddSlot().AutoHeight().Padding(0,2)[SNew(SVerticalBox).ToolTip(MakeJadeToolTip(Words(Detail)))
-                + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile)
                     .TextStyle(&FMenuStyle::Get().Label).Text(Words(Label))
                     .IsEnabled_Lambda([this,bAllowed]{return bAllowed && Current();})
                     .OnClicked_Lambda([this,Row]{if (Current() && Bool(Row,TEXT("enabled"))) Execute(Row); return FReply::Handled();})]
@@ -246,7 +246,7 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     TSharedRef<SBox> Panel = SNew(SBox)[SNew(SThrobber).Visibility_Lambda([Started] {
         return FPlatformTime::Seconds()-Started >= .5 ? EVisibility::HitTestInvisible : EVisibility::Hidden;
     })];
-    auto Contents = SNew(SBox).MinDesiredWidth(210)[SNew(SScrollBox)
+    auto Contents = SNew(SBox).MinDesiredWidth(210)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
         + SScrollBox::Slot()[Menu.MakeWidget()]
         + SScrollBox::Slot()[Panel]];
     ContextPopup = FSlateApplication::Get().PushMenu(Hud.ToSharedRef(),FWidgetPath(),
