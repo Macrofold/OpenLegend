@@ -16,6 +16,7 @@ class SButton;
 class SMultiLineEditableTextBox;
 class SInputKeySelector;
 struct FInputChord;
+struct FOpenLegendQuickActionSearch;
 class SVerticalBox;
 class SWidget;
 class UInputAction;
@@ -97,6 +98,7 @@ private:
     TOptional<FCatalogueKey> CatalogueKey, SpeechAvailabilityKey;
     bool bSpeechControl = false;
     TMap<FString, FString> CatalogueContacts;
+    TWeakPtr<const FJsonObject> CheckedCatalogueView;
     TWeakPtr<FJsonValue> CatalogueEntityRows;
     FOpenLegendSteering Steering;
     TSharedPtr<FOpenLegendAttack> Attack;
@@ -248,7 +250,7 @@ private:
     void VerifyLastContextDrag();
 #endif
     void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, int32 Remaining,
-        const TSharedRef<FString>& Query);
+        const TSharedRef<FOpenLegendQuickActionSearch>& Query);
     void RunWorldChoice(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Primary = nullptr);
     TSharedRef<SWidget> BuildWorldHover();
     FString PrimaryMeaning(const OpenLegend::FObject& Body) const;

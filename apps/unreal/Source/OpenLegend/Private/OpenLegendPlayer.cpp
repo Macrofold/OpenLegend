@@ -597,7 +597,7 @@ void AOpenLegendPlayer::ApplyView()
         SpeechDraftTimeline = Timeline;
         RestoreSpeechDraft();
     }
-    if (bChoosingContact) RefreshContactChoices(View);
+    if (bChoosingContact && MenuPage == EOpenLegendMenuPage::InView) RefreshContactChoices(View);
     if (CatalogueKey.IsSet() && !CatalogueIsCurrent(View))
     {
         ClearSelection(true);
@@ -942,6 +942,7 @@ void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
     ListedEntityRows.Reset();
     CatalogueKey.Reset();
     CatalogueContacts.Reset();
+    CheckedCatalogueView.Reset();
     CatalogueEntityRows.Reset();
     if (bKeepUnaddressedDraft && bComposerOpen && !DraftTarget.IsEmpty() && Composer && !Composer->GetText().IsEmpty())
     {
@@ -1038,19 +1039,25 @@ AOpenLegendPlayer::FCatalogueKey AOpenLegendPlayer::ReadCatalogueKey(const FObje
 
 bool AOpenLegendPlayer::CatalogueIsCurrent(const FObject& View)
 {
-    if (!CatalogueKey || !View || !Steering.CanControl() || *CatalogueKey != ReadCatalogueKey(View))
-        return false;
+    if (!CatalogueKey || !View || !Steering.CanControl()) return false;
+    // Slate asks each visible row whether it can be used. Share the
+    // current dependency check until the session publishes a new view.
+    if (View == CheckedCatalogueView.Pin()) return true;
+    if (*CatalogueKey != ReadCatalogueKey(View)) return false;
     const auto Rows = View->TryGetField(TEXT("entities"));
-    if (Rows && Rows == CatalogueEntityRows.Pin()) return true;
     // Only the contacts named by these offers need checking. A stream update
     // that shares the same entity rows needs no contact walk or menu request.
-    for (const auto& Contact : CatalogueContacts)
+    if (!Rows || Rows != CatalogueEntityRows.Pin())
     {
-        const auto Body = Scene ? Scene->CurrentContact(Contact.Key) : nullptr;
-        if (!Body || !Contact.Value.Equals(String(Body, TEXT("contextActionRevision")), ESearchCase::CaseSensitive))
-            return false;
+        for (const auto& Contact : CatalogueContacts)
+        {
+            const auto Body = Scene ? Scene->CurrentContact(Contact.Key) : nullptr;
+            if (!Body || !Contact.Value.Equals(String(Body, TEXT("contextActionRevision")), ESearchCase::CaseSensitive))
+                return false;
+        }
+        CatalogueEntityRows = Rows;
     }
-    CatalogueEntityRows = Rows;
+    CheckedCatalogueView = View;
     return true;
 }
 
