@@ -600,8 +600,8 @@ void AOpenLegendPlayer::BuildHud()
     const auto TaskNavigation = MakeShared<FNavigationMetaData>();
     TaskNavigation->SetNavigationWrap(EUINavigation::Next);
     TaskNavigation->SetNavigationWrap(EUINavigation::Previous);
-    for (auto Direction : {EUINavigation::Left, EUINavigation::Right, EUINavigation::Up, EUINavigation::Down})
-        TaskNavigation->SetNavigationStop(Direction);
+    for (auto Navigation : {EUINavigation::Left, EUINavigation::Right, EUINavigation::Up, EUINavigation::Down})
+        TaskNavigation->SetNavigationStop(Navigation);
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map), InitialPlaces) : SNullWidget::NullWidget]]
