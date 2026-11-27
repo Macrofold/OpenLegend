@@ -2,6 +2,7 @@
 #include "OpenLegendGlass.h"
 #include "OpenLegendArt.h"
 
+#include "Algo/AllOf.h"
 #include "Animation/AnimationAsset.h"
 #include "Components/BillboardComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -19,6 +20,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/TextureCube.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
 #include "OpenLegendCoordinates.h"
 #include "ProceduralMeshComponent.h"
@@ -574,6 +576,33 @@ void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
     else
         bHasGeometry = true;
     Map = NewMap;
+}
+
+EOpenLegendOpeningFrame AOpenLegendScene::OpeningFrameState() const
+{
+    using EState = EOpenLegendOpeningFrame;
+    if (!FApp::CanEverRender()) return EState::Ready;
+    if (!bHasGeometry) return Map ? EState::Unavailable : EState::Preparing;
+
+    // A registered component can still be absent from the first draw. On
+    // Metal, the PSO can also finish before the engine installs its proxy.
+    const auto Ready = [](const UPrimitiveComponent* Part)
+    {
+        return !Part || !Part->IsRegistered() || !Part->IsVisible() || Part->bHiddenInGame
+            || !Part->bRenderInMainPass || (Part->GetSceneProxy() && !Part->IsPSOPrecaching());
+    };
+    const auto ReadyPart = [&Ready](const auto& Part) { return Ready(Part.Get()); };
+    const auto ReadyBody = [&](const UStaticMeshComponent* Body, const FBodyArt& Art)
+    {
+        return Ready(Body) && ReadyPart(Art.Illustration) && ReadyPart(Art.PictureMask)
+            && Algo::AllOf(Art.Parts, ReadyPart);
+    };
+    if (!Algo::AllOf(Geometry, ReadyPart) || !Algo::AllOf(Scenery, ReadyPart) || !ReadyBody(OwnBody, OwnArt))
+        return EState::Preparing;
+    for (const auto& Entry : Contacts)
+        if (!ReadyBody(Entry.Value.Mesh.Get(), Entry.Value.Art))
+            return EState::Preparing;
+    return EState::Ready;
 }
 
 void AOpenLegendScene::AddSurface(FSurface Surface, UPrimitiveComponent* Shape)

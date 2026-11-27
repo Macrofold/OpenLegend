@@ -20,7 +20,7 @@ class UPostProcessComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UStaticMesh;
-
+enum class EOpenLegendOpeningFrame : uint8 { Preparing, Ready, Unavailable };
 UCLASS()
 class AOpenLegendScene final : public AActor
 {
@@ -31,6 +31,8 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void Apply(const OpenLegend::FObject& View);
     void Clear();
+    // Poll only while opening the world. Checks this scene's installed draw components.
+    EOpenLegendOpeningFrame OpeningFrameState() const;
     void DisplaySelf(const FVector& Foot, double Yaw);
     void SetSightGuide(bool bEnabled);
     void SetHearingGuide(bool bEnabled);
