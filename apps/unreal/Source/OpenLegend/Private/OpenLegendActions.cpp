@@ -15,6 +15,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "HAL/PlatformTime.h"
+#include "Widgets/Images/SThrobber.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -47,6 +48,12 @@ const FSlateStyleSet& QuickMenuStyle()
         return Result;
     }();
     return *Skin;
+}
+
+void AddQuickUtility(FMenuBuilder& Menu,const TFunction<bool()>& Valid,const FString& Label,TFunction<void()> Action)
+{
+    Menu.AddMenuEntry(Words(Label),FText(),FSlateIcon(),FUIAction(FExecuteAction::CreateLambda([Action=MoveTemp(Action)]{Action();}),
+        FCanExecuteAction::CreateLambda(Valid)));
 }
 
 FString Help(const FObject& Row)
@@ -183,12 +190,67 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
         auto Point = EncodePoint(Hit.Position); Point->SetStringField(TEXT("surfaceId"), Hit.Surface);
         Context->SetObjectField(TEXT("position"), Point);
     }
+    CatalogueKey = ReadCatalogueKey(Session()->GetView());
+    if (!Target.IsEmpty()) CatalogueContacts.Add(Target,TargetRevision);
     const auto Weak = TWeakObjectPtr(this);
     const uint64 Generation = SelectionGeneration;
-    TSharedRef<SBox> Panel = SNew(SBox).MinDesiredWidth(210)[SNew(STextBlock)
-        .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Opening actions…")))];
+    const auto Valid = [Weak,Generation]{ auto* Self=Weak.Get(); return Self && Self->OffersAreCurrent(Generation); };
+    FMenuBuilder Menu(true,nullptr,nullptr,false,&QuickMenuStyle());
+    const FString Selected = Target;
+    int32 Remaining = 4;
+    if (bSelfContext)
+    {
+        AddQuickUtility(Menu,Valid,TEXT("Speak"), [Weak] { if (Weak.IsValid()) Weak->OpenWorldComposer(false); });
+        --Remaining;
+    }
+    AddQuickUtility(Menu,Valid,TEXT("Act"),[Weak,Selected]{if (Weak.IsValid()) Weak->OpenWorldComposer(true,Selected);});
+    if (const auto Subject = Scene ? Scene->CurrentContact(Selected) : nullptr)
+    {
+        const auto Storage = Object(Subject,TEXT("storage"));
+        double Revision;
+        if (Number(Storage,TEXT("revision"),Revision))
+        {
+            AddQuickUtility(Menu,Valid,TEXT("Open ") + String(Subject,TEXT("name")),[Weak,Selected]{
+                auto* Player = Weak.Get();
+                if (Player && Player->ReadingPanel && Player->ShowMenu(EOpenLegendMenuPage::Character))
+                    OpenOpenLegendStorage(*Player->ReadingPanel,Selected);
+            });
+            --Remaining;
+        }
+        const auto TradeTitle = String(Object(Object(Subject,TEXT("trade")),TEXT("labels")),TEXT("title"));
+        if (!TradeTitle.IsEmpty())
+        {
+            AddQuickUtility(Menu,Valid,TradeTitle,[Weak,Selected]{ if (auto* Player=Weak.Get()) Player->OpenTrade(Selected); });
+            --Remaining;
+        }
+        AddQuickUtility(Menu,Valid,TEXT("Look closer"),[Weak,Selected]{if (Weak.IsValid()) Weak->OpenOffers(Selected);});
+        --Remaining;
+        bool Focus=false;
+        if (Subject->TryGetBoolField(TEXT("attentionPreference"),Focus))
+        {
+            Menu.AddMenuEntry(Words(Focus ? TEXT("Stop focusing here") : TEXT("Focus here")),FText(),FSlateIcon(),
+                FUIAction(FExecuteAction::CreateLambda([Weak,Selected,Focus,Generation] {
+                    auto* P=Weak.Get(); if (!P || !P->OffersAreCurrent(Generation)) return;
+                    auto Body=MakeShared<FJsonObject>();
+                    if (Focus) Body->SetField(TEXT("targetId"),MakeShared<FJsonValueNull>());
+                    else Body->SetStringField(TEXT("targetId"),Selected);
+                    P->Session()->Send(TEXT("/api/attention"),Body,[Weak,Generation](int32,FObject Reply) {
+                        if (auto* P=Weak.Get(); P && P->SelectionGeneration==Generation) P->Outcome=String(Reply,TEXT("message"));
+                    });
+                }),FCanExecuteAction::CreateLambda([Weak,Valid] {
+                    return Valid() && !Bool(Object(Weak->Session()->GetView(),TEXT("clock")),TEXT("paused"));
+                })));
+        }
+    }
+    const double Started = FPlatformTime::Seconds();
+    TSharedRef<SBox> Panel = SNew(SBox)[SNew(SThrobber).Visibility_Lambda([Started] {
+        return FPlatformTime::Seconds()-Started >= .5 ? EVisibility::HitTestInvisible : EVisibility::Hidden;
+    })];
+    auto Contents = SNew(SBox).MinDesiredWidth(210)[SNew(SScrollBox)
+        + SScrollBox::Slot()[Menu.MakeWidget()]
+        + SScrollBox::Slot()[Panel]];
     ContextPopup = FSlateApplication::Get().PushMenu(Hud.ToSharedRef(),FWidgetPath(),
-        SNew(SJadePane).Padding(6)[Panel], At, FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
+        SNew(SJadePane).Padding(6)[Contents], At, FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
     if (!ContextPopup.IsValid()) return;
     ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this](TSharedRef<IMenu>)
     {
@@ -215,7 +277,7 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     }
 #endif
     UE_LOG(LogOpenLegendPointer,Verbose,TEXT("Right click opened the %s context menu"), bSelfContext ? TEXT("player") : bGroundContext ? TEXT("ground") : TEXT("subject"));
-    if (!Session()->Send(TEXT("/api/actions"),Context,[Weak,Generation,At](int32 Status,FObject Result)
+    if (!Session()->Send(TEXT("/api/actions"),Context,[Weak,Generation,Remaining](int32 Status,FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->ContextPopup.IsValid() || Self->SelectionGeneration != Generation) return;
@@ -225,84 +287,33 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
                 .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Actions are unavailable. Choose the location again."))));
             return;
         }
-        Weak->ShowQuickActions(Object(Result,TEXT("catalogue")),Generation,At);
+        Weak->ShowQuickActions(Object(Result,TEXT("catalogue")),Generation,Remaining);
     })) Panel->SetContent(SNew(STextBlock).Text(Words(TEXT("Could not check actions."))));
 }
 
-void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Generation, const FVector2D&)
+void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Generation, int32 Remaining)
 {
     auto Panel = ContextContent.Pin();
     if (!Panel) return;
     const auto Weak = TWeakObjectPtr(this);
     const auto Valid = [Weak,Generation]{ auto* Self=Weak.Get(); return Self && Self->OffersAreCurrent(Generation); };
     FMenuBuilder Menu(true,nullptr,nullptr,false,&QuickMenuStyle());
-    const auto Utility = [&Menu,&Valid](const FString& Label,TFunction<void()> Action)
-    {
-        Menu.AddMenuEntry(Words(Label),FText(),FSlateIcon(),FUIAction(FExecuteAction::CreateLambda([Action=MoveTemp(Action)]{Action();}),
-            FCanExecuteAction::CreateLambda(Valid)));
-    };
     const auto Entry = [Weak,Valid](FMenuBuilder& TargetMenu,const FObject& Row)
     {
         TargetMenu.AddMenuEntry(Words(String(Row,TEXT("label"))),Words(Help(Row)),FSlateIcon(),
             FUIAction(FExecuteAction::CreateLambda([Weak,Valid,Row]{if (Valid()) Weak->RunWorldChoice(Row);}),
                 FCanExecuteAction::CreateLambda([Valid,Row]{return Valid() && Bool(Row,TEXT("enabled"));})));
     };
-    const FString Selected = Target;
     TArray<FObject> All;
     for (const auto& Value : Array(Catalogue,TEXT("actions"))) if (const auto Row=Record(Value); Displays(Row)) All.Add(Row);
     const auto Talk = All.FindByPredicate([](const FObject& Row){return Bool(Row,TEXT("enabled")) &&
         String(Object(Row,TEXT("intent")),TEXT("kind")) == TEXT("compose") && String(Object(Row,TEXT("intent")),TEXT("mode")) == TEXT("chat");});
-    int32 Remaining = 4;
     TSet<FString> Shown;
-    if (bSelfContext)
-    {
-        Utility(TEXT("Speak"), [Weak] { if (Weak.IsValid()) Weak->OpenWorldComposer(false); });
-        --Remaining;
-    }
     if (Talk)
     {
         Entry(Menu,*Talk);
         Shown.Add(String(*Talk,TEXT("id")));
         --Remaining;
-    }
-    Utility(TEXT("Act"),[Weak,Selected]{if (Weak.IsValid()) Weak->OpenWorldComposer(true,Selected);});
-    if (const auto Subject = Scene ? Scene->CurrentContact(Selected) : nullptr)
-    {
-        const auto Storage = Object(Subject,TEXT("storage"));
-        double Revision;
-        if (Number(Storage,TEXT("revision"),Revision))
-        {
-            Utility(TEXT("Open ") + String(Subject,TEXT("name")),[Weak,Selected]{
-                auto* Player = Weak.Get();
-                if (Player && Player->ReadingPanel && Player->ShowMenu(EOpenLegendMenuPage::Character))
-                    OpenOpenLegendStorage(*Player->ReadingPanel,Selected);
-            });
-            --Remaining;
-        }
-        const auto TradeTitle = String(Object(Object(Subject,TEXT("trade")),TEXT("labels")),TEXT("title"));
-        if (!TradeTitle.IsEmpty())
-        {
-            Utility(TradeTitle,[Weak,Selected]{ if (auto* Player=Weak.Get()) Player->OpenTrade(Selected); });
-            --Remaining;
-        }
-        Utility(TEXT("Look closer"),[Weak,Selected]{if (Weak.IsValid()) Weak->OpenOffers(Selected);});
-        --Remaining;
-        bool Focus=false;
-        if (Subject->TryGetBoolField(TEXT("attentionPreference"),Focus))
-        {
-            Menu.AddMenuEntry(Words(Focus ? TEXT("Stop focusing here") : TEXT("Focus here")),FText(),FSlateIcon(),
-                FUIAction(FExecuteAction::CreateLambda([Weak,Selected,Focus,Generation] {
-                    auto* P=Weak.Get(); if (!P || !P->OffersAreCurrent(Generation)) return;
-                    auto Body=MakeShared<FJsonObject>();
-                    if (Focus) Body->SetField(TEXT("targetId"),MakeShared<FJsonValueNull>());
-                    else Body->SetStringField(TEXT("targetId"),Selected);
-                    P->Session()->Send(TEXT("/api/attention"),Body,[Weak,Generation](int32,FObject Reply) {
-                        if (auto* P=Weak.Get(); P && P->SelectionGeneration==Generation) P->Outcome=String(Reply,TEXT("message"));
-                    });
-                }),FCanExecuteAction::CreateLambda([Weak,Valid] {
-                    return Valid() && !Bool(Object(Weak->Session()->GetView(),TEXT("clock")),TEXT("paused"));
-                })));
-        }
     }
     const auto Primary = String(Catalogue,TEXT("defaultActionId"));
     auto AddImmediate = [&](const FObject& Row){
@@ -329,7 +340,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
         {Sub.SetStyle(&QuickMenuStyle(),TEXT("Menu")); for (const auto& Row : Group) Entry(Sub,Row);}));
     }
     Menu.AddMenuSeparator();
-    Utility(TEXT("All actions"),[Weak,All,Valid] {
+    AddQuickUtility(Menu,Valid,TEXT("All actions"),[Weak,All,Valid] {
         auto* Self=Weak.Get(); if (!Self || !Valid()) return;
         if (!Self->ShowMenu(EOpenLegendMenuPage::Actions)) return;
         Self->Choices->ClearChildren();

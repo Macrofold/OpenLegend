@@ -235,7 +235,7 @@ private:
     TOptional<FPointerCheck> PointerCheck;
     void VerifyLastContextDrag();
 #endif
-    void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, const FVector2D& At);
+    void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, int32 Remaining);
     void RunWorldChoice(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Primary = nullptr);
     TSharedRef<SWidget> BuildWorldHover();
     FString PrimaryMeaning(const OpenLegend::FObject& Body) const;

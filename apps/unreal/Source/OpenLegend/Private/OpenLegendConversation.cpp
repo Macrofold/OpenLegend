@@ -58,6 +58,7 @@ bool AOpenLegendPlayer::ComposerSubject(EComposerMode Mode, const FString& Id, F
     if (Id.IsEmpty()) return true;
     if (const auto Contact=Scene ? Scene->CurrentContact(Id) : nullptr)
     {
+        if (Mode==EComposerMode::Speak && !Contact->HasField(TEXT("canTalk"))) return false;
         Label=String(Contact,TEXT("name"));
         return true;
     }
@@ -95,7 +96,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::ComposerSubjects()
         if (Id.IsEmpty() || (!Speak && (!Scene || !Scene->CurrentContact(Id)))) continue;
         Add(Id,String(Person,Speak ? TEXT("label") : TEXT("name")));
     }
-    return SNew(SJadePane).Padding(5)[SNew(SBox).MaxDesiredHeight(230)[SNew(SScrollBox)+SScrollBox::Slot()[Options]]];
+    return SNew(SJadePane).Padding(5)[SNew(SBox).MaxDesiredHeight(230)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)+SScrollBox::Slot()[Options]]];
 }
 
 void AOpenLegendPlayer::RefreshAppeals()
@@ -126,6 +127,7 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Co
     FString Label;
     if (!ComposerSubject(Mode,Contact,Label)) return;
     const auto Body=Scene ? Scene->CurrentContact(Contact) : nullptr;
+    if (Mode==EComposerMode::Speak && Body && !Bool(Body,TEXT("canTalk"))) return;
     const FString Reference=Mode==EComposerMode::Speak ? String(Body,TEXT("communicationReference")) : FString();
     FString Recipient=Contact, RememberedLabel;
     if (!Reference.IsEmpty() && ComposerSubject(Mode,Reference,RememberedLabel)) { Recipient=Reference; Label=RememberedLabel; }
