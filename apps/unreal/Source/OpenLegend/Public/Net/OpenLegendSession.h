@@ -83,7 +83,6 @@ private:
     bool Tick(float Delta);
     void ResetConnection();
     void CancelScopedRequests();
-    void ReleasePreviousStream();
     void ShowStatus(const FText& Text);
     bool Bootstrap();
     void RetryBootstrap();
@@ -104,7 +103,6 @@ private:
     TUniquePtr<FOpenLegendEventReader> EventReader;
     TArray<TUniquePtr<FRequest>> Requests;
     TSharedPtr<FOpenLegendHttpCall, ESPMode::ThreadSafe> Stream;
-    TSharedPtr<FOpenLegendHttpCall, ESPMode::ThreadSafe> PreviousStream;
     TSharedPtr<const FJsonObject> View;
     FTSTicker::FDelegateHandle TickHandle;
     FText Status;

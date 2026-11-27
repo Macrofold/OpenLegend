@@ -361,7 +361,6 @@ void UOpenLegendSession::ResetConnection()
     {
         Stream->Cancel();
     }
-    ReleasePreviousStream();
     if (Transport)
     {
         Transport->Wake();
@@ -664,16 +663,6 @@ void UOpenLegendSession::Refresh()
     Publish(nullptr, true);
 }
 
-void UOpenLegendSession::ReleasePreviousStream()
-{
-    if (PreviousStream)
-    {
-        PreviousStream->Cancel();
-        PreviousStream.Reset();
-        Transport->Wake();
-    }
-}
-
 void UOpenLegendSession::OpenEvents(const FJsonObject& InitialState)
 {
     uint64 Revision;
@@ -693,7 +682,6 @@ void UOpenLegendSession::OpenEvents(const FJsonObject& InitialState)
 
 void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
 {
-    ReleasePreviousStream();
     CancelScopedRequests();
     EventReader.Reset();
     StreamScope.Reset();
@@ -801,17 +789,10 @@ void UOpenLegendSession::SetPresent(bool bNowPresent)
     NextPresenceAt = 0;
     if (bNowPresent && bProtocolReady && !Cookie.IsEmpty() && !AccountId.IsEmpty())
     {
-        // Dropping the last controlling stream tells Rust this player disconnected.
-        // Keep its transport lease until the fresh scoped stream opens. Refresh
-        // immediately fences its view, input, callbacks and queued event bytes.
-        const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
-        if (Access && Bool(*Access, TEXT("controlling")) && Stream && !PreviousStream)
-        {
-            PreviousStream = MoveTemp(Stream);
-        }
-        bTriedControl = false;
-        ShowStatus(LOCTEXT("ReturningToWorld", "Returning to the world…"));
-        Refresh();
+        // Drain withdrawals, stale scoped replies and expired heartbeats before
+        // foreground input. Switching windows leaves a healthy stream intact.
+        Tick(0.f);
+        AcquireControl(false);
     }
     else
     {
@@ -881,7 +862,6 @@ void UOpenLegendSession::PumpEvents()
         EndEvents(0);
         return;
     }
-    ReleasePreviousStream();
     EStreamEvent Outcome = EStreamEvent::Accepted;
     bool bComplete = false;
     auto Next = View;
