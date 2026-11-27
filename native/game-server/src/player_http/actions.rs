@@ -307,9 +307,13 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
         Ok(Err(error)) => return access_failure(error),
         Err(error) => return failed(error),
     }
+    // The read above already verified this session's grant. An object without
+    // a current menu is a local selection failure, not a revoked world scope.
+    let unavailable = || refusal(StatusCode::CONFLICT, "action-context-unavailable",
+        "There are no current actions for that selection.");
     let target = Arc::try_unwrap(linked).unwrap_or_else(|target| (*target).clone());
     let Some(target) = target else {
-        return access_failure(AccessError::Changed);
+        return unavailable();
     };
     match state
         .decisions
@@ -317,7 +321,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
         .await
     {
         Ok(Some(bytes)) => json_response(StatusCode::OK, bytes),
-        Ok(None) => access_failure(AccessError::Changed),
+        Ok(None) => unavailable(),
         Err(error) => failed(error),
     }
 }

@@ -281,10 +281,13 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->ContextPopup.IsValid() || Self->SelectionGeneration != Generation) return;
-        if (Status != 200 || !Bool(Result,TEXT("ok")) || !Self->OffersAreCurrent(Generation))
+        if (!Self->OffersAreCurrent(Generation)) return;
+        if (Status != 200 || !Bool(Result,TEXT("ok")))
         {
+            const FString Reason=String(Result,TEXT("message"));
             if (auto Panel = Self->ContextContent.Pin()) Panel->SetContent(SNew(STextBlock)
-                .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Actions are unavailable. Choose the location again."))));
+                .TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
+                .Text(Words(Reason.IsEmpty() ? TEXT("Could not check additional actions.") : Reason)));
             return;
         }
         Weak->ShowQuickActions(Object(Result,TEXT("catalogue")),Generation,Remaining);
