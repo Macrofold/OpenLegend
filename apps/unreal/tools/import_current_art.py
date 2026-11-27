@@ -156,7 +156,7 @@ def make_terrain_material(ground_paint):
         // The other materials sharing this graph retain their own sky response.
         float grassCover = max(border, enable * saturate(1 - tile.a * 2));
         GroundOcclusion = lerp(1, .12, grassCover);
-        PaintSpecular = lerp(.5, .025, max(enable, border));
+        PaintSpecular = lerp(.5, .025, grassCover);
         float2 uv = float2(-coord.y * .01 + .5, mapHeight - .5 - coord.x * .01);
         float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb * float3(1.85, 1.95, 1.2);
         float3 earthColor = Texture2DSample(earth, earthSampler, uv / 4).rgb;
@@ -175,6 +175,7 @@ def make_terrain_material(ground_paint):
             if (shore < 1 + band * 2) return Texture2DSampleLevel(water, waterSampler, first + float2(1/dimensions.x,0), 0).rgb;
             return shore < 2 + band * 5 ? a.rgb : surface;
         }
+        PaintSpecular = .025;
         float row = frac(sin(pixels.y * 17.3) * 3167.82);
         float2 stroke = float2(floor((pixels.x + row * 13) / 9), pixels.y);
         float mark = frac(sin(dot(stroke, float2(37.5,11.13))) * 18435.7);
