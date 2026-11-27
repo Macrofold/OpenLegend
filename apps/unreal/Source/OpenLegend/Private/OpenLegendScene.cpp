@@ -530,8 +530,10 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     // At night the same far backdrop also supplies the sky above the horizon.
     Horizon->SetFogHeightFalloff(0.2f * FMath::Min(SunIntensity, 1.0f));
     const float Day = FMath::Clamp<float>(Height * 3, 0, 1);
-    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.32f,.41f,.58f), FLinearColor(.58f,.62f,.62f), Day));
-    Ambient->SetIntensity(0.18f + 0.82f * Day);
+    // Moonless sky fill keeps the painted river and thin leaves legible. It
+    // illuminates materials independently of the distant sky shown to the player.
+    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.30f,.44f,.65f), FLinearColor(.58f,.62f,.62f), Day));
+    Ambient->SetIntensity(FMath::Lerp(.40f, 1.f, Day));
     const float Twilight = FMath::SmoothStep(-.12f, 0.f, float(Height)) * (1-float(FMath::SmoothStep(0., .35, Height)));
     const auto Haze = FMath::Lerp(FLinearColor(.003f,.006f,.015f), FLinearColor(.23f,.34f,.5f), Day);
     Horizon->SetFogInscatteringColor(FMath::Lerp(Haze, FLinearColor(.43f,.26f,.23f), Twilight));

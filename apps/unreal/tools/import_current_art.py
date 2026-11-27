@@ -144,9 +144,21 @@ def make_terrain_material(ground_paint):
         item.set_editor_property("input_name", name)
         inputs.append(item)
     layer.set_editor_property("inputs", inputs)
+    outputs = []
+    for name in ("GroundOcclusion", "PaintSpecular"):
+        item = unreal.CustomOutput()
+        item.set_editor_property("output_name", name)
+        item.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        outputs.append(item)
+    layer.set_editor_property("additional_outputs", outputs)
     layer.set_editor_property("code", """
+        // Painted grass absorbs diffuse sky fill underneath real cast shadows.
+        // The other materials sharing this graph retain their own sky response.
+        float grassCover = max(border, enable * saturate(1 - tile.a * 2));
+        GroundOcclusion = lerp(1, .12, grassCover);
+        PaintSpecular = lerp(.5, .025, max(enable, border));
         float2 uv = float2(-coord.y * .01 + .5, mapHeight - .5 - coord.x * .01);
-        float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb;
+        float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb * float3(1.85, 1.95, 1.2);
         float3 earthColor = Texture2DSample(earth, earthSampler, uv / 4).rgb;
         float3 surface = lerp(grassColor, earthColor, saturate(tile.a * 2));
         surface = lerp(lerp(tile.rgb, surface, enable * saturate(2 - 2 * tile.a)), grassColor, border);
@@ -182,7 +194,9 @@ def make_terrain_material(ground_paint):
     paint = node(unreal.MaterialExpressionMultiply)
     if not (graph.connect_material_expressions(layer, "", paint, "A")
             and graph.connect_material_expressions(tint, "", paint, "B")
-            and graph.connect_material_property(paint, "", unreal.MaterialProperty.MP_BASE_COLOR)):
+            and graph.connect_material_property(paint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+            and graph.connect_material_property(layer, "GroundOcclusion", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+            and graph.connect_material_property(layer, "PaintSpecular", unreal.MaterialProperty.MP_SPECULAR)):
         raise RuntimeError("Could not bind the authored surface colors.")
     errors = graph.recompile_material(material)
     if errors:
@@ -333,8 +347,18 @@ def foliage_material():
     painted = node(unreal.MaterialExpressionMultiply)
     wire(color, "", painted, "A")
     wire(vertex, "", painted, "B")
-    result(painted, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    result(painted, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    # The selected thin-leaf art gathers diffuse light through both faces.
+    # Use the foliage shading model so unlit crowns still require sky or a fire.
+    leaf_response = node(unreal.MaterialExpressionConstant3Vector)
+    leaf_response.set_editor_property("constant", unreal.LinearColor(2.05, 2.15, 1.18))
+    diffuse = node(unreal.MaterialExpressionMultiply)
+    wire(painted, "", diffuse, "A")
+    wire(leaf_response, "", diffuse, "B")
+    result(diffuse, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    result(diffuse, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    matte = node(unreal.MaterialExpressionConstant)
+    matte.set_editor_property("r", .025)
+    result(matte, "", unreal.MaterialProperty.MP_SPECULAR)
     alpha = node(unreal.MaterialExpressionMultiply)
     wire(leaf, "A", alpha, "A")
     coords = node(unreal.MaterialExpressionTextureCoordinate)

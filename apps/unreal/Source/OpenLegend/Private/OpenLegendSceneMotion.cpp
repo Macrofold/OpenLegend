@@ -102,8 +102,8 @@ void AOpenLegendScene::RefreshFireLights(const FVector& Viewer)
             Light->SetLightColor(FLinearColor(1.f, .37f, .09f));
             Light->SetUseInverseSquaredFalloff(false);
             Light->SetIntensityUnits(ELightUnits::Unitless);
-            Light->SetLightFalloffExponent(3.f);
-            Light->SetIntensity(2.8f);
+            Light->SetLightFalloffExponent(4.f);
+            Light->SetIntensity(3.1f);
             Light->SetAttenuationRadius(800.f);
             Light->SetSourceRadius(8.f);
             Light->SetCastShadows(bFireShadows);
