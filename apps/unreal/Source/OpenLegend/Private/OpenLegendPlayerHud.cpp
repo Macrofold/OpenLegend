@@ -665,11 +665,14 @@ void AOpenLegendPlayer::BuildHud()
                     FSimpleDelegate::CreateWeakLambda(this, [this]{ TogglePerspectiveLock(); }),
                     TAttribute<bool>::CreateLambda([Weak]{ return Weak.IsValid() && Weak->bPerspectiveLocked; }))
                       : SNullWidget::NullWidget]]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(12, 12, 12, 68)[
-            SNew(SBox).WidthOverride(405)
-            .Visibility_Lambda([this]
-            { return MenuPage == EMenu::Closed && !DeathMessage.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })[
-                SNew(SBorder).BorderImage(&Style.Panel).ForegroundColor(Style.Ink).Padding(16)[SNew(SVerticalBox)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
+            [HotbarClearance] { return FMargin(12, 12, 12, HotbarClearance()); }))[
+            SNew(SBox).WidthOverride_Lambda([WorkspaceSize] { return FOptionalSize(FMath::Min(512., WorkspaceSize().X - 24.)); })
+            .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y * .5); })
+            .Visibility_Lambda([this, AtEntry]
+            { return !AtEntry() && MenuPage == EMenu::Closed && !DeathMessage.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })[
+                SNew(SJadePane).Padding(16)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                + SScrollBox::Slot()[SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Title(17)).ColorAndOpacity(Style.Gold)
                         .AutoWrapText(true).Text_Lambda([this] { return DeathMessage; })]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 8)[SNew(STextBlock).TextStyle(&Style.Label)
@@ -693,7 +696,7 @@ void AOpenLegendPlayer::BuildHud()
                         SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
                         .Visibility_Lambda([this] { return ReturnAfterDeath && !Bool(ReturnAfterDeath, TEXT("enabled"))
                             ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-                        .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]
+                        .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty() ||

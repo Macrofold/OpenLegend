@@ -263,7 +263,16 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
         + SVerticalBox::Slot().AutoHeight().Padding(4,4,4,6)[
             SAssignNew(Search,SEditableTextBox).Style(&FMenuStyle::Get().Field)
             .HintText(Words(TEXT("Search actions…")))
-            .OnTextChanged_Lambda([Query](const FText& Text) { *Query = Text.ToString().TrimStartAndEnd(); })]
+            .OnTextChanged_Lambda([Query](const FText& Text) { *Query = Text.ToString().TrimStartAndEnd(); })
+            .OnKeyDownHandler(FOnKeyDown::CreateLambda([Weak](const FGeometry&, const FKeyEvent& Event) {
+                auto* Player = Weak.Get();
+                if (!Player || Event.GetKey() != EKeys::Escape) return FReply::Unhandled();
+                if (auto Popup = Player->ContextPopup.Pin()) Popup->Dismiss();
+                const auto* World = Player->GetWorld();
+                const auto* Client = World ? World->GetGameViewport() : nullptr;
+                const auto Viewport = Client ? Client->GetGameViewportWidget() : nullptr;
+                return Viewport ? FReply::Handled().SetUserFocus(Viewport.ToSharedRef()) : FReply::Handled();
+            }))]
         + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(365)[
             SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
             + SScrollBox::Slot()[Menu.MakeWidget()]
