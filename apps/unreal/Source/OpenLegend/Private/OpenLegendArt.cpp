@@ -122,15 +122,29 @@ TSharedRef<SWidget> MakePlayerFigure(const FObject& Portrait, bool bInstalledRel
 
 TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, float Size, bool bDetail)
 {
+    return MakeItemArt(Item, bInstalledRelease, Size, bDetail, nullptr);
+}
+
+TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, float Size, bool bDetail, const TCHAR* FallbackIcon)
+{
     FString Icon = String(Item, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+    const auto& Style = FMenuStyle::Get();
+    const auto* Brush = Style.Icon(*Icon);
+    if (FallbackIcon && Brush->DrawAs == ESlateBrushDrawType::NoDrawType)
+    {
+        Icon = FallbackIcon;
+        Brush = Style.Icon(*Icon);
+    }
     const auto Art = Object(Item, TEXT("art"));
     const FString* Path = bInstalledRelease && bDetail ? IllustrationTexture(String(Art, TEXT("detailPath"))) : nullptr;
     if (bInstalledRelease && !Path) Path = IllustrationTexture(String(Art, TEXT("path")));
     if (Path) return SNew(SItemArt, *Path, Icon, Size);
-    const auto& Style = FMenuStyle::Get();
-    const auto* Brush = Style.Icon(*Icon);
     if (Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
-        return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SImage).Image(Brush)];
+    {
+        const bool bCompactIcon = FallbackIcon && !bDetail;
+        return SNew(SBox).WidthOverride(Size).HeightOverride(Size)
+            .HAlign(bCompactIcon ? HAlign_Center : HAlign_Fill).VAlign(bCompactIcon ? VAlign_Center : VAlign_Fill)[SNew(SImage).Image(Brush)];
+    }
     FString Label = String(Item, TEXT("name"));
     if (Label.IsEmpty()) Label = String(Item, TEXT("label"));
     return SNew(SBox).WidthOverride(Size).HeightOverride(Size).HAlign(HAlign_Center).VAlign(VAlign_Center)[

@@ -33,6 +33,13 @@ TSharedRef<STextBlock> Line(const FString& Value, bool bHeading = false)
         .Font(bHeading ? Style.Title(16) : Style.Body(13)).ColorAndOpacity(bHeading ? Style.Gold : Style.Ink);
 }
 
+FString RecipeTitle(const FObject& Recipe)
+{
+    TArray<FString> OutputNames;
+    for (const auto& Output : Array(Recipe, TEXT("outputs"))) OutputNames.Add(String(Record(Output), TEXT("name")));
+    return OutputNames.IsEmpty() ? String(Recipe, TEXT("name")) : FString::Join(OutputNames, TEXT(", "));
+}
+
 bool HasSupplies(const FObject& Recipe)
 {
     for (const auto& Entry : Array(Recipe, TEXT("ingredients")))
@@ -153,6 +160,7 @@ private:
         if (!View) return;
         Categories->ClearChildren(); Sources->ClearChildren(); Recipes->ClearChildren();
         FObject First, Picked;
+        const auto& Style = FMenuStyle::Get();
         const bool bArt = IsInstalledArtRelease(Object(View, TEXT("presentationRelease")));
         TMap<FString, int32> Counts;
         TArray<FObject> CategoryRows;
@@ -183,13 +191,21 @@ private:
             const bool bSelected = SameWireText(Id, Selected) || (Selected.IsEmpty() && Row == First);
             const auto& Outputs=Array(Row,TEXT("outputs"));
             const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
-            Recipes->AddSlot().AutoHeight().Padding(0,2)[SNew(SButton)
-                .ButtonStyle(bSelected ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Quiet)
+            const FText Title = FText::FromString(RecipeTitle(Row));
+            Recipes->AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
+                .ButtonStyle(bSelected ? &Style.SelectedTile : &Style.Quiet).AccessibleText(Title)
                 .ContentPadding(FMargin(8, 4))
                 .OnClicked_Lambda([this,Id]{Selected=Id; Render(); return FReply::Handled();})
                 [SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output,bArt,32)]
-                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(String(Row,TEXT("name")))]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[
+                        SNew(SBorder).BorderImage(&Style.Well).Padding(0)[
+                            MakeItemArt(Output, bArt, 40, false, TEXT("ui-crafting"))]]
+                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
+                        SNew(SVerticalBox).Clipping(EWidgetClipping::ClipToBounds)
+                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Body(14)).ColorAndOpacity(Style.Ink)
+                            .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(Title)]
+                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Body(12)).ColorAndOpacity(Style.Muted)
+                            .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(FText::FromString(String(Row, TEXT("description"))))]]
                 ]];
         }
         const FString AllLabel = String(Config, TEXT("allLabel"));
@@ -223,12 +239,10 @@ private:
         }
         const auto& Outputs=Array(Method,TEXT("outputs"));
         const auto MainOutput=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
-        TArray<FString> OutputNames;
-        for (const auto& Output : Outputs) OutputNames.Add(String(Record(Output),TEXT("name")));
         Details->AddSlot().AutoHeight().Padding(0,0,0,7)[SNew(SBorder)
             .BorderImage(&FMenuStyle::Get().Hud).Padding(8).HAlign(HAlign_Center).VAlign(VAlign_Center)
-            [MakeItemArt(MainOutput,bArt,132,true)]];
-        Details->AddSlot().AutoHeight()[Line(OutputNames.IsEmpty() ? String(Method,TEXT("name")) : FString::Join(OutputNames,TEXT(", ")),true)];
+            [MakeItemArt(MainOutput, bArt, 132, true, TEXT("ui-crafting"))]];
+        Details->AddSlot().AutoHeight()[Line(RecipeTitle(Method), true)];
         Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("description")))];
         const FString Provenance=String(Method,TEXT("provenance"));
         const double Seconds = NumberOr(Method,TEXT("workSeconds"),0);

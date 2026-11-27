@@ -68,6 +68,10 @@ FMenuStyle::FMenuStyle()
     Ink = Color(TEXT("EFE8D2"));
     Gold = Color(TEXT("DBBE7C"));
     Muted = Color(TEXT("C3BDA5"));
+    // Native keyboard focus is painted by Slate outside each button style.
+    // Keep the editor and any other installed app style in charge of their own focus.
+    if (!GIsEditor && FAppStyle::GetAppStyleSetName() == FCoreStyle::GetCoreStyle().GetStyleSetName())
+        FCoreStyle::SetFocusBrush(new FSlateRoundedBoxBrush(FLinearColor::Transparent, 5.f, Ink, 2.f));
     Label = FCoreStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText");
     Label.SetFont(Body(12)).SetColorAndOpacity(FSlateColor::UseForeground());
     const auto Edge = Color(TEXT("C4C9BE38"));
