@@ -887,7 +887,10 @@ impl ParticipationCursor {
                             self.phase = if inactive {
                                 Phase::Returned
                             } else {
-                                Phase::Finalize
+                                // Cancelling an exit invalidated this observer's
+                                // sight too. Check it at the current game time,
+                                // including when the clock is manually paused.
+                                Phase::Initialize
                             };
                         }
                     }
