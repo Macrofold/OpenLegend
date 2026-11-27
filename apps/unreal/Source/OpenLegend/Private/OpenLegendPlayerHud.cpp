@@ -699,8 +699,8 @@ void AOpenLegendPlayer::BuildHud()
                         .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
-            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty() ||
-                (Attack && Attack->ShowsControls())) ? EVisibility::Visible : EVisibility::Collapsed; })[
+            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && (HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty())
+                ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
@@ -708,9 +708,16 @@ void AOpenLegendPlayer::BuildHud()
                     .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…")); })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
-                    .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda([this]
-                    { return Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[AttackPanel]]]]]
+                    .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]]]]
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
+            [NarrowHotbar, HotbarClearance] { return FMargin(16, 12, NarrowHotbar() ? 16 : 64, HotbarClearance()); }))[
+            SNew(SBox).WidthOverride_Lambda([WorkspaceSize, NarrowHotbar] {
+                return FOptionalSize(FMath::Clamp(WorkspaceSize().X - (NarrowHotbar() ? 32. : 80.), 1., 360.)); })
+            .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y * .55); })
+            .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage == EMenu::Closed && !bComposerOpen
+                && DeathMessage.IsEmpty() && Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[
+                SNew(SJadePane).Padding(12)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                    + SScrollBox::Slot()[AttackPanel]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(TAttribute<FMargin>::CreateLambda(
             [HotbarClearance] { return FMargin(12, 24, 92, FMath::Max(108., HotbarClearance())); }))[
             SNew(SBox).WidthOverride(336).Visibility(VisibleWhen(EMenu::Game))[
