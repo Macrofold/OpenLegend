@@ -492,10 +492,8 @@ fn directed_evidence<'a>(
     } else {
         None
     };
-    // Preserve the existing natural-contact admission for this separate family.
-    if animal.spatial.flight.is_some() {
-        return Err(ExecutionError::UnsupportedFamily);
-    }
+    // The alarm records received evidence for both ground and flight. The
+    // existing movement owner chooses how the animal can respond.
     let source = if seen {
         Some((
             source,
