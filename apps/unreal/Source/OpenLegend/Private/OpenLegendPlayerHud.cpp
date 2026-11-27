@@ -468,15 +468,30 @@ void AOpenLegendPlayer::BuildHud()
     {
         if (auto* Player=Weak.Get(); Player && Player->Scene) Player->Scene->SetRevealPreferences(Preferences);
     }) : SNullWidget::NullWidget;
-    const auto Hotbar = SNew(SHorizontalBox);
+    const auto WorkspaceSize = [Weak]
+    {
+        FVector2D Size(1280,800);
+        if (auto* Player=Weak.Get())
+            if (auto* Viewport=Player->GetWorld()->GetGameViewport()) Viewport->GetViewportSize(Size);
+        return Size / OpenLegendHudScale(Size);
+    };
+    const auto NarrowHotbar = [WorkspaceSize]
+    {
+        const FVector2D Size = WorkspaceSize();
+        return Size.X < 720 || Size.Y <= 600;
+    };
+    const auto Hotbar = SNew(SWrapBox).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(0, 4))
+        .PreferredSize_Lambda([WorkspaceSize] { return FMath::Max(1.f, float(WorkspaceSize().X - 16)); });
     const auto AddHotkey = [&Hotbar](TSharedRef<SWidget> Widget)
     {
-        Hotbar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(2, 0)[Widget];
+        Hotbar->AddSlot().VAlign(VAlign_Center).Padding(2, 0)[Widget];
     };
-    const auto GroupDivider = [&Hotbar, &Style]
+    const auto GroupDivider = [&Hotbar, &Style, NarrowHotbar]
     {
-        Hotbar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(5, 0)[
-            SNew(SBox).WidthOverride(1).HeightOverride(26)[SNew(SImage).Image(&Style.Divider)]];
+        Hotbar->AddSlot().VAlign(VAlign_Center).Padding(5, 0)[
+            SNew(SBox).WidthOverride(1).HeightOverride(26)
+                .Visibility_Lambda([NarrowHotbar] { return NarrowHotbar() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                [SNew(SImage).Image(&Style.Divider)]];
     };
     QuickSlots = Owner ? MakeOpenLegendQuickSlots(*Owner, [Weak](const FString& Item, const FString& Name)
     {
@@ -489,7 +504,13 @@ void AOpenLegendPlayer::BuildHud()
             P->RequestOffers(Context);
         }
     }) : SNullWidget::NullWidget;
-    AddHotkey(QuickSlots.ToSharedRef());
+    // On a short or narrow display the ten slots take their own line, above
+    // the action and menu buttons. Each button keeps its normal focus/drag owner.
+    AddHotkey(SNew(SBox).HAlign(HAlign_Center).WidthOverride_Lambda([WorkspaceSize]
+    {
+        const FVector2D Size = WorkspaceSize();
+        return Size.X < 720 || Size.Y <= 600 ? FOptionalSize(FMath::Max(1., Size.X - 20.)) : FOptionalSize();
+    })[QuickSlots.ToSharedRef()]);
     GroupDivider();
     AddHotkey(GameButton(TEXT("Speak"), TEXT("ui-speech"), FOnClicked::CreateWeakLambda(this, [this]
         { OpenWorldComposer(false); return FReply::Handled(); }), true));
@@ -519,13 +540,6 @@ void AOpenLegendPlayer::BuildHud()
             StaticCastSharedRef<SWidget>(SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Game menu"))))]);
 
 
-    const auto WorkspaceSize = [Weak]
-    {
-        FVector2D Size(1280,800);
-        if (auto* Player=Weak.Get())
-            if (auto* Viewport=Player->GetWorld()->GetGameViewport()) Viewport->GetViewportSize(Size);
-        return Size / OpenLegendHudScale(Size);
-    };
     const auto IsDockedTask = [this]
     {
         return MenuPage == EMenu::Settings || MenuPage == EMenu::Controls || MenuPage == EMenu::Checkpoints;

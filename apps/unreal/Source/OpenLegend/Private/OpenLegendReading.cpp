@@ -4,6 +4,9 @@
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendMenuPage.h"
 #include "OpenLegendCharacterFrame.h"
+#include "OpenLegendSettings.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendInventoryGestures.h"
 #include "Widgets/Layout/SResponsiveGridPanel.h"
@@ -540,6 +543,24 @@ private:
             RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(560, 5).VAlign(VAlign_Top)[DetailPane.ToSharedRef()];
     }
 
+    virtual void Tick(const FGeometry& Geometry, const double Now, const float Delta) override
+    {
+        SCompoundWidget::Tick(Geometry, Now, Delta);
+        if (!bShowCharacter || !Session.IsValid()) return;
+        const UWorld* World = Session->GetWorld();
+        const UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+        if (!Viewport) return;
+        FVector2D Size;
+        Viewport->GetViewportSize(Size);
+        Size /= OpenLegendHudScale(Size);
+        const bool bUseSheet = Size.X < 720 || Size.Y <= 600;
+        if (bUseSheet != bUseCharacterSheet)
+        {
+            bUseCharacterSheet = bUseSheet;
+            LayoutColumns();
+        }
+    }
+
     // Keep the same reader, dirty editors and focusable controls when changing
     // destinations. Only their columns change between compact and wide layouts.
     void LayoutColumns()
@@ -547,7 +568,10 @@ private:
         Columns->ClearChildren();
         int32 Remaining = 12;
         auto Column = [&](const TSharedRef<SWidget>& Widget, int32 WideSpan) {
-            Columns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(720, WideSpan).VAlign(VAlign_Top)[Widget];
+            // A compact Character view keeps condition and figure together, then
+            // places inventory below them. Other readers keep their own columns.
+            const int32 Span = bShowCharacter && bUseCharacterSheet ? 12 : WideSpan;
+            Columns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(720, Span).VAlign(VAlign_Top)[Widget];
             Remaining -= WideSpan;
         };
         if (bJournal) Column(JournalNav.ToSharedRef(), 2);
@@ -1968,7 +1992,7 @@ private:
     ECharacterSection CharacterSection = ECharacterSection::Condition;
     TSharedPtr<SVerticalBox> CharacterRows;
     TArray<TSharedPtr<FJsonValue>, TInlineAllocator<16>> CharacterFields;
-    bool bHasDetail = false, bJournal = false, bShowCharacter = false;
+    bool bHasDetail = false, bJournal = false, bShowCharacter = false, bUseCharacterSheet = false;
     FString RecordQuery, EventCategory, RecordCursor, InventoryFilter, InventorySort;
     bool bMemoryThoughts = false;
     FString CurrentRecord;
