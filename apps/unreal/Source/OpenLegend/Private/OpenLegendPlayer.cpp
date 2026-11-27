@@ -64,8 +64,10 @@ namespace
     }
 
     const TPair<FKey, EOpenLegendMenuPage> MenuShortcuts[] = {
-        {EKeys::C, EOpenLegendMenuPage::Character}, {EKeys::I, EOpenLegendMenuPage::Inventory},
+        {EKeys::C, EOpenLegendMenuPage::Character}, {EKeys::I, EOpenLegendMenuPage::Character},
         {EKeys::J, EOpenLegendMenuPage::Journal}, {EKeys::M, EOpenLegendMenuPage::Map},
+        {EKeys::K, EOpenLegendMenuPage::Crafting}, {EKeys::B, EOpenLegendMenuPage::Building},
+        {EKeys::V, EOpenLegendMenuPage::InView},
     };
 
     bool AvailableCameraKey(const FKey& Key)
@@ -287,7 +289,9 @@ bool AOpenLegendPlayer::CanUseWorldControls() const
 
 void AOpenLegendPlayer::ShortcutMenu(const FInputActionInstance&, EOpenLegendMenuPage Page)
 {
-    if (WouldUseKeyboard()) ShowMenu(MenuPage == Page ? EOpenLegendMenuPage::Closed : Page);
+    if (!WouldUseKeyboard()) return;
+    if (Page == EOpenLegendMenuPage::InView && MenuPage != Page) BrowseContacts();
+    else ShowMenu(MenuPage == Page ? EOpenLegendMenuPage::Closed : Page);
 }
 
 void AOpenLegendPlayer::BeginOrbit(const FKey& Button)
