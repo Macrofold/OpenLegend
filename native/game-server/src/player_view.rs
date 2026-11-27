@@ -95,6 +95,7 @@ pub struct PlayerAccess {
     pub controlled_elsewhere: bool,
     pub can_manage_saves: bool,
     pub can_retry_npc_replies: bool,
+    pub can_pause_world: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_speeds: Option<&'static [f64]>,
     pub can_operate: bool,

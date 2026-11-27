@@ -271,10 +271,7 @@ export function worldCreationOperation(
 }
 
 export function setWorldPaused(paused: boolean): Promise<ApiResult> {
-  return post('/api/control', {
-    paused,
-    ...(!paused ? { clientId: tabClientId(), presenceSequence: ++presenceSequence } : {}),
-  });
+  return post('/api/control', { paused });
 }
 
 export async function getState(signal?: AbortSignal): Promise<GameView> {

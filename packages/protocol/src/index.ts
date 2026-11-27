@@ -1129,6 +1129,8 @@ export interface GameView {
     canManageSaves: boolean;
     /** The current controller also has permission to manage world access. */
     canRetryNpcReplies: boolean;
+    /** The current controller can pause or resume the world from the Game menu. */
+    canPauseWorld?: boolean;
     /** Current creator debugging choices, provided only when available. */
     timeSpeeds?: readonly number[];
     /** Creator or access manager: may open the separate World operations console. */

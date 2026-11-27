@@ -580,12 +580,7 @@ async fn control(
         });
         if runtime
             .clock
-            .manual_control(
-                runtime.authority.clone(),
-                op.scope.clone(),
-                Some(false),
-                None,
-            )
+            .resume_lab_run(runtime.authority.clone(), op.scope.clone())
             .await
             .is_err()
         {

@@ -183,6 +183,7 @@ pub(crate) struct ViewAccess {
     pub controlling: bool,
     pub can_save: bool,
     pub can_retry_npc_replies: bool,
+    pub can_pause_world: bool,
     pub can_operate: bool,
     pub can_inspect: bool,
     pub can_create: bool,
@@ -718,6 +719,7 @@ impl Authority {
                 controlling,
                 can_save: grant.capabilities.contains(&Capability::Save),
                 can_retry_npc_replies: controlling && grant.can_manage_access(),
+                can_pause_world: controlling && grant.can_manage_access(),
                 can_operate: grant.capabilities.contains(&Capability::Create)
                     || grant.can_manage_access(),
                 can_inspect: grant.capabilities.contains(&Capability::Inspect),

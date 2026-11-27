@@ -1973,15 +1973,11 @@ function App({
         setTargetMode(!targetingMode.current);
         return;
       }
-      if (
-        e.key.toLowerCase() === 'p' ||
-        (e.shiftKey && (e.code === 'BracketRight' || e.code === 'BracketLeft'))
-      ) {
+      if (e.shiftKey && (e.code === 'BracketRight' || e.code === 'BracketLeft')) {
         if (!view || picker) return;
         e.preventDefault();
         if (e.repeat) return;
-        if (e.key.toLowerCase() === 'p') void pause();
-        else if (view.access?.timeSpeeds) {
+        if (view.access?.timeSpeeds) {
           const timeSpeeds = view.access.timeSpeeds;
           const speed =
             e.code === 'BracketRight'
@@ -2011,7 +2007,7 @@ function App({
     return () => window.removeEventListener('keydown', key);
   });
   async function pause() {
-    if (!view || !connected || pausePending || view.clock.pauseReason === 'maintenance') return;
+    if (!view?.access?.canPauseWorld || !connected || pausePending || view.clock.pauseReason === 'maintenance') return;
     setPausePending(true);
     try {
       const r = await setWorldPaused(!view.clock.paused);
@@ -2420,7 +2416,6 @@ function App({
         return view.access?.timeSpeeds ? (
           <>
             <DaylightDial clock={view.clock} />
-            {pauseButton}
             <SegmentedControl
               label="Time speed"
               options={view.access.timeSpeeds.map((n) => ({ value: String(n), label: `${n}×` }))}
@@ -2912,7 +2907,7 @@ function App({
     view && worldIntent?.owner === JSON.stringify([view.worldId, view.saveTimeline, view.player.id])
       ? worldIntent
       : null;
-  const pauseButton = view && (
+  const pauseButton = view?.access?.canPauseWorld && (
     <IconButton
       id="pause"
       icon={view.clock.paused ? 'ui.play' : 'ui.pause'}
@@ -3733,8 +3728,8 @@ function App({
           isKeyboardDismissDisabled
         >
           <Modal>
-            <Dialog className="ol-focus-pause-message" aria-label="Game is paused.">
-              Game is paused.
+            <Dialog className="ol-focus-pause-message" aria-label="Click the game to return.">
+              Click the game to return.
             </Dialog>
           </Modal>
         </ModalOverlay>

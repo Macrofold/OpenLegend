@@ -100,6 +100,7 @@ pub(crate) async fn capture_host(
             controlled_elsewhere,
             can_manage_saves: access.can_save,
             can_retry_npc_replies: access.can_retry_npc_replies,
+            can_pause_world: access.can_pause_world,
             time_speeds: (god_mode && access.can_create)
                 .then(crate::control_format::speeds)
                 .transpose()
@@ -184,7 +185,7 @@ impl ViewHostInput {
             } else {
                 PersistenceView {
                     status: PersistenceStatus::Saved,
-                    message: "Saved locally; the world pauses when you leave".into(),
+                    message: "Progress saved automatically.".into(),
                 }
             },
             inventory: InventoryReadRevision {
