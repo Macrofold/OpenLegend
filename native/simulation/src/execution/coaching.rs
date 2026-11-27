@@ -175,13 +175,13 @@ impl PhysicalMutation<'_> {
     }
 }
 
-impl CoreMutation<'_> {
+impl SimulationState {
     pub(crate) fn coaching_party_available(
         &self,
         entity: &crate::state::Entity,
         profile: &crate::status::PracticeProfile,
     ) -> Result<bool, ExecutionError> {
-        let installed = &self.state.installed;
+        let installed = &self.installed;
         let Some(actor) = entity.actor.as_ref() else {
             return Ok(false);
         };
@@ -209,7 +209,9 @@ impl CoreMutation<'_> {
                 .capabilities
                 .capability_blocked(Some(entity), "speech")?)
     }
+}
 
+impl CoreMutation<'_> {
     /// Check only this real episode’s participant, installation, and evidence
     /// owners. Revocation and world transitions use the same current cut.
     pub(crate) fn coaching_is_current(&self, l: &CoachingEpisode) -> Result<bool, ExecutionError> {
@@ -233,7 +235,7 @@ impl CoreMutation<'_> {
             let Some(a) = e.actor.as_ref() else {
                 return Ok(false);
             };
-            if !self.coaching_party_available(e, profile)? {
+            if !self.state.coaching_party_available(e, profile)? {
                 return Ok(false);
             }
             let rank = a

@@ -49,6 +49,14 @@ pub(super) fn visit(
         let Some(profile) = def.value().practice.as_ref() else {
             continue;
         };
+        // An active participant can still end a lesson. A new request uses the
+        // same installed body and communication requirements as the command.
+        if lesson.is_none()
+            && (!state.coaching_party_available(source, profile).map_err(failure)?
+                || !state.coaching_party_available(target, profile).map_err(failure)?)
+        {
+            continue;
+        }
         let p = &profile.presentation;
         let _fields = budget.reserve(
             def.value()

@@ -1846,6 +1846,13 @@ pub struct Entity {
 }
 
 impl Entity {
+    pub(crate) fn understands_speech(&self) -> bool {
+        self.actor
+            .as_ref()
+            .and_then(|actor| actor.capabilities.as_ref())
+            .is_some_and(|capabilities| capabilities.language)
+    }
+
     pub fn has_memory(&self) -> bool {
         self.actor.as_ref().is_some_and(|actor| {
             actor

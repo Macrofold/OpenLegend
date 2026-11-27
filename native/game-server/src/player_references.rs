@@ -477,6 +477,7 @@ impl PlayerReferences<'_> {
                 witness.module_revision,
                 witness.actor_life,
                 witness.target_life,
+                witness.target_understands_speech,
                 encounter,
                 &witness.coaching,
                 witness.combat_ready,

@@ -172,9 +172,7 @@ impl SpeechContactBatch {
             let understands = physical
                 .entities
                 .get(id)
-                .and_then(|observer| observer.actor.as_ref())
-                .and_then(|actor| actor.capabilities.as_ref())
-                .is_some_and(|capabilities| capabilities.language);
+                .is_some_and(crate::state::Entity::understands_speech);
             let targets = [
                 (id != source_id).then_some(source_id),
                 (id != source_id && understands)

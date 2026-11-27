@@ -428,13 +428,13 @@ fn project_contact(
         contents,
         observed_carried,
         can_talk: row
-            .actor
+            .context.target_understands_speech
             .then_some(body.outward[0] == "alive" && player_can_speak),
-        talk_requires_ai: row.actor.then_some(row.talk_requires_ai),
-        talk_unavailable_reason: (row.actor && !player_can_speak)
+        talk_requires_ai: row.context.target_understands_speech.then_some(row.talk_requires_ai),
+        talk_unavailable_reason: (row.context.target_understands_speech && !player_can_speak)
             .then(|| policy.talk_unavailable.clone()),
         communication_reference: row
-            .actor
+            .context.target_understands_speech
             .then_some(row.communication_id)
             .flatten()
             .map(|id| references.person(id))
