@@ -19,6 +19,15 @@
 
 namespace
 {
+constexpr double MapPinRadius = 12.;
+constexpr double MapPinHitRadius = MapPinRadius + 2.;
+
+FSlateRect MarkerBounds(FVector2D Center, double Radius)
+{
+    const FVector2D Half(Radius, Radius);
+    return FSlateRect(Center - Half, Center + Half);
+}
+
 // Bucket by screen row to avoid testing names against distant pins on each
 // paint. The exact rectangle check still determines what can be drawn.
 class FMapLabelSpace
@@ -125,6 +134,7 @@ void SOpenLegendMap::ResetView()
 {
     SetView(nullptr);
     Pins.Reset();
+    MinimapMarkers.Reset();
     Draft.Reset();
     Center = FVector2D(0.5, 0.5);
     Zoom = bMini ? 2.0 : 1.0;
@@ -182,6 +192,19 @@ void SOpenLegendMap::SetPins(TArray<FMapPin> Next)
         for (auto& Pin : Next) Pin.LabelSize = Measure->Measure(Pin.Label, Font);
     }
     Pins = MoveTemp(Next);
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SOpenLegendMap::AppendMinimapPlaces(TArray<FMapPin> NewPlaces)
+{
+    if (NewPlaces.IsEmpty()) return;
+    Pins.Append(MoveTemp(NewPlaces));
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SOpenLegendMap::SetMinimapMarkers(TArray<FMapPin> Markers)
+{
+    MinimapMarkers = MoveTemp(Markers);
     Invalidate(EInvalidateWidgetReason::Paint);
 }
 
@@ -279,14 +302,16 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Map.SetUVRegion(FBox2d(First, First + Window));
         Box(Layer + 1, Inset, MapSize, &Map, FLinearColor::White);
         const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
-        for (const auto& Pin : Pins)
+        const auto DrawPin = [&](const FMapPin& Pin)
         {
             const auto Location = Pixel(Pin.Point);
-            if ((Location - Size * .5).Size() + 8 > MapSize.X * .5) continue;
+            if ((Location - Size * .5).Size() + 8 > MapSize.X * .5) return;
             Box(Layer + 2, Location - FVector2D(8), FVector2D(16), &Disc, FLinearColor::White);
             const auto* Glyph = Menu.Icon(Pin.bMarker ? *Pin.Icon : TEXT("ui-places"));
             Box(Layer + 3, Location - FVector2D(6), FVector2D(12), Glyph, FLinearColor::White);
-        }
+        };
+        for (const auto& Pin : Pins) DrawPin(Pin);
+        for (const auto& Pin : MinimapMarkers) DrawPin(Pin);
         if (Contains(*Player))
         {
             static const FSlateVectorImageBrush Arrow(FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud/hud-player-marker.svg"), FVector2f(22,22));
@@ -331,14 +356,13 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     LabelFont.OutlineSettings.OutlineSize = 1;
     LabelFont.OutlineSettings.OutlineColor = FLinearColor::FromSRGBColor(FColor(255,248,228,180));
     const FSlateRect MapArea(0, 0, Size.X, Size.Y);
-    constexpr double PinRadius = 12.;
     constexpr double LabelGap = 2.;
     FMapLabelSpace Occupied;
     const auto ReserveMarker = [&](const TOptional<FVector2D>& Point, double Radius)
     {
         if (!Point || !Contains(*Point)) return;
         const auto At = TopLeft + Normalized(*Point) * Extent;
-        const FSlateRect Rect(At.X - Radius, At.Y - Radius, At.X + Radius, At.Y + Radius);
+        const auto Rect = MarkerBounds(At, Radius);
         if (FSlateRect::DoRectanglesIntersect(MapArea, Rect)) Occupied.Add(Rect);
     };
     ReserveMarker(Player, 24.);
@@ -348,10 +372,9 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     {
         if (!Contains(Entry.Point)) continue;
         const FVector2D Location = TopLeft + Normalized(Entry.Point) * Extent;
-        const FSlateRect Rect(Location.X - PinRadius, Location.Y - PinRadius,
-            Location.X + PinRadius, Location.Y + PinRadius);
+        const auto Rect = MarkerBounds(Location, MapPinRadius);
         if (!FSlateRect::DoRectanglesIntersect(MapArea, Rect)) continue;
-        Box(Layer + 3, Location - FVector2D(PinRadius), FVector2D(PinRadius * 2), &Disc, FLinearColor::White);
+        Box(Layer + 3, Location - FVector2D(MapPinRadius), FVector2D(MapPinRadius * 2), &Disc, FLinearColor::White);
         Box(Layer + 4, Location - FVector2D(8), FVector2D(16), Menu.Icon(*Entry.Icon), FLinearColor::White);
         VisiblePins.Emplace(&Entry, Location);
         Occupied.Add(Rect);
@@ -362,9 +385,9 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         const auto& Location = PinAt.Value;
         if (Entry.Label.IsEmpty() || Entry.LabelSize.X + 4 > Size.X) continue;
         const double X = FMath::Clamp(Location.X - Entry.LabelSize.X * .5, 2., Size.X - Entry.LabelSize.X - 2);
-        // Keep every pin selectable. At crowded zoom levels, try either side
-        // of the pin before leaving its name to the places list or a closer view.
-        for (const double Y : {Location.Y + PinRadius + LabelGap, Location.Y - Entry.LabelSize.Y - PinRadius - LabelGap})
+        // Try either side of the pin before leaving its name to the places list or a closer view.
+        for (const double Y : {Location.Y + MapPinRadius + LabelGap,
+             Location.Y - Entry.LabelSize.Y - MapPinRadius - LabelGap})
         {
             const FSlateRect Label(X - 2, Y - 1, X + Entry.LabelSize.X + 2, Y + Entry.LabelSize.Y + 1);
             if (!FSlateRect::IsRectangleContained(MapArea, Label) || Occupied.Intersects(Label)) continue;
@@ -425,24 +448,28 @@ FReply SOpenLegendMap::OnMouseButtonUp(const FGeometry& Geometry, const FPointer
     {
         const auto Local = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
         const auto Extent = PictureSize(Size);
-        const auto Relative = Local - Size * 0.5 + Center * Extent;
-        const FVector2D Normal(Relative.X / Extent.X, Relative.Y / Extent.Y);
-        const FVector2D Point(Min.X + Normal.X * (Max.X - Min.X), Min.Y + Normal.Y * (Max.Y - Min.Y));
-        if (Contains(Point) && Local.X >= 0 && Local.X <= Size.X && Local.Y >= 0 && Local.Y <= Size.Y)
+        const FSlateRect MapArea(0, 0, Size.X, Size.Y);
+        if (MapArea.ContainsPoint(Local))
         {
+            const auto TopLeft = Size * 0.5 - Center * Extent;
+            const auto Normal = (Local - TopLeft) / Extent;
+            const auto Point = Min + Normal * (Max - Min);
             int32 Hit = INDEX_NONE;
-            double Distance = 14 * 14;
-            for (int32 Index = 0; Index < Pins.Num(); ++Index)
+            double Distance = FMath::Square(MapPinHitRadius);
+            // Equal-distance pins resolve to the one drawn on top.
+            for (int32 Index = Pins.Num() - 1; Index >= 0; --Index)
             {
                 if (!Contains(Pins[Index].Point)) continue;
-                const double Candidate = FVector2D::DistSquared(Relative, Normalized(Pins[Index].Point) * Extent);
-                if (Candidate < Distance)
+                const auto At = TopLeft + Normalized(Pins[Index].Point) * Extent;
+                const double Candidate = FVector2D::DistSquared(Local, At);
+                if (Candidate < Distance && FSlateRect::DoRectanglesIntersect(MapArea, MarkerBounds(At, MapPinRadius)))
                 {
                     Hit = Index;
                     Distance = Candidate;
+                    if (Distance == 0.) break;
                 }
             }
-            Select(Point, Hit);
+            if (Hit != INDEX_NONE || Contains(Point)) Select(Point, Hit);
         }
     }
     return FReply::Handled().ReleaseMouseCapture();

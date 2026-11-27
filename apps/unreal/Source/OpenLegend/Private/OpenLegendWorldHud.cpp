@@ -153,23 +153,28 @@ private:
         {
             Scope = NextScope; Epoch = NextEpoch; PlacesRevision = Revision;
             *InitialPlaces = FInitialKnownPlaces{Scope, Epoch, PlacesRevision, nullptr};
-            ++Request; Known.Reset(); LastMarkers.Reset(); MarkPins(Cartography);
+            ++Request;
+            Map->SetPins({});
             if (Cartography && !Scope.IsEmpty()) ReadKnown({},Request);
         }
-        if (LastMarkers != Markers) { LastMarkers = Markers; MarkPins(Cartography); }
+        if (NewOwner || LastMarkers != Markers)
+        {
+            LastMarkers = Markers;
+            UpdateMarkers(Cartography);
+        }
         Place->SetText(FText::FromString(String(Object(View,TEXT("presentation")),TEXT("locationName"))));
         SetVisibility(View ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
     }
-    void MarkPins(const FObject& Cartography)
+    void UpdateMarkers(const FObject& Cartography)
     {
-        TArray<FMapPin> Pins = Known;
+        TArray<FMapPin> Pins;
         for (const auto& Value : Array(Cartography,TEXT("markers")))
         {
             FVector2D Position;
             const auto Marker = Record(Value);
             if (ReadMapPoint(Marker, Position)) Pins.Emplace(Position, true, FString(), MapMarkerIcon(Cartography, Marker));
         }
-        Map->SetPins(MoveTemp(Pins));
+        Map->SetMinimapMarkers(MoveTemp(Pins));
     }
     void ReadKnown(const FString& Cursor,uint64 Generation)
     {
@@ -179,17 +184,19 @@ private:
             const auto Self=Weak.Pin();
             if (!Self || Self->Request!=Generation || !Self->Session.IsValid() || Code!=200 || !Bool(Page,TEXT("ok"))) return;
             if (Cursor.IsEmpty()) Self->InitialPlaces->Page = Page;
-            for (const auto& Value:Array(Page,TEXT("entries")))
+            const auto& Entries=Array(Page,TEXT("entries"));
+            TArray<FMapPin> Places;
+            Places.Reserve(Entries.Num());
+            for (const auto& Value : Entries)
             {
                 FVector2D Position;
-                if (ReadMapPoint(Object(Record(Value),TEXT("position")),Position)) Self->Known.Add({Position,false});
+                if (ReadMapPoint(Object(Record(Value),TEXT("position")),Position)) Places.Emplace(Position,false);
             }
-            Self->MarkPins(Object(Self->Session->GetView(),TEXT("cartography")));
+            Self->Map->AppendMinimapPlaces(MoveTemp(Places));
             const auto Next=String(Page,TEXT("next"));
             if (!Next.IsEmpty() && !SameWireText(Cursor, Next)) Self->ReadKnown(Next,Generation);
         });
     }
-    TArray<FMapPin> Known;
     FString Scope,Epoch,PlacesRevision;
     uint64 Request=0;
     TWeakObjectPtr<UOpenLegendSession> Session;

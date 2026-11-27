@@ -45,6 +45,8 @@ public:
     void SetView(const FObject& View);
     void ResetView();
     void SetPins(TArray<FMapPin> Next);
+    void AppendMinimapPlaces(TArray<FMapPin> NewPlaces);
+    void SetMinimapMarkers(TArray<FMapPin> Markers);
     void SetDraft(TOptional<FVector2D> Point);
     void Focus(FVector2D Point);
     void ZoomBy(double Factor);
@@ -77,7 +79,7 @@ private:
     TSharedPtr<FStreamableHandle> TextureHandle, PortraitHandle;
     FSlateBrush Portrait;
     FSlateBrush Picture;
-    TArray<FMapPin> Pins;
+    TArray<FMapPin> Pins, MinimapMarkers;
     TOptional<FVector2D> Player, Draft, DragStart;
     FVector2D Min, Max, Center = FVector2D(0.5, 0.5), StartCenter;
     double Zoom = 1.0, Heading = 0.0;
