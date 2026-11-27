@@ -21,6 +21,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -44,19 +45,47 @@ namespace
         EMenu Page;
         const TCHAR* Label;
         const TCHAR* Icon;
+        const TCHAR* Shortcut;
     };
     const FGameDestination GameDestinations[] = {
-        {EMenu::Character, TEXT("Character"), TEXT("ui-character")},
-        {EMenu::Skills, TEXT("Skills"), TEXT("ui-skills")},
-        {EMenu::Journal, TEXT("Journal"), TEXT("ui-journal")},
-        {EMenu::Map, TEXT("Map"), TEXT("ui-map")},
-        {EMenu::Crafting, TEXT("Crafting"), TEXT("ui-crafting")},
+        {EMenu::Character, TEXT("Character"), TEXT("ui-character"), TEXT("C")},
+        {EMenu::Skills, TEXT("Skills"), TEXT("ui-skills"), nullptr},
+        {EMenu::Journal, TEXT("Journal"), TEXT("ui-journal"), TEXT("J")},
+        {EMenu::Map, TEXT("Map"), TEXT("ui-map"), TEXT("M")},
+        {EMenu::Crafting, TEXT("Crafting"), TEXT("ui-crafting"), TEXT("K")},
     };
 
     bool IsRecord(EMenu Page)
     {
         return Page == EMenu::Inventory || Page == EMenu::Notes || Page == EMenu::Events
             || Algo::FindBy(GameDestinations, Page, &FGameDestination::Page) != nullptr;
+    }
+
+    TSharedRef<SWidget> WorkspaceTab(const FGameDestination& Destination, FOnClicked Open, TAttribute<bool> Selected)
+    {
+        const auto& Style = FMenuStyle::Get();
+        const auto* Silver = Style.Icon(Destination.Icon);
+        const auto* Gold = Style.Icon(Destination.Icon, true);
+        const FText Label = FText::FromString(Destination.Label);
+        auto Row = SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
+                SNew(SImage).Image_Lambda([Selected, Silver, Gold] { return Selected.Get() ? Gold : Silver; })]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,0,0)[
+                SNew(STextBlock).Font(Style.Body(11)).ColorAndOpacity_Lambda([Selected, &Style]
+                    { return Selected.Get() ? Style.Gold : Style.Ink; }).Text(Label)];
+        if (Destination.Shortcut)
+            Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,0,0)[
+                SNew(SBox).WidthOverride(20).HeightOverride(20)[
+                    SNew(SBorder).BorderImage(&Style.Well).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center)[
+                        SNew(STextBlock).Font(Style.Body(9)).ColorAndOpacity(Style.Muted)
+                            .Text(FText::FromString(Destination.Shortcut))]]];
+        return SNew(SBox).HeightOverride(40)[SNew(SOverlay)
+            + SOverlay::Slot()[SNew(SButton).ButtonStyle(&Style.Quiet).ContentPadding(FMargin(12,0))
+                .VAlign(VAlign_Center).AccessibleText(Label).OnClicked(Open)[Row]]
+            + SOverlay::Slot().VAlign(VAlign_Bottom).Padding(8,0)[
+                SNew(SBox).HeightOverride(2).Visibility_Lambda([Selected]
+                    { return Selected.Get() ? EVisibility::HitTestInvisible : EVisibility::Hidden; })[
+                    SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Style.Gold)]]];
     }
 
     class SGameDestinationButton final : public SButton
@@ -340,7 +369,15 @@ void AOpenLegendPlayer::BuildHud()
     };
     const auto Tabs = SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(4, 4));
     for (const auto& Dest : GameDestinations)
-        Tabs->AddSlot()[GameButton(Dest.Label, Dest.Icon, Go(Dest.Page), false, Which(Dest.Page))];
+    {
+        const auto Selected = TAttribute<bool>::CreateLambda([this, Page = Dest.Page]
+        {
+            if (MenuPage == EMenu::Events || MenuPage == EMenu::Notes) return Page == EMenu::Journal;
+            if (MenuPage == EMenu::Inventory) return Page == EMenu::Character;
+            return Page == MenuPage;
+        });
+        Tabs->AddSlot()[WorkspaceTab(Dest, Go(Dest.Page), Selected)];
+    }
 
     auto Wordmark = Style.Title(18);
     Wordmark.LetterSpacing = 160;
