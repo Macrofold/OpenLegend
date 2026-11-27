@@ -165,6 +165,8 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     if (bCutChanged && (!bContinuousPrediction || bRebasePrediction)) Adjustment.Reset();
     const FVector PreviousFoot = ConfirmedFoot;
     const bool bPreviousPose = bPose;
+    const bool bPreviousManualInput = Active != 0 || !History.IsEmpty();
+    const double PreviousWorldSeconds = ConfirmedWorldSeconds;
     const double PreviousSpeed = MetersPerGameSecond;
     FVector DisplayedFoot = PreviousFoot;
     double DisplayedYaw = ConfirmedYaw;
@@ -215,7 +217,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     const double PlaybackSpeed = WalkPresentation ? WalkPresentation->Speed : MetersPerGameSecond;
     const double PlaybackSlope = WalkPresentation ? WalkPresentation->MaxSlope : MaxSlope;
     const bool bConfirmedOnly = Scene && bPreviousPose && bPose && bSameOwner && (bSameInput || bDrawWalk) && bSameSupport
-        && Ratio > 0 && PlaybackSpeed > 0 && NewActive == 0 && Active == 0 && History.IsEmpty();
+        && Ratio > 0 && PlaybackSpeed > 0 && NewActive == 0 && !bPreviousManualInput;
     const bool bNewPosition = !PreviousFoot.Equals(ConfirmedFoot, UE_DOUBLE_KINDA_SMALL_NUMBER);
     double PositionInterval = Interval;
     double SampleInterval = Interval;
@@ -242,7 +244,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         // Match the browser's 600 ms discontinuity limit for confirmed walks.
         // The extra tenth of a second covers the previous blend still on screen.
         const double CatchUp = bDrawWalk ? FMath::Min(.6, PositionInterval + .1) : Interval;
-        if (ConfirmedWorldSeconds >= 0 && PositionInterval > 0 && PositionInterval <= (bDrawWalk ? .6 : ContinuousUpdateSeconds)
+        if (PreviousWorldSeconds >= 0 && PositionInterval > 0 && PositionInterval <= (bDrawWalk ? .6 : ContinuousUpdateSeconds)
             && !Direction.IsNearlyZero() && Distance <= CatchUp * MetresPerSecond + Width)
         {
             FVector Checked = DisplayedFoot;
