@@ -1140,7 +1140,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
         [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue, RequestEntities, Offers, ShowError](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
-        if (!Self || !Self->Choices || !Self->OffersAreCurrent(Selection)) return;
+        if (!Self || Self->MenuPage != EOpenLegendMenuPage::Actions || !Self->Choices || !Self->OffersAreCurrent(Selection)) return;
         if (Status != 200 || !Bool(Result, TEXT("ok")))
         {
             ShowError(String(Result, TEXT("message")));
@@ -1195,7 +1195,8 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
         }
         auto Current = [Weak, Selection] {
             auto* Player = Weak.Get();
-            return Player && Player->CanSubmitCommand() && Player->OffersAreCurrent(Selection);
+            return Player && Player->MenuPage == EOpenLegendMenuPage::Actions &&
+                Player->CanSubmitCommand() && Player->OffersAreCurrent(Selection);
         };
         Offers->SetContent(MakeOpenLegendActionList(MoveTemp(Rows), Current,
             [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); }));

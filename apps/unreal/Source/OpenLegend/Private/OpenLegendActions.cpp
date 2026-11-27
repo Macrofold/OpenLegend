@@ -349,8 +349,11 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
         SNew(SJadePane).Padding(6)[Contents], At, FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
     if (!ContextPopup.IsValid()) return;
     FSlateApplication::Get().SetKeyboardFocus(Search, EFocusCause::SetDirectly);
-    ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this](TSharedRef<IMenu>)
+    ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this](TSharedRef<IMenu> Dismissed)
     {
+        if (ContextPopup.Pin() != Dismissed) return;
+        ContextPopup.Reset();
+        ContextContent.Reset();
         // Slate clears focus after removing an in-window popup. Give the
         // active player back keyboard input unless the destination took it.
         if (auto* World=GetWorld()) World->GetTimerManager().SetTimerForNextTick(

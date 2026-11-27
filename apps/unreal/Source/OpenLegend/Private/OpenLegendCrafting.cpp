@@ -3,6 +3,7 @@
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendActions.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Widgets/Layout/SBorder.h"
 #include "OpenLegendMenuStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -57,6 +58,23 @@ bool HasSupplies(const FObject& Recipe)
     return true;
 }
 
+class SRecipeSearch final : public SEditableTextBox
+{
+public:
+    FSimpleDelegate Close;
+    FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
+    {
+        // The inner editor handles its selection first. Close the workspace
+        // when Escape reaches the box instead of leaving focus on its border.
+        if (Event.GetKey() == EKeys::Escape)
+        {
+            Close.ExecuteIfBound();
+            return FReply::Handled();
+        }
+        return SEditableTextBox::OnKeyDown(Geometry, Event);
+    }
+};
+
 class SCrafting final : public SCompoundWidget
 {
 public:
@@ -64,6 +82,7 @@ public:
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
         SLATE_ARGUMENT(TFunction<bool()>, CanSubmit)
         SLATE_ARGUMENT(TFunction<void(TSharedPtr<FJsonObject>)>, Submit)
+        SLATE_EVENT(FSimpleDelegate, Close)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& Args)
@@ -71,7 +90,8 @@ public:
         Session = Args._Session;
         CanSubmit = Args._CanSubmit;
         Submit = Args._Submit;
-        ChildSlot[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar) + SScrollBox::Slot()[
+        ChildSlot[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+            .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll) + SScrollBox::Slot()[
             SNew(SResponsiveGridPanel, 24).ColumnGutter(4).RowGutter(5)
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 5).VAlign(VAlign_Top)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(Owned, SCheckBox).Style(&FMenuStyle::Get().Check)
@@ -82,7 +102,8 @@ public:
                     .HeaderContent()[Line(TEXT("Method source"))]
                     .BodyContent()[SAssignNew(Sources, SVerticalBox)]]]
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 9).VAlign(VAlign_Top)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SRecipeSearch).Style(&FMenuStyle::Get().Field)
+                    .AccessibleText(FText::FromString(TEXT("Search recipes")))
                     .HintText(FText::FromString(TEXT("Search recipes")))
                     .OnTextChanged_Lambda([this](const FText& Input)
                     {
@@ -92,9 +113,11 @@ public:
                         Render();
                     })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+                    .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
                     + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 10).VAlign(VAlign_Top)[
                 SAssignNew(Details, SVerticalBox)]]];
+        Search->Close = Args._Close;
         SetVisibility(EVisibility::Collapsed);
         Session->OnViewChanged.AddSP(this, &SCrafting::Changed);
     }
@@ -116,6 +139,8 @@ public:
             DisplayOptions();
         }
     }
+
+    void FocusSearch() { FSlateApplication::Get().SetKeyboardFocus(Search); }
 
 private:
     void Changed() { UpdateView(false); }
@@ -166,13 +191,16 @@ private:
         if (bTimingChanged) UpdateDuration();
     }
 
-    void Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
+    TSharedRef<SButton> Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
     {
-        Box.AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
+        const FText Text = FText::FromString(Label);
+        auto Button = SNew(SButton)
             .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Quiet)
             .HAlign(HAlign_Left)
-            .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
-            .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })];
+            .TextStyle(&FMenuStyle::Get().Label).Text(Text).AccessibleText(Text)
+            .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); });
+        Box.AddSlot().AutoHeight().Padding(0, 2)[Button];
+        return Button;
     }
 
     void Render(bool bNewArt = false, bool bRefreshOffer = false)
@@ -180,6 +208,10 @@ private:
         if (!bVisible || !Session.IsValid()) return;
         const auto View = Session->GetView();
         if (!View) return;
+        const bool bCategoryFocused = Categories->HasFocusedDescendants();
+        const bool bSourceFocused = Sources->HasFocusedDescendants();
+        const bool bRecipeFocused = Recipes->HasFocusedDescendants();
+        TSharedPtr<SWidget> ReplacementFocus;
         Categories->ClearChildren(); Sources->ClearChildren(); Recipes->ClearChildren();
         FObject Method;
         TArray<FObject, TInlineAllocator<32>> VisibleMethods;
@@ -218,7 +250,7 @@ private:
             const auto& Outputs=Array(Row,TEXT("outputs"));
             const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
             const FText Title = FText::FromString(RecipeTitle(Row));
-            Recipes->AddSlot().AutoHeight().Padding(0, 2)[SNew(SButton)
+            const auto Button = SNew(SButton)
                 .ButtonStyle(Row == Method ? &Style.SelectedTile : &Style.Quiet).AccessibleText(Title)
                 .ContentPadding(FMargin(8, 4))
                 .OnClicked_Lambda([this, Id]{
@@ -235,21 +267,31 @@ private:
                             .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(Title)]
                         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Body(12)).ColorAndOpacity(Style.Muted)
                             .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(FText::FromString(String(Row, TEXT("description"))))]]
-                ]];
+                ];
+            Recipes->AddSlot().AutoHeight().Padding(0, 2)[Button];
+            if (bRecipeFocused && Row == Method) ReplacementFocus = Button;
         }
         const FString AllLabel = String(Config, TEXT("allLabel"));
-        Choice(*Categories, (AllLabel.IsEmpty() ? FString(TEXT("All recipes")) : AllLabel) + FString::Printf(TEXT(" (%d)"),Count),
+        const auto All = Choice(*Categories, (AllLabel.IsEmpty() ? FString(TEXT("All recipes")) : AllLabel) + FString::Printf(TEXT(" (%d)"),Count),
             Category.IsEmpty(), [this] { if (!Category.IsEmpty()) { Category.Reset(); Render(); } });
+        if (bCategoryFocused) ReplacementFocus = All;
         for (const auto& Row : CategoryRows)
         {
             const FString Id = String(Row,TEXT("id"));
-            Choice(*Categories, String(Row,TEXT("label")) + FString::Printf(TEXT(" (%d)"),Counts.FindRef(Id)),
-                SameWireText(Id,Category), [this,Id]{ if (!SameWireText(Id, Category)) { Category = Id; Render(); } });
+            const bool bSelected = SameWireText(Id, Category);
+            const auto Button = Choice(*Categories, String(Row,TEXT("label")) + FString::Printf(TEXT(" (%d)"),Counts.FindRef(Id)),
+                bSelected, [this,Id]{ if (!SameWireText(Id, Category)) { Category = Id; Render(); } });
+            if (bCategoryFocused && bSelected) ReplacementFocus = Button;
         }
         const TPair<FString,FString> Origins[] = {{TEXT(""),TEXT("All methods")}, {TEXT("authored"),TEXT("Authored methods")},
             {TEXT("player"),TEXT("Players")},{TEXT("npc"),TEXT("NPCs")}};
         for (const auto& Origin : Origins)
-            Choice(*Sources, Origin.Value, Source == Origin.Key, [this, Id=Origin.Key]{ if (Source != Id) { Source = Id; Render(); } });
+        {
+            const bool bSelected = Source == Origin.Key;
+            const auto Button = Choice(*Sources, Origin.Value, bSelected,
+                [this, Id=Origin.Key]{ if (Source != Id) { Source = Id; Render(); } });
+            if (bSourceFocused && bSelected) ReplacementFocus = Button;
+        }
         if (VisibleMethods.IsEmpty())
             Recipes->AddSlot().AutoHeight()[Line(Array(View,TEXT("recipes")).IsEmpty() ?
                 TEXT("No methods learned yet.") : TEXT("No recipes match."))];
@@ -258,6 +300,7 @@ private:
         ActiveRecipe = MethodId;
         if (bNewArt || ShownMethod != Method)
         {
+            if (Details->HasFocusedDescendants()) ReplacementFocus = Search;
             ShownMethod = Method;
             MoreOptions.Reset();
             Duration.Reset();
@@ -266,6 +309,8 @@ private:
             if (!bRefreshOffer) DisplayOptions();
         }
         if (bRefreshOffer) RefreshOffer();
+        if (ReplacementFocus) FSlateApplication::Get().SetKeyboardFocus(ReplacementFocus);
+        else if (bRecipeFocused || bSourceFocused) FocusSearch();
     }
 
     void RenderDetails(const FObject& Method, bool bArt)
@@ -361,8 +406,10 @@ private:
 
     void RefreshOffer()
     {
+        const bool bRestoreFocus = MoreOptions && MoreOptions->HasFocusedDescendants();
         ResetOffer();
         DisplayOptions();
+        if (bRestoreFocus) FocusSearch();
         if (!ActiveRecipe.IsEmpty() && bControl) ReadOffer();
     }
 
@@ -423,7 +470,7 @@ private:
     TWeakObjectPtr<UOpenLegendSession> Session;
     TFunction<bool()> CanSubmit;
     TFunction<void(TSharedPtr<FJsonObject>)> Submit;
-    TSharedPtr<SEditableTextBox> Search;
+    TSharedPtr<SRecipeSearch> Search;
     TSharedPtr<SCheckBox> Owned;
     TSharedPtr<STextBlock> Duration;
     TSharedPtr<SVerticalBox> Categories, Sources, Recipes, Details;
@@ -440,12 +487,17 @@ private:
 }
 
 TSharedRef<SWidget> MakeOpenLegendCrafting(UOpenLegendSession& Session, TFunction<bool()> CanSubmit,
-    TFunction<void(TSharedPtr<FJsonObject>)> Submit)
+    TFunction<void(TSharedPtr<FJsonObject>)> Submit, FSimpleDelegate Close)
 {
-    return SNew(SCrafting).Session(&Session).CanSubmit(MoveTemp(CanSubmit)).Submit(MoveTemp(Submit));
+    return SNew(SCrafting).Session(&Session).CanSubmit(MoveTemp(CanSubmit)).Submit(MoveTemp(Submit)).Close(MoveTemp(Close));
 }
 
 void SetOpenLegendCraftingOpen(SWidget& Widget, bool bOpen)
 {
     static_cast<SCrafting&>(Widget).Open(bOpen);
+}
+
+void FocusOpenLegendCraftingSearch(SWidget& Widget)
+{
+    static_cast<SCrafting&>(Widget).FocusSearch();
 }

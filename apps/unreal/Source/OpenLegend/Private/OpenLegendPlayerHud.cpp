@@ -22,6 +22,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Styling/CoreStyle.h"
+#include "Types/NavigationMetaData.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -138,6 +139,7 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
     if (SettingsPanel && (Page==EMenu::Settings || Page==EMenu::Controls))
         SetOpenLegendSettingsPage(*SettingsPanel,Page==EMenu::Controls);
     RestoreMenuFocus(PreviousPage,Page);
+    if (Page == EMenu::Crafting) FocusOpenLegendCraftingSearch(*CraftingPanel);
     return true;
 }
 
@@ -261,7 +263,8 @@ void AOpenLegendPlayer::BuildHud()
     PlacesPanel = Owner ? MakeOpenLegendPlaces(*Owner, InitialPlaces, Inspect, CanSubmit, Submit) : SNullWidget::NullWidget;
     ReadingPanel = Owner ? MakeOpenLegendReading(*Owner, CanSubmit, Submit, NotesPanel.ToSharedRef(), PlacesPanel.ToSharedRef())
         : SNullWidget::NullWidget;
-    CraftingPanel = Owner ? MakeOpenLegendCrafting(*Owner, CanSubmit, Submit) : SNullWidget::NullWidget;
+    CraftingPanel = Owner ? MakeOpenLegendCrafting(*Owner, CanSubmit, Submit,
+        FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Closed); })) : SNullWidget::NullWidget;
     CheckpointsPanel = Owner ? MakeOpenLegendCheckpoints(*Owner) : SNullWidget::NullWidget;
     if (Owner)
         SetOpenLegendReaderTrade(*ReadingPanel, [Weak](const FString& Id) { if (auto* P = Weak.Get()) P->OpenTrade(Id); });
@@ -594,6 +597,11 @@ void AOpenLegendPlayer::BuildHud()
     const auto OfferSignIn = [this] { return Session() && Session()->CanSignIn(); };
     const auto SignInCopy = [OfferSignIn] { return OfferSignIn() ? EVisibility::Visible : EVisibility::Collapsed; };
     const auto OpenPage = [this](EMenu Page) { return FSimpleDelegate::CreateWeakLambda(this, [this, Page] { ShowMenu(Page); }); };
+    const auto TaskNavigation = MakeShared<FNavigationMetaData>();
+    TaskNavigation->SetNavigationWrap(EUINavigation::Next);
+    TaskNavigation->SetNavigationWrap(EUINavigation::Previous);
+    for (auto Direction : {EUINavigation::Left, EUINavigation::Right, EUINavigation::Up, EUINavigation::Down})
+        TaskNavigation->SetNavigationStop(Direction);
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map), InitialPlaces) : SNullWidget::NullWidget]]
@@ -747,7 +755,7 @@ void AOpenLegendPlayer::BuildHud()
                 const auto Size = WorkspaceSize();
                 return FOptionalSize(FMath::Max(1., Size.Y - TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>())); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
-                SNew(SJadePane).Padding(FMargin(16))[
+                SNew(SJadePane).Padding(FMargin(16)).AddMetaData(TaskNavigation)[
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)[
                         SNew(SHorizontalBox)
