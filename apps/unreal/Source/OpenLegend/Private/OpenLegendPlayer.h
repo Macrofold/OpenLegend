@@ -163,6 +163,9 @@ private:
     uint64 SelectionGeneration = 0, ComposerGeneration = 0;
     FString SelectedTimeline, SelectionScope, PrivateDraftScope;
     FString Outcome, SessionStatus;
+    double OutcomeUntil = 0;
+    void ShowOutcome(FString Text);
+    bool HasVisibleOutcome() const;
     bool bOpeningDismissedByPlay = false;
     FText LatestSpeech;
     TWeakPtr<const FJsonObject> DeathShown;
@@ -243,7 +246,8 @@ private:
     TOptional<FPointerCheck> PointerCheck;
     void VerifyLastContextDrag();
 #endif
-    void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, int32 Remaining);
+    void ShowQuickActions(const OpenLegend::FObject& Catalogue, uint64 Generation, int32 Remaining,
+        const TSharedRef<FString>& Query);
     void RunWorldChoice(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Primary = nullptr);
     TSharedRef<SWidget> BuildWorldHover();
     FString PrimaryMeaning(const OpenLegend::FObject& Body) const;

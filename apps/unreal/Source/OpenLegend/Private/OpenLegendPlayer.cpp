@@ -219,12 +219,28 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
 #endif
     if (Params.Event == IE_Pressed && CanUseWorldControls())
     {
+        const auto Mods = FSlateApplication::Get().GetModifierKeys();
+        const bool bShift = Mods.IsShiftDown() || (Params.Viewport &&
+            (Params.Viewport->KeyState(EKeys::LeftShift) || Params.Viewport->KeyState(EKeys::RightShift)));
+        if (bShift && !Mods.IsControlDown() && !Mods.IsCommandDown() && !Mods.IsAltDown()
+            && Steering.CanControl())
+        {
+            if (Params.Key == EKeys::S || Params.Key == EKeys::A)
+            {
+                OpenWorldComposer(Params.Key == EKeys::A);
+                return true;
+            }
+            if (Params.Key == EKeys::T && Attack)
+            {
+                Attack->Toggle();
+                return true;
+            }
+        }
         static const FKey NumberKeys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
         const FKey* NumberKey = QuickSlots ? Algo::Find(NumberKeys, Params.Key) : nullptr;
         if (NumberKey || Params.Key == EKeys::P)
         {
-            const auto Mods=FSlateApplication::Get().GetModifierKeys();
-            if (!Mods.IsControlDown() && !Mods.IsCommandDown() && !Mods.IsShiftDown() && !Mods.IsAltDown())
+            if (!Mods.IsControlDown() && !Mods.IsCommandDown() && !bShift && !Mods.IsAltDown())
             {
                 if (NumberKey) ActivateOpenLegendQuickSlot(*QuickSlots,static_cast<int32>(NumberKey-NumberKeys));
                 else TogglePause();
@@ -555,7 +571,7 @@ void AOpenLegendPlayer::ApplyView()
     }
     if (bScopeChanged && Receipt)
     {
-        Outcome = TEXT("A previous request may have finished. Check its result.");
+        ShowOutcome(TEXT("A previous request may have finished. Check its result."));
     }
     if (bScopeChanged)
     {
@@ -624,7 +640,7 @@ void AOpenLegendPlayer::SetCameraBinding(const FInputChord& Input)
     if (!CameraCycle || !Mapping || !AvailableCameraKey(Input.Key))
     {
         CameraBinding->SetSelectedKey(FInputChord(CameraCycleKey));
-        Outcome = TEXT("Choose a keyboard key that is free.");
+        ShowOutcome(TEXT("Choose a keyboard key that is free."));
         return;
     }
     Mapping->UnmapKey(CameraCycle, CameraCycleKey);
@@ -963,22 +979,22 @@ void AOpenLegendPlayer::RefreshContactChoices(const FObject& View)
     {
         return A.Key.Equals(B.Key, ESearchCase::CaseSensitive) && A.Value.Equals(B.Value, ESearchCase::CaseSensitive);
     });
-    if (bSame && Choices->NumSlots() != 0) return;
+    if (bSame) return;
     ListedContacts = MoveTemp(Current);
     Choices->ClearChildren();
+    const auto& Style = FMenuStyle::Get();
     for (const auto& Entry : ListedContacts)
     {
-        Choices->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(Entry.Value.IsEmpty() ? FText::FromString(TEXT("Unidentified contact"))
-                    : FText::FromString(Entry.Value))
+        const FText Label = FText::FromString(Entry.Value.IsEmpty() ? TEXT("Unidentified contact") : Entry.Value);
+        Choices->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[
+            SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(FMargin(8, 6)).HAlign(HAlign_Left).AccessibleText(Label)
             .OnClicked_Lambda([this, Id = Entry.Key]
             {
                 if (bChoosingContact && Steering.CanControl()) OpenOffers(Id);
                 return Done();
-            })];
+            })[
+                SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true).Text(Label)]];
     }
-    if (ListedContacts.IsEmpty())
-        Choices->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Nothing in view.")))];
 }
 
 void AOpenLegendPlayer::BrowseActions()
@@ -1191,7 +1207,7 @@ void AOpenLegendPlayer::RestoreSpeechDraft()
         // A new control grant or sight lease can replace a public contact.
         // Keep the player's words without assuming who they apply to.
         bUnaddressedSpeechDraft = true;
-        if (!Receipt) Outcome = TEXT("Choose a person to use your draft.");
+        if (!Receipt) ShowOutcome(TEXT("Choose a person to use your draft."));
         return;
     }
     DraftTarget = Draft.Target;
@@ -1234,7 +1250,7 @@ void AOpenLegendPlayer::ReadSpeechAvailability()
         Self->RefreshAppeals();
         Self->ComposerReason = Result ? String(Result, TEXT("reason")) : TEXT("Could not check availability. Reopen the composer to try again.");
     });
-    if (!bStarted && !Receipt) Outcome = TEXT("Could not check speech. Choose Speak again.");
+    if (!bStarted && !Receipt) ShowOutcome(TEXT("Could not check speech. Choose Speak again."));
 }
 
 void AOpenLegendPlayer::Say()
@@ -1243,7 +1259,7 @@ void AOpenLegendPlayer::Say()
     const auto View = Owner ? Owner->GetView() : nullptr;
     if (View && bUnaddressedSpeechDraft)
     {
-        Outcome = TEXT("Choose a person to use your draft.");
+        ShowOutcome(TEXT("Choose a person to use your draft."));
         return;
     }
     FString CurrentLabel;
@@ -1348,7 +1364,7 @@ bool AOpenLegendPlayer::FinishReply(const FString& Status, const FString& Messag
         FailedReplyId = PendingJob;
         FailedReplyMessage = Message;
     }
-    Outcome = Message.IsEmpty() && Status == TEXT("completed") ? TEXT("Reply completed.") : Message;
+    ShowOutcome(Message.IsEmpty() && Status == TEXT("completed") ? TEXT("Reply completed.") : Message);
     FinishReceipt();
     return true;
 }
@@ -1358,7 +1374,7 @@ bool AOpenLegendPlayer::RetainReceipt(const FObject& View)
     if (!Session()->StorePendingReceipt(ReceiptRoute, *Receipt, ReceiptHandle))
     {
         Receipt.Reset();
-        Outcome = TEXT("The request could not be kept for recovery. It was not sent.");
+        ShowOutcome(TEXT("The request could not be kept for recovery. It was not sent."));
         return false;
     }
     ReceiptOwner = String(Object(View, TEXT("access")), TEXT("commandRecoveryScope"));
@@ -1385,13 +1401,25 @@ bool AOpenLegendPlayer::SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJson
         return true;
     }
     FinishReceipt();
-    Outcome = TEXT("Could not send the request. Try again.");
+    ShowOutcome(TEXT("Could not send the request. Try again."));
     return false;
 }
 
 bool AOpenLegendPlayer::ShowsPendingNotice() const
 {
     return bSending && PendingNoticeAt > 0 && FPlatformTime::Seconds() >= PendingNoticeAt;
+}
+
+void AOpenLegendPlayer::ShowOutcome(FString Text)
+{
+    Outcome = MoveTemp(Text);
+    constexpr double NoticeSeconds = 6; // Match the browser's world notice lifetime.
+    OutcomeUntil = FPlatformTime::Seconds() + NoticeSeconds;
+}
+
+bool AOpenLegendPlayer::HasVisibleOutcome() const
+{
+    return !Outcome.IsEmpty() && (Receipt || FPlatformTime::Seconds() < OutcomeUntil);
 }
 
 bool AOpenLegendPlayer::ReceiptOwnerMatches(const FObject& View) const
@@ -1405,7 +1433,7 @@ bool AOpenLegendPlayer::ExpireReceipt()
 {
     if (!Receipt || !ReceiptHandle.IsExpired()) return false;
     FinishReceipt();
-    Outcome = TEXT("The original result could not be confirmed. Your game may already reflect it.");
+    ShowOutcome(TEXT("The original result could not be confirmed. Your game may already reflect it."));
     return true;
 }
 
@@ -1427,7 +1455,7 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     const FString Message = String(Result, TEXT("message"));
     if (Status == 0 || Status >= 500 || !Result)
     {
-        Outcome = TEXT("The result is unconfirmed. Check the original request.");
+        ShowOutcome(TEXT("The result is unconfirmed. Check the original request."));
         if (Attack && Original) Attack->AcceptCommandResult(Original, Status, Result);
         return;
     }
@@ -1436,7 +1464,7 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     if (State == TEXT("unknown") || Code == TEXT("unconfirmed")
         || Code == TEXT("expired") || Code == TEXT("idempotency-conflict"))
     {
-        Outcome = Message.IsEmpty() ? TEXT("The result is unconfirmed. Check the original request.") : Message;
+        ShowOutcome(Message.IsEmpty() ? TEXT("The result is unconfirmed. Check the original request.") : Message);
         if (Attack && Original) Attack->AcceptCommandResult(Original, Status, Result);
         return;
     }
@@ -1454,7 +1482,7 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     else
     {
         if (bWalk && WalkMarker) WalkMarker->Flush();
-        Outcome = Message.IsEmpty() ? (bAccepted ? TEXT("Request accepted.") : TEXT("Request refused.")) : Message;
+        ShowOutcome(Message.IsEmpty() ? (bAccepted ? TEXT("Request accepted.") : TEXT("Request refused.")) : Message);
     }
     if (bAccepted && Composer && SubmittedDraft && *SubmittedDraft == DraftRevision)
     {
@@ -1497,11 +1525,12 @@ void AOpenLegendPlayer::ShowConversationReceipt()
                 return;
             }
         }
-        Self->Outcome = bCurrent ? String(Result, TEXT("message")) : FString();
-        if (Self->Outcome.IsEmpty()) Self->Outcome = TEXT("The original result is still unconfirmed.");
+        FString Notice = bCurrent ? String(Result, TEXT("message")) : FString();
+        if (Notice.IsEmpty()) Notice = TEXT("The original result is still unconfirmed.");
+        Self->ShowOutcome(MoveTemp(Notice));
         if (bCurrent && (State == TEXT("expired") || State == TEXT("unavailable"))) Self->FinishReceipt();
     });
-    Outcome = bSending ? TEXT("Checking the original result…") : TEXT("Could not check the result. Try again.");
+    ShowOutcome(bSending ? TEXT("Checking the original result…") : TEXT("Could not check the result. Try again."));
 }
 
 void AOpenLegendPlayer::CancelConversation()
@@ -1510,9 +1539,9 @@ void AOpenLegendPlayer::CancelConversation()
     if (!Owner || !Owner->GetView()) return;
     if (PendingJob.IsEmpty())
     {
-        Outcome = Receipt && ReceiptRoute == TEXT("/api/chat/receipt")
+        ShowOutcome(Receipt && ReceiptRoute == TEXT("/api/chat/receipt")
             ? TEXT("Check the original result before cancelling its reply.")
-            : TEXT("There is no pending reply to cancel.");
+            : TEXT("There is no pending reply to cancel."));
         return;
     }
     auto Request = MakeShared<FJsonObject>();
@@ -1522,11 +1551,12 @@ void AOpenLegendPlayer::CancelConversation()
     {
         if (auto* Self = Weak.Get(); Self && Self->PendingJob.Equals(Job, ESearchCase::CaseSensitive))
         {
-            Self->Outcome = String(Result, TEXT("message"));
-            if (Self->Outcome.IsEmpty()) Self->Outcome = TEXT("Cancellation is unconfirmed. Check the original result.");
+            FString Notice = String(Result, TEXT("message"));
+            if (Notice.IsEmpty()) Notice = TEXT("Cancellation is unconfirmed. Check the original result.");
+            Self->ShowOutcome(MoveTemp(Notice));
         }
     });
-    if (!bStarted) Outcome = TEXT("Could not request cancellation. Try again.");
+    if (!bStarted) ShowOutcome(TEXT("Could not request cancellation. Try again."));
 }
 
 FText AOpenLegendPlayer::HudLine() const
@@ -1577,6 +1607,6 @@ void AOpenLegendPlayer::TogglePause()
     Owner->Send(TEXT("/api/control"), Request, [Weak = TWeakObjectPtr(this)](int32, FObject Result)
     {
         if (auto* Self = Weak.Get())
-            Self->Outcome = Bool(Result, TEXT("ok")) ? FString() : String(Result, TEXT("message"));
+            Self->ShowOutcome(Bool(Result, TEXT("ok")) ? FString() : String(Result, TEXT("message")));
     });
 }
