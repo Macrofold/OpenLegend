@@ -1569,6 +1569,7 @@ void AOpenLegendPlayer::TogglePause()
     ReleaseInput();
     Owner->Send(TEXT("/api/control"), Request, [Weak = TWeakObjectPtr(this)](int32, FObject Result)
     {
-        if (auto* Self = Weak.Get()) Self->Outcome = String(Result, TEXT("message"));
+        if (auto* Self = Weak.Get())
+            Self->Outcome = Bool(Result, TEXT("ok")) ? FString() : String(Result, TEXT("message"));
     });
 }

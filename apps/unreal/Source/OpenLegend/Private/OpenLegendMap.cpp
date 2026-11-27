@@ -303,16 +303,34 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     auto LabelFont = Menu.Body(10);
     LabelFont.OutlineSettings.OutlineSize = 1;
     LabelFont.OutlineSettings.OutlineColor = FLinearColor::FromSRGBColor(FColor(255,248,228,180));
+    const FSlateRect MapArea(0, 0, Size.X, Size.Y);
+    TArray<FSlateRect, TInlineAllocator<16>> Occupied;
+    if (Player && Contains(*Player))
+    {
+        const auto At = TopLeft + Normalized(*Player) * Extent;
+        Occupied.Emplace(At.X - 24, At.Y - 24, At.X + 24, At.Y + 24);
+    }
     for (const auto& Entry : Pins)
     {
         if (!Contains(Entry.Point)) continue;
         const FVector2D Location = TopLeft + Normalized(Entry.Point) * Extent;
+        if (Location.X < -12 || Location.Y < -12 || Location.X > Size.X + 12 || Location.Y > Size.Y + 12) continue;
         Box(Layer + 3, Location - FVector2D(12), FVector2D(24), &Disc, FLinearColor::White);
         Box(Layer + 4, Location - FVector2D(8), FVector2D(16), Menu.Icon(*Entry.Icon), FLinearColor::White);
-        if (Entry.Label.IsEmpty()) continue;
-        const FVector2D TextAt = Location + FVector2D(-Entry.LabelSize.X * .5, 13);
-        FSlateDrawElement::MakeText(Elements, Layer + 5, Geometry.ToPaintGeometry(Entry.LabelSize, FSlateLayoutTransform(TextAt)),
-            Entry.Label, LabelFont, ESlateDrawEffect::None, MapInk);
+        if (Entry.Label.IsEmpty() || Entry.LabelSize.X + 4 > Size.X) continue;
+        const double X = FMath::Clamp(Location.X - Entry.LabelSize.X * .5, 2., Size.X - Entry.LabelSize.X - 2);
+        // Keep every pin selectable. At crowded zoom levels, try either side
+        // of the pin before leaving its name to the places list or a closer view.
+        for (const double Y : {Location.Y + 13, Location.Y - Entry.LabelSize.Y - 13})
+        {
+            const FSlateRect Label(X - 2, Y - 1, X + Entry.LabelSize.X + 2, Y + Entry.LabelSize.Y + 1);
+            if (!FSlateRect::IsRectangleContained(MapArea, Label) || Occupied.ContainsByPredicate([&](const FSlateRect& Other)
+            { return FSlateRect::DoRectanglesIntersect(Label, Other); })) continue;
+            Occupied.Add(Label);
+            FSlateDrawElement::MakeText(Elements, Layer + 5, Geometry.ToPaintGeometry(Entry.LabelSize,
+                FSlateLayoutTransform(FVector2D(X, Y))), Entry.Label, LabelFont, ESlateDrawEffect::None, MapInk);
+            break;
+        }
     }
     if (Draft) Pin(*Draft, 7, Menu.Gold, Layer + 6);
     if (Player && Contains(*Player))
