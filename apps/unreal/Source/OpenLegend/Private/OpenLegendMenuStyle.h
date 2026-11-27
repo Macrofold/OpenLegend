@@ -13,17 +13,24 @@ struct FMenuStyle
     // Brushes refer only to the icon names selected in the installed public art recipe.
     const FSlateBrush* Icon(const TCHAR* Id, bool bGold = false) const;
     FSlateFontInfo Title(float Size) const;
+    FSlateFontInfo Narration(float Size) const;
     FSlateFontInfo Body(float Size) const;
 
-    FSlateBrush Panel, Hud, Divider;
+    FSlateBrush Panel, Hud, Divider, Well, EmptySlot;
     FTextBlockStyle Label;
-    FButtonStyle Button, Tile, SelectedTile, Primary;
+    FButtonStyle Button, Quiet, Tile, SelectedTile, Primary;
     FEditableTextBoxStyle Field;
+    FComboBoxStyle Combo;
+    FTableRowStyle ChoiceRow;
+    FSpinBoxStyle NumberField;
+    FCheckBoxStyle Check;
+    FExpandableAreaStyle Disclosure;
+    FScrollBarStyle ScrollBar;
     FLinearColor Ink, Gold, Muted;
 
 private:
     FMenuStyle();
     TMap<FString, FSlateBrush> Icons;
-    TSharedPtr<FCompositeFont> TitleFamily, BodyFamily;
+    TSharedPtr<FCompositeFont> TitleFamily, NarrationFamily, BodyFamily;
 };
 }

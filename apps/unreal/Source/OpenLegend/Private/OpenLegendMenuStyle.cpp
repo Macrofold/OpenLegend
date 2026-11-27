@@ -37,6 +37,11 @@ FSlateFontInfo FMenuStyle::Body(float Size) const
     return BodyFamily ? FSlateFontInfo(BodyFamily, Size) : FCoreStyle::GetDefaultFontStyle("Regular", Size);
 }
 
+FSlateFontInfo FMenuStyle::Narration(float Size) const
+{
+    return NarrationFamily ? FSlateFontInfo(NarrationFamily, Size) : FCoreStyle::GetDefaultFontStyle("Italic", Size);
+}
+
 FMenuStyle::FMenuStyle()
 {
     const auto Color = [](const TCHAR* Hex) { return FLinearColor::FromSRGBColor(FColor::FromHex(Hex)); };
@@ -55,6 +60,8 @@ FMenuStyle::FMenuStyle()
     {
         TitleFamily = MakeShared<FCompositeFont>(NAME_None, Art / TEXT("gelasio.ttf"),
             EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+        NarrationFamily = MakeShared<FCompositeFont>(NAME_None, Art / TEXT("gelasio-italic.ttf"),
+            EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
         BodyFamily = MakeShared<FCompositeFont>(NAME_None, Art / TEXT("figtree.ttf"),
             EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
     }
@@ -65,8 +72,8 @@ FMenuStyle::FMenuStyle()
     Label.SetFont(Body(12)).SetColorAndOpacity(FSlateColor::UseForeground());
     const auto Edge = Color(TEXT("C4C9BE38"));
     const auto HoverEdge = Color(TEXT("D0BA85B8"));
-    const auto Well = Color(TEXT("0A0F09"));
-    Panel = FSlateRoundedBoxBrush(Color(TEXT("141C11D5")), 16.f, Color(TEXT("828A76CC")), 4.f);
+    const auto WellColor = Color(TEXT("0A0F09"));
+    Panel = FSlateRoundedBoxBrush(Color(TEXT("141C11DB")), 10.f, Color(TEXT("828A76CC")), 2.f);
 
     Hud = FSlateRoundedBoxBrush(Color(TEXT("0C110BD6")), 8.f, Edge, 1.f);
     Divider = FSlateColorBrush(Edge);
@@ -80,6 +87,9 @@ FMenuStyle::FMenuStyle()
         .SetNormalPadding(FMargin(7, 4)).SetPressedPadding(FMargin(7, 4));
 
     Tile = Button;
+    Quiet = Tile;
+    Quiet.SetNormal(*FStyleDefaults::GetNoBrush())
+        .SetHovered(FSlateRoundedBoxBrush(Color(TEXT("EFE8D20F")), 6.f));
     SelectedTile = Tile;
     SelectedTile.SetNormal(Tile.Pressed).SetNormalForeground(Gold);
     Primary = Button;
@@ -112,13 +122,49 @@ FMenuStyle::FMenuStyle()
         FSlateStyleSet Resources(TEXT("OpenLegend.Gildmoss.Crest"));
         Resources.Set(TEXT("Button"), Button);
         FSlateApplication::Get().GetRenderer()->LoadStyleResources(Resources);
-        Button.SetNormalPadding(FMargin(13, 5)).SetPressedPadding(FMargin(13, 5));
+        Button.SetNormalPadding(FMargin(14, 8)).SetPressedPadding(FMargin(14, 8));
     }
 
     Field = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
-    Field.SetTextStyle(Label).SetBackgroundImageNormal(FSlateRoundedBoxBrush(Well, 5.f, Edge, 1.f))
-        .SetBackgroundImageHovered(FSlateRoundedBoxBrush(Well, 5.f, HoverEdge, 1.f))
-        .SetBackgroundImageFocused(FSlateRoundedBoxBrush(Well, 5.f, Gold, 1.f))
+    Well = FSlateRoundedBoxBrush(WellColor, 6.f, Edge, 1.f);
+    EmptySlot = FSlateRoundedBoxBrush(Color(TEXT("0C120BC4")), 6.f, Color(TEXT("C4C9BE17")), 1.f);
+    Field.SetTextStyle(Label).SetPadding(FMargin(8, 5)).SetBackgroundImageNormal(Well)
+        .SetBackgroundImageReadOnly(Well)
+        .SetBackgroundImageHovered(FSlateRoundedBoxBrush(WellColor, 6.f, HoverEdge, 1.f))
+        .SetBackgroundImageFocused(FSlateRoundedBoxBrush(WellColor, 6.f, Gold, 1.f))
         .SetForegroundColor(Ink).SetFocusedForegroundColor(Ink);
+
+    Combo = FCoreStyle::Get().GetWidgetStyle<FComboBoxStyle>("ComboBox");
+    Combo.ComboButtonStyle.SetButtonStyle(Tile)
+        .SetMenuBorderBrush(FSlateRoundedBoxBrush(Color(TEXT("151C12")), 6.f, Edge, 1.f))
+        .SetMenuBorderPadding(FMargin(4));
+    ChoiceRow.SetTextColor(Ink).SetSelectedTextColor(Gold).SetSelectorFocusedBrush(Tile.Hovered)
+        .SetActiveBrush(SelectedTile.Normal).SetInactiveBrush(SelectedTile.Normal)
+        .SetActiveHoveredBrush(SelectedTile.Hovered).SetInactiveHoveredBrush(SelectedTile.Hovered)
+        .SetEvenRowBackgroundHoveredBrush(Quiet.Hovered).SetOddRowBackgroundHoveredBrush(Quiet.Hovered);
+    ScrollBar.SetNormalThumbImage(FSlateRoundedBoxBrush(Color(TEXT("85887588")), 4.f))
+        .SetHoveredThumbImage(FSlateRoundedBoxBrush(Muted, 4.f))
+        .SetDraggedThumbImage(FSlateRoundedBoxBrush(Gold, 4.f));
+    Field.SetScrollBarStyle(ScrollBar);
+    NumberField = FCoreStyle::Get().GetWidgetStyle<FSpinBoxStyle>("SpinBox");
+    NumberField.SetBackgroundBrush(Well).SetHoveredBackgroundBrush(Field.BackgroundImageHovered)
+        .SetActiveBackgroundBrush(Field.BackgroundImageFocused).SetActiveFillBrush(Tile.Pressed)
+        .SetInactiveFillBrush(*FStyleDefaults::GetNoBrush()).SetHoveredFillBrush(Tile.Hovered)
+        .SetForegroundColor(Ink).SetTextPadding(FMargin(7, 4));
+    auto SmallIcon = [&](const TCHAR* Name, float Size) {
+        auto Brush = *Icon(Name);
+        Brush.SetImageSize(FVector2f(Size, Size));
+        return Brush;
+    };
+    Disclosure.SetCollapsedImage(SmallIcon(TEXT("ui-plus"), 14)).SetExpandedImage(SmallIcon(TEXT("ui-minus"), 14));
+    Check = FCoreStyle::Get().GetWidgetStyle<FCheckBoxStyle>("Checkbox");
+    const auto Off = FSlateRoundedBoxBrush(WellColor, 4.f, Muted, 1.f, FVector2f(17, 17));
+    const auto Over = FSlateRoundedBoxBrush(WellColor, 4.f, Gold, 1.f, FVector2f(17, 17));
+    const auto On = SmallIcon(TEXT("ui-check"), 17);
+    Check.SetUncheckedImage(Off).SetUncheckedHoveredImage(Over).SetUncheckedPressedImage(Over)
+        .SetCheckedImage(On).SetCheckedHoveredImage(On).SetCheckedPressedImage(On)
+        .SetPadding(FMargin(6,0,0,0)).SetForegroundColor(Ink).SetHoveredForegroundColor(Gold)
+        .SetPressedForegroundColor(Gold).SetCheckedForegroundColor(Ink)
+        .SetCheckedHoveredForegroundColor(Gold).SetCheckedPressedForegroundColor(Gold);
 }
 }

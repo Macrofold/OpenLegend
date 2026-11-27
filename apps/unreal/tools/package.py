@@ -311,8 +311,10 @@ def prepare_current_art(work, project, editor, revision, env, log):
         add_input(source, "image/svg+xml")
     menu_fonts = {family: f"{skin}/fonts/{family}/{family}-latin-wght-normal.woff2"
                   for family in ("gelasio", "figtree")}
-    for family, source in menu_fonts.items():
+    menu_fonts["gelasio-italic"] = f"{skin}/fonts/gelasio/gelasio-latin-wght-italic.woff2"
+    for source in menu_fonts.values():
         add_input(source, "font/woff2")
+    for family in ("gelasio", "figtree"):
         add_input(f"{skin}/fonts/{family}/OFL.txt", "text/plain")
     menu_seal = recipe["menuSeal"]
     add_input(menu_seal, "image/png")
@@ -482,14 +484,12 @@ def prepare_current_art(work, project, editor, revision, env, log):
     hud_tokens.write_text(json.dumps({key: theme[key] for key in (
         "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky"
     )}), encoding="utf-8")
-    with log.open("ab") as output:
-        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens)],
-                       cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=120)
     frame = kit["parts"]["filigree.frame"]
     if frame["files"]["1x"]["path"].removeprefix("exports/") != filigree:
         raise ValueError("Filigree frame differs from the selected kit.")
     shutil.copyfile(workspace / filigree, interface / "filigree.png")
     crest_bindings = []
+    crest_images = {}
     for state, source in crest.items():
         part = kit["parts"][f"crest.button-{state}"]
         if part["files"]["1x"]["path"].removeprefix("exports/") != source:
@@ -497,14 +497,25 @@ def prepare_current_art(work, project, editor, revision, env, log):
         width, height = part["size"]
         top, right, bottom, left = part["slice"]
         margins = (left / width, top / height, right / width, bottom / height)
-        crest_bindings.append("|".join((state, *(str(value) for value in (width, height, *margins)))))
-        shutil.copyfile(workspace / source, interface / f"crest-{state}.png")
+        # Slate measures nine-slice corners in actual texture pixels. Match the
+        # browser's 32-pixel control to the kit's designed face before slicing.
+        scale = 32 / kit["parts"]["crest.button-normal"]["designSize"][1]
+        size = [round(width * scale), round(height * scale)]
+        crest_images[state] = {"path": str(workspace / source), "size": size}
+        crest_bindings.append("|".join((state, *(str(value) for value in (*size, *margins)))))
+    crest_plan = work / "crest-images.json"
+    crest_plan.write_text(json.dumps(crest_images), encoding="utf-8")
+    with log.open("ab") as output:
+        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens),
+                        str(crest_plan)], cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
+                       check=True, timeout=120)
     for family, source in menu_fonts.items():
         with TTFont(workspace / source) as font:
             font.flavor = None
             # These are the title and control weights selected in the Gildmoss theme.
-            native_font = instantiateVariableFont(font, {"wght": 600 if family == "gelasio" else 500})
+            native_font = instantiateVariableFont(font, {"wght": {"gelasio": 600, "gelasio-italic": 400, "figtree": 500}[family]})
             native_font.save(interface / f"{family}.ttf")
+    for family in ("gelasio", "figtree"):
         shutil.copyfile(workspace / f"{skin}/fonts/{family}/OFL.txt", interface / f"{family}-OFL.txt")
     for entry in panels["styles"]:
         entry["texture"] = imported["characterFrames"][entry["id"]]
@@ -537,7 +548,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         if not source.startswith(panel_root) and source not in reader_art:
             settings.append(f"+ReaderArt={json.dumps(source + '|' + pictures[kind])}")
     settings.extend(f"+ReaderArt={json.dumps(key + '|' + path)}" for key, path in reader_textures.items())
-    settings.append("MenuFiligree=" + "|".join(map(str, [*frame["size"], *frame["slice"]])))
+    settings.append("MenuFiligree=" + "|".join(map(str, [*frame["size"], *frame["slice"], *frame["outset"]])))
     settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
     settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
     structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))
@@ -573,8 +584,8 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
         "characterPanels": {source: entry for source, entry in inputs.items() if source.startswith(panel_root + "/")},
         "menuArtwork": {source: inputs[source] for source in
-                       [kit_source, *crest.values(), *menu_icons.values(), *menu_fonts.values(),
-                        *(f"{skin}/fonts/{family}/OFL.txt" for family in menu_fonts)]},
+                       [kit_source, filigree, *crest.values(), *menu_icons.values(), *menu_fonts.values(),
+                        *(f"{skin}/fonts/{family}/OFL.txt" for family in ("gelasio", "figtree"))]},
     }, notices
 
 

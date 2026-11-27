@@ -5,7 +5,7 @@ const { readFileSync, writeFileSync, existsSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { chromium } = createRequire(resolve('package.json'))('@playwright/test');
 
-async function render(source, destination, hudTokens) {
+async function render(source, destination, hudTokens, crestPlan) {
   const recipe = stripTypeScriptTypes(readFileSync(source, 'utf8'));
   const installed = chromium.executablePath();
   const browser = await chromium.launch({
@@ -15,6 +15,20 @@ async function render(source, destination, hudTokens) {
   try {
     const gradients = JSON.parse(readFileSync(hudTokens, 'utf8'));
     const page = await browser.newPage({viewport: {width:72,height:72}, deviceScaleFactor:3});
+    for (const [state, {path, size}] of Object.entries(JSON.parse(readFileSync(crestPlan, 'utf8')))) {
+      const png = await page.evaluate(async ({src, size}) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        [canvas.width, canvas.height] = size;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png').split(',')[1];
+      }, {src: 'data:image/png;base64,' + readFileSync(path).toString('base64'), size});
+      writeFileSync(join(destination, 'crest-' + state + '.png'), Buffer.from(png, 'base64'));
+    }
     await page.setContent('<style>body{margin:0} div{position:absolute;border-radius:50%} #rim{inset:0} #face{inset:2px} #sky{inset:19%;mask-image:radial-gradient(closest-side,black 30%,transparent 100%)}</style><div id="rim"></div><div id="face"></div><div id="sky"></div>');
     await page.evaluate(g => {
       for (const [id,key] of [['rim','metal-gold-rim'],['face','daylight-dial-face'],['sky','daylight-dial-sky']])
@@ -81,4 +95,4 @@ async function render(source, destination, hudTokens) {
     for (const [name, bytes] of Object.entries(textures)) writeFileSync(join(destination, name+'.png'), Buffer.from(bytes, 'base64'));
   } finally { await browser.close(); }
 }
-render(process.argv[2], process.argv[3], process.argv[4]).catch(error => {console.error(error);process.exitCode=1});
+render(...process.argv.slice(2)).catch(error => {console.error(error);process.exitCode=1});

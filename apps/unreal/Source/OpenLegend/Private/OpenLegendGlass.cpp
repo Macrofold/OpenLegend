@@ -1,6 +1,7 @@
 #include "OpenLegendGlass.h"
 #include "OpenLegendMenuStyle.h"
 #include "Brushes/SlateBoxBrush.h"
+#include "Brushes/SlateBorderBrush.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/ConfigCacheIni.h"
@@ -56,17 +57,20 @@ namespace
             }
             TArray<FString> Values;
             Slices.ParseIntoArray(Values, TEXT("|"));
-            if (Values.Num() == 6)
+            if (Values.Num() == 10)
             {
                 const FVector2f Size(FCString::Atof(*Values[0]), FCString::Atof(*Values[1]));
                 const FMargin Margin(FCString::Atof(*Values[5]) / Size.X, FCString::Atof(*Values[2]) / Size.Y,
                     FCString::Atof(*Values[3]) / Size.X, FCString::Atof(*Values[4]) / Size.Y);
-                Set("Filigree", new FSlateBoxBrush(Path / TEXT("filigree.png"), Size, Margin));
+                Set("Filigree", new FSlateBorderBrush(Path / TEXT("filigree.png"), Margin));
+                Outset = FMargin(FCString::Atof(*Values[9]), FCString::Atof(*Values[6]),
+                    FCString::Atof(*Values[7]), FCString::Atof(*Values[8]));
             }
             FSlateApplication::Get().GetRenderer()->LoadStyleResources(*this);
             bReady = true;
         }
         bool bReady = false;
+        FMargin Outset = FMargin(0);
     };
 
     const FJadeArt& Art()
@@ -127,7 +131,17 @@ namespace
                 }
                 Out.PopClip();
             }
-            Paint(Skin.GetBrush(bFiligree ? "Filigree" : bNight ? "jade-rim-night" : "jade-rim-day"));
+            if (bFiligree)
+            {
+                // As on the authored panel, the leaves overhang the glass. Only
+                // the border tiles repeat; the ordinary glass bevel is omitted.
+                const auto& Edge = Skin.Outset;
+                FSlateDrawElement::MakeBox(Out, Layer++, Geo.ToPaintGeometry(
+                    Size + FVector2f(Edge.Left + Edge.Right, Edge.Top + Edge.Bottom),
+                    FSlateLayoutTransform(FVector2f(-Edge.Left, -Edge.Top))),
+                    Skin.GetBrush("Filigree"), ESlateDrawEffect::None, Tint);
+            }
+            else Paint(Skin.GetBrush(bNight ? "jade-rim-night" : "jade-rim-day"));
             return Layer;
         }
     private:
