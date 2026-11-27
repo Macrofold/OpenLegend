@@ -132,7 +132,9 @@ void AOpenLegendPlayer::RefreshComposerPortrait(const FObject& View)
     if (!ComposerPortrait || (ComposerPortraitContact.IsEmpty() && LastComposerPortraitPath.IsEmpty())) return;
     const auto Contact = bComposerOpen && !bUnaddressedSpeechDraft && !DraftTarget.IsEmpty() && Scene
         ? Scene->CurrentContact(ComposerPortraitContact) : nullptr;
-    const auto Portrait = Object(Contact, TEXT("portrait"));
+    const bool bMatchesRecipient = SameWireText(ComposerPortraitContact, DraftTarget)
+        || SameWireText(String(Contact, TEXT("communicationReference")), DraftTarget);
+    const auto Portrait = bMatchesRecipient ? Object(Contact, TEXT("portrait")) : nullptr;
     const auto Release = Object(View, TEXT("presentationRelease"));
     if (Portrait && Portrait == LastComposerPortrait.Pin() && Release == LastComposerRelease.Pin()) return;
     LastComposerPortrait = Portrait;
@@ -325,7 +327,8 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
     };
     const auto Recipient = SNew(SBox).WidthOverride(200).HeightOverride(64)
         .Visibility_Lambda([this] { return ComposerMode == EComposerMode::Describe ? EVisibility::Collapsed : EVisibility::Visible; })[
-            SNew(SComboButton).ComboButtonStyle(&Style.Combo.ComboButtonStyle).ButtonStyle(&Style.Quiet)
+            SNew(SBorder).BorderImage(&Style.Well).Padding(0)[
+                SNew(SComboButton).ComboButtonStyle(&Style.Combo.ComboButtonStyle).ButtonStyle(&Style.Quiet)
                 .ContentPadding(FMargin(4, 2)).MenuPlacement(MenuPlacement_AboveAnchor)
                 .AccessibleText_Lambda([this] { return FText::FromString(ComposerMode == EComposerMode::Speak
                     ? TEXT("Choose addressee") : TEXT("Choose target")); })
@@ -336,7 +339,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                             .HAlign(HAlign_Center).VAlign(VAlign_Center)[UnidentifiedRecipientArt()]]
                     + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
                         SNew(STextBlock).Font(Style.Title(14)).ColorAndOpacity(Style.Ink)
-                            .Text_Lambda(RecipientLabel).AutoWrapText(true).Clipping(EWidgetClipping::ClipToBounds)]]];
+                            .Text_Lambda(RecipientLabel).AutoWrapText(true).Clipping(EWidgetClipping::ClipToBounds)]]]];
     const auto Draft = SNew(SBox).MinDesiredHeight(40).MaxDesiredHeight(140)[
         SAssignNew(Composer, SMultiLineEditableTextBox).Style(&Style.Field).AutoWrapText(true)
             .ModiferKeyForNewLine(EModifierKey::Shift)
@@ -370,6 +373,30 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                     SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda(SubmitText)]]];
 
     const auto Width = [AvailableSpace] { return FMath::Clamp(AvailableSpace().X - 48., 1., 986.); };
+    const auto Contents = SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()[SNew(SComposerFields, Width() - 24.)
+            .Recipient()[Recipient].Volumes()[Volumes].Draft()[Draft].Submit()[Submit]]
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(AppealChoices,SVerticalBox).Visibility_Lambda([this] {
+            return Composer && Composer->GetText().IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed;
+        })]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+            .Text_Lambda([this]{return FText::FromString(ComposerReason);})
+            .Visibility_Lambda([this]{return ComposerReason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SWrapBox).UseAllottedSize(true)
+            + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Intelligence & allowance")))
+                .Visibility_Lambda([this] {
+                    return String(SpeechAvailability, TEXT("code")) == TEXT("ai-unavailable") ? EVisibility::Visible : EVisibility::Collapsed;
+                })
+                .OnClicked_Lambda([this] { ShowMenu(EOpenLegendMenuPage::Allowance); return FReply::Handled(); })]
+            + SWrapBox::Slot()[SAssignNew(CheckResult,SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Check result")))
+                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;}).IsEnabled_Lambda([this]{return !bSending;})
+                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]
+            + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Cancel reply")))
+                .Visibility_Lambda([this]{return PendingJob.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})
+                .OnClicked_Lambda([this]{CancelConversation();return FReply::Handled();})]
+            + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Retry reply")))
+                .Visibility_Lambda([this]{return CanRetryConversation() ? EVisibility::Visible : EVisibility::Collapsed;})
+                .OnClicked_Lambda([this]{RetryConversation();return FReply::Handled();})]];
     const FText CloseLabel = FText::FromString(TEXT("Close text bar"));
     return SNew(SBox).WidthOverride_Lambda([Width] { return FOptionalSize(Width()); }).Visibility_Lambda([this] {
         return bComposerOpen && MenuPage == EOpenLegendMenuPage::Closed && Steering.CanControl()
@@ -385,23 +412,5 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             SNew(SBox).MaxDesiredHeight_Lambda([AvailableSpace] {
                 return FOptionalSize(FMath::Max(1., AvailableSpace().Y - 88.));
             })[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
-                + SScrollBox::Slot()[SNew(SVerticalBox)
-        + SVerticalBox::Slot().AutoHeight()[SNew(SComposerFields, Width() - 24.)
-            .Recipient()[Recipient].Volumes()[Volumes].Draft()[Draft].Submit()[Submit]]
-        + SVerticalBox::Slot().AutoHeight()[SAssignNew(AppealChoices,SVerticalBox).Visibility_Lambda([this] {
-            return Composer && Composer->GetText().IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed;
-        })]
-        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
-            .Text_Lambda([this]{return FText::FromString(ComposerReason);})
-            .Visibility_Lambda([this]{return ComposerReason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})]
-        + SVerticalBox::Slot().AutoHeight()[SNew(SWrapBox).UseAllottedSize(true)
-            + SWrapBox::Slot()[SAssignNew(CheckResult,SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Check result")))
-                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;}).IsEnabled_Lambda([this]{return !bSending;})
-                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]
-            + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Cancel reply")))
-                .Visibility_Lambda([this]{return PendingJob.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})
-                .OnClicked_Lambda([this]{CancelConversation();return FReply::Handled();})]
-            + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Retry reply")))
-                .Visibility_Lambda([this]{return CanRetryConversation() ? EVisibility::Visible : EVisibility::Collapsed;})
-                .OnClicked_Lambda([this]{RetryConversation();return FReply::Handled();})]]]]]]];
+                + SScrollBox::Slot()[Contents]]]]];
 }

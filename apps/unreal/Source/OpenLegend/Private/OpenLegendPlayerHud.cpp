@@ -533,10 +533,14 @@ void AOpenLegendPlayer::BuildHud()
         return Size.X < 720 || Size.Y <= 600 ? FOptionalSize(FMath::Max(1., Size.X - 20.)) : FOptionalSize();
     })[QuickSlots.ToSharedRef()]);
     GroupDivider();
+    const auto Composing = [this](EComposerMode Mode)
+    {
+        return TAttribute<bool>::CreateLambda([this, Mode] { return bComposerOpen && ComposerMode == Mode; });
+    };
     AddHotkey(GameButton(TEXT("Speak"), TEXT("ui-speech"), FOnClicked::CreateWeakLambda(this, [this]
-        { OpenWorldComposer(false); return FReply::Handled(); }), true));
+        { OpenWorldComposer(false); return FReply::Handled(); }), true, Composing(EComposerMode::Speak)));
     auto Act = GameButton(TEXT("Act"), TEXT("ui-act"), FOnClicked::CreateWeakLambda(this, [this]
-        { OpenWorldComposer(true); return FReply::Handled(); }), true);
+        { OpenWorldComposer(true); return FReply::Handled(); }), true, Composing(EComposerMode::Act));
     Act->SetEnabled(CanAct);
     AddHotkey(Act);
     auto Combat = GameButton(TEXT("Combat mode"), TEXT("ui-attack-mode"), FOnClicked::CreateWeakLambda(this, [this]
