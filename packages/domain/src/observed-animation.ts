@@ -36,7 +36,10 @@ export function observedActionAnimation(
     kind: definition.animation,
     phase: action.strikePhase ?? 'windup',
     ...(action.weaponItemId ? { tool: world.itemDefinitions[definition.id]!.name } : {}),
-    progress: Math.max(0, Math.min(1, 1 - action.remainingSeconds / action.totalSeconds)),
+    progress:
+      action.totalSeconds === 0
+        ? 1
+        : Math.max(0, Math.min(1, 1 - action.remainingSeconds / action.totalSeconds)),
     direction: { x: x / length, z: z / length },
   };
 }

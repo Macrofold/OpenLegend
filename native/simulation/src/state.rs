@@ -862,6 +862,16 @@ pub struct Action {
     pub consumed: Vec<Yield>,
 }
 
+/// Elapsed fraction of an admitted action phase. An instantaneous phase is
+/// complete for display even if its effects have yet to be applied.
+pub fn action_phase_progress(total_seconds: f64, remaining_seconds: f64) -> f64 {
+    if total_seconds == 0.0 {
+        1.0
+    } else {
+        (1.0 - remaining_seconds / total_seconds).clamp(0.0, 1.0)
+    }
+}
+
 impl Action {
     /// The finite native actions with a working clock and occurrence owner.
     /// Stationary phases never become ground movement just to pass this check.

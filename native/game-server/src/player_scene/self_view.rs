@@ -11,7 +11,7 @@ use openlegend_simulation::{
     host::{ByteBudget, ByteReservation},
     narration::{NameArticle, name_phrase},
     reception::{AcousticPolicy, AttributeView},
-    state::{CharacterTrait, Named, Point},
+    state::{CharacterTrait, Named, Point, action_phase_progress},
     text::JsText,
     worlds::base_observed::{ObservedActionAnimation, SpeechVolume, StatusEffectProjection},
 };
@@ -719,10 +719,8 @@ pub fn prepare_self(
                 || contains(&rules.no_progress_types, action.kind)
             {
                 0.0
-            } else if action.total_seconds == 0.0 {
-                1.0
             } else {
-                (1.0 - action.remaining_seconds / action.total_seconds).clamp(0.0, 1.0)
+                action_phase_progress(action.total_seconds, action.remaining_seconds)
             },
             duration_seconds: action.total_seconds,
             elapsed_seconds: if working {

@@ -188,19 +188,15 @@ impl ObservationRules {
         let bytes = action.id.len().checked_add(tool.map_or(0, crate::text::JsText::storage_bytes))
             .ok_or(ProjectionError::Capacity)?;
         let storage = budget.reserve(bytes).map_err(|_| ProjectionError::Capacity)?;
-        // An instantaneous strike phase can be observed before the action
-        // advances. It has already completed and has no time to divide by.
-        let progress = if action.total_seconds == 0.0 {
-            1.0
-        } else {
-            (1.0 - action.remaining_seconds / action.total_seconds).clamp(0.0, 1.0)
-        };
         Ok(Some((ObservedActionAnimation {
             id: action.id.clone(),
             kind,
             phase,
             tool: tool.cloned(),
-            progress,
+            progress: crate::state::action_phase_progress(
+                action.total_seconds,
+                action.remaining_seconds,
+            ),
             direction: HorizontalDirection {
                 x: entity.spatial.heading.sin(),
                 z: entity.spatial.heading.cos(),

@@ -16,7 +16,7 @@ Build Open Legend first and extract its reusable engine boundaries through playa
 
 The wilderness game supplies a coherent starting reality, not the permanent ontology of every world. Hunger, sleep, human anatomy, ordinary senses, scalar health, spoken conversation, and one particular model of cognition must not become unavoidable requirements of unrelated worlds. Conversely, extensibility does not authorize arbitrary executable prose, direct database writes, or a different implementation of basic safety in each feature.
 
-Continue using PlayCanvas for rendering, React for the interface, the existing authoritative domain, application coordination, and execution adapters. Logical modularity does not require a new graphics engine, an ECS replacement, a repository split, a distributed event broker, or an immediate scripting runtime.
+The Unreal desktop player and the browser's PlayCanvas renderer and React interface consume scoped views from the same Rust game server. The server keeps world rules, permissions and mutations in their existing owners. Logical modularity does not require an ECS replacement, a repository split, a distributed event broker, or an immediate scripting runtime.
 
 ## 2. Four logical layers
 
