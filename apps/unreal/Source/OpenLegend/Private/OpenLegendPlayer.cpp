@@ -1027,7 +1027,6 @@ void AOpenLegendPlayer::BrowseActions()
     if (!View || !Steering.CanControl()) return;
     if (!ShowMenu(EOpenLegendMenuPage::Actions)) return;
     ClearSelection(true);
-    CatalogueKey = ReadCatalogueKey(View);
     auto Context = MakeShared<FJsonObject>();
     Context->SetBoolField(TEXT("catalogue"), true);
     RequestOffers(MoveTemp(Context));
@@ -1099,11 +1098,14 @@ void AOpenLegendPlayer::OpenOffers(const FString& Contact)
 void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
 {
     auto* Owner = Session();
-    if (!Owner || !Choices) return;
+    const auto RequestView = Owner ? Owner->GetView() : nullptr;
+    if (!RequestView || !Choices) return;
     const bool bWorldCatalogue = Bool(Context, TEXT("catalogue"));
-    // A carried item has no scene contact. Its offers expire when the player's
-    // inventory or other action prerequisites change, like the full action list.
-    if (!String(Context, TEXT("itemId")).IsEmpty()) CatalogueKey = ReadCatalogueKey(Owner->GetView());
+    CatalogueKey = ReadCatalogueKey(RequestView);
+    if (!Target.IsEmpty()) CatalogueContacts.Add(Target, TargetRevision);
+    // A full catalogue names its contacts only in the response. Keep the
+    // request's permitted rows so a late answer cannot claim a newer revision.
+    const auto RequestEntities = bWorldCatalogue ? RequestView->TryGetField(TEXT("entities")) : nullptr;
     const uint64 Selection = SelectionGeneration;
     Choices->ClearChildren();
     const auto Subject = Scene ? Scene->CurrentContact(Target) : nullptr;
@@ -1135,7 +1137,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
             .Text(FText::FromString(Reason.IsEmpty() ? TEXT("Could not load actions. Try opening them again.") : Reason)));
     };
     const bool bSent = Owner->Send(TEXT("/api/actions"), MoveTemp(Context),
-        [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue, Offers, ShowError](int32 Status, FObject Result)
+        [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue, RequestEntities, Offers, ShowError](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->Choices || !Self->OffersAreCurrent(Selection)) return;
@@ -1147,17 +1149,39 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
         TArray<FObject> Rows;
         const auto View = Self->Session()->GetView();
         const FString PlayerId = String(Object(View, TEXT("player")), TEXT("id"));
+        const bool bCompareContacts = bWorldCatalogue && RequestEntities != View->TryGetField(TEXT("entities"));
+        TWireStringMap<FString> RequestRevisions, ResponseRevisions;
+        if (bCompareContacts && RequestEntities && RequestEntities->Type == EJson::Array)
+        {
+            const auto& Entities = RequestEntities->AsArray();
+            RequestRevisions.Reserve(Entities.Num());
+            for (const auto& Entry : Entities)
+            {
+                const auto Body = Record(Entry);
+                RequestRevisions.Add(String(Body, TEXT("id")), String(Body, TEXT("contextActionRevision")));
+            }
+        }
         for (const auto& Value : Array(Object(Result, TEXT("catalogue")), TEXT("actions")))
         {
             const auto Choice = Record(Value);
             if (bWorldCatalogue)
             {
                 const FString Subject = String(Choice, TEXT("targetId"));
-                if (!Subject.IsEmpty() && !Subject.Equals(PlayerId, ESearchCase::CaseSensitive))
+                if (!Subject.IsEmpty() && !SameWireText(Subject, PlayerId) && !ResponseRevisions.Contains(Subject))
                 {
                     const auto Body = Self->Scene ? Self->Scene->CurrentContact(Subject) : nullptr;
                     if (!Body) continue;
-                    Self->CatalogueContacts.FindOrAdd(Subject) = String(Body, TEXT("contextActionRevision"));
+                    const FString Revision = String(Body, TEXT("contextActionRevision"));
+                    if (bCompareContacts)
+                    {
+                        const auto* Previous = RequestRevisions.Find(Subject);
+                        if (!Previous || !SameWireText(*Previous, Revision))
+                        {
+                            ShowError(TEXT("Actions changed. Open Actions again."));
+                            return;
+                        }
+                    }
+                    ResponseRevisions.Add(Subject, Revision);
                 }
             }
             Rows.Add(Choice);
@@ -1165,6 +1189,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
         if (bWorldCatalogue)
         {
             // The response adds dependencies after checking the request's scope.
+            Self->CatalogueContacts = MoveTemp(ResponseRevisions);
             Self->CheckedCatalogueView.Reset();
             Self->CatalogueEntityRows.Reset();
         }

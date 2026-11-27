@@ -6,6 +6,7 @@
 #include "OpenLegendTrade.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
+#include "Algo/AllOf.h"
 #include "Styling/SlateStyle.h"
 #include "Brushes/SlateNoResource.h"
 #include "Engine/GameViewportClient.h"
@@ -15,6 +16,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "HAL/PlatformTime.h"
+#include "String/ParseTokens.h"
 #include "Widgets/Images/SThrobber.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -99,60 +101,92 @@ public:
         if (bOwnSearchField) Content->AddSlot().AutoHeight()[
             SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
                 .HintText(Words(TEXT("Search known actions")))
+                .AccessibleText(Words(TEXT("Search known actions")))
                 .OnTextChanged_Lambda([this](const FText& Query){ SetFilter(Query.ToString().TrimStartAndEnd()); })];
         Content->AddSlot().AutoHeight()[
             SNew(SBox).MaxDesiredHeight(300)[SAssignNew(Scroll,SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                 .OnUserScrolled_Lambda([this](float Offset)
-                { if (Scroll && bMore && Offset > 0 && Offset >= Scroll->GetScrollOffsetOfEnd()-1) { Limit+=24; Render(); } })
-                + SScrollBox::Slot()[SAssignNew(Results,SVerticalBox)]]];
+                { if (bMore && Offset > 0 && Offset >= Scroll->GetScrollOffsetOfEnd()-1) AddPage(); })
+                + SScrollBox::Slot()[SAssignNew(Results,SVerticalBox)]
+                + SScrollBox::Slot()[SAssignNew(More,SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                    .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Show more choices")))
+                    .Visibility(EVisibility::Collapsed).OnClicked_Lambda([this]
+                    {
+                        if (const auto First = AddPage(); First && Current())
+                            return FReply::Handled().SetUserFocus(First.ToSharedRef(), EFocusCause::Navigation);
+                        return FReply::Handled();
+                    })]]];
         ChildSlot[Content];
-        if (bOwnSearchField) Render();
+        if (bOwnSearchField) AddPage();
     }
 
     void SetFilter(const FString& Query)
     {
         if (Filter == Query) return;
         Filter = Query;
-        Limit = 24;
+        SearchWords.Reset();
+        constexpr TCHAR Whitespace[] = {TEXT(' '),TEXT('\t'),TEXT('\r'),TEXT('\n')};
+        UE::String::ParseTokensMultiple(FStringView(Filter), Whitespace,
+            [this](FStringView Word) { SearchWords.Add(Word); }, UE::String::EParseTokensOptions::SkipEmpty);
+        if (!SearchWords.IsEmpty() && SearchText.IsEmpty()) PrepareSearch();
+        NextRow = 0;
+        bMore = false;
+        More->SetVisibility(EVisibility::Collapsed);
+        Results->ClearChildren();
         Scroll->ScrollToStart();
-        if (bOwnSearchField || !Filter.IsEmpty()) Render();
-        else Results->ClearChildren();
+        if (bOwnSearchField || !Filter.IsEmpty()) AddPage();
     }
 
 private:
-    bool Matches(const FObject& Row, const FString& Label) const
+    // Prepare text only for the first actual query. Opening the quick menu
+    // without typing never builds copies of every row's searchable wording.
+    void PrepareSearch()
     {
-        return Filter.IsEmpty() || Label.Contains(Filter) || String(Row,TEXT("category")).Contains(Filter)
-            || Array(Row,TEXT("keywords")).ContainsByPredicate([this](const auto& Keyword)
-                { return Keyword && Keyword->Type == EJson::String && Keyword->AsString().Contains(Filter); })
-            || Help(Row).Contains(Filter);
-    }
-    void Render()
-    {
-        Results->ClearChildren(); int32 Count = 0; bMore = false;
+        SearchText.Reserve(Rows.Num());
         for (const auto& Row : Rows)
         {
-            const auto Label = String(Row,TEXT("label"));
-            if (!Matches(Row,Label)) continue;
-            if (++Count > Limit) { bMore = true; break; }
+            FString Text = String(Row,TEXT("label")) + TEXT("\n") + String(Row,TEXT("category")) + TEXT("\n") + Help(Row);
+            for (const auto& Keyword : Array(Row,TEXT("keywords")))
+                if (Keyword && Keyword->Type == EJson::String) Text += TEXT("\n") + Keyword->AsString();
+            SearchText.Add(MoveTemp(Text));
+        }
+    }
+
+    TSharedPtr<SButton> AddPage()
+    {
+        constexpr int32 PageSize = 24;
+        const bool bFirstPage = NextRow == 0;
+        TSharedPtr<SButton> FirstEnabled;
+        int32 Count = 0;
+        for (; Rows.IsValidIndex(NextRow); ++NextRow)
+        {
+            if (!SearchWords.IsEmpty() && !Algo::AllOf(SearchWords, [this](FStringView Word)
+                { return FStringView(SearchText[NextRow]).Contains(Word, ESearchCase::IgnoreCase); })) continue;
+            if (Count == PageSize) break;
+            ++Count;
+            const auto Row = Rows[NextRow];
             const bool bAllowed = Bool(Row,TEXT("enabled"));
             const auto Detail = Help(Row);
+            const auto Reason = String(Row,TEXT("reason"));
+            const auto Label = Words(String(Row,TEXT("label")));
+            const auto Button = SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile)
+                .TextStyle(&FMenuStyle::Get().Label).Text(Label).AccessibleText(Label)
+                .IsEnabled_Lambda([this,bAllowed]{return bAllowed && Current();})
+                .OnClicked_Lambda([this,Row,bAllowed]{ if (bAllowed && Current()) Execute(Row); return FReply::Handled(); });
+            if (bAllowed && !FirstEnabled) FirstEnabled = Button;
             // The outer row retains its tooltip even when its action button is disabled.
             Results->AddSlot().AutoHeight().Padding(0,2)[SNew(SVerticalBox).ToolTip(MakeJadeToolTip(Words(Detail)))
-                + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Tile)
-                    .TextStyle(&FMenuStyle::Get().Label).Text(Words(Label))
-                    .IsEnabled_Lambda([this,bAllowed]{return bAllowed && Current();})
-                    .OnClicked_Lambda([this,Row]{if (Current() && Bool(Row,TEXT("enabled"))) Execute(Row); return FReply::Handled();})]
+                + SVerticalBox::Slot().AutoHeight()[Button]
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
-                    .AutoWrapText(true).ColorAndOpacity(FMenuStyle::Get().Muted).Text(Words(String(Row,TEXT("reason"))))
-                    .Visibility(bAllowed || String(Row,TEXT("reason")).IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)]];
+                    .AutoWrapText(true).ColorAndOpacity(FMenuStyle::Get().Muted).Text(Words(Reason))
+                    .Visibility(bAllowed || Reason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)]];
         }
-        if (!Count) Results->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+        if (bFirstPage && !Count) Results->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
             .Text(Words(!bOwnSearchField ? TEXT("No additional actions match.")
                 : Filter.IsEmpty() ? TEXT("No known actions here.") : TEXT("No actions match.")))];
-        if (bMore) Results->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-            .TextStyle(&FMenuStyle::Get().Label).Text(Words(TEXT("Show more choices")))
-            .OnClicked_Lambda([this]{Limit+=24; Render(); return FReply::Handled();})];
+        bMore = Rows.IsValidIndex(NextRow);
+        More->SetVisibility(bMore ? EVisibility::Visible : EVisibility::Collapsed);
+        return FirstEnabled;
     }
 
     TArray<FObject> Rows;
@@ -160,8 +194,11 @@ private:
     TFunction<void(FObject)> Execute;
     TSharedPtr<SScrollBox> Scroll;
     TSharedPtr<SVerticalBox> Results;
+    TSharedPtr<SButton> More;
+    TArray<FStringView> SearchWords;
+    TArray<FString> SearchText;
     FString Filter;
-    int32 Limit = 24;
+    int32 NextRow = 0;
     bool bMore = false;
     bool bOwnSearchField = true;
 };
@@ -295,6 +332,7 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
         + SVerticalBox::Slot().AutoHeight().Padding(4,4,4,6)[
             SAssignNew(Search,SEditableTextBox).Style(&FMenuStyle::Get().Field)
             .HintText(Words(TEXT("Search actions…")))
+            .AccessibleText(Words(TEXT("Search actions")))
             .OnTextChanged_Lambda([Query](const FText& Text) { Query->Update(Text); })
             .OnKeyDownHandler(FOnKeyDown::CreateLambda([Weak](const FGeometry&, const FKeyEvent& Event) {
                 auto* Player = Weak.Get();
@@ -373,7 +411,10 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     for (const auto& Value : Array(Catalogue,TEXT("actions"))) if (const auto Row=Record(Value); Displays(Row)) All.Add(Row);
     const auto Talk = All.FindByPredicate([](const FObject& Row){return Bool(Row,TEXT("enabled")) &&
         String(Object(Row,TEXT("intent")),TEXT("kind")) == TEXT("compose") && String(Object(Row,TEXT("intent")),TEXT("mode")) == TEXT("chat");});
-    TSet<FString> Shown;
+    TArray<FString,TInlineAllocator<4>> Shown;
+    const auto WasShown = [&Shown](const FString& Id) {
+        return Shown.ContainsByPredicate([&Id](const FString& Other) { return SameWireText(Id, Other); });
+    };
     if (Talk && Remaining > 0)
     {
         Entry(Menu,*Talk);
@@ -383,7 +424,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     const auto Primary = String(Catalogue,TEXT("defaultActionId"));
     auto AddImmediate = [&](const FObject& Row){
         const FString Id=String(Row,TEXT("id"));
-        if (Remaining > 0 && Bool(Row,TEXT("enabled")) && !Shown.Contains(Id))
+        if (Remaining > 0 && Bool(Row,TEXT("enabled")) && !WasShown(Id))
         { Entry(Menu,Row); Shown.Add(Id); --Remaining; }
     };
     if (Remaining > 0 && !Primary.IsEmpty())
@@ -399,7 +440,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     TArray<FString> CategoryOrder;
     for (const auto& Row : All)
     {
-        if (!Bool(Row,TEXT("enabled")) || Shown.Contains(String(Row,TEXT("id")))) continue;
+        if (!Bool(Row,TEXT("enabled")) || WasShown(String(Row,TEXT("id")))) continue;
         const FString Key = String(Row,TEXT("category"));
         if (!Groups.Contains(Key)) CategoryOrder.Add(Key);
         Groups.FindOrAdd(Key).Add(Row);

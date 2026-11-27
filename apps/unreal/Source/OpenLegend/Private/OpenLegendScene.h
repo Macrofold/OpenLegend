@@ -97,16 +97,6 @@ private:
         bool operator==(const FSight&) const = default;
     };
 
-    template<typename Value>
-    struct TAuthoredKeyFuncs : TDefaultMapHashableKeyFuncs<FString, Value, false>
-    {
-        // Authored support and appearance IDs are exact, including case.
-        static bool Matches(const FString& A, const FString& B)
-        {
-            return A.Equals(B, ESearchCase::CaseSensitive);
-        }
-    };
-
     UPROPERTY()
     TObjectPtr<UStaticMesh> BodyShape;
     UPROPERTY()
@@ -127,7 +117,7 @@ private:
     TObjectPtr<UMaterialInterface> TerrainMaterial;
     TWeakObjectPtr<UMaterialInstanceDynamic> WaterPaint;
     float WaterDaylight = 1.f;
-    TMap<FString, FColor, FDefaultSetAllocator, TAuthoredKeyFuncs<FColor>> StructureColors;
+    OpenLegend::TWireStringMap<FColor> StructureColors;
     UPROPERTY()
     TMap<FColor, TObjectPtr<UMaterialInterface>> SolidPaints;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
@@ -179,13 +169,13 @@ private:
     bool bSceneryStill = false;
     bool bPictureAnimationPaused = false;
     TArray<FSurface> Surfaces;
-    TMap<FString, int32, FDefaultSetAllocator, TAuthoredKeyFuncs<int32>> SupportIds;
+    OpenLegend::TWireStringMap<int32> SupportIds;
     TArray<uint8> WalkableTiles;
     int32 MapWidth = 0, MapHeight = 0;
     double OwnHeight = 0, OwnWidth = 0;
     OpenLegend::FObject Map;
     OpenLegend::FObject ArtRelease;
-    TMap<FString, FString, FDefaultSetAllocator, TAuthoredKeyFuncs<FString>> Models;
+    OpenLegend::TWireStringMap<FString> Models;
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;

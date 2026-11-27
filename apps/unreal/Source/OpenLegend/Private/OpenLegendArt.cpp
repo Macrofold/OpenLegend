@@ -39,18 +39,12 @@ bool IsInstalledArtRelease(const FObject& Release)
 
 namespace
 {
-struct FReaderArtKeys : TDefaultMapHashableKeyFuncs<FString, FString, false>
-{
-    // Cooked source paths are exact wire identities. FString's default map comparison folds case.
-    static bool Matches(const FString& A, const FString& B) { return SameWireText(A, B); }
-};
-
 const FString* IllustrationTexture(const FString& Source)
 {
     if (Source.IsEmpty()) return nullptr;
     static const auto Files = []
     {
-        TMap<FString, FString, FDefaultSetAllocator, FReaderArtKeys> Table;
+        TWireStringMap<FString> Table;
         TArray<FString> Entries;
         GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("ReaderArt"), Entries, GGameIni);
         Table.Reserve(Entries.Num());

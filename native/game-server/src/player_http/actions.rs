@@ -158,7 +158,9 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                                 |menu, read| {
                                     let mut gathering = Vec::new();
                                     let mut resources = resources::CatalogueRows::new(budget)?;
-                                    read.visit_coaching_remedies(|offer|resources.add(coaching::choice("self",offer,controls,budget)?))?;
+                                    read.visit_coaching_remedies(|offer| {
+                                        resources.add(coaching::choice(&scope.actor_id, offer, controls, budget)?)
+                                    })?;
                                     read.visit_contact_choices(|body, offer| {
                                         // Only a deliberately selected empty cast explains how to obtain a tool.
                                         if matches!(&offer, RuntimeCatalogueOffer::Resource(RuntimeResourceOffer::Fish(cast)) if cast.tools.is_empty()) {

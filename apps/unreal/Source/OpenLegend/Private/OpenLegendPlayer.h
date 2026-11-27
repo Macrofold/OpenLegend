@@ -97,7 +97,7 @@ private:
     };
     TOptional<FCatalogueKey> CatalogueKey, SpeechAvailabilityKey;
     bool bSpeechControl = false;
-    TMap<FString, FString> CatalogueContacts;
+    OpenLegend::TWireStringMap<FString> CatalogueContacts;
     TWeakPtr<const FJsonObject> CheckedCatalogueView;
     TWeakPtr<FJsonValue> CatalogueEntityRows;
     FOpenLegendSteering Steering;
