@@ -50,7 +50,7 @@ void FOpenLegendSteering::BeginWalkPresentation()
 {
     // Rust withholds manual steering terms while executing its own route.
     // The last permitted pace bounds playback of confirmed positions only.
-    if (CanSteer()) WalkPresentation = FWalkPresentation{MetersPerGameSecond, MaxSlope};
+    if (CanSteer()) WalkPresentation = FWalkPresentation{MetersPerGameSecond, MaxSlope, {}};
 }
 
 bool FOpenLegendSteering::ConsumeGestureInterruption()
@@ -131,7 +131,19 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     const double NewConfirmed = NumberOr(Current, TEXT("gameSeconds"), 0);
     const double WorldSeconds = NumberOr(Clock, TEXT("seconds"), -1);
     const double WorldStep = WorldSeconds - ConfirmedWorldSeconds;
-    if (!bWalkDestination) WalkPresentation.Reset();
+    if (WalkPresentation)
+    {
+        const FString Action = String(Object(Player, TEXT("action")), TEXT("id"));
+        if (WalkPresentation->Action.IsEmpty())
+        {
+            if (bWalkDestination && !Profile) WalkPresentation->Action = Action;
+            else if (!bWalkDestination) WalkPresentation.Reset();
+        }
+        else if (!Action.IsEmpty() && Action != WalkPresentation->Action)
+            WalkPresentation.Reset();
+    }
+    const bool bDrawWalk = WalkPresentation.IsSet();
+    const bool bFinishWalk = bDrawWalk && !WalkPresentation->Action.IsEmpty() && Profile.IsValid();
     const double PlaybackSpeed = WalkPresentation ? WalkPresentation->Speed : MetersPerGameSecond;
     const double PlaybackSlope = WalkPresentation ? WalkPresentation->MaxSlope : MaxSlope;
     const bool bConfirmedOnly = Scene && bPreviousPose && bPose && bSameInput && bSameSupport
@@ -146,12 +158,12 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         const FVector2D Direction(Delta.X,Delta.Z);
         const double Distance = Delta.Size();
         const double MetresPerSecond = Ratio * PlaybackSpeed;
-        const double CatchUp = bWalkDestination ? Expiry : Interval;
         // Only interpolate between admitted positions on the same support.
         // A planned walk can first arrive with several steps already included.
-        // A current click permits one lease of confirmed travel while the local
-        // route is clear. Larger jumps still go straight to the confirmed pose.
-        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= FMath::Max(.18, CatchUp)
+        // Match the browser's 600 ms discontinuity limit for confirmed walks.
+        // The extra tenth of a second covers the previous blend still on screen.
+        const double CatchUp = bDrawWalk ? FMath::Min(.6, Interval + .1) : Interval;
+        if (ConfirmedWorldSeconds >= 0 && Interval > 0 && Interval <= (bDrawWalk ? .6 : .18)
             && !Direction.IsNearlyZero() && Distance <= CatchUp * MetresPerSecond + Width)
         {
             FVector Checked = DisplayedFoot;
@@ -159,12 +171,13 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
             if (Scene->ConstrainStep(Checked, Surface, Direction.GetSafeNormal(),
                     Distance, Width, Height, PlaybackSlope) && Surface == Support && Checked.Equals(ConfirmedFoot, .01))
             {
-                const double Playback = bWalkDestination ? FMath::Max(Interval, Distance / MetresPerSecond) : Interval;
+                const double Playback = bDrawWalk ? FMath::Max(Interval, Distance / MetresPerSecond) : Interval;
                 ConfirmedStep = FConfirmedStep{DisplayedFoot, DisplayedYaw, Now,
                     FMath::Clamp(Playback, 1. / 60., .10), Scene->CameraGeometryRevision()};
             }
         }
     }
+    if (bFinishWalk) WalkPresentation.Reset();
     ConfirmedWorldSeconds = WorldSeconds;
     if (bPreviousPose && bPose)
     {

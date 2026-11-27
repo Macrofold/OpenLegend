@@ -55,6 +55,7 @@ private:
     struct FWalkPresentation
     {
         double Speed, MaxSlope;
+        FString Action;
     };
     TOptional<FWalkPresentation> WalkPresentation;
     void SampleConfirmedStep(double Now, uint64 GeometryRevision, FVector& Foot, double& Yaw) const;
