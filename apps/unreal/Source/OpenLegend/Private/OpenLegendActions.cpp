@@ -351,13 +351,13 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     FSlateApplication::Get().SetKeyboardFocus(Search, EFocusCause::SetDirectly);
     ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this](TSharedRef<IMenu>)
     {
-        // Slate clears focus after removing an in-window popup. A selected
-        // command may open a text field or a reader in the same input event.
+        // Slate clears focus after removing an in-window popup. Give the
+        // active player back keyboard input unless the destination took it.
         if (auto* World=GetWorld()) World->GetTimerManager().SetTimerForNextTick(
             FTimerDelegate::CreateWeakLambda(this,[this]
         {
             auto& Slate=FSlateApplication::Get();
-            if (bWasActive && MenuPage==EOpenLegendMenuPage::Closed && !bComposerOpen &&
+            if (bWasActive && !bComposerOpen &&
                 !Slate.AnyMenusVisible() && !Slate.GetKeyboardFocusedWidget())
                 Slate.SetAllUserFocusToGameViewport();
         }));
