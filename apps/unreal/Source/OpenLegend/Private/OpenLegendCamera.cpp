@@ -28,7 +28,9 @@ void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
         bLookReady=false;
         bFollowing=true; bRotationLocked=false; bPerspectiveLocked=false; Zoom=5.5;
         LookYaw=GazeYaw();
-        SelectCamera(ECamera::Follow);
+        // Start with the browser's established projection and angle.
+        // RestoreCameraPreferences applies any explicit camera choice afterward.
+        SelectCamera(ECamera::Elevated);
         CenterCamera();
         RestoreCameraPreferences();
         bLookReady=true;
