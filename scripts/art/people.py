@@ -1319,6 +1319,7 @@ def build_scene(family, evaluated, materials, motion, art_helpers):
         render_indices=np.asarray(source.get('sourceVertexIndices',list(range(len(positions)))),dtype=np.int64)
         triangles=np.asarray(source.get('renderTriangles',source['triangles']),dtype=np.int64).reshape(-1,3)
         hidden=evaluated['hiddenFaces'].get(mesh_id,set());triangles=np.asarray([tri for index,tri in enumerate(triangles) if index not in hidden])
+        if len(triangles)==0:continue
         coords=np.asarray([inv.to_3x3()@Vector(p) for p in positions[render_indices]])
         mesh=bpy.data.meshes.new(mesh_id);mesh.from_pydata(coords.tolist(),[],triangles.tolist());mesh.update()
         obj=bpy.data.objects.new(mesh_id,mesh);bpy.context.collection.objects.link(obj);obj.select_set(True)

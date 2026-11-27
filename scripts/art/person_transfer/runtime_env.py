@@ -245,7 +245,7 @@ def _pull_index_to_staging(repo: Path, index_rel: str, staging_dir: Path, member
             str(staging_dir),
         ]
     if member:
-        cmd.extend(["--file", member])
+        cmd.extend(["--path", member])
     else:
         cmd.append("--all")
     res = subprocess.run(cmd, capture_output=True, text=True, env=subprocess_env())
@@ -300,7 +300,7 @@ def bootstrap_foundation(
                 idx_rel = spec["index"]
 
                 if "memberPath" in spec:
-                    stage_sub = tmp_root / hashlib.sha256(idx_rel.encode()).hexdigest()[:10]
+                    stage_sub = tmp_root / hashlib.sha256(f"{idx_rel}:{spec['memberPath']}".encode()).hexdigest()[:10]
                     _pull_index_to_staging(root, idx_rel, stage_sub, member=spec["memberPath"])
                     shutil.copy2(stage_sub / spec["memberPath"], dst)
                 elif "archiveMember" in spec:
