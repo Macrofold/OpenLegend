@@ -155,10 +155,10 @@ def make_terrain_material(ground_paint):
         // Painted grass absorbs diffuse sky fill underneath real cast shadows.
         // The other materials sharing this graph retain their own sky response.
         float grassCover = max(border, enable * saturate(1 - tile.a * 2));
-        GroundOcclusion = lerp(1, .12, grassCover);
+        GroundOcclusion = lerp(1, .09, grassCover);
         PaintSpecular = lerp(.5, .025, grassCover);
         float2 uv = float2(-coord.y * .01 + .5, mapHeight - .5 - coord.x * .01);
-        float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb * float3(1.85, 1.95, 1.2);
+        float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb * float3(2.25, 2.60, 2.95);
         float3 earthColor = Texture2DSample(earth, earthSampler, uv / 4).rgb;
         float3 surface = lerp(grassColor, earthColor, saturate(tile.a * 2));
         surface = lerp(lerp(tile.rgb, surface, enable * saturate(2 - 2 * tile.a)), grassColor, border);
@@ -176,12 +176,17 @@ def make_terrain_material(ground_paint):
             return shore < 2 + band * 5 ? a.rgb : surface;
         }
         PaintSpecular = .025;
+        // Carry the painted daylight ripples in diffuse color. Limit their sky
+        // response so lifting the day river doesn't wash out the night water.
+        GroundOcclusion = .64;
         float row = frac(sin(pixels.y * 17.3) * 3167.82);
         float2 stroke = float2(floor((pixels.x + row * 13) / 9), pixels.y);
         float mark = frac(sin(dot(stroke, float2(37.5,11.13))) * 18435.7);
-        if (mark < .58 || frac((pixels.x + row * 13)/9) > .8) return surface;
-        float index = floor(frac(mark * 17.2) * 4);
-        return Texture2DSampleLevel(water, waterSampler, first + float2(index / dimensions.x, 0), 0).rgb;
+        if (mark >= .58 && frac((pixels.x + row * 13)/9) <= .8) {
+            float index = floor(frac(mark * 17.2) * 4);
+            surface = Texture2DSampleLevel(water, waterSampler, first + float2(index / dimensions.x, 0), 0).rgb;
+        }
+        return surface * float3(1.40, 1.55, 1.43);
     """)
     for source, output, name in ((tiles, "RGBA", "tile"), (position, "XY", "coord"),
                                   (grass, "", "grass"), (earth, "", "earth"),
@@ -368,7 +373,7 @@ def foliage_material():
     # The selected thin-leaf art gathers diffuse light through both faces.
     # Use the foliage shading model so unlit crowns still require sky or a fire.
     leaf_response = node(unreal.MaterialExpressionConstant3Vector)
-    leaf_response.set_editor_property("constant", unreal.LinearColor(2.05, 2.15, 1.18))
+    leaf_response.set_editor_property("constant", unreal.LinearColor(2.65, 2.48, 2.05))
     diffuse = node(unreal.MaterialExpressionMultiply)
     wire(painted, "", diffuse, "A")
     wire(leaf_response, "", diffuse, "B")
