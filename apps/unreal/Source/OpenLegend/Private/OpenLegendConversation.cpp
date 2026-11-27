@@ -134,9 +134,9 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Co
     const FText Unaddressed = bComposerOpen && bUnaddressedSpeechDraft && Mode==ComposerMode ? Composer->GetText() : FText::GetEmpty();
     SaveComposerDraft();
     if (!ShowMenu(EOpenLegendMenuPage::Closed)) return;
-    // Use the explicit entry's subject. Selecting another object never silently
-    // redirects words or a receipt that was already submitted.
-    ++SelectionGeneration;
+    // A changing contact must not let an old action catalogue clear this composer.
+    // The old draft has already been saved under its original subject.
+    ClearSelection();
     ComposerMode = Mode;
     DraftTarget = Recipient;
     Target = Body && SameWireText(Recipient,Contact) ? Contact : FString();
