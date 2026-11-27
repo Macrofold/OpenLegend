@@ -231,7 +231,11 @@ public:
         SetVisibility(EVisibility::SelfHitTestInvisible);
         ChildSlot[SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
-                .Padding(TAttribute<FMargin>::CreateLambda([Narrow]{return FMargin(0,Narrow()?188:116,0,0);}))[
+                .Padding(TAttribute<FMargin>::CreateLambda([this,Narrow]{
+                    if (Narrow()) return FMargin(0,188,0,0);
+                    const float BelowCaption=Caption && Caption->GetVisibility() != EVisibility::Collapsed
+                        ? 32.f + Caption->GetDesiredSize().Y : 0.f;
+                    return FMargin(0,FMath::Max(116.f,BelowCaption),0,0); }))[
                 SAssignNew(Opening,SBox).WidthOverride_Lambda([Width]{return FOptionalSize(Width());})
                     .Visibility_Lambda([this]{
                         return bHasIntroduction && !bDismissed && ShowOpening.Get()
