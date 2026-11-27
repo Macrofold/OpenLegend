@@ -72,17 +72,17 @@ namespace
             && SameNumber(A, B, TEXT("seed"));
     }
 
-    void SetPictureFrame(UBillboardComponent& Picture, int32 Frame, int32 Width, int32 Height)
+    void SetPictureFrame(UBillboardComponent& Picture, UStaticMeshComponent* Mask, int32 Frame)
     {
-        Picture.SetUV(Frame * Width, Width, 0, Height);
-        for (const auto& Child : Picture.GetAttachChildren())
-            if (auto* Mask = Cast<UStaticMeshComponent>(Child))
-                if (auto* Paint = Cast<UMaterialInstanceDynamic>(Mask->GetMaterial(0)))
-                {
-                    const float FrameWidth = float(Width) / Picture.Sprite->GetSizeX();
-                    Paint->SetVectorParameterValue(TEXT("Frame"),
-                        FLinearColor(FrameWidth, Frame * FrameWidth, 0, 0));
-                }
+        const int32 Width = int32(Picture.UL);
+        const int32 Offset = Frame * Width;
+        if (Picture.U == Offset) return;
+        Picture.SetUV(Offset, Width, 0, int32(Picture.VL));
+        if (auto* Paint = Mask ? Cast<UMaterialInstanceDynamic>(Mask->GetMaterial(0)) : nullptr)
+        {
+            const float SheetWidth = Picture.Sprite->GetSizeX();
+            Paint->SetVectorParameterValue(TEXT("Frame"), FLinearColor(Width / SheetWidth, Offset / SheetWidth, 0, 0));
+        }
     }
 }
 
@@ -313,8 +313,8 @@ void AOpenLegendScene::UpdatePictureAnimation(FBodyArt& Art)
     {
         GetWorldTimerManager().PauseTimer(Art.IdleTimer);
         // A paused browser hearth shows the opening frame of its sheet.
-        if (auto* Picture = Art.Illustration.Get(); Picture && Picture->U != 0)
-            SetPictureFrame(*Picture, 0, int32(Picture->UL), int32(Picture->VL));
+        if (auto* Picture = Art.Illustration.Get())
+            SetPictureFrame(*Picture, Art.PictureMask.Get(), 0);
     }
     else
         GetWorldTimerManager().UnPauseTimer(Art.IdleTimer);
@@ -343,6 +343,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     }
     if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height) return false;
     const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
+    int32 LoopFrames = 0;
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
     {
         ClearArt(Art);
@@ -359,24 +360,16 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 {
                     Art.PictureHeight = FCString::Atod(*Parts[1]);
                     const int32 Frames = FCString::Atoi(*Parts[2]);
-                    if (Frames > 1)
+                    if (Frames > 1 && Frames <= Texture->GetSizeX())
                     {
-                        const int32 Width = Texture->GetSizeX() / Frames, Rows = Texture->GetSizeY();
-                        Picture->SetUV(0, Width, 0, Rows);
-                        // After its first pose the original flame alternates its two moving drawings at 4 fps.
-                        GetWorldTimerManager().SetTimer(Art.IdleTimer,
-                            FTimerDelegate::CreateWeakLambda(Picture, [Picture, Width, Rows]
-                            {
-                                const int32 NextFrame = Picture->U == Width ? 2 : 1;
-                                SetPictureFrame(*Picture, NextFrame, Width, Rows);
-                            }), 0.25f, true);
+                        Picture->SetUV(0, Texture->GetSizeX() / Frames, 0, Texture->GetSizeY());
+                        LoopFrames = Frames - 1;
                     }
                 }
                 Picture->SetHiddenInGame(false);
                 Picture->SetupAttachment(&Body);
                 Picture->RegisterComponent();
                 Art.Illustration = Picture;
-                UpdatePictureAnimation(Art);
             }
         }
         const bool bAnimated = !bPicture && !bStatic && Parts.Num() >= 4;
@@ -445,6 +438,17 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         Picture->SetWorldScale3D(FVector(CanvasHeight * 200.0 / Picture->Sprite->GetSizeY()));
         Picture->SetRelativeLocation(FVector(0, 0, (CanvasHeight - Height) * 50 / Body.GetComponentScale().Z));
         AttachPictureSurface(Art,*Picture,CanvasHeight,!Bool(Object(Row,TEXT("heat")),TEXT("lit")));
+        if (LoopFrames > 0)
+        {
+            // The first drawing is the still pose. After a hitch only update the next visible frame.
+            GetWorldTimerManager().SetTimer(Art.IdleTimer,
+                FTimerDelegate::CreateWeakLambda(Picture, [Picture, Mask = Art.PictureMask, LoopFrames]
+                {
+                    const int32 Frame = int32(Picture->U / Picture->UL);
+                    SetPictureFrame(*Picture, Mask.Get(), 1 + Frame % LoopFrames);
+                }), 0.25f, {.bLoop = true, .bMaxOncePerFrame = true});
+            UpdatePictureAnimation(Art);
+        }
     }
     if (!Art.Parts.IsEmpty())
     {

@@ -39,23 +39,29 @@ bool IsInstalledArtRelease(const FObject& Release)
 
 namespace
 {
+struct FReaderArtKeys : TDefaultMapHashableKeyFuncs<FString, FString, false>
+{
+    // Cooked source paths are exact wire identities. FString's default map comparison folds case.
+    static bool Matches(const FString& A, const FString& B) { return SameWireText(A, B); }
+};
+
 const FString* IllustrationTexture(const FString& Source)
 {
     if (Source.IsEmpty()) return nullptr;
     static const auto Files = []
     {
-        TArray<TPair<FString, FString>> Table;
+        TMap<FString, FString, FDefaultSetAllocator, FReaderArtKeys> Table;
         TArray<FString> Entries;
         GConfig->GetArray(TEXT("OpenLegend.Art"), TEXT("ReaderArt"), Entries, GGameIni);
+        Table.Reserve(Entries.Num());
         for (const auto& Entry : Entries)
         {
             FString Key, Path;
-            if (Entry.Split(TEXT("|"), &Key, &Path)) Table.Emplace(MoveTemp(Key), MoveTemp(Path));
+            if (Entry.Split(TEXT("|"), &Key, &Path)) Table.FindOrAdd(MoveTemp(Key), MoveTemp(Path));
         }
         return Table;
     }();
-    const auto* Hit = Files.FindByPredicate([&Source](const auto& Pair) { return SameWireText(Pair.Key, Source); });
-    return Hit ? &Hit->Value : nullptr;
+    return Files.Find(Source);
 }
 
 class SItemArt final : public SCompoundWidget
