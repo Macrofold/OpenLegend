@@ -54,7 +54,7 @@ private:
     FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
 
     int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Elements,
-        int32 Layer, const FWidgetStyle&, bool) const override
+        int32 Layer, const FWidgetStyle& WidgetStyle, bool) const override
     {
         const auto* Owner = Player.Get();
         const auto* WorldScene = Scene.Get();
@@ -77,10 +77,12 @@ private:
             const auto Point = Geometry.AbsoluteToLocal(ViewportGeometry.LocalToAbsolute(Pixel / Scale));
             if (Point.X < 0 || Point.Y < 0 || Point.X >= Bounds.X || Point.Y >= Bounds.Y) return;
             const FSlateLayoutTransform At(Point - FVector2D(Size.X * .5, Size.Y));
-            FSlateDrawElement::MakeBox(Elements, Layer, Geometry.ToPaintGeometry(Size, At), &Track);
+            FSlateDrawElement::MakeBox(Elements, Layer, Geometry.ToPaintGeometry(Size, At),
+                &Track, ESlateDrawEffect::None, Track.GetTint(WidgetStyle));
             if (Fraction > 0)
                 FSlateDrawElement::MakeBox(Elements, Layer + 1,
-                    Geometry.ToPaintGeometry(FVector2D(Size.X * Fraction, Size.Y), At), &Fill);
+                    Geometry.ToPaintGeometry(FVector2D(Size.X * Fraction, Size.Y), At),
+                    &Fill, ESlateDrawEffect::None, Fill.GetTint(WidgetStyle));
         });
         return Layer + 1;
     }

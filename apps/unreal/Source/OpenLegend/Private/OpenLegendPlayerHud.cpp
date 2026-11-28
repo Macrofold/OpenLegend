@@ -439,6 +439,7 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("checkpoint")), TEXT("canRestart"))
                 ? EVisibility::Visible : EVisibility::Collapsed; })[
                 GameButton(TEXT("Restart scenario"), TEXT("ui-checkpoints"), Go(EMenu::Restart))]]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[GameButton(TEXT("Intelligence & allowance"), TEXT("ui-help"), Go(EMenu::Allowance))]
         + SVerticalBox::Slot().AutoHeight().Padding(8, 12)[SNew(STextBlock).WrapTextAt(270.f).TextStyle(&Style.Label)
             .Text_Lambda([WorldView] { return IsInstalledArtRelease(Object(WorldView(), TEXT("presentationRelease")))
                 ? FText::FromString(TEXT("The artwork installed with this game is selected.")) : FText::GetEmpty(); })]
@@ -448,7 +449,6 @@ void AOpenLegendPlayer::BuildHud()
             .HAlign(HAlign_Left).IsEnabled(false).Text(FText::FromString(TEXT("Encyclopedia")))]
         + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[SNew(STextBlock).TextStyle(&Style.Label)
             .ColorAndOpacity(Style.Muted).Text(FText::FromString(TEXT("Not available yet.")))]
-        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[GameButton(TEXT("Intelligence & allowance"), TEXT("ui-help"), Go(EMenu::Allowance))]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 2)[Heading(TEXT("WORLD OPPORTUNITIES"))]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(STextBlock).WrapTextAt(270.f).TextStyle(&Style.Label)
             .Text_Lambda([this] { return Opportunities; })]
