@@ -126,6 +126,7 @@ pub struct CheckpointContext {
     pub recovery_scope: String,
     pub timeline: String,
     pub can_load: bool,
+    pub can_restart: bool,
 }
 
 #[derive(Serialize, PartialEq)]

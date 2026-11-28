@@ -1,18 +1,24 @@
 #include "OpenLegendWorldHud.h"
+#include "OpenLegendCharacterFrame.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendMap.h"
 #include "OpenLegendMenuStyle.h"
+#include "OpenLegendScene.h"
 #include "OpenLegendSettings.h"
 #include "Net/OpenLegendSession.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
 #include "Math/TransformCalculus2D.h"
 #include "Misc/App.h"
 #include "Styling/SlateStyle.h"
 #include "Rendering/SlateRenderer.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
+#include "Slate/SceneViewport.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -21,11 +27,65 @@
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
+#include "Widgets/SViewport.h"
 #include "Widgets/Text/STextBlock.h"
 
 using namespace OpenLegend;
 namespace
 {
+class SBodyHealthHud final : public SLeafWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SBodyHealthHud) {} SLATE_END_ARGS()
+
+    void Construct(const FArguments&, APlayerController* InPlayer, AOpenLegendScene* InScene)
+    {
+        Player = InPlayer;
+        Scene = InScene;
+        SetVisibility(EVisibility::HitTestInvisible);
+        // The live camera and rendered pose can move without any new health data.
+        ForceVolatile(true);
+    }
+
+private:
+    TWeakObjectPtr<APlayerController> Player;
+    TWeakObjectPtr<AOpenLegendScene> Scene;
+
+    FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+
+    int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Elements,
+        int32 Layer, const FWidgetStyle&, bool) const override
+    {
+        const auto* Owner = Player.Get();
+        const auto* WorldScene = Scene.Get();
+        if (!WorldScene || !WorldScene->HasBodyHealthBars()) return Layer;
+        const auto* World = Owner ? Owner->GetWorld() : nullptr;
+        const auto* Client = World ? World->GetGameViewport() : nullptr;
+        const auto* Viewport = Client ? Client->GetGameViewport() : nullptr;
+        if (!Viewport || Viewport->GetSizeXY().GetMin() <= 0) return Layer;
+
+        const FGeometry& ViewportGeometry = Viewport->GetCachedGeometry();
+        const auto Scale = UE::Slate::Viewport::GetViewportLocalToPixelScale(ViewportGeometry, FVector2D(Viewport->GetSizeXY()));
+        const FVector2D Size(54, 4);
+        const FVector2D Bounds = Geometry.GetLocalSize();
+        static const FSlateRoundedBoxBrush Track(FLinearColor(0.02f, 0.025f, 0.02f, 0.9f), 2.f);
+        static const FSlateRoundedBoxBrush Fill(OpenLegendConditionMeterColor(TEXT("meter.health"), false), 2.f);
+        WorldScene->VisitBodyHealthBars([&](const FVector& Anchor, float Fraction)
+        {
+            FVector2D Pixel;
+            if (!Owner->ProjectWorldLocationToScreen(Anchor, Pixel)) return;
+            const auto Point = Geometry.AbsoluteToLocal(ViewportGeometry.LocalToAbsolute(Pixel / Scale));
+            if (Point.X < 0 || Point.Y < 0 || Point.X >= Bounds.X || Point.Y >= Bounds.Y) return;
+            const FSlateLayoutTransform At(Point - FVector2D(Size.X * .5, Size.Y));
+            FSlateDrawElement::MakeBox(Elements, Layer, Geometry.ToPaintGeometry(Size, At), &Track);
+            if (Fraction > 0)
+                FSlateDrawElement::MakeBox(Elements, Layer + 1,
+                    Geometry.ToPaintGeometry(FVector2D(Size.X * Fraction, Size.Y), At), &Fill);
+        });
+        return Layer + 1;
+    }
+};
+
 TSharedRef<SButton> IconButton(const TCHAR* Icon, const TCHAR* Label, FSimpleDelegate Click, float IconSize = 16)
 {
     const auto& Style = FMenuStyle::Get();
@@ -210,6 +270,11 @@ private:
     FSlateRoundedBoxBrush NorthFace{FLinearColor(.14f,.13f,.08f)};
 };
 }
+TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpenLegendScene& Scene)
+{
+    return SNew(SBodyHealthHud, &Player, &Scene);
+}
+
 TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
     TSharedRef<FInitialKnownPlaces> InitialPlaces)
 { return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap).InitialPlaces(InitialPlaces); }

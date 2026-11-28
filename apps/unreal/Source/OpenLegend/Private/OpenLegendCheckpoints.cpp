@@ -18,16 +18,17 @@ namespace
 {
 using namespace OpenLegend;
 constexpr TCHAR ReceiptRoute[] = TEXT("/api/saves/receipt");
-enum class ESaveOp { Idle, List, Create, Load, Delete, Check, Settings, Acknowledge };
+constexpr TCHAR ScenarioStart[] = TEXT("scenario-start");
+enum class ESaveOp { Idle, List, Create, Load, Restart, Delete, Check, Settings, Acknowledge };
 
 struct FCheckpointAccess
 {
     FString Scope, Owner, Timeline;
-    bool bLoad = false;
+    bool bLoad = false, bRestart = false;
     bool operator==(const FCheckpointAccess& Other) const
     {
         return SameWireText(Scope, Other.Scope) && SameWireText(Owner, Other.Owner)
-            && SameWireText(Timeline, Other.Timeline) && bLoad == Other.bLoad;
+            && SameWireText(Timeline, Other.Timeline) && bLoad == Other.bLoad && bRestart == Other.bRestart;
     }
 };
 
@@ -43,10 +44,19 @@ public:
     void Construct(const FArguments&, UOpenLegendSession& Owner)
     {
         Session = &Owner;
+        const auto Catalog = TAttribute<EVisibility>::CreateLambda([this]
+            { return bRestartOnly ? EVisibility::Collapsed : EVisibility::Visible; });
         ChildSlot[SNew(SVerticalBox).Visibility_Lambda([this] { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[
+                SNew(SVerticalBox).Visibility_Lambda([this] { return bRestartOnly && !bRestartFinished
+                    ? EVisibility::Visible : EVisibility::Collapsed; })
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SaveText(TEXT(
+                    "Start this scenario over? Find your previous progress in Checkpoints under Before last load."))]
+                + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Confirm restart"), [this] { Mutate(ESaveOp::Restart); },
+                    [this] { return CanWrite() && Key.bRestart; })]]
             + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
-                SaveText(TEXT("A checkpoint preserves the whole world. Loading one opens that world paused."))]
-            + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                SNew(SBox).Visibility(Catalog)[SaveText(TEXT("A checkpoint preserves the whole world. Loading one opens that world paused."))]]
+            + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox).Visibility(Catalog)
                 + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 6, 0)[SAssignNew(Label, SEditableTextBox)
                     .Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Checkpoint name")))]
                 + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Create checkpoint"), [this] { Mutate(ESaveOp::Create); },
@@ -54,12 +64,12 @@ public:
             + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
                 .AutoWrapText(true).Text_Lambda([this] { return FText::FromString(Status); })]
             + SVerticalBox::Slot().AutoHeight()[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 0))
-                + SWrapBox::Slot()[Button(TEXT("Refresh list"), [this] { ReadList(); }, [this] { return Idle(); })]
+                + SWrapBox::Slot()[SNew(SBox).Visibility(Catalog)[Button(TEXT("Refresh list"), [this] { ReadList(); }, [this] { return Idle(); })]]
                 + SWrapBox::Slot()[SNew(SBox)
                     .Visibility_Lambda([this] { return Pending ? EVisibility::Visible : EVisibility::Collapsed; })[
                     Button(TEXT("Check original result"), [this] { CheckReceipt(); }, [this] { return Idle() && Pending; },
                         TEXT("Look up the original checkpoint request without sending it again."))]]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 5)[SAssignNew(Rows, SVerticalBox)]];
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 5)[SAssignNew(Rows, SVerticalBox).Visibility(Catalog)]];
         Owner.OnViewChanged.AddSP(this, &SCheckpoints::OnView);
     }
 
@@ -68,15 +78,16 @@ public:
         if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
     }
 
-    bool SetOpen(bool Want)
+    bool SetOpen(bool Want, bool RestartOnly)
     {
         if (Want == bOpen && !Want) return true;
         if (Want)
         {
             const auto Current = Access();
-            if (Current.Owner.IsEmpty()) return false;
+            if (Current.Owner.IsEmpty() || (RestartOnly && !Current.bRestart)) return false;
             if (bOpen) return true;
             bOpen = true;
+            bRestartOnly = RestartOnly;
             Adopt(Current);
             return true;
         }
@@ -101,7 +112,8 @@ private:
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
         if (!Bool(Object(View, TEXT("access")), TEXT("canManageSaves"))) return {};
         const auto C = Object(View, TEXT("checkpoint"));
-        return {String(C, TEXT("scope")), String(C, TEXT("recoveryScope")), String(C, TEXT("timeline")), Bool(C, TEXT("canLoad"))};
+        return {String(C, TEXT("scope")), String(C, TEXT("recoveryScope")), String(C, TEXT("timeline")),
+            Bool(C, TEXT("canLoad")), Bool(C, TEXT("canRestart"))};
     }
 
     bool Idle() const { return bOpen && !Key.Owner.IsEmpty() && Busy == ESaveOp::Idle; }
@@ -126,6 +138,7 @@ private:
         Pending.Reset();
         Saves.Reset(); Next.Reset(); Autosaves.Reset(); Confirm.Reset(); ConfirmOp = ESaveOp::Idle;
         bPolicyDirty = bPolicyOpen = false;
+        bRestartFinished = false;
         Status.Reset();
         Rows->ClearChildren();
         Label->SetText(FText::GetEmpty());
@@ -138,7 +151,10 @@ private:
         if (Key.Owner.IsEmpty()) { Status = TEXT("Checkpoint access is unavailable."); return; }
         FString Route;
         if (Session->LoadPendingReceipt(Route, Pending, Handle, EOpenLegendReceiptGroup::Checkpoint))
+        {
             Status = TEXT("Check the result of your earlier checkpoint request.");
+            if (bRestartOnly) { CheckReceipt(); return; }
+        }
         ReadList();
     }
 
@@ -171,7 +187,7 @@ private:
 
     void ReadList(bool More = false)
     {
-        if (!Idle()) return;
+        if (!Idle() || bRestartOnly) return;
         auto Body = MakeShared<FJsonObject>();
         if (More && Next) Body->SetObjectField(TEXT("before"), MakeShared<FJsonObject>(*Next));
         Send(ESaveOp::List, TEXT("/api/saves/list"), Body, [this, More](int32 Code, FObject Result)
@@ -204,6 +220,7 @@ private:
     {
         if (!CanWrite() || ((Op == ESaveOp::Load || Op == ESaveOp::Delete) && (!Confirm || ConfirmOp != Op))) return;
         if (Op == ESaveOp::Load && (!Key.bLoad || !Bool(Confirm, TEXT("compatible")))) return;
+        if (Op == ESaveOp::Restart && (!bRestartOnly || !Key.bRestart || bRestartFinished)) return;
         auto Body = MakeShared<FJsonObject>();
         if (Op == ESaveOp::Delete)
         {
@@ -218,7 +235,9 @@ private:
         }
 
         const bool Create = Op == ESaveOp::Create;
-        FString Name = Create ? Label->GetText().ToString().TrimStartAndEnd() : String(Confirm, TEXT("label"));
+        const bool Restart = Op == ESaveOp::Restart;
+        FString Name = Restart ? TEXT("Restart scenario")
+            : Create ? Label->GetText().ToString().TrimStartAndEnd() : String(Confirm, TEXT("label"));
         if (Name.IsEmpty() && Create) Name = TEXT("Manual save");
         if (Name.Len() > 80) { Status = TEXT("Use a checkpoint name of 80 characters or fewer."); return; }
         const auto Request = MakeShared<FJsonObject>();
@@ -230,7 +249,7 @@ private:
         if (Create) { Body->SetStringField(TEXT("id"), Id); Body->SetStringField(TEXT("label"), Name); }
         else
         {
-            const FString Target = String(Confirm, TEXT("id"));
+            const FString Target = Restart ? ScenarioStart : String(Confirm, TEXT("id"));
             Request->SetStringField(TEXT("saveId"), Target);
             Body->SetStringField(TEXT("id"), Target);
             Body->SetStringField(TEXT("requestId"), Id);
@@ -256,6 +275,7 @@ private:
 
     void Settle(const FObject& Result)
     {
+        bRestartFinished = Bool(Result, TEXT("ok")) && String(Pending, TEXT("saveId")) == ScenarioStart;
         Session->ClearPendingReceipt(Handle);
         Pending.Reset();
         Confirm.Reset();
@@ -394,7 +414,8 @@ private:
     ESaveOp Busy = ESaveOp::Idle, ConfirmOp = ESaveOp::Idle;
     uint64 Sequence = 0;
     FString Status;
-    bool bOpen = false, bPolicyOpen = false, bPolicyDirty = false, bAutomatic = false;
+    bool bOpen = false, bRestartOnly = false, bRestartFinished = false;
+    bool bPolicyOpen = false, bPolicyDirty = false, bAutomatic = false;
     double PolicyRevision = -1;
     int32 Minutes = 0, Retain = 0;
 };
@@ -405,7 +426,7 @@ TSharedRef<SWidget> MakeOpenLegendCheckpoints(UOpenLegendSession& Session)
     return SNew(SCheckpoints, Session);
 }
 
-bool SetOpenLegendCheckpointsOpen(SWidget& Widget, bool bOpen)
+bool SetOpenLegendCheckpointsOpen(SWidget& Widget, bool bOpen, bool bRestartOnly)
 {
-    return static_cast<SCheckpoints&>(Widget).SetOpen(bOpen);
+    return static_cast<SCheckpoints&>(Widget).SetOpen(bOpen, bRestartOnly);
 }

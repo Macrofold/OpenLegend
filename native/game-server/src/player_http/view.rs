@@ -135,6 +135,7 @@ impl Views {
                 telemetry,
                 narrator,
                 self.god_mode,
+                self.routes.loads.restart_opening(&scope.scope.world_id).is_some(),
                 budget,
             )
             .await?;

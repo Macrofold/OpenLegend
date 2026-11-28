@@ -2,7 +2,7 @@
 //! receipt. Waiting and live entry share one bound socket and database writer.
 use super::{
     DatabaseConfig, LaunchError, ListenerSettings, PreparedGame, ai_budget_limit, build_cache,
-    checkpoint_load::LoadInbox, serve_with_recovery, setting, shutdown_signal,
+    serve_with_recovery, setting, shutdown_signal,
 };
 use crate::{
     access_http::{BrowserOrigin, guard_origin},
@@ -50,8 +50,11 @@ pub(super) async fn serve(
     let opening = release.join("opening.json");
     let opening_sha = std::env::var("OPEN_LEGEND_CREATION_OPENING_SHA256")?;
     let startup = Arc::new(StartupStorage::open(release, database, 1, true).await?);
+    if settings.local {
+        startup.store.begin_local_allowance()?;
+    }
     let clock_rate = startup.base_clock_rate(release)?;
-    let budget_usd = ai_budget_limit()?;
+    let budget_usd = ai_budget_limit(settings.local)?;
     let mut operating = operating_settings(&settings, clock_rate, budget_usd)?;
     operating.extend(crate::npc::creation_model_settings(
         budget_usd,
@@ -125,7 +128,7 @@ pub(super) async fn serve(
                         browser.as_ref().clone(),
                         &settings,
                         bound.port(),
-                        Arc::new(LoadInbox::default()),
+                        super::scenario_loads(&release, &settings, &startup.store)?,
                         false,
                         None,
                     )
@@ -233,7 +236,7 @@ fn operating_settings(
             "departureGraceMs".to_owned(),
             json!(setting("OPEN_LEGEND_EXIT_GRACE_SECONDS", "15")?.parse::<f64>()? * 1000.0),
         ),
-        ("monthlyActorAiBudgetUsd".to_owned(), json!(budget_usd)),
+        (if settings.local { "gameSessionAiBudgetUsd" } else { "monthlyActorAiBudgetUsd" }.to_owned(), json!(budget_usd)),
         (
             "creatorToolsEnabled".to_owned(),
             json!(setting("OPEN_LEGEND_GOD_MODE", "false")? == "true"),

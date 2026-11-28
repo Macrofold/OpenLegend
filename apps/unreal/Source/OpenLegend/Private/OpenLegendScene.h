@@ -46,6 +46,9 @@ public:
     // Context menus may hit the player's body. Camera, movement and attack traces ignore it.
     bool HitsOwnBody(const FVector& Start, const FVector& End) const;
     OpenLegend::FObject CurrentContact(const FString& PublicId) const;
+    bool HasBodyHealthBars() const { return OwnHealth.IsSet() || !ContactHealth.IsEmpty(); }
+    // Paint only known injury or recent recovery at the bodies' rendered head positions.
+    void VisitBodyHealthBars(TFunctionRef<void(const FVector&, float)> Paint) const;
     // Build the selection choices only when the player opens the nearby view.
     TArray<TPair<FString, FString>> ContactChoices() const;
     uint64 CameraGeometryRevision() const { return GeometryRevision; }
@@ -65,6 +68,12 @@ private:
         double DistanceToEdge(const FVector& Point, const FVector2D& Direction) const;
     };
 
+    struct FInstalledModel
+    {
+        FString Assets;
+        double Yaw = 0;
+    };
+
     struct FBodyArt
     {
         TArray<TWeakObjectPtr<UMeshComponent>> Parts;
@@ -75,6 +84,7 @@ private:
         bool bMoving = false;
         FString Paths;
         FVector Offset = FVector::ZeroVector;
+        double ModelYaw = 0;
         double ModelHeight = 0;
         double PictureHeight = 0;
         double Height = 0;
@@ -90,6 +100,22 @@ private:
         OpenLegend::FObject Projection;
         FBodyArt Art;
     };
+
+    struct FHealthBar
+    {
+        FString Meter;
+        double Version = 0;
+        double RecoveredUntil = 0;
+        float Fraction = 0;
+        bool bInjured = false;
+        bool IsActive(double Now) const { return bInjured || RecoveredUntil > Now; }
+    };
+
+    static TOptional<FHealthBar> BodyHealth(const OpenLegend::FObject& Source, const FHealthBar* Previous);
+    OpenLegend::TWireStringMap<FHealthBar> ContactHealth;
+    TOptional<FHealthBar> OwnHealth;
+    TSharedPtr<FJsonValue> OwnHealthAttributes;
+    double OwnHealthLife = -1;
 
     struct FSight
     {
@@ -177,7 +203,7 @@ private:
     double OwnHeight = 0, OwnWidth = 0;
     OpenLegend::FObject Map;
     OpenLegend::FObject ArtRelease;
-    OpenLegend::TWireStringMap<FString> Models;
+    OpenLegend::TWireStringMap<FInstalledModel> Models;
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;

@@ -249,6 +249,7 @@ pub(super) async fn receipt(State(state): State<PlayerRoutes>, request: Request)
 }
 
 const LOADED: &str = "The checkpoint was loaded. The world opened paused.";
+const RESTARTED: &str = "The scenario restarted from the beginning.";
 const REFUSED_LOAD: &str = "The checkpoint could not be loaded. The previous world was kept.";
 const LOAD_PENDING: &str = "The original load is still in progress. Nothing was resubmitted.";
 const LOAD_CONFLICT: &str = "The saved checkpoint does not match the original load request.";
@@ -258,7 +259,18 @@ pub(super) async fn load(State(state): State<PlayerRoutes>, request: Request) ->
         Ok(call) => call,
         Err(response) => return response,
     };
-    if !valid_checkpoint_id(&call.input.id) {
+    use crate::launch::checkpoint_load::RESTART_SCENARIO;
+    let restart = call.input.id == RESTART_SCENARIO;
+    let opening = if restart {
+        let Some(opening) = state.loads.restart_opening(&call.authorized.scope.world_id) else {
+            return invalid_request();
+        };
+        if call.input.keep_current_models { return invalid_request(); }
+        Some(opening.clone())
+    } else {
+        None
+    };
+    if !restart && !valid_checkpoint_id(&call.input.id) {
         return invalid_request();
     }
     let authorized = if call.authorized.lab_permit().is_some() {
@@ -292,7 +304,7 @@ pub(super) async fn load(State(state): State<PlayerRoutes>, request: Request) ->
                 let result = ResultMessage {
                     ok: true,
                     code: "loaded",
-                    message: LOADED,
+                    message: if restart { RESTARTED } else { LOADED },
                 };
                 match wire::encode(&result, b"", b"", state.game.host.budget()) {
                     Ok(bytes) => json_response(StatusCode::OK, bytes),
@@ -308,6 +320,7 @@ pub(super) async fn load(State(state): State<PlayerRoutes>, request: Request) ->
                 models,
                 authorized: authorized.clone(),
                 custody: call.custody,
+                opening,
             }) {
                 Ok(LoadState::Pending) => refusal(StatusCode::ACCEPTED, "pending", LOAD_PENDING),
                 Ok(LoadState::Refused) => refusal(StatusCode::CONFLICT, "loading", REFUSED_LOAD),
@@ -337,7 +350,8 @@ async fn load_receipt(
     label: &str,
     timeline: &str,
 ) -> Response {
-    if !valid_checkpoint_id(slot)
+    let restart = slot == crate::launch::checkpoint_load::RESTART_SCENARIO;
+    if (!restart && !valid_checkpoint_id(slot))
         || timeline.is_empty()
         || timeline.len() > 200
         || label.is_empty()
@@ -352,15 +366,16 @@ async fn load_receipt(
         .await;
     publish(state, authorized, || {
         let prior = observed.map_err(|error| failure(&CaptureError::from(error)))?;
+        let loaded = if restart { RESTARTED } else { LOADED };
         let conflict = || refusal(StatusCode::CONFLICT, "idempotency-conflict", LOAD_CONFLICT);
         let (status, message, result) = match prior {
             LoadReceipt::Completed => (
                 CreationReceipt::Resolved,
-                LOADED,
+                loaded,
                 Some(ResultMessage {
                     ok: true,
                     code: "loaded",
-                    message: LOADED,
+                    message: loaded,
                 }),
             ),
             LoadReceipt::Conflict => return Err(conflict()),

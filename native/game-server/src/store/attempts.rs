@@ -173,19 +173,33 @@ fn microusd(value: f64) -> StoreResult<i64> {
     }
 }
 
-async fn exposure(tx: &tokio_postgres::Transaction<'_>, actor: &str) -> StoreResult<i64> {
+// Use the funding assignment in both admission and display. The session path
+// follows the existing budget index and never depends on the system clock.
+macro_rules! funded_attempts {
+    () => { "FROM attempts a LEFT JOIN attempt_scopes s ON s.attempt_id=a.id \
+        WHERE ($2::text IS NOT NULL AND a.id IN (SELECT attempt_id FROM attempt_budgets WHERE budget_id=$2)) \
+        OR ($2::text IS NULL AND a.created_at >= extract(epoch from date_trunc('month', now() AT TIME ZONE 'UTC'))*1000 \
+        AND (s.actor_id=$1 OR s.actor_id IS NULL))" };
+}
+pub(super) use funded_attempts;
+
+async fn exposure(tx: &tokio_postgres::Transaction<'_>, actor: &str, session: Option<&str>) -> StoreResult<i64> {
     let row = tx.query_one(
-        "SELECT coalesce(sum(a.spent + CASE WHEN a.status='reserved' THEN a.reserved ELSE 0 END),0)::bigint \
-         FROM attempts a LEFT JOIN attempt_scopes s ON s.attempt_id=a.id \
-         WHERE a.created_at >= extract(epoch from date_trunc('month', now() AT TIME ZONE 'UTC'))*1000 \
-         AND (s.actor_id=$1 OR s.actor_id IS NULL)",
-        &[&actor],
+        concat!("SELECT coalesce(sum(a.spent + CASE WHEN a.status='reserved' THEN a.reserved ELSE 0 END),0)::bigint ", funded_attempts!()),
+        &[&actor, &session],
     ).await?;
     let result = row.try_get::<_, i64>(0)?;
     sql_microusd(super::ordinal(result)?)
 }
 
 impl Store {
+    /// Called once after taking the local game's exclusive database writer.
+    /// The same Store and its allowance survive any in-process world load.
+    pub(crate) fn begin_local_allowance(&self) -> StoreResult<()> {
+        self.local_allowance.set(Arc::from(format!("local-game:{}", uuid::Uuid::new_v4())))
+            .map_err(|_| StoreError::InvalidRecord)
+    }
+
     pub(crate) async fn conversation_transfers(&self, job: &str) -> StoreResult<(bool, bool)> {
         let job = job.to_owned();
         self.read_operational(move |tx| Box::pin(async move {
@@ -208,9 +222,10 @@ impl Store {
         let amount = sql_microusd(amount)?;
         let ceiling = sql_microusd(ceiling)?;
         let actor = actor.to_owned();
+        let session = self.local_allowance.get().cloned();
         self.read_operational(move |tx| {
             Box::pin(async move {
-                Ok(exposure(tx, &actor)
+                Ok(exposure(tx, &actor, session.as_deref())
                     .await?
                     .checked_add(amount)
                     .is_some_and(|sum| sum <= ceiling))
@@ -296,6 +311,7 @@ impl Store {
         {
             return Err(CommitError::RolledBack(StoreError::InvalidRecord));
         }
+        let session = self.local_allowance.get().cloned();
         self.operational(move |tx| Box::pin(async move {
             if tx.query_opt("SELECT id FROM attempts WHERE id=$1", &[&request.id]).await?.is_some() {
                 return Ok(AttemptAdmission::Existing);
@@ -305,7 +321,7 @@ impl Store {
             {
                 return Ok(AttemptAdmission::Exhausted);
             }
-            if exposure(tx, &request.actor).await?.checked_add(amount).is_none_or(|sum| sum > ceiling) {
+            if exposure(tx, &request.actor, session.as_deref()).await?.checked_add(amount).is_none_or(|sum| sum > ceiling) {
                 return Ok(AttemptAdmission::Exhausted);
             }
             let escalation_reason = match &claim {
@@ -344,6 +360,9 @@ impl Store {
                 &[&request.id, &request.provider.sql(), &amount, &now_ms()],
             ).await?;
             tx.execute("INSERT INTO attempt_scopes(attempt_id,actor_id) VALUES($1,$2)", &[&request.id, &request.actor]).await?;
+            if let Some(session) = session.as_deref() {
+                tx.execute("INSERT INTO attempt_budgets(attempt_id,budget_id) VALUES($1,$2)", &[&request.id, &session]).await?;
+            }
             let execution = if request.background { "background" } else { "primary" };
             tx.execute(
                 "INSERT INTO cognition_attempt_links(attempt_id,root_job_id,category,level,stage,execution_class,escalation_reason) \

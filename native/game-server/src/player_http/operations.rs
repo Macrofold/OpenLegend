@@ -173,7 +173,7 @@ pub(super) async fn state(State(state): State<PlayerRoutes>, headers: HeaderMap)
                 return busy();
             };
             let context = if capabilities.contains(&Capability::Save) {
-                let Ok(context) = checkpoint_context(scope, &key) else {
+                let Ok(context) = checkpoint_context(scope, &key, state.loads.restart_opening(&scope.world_id).is_some()) else {
                     return busy();
                 };
                 Some(context)

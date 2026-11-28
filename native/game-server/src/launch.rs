@@ -113,9 +113,12 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
         _ => return Err("Unsupported OPEN_LEGEND_STARTUP_MODE".into()),
     }
     let startup = Arc::new(StartupStorage::open(release, database, 1, false).await?);
+    if settings.local {
+        startup.store.begin_local_allowance()?;
+    }
     let game =
         CurrentServer::from_storage(release, Some(&release.join("navigation")), &startup).await?;
-    let loads = Arc::new(LoadInbox::default());
+    let loads = scenario_loads(release, &settings, &startup.store)?;
     let game = PreparedGame::open(
         Arc::new(game),
         browser.clone(),
@@ -128,6 +131,22 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
     .await?;
     println!("OpenLegend listening on {bound}");
     serve_with_recovery(game, listen, None, release, browser, &settings, startup).await
+}
+
+fn scenario_loads(
+    release: &Path,
+    settings: &ListenerSettings,
+    store: &crate::store::Store,
+) -> Result<Arc<LoadInbox>, LaunchError> {
+    let opening = if settings.local {
+        let digest = setting("OPEN_LEGEND_CREATION_OPENING_SHA256", "")?;
+        (!digest.is_empty())
+            .then(|| crate::creation::bundle::Bundle::open(store, release.join("opening.json"), &digest))
+            .transpose()?
+    } else {
+        None
+    };
+    Ok(Arc::new(LoadInbox::with_opening(opening)))
 }
 
 async fn serve_with_recovery(
@@ -265,7 +284,7 @@ impl PreparedGame {
         }
         let limit_usd = match lab_parent {
             Some(_) => budget_limit("OPEN_LEGEND_LAB_BUDGET_USD", "0")?,
-            None => ai_budget_limit()?,
+            None => ai_budget_limit(settings.local)?,
         };
         let data = match lab_parent {
             Some(parent) => parent.data.clone(),
@@ -662,6 +681,11 @@ async fn run(
                 .next()
                 .await
                 .map_err(|_| "Cannot admit a checkpoint request")?;
+            if request.opening.is_some() {
+                // Shutdown drains the writer before a restart. Keep the old
+                // clock setting if the reviewed replacement cannot be loaded.
+                return Ok::<_, LaunchError>(Some(request));
+            }
             match clock
                 .pause_for_recovery(recovery_authority.clone(), request.authorized.clone())
                 .await
@@ -787,8 +811,8 @@ async fn build_cache(request: Request, next: Next) -> Response {
     response
 }
 
-fn ai_budget_limit() -> Result<f64, LaunchError> {
-    budget_limit("AI_BUDGET_USD", "50")
+fn ai_budget_limit(local: bool) -> Result<f64, LaunchError> {
+    budget_limit("AI_BUDGET_USD", if local { "10" } else { "50" })
 }
 
 fn budget_limit(name: &str, default: &str) -> Result<f64, LaunchError> {

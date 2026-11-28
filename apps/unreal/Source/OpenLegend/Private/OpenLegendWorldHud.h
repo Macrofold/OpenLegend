@@ -5,8 +5,11 @@
 
 class SWidget;
 class UOpenLegendSession;
+class AOpenLegendScene;
+class APlayerController;
 namespace OpenLegend { struct FInitialKnownPlaces; }
 
+TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpenLegendScene& Scene);
 TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
     TSharedRef<OpenLegend::FInitialKnownPlaces> InitialPlaces);
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,

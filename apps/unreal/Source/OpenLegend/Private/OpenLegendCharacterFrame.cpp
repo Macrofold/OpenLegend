@@ -33,7 +33,6 @@ using namespace OpenLegend;
 
 // Gildmoss uses coral for critical readings. Only the world's projection declares one critical.
 const FLinearColor ConditionDanger = FLinearColor::FromSRGBColor(FColor(240, 138, 118));
-FLinearColor MeterColor(const FString& Role, bool bCritical);
 
 struct FFrameCatalog
 {
@@ -260,7 +259,7 @@ private:
                 const bool bCritical = Bool(Attribute, TEXT("critical"));
                 const auto ColorRole = String(Look, TEXT("color"));
                 Box(3, Track, FVector2D(Extent.X * FMath::Clamp((Value - Min) / (Max - Min), 0., 1.), Extent.Y),
-                    White, MeterColor(ColorRole, bCritical));
+                    White, OpenLegendConditionMeterColor(ColorRole, bCritical));
                 const auto ValueBox = Object(Layout, TEXT("value"));
                 Text(4, FVector2D(NumberOr(ValueBox, TEXT("x"), Track.X), NumberOr(ValueBox, TEXT("y"), Track.Y) - 3),
                     FText::AsNumber(FMath::RoundToInt(Value)).ToString(), 10, bCritical);
@@ -492,14 +491,11 @@ TSharedRef<SWidget> FrameName(const FObject& Frame)
 }
 }
 
-namespace
-{
-FLinearColor MeterColor(const FString& Role, bool bCritical)
+FLinearColor OpenLegendConditionMeterColor(const FString& Role, bool bCritical)
 {
     if (bCritical) return ConditionDanger;
     const auto Color = String(FFrameCatalog::Get().Colors, *Role);
     return Color.IsEmpty() ? FMenuStyle::Get().Gold : FLinearColor::FromSRGBColor(FColor::FromHex(Color));
-}
 }
 
 TSharedRef<SWidget> MakeOpenLegendInjuryIcon(const OpenLegend::FObject& Injury, FSimpleDelegate OpenCharacter)
@@ -584,7 +580,7 @@ void UpdateOpenLegendConditionBar(SProgressBar& Bar, double Fraction, const FStr
     static const FSlateRoundedBoxBrush WarningTrack(Base, 3.f, ConditionDanger, 1.f);
     Bar.SetPercent(TOptional<float>(FMath::Clamp(float(Fraction), 0.f, 1.f)));
     Bar.SetBackgroundImage(bCritical ? &WarningTrack : &Track);
-    Bar.SetFillColorAndOpacity(MeterColor(ColorRole, bCritical));
+    Bar.SetFillColorAndOpacity(OpenLegendConditionMeterColor(ColorRole, bCritical));
 }
 
 TSharedRef<SWidget> MakeOpenLegendCharacterHud(UOpenLegendSession& Session, FSimpleDelegate OpenCharacter,

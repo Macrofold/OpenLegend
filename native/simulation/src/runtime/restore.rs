@@ -303,7 +303,7 @@ impl NativeWorldSession {
         self.require_unused_restore()?;
         let _decode = decode_preparation(bytes, &self.budget)?;
         let input: RestoreInput = serde_json::from_slice(bytes).map_err(failure)?;
-        self.start_restore_reconciliation(input, materials)
+        self.start_restore_reconciliation(input, materials, true)
     }
 
     /// Start reconciliation from the Rust application's admitted operational
@@ -313,10 +313,11 @@ impl NativeWorldSession {
         &mut self,
         mut input: RestoreInput,
         materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
+        open_paused: bool,
     ) -> Result<CandidateKey, RuntimeError> {
         self.require_unused_restore()?;
         input.retention_preparation.direct_membership = true;
-        self.start_restore_reconciliation(input, materials)
+        self.start_restore_reconciliation(input, materials, open_paused)
     }
 
     fn require_unused_restore(&self) -> Result<(), RuntimeError> {
@@ -330,10 +331,11 @@ impl NativeWorldSession {
         &mut self,
         input: RestoreInput,
         materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
+        open_paused: bool,
     ) -> Result<CandidateKey, RuntimeError> {
         let key = self
             .session
-            .begin_restore(input, self.history_edit_limits, materials)
+            .begin_restore(input, self.history_edit_limits, materials, open_paused)
             .map_err(failure)?;
         self.restoring = Some(key);
         Ok(key)

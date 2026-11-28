@@ -116,9 +116,11 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
 {
     if (!Session() || (Page != EMenu::Closed && (!bHasPresentedWorld || !Session()->GetView()))) return false;
     if (MenuPage == Page && Page != EMenu::Map && Page != EMenu::Notes) return true;
-    if (MenuPage == EMenu::Checkpoints && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, false)) return false;
+    if ((MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart)
+        && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, false)) return false;
     if (!SetOpenLegendReadingPage(*ReadingPanel, Page)) return false;
-    if (Page == EMenu::Checkpoints && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, true)) return false;
+    if ((Page == EMenu::Checkpoints || Page == EMenu::Restart)
+        && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, true, Page == EMenu::Restart)) return false;
     if (Page != EMenu::Closed && bComposerOpen) CloseWorldComposer();
     SetOpenLegendCraftingOpen(*CraftingPanel, Page == EMenu::Crafting);
     ReleaseInput();
@@ -155,9 +157,8 @@ void AOpenLegendPlayer::ReadAllowance()
         const auto Budget = Object(Result, TEXT("budget"));
         if (Code != 200 || !Budget) { P->AllowanceText = TEXT("Allowance could not be read."); return; }
         if (!Bool(Ai, TEXT("llmConfigured")) || NumberOr(Ai, TEXT("allowanceLimitUsd"), 0) <= 0)
-        { P->AllowanceText = TEXT("No allowance is available for this character."); return; }
-        const auto Account = Object(Object(Budget, TEXT("accounts")), *Id);
-        const double Spent = NumberOr(Account, TEXT("spentUsd"), 0), Reserved = NumberOr(Account, TEXT("reservedUsd"), 0);
+        { P->AllowanceText = TEXT("AI is unavailable. Check the local server’s AI setup and allowance."); return; }
+        const double Spent = NumberOr(Budget, TEXT("spentUsd"), 0), Reserved = NumberOr(Budget, TEXT("reservedUsd"), 0);
         P->AllowanceText = FString::Printf(TEXT("$%.2f remaining · %s"),
             FMath::Max(0., NumberOr(Ai, TEXT("allowanceLimitUsd"), 0) - Spent - Reserved), *String(Budget, TEXT("period")));
     });
@@ -361,6 +362,7 @@ void AOpenLegendPlayer::BuildHud()
         if (MenuPage == EMenu::Events || MenuPage == EMenu::Notes) return FText::FromString(TEXT("Journal"));
         if (MenuPage == EMenu::Inventory) return FText::FromString(TEXT("Character"));
         if (MenuPage == EMenu::Checkpoints) return FText::FromString(TEXT("Checkpoints"));
+        if (MenuPage == EMenu::Restart) return FText::FromString(TEXT("Restart scenario"));
         if (MenuPage == EMenu::Settings) return FText::FromString(TEXT("Settings & help"));
         if (MenuPage == EMenu::Allowance) return FText::FromString(TEXT("Intelligence & allowance"));
         if (MenuPage == EMenu::Building) return FText::FromString(TEXT("Building"));
@@ -433,6 +435,10 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
             SNew(SBox).Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("access")), TEXT("canManageSaves"))
                 ? EVisibility::Visible : EVisibility::Collapsed; })[GameButton(TEXT("Checkpoints"), TEXT("ui-checkpoints"), Go(EMenu::Checkpoints))]]
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 3)[
+            SNew(SBox).Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("checkpoint")), TEXT("canRestart"))
+                ? EVisibility::Visible : EVisibility::Collapsed; })[
+                GameButton(TEXT("Restart scenario"), TEXT("ui-checkpoints"), Go(EMenu::Restart))]]
         + SVerticalBox::Slot().AutoHeight().Padding(8, 12)[SNew(STextBlock).WrapTextAt(270.f).TextStyle(&Style.Label)
             .Text_Lambda([WorldView] { return IsInstalledArtRelease(Object(WorldView(), TEXT("presentationRelease")))
                 ? FText::FromString(TEXT("The artwork installed with this game is selected.")) : FText::GetEmpty(); })]
@@ -575,7 +581,7 @@ void AOpenLegendPlayer::BuildHud()
     const auto IsDockedTask = [this]
     {
         return MenuPage == EMenu::Settings || MenuPage == EMenu::Controls
-            || MenuPage == EMenu::Checkpoints || MenuPage == EMenu::InView;
+            || MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart || MenuPage == EMenu::InView;
     };
     const auto TaskMargins = [this, IsDockedTask, NarrowHotbar, HotbarClearance](FVector2D Size)
     {
@@ -604,6 +610,8 @@ void AOpenLegendPlayer::BuildHud()
     for (auto Navigation : {EUINavigation::Left, EUINavigation::Right, EUINavigation::Up, EUINavigation::Down})
         TaskNavigation->SetNavigationStop(Navigation);
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+        + SOverlay::Slot()[SNew(SBox).Visibility_Lambda(InWorld)[
+            Scene ? MakeOpenLegendBodyHealthHud(*this, *Scene) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
             SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map), InitialPlaces) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)[
@@ -786,7 +794,10 @@ void AOpenLegendPlayer::BuildHud()
                             { return IsRecord(MenuPage) ? EVisibility::Collapsed : EVisibility::Visible; })
                         + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this] { return MenuPage == EMenu::Controls || MenuPage == EMenu::Settings
                             ? EVisibility::Visible : EVisibility::Collapsed; })[SettingsPanel.ToSharedRef()]]
-                        + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Checkpoints))[CheckpointsPanel.ToSharedRef()]]
+                        + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this] {
+                            return MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart
+                                ? EVisibility::Visible : EVisibility::Collapsed;
+                        })[CheckpointsPanel.ToSharedRef()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Building))[BuildConstructionPanel()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Allowance))[SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight()[Heading(TEXT("YOUR ALLOWANCE"))]

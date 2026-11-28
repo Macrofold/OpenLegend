@@ -11,6 +11,7 @@ class UOpenLegendSession;
 
 TSharedRef<IToolTip> MakeOpenLegendConditionTip(const OpenLegend::FObject& Attribute, const FString& DisplayValue);
 FLinearColor OpenLegendConditionInk(bool bCritical);
+FLinearColor OpenLegendConditionMeterColor(const FString& Role, bool bCritical);
 TSharedRef<SWidget> MakeOpenLegendInjuryIcon(const OpenLegend::FObject& Injury, FSimpleDelegate OpenCharacter = {});
 TSharedRef<SWidget> MakeOpenLegendConditionMeter(double Fraction, const FString& ColorRole, bool bCritical);
 TSharedRef<SProgressBar> MakeOpenLegendConditionBar();

@@ -7,12 +7,15 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 use uuid::Uuid;
 
+pub(crate) const RESTART_SCENARIO: &str = "scenario-start";
+
 pub(crate) struct LoadRequest {
     pub(crate) id: Uuid,
     pub(crate) slot: String,
     pub(crate) authorized: Arc<AuthorizedScope>,
     pub(crate) custody: ByteReservation,
     pub(crate) models: Option<Arc<crate::lab::decisions::settings::Settings>>,
+    pub(crate) opening: Option<Arc<crate::creation::bundle::Bundle>>,
 }
 
 #[derive(Clone)]
@@ -70,11 +73,19 @@ pub(crate) enum LoadState {
 
 #[derive(Default)]
 pub(crate) struct LoadInbox {
+    opening: Option<Arc<crate::creation::bundle::Bundle>>,
     queue: Mutex<Queue>,
     ready: Notify,
 }
 
 impl LoadInbox {
+    pub(super) fn with_opening(opening: Option<crate::creation::bundle::Bundle>) -> Self {
+        Self { opening: opening.map(Arc::new), ..Self::default() }
+    }
+
+    pub(crate) fn restart_opening(&self, world: &str) -> Option<&Arc<crate::creation::bundle::Bundle>> {
+        self.opening.as_ref().filter(|opening| opening.world() == world)
+    }
     /// Submit within the current save grant's disclosure boundary. Only the
     /// launch supervisor may take the operation out of the waiting slot.
     pub(crate) fn submit(&self, request: LoadRequest) -> Result<LoadState, ()> {

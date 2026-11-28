@@ -272,6 +272,11 @@ def prepare_current_art(work, project, editor, revision, env, log):
 
     for source in recipe["models"].values():
         add_input(source, "model/gltf-binary")
+    model_yaw = recipe["modelYawDegrees"]
+    if set(model_yaw) - set(recipe["models"].values()) or any(
+        type(yaw) not in (int, float) or not math.isfinite(yaw) for yaw in model_yaw.values()
+    ):
+        raise ValueError("Model yaw must name a selected model source and give its finite angle.")
     mercenary = recipe["mercenary"]
     for source in mercenary.values():
         add_input(source, {".glb": "model/gltf-binary", ".json": "application/json",
@@ -559,6 +564,10 @@ def prepare_current_art(work, project, editor, revision, env, log):
     settings.extend(
         f"+Model={json.dumps('|'.join((key, *paths)), ensure_ascii=False)}"
         for key, paths in bindings.items()
+    )
+    settings.extend(
+        f"+ModelYaw={json.dumps(f'{key}|{model_yaw[source]}')}"
+        for key, source in recipe["models"].items() if source in model_yaw
     )
     if imported["scenery"].keys() != scenery.keys():
         raise ValueError("Unreal did not import all released scenery shapes.")

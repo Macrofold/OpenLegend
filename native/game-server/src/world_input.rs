@@ -119,6 +119,12 @@ struct Window {
     game_seconds: f64,
 }
 
+struct StoppedWindow {
+    advance: u64,
+    sequence: u64,
+    expires: Instant,
+}
+
 struct Input {
     audience: Arc<AuthorizedScope>,
     life: Option<u64>,
@@ -131,6 +137,7 @@ struct Input {
     profile: Option<SteeringProfile>,
     published_progress: Option<(u64, SteeringProgress)>,
     held_for_advance: Option<u64>,
+    stopped_window: Option<StoppedWindow>,
     _custody: ByteReservation,
 }
 
@@ -336,7 +343,7 @@ impl WorldInputs {
                 let now = Instant::now();
                 expire_inputs(&mut state, actor, now)?;
                 let input = &mut state.actors[actor];
-                let release = match update {
+                let (release, stopped) = match update {
                     InputUpdate::Renew { movement, pending_release, renewal_sequence, .. } => {
                         let movement_current = movement.as_ref().is_some_and(|request| {
                             input.matches_movement_renewal(request, *renewal_sequence)
@@ -354,16 +361,28 @@ impl WorldInputs {
                         {
                             return Ok(None);
                         }
-                        release.map(ReleaseRenewal::action_id)
+                        (release.map(ReleaseRenewal::action_id), None)
                     }
                     InputUpdate::Steer { .. } => {
-                        if input.steering.is_none() || input.held_for_advance != Some(advance) {
+                        let Some(window) = input.steering.as_ref().filter(|_| {
+                            input.held_for_advance == Some(advance)
+                        }) else {
                             return Ok(None);
-                        }
-                        None
+                        };
+                        (None, Some(StoppedWindow {
+                            advance,
+                            sequence: input.sequence,
+                            expires: window.expires,
+                        }))
                     }
                 };
-                Ok(Some(input.apply(update, now, None, release)))
+                let result = input.apply(update, now, None, release);
+                if let Some(stopped) = stopped.filter(|_| result.movement_accepted == Some(true)) {
+                    // Key-up closes the live window immediately. Only the
+                    // already-credited time in this exact snapshot survives.
+                    input.stopped_window = Some(stopped);
+                }
+                Ok(Some(result))
             })?
     }
 
@@ -428,6 +447,7 @@ impl WorldInputs {
                             profile: None,
                             published_progress: None,
                             held_for_advance: None,
+                            stopped_window: None,
                             scope: InputScope {
                                 revision,
                                 input_epoch: Uuid::new_v4(),
@@ -466,20 +486,22 @@ impl WorldInputs {
         snapshot: &InputSnapshot,
         accept: impl FnOnce() -> T,
     ) -> Result<T, AccessError> {
-        if snapshot.holder.is_none() {
+        let Some((_, advance)) = snapshot.holder.as_ref() else {
             return Ok(accept());
-        }
+        };
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
         snapshot.end_advance(&mut state);
         let now = Instant::now();
         for (permit, proof) in snapshot.permits.iter().zip(&snapshot.windows) {
             let current = state.actors.get(&permit.scope.actor_id).ok_or(AccessError::Changed)?;
             let steering = proof.steering.as_ref().is_none_or(|offered| {
-                current.sequence == offered.sequence
-                    && current.scope.movement_input_token == offered.token
+                let still_held = current.sequence == offered.sequence
                     && current.steering.as_ref().is_some_and(|window| {
                         window.expires > now && window.starts == offered.starts
-                    })
+                    });
+                let stopped_this_advance = current.stopped_window_for(*advance, offered)
+                    .is_some_and(|window| window.expires > now);
+                current.scope.movement_input_token == offered.token && (still_held || stopped_this_advance)
             });
             let release = proof.release.as_ref().is_none_or(|release| {
                 current.attack.accepts(release, current.scope.attack_input_token, now)
@@ -499,6 +521,9 @@ impl WorldInputs {
         previous_at: f64,
         accepted_at: f64,
     ) -> Result<(), AccessError> {
+        let Some((_, advance)) = snapshot.holder.as_ref() else {
+            return Ok(());
+        };
         if snapshot.windows.is_empty() || accepted_at <= previous_at {
             return Ok(());
         }
@@ -512,12 +537,15 @@ impl WorldInputs {
                 continue;
             }
             if let Some(input) = state.actors.get_mut(&permit.scope.actor_id)
-                && input.sequence == offered.sequence
                 && input.scope.movement_input_token == offered.token
-                && let Some(window) = &mut input.steering
             {
-                window.game_seconds += seconds;
-                input.total_game_seconds += seconds;
+                if input.stopped_window_for(*advance, offered).is_some() {
+                    input.total_game_seconds += seconds;
+                    input.stopped_window = None;
+                } else if input.sequence == offered.sequence && let Some(window) = &mut input.steering {
+                    window.game_seconds += seconds;
+                    input.total_game_seconds += seconds;
+                }
             }
         }
         Ok(())
@@ -697,6 +725,13 @@ impl Input {
         self.total_game_seconds = 0.0;
         self.published_progress = None;
         self.held_for_advance = None;
+        self.stopped_window = None;
+    }
+
+    fn stopped_window_for(&self, advance: u64, offered: &OfferedWindow) -> Option<&StoppedWindow> {
+        self.stopped_window.as_ref().filter(|window| {
+            window.advance == advance && window.sequence == offered.sequence
+        })
     }
 
     fn matches_movement_renewal(&self, movement: &MovementRenewal, sequence: u64) -> bool {
@@ -766,6 +801,7 @@ impl Input {
                 } else {
                     None
                 };
+                self.stopped_window = None;
                 self.sequence = *movement_sequence;
                 result.ok = true;
                 result.code = "input-accepted";

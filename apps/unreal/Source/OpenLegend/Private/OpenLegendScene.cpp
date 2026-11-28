@@ -134,7 +134,16 @@ AOpenLegendScene::AOpenLegendScene()
         {
             FString Appearance, Assets;
             if (Binding.Split(TEXT("|"), &Appearance, &Assets))
-                Models.Add(MoveTemp(Appearance), MoveTemp(Assets));
+                Models.Add(MoveTemp(Appearance), FInstalledModel{ MoveTemp(Assets) });
+        }
+        Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("ModelYaw"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            FString Appearance, Degrees;
+            if (!Binding.Split(TEXT("|"), &Appearance, &Degrees)) continue;
+            const double Yaw = FCString::Atod(*Degrees);
+            if (auto* Model = Models.Find(Appearance); Model && FMath::IsFinite(Yaw)) Model->Yaw = Yaw;
         }
         FString MaterialPath;
         if (GConfig->GetString(Section, TEXT("TerrainMaterial"), MaterialPath, GGameIni))
@@ -327,7 +336,7 @@ void AOpenLegendScene::UpdatePictureAnimation(FBodyArt& Art)
 bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const FObject& Row,
     double Height)
 {
-    FString Path;
+    const FInstalledModel* Model = nullptr;
     if (bUseArt && String(Row, TEXT("bodyState")).IsEmpty())
     {
         const FString Key = String(Row, TEXT("appearance"));
@@ -335,17 +344,18 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         FString State;
         if (Number(Row, TEXT("quantity"), Quantity) && Quantity == 0) State = TEXT("#depleted");
         else if (Bool(Object(Row, TEXT("heat")), TEXT("lit"))) State = TEXT("#lit");
-        const auto FindAppearance = [&](const FString& Appearance) -> const FString*
+        const auto FindAppearance = [&](const FString& Appearance) -> const FInstalledModel*
         {
             if (!State.IsEmpty())
                 if (const auto* Variant = Models.Find(Appearance + State)) return Variant;
             return Models.Find(Appearance);
         };
-        const FString* Assets = FindAppearance(Key);
-        if (!Assets) Assets = FindAppearance(String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")));
-        if (Assets) Path = *Assets;
+        Model = FindAppearance(Key);
+        if (!Model) Model = FindAppearance(String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")));
     }
-    if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height) return false;
+    const FString Path = Model ? Model->Assets : FString();
+    const double ModelYaw = Model ? Model->Yaw : 0;
+    if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height && ModelYaw == Art.ModelYaw) return false;
     const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
     int32 LoopFrames = 0;
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
@@ -434,6 +444,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         Body.SetCastShadow(bDrawBody);
     }
     Art.Height = Height;
+    Art.ModelYaw = ModelYaw;
     if (auto* Picture = Art.Illustration.Get())
     {
         // UE draws each billboard half-extent at a quarter centimetre per texel.
@@ -485,15 +496,21 @@ void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, cons
     Body.SetWorldLocationAndRotation(At + FVector(0, 0, Height * 50), Rotation);
     if (!Art.Parts.IsEmpty())
     {
-        const FVector Origin = At + Rotation.RotateVector(Art.Offset);
+        // Import-axis correction belongs to the selected mesh, after the body's real heading.
+        const FRotator VisualRotation(0, Yaw + Art.ModelYaw, 0);
+        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset);
         for (const auto& Part : Art.Parts)
-            if (Part.IsValid()) Part->SetWorldLocationAndRotation(Origin, Rotation);
+            if (Part.IsValid()) Part->SetWorldLocationAndRotation(Origin, VisualRotation);
     }
 }
 
 void AOpenLegendScene::ClearActors()
 {
     EntityRows.Reset();
+    ContactHealth.Reset();
+    OwnHealth.Reset();
+    OwnHealthAttributes.Reset();
+    OwnHealthLife = -1;
     RevealOrigin.Reset();
     MovingContacts.Reset();
     SetActorTickEnabled(false);
@@ -1042,6 +1059,9 @@ void AOpenLegendScene::Apply(const FObject& View)
         if (OwnBody) OwnBody->DestroyComponent();
         OwnBody = nullptr;
         OwnHeight = OwnWidth = 0;
+        OwnHealth.Reset();
+        OwnHealthAttributes.Reset();
+        OwnHealthLife = -1;
     }
     else
     {
@@ -1057,6 +1077,15 @@ void AOpenLegendScene::Apply(const FObject& View)
             OwnHeight = Height;
         }
         if (OwnBody) UpdateArt(OwnArt, *OwnBody, Player, Height);
+        const auto Attributes = Player->TryGetField(TEXT("attributes"));
+        const double Life = NumberOr(Player, TEXT("life"), -1);
+        if (Life != OwnHealthLife) OwnHealth.Reset();
+        if (Attributes != OwnHealthAttributes || Life != OwnHealthLife)
+        {
+            OwnHealth = BodyHealth(Player, OwnHealth ? &*OwnHealth : nullptr);
+            OwnHealthAttributes = Attributes;
+            OwnHealthLife = Life;
+        }
     }
 
     if (bPaused && !MovingContacts.IsEmpty())
@@ -1152,6 +1181,11 @@ void AOpenLegendScene::Apply(const FObject& View)
         Contact.Heading = Heading;
         Contact.Width = Width;
         Contact.Height = Height;
+        if (!Contact.Projection || Contact.Projection->TryGetField(TEXT("attributes")) != Source->TryGetField(TEXT("attributes")))
+        {
+            if (const auto Health = BodyHealth(Source, ContactHealth.Find(Id))) ContactHealth.Add(Id, *Health);
+            else ContactHealth.Remove(Id);
+        }
         Contact.Projection = Source;
         RefreshReveal(Contact.Art,Contact.Mesh.Get(),&Contact.Foot,Id==HoveredContact);
     }
@@ -1159,6 +1193,7 @@ void AOpenLegendScene::Apply(const FObject& View)
     {
         if (Visible.Contains(It.Key())) continue;
         MovingContacts.Remove(It.Key());
+        ContactHealth.Remove(It.Key());
         if (VisibleFires.Remove(It.Key())) bFiresChanged = true;
         ClearArt(It.Value().Art);
         if (auto* Mesh = It.Value().Mesh.Get())
@@ -1231,6 +1266,47 @@ void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
                 Part->SetWorldLocationAndRotation(At, Rotation);
     }
     AnimateBody(OwnArt, bMoved);
+}
+
+TOptional<AOpenLegendScene::FHealthBar> AOpenLegendScene::BodyHealth(const FObject& Source, const FHealthBar* Previous)
+{
+    for (const auto& Entry : Array(Source, TEXT("attributes")))
+    {
+        const auto Attribute = Record(Entry);
+        if (!Bool(Attribute, TEXT("bodyHealth"))) continue;
+        if (String(Attribute, TEXT("status")) != TEXT("known")) return {};
+        const auto Numeric = Attribute->TryGetField(TEXT("value"));
+        const double Min = NumberOr(Attribute, TEXT("min"), 0);
+        double Max;
+        if (!Numeric || Numeric->Type != EJson::Number || !Number(Attribute, TEXT("max"), Max) || Max <= Min)
+            return {};
+        const double Value = Numeric->AsNumber();
+        const double Now = FPlatformTime::Seconds();
+        FHealthBar Health;
+        Health.Meter = String(Attribute, TEXT("id"));
+        Health.Version = NumberOr(Attribute, TEXT("version"), -1);
+        Health.Fraction = float(FMath::Clamp((Value - Min) / (Max - Min), 0., 1.));
+        Health.bInjured = Value < Max;
+        // Match the browser’s brief recovery tail. The timer affects presentation only.
+        if (!Health.bInjured && Previous && SameWireText(Previous->Meter, Health.Meter) && Previous->Version == Health.Version)
+            Health.RecoveredUntil = Previous->bInjured ? Now + 4. : Previous->RecoveredUntil;
+        if (Health.IsActive(Now)) return Health;
+        return {};
+    }
+    return {};
+}
+
+void AOpenLegendScene::VisitBodyHealthBars(TFunctionRef<void(const FVector&, float)> Paint) const
+{
+    if (!OwnHealth && ContactHealth.IsEmpty()) return;
+    const double Now = FPlatformTime::Seconds();
+    const FVector Gap(0, 0, 10);
+    if (OwnBody && OwnHealth && OwnHealth->IsActive(Now))
+        Paint(OwnBody->GetComponentLocation() + FVector(0, 0, OwnHeight * 50) + Gap, OwnHealth->Fraction);
+    for (const auto& Entry : ContactHealth)
+        if (Entry.Value.IsActive(Now))
+            if (const auto* Contact = Contacts.Find(Entry.Key); Contact && Contact->Mesh.IsValid())
+                Paint(ToScene(Contact->ShownFoot) + FVector(0, 0, Contact->Height * 100) + Gap, Entry.Value.Fraction);
 }
 
 void AOpenLegendScene::SetSightGuide(bool bEnabled)

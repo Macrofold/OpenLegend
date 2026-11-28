@@ -373,6 +373,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                     SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda(SubmitText)]]];
 
     const auto Width = [AvailableSpace] { return FMath::Clamp(AvailableSpace().X - 48., 1., 986.); };
+    constexpr float FocusClearance = 6.f;
     const auto Contents = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[SNew(SComposerFields, Width() - 24.)
             .Recipient()[Recipient].Volumes()[Volumes].Draft()[Draft].Submit()[Submit]]
@@ -412,5 +413,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             SNew(SBox).MaxDesiredHeight_Lambda([AvailableSpace] {
                 return FOptionalSize(FMath::Max(1., AvailableSpace().Y - 88.));
             })[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
-                + SScrollBox::Slot()[Contents]]]]];
+                .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(FocusClearance)
+                // The last focused field needs room below its border at the scroll edge.
+                + SScrollBox::Slot().Padding(0, 0, 0, FocusClearance)[Contents]]]]];
 }

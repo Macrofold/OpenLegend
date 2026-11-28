@@ -7,4 +7,4 @@ class UOpenLegendSession;
 
 /** Lists the current operator's saves on demand. Create/load retain an independent, recoverable receipt. */
 TSharedRef<SWidget> MakeOpenLegendCheckpoints(UOpenLegendSession& Session);
-bool SetOpenLegendCheckpointsOpen(SWidget& Widget, bool bOpen);
+bool SetOpenLegendCheckpointsOpen(SWidget& Widget, bool bOpen, bool bRestartOnly = false);

@@ -124,17 +124,27 @@ private:
             NewControl=NumberOr(Access,TEXT("controlGeneration"),-1);
         const auto NewDisclosure=String(Revision,TEXT("disclosure"));
         const auto Epoch=String(View,TEXT("historyEpoch"));
+        const auto Projected=Player ? Player->TryGetField(TEXT("inventory")) : nullptr;
+        const bool bSameScope=SameWireText(Scope,NewScope);
+        const bool bSameEpoch=SameWireText(LastEpoch,Epoch);
         const bool bSameDisclosure=SameWireText(NewDisclosure,Disclosure);
         const bool bPreviousArt=bShowItemArt;
         bShowItemArt=IsInstalledArtRelease(Object(View,TEXT("presentationRelease")));
-        if(!bNewOwner && Scope==NewScope && LastEpoch==Epoch && NewInventory==Inventory && NewBindings==Bindings
+        if(!bNewOwner && bSameScope && bSameEpoch
+            && NewInventory==Inventory && Projected==InventoryRows.Pin()
+            && ((!bHasUnprojectedBindings && Editing==INDEX_NONE) || NewBindings==Bindings)
             && bSameDisclosure && NewControl==Control)
         {
-            if (bPreviousArt != bShowItemArt) for (auto& Slot : Slots) PaintSlot(Slot);
+            if (bPreviousArt != bShowItemArt)
+            {
+                ClosePicker();
+                for (auto& Slot : Slots) PaintSlot(Slot);
+            }
             return;
         }
-        if(bNewOwner || NewScope!=Scope || !bSameDisclosure || LastEpoch!=Epoch)ClosePicker();
+        if(bNewOwner || !bSameScope || !bSameDisclosure || !bSameEpoch || bPreviousArt!=bShowItemArt)ClosePicker();
         Owner=NewOwner;Scope=NewScope;Inventory=NewInventory;Bindings=NewBindings;Disclosure=NewDisclosure;Control=NewControl;LastEpoch=Epoch;
+        InventoryRows=Projected;
         if(bNewOwner)
         {
             const auto& Items=Array(Player,TEXT("inventory"));
@@ -147,14 +157,33 @@ private:
     void ReadBindings()
     {
         const auto Request=++BindingGeneration;
-        TArray<TSharedPtr<FJsonValue>> Ids;TSet<FString> Seen;
+        // The compact own view already authorizes these exact items. Ask Rust
+        // for the rest, since an item outside that view may still be carried.
+        TWireStringMap<FObject> Projected;
+        if(!Scope.IsEmpty() && Session.IsValid())
+        {
+            const auto& Items=Array(Object(Session->GetView(),TEXT("player")),TEXT("inventory"));
+            Projected.Reserve(Items.Num());
+            for(const auto& Value:Items)
+            {
+                const auto Item=Record(Value);
+                Projected.Add(String(Item,TEXT("id")),Item);
+            }
+        }
+        TArray<TSharedPtr<FJsonValue>> Ids;
+        TWireStringMap<bool> Seen;
         for(auto& Slot:Slots)
         {
-            Slot.Item.Reset();PaintSlot(Slot);
-            if(!Slot.Id.IsEmpty() && !Seen.Contains(Slot.Id)){
-                Seen.Add(Slot.Id);Ids.Add(MakeShared<FJsonValueString>(Slot.Id));}
+            Slot.Item=Projected.FindRef(Slot.Id);
+            PaintSlot(Slot);
+            if(!Slot.Item && !Scope.IsEmpty() && !Slot.Id.IsEmpty() && !Seen.Contains(Slot.Id))
+            {
+                Seen.Add(Slot.Id,true);
+                Ids.Add(MakeShared<FJsonValueString>(Slot.Id));
+            }
         }
-        if(Scope.IsEmpty() || Ids.IsEmpty() || !Session.IsValid())return;
+        bHasUnprojectedBindings=!Ids.IsEmpty();
+        if(!bHasUnprojectedBindings || !Session.IsValid())return;
         auto Body=MakeShared<FJsonObject>();Body->SetArrayField(TEXT("itemIds"),MoveTemp(Ids));
         Session->Send(TEXT("/api/inventory/bindings"),Body,[Weak=TWeakPtr<SQuickSlots>(SharedThis(this)),Request](int32 Code,FObject Page){
             const auto Self=Weak.Pin();if(!Self||Request!=Self->BindingGeneration||Code!=200||!Bool(Page,TEXT("ok")))return;
@@ -307,11 +336,12 @@ private:
     TWeakObjectPtr<UOpenLegendSession> Session;
     FString Owner,Scope,LastEpoch,Container,Query,Sort,Filter,Disclosure;
     FObject Selection;
+    TWeakPtr<FJsonValue> InventoryRows;
     TWeakPtr<FActiveTimerHandle> SearchTimer;
     TSharedPtr<SWrapBox> Grid;
     int32 Cells=0;
     double Inventory=-1,Bindings=-1,Control=-1;
-    bool bShowItemArt=false;
+    bool bShowItemArt=false,bHasUnprojectedBindings=false;
     uint64 BindingGeneration=0,PageGeneration=0;
     int32 Editing=INDEX_NONE;
     TWeakPtr<IMenu> Menu;

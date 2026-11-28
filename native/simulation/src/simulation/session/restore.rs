@@ -41,6 +41,7 @@ impl Session {
         input: super::super::restore::RestoreInput,
         limits: crate::experience::HistoryEditLimits,
         materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
+        open_paused: bool,
     ) -> Result<CandidateKey, SessionError> {
         if !self.save_barrier_complete() {
             return Err(FenceError::Busy.into());
@@ -57,6 +58,7 @@ impl Session {
                 input,
                 key,
                 limits,
+                open_paused,
                 self.temporal_save_limits,
                 self.save.durable_identity_through(),
                 &self.budget,
@@ -64,7 +66,7 @@ impl Session {
             OperationDriver::restore(&mut core, cursor, &self.budget)
         })();
         self.install_driver(key, journal, driver, false)?;
-        self.host.manually_paused = true;
+        self.host.manually_paused = open_paused;
         Ok(key)
     }
     pub(crate) fn prepare_restore_adoption(

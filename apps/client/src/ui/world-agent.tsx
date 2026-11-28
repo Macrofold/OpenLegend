@@ -268,8 +268,8 @@ function WorldAgentPanel(props: Props) {
             <div>
               <UsageRemaining
                 limit={allowanceLimitUsd}
-                spent={usage.value?.budget.accounts[actorId]?.spentUsd ?? 0}
-                reserved={usage.value?.budget.accounts[actorId]?.reservedUsd ?? 0}
+                spent={usage.value?.budget.spentUsd ?? 0}
+                reserved={usage.value?.budget.reservedUsd ?? 0}
                 available={connected && !!usage.value}
               />
               {usage.unavailable && (
