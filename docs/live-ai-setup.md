@@ -38,7 +38,7 @@ Keep `AI_BUDGET_USD`, per-request limits and no-call controls enabled even on pr
 
 ### Catalog output format
 
-The exact Macrofold catalog model `meta/muse-spark-1.3-contributor` defaults to `prompted_json` without additional configuration, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). Other models retain `json_schema`. Ordinary and higher replies, independent voice and other immediate catalog callers use the same policy; model selection, credentials and billing remain unchanged.
+The browser tooling defaults the exact Macrofold catalog model `meta/muse-spark-1.3-contributor` to `prompted_json`, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). The Rust server defaults catalog calls to `json_schema`. Both use the configured format for a matching model across their immediate catalog calls without changing model selection, credentials or billing.
 
 `catalog_structured_output` in the existing setting remains an explicit override. For example, this deliberately selects strict schema output for a Contributor diagnostic:
 
@@ -46,7 +46,7 @@ The exact Macrofold catalog model `meta/muse-spark-1.3-contributor` defaults to 
 OPENLEGEND_MODEL_TARGETS_JSON={"schema_version":1,"catalog_structured_output":{"meta/muse-spark-1.3-contributor":"json_schema"}}
 ```
 
-JSON-object and prompted-JSON modes supply the exact schema in system instructions, counted inside existing input/cost allowances. Every mode retains local schema validation and native action checks without automatic retries. A catalog-only setting needs the normal backend credential or a matching shared lane, with no deployment workspace/key. Shared execution advertises its granted format before preparation; a local override must match it. Newly configured catalog lanes use the same Contributor default when their format is omitted; existing explicit lane formats remain authoritative. Deployment settings, direct OpenAI, embeddings, judgments and full harnesses retain their contracts. Restart the affected server/executor after changing code or configuration.
+JSON-object and prompted-JSON modes supply the exact schema in system instructions, counted inside existing input/cost allowances. Every mode retains local schema validation and native action checks without automatic retries. The Rust server accepts the same explicit per-model override. A catalog-only setting needs the normal backend credential or a matching shared lane. A deployment purpose requires its workspace, and native deployments still choose the format through their serving capabilities. Shared execution advertises its granted format before preparation, which an explicit override must match. Restart the affected server after changing its configuration.
 
 ### Discover and authorize a current service
 
@@ -114,7 +114,7 @@ pnpm dev "$reviewed_release"
 
 `pnpm dev` loads `.env` and serves the browser files in the reviewed release. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
 
-For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. The Rust provider connection requires HTTPS. If the local Macrofold service offers plain HTTP, point the game at its loopback HTTPS relay and set `SSL_CERT_FILE` for the game process to trust that relay. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
+For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. The Rust provider connection requires HTTPS. If local Macrofold listens on plain HTTP, set its `APP_ORIGIN` and the game's `MACROFOLD_BASE_URL` to the same loopback HTTPS relay address. Set `SSL_CERT_FILE` for the game process to trust that relay. Returned Run links must use that same origin. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
 
 ## 5. Refresh and inspect configuration
 

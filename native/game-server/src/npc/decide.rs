@@ -13,7 +13,7 @@ use crate::{
     live_save::LiveSaves,
     provider_transport::{
         PreparedProviderRequest, ProviderDestination,
-        deployment::{Deployment, OutputPolicy, Preparation},
+        deployment::{Deployment, OutputMode, OutputPolicy, Preparation},
         macrofold::{BillingBinding, BillingMode},
     },
     store::{AdmittedJob, AttemptRequest, InferenceClass},
@@ -106,6 +106,7 @@ pub(super) struct ConfiguredDeployment {
 pub(super) struct MacrofoldCatalog {
     pub(super) billing: BillingMode,
     pub(super) connection: Option<String>,
+    pub(super) output_mode: OutputMode,
 }
 
 impl Model {
@@ -212,6 +213,7 @@ impl Model {
                 model: &self.requested,
                 billing_mode: billing_name(catalog.billing),
                 provider_connection_id: catalog.connection.as_deref(),
+                output_mode: catalog.output_mode,
             },
             max_cost_micro_usd: allowance,
             timeout_seconds: seconds,

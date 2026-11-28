@@ -4,7 +4,7 @@
 use crate::{
     decision_dispatch::{CallFailure, DecisionDispatch, PreparedCall, decode_provider},
     decision_render::provider::{self, Generation, MacrofoldBinding, MacrofoldRoute, TextResult},
-    provider_transport::{ProviderDestination, macrofold::BillingMode},
+    provider_transport::{ProviderDestination, deployment::OutputMode, macrofold::BillingMode},
     store::{AttemptRequest, ClaimedStory, InferenceClass, OptionalStorySource},
     world::narrator::StoryDisclosure,
 };
@@ -42,6 +42,7 @@ pub(crate) struct NarratorModel {
 pub(crate) struct NarratorMacrofold {
     pub(crate) billing: BillingMode,
     pub(crate) connection: Option<String>,
+    pub(crate) output_mode: OutputMode,
 }
 
 pub(super) struct NarrationAnswer {
@@ -378,6 +379,7 @@ impl NarratorModel {
                 model: &self.requested,
                 billing_mode: billing.expect("configured billing"),
                 provider_connection_id: entry.connection.as_deref(),
+                output_mode: entry.output_mode,
             },
             max_cost_micro_usd: &allocation,
             timeout_seconds: self.timeout.as_secs(),

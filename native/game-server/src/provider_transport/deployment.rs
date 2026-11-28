@@ -47,7 +47,7 @@ pub(crate) struct ModelBinding {
     pub(crate) deployment_revision_id: Option<Uuid>,
 }
 
-fn present_uuid<'de, D>(de: D) -> Result<Option<Uuid>, D::Error>
+pub(crate) fn present_uuid<'de, D>(de: D) -> Result<Option<Uuid>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -91,7 +91,8 @@ impl OutputPolicy {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum OutputMode {
     JsonSchema,
     JsonObject,
