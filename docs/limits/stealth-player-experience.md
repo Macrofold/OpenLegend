@@ -73,8 +73,8 @@ SPX07 must measure complete cold/warm publication, dense change, reconnection, p
 
 No latency budget, optimal cue lifetime, supported machine scale or verified accessibility/fun result is asserted. Concrete measured failures should lead to focused adjustments here or in the actual owner, not an untracked “temporary” cap or a new framework.
 
-## SPX-L07 — Optional ground-animal playback
+## SPX-L07 — Optional visible-contact playback
 
-**Status: Implemented. Restrictiveness: Medium.** One world slice can prepare up to 32 observer and animal pairs and perform up to 32 extra sight queries with 128 geometry visits each. The current replay table holds at most 128 paths with 16 timed positions each. Paths look back up to 200 ms at the normal game pace and expire for playback 300 ms after their last position. Unreal targets a 125 ms starting buffer.
+**Status: Implemented. Restrictiveness: Medium.** One world slice can prepare up to 32 pairs of observers and moving animals or NPCs and perform up to 32 extra sight queries with 128 geometry visits each. A new proof covers a slice of up to 750 ms at the normal game pace. The server holds at most 128 paths with 16 timed positions each. Already proved history can span up to two seconds. Publication of the path expires 750 ms after the last proved position. Unreal targets a 125 ms starting buffer and can join up to 32 proved positions locally.
 
 **Reason and tradeoff:** Keep the optional geometry and memory work bounded in dense views. The short path bridges missed updates and retains actual ground joins. Older or unfinished paths yield to the permitted position, so a long gap or saturated scene can still show a step. These limits apply only to the optional animation path. [Movement contract and checks](../projects/unreal-engine-5-migration-movement.md#witnessed-animal-movement-trial)

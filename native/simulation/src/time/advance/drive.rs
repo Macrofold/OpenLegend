@@ -1191,20 +1191,30 @@ impl AdvanceCursor {
                             .as_mut()
                             .and_then(ProjectileSettle::passage_tracks_mut);
                         let mut aims = self.working.as_mut().and_then(|work| work.aims.as_deref_mut());
+                        let mut witness = self.slice_witness.as_mut();
                         let result = self.flight.as_mut().ok_or_else(invalid)?.step(
                             core,
                             flyers,
                             binding,
                             geometry,
                             budget,
-                            |handle, from, to| {
+                            |handle, kind, from, to| {
                                 let watched_aim = aims.as_ref().is_some_and(|aims| aims.recording(handle));
                                 let watched_passage = passages.as_ref()
                                     .is_some_and(|passages| passages.recording(handle));
-                                if watched_aim || watched_passage {
-                                    let track = crate::time::movement::ExecutedMotion::straight(
+                                let witness_flight = kind == crate::time::flight::AirMotion::Flight
+                                    && witness.as_ref().is_some_and(|paths| paths.recording(handle));
+                                if watched_aim || watched_passage || witness_flight {
+                                    let track = match crate::time::movement::ExecutedMotion::straight(
                                         from, to, seconds, budget,
-                                    )?;
+                                    ) {
+                                        Ok(track) => track,
+                                        Err(error) if watched_aim || watched_passage => return Err(error),
+                                        Err(_) => return Ok(()),
+                                    };
+                                    if let Some(paths) = witness.as_deref_mut().filter(|_| witness_flight) {
+                                        paths.record_flight(handle, Arc::clone(&track));
+                                    }
                                     if let Some(aims) = aims.as_deref_mut().filter(|_| watched_aim) {
                                         aims.record(handle, Arc::clone(&track));
                                     }

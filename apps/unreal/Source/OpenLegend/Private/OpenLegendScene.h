@@ -82,6 +82,7 @@ private:
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         FTimerHandle IdleTimer;
         bool bMoving = false;
+        bool bGaitHeld = false;
         bool bLying = false;
         FString Paths;
         FVector Offset = FVector::ZeroVector;
@@ -107,15 +108,28 @@ private:
 
             bool HasTravel() const { return At < Points.Last().At; }
         };
+        struct FSnapshotStep
+        {
+            FVector StartFoot;
+            double StartYaw;
+            double Duration;
+            double ClipUntil;
+            double Elapsed = 0;
+        };
 
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
         TWeakObjectPtr<UBoxComponent> WalkBlocker;
-        FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector, StartFoot = FVector::ZeroVector;
-        double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, ClipUntil = 0, SampleTime = 0;
+        FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector;
+        double ShownYaw = 0, TurnStart = 0, TurnTarget = 0, TurnElapsed = 0;
         double Heading = 0, Width = 0, Height = 0;
+        double SampleTime = 0;
         bool bArtOnlyTurn = false;
+        bool bObservedMoving = false;
+        bool bUsesProvedMotion = false;
         TOptional<double> FootMeasuredAt;
+        FString SupportSurfaceId;
         TOptional<FWitnessedPath> WitnessedPath;
+        TOptional<FSnapshotStep> SnapshotStep;
         OpenLegend::FObject Projection;
         FBodyArt Art;
     };
@@ -257,17 +271,19 @@ private:
         double Height);
     void ClearArt(FBodyArt& Art);
     void UpdatePictureAnimation(FBodyArt& Art);
-    static void AnimateBody(FBodyArt& Art, bool bMoving);
+    static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false);
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
         double Heading, double Width, double Height);
-    void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
-        double Height, double Seconds, double Rate, bool bContinuous);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, double BaseRate, bool bContinuous, bool bObservedMoving,
-        const TSharedPtr<FJsonValue>& WitnessedMotion);
+        bool bKeepsPath, const TSharedPtr<FJsonValue>& WitnessedMotion);
+    void PlaceSnapshotContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
+        double Height, double Seconds, double Rate, bool bContinuous);
+    static void TurnBodyArt(FContact& Contact, double Yaw);
     static bool UpdateWitnessedPath(FContact& Contact, const FVector& Foot, double Seconds, double Rate, double BaseRate,
         const TSharedPtr<FJsonValue>& WitnessedMotion);
-    static bool EvaluateWitnessedPath(TArrayView<const FContact::FPathPoint> Points, double At, FVector& Foot);
+    static bool EvaluateWitnessedPath(TArrayView<const FContact::FPathPoint> Points, double At,
+        FVector& Foot, TOptional<double>* TravelYaw = nullptr);
     void RefreshFireLights(const FVector& Viewer);
     void SetFireShadows(bool bCast);
     static void PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,

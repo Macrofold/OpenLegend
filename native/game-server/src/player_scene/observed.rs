@@ -44,7 +44,7 @@ pub struct PreparedContacts {
 struct PreparedMotion {
     contact: usize,
     motion: Arc<WitnessedContactMotion>,
-    support: String,
+    support: Option<String>,
 }
 
 impl PreparedContacts {
@@ -67,7 +67,7 @@ impl PreparedContacts {
             let previous = self.custody.bytes();
             let bytes = growth
                 .checked_mul(size_of::<PreparedMotion>())
-                .and_then(|bytes| bytes.checked_add(support.len()))
+                .and_then(|bytes| bytes.checked_add(support.map_or(0, str::len)))
                 .and_then(|bytes| bytes.checked_add(previous));
             if !bytes.is_some_and(|bytes| self.custody.resize(bytes).is_ok()) {
                 continue;
@@ -76,7 +76,7 @@ impl PreparedContacts {
                 let _ = self.custody.resize(previous);
                 continue;
             }
-            let support = support.to_owned();
+            let support = support.map(str::to_owned);
             self.motion.push(PreparedMotion {
                 contact,
                 motion: witness,
@@ -99,7 +99,7 @@ impl PreparedContacts {
             let contact = &mut self.entities[prepared.contact];
             contact.position = prepared.motion.end_position();
             contact.position_measured_at = Some(prepared.motion.end_time());
-            contact.support_surface_id = Some(prepared.support);
+            contact.support_surface_id = prepared.support;
             contact.witnessed_motion = prepared.motion.is_playable().then_some(prepared.motion);
         }
     }
@@ -479,7 +479,7 @@ fn project_contact(
         observed_moving,
         witnessed_motion: None,
         position: body.position,
-        position_measured_at: (kind.as_ref() == "animal")
+        position_measured_at: (row.ground_playback_target || kind.as_ref() == "animal")
             .then(|| received.pose_support.as_ref().map(|support| support.pose_measured_through))
             .flatten(),
         support_surface_id: body.support_surface_id.clone(),

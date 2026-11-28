@@ -367,6 +367,12 @@ struct FlightLeg {
     _storage: ByteReservation,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum AirMotion {
+    Flight,
+    Fall,
+}
+
 pub(super) enum FlightStep {
     Geometry,
     Event(StagedOccurrence),
@@ -398,7 +404,7 @@ impl FlightCursor {
         binding: GeometryBinding,
         mut answers: Option<GeometryAnswers>,
         budget: &ByteBudget,
-        mut record_motion: impl FnMut(EntityHandle, Point, Point) -> Result<(), ExecutionError>,
+        mut record_motion: impl FnMut(EntityHandle, AirMotion, Point, Point) -> Result<(), ExecutionError>,
     ) -> Result<FlightStep, ExecutionError> {
         while let Some(&handle) = flyers.get(self.next) {
             let entity = core
@@ -524,7 +530,7 @@ impl FlightCursor {
                 core.physical()
                     .set_flight_position(&id, plan.destination, surface)?;
                 if position != plan.destination {
-                    record_motion(handle, position, plan.destination)?;
+                    record_motion(handle, AirMotion::Flight, position, plan.destination)?;
                 }
                 if let Some((next, _held)) = next {
                     let reconsider = next.awaiting_choice.is_some()
@@ -552,7 +558,7 @@ impl FlightCursor {
                 if self.seconds > 0.0 {
                     let (next, event) = advance_fall(core, handle, velocity, self.seconds, budget)?;
                     if position != next {
-                        record_motion(handle, position, next)?;
+                        record_motion(handle, AirMotion::Fall, position, next)?;
                     }
                     if let Some(event) = event {
                         return Ok(FlightStep::Event(event));

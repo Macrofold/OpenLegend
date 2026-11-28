@@ -24,6 +24,7 @@ pub(crate) struct VisionParameters {
     pub field_of_view: f64,
 }
 
+pub(crate) const BODY_UPPER_SIGHT_FRACTION: f64 = 0.85;
 pub(crate) const BODY_CENTER_SIGHT_FRACTION: f64 = 0.5;
 
 pub(crate) fn body_vision_range(from: Point, position: Point, radius: f64) -> bool {
@@ -438,7 +439,7 @@ impl SightBatch {
                     } else {
                         let first = queries.sight.len();
                         let height = target.body_profile().height;
-                        for fraction in [0.85, BODY_CENTER_SIGHT_FRACTION, 0.15] {
+                        for fraction in [BODY_UPPER_SIGHT_FRACTION, BODY_CENTER_SIGHT_FRACTION, 0.15] {
                             queries.sight.push(SightRay {
                                 from: eye,
                                 to: Point {

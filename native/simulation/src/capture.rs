@@ -170,6 +170,8 @@ pub(crate) struct CapturedBodyBinding {
     pub identity: Option<PreferredName>,
     pub actor: bool,
     pub talk_requires_ai: bool,
+    #[serde(skip)]
+    ground_playback_target: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     player: Option<CapturedPlayerBody>,
     #[serde(skip)]
@@ -498,11 +500,8 @@ pub(crate) fn capture_actor_perception(
                         .cloned(),
                     revision: identity.revision,
                 });
-            let actor = state
-                .physical
-                .entities
-                .get(id)
-                .and_then(|entity| entity.actor.as_ref());
+            let entity = state.physical.entities.get(id);
+            let actor = entity.and_then(|entity| entity.actor.as_ref());
             let (player_body, player_reservation) = player
                 .as_ref()
                 .map(|player| player.capture(id, &names, budget))
@@ -526,6 +525,8 @@ pub(crate) fn capture_actor_perception(
                 identity,
                 actor: actor.is_some(),
                 talk_requires_ai: actor.is_some_and(|actor| actor.controller == "npc"),
+                ground_playback_target: player.is_some()
+                    && entity.is_some_and(crate::time::witness_motion::ground_playback_target),
                 player: player_body,
                 _player_reservation: player_reservation,
                 witnessed_motion: witness.and_then(|paths| paths.current(state, actor_id, id)),

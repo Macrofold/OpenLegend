@@ -1,4 +1,4 @@
-//! Presentation-only ground paths scoped to an ordinary live sight contact.
+//! Presentation-only paths scoped to an ordinary live sight contact.
 //! Physical motion and acquired facts keep their existing owners.
 use super::movement::ExecutedMotion;
 use crate::execution::CoreMutation;
@@ -6,14 +6,15 @@ use crate::geometry::{ConvexViewQuery, GeometryAnswers, GeometryBinding, Geometr
 use crate::host::{ByteBudget, ByteReservation, map_storage};
 use crate::movement::MotionForecast;
 use crate::reception::{
-    BODY_CENTER_SIGHT_FRACTION, CurrentBodyReadScope, ObservedBodyPose, body_vision_range,
-    horizontal_cone, vision_parameters,
+    BODY_CENTER_SIGHT_FRACTION, BODY_UPPER_SIGHT_FRACTION, CurrentBodyReadScope, ObservedBodyPose,
+    body_vision_range, horizontal_cone, vision_parameters,
 };
 use crate::simulation::SimulationState;
 use crate::state::{Entity, EntityHandle, Placement, Point};
 use indexmap::{IndexMap, IndexSet};
 use serde::Serialize;
 use std::{
+    borrow::Cow,
     f64::consts::{PI, TAU},
     mem::size_of,
     sync::Arc,
@@ -22,9 +23,15 @@ use std::{
 const MAX_PAIRS: usize = 32;
 const MAX_RECENT: usize = MAX_PAIRS * 4;
 pub(super) const MAX_POINTS: usize = 16;
-const HORIZON_SECONDS: f64 = 0.2;
-// An already received past path can drain through the client's render delay.
-const REPLAY_AGE_SECONDS: f64 = 0.3;
+// Optional work stays bounded by the same knot and hull limits even when
+// the simulation settles a longer slice while repaying clock debt.
+const MAX_SLICE_SECONDS: f64 = 0.75;
+// A catch-up publication can advance across several legs at once. Retain
+// their already-proved positions without enlarging any new sight proof.
+const PROVED_HISTORY_SECONDS: f64 = 2.0;
+// A view can reach the client after a later simulation cut. Keep its
+// latest proved endpoint eligible through that bounded publication window.
+const REPLAY_AGE_SECONDS: f64 = 0.75;
 const VISITS_PER_QUERY: u64 = 128;
 const QUERIES_PER_SLICE: usize = MAX_PAIRS;
 const KNOTS_PER_HULL: usize = 4;
@@ -42,7 +49,7 @@ pub struct WitnessedMotionPoint {
 pub struct WitnessedContactMotion {
     points: Vec<WitnessedMotionPoint>,
     #[serde(skip)]
-    support: String,
+    support: Option<String>,
     #[serde(skip)]
     scope: Arc<Scope>,
     #[serde(skip)]
@@ -62,8 +69,8 @@ impl WitnessedContactMotion {
     pub fn end_time(&self) -> f64 {
         self.end().at
     }
-    pub fn support_surface_id(&self) -> &str {
-        &self.support
+    pub fn support_surface_id(&self) -> Option<&str> {
+        self.support.as_deref()
     }
     pub fn is_playable(&self) -> bool {
         self.points.len() > 1
@@ -73,17 +80,17 @@ impl WitnessedContactMotion {
     }
     fn reserve(
         points: &[WitnessedMotionPoint],
-        support: &str,
+        support: Option<&str>,
         scope: Arc<Scope>,
         budget: &ByteBudget,
     ) -> Option<Arc<Self>> {
         let bytes = size_of::<Self>()
             + 2 * size_of::<usize>()
             + std::mem::size_of_val(points)
-            + support.len();
+            + support.map_or(0, str::len);
         Some(Arc::new(Self {
             _reservation: budget.reserve(bytes).ok()?,
-            support: support.to_owned(),
+            support: support.map(str::to_owned),
             points: points.to_vec(),
             scope,
         }))
@@ -112,7 +119,7 @@ struct Scope {
     _reservation: ByteReservation,
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 struct ObserverPose {
     foot: Point,
     heading: f64,
@@ -152,8 +159,31 @@ pub(super) struct WitnessSlice {
     started_at: f64,
     watches: Vec<Watch>,
     tracked: IndexSet<EntityHandle>,
-    tracks: IndexMap<EntityHandle, Arc<ExecutedMotion>>,
+    tracks: IndexMap<EntityHandle, WitnessTrack>,
     _reservation: ByteReservation,
+}
+
+enum WitnessTrack {
+    Ground(Arc<ExecutedMotion>),
+    Flight(Arc<ExecutedMotion>),
+}
+
+impl WitnessTrack {
+    fn forecast(&self) -> &MotionForecast {
+        match self {
+            Self::Ground(motion) | Self::Flight(motion) => &motion.forecast,
+        }
+    }
+
+    fn fits(&self, from: Point, to: Point) -> bool {
+        let forecast = self.forecast();
+        match self {
+            Self::Ground(_) => valid_ground_track(forecast, from, to),
+            // Only the writer of a committed positive-time flight leg creates
+            // this variant. The same chord from the fall writer is ineligible.
+            Self::Flight(_) => forecast.track.pose.as_slice() == [from, to],
+        }
+    }
 }
 
 pub(super) struct WitnessCheck {
@@ -163,21 +193,39 @@ pub(super) struct WitnessCheck {
     _reservation: ByteReservation,
 }
 
-fn horizon(state: &SimulationState) -> f64 {
-    HORIZON_SECONDS
-        * state
-            .installed
-            .content
-            .time_policy
-            .normal_game_seconds_per_second
+fn normal_rate(state: &SimulationState) -> f64 {
+    state
+        .installed
+        .content
+        .time_policy
+        .normal_game_seconds_per_second
 }
 
-fn grounded(entity: &Entity) -> bool {
+/// The same rendering path covers native animals and non-player characters.
+/// Actual movement and current visibility are checked separately for each slice.
+pub(crate) fn ground_playback_target(entity: &Entity) -> bool {
+    entity.is_native_animal()
+        || entity
+            .actor
+            .as_ref()
+            .is_some_and(|actor| actor.controller == "npc")
+}
+
+fn stable_body(entity: &Entity) -> bool {
     entity.actively_participates()
         && entity.actor.as_ref().is_some_and(|actor| actor.alive)
-        && entity.spatial.flight.is_none()
         && entity.spatial.fall_velocity.is_none()
         && entity.spatial.local_pose.is_none()
+}
+
+fn eligible_target(entity: &Entity) -> bool {
+    stable_body(entity)
+        && ground_playback_target(entity)
+        && if entity.spatial.flight.is_some() {
+            entity.is_native_animal()
+        } else {
+            entity.world_support().is_some()
+        }
 }
 
 fn placement(entity: &Entity) -> Option<(Point, u64, Option<u64>)> {
@@ -208,7 +256,7 @@ fn read_scope<'a>(state: &'a SimulationState, id: &str) -> Option<CurrentBodyRea
 
 impl ScopeStamp {
     fn read(state: &SimulationState, observer: &Entity, target: &Entity) -> Option<Self> {
-        if !grounded(observer) || !grounded(target) || !target.is_native_animal() {
+        if !stable_body(observer) || observer.spatial.flight.is_some() || !eligible_target(target) {
             return None;
         }
         Some(Self {
@@ -238,10 +286,10 @@ impl ObserverPose {
             cone: vision.field_of_view,
         })
     }
-    fn eye(&self) -> Point {
+    fn eye(&self, foot: Point) -> Point {
         Point {
-            y: self.foot.y + self.eye_height,
-            ..self.foot
+            y: foot.y + self.eye_height,
+            ..foot
         }
     }
 }
@@ -265,7 +313,7 @@ impl WitnessedContactMotion {
 
     fn matches_endpoint(&self, pose: &ObservedBodyPose) -> bool {
         pose.position == self.end_position()
-            && pose.support_surface_id.as_deref() == Some(self.support_surface_id())
+            && pose.support_surface_id.as_deref() == self.support_surface_id()
     }
 
     fn replayable_at(&self, state: &SimulationState) -> bool {
@@ -352,7 +400,7 @@ impl WitnessProgress {
             return None;
         }
         let bytes = MAX_PAIRS * size_of::<Watch>()
-            + map_storage::<EntityHandle, Arc<ExecutedMotion>>(MAX_PAIRS * 2)?
+            + map_storage::<EntityHandle, WitnessTrack>(MAX_PAIRS * 2)?
             + map_storage::<EntityHandle, ()>(MAX_PAIRS * 2)?;
         let reservation = budget.reserve(bytes).ok()?;
         let mut slice = WitnessSlice {
@@ -397,13 +445,14 @@ impl WitnessProgress {
                 let Some(target) = entities.resolve(target_handle) else {
                     continue;
                 };
-                if !target.is_native_animal()
-                    || !target
-                        .actor
-                        .as_ref()
-                        .and_then(|actor| actor.action.as_ref())
-                        .is_some_and(super::actions::advances_ground)
-                {
+                let walking = target
+                    .actor
+                    .as_ref()
+                    .and_then(|actor| actor.action.as_ref())
+                    .is_some_and(super::actions::advances_ground);
+                let flying = target.is_native_animal()
+                    && super::flight::moving_airborne(&state.installed, target).unwrap_or(false);
+                if !walking && !flying {
                     continue;
                 }
                 let Some(stamp) = ScopeStamp::read(state, observer, target) else {
@@ -412,7 +461,7 @@ impl WitnessProgress {
                 let Some((lease, _, _)) = scope.witnessed_location(id).ok().flatten() else {
                     continue;
                 };
-                let Some((foot, _)) = target.world_support() else {
+                let Some(foot) = target.world_position() else {
                     continue;
                 };
                 let Some(reservation) = budget
@@ -535,7 +584,14 @@ impl WitnessSlice {
     }
     pub(super) fn record(&mut self, handle: EntityHandle, track: Arc<ExecutedMotion>) {
         if self.recording(handle) {
-            self.tracks.insert(handle, track);
+            self.tracks.insert(handle, WitnessTrack::Ground(track));
+        }
+    }
+
+    /// Attach an already committed straight flight leg from the flight writer.
+    pub(super) fn record_flight(&mut self, handle: EntityHandle, track: Arc<ExecutedMotion>) {
+        if self.recording(handle) {
+            self.tracks.insert(handle, WitnessTrack::Flight(track));
         }
     }
 
@@ -550,7 +606,7 @@ impl WitnessSlice {
         let ended_at = state.physical.header.sim_time;
         if !core.journal.meters.is_idle()
             || self.tracks.is_empty()
-            || ended_at - self.started_at > horizon(state)
+            || ended_at - self.started_at > MAX_SLICE_SECONDS * normal_rate(state)
         {
             return None;
         }
@@ -559,7 +615,7 @@ impl WitnessSlice {
             + MAX_PAIRS
                 * (size_of::<(Pair, Arc<Published>, std::ops::Range<usize>)>() + size_of::<Pair>())
             + 3 * MAX_POINTS * size_of::<WitnessedMotionPoint>()
-            + (MAX_POINTS + 1) * size_of::<Point>();
+            + 2 * (MAX_POINTS + 1) * size_of::<Point>();
         let reservation = budget.reserve(bytes).ok()?;
         let mut result = WitnessCheck {
             query: GeometryQueries::new(binding),
@@ -594,41 +650,50 @@ impl WitnessSlice {
             let Some(end_eye) = ObserverPose::read(state, observer) else {
                 continue;
             };
-            let Some((end, support)) = target.world_support() else {
+            let Some(end) = target.world_position() else {
                 continue;
             };
+            let support = target.world_support().map(|(_, surface)| surface);
             if watch.target == end {
                 continue;
             }
-            let Some(eye_end) =
-                eye_segment(watch.eye, end_eye, self.tracks.get(&watch.pair.observer))
-            else {
+            let eye_track = match self.tracks.get(&watch.pair.observer) {
+                Some(WitnessTrack::Ground(track)) => Some(track.as_ref()),
+                _ => None,
+            };
+            let Some(eye_feet) = eye_path(&watch.eye, end_eye, eye_track) else {
                 continue;
             };
-            if target.body_profile().height != watch.target_height
-                || !valid_track(&track.forecast, watch.target, end)
+            if target.body_profile().height != watch.target_height || !track.fits(watch.target, end)
             {
                 continue;
             }
-            let actual = &track.forecast.track;
-            if actual.pose.len() > MAX_POINTS {
+            let forecast = track.forecast();
+            let preserve_knots = match track {
+                WitnessTrack::Ground(_) => forecast.support_changed,
+                WitnessTrack::Flight(_) => support.is_some(),
+            };
+            let sight_fraction = match track {
+                // A receiver below a ledge can see the upper body throughout
+                // a descent even when the ledge occludes its midpoint.
+                WitnessTrack::Flight(_) if watch.target.y > end.y => BODY_UPPER_SIGHT_FRACTION,
+                _ => BODY_CENTER_SIGHT_FRACTION,
+            };
+            let Some(proof_knots) = sight_knots(forecast) else {
+                continue;
+            };
+            let eye_legs = eye_feet.len().saturating_sub(1).max(1);
+            let target_legs = (proof_knots.len() - 1).div_ceil(KNOTS_PER_HULL - 1);
+            let remaining = QUERIES_PER_SLICE - result.query.convex_views.len();
+            if remaining == 0 {
+                break;
+            }
+            if eye_legs * target_legs > remaining {
                 continue;
             }
-            let mut proof_knots = Vec::with_capacity(actual.pose.len() + 1);
-            for (index, &point) in actual.pose.iter().enumerate() {
-                if let Some((_, prior)) = track
-                    .forecast
-                    .rounded_waypoint
-                    .filter(|(fixed, _)| *fixed == index)
-                {
-                    proof_knots.push(prior);
-                }
-                proof_knots.push(point);
-            }
-            proof_knots.dedup();
             if (watch.eye.cone > PI && watch.eye.cone < TAU)
                 || !proof_knots.iter().all(|point| {
-                    [watch.eye.foot, end_eye.foot].into_iter().all(|foot| {
+                    eye_feet.iter().copied().all(|foot| {
                         body_vision_range(foot, *point, watch.eye.radius)
                             && horizontal_cone(foot, watch.eye.heading, watch.eye.cone, *point)
                     })
@@ -637,17 +702,14 @@ impl WitnessSlice {
                 continue;
             }
             let Some(new) = actual_points(
-                &track.forecast,
+                forecast,
                 self.started_at,
                 ended_at,
                 state.installed.spatial.epsilon,
+                preserve_knots,
             ) else {
                 continue;
             };
-            let count = (proof_knots.len() - 1).div_ceil(KNOTS_PER_HULL - 1);
-            if result.query.convex_views.len() + count > QUERIES_PER_SLICE {
-                break;
-            }
 
             let previous = progress
                 .retained
@@ -659,7 +721,7 @@ impl WitnessSlice {
                         && previous.scope.lease == watch.scope.lease
                         && previous.end().same_pose(new[0])
                 });
-            let cutoff = ended_at - horizon(state);
+            let cutoff = ended_at - PROVED_HISTORY_SECONDS * normal_rate(state);
             let mut points = Vec::with_capacity(MAX_POINTS * 2);
             if let Some(previous) = previous {
                 let points_before = &previous.points;
@@ -718,21 +780,27 @@ impl WitnessSlice {
                 continue;
             };
             let start = result.query.convex_views.len();
-            for offset in (0..proof_knots.len() - 1).step_by(KNOTS_PER_HULL - 1) {
-                let end = (offset + KNOTS_PER_HULL).min(proof_knots.len());
-                result.query.convex_views.push(ConvexViewQuery {
-                    from: watch.eye.eye(),
-                    from_end: eye_end,
-                    target: proof_knots[offset..end]
-                        .iter()
-                        .copied()
-                        .map(|point| Point {
-                            y: point.y + watch.target_height * BODY_CENTER_SIGHT_FRACTION,
-                            ..point
-                        })
-                        .collect(),
-                    allowance: VISITS_PER_QUERY,
-                });
+            // Each hull covers every ray between this actual eye leg and
+            // this target chunk, including when both travel through a turn.
+            for (index, &foot) in eye_feet.iter().take(eye_legs).enumerate() {
+                let from = watch.eye.eye(foot);
+                let from_end = eye_feet.get(index + 1).map(|&foot| watch.eye.eye(foot));
+                for offset in (0..proof_knots.len() - 1).step_by(KNOTS_PER_HULL - 1) {
+                    let end = (offset + KNOTS_PER_HULL).min(proof_knots.len());
+                    result.query.convex_views.push(ConvexViewQuery {
+                        from,
+                        from_end,
+                        target: proof_knots[offset..end]
+                            .iter()
+                            .copied()
+                            .map(|point| Point {
+                                y: point.y + watch.target_height * sight_fraction,
+                                ..point
+                            })
+                            .collect(),
+                        allowance: VISITS_PER_QUERY,
+                    });
+                }
             }
             let range = start..result.query.convex_views.len();
             result.proposals.push((
@@ -781,6 +849,7 @@ fn actual_points(
     started_at: f64,
     ended_at: f64,
     spatial_epsilon: f64,
+    preserve_knots: bool,
 ) -> Option<Vec<WitnessedMotionPoint>> {
     let track = &execution.track;
     let mut points: Vec<WitnessedMotionPoint> = Vec::with_capacity(track.at.len());
@@ -805,49 +874,65 @@ fn actual_points(
         points.push(WitnessedMotionPoint {
             at,
             point,
-            protected: execution.support_changed,
+            protected: preserve_knots,
         });
     }
     (points.len() >= 2).then_some(points)
 }
 
-fn valid_track(track: &MotionForecast, from: Point, to: Point) -> bool {
+fn valid_ground_track(track: &MotionForecast, from: Point, to: Point) -> bool {
     track.exact_ground_track
         && (track.track.pose.first() == Some(&from) || track.rounded_waypoint == Some((0, from)))
         && track.track.pose.last() == Some(&to)
         && track.track.at.first() == Some(&0.0)
 }
 
-fn eye_segment(
-    before: ObserverPose,
-    after: ObserverPose,
-    track: Option<&Arc<ExecutedMotion>>,
-) -> Option<Option<Point>> {
-    if before == after {
-        return Some(None);
+// Keep the original vertex of a rounded waypoint in the sight proof even
+// when the timed display track cannot represent it separately.
+fn sight_knots(forecast: &MotionForecast) -> Option<Vec<Point>> {
+    let actual = &forecast.track.pose;
+    if actual.len() > MAX_POINTS {
+        return None;
     }
-    if before.cone < TAU
-        || before.cone != after.cone
+    let mut knots = Vec::with_capacity(actual.len() + 1);
+    for (index, &point) in actual.iter().enumerate() {
+        if let Some((_, prior)) = forecast
+            .rounded_waypoint
+            .filter(|(fixed, _)| *fixed == index)
+        {
+            knots.push(prior);
+        }
+        knots.push(point);
+    }
+    knots.dedup();
+    Some(knots)
+}
+
+fn eye_path<'a>(
+    before: &'a ObserverPose,
+    after: ObserverPose,
+    track: Option<&ExecutedMotion>,
+) -> Option<Cow<'a, [Point]>> {
+    if before.cone != after.cone
         || before.radius != after.radius
         || before.eye_height != after.eye_height
     {
         return None;
     }
-    let track = &track?.forecast;
-    // The hull follows the entire stationary or single straight eye leg.
-    if !valid_track(track, before.foot, after.foot)
-        || track
-            .rounded_waypoint
-            .is_some_and(|(_, point)| point != before.foot && point != after.foot)
-        || !track
-            .track
-            .pose
-            .iter()
-            .all(|point| *point == before.foot || *point == after.foot)
+    if before.foot == after.foot
+        && before.placement_revision == after.placement_revision
+        && (before.heading == after.heading || before.cone >= TAU)
     {
+        return Some(Cow::Borrowed(std::slice::from_ref(&before.foot)));
+    }
+    // Moving eyes need a committed ground track. A changing directional
+    // field of view remains ineligible because its intermediate headings
+    // do not belong to that position track.
+    let track = &track?.forecast;
+    if before.cone < TAU || !valid_ground_track(track, before.foot, after.foot) {
         return None;
     }
-    Some(Some(after.eye()))
+    sight_knots(track).map(Cow::Owned)
 }
 
 impl WitnessCheck {
