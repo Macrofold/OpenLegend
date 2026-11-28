@@ -285,8 +285,8 @@ void AOpenLegendPlayer::BuildHud()
     };
     const auto AttackPanel = MakeOpenLegendAttackPanel(Attack.ToSharedRef(), [Weak]
     {
-        const auto* Player = Weak.Get();
-        return Player ? Player->SampleAttackAim() : TOptional<FOpenLegendAim>{};
+        auto* Player = Weak.Get();
+        return Player ? Player->SampleAttackAim(true) : TOptional<FOpenLegendAim>{};
     });
     FString SealPath;
     if (GConfig->GetString(TEXT("OpenLegend.Art"), TEXT("MenuSeal"), SealPath, GGameIni))

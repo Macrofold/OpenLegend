@@ -153,6 +153,7 @@ private:
     TSharedPtr<SWidget> HoverCard;
     TSharedPtr<class SConstraintCanvas> HoverCanvas;
     FVector2D WorldPointer = FVector2D::ZeroVector;
+    TOptional<FVector2D> LastWorldAimCursor;
     bool bWorldPointer = false, bPreviewPainted = false;
     double HoverSince = 0, NextHover = 0;
     bool bHoverShortcut = false, bLastHoverModifier = false, bShortcutPressed = false, bContextViaPrimary = false;
@@ -238,7 +239,7 @@ private:
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen) const;
-    TOptional<FOpenLegendAim> SampleAttackAim() const;
+    TOptional<FOpenLegendAim> SampleAttackAim(bool bUseLastWorldCursor = false);
     bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
 #if UE_BUILD_DEVELOPMENT

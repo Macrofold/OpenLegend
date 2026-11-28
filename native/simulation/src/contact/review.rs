@@ -7,6 +7,7 @@ use crate::host::retained_size::{heap_record, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::simulation::InstalledWorld;
 use crate::state::Entity;
+use crate::text::{JsText, TextRef};
 use crate::values::{deserialize_safe_integer, is_safe_record_id};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
@@ -235,10 +236,16 @@ pub struct StrikeReviewOffer {
     pub permission: StrikePermission,
     pub title: String,
     pub description: String,
-    pub confirm_label: String,
+    pub confirm_label: JsText,
     pub cancel_label: String,
     pub view: crate::activity::ActivityView,
     _custody: ByteReservation,
+}
+
+pub(crate) enum ReviewControl {
+    Attack { ranged: bool },
+    Prepare { ranged: bool },
+    ReleaseShot,
 }
 
 /// Result of a covered timed release that requires current approval. The
@@ -276,24 +283,23 @@ impl TimedReleaseReview {
             .and_then(|actor| actor.action.as_ref())
             .filter(|action| action.id == action_id)
             .ok_or(ExecutionError::Invariant)?;
-        let rule = state.installed.body_policy.as_ref()
-            .and_then(|policy| policy.value().lethal_attack_review.as_ref())
-            .ok_or(ExecutionError::Invariant)?;
-        let (view, storage, description) = if action.ranged.is_some() {
+        let (view, storage, control) = if action.ranged.is_some() {
             let (view, storage) =
                 ranged_activity_view(state, actor, action, Some(permission.target_id()), budget)?;
-            (view, storage, rule.ranged_description.as_str())
+            (view, storage, ReviewControl::ReleaseShot)
         } else {
             let active = state.activity.active(action_id)
                 .map_err(ExecutionError::Activity)?
                 .ok_or(ExecutionError::Invariant)?;
             let storage = budget.reserve(active.view.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
-            (active.view.clone(), storage, rule.description.as_str())
+            (active.view.clone(), storage, ReviewControl::Attack { ranged: false })
         };
         let name_storage = budget.reserve(action_id.len())?;
         Ok(Self {
             action: action_id.into(),
-            offer: StrikeReviewOffer::new(permission, custody, view, storage, rule, description)?,
+            offer: StrikeReviewOffer::new(
+                permission, custody, view, storage, &state.installed, control,
+            )?,
             _custody: name_storage,
         })
     }
@@ -305,16 +311,44 @@ impl StrikeReviewOffer {
         mut custody: ByteReservation,
         view: crate::activity::ActivityView,
         view_custody: ByteReservation,
-        policy: &crate::body::LethalReviewPolicy,
-        description: &str,
+        installed: &InstalledWorld,
+        control: ReviewControl,
     ) -> Result<Self, ExecutionError> {
+        let policy = installed
+            .body_policy
+            .as_ref()
+            .and_then(|policy| policy.value().lethal_attack_review.as_ref())
+            .ok_or(ExecutionError::Invariant)?;
+        let (ranged, confirm_label) = match control {
+            ReviewControl::Attack { ranged } => {
+                (ranged, TextRef::from(policy.confirm_label.as_str()))
+            }
+            ReviewControl::Prepare { ranged } => {
+                (ranged, TextRef::from(policy.prepare_label.as_str()))
+            }
+            ReviewControl::ReleaseShot => {
+                let words = &installed
+                    .occurrence_rules
+                    .value()
+                    .ranged
+                    .as_ref()
+                    .ok_or(ExecutionError::Invariant)?
+                    .menu;
+                (true, TextRef::from(&words.release_label))
+            }
+        };
+        let description = if ranged {
+            &policy.ranged_description
+        } else {
+            &policy.description
+        };
         custody.resize(
             heap_sum([
                 custody.bytes(),
                 size_of::<Self>() - size_of::<StrikePermission>(),
                 policy.title.len(),
                 description.len(),
-                policy.confirm_label.len(),
+                confirm_label.storage_bytes(),
                 policy.cancel_label.len(),
             ])
             .ok_or(ExecutionError::Capacity)?,
@@ -324,7 +358,7 @@ impl StrikeReviewOffer {
             permission,
             title: policy.title.clone(),
             description: description.to_owned(),
-            confirm_label: policy.confirm_label.clone(),
+            confirm_label: confirm_label.to_owned(),
             cancel_label: policy.cancel_label.clone(),
             view,
             _custody: custody,

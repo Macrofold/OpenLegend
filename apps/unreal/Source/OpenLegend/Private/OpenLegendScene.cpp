@@ -50,6 +50,12 @@ namespace
             100 * Diameter / Size.Y, 100 * Height / Size.Z));
     }
 
+    FQuat RestingArtRotation(double ModelYaw)
+    {
+        // Roll around the body's forward axis after applying the import correction.
+        return FQuat(FVector::ForwardVector, UE_HALF_PI) * FRotator(0, ModelYaw, 0).Quaternion();
+    }
+
     void SetPublicCollision(UPrimitiveComponent& Part, bool bMovement, bool bSight)
     {
         Part.SetCollisionEnabled(ECollisionEnabled::QueryOnly);
@@ -338,8 +344,12 @@ void AOpenLegendScene::UpdatePictureAnimation(FBodyArt& Art)
 bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const FObject& Row,
     double Height)
 {
+    const FString BodyState = String(Row, TEXT("bodyState"));
+    const FString Kind = String(Row, TEXT("kind"));
+    const bool bAnimalRemains = (BodyState == TEXT("dead") || BodyState == TEXT("rotting"))
+        && (Kind == TEXT("animal") || (Kind == TEXT("remains") && String(Row, TEXT("bodyPlan")) == TEXT("quadruped")));
     const FInstalledModel* Model = nullptr;
-    if (bUseArt && String(Row, TEXT("bodyState")).IsEmpty())
+    if (bUseArt && (BodyState.IsEmpty() || bAnimalRemains))
     {
         const FString Key = String(Row, TEXT("appearance"));
         double Quantity;
@@ -353,12 +363,14 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             return Models.Find(Appearance);
         };
         Model = FindAppearance(Key);
-        if (!Model) Model = FindAppearance(String(Row, TEXT("kind")) + TEXT(":") + String(Row, TEXT("subtype")));
+        if (!Model) Model = FindAppearance(Kind + TEXT(":") + String(Row, TEXT("subtype")));
     }
     const FString Path = Model ? Model->Assets : FString();
     const double ModelYaw = Model ? Model->Yaw : 0;
-    if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height && ModelYaw == Art.ModelYaw) return false;
     const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
+    const bool bLying = bAnimalRemains && !Path.IsEmpty();
+    if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height
+        && ModelYaw == Art.ModelYaw && bLying == Art.bLying) return false;
     int32 LoopFrames = 0;
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
     {
@@ -418,12 +430,6 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
             {
                 auto* Component = NewObject<UStaticMeshComponent>(this);
                 Component->SetStaticMesh(Static);
-                if (bStatic)
-                {
-                    const FBox Bounds = Static->GetBoundingBox();
-                    const FVector Center = Bounds.GetCenter();
-                    Art.Offset = FVector(-Center.X, -Center.Y, -Bounds.Min.Z);
-                }
                 Visual = Component;
             }
             if (!Visual) break;
@@ -471,17 +477,48 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     {
         // Animated exports stand on their origin. The imported binding pose can
         // be far smaller or higher than the body rendered by Idle and Run.
-        // Static props retain authored metres independently of interaction size.
-        const double Scale = bStatic ? 1.0 : Height / Art.ModelHeight;
+        // Remains use the authored model size, since their interaction body is shallow.
+        // Keep art on the ground without moving the server-owned foot or pick shape.
+        const double Scale = (bStatic || bLying) ? 1.0 : Height / Art.ModelHeight;
+        FBox RestingBounds(ForceInit);
         for (const auto& Part : Art.Parts)
-            if (Part.IsValid()) Part->SetWorldScale3D(FVector(Scale));
+        {
+            if (!Part.IsValid()) continue;
+            Part->SetWorldScale3D(FVector(Scale));
+            if (auto* Skeletal = Cast<USkeletalMeshComponent>(Part.Get()); Skeletal && bLying != Art.bLying)
+            {
+                auto* Idle = Art.Idle.Get();
+                if (Idle) Skeletal->PlayAnimation(Idle, !bLying);
+                if (bLying)
+                {
+                    Skeletal->Stop();
+                    Skeletal->RefreshBoneTransforms();
+                }
+                Skeletal->SetComponentTickEnabled(Idle && !bLying);
+            }
+            if (!bLying && !bStatic) continue;
+            if (const auto* Skeletal = Cast<USkeletalMeshComponent>(Part.Get()))
+                RestingBounds += Skeletal->GetSkeletalMeshAsset()->GetImportedBounds().GetBox();
+            else if (const auto* Static = Cast<UStaticMeshComponent>(Part.Get()))
+                RestingBounds += Static->GetStaticMesh()->GetBoundingBox();
+        }
+        if (RestingBounds.IsValid)
+        {
+            const FQuat Rotation = bLying ? RestingArtRotation(ModelYaw) : FQuat::Identity;
+            const FBox Grounded = RestingBounds.TransformBy(FTransform(Rotation));
+            const FVector Center = Grounded.GetCenter();
+            Art.Offset = Rotation.UnrotateVector(FVector(-Center.X, -Center.Y, -Grounded.Min.Z));
+        }
+        else Art.Offset = FVector::ZeroVector;
     }
+    if (bLying != Art.bLying) Art.bMoving = false;
+    Art.bLying = bLying;
     return true;
 }
 
 void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving)
 {
-    if (Art.bMoving == bMoving) return;
+    if (Art.bLying || Art.bMoving == bMoving) return;
     Art.bMoving = bMoving;
     auto* Clip = bMoving ? Art.Run.Get() : Art.Idle.Get();
     if (!Clip) return;
@@ -504,7 +541,9 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
     if (!Art.Parts.IsEmpty())
     {
         // Import-axis correction belongs to the selected mesh, after the body's real heading.
-        const FRotator VisualRotation(0, Yaw + Art.ModelYaw, 0);
+        const FQuat VisualRotation = Art.bLying
+            ? FRotator(0, Yaw, 0).Quaternion() * RestingArtRotation(Art.ModelYaw)
+            : FRotator(0, Yaw + Art.ModelYaw, 0).Quaternion();
         const FVector Origin = At + VisualRotation.RotateVector(Art.Offset);
         for (const auto& Part : Art.Parts)
             if (Part.IsValid()) Part->SetWorldLocationAndRotation(Origin, VisualRotation);

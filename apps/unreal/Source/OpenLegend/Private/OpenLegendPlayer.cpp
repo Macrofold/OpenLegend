@@ -410,6 +410,7 @@ void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
     bWasActive = bActive;
     if (!bActive)
     {
+        LastWorldAimCursor.Reset();
         ResetWorldHover();
         if (auto Popup=ContextPopup.Pin()) Popup->Dismiss();
         ReleaseInput();
@@ -520,7 +521,7 @@ void AOpenLegendPlayer::ApplyView()
     const auto View = Owner ? Owner->GetView() : nullptr;
     const bool bWalkDestination = WalkMarker && !WalkMarker->BatchedLines.IsEmpty();
     const bool bKeepGesture = Steering.AcceptView(View, Scene, bWalkDestination);
-    if (Attack) Attack->AcceptView(View);
+    if (Attack && !Attack->AcceptView(View)) LastWorldAimCursor.Reset();
     if (!Steering.CanControl()) CancelPointerGesture();
     if (Scene)
     {
@@ -795,7 +796,7 @@ void AOpenLegendPlayer::CancelPick()
 void AOpenLegendPlayer::CancelPointerGesture()
 {
     CancelPick();
-    if (bAttackPointerHeld && Attack) Attack->Cancel();
+    if (bAttackPointerHeld && Attack) Attack->CancelPointer();
     bAttackPointerHeld = false;
 }
 
@@ -858,11 +859,24 @@ void AOpenLegendPlayer::ShowWalkMarker(const FSelectionHit& Hit)
     WalkMarker->MarkRenderStateDirty();
 }
 
-TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim() const
+TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(bool bUseLastWorldCursor)
 {
-    if (!Steering.CanControl() || !Scene) return {};
+    if (!CanPick()) return {};
+    const auto* ViewportClient = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+    const auto* Viewport = ViewportClient ? ViewportClient->Viewport : nullptr;
+    if (!Viewport) return {};
     FVector2D Screen;
-    if (!GetMousePosition(Screen.X, Screen.Y)) return {};
+    if (bUseLastWorldCursor)
+    {
+        if (!LastWorldAimCursor) return {};
+        Screen = *LastWorldAimCursor;
+    }
+    else if (!GetMousePosition(Screen.X, Screen.Y)) return {};
+    const FIntPoint Size = Viewport->GetSizeXY();
+    if (Screen.X < 0 || Screen.Y < 0 || Screen.X >= Size.X || Screen.Y >= Size.Y) return {};
+    if (!bUseLastWorldCursor) LastWorldAimCursor = Screen;
+    // The world may have moved while the pointer was over a button. Re-pick the
+    // last world position against today's visible scene instead of keeping its old target.
     const auto Hit = TraceSelection(Screen);
     if (!Hit) return {};
     FOpenLegendAim Aim;
@@ -874,8 +888,11 @@ TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim() const
     {
         Aim.BodyReference = String(Body, TEXT("bodyReference"));
         const auto State = Body->TryGetField(TEXT("bodyState"));
-        Aim.bLiving = !Aim.BodyReference.IsEmpty() && (!State || State->IsNull());
-        Aim.bAnimal = Aim.bLiving && String(Body, TEXT("kind")) == TEXT("animal");
+        const FString Kind = String(Body, TEXT("kind"));
+        const bool bAnimal = Kind == TEXT("animal");
+        Aim.bLiving = (bAnimal || Kind == TEXT("actor")) && !Aim.BodyReference.IsEmpty()
+            && (!State || State->IsNull());
+        Aim.bAnimal = bAnimal && Aim.bLiving;
     }
     if (Aim.Contact.IsEmpty() && Aim.Surface.IsEmpty() && Aim.Shape.IsEmpty()) return {};
     return Aim;

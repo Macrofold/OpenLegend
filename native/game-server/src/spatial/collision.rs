@@ -12,6 +12,13 @@ use super::scene::Plane;
 use super::{Bounds, EPS, Point, SKIN, SpatialError, add, distance, dot, scale, sub};
 use openlegend_simulation::state::BodyProfile;
 
+#[derive(PartialEq, Eq)]
+enum InitialContact {
+    Strict,
+    GroundSkin,
+    Occupant,
+}
+
 fn vector(p: Point) -> Vector {
     Vector::new(p.x as f32, p.y as f32, p.z as f32)
 }
@@ -59,7 +66,19 @@ impl Solid {
     pub(super) fn sweep(
         &self, from: Point, to: Point, body: &BodyProfile, can_leave_skin: bool,
     ) -> Option<f64> {
-        sweep(&self.pose, self.shape.as_ref(), from, to, body, can_leave_skin)
+        let initial_contact = if can_leave_skin {
+            InitialContact::GroundSkin
+        } else {
+            InitialContact::Strict
+        };
+        sweep(
+            &self.pose,
+            self.shape.as_ref(),
+            from,
+            to,
+            body,
+            initial_contact,
+        )
     }
 }
 
@@ -119,7 +138,7 @@ pub(super) fn sweep_box(
         from,
         to,
         body,
-        true,
+        InitialContact::Occupant,
     )
 }
 
@@ -129,7 +148,7 @@ fn sweep(
     from: Point,
     to: Point,
     body: &BodyProfile,
-    can_leave_skin: bool,
+    initial_contact: InitialContact,
 ) -> Option<f64> {
     let centre = Point {
         y: from.y + body.height / 2.0,
@@ -154,7 +173,7 @@ fn sweep(
         // A valid resting point must retain the same clearance as a tangent
         // step. Otherwise the endpoint check can strand the next movement.
         let separation = f64::from(contact.dist);
-        let blocked = if can_leave_skin {
+        let blocked = if initial_contact != InitialContact::Strict {
             separation <= -SKIN / 2.0
         } else {
             separation < -EPS
@@ -177,18 +196,21 @@ fn sweep(
             },
         )
         .expect("supported shape cast")?;
-        if can_leave_skin && hit.time_of_impact == 0.0 {
-            // Rounding after a collision can leave the accepted foot inside the skin.
-            // Let a separating or tangent move leave that margin if the contact
-            // plane keeps at least half the nominal clearance over the entire
-            // leg. Keep that margin for the f32 contact calculation.
+        if initial_contact != InitialContact::Strict && hit.time_of_impact == 0.0 {
             let inward = hit.normal1.dot(velocity);
             let gap = (other_pos.translation - pos.translation + other_pos.rotation * hit.witness2
                 - hit.witness1)
                 .dot(hit.normal1);
-            if inward <= (EPS as f32) * velocity.length()
-                && gap - inward.max(0.0) > -(SKIN as f32) / 2.0
-            {
+            let tolerance = EPS as f32 * velocity.length();
+            // A separating or tangent leg may leave half a skin of rounded contact.
+            let leaves_skin = inward <= tolerance && gap - inward.max(0.0) > -(SKIN as f32) / 2.0;
+            // A smaller mover can settle against another body's box corner and
+            // leave that body's reverse sweep already intersecting its box. Let
+            // the body separate only when the contact gap grows across the leg.
+            // Static solids and inward or stationary moves keep their checks.
+            let separates_occupant =
+                initial_contact == InitialContact::Occupant && gap < 0.0 && inward < -tolerance;
+            if leaves_skin || separates_occupant {
                 return None;
             }
         }

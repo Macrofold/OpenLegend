@@ -82,6 +82,7 @@ private:
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         FTimerHandle IdleTimer;
         bool bMoving = false;
+        bool bLying = false;
         FString Paths;
         FVector Offset = FVector::ZeroVector;
         double ModelYaw = 0;

@@ -45,6 +45,10 @@ Visible ground animals now have a bounded stream of actual positions when Rust c
 
 An unsent Speak draft can still be cleared when another tab takes control of the same character without disconnecting. Preserve the draft when the private account, character, and world timeline still match, then verify the handoff in two signed sessions.
 
+### Bow hunting
+
+In the November 28 signed Mac replay at 1280×800, Inventory supplied the Field bow and six arrows. A hit showed a half-full health bar, the doe fled and briefly left sight, and Mike closed the distance on foot. **Prepare attack** and **Shoot** confirmed the follow-up. Rust recorded the same doe at zero health with fresh remains. Unreal showed its existing model lying still. Separate runs wounded the doe with the starting knife and released a shot by clicking the deer after preparing it from the right-click menu. The native final-blow panel still needs initial keyboard focus on **Cancel**. [Combat acceptance](combat-and-threat-responses.md#ctr10--independent-acceptance-and-reconciliation) · [Daily changes](../changelog/detailed/2026-11-28.md#bow-controls-could-use-the-wrong-aim-point-or-ignore-a-release)
+
 ## Packaged Mac parity follow-up · November 27
 
 The signed 1280×800 Mac package opened Inventory with Journal history deliberately held, retained map pins during a place read, kept search text and keyboard focus through inspector and People responses, and showed the recipe before Crafting offers arrived. Confirming Restart scenario showed its own progress text through a deliberately delayed load and real stream replacement. The running opening returned without the generic disconnect banner. The repaired Rust server ran a copy of the affected save through the airborne death, saved the grounded bird and resumed that same timeline after a cold restart. [Detailed daily changelog](../changelog/detailed/2026-11-27.md)

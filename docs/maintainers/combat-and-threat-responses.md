@@ -318,6 +318,8 @@ used only the two threat judgments. The selected route offers ten exact authored
 utterances and no LLM wording generation, so this is not evidence of GPT refusing
 aggression. Ordinary generated dialogue remains a separate route.
 
+The [November 28 packaged Mac hunt](unreal-engine-5-migration.md#bow-hunting) verified bow injury, a native escape, pursuit, and death for one ordinary Main doe. The same visible deer returned after breaking line of sight, and the final arrow left fresh remains. That run covers the bow hunt through death. The broader meal, browser and multi-danger cases below remain open.
+
 - [ ] Pass the native physical, animal, evidence, prospective-transition, appraisal and scheduling matrices in the technical contract. Restore current-format active work and pending decisions without replay or authority leakage.
 - [ ] Qualify persona-appropriate voice and emotional expression after real assault, contextually legal chosen actions, and natural preparation/reaction timing. Retain deferrals that leave these criteria unmet; fluent speech alone does not establish physical response or progression. Reconcile any needed route change with CTR07's explicit admission and call accounting.
 - [x] Run and retain the twelve fixed ordinary Ada baselines at the early connected-path gate, with genuine relevance and choice, no injected goals or forced responses, and their selected 900-game-second maximum observation window. All twelve must enter actual strike preparation/contact; approach or speech alone does not pass. Retain failures. Counterfactual cases remain separate.

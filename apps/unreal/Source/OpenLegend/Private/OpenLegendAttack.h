@@ -26,9 +26,11 @@ public:
     using FSubmit = TFunction<bool(TSharedPtr<FJsonObject>, const FString&)>;
     FOpenLegendAttack(FSubmit Submit, TFunction<bool()> CanSubmit, TFunction<void()> OnReview);
 
-    void AcceptView(const OpenLegend::FObject& Next);
+    /** Returns whether the last world aim cursor still belongs to the current attack input scope. */
+    bool AcceptView(const OpenLegend::FObject& Next);
     void Begin(const TOptional<FOpenLegendAim>& Aim);
     void Release(const TOptional<FOpenLegendAim>& Aim);
+    void CancelPointer();
     void Prepare(const TOptional<FOpenLegendAim>& Aim);
     void ReleasePrepared(const TOptional<FOpenLegendAim>& Aim);
     void AttackNormally(const TOptional<FOpenLegendAim>& Aim);
@@ -112,9 +114,11 @@ private:
     FOwner Owner;
     TOptional<FAttempt> Attempt;
     TOptional<FReview> Review;
+    // A held primary press names its server-prepared action, or is empty for our local attempt.
+    TOptional<FString> PointerReleaseAction;
     FString ReviewedInStream, Message;
     uint64 Sequence = 0, Notice = 0;
-    bool bMode = false, bPointerDown = false;
+    bool bMode = false;
 };
 
 /** Consumes the player’s on-demand permitted scene pick for the explicit attack buttons. */

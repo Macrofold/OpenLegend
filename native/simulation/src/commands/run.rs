@@ -1949,25 +1949,27 @@ impl CommandCursor {
                     }
                     let (view, storage) = self.take_prepared_view(ordinary)?;
                     if let Some(confirmation) = self.strike_confirmation.take() {
+                        use crate::contact::review::ReviewControl;
                         let (permission, custody) = *confirmation;
-                        let rule = core
-                            .state
-                            .installed
-                            .body_policy
-                            .as_ref()
-                            .and_then(|policy| policy.value().lethal_attack_review.as_ref())
-                            .ok_or(ExecutionError::Invariant)?;
-                        let description = if matches!(self.command, NativeCommand::Ranged { .. }) {
-                            &rule.ranged_description
+                        let ranged = matches!(self.command, NativeCommand::Ranged { .. });
+                        let control = if self.timed_begin() {
+                            ReviewControl::Prepare { ranged }
+                        } else if matches!(
+                            self.command,
+                            NativeCommand::Ranged { intent: RangedIntent::Release { .. }, .. }
+                        ) {
+                            ReviewControl::ReleaseShot
                         } else {
-                            &rule.description
+                            ReviewControl::Attack { ranged }
                         };
                         let offered = crate::contact::StrikeReviewOffer::new(
-                            permission, custody, view, storage, rule, description,
+                            permission, custody, view, storage, &core.state.installed, control,
                         )?;
+                        self.reserve(offered.description.len() + "lethal-review-required".len())?;
+                        self.outcome = Some(outcome(
+                            false, "lethal-review-required", &offered.description,
+                        ));
                         self.strike_review = Some(Box::new(offered));
-                        self.reserve(description.len() + "lethal-review-required".len())?;
-                        self.outcome = Some(outcome(false, "lethal-review-required", description));
                         self.phase = Phase::Done;
                         continue;
                     }

@@ -194,6 +194,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
         ResetWorldHover();
         return;
     }
+    LastWorldAimCursor = Cursor;
     WorldPointer=HoverCanvas->GetCachedGeometry().AbsoluteToLocal(Screen);
     bWorldPointer=true;
     const bool Shortcut = !bAttackPointerHeld && PrimaryClickModifier() == EPrimaryClickModifier::Shortcut;

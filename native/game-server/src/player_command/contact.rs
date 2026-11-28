@@ -359,7 +359,7 @@ pub(super) struct ReviewDisplay {
     description: String,
     pub(super) target_label: JsText,
     attack: ReviewAttack,
-    confirm_label: String,
+    confirm_label: JsText,
     cancel_label: String,
 }
 
@@ -377,7 +377,7 @@ impl ReviewDisplay {
         let labels = [
             offer.title.len(),
             offer.description.len(),
-            offer.confirm_label.len(),
+            offer.confirm_label.storage_bytes(),
             offer.cancel_label.len(),
             offer.view.name.storage_bytes(),
             target.storage_bytes(),
