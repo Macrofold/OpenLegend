@@ -2007,7 +2007,13 @@ function App({
     return () => window.removeEventListener('keydown', key);
   });
   async function pause() {
-    if (!view?.access?.canPauseWorld || !connected || pausePending || view.clock.pauseReason === 'maintenance') return;
+    if (
+      !view?.access?.canPauseWorld ||
+      !connected ||
+      pausePending ||
+      view.clock.pauseReason === 'maintenance'
+    )
+      return;
     setPausePending(true);
     try {
       const r = await setWorldPaused(!view.clock.paused);

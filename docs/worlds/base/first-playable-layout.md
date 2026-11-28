@@ -1,8 +1,8 @@
 # First-playable Main world layout
 
-| Status                | Current progress                                                                                                                                                              | Last updated |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Partially implemented | Complete Main is selected with empty hands, preserved scenarios, relocated Watchpost/animals and finite natural supplies. Whole-camp and encounter qualification remain open. | 2026-10-19   |
+| Status                | Current progress                                                                                                                                                                                | Last updated |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Partially implemented | Main starts with a knife, field bow and six arrows, with preserved scenarios, relocated Watchpost and animals, and finite natural supplies. Whole-camp and encounter qualification remain open. | 2026-10-19   |
 
 This is the single authored placement/starting-condition owner for the [complete first-playable design](../../projects/first-playable-world-feature-spec.md). Ordinary startup and Main creation use this template through the same initializer. The [content manifest](../../../packages/domain/src/worlds/base/config/first-playable-manifest.generated.json) records its actual selected entities, definition pins, positions, stock and declared custody. This is fresh construction, not a save migration or a custom/solo capacity increase.
 
@@ -63,7 +63,7 @@ Kest and Orin know the place and selected resource anchors as authored familiari
 
 ## Existing starting kit: preserved content, changed custody
 
-The former player kit is removed from **player starting custody**, as the empty-handed target requires. Preserve its useful material/definition coverage in one actual **Watchpost repair stock** ground area at `(103,29)`, with ordinary exposed material placement and exact prior definition/quantity identities in the opening manifest:
+The earlier material and construction kit stays at the **Watchpost repair stock** ground area at `(103,29)`. That exposed stock retains its recorded definition and quantities. The player starts with their separate knife, field bow and six arrows.
 
 - Travel cloak 1, weather cloth 1, canopy posts 6, tall canopy posts 2 and cord 8 from the canopy scene.
 - Stone tool 1, knife 1, prepared fiber 4, cord 3, wood 2 and stone 6 from the old ordinary player supply loop.

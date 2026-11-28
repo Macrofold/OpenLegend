@@ -264,6 +264,8 @@ The ordinary movement coordinator owns one navigation worker with at most six bo
 
 Recast uses 0.08 m horizontal / 0.05 m vertical cells, 64-cell tiles, contour error 0.1, 0.2 m candidate height projection, 0.01 m body skin and zero physical step height. Exact supports and full-body sweeps validate proposals. Direct cross-surface requests try checked endpoint support changes, then checked straight walking with exact final-support validation and the existing 2,048-point bound; [PX01](../verification/first-threat-encounter.md#px01-integrated-encounter--october-6-2026) removed a demonstrated false refusal without widening the 0.2 m projection tolerance or any collision limit. Same-support string pulling considers at most 24 future points per pass. Larger simplification work or coarser rasterization is not permission to cross geometry.
 
+Native grounded movement can use up to half the body skin for an existing shallow contact when the step goes along or away from a solid. A standing check uses the same margin so the next step stays available. The moving body still keeps at least 0.005 m of clearance over the step.
+
 **Reason / tradeoff:** Practical worker preparation with continuous placement and demonstrated narrow-passage calibration; broader geometry/profile qualification remains SW17. [Calibration contract](../../archive/07-technical-architecture/spatial-world-runtime.md#movement-calibration).
 
 ## SP03
