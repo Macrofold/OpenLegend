@@ -154,12 +154,17 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         && Active == Sequence && NewActive == Sequence && NewConfirmed > ConfirmedTime && Retired < Sequence
         && History.Num() == 1 && PendingTurnAt == 0 && Blocked.IsNearlyZero()
         && Interval > 0 && Interval <= ContinuousUpdateSeconds && BlendSteeringCorrection();
+    const bool bSettlingSteering = Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose
+        && !bMoving && !History.IsEmpty() && BlendSteeringCorrection();
     TOptional<FPrediction> ReleasePose;
-    if (Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose
-        && !bMoving && NewActive == 0 && Retired >= Sequence && !History.IsEmpty() && BlendSteeringCorrection())
+    if (bSettlingSteering && bCutChanged)
     {
-        const auto Before = Replay(*Scene, Now);
-        if (Before.bComplete && SameWireText(Before.Surface, Support)) ReleasePose = Before;
+        auto Before = Replay(*Scene, Now);
+        if (Before.bComplete && SameWireText(Before.Surface, Support))
+        {
+            SampleConfirmedStep(Now, Scene->CameraGeometryRevision(), Before.Foot, Before.Yaw);
+            ReleasePose = MoveTemp(Before);
+        }
     }
     TOptional<FVector> PreviousPrediction;
     bool bRebasePrediction = false;
@@ -250,7 +255,9 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         WalkPresentation->SampleAt = Now;
     }
     if (!bConfirmedOnly)
-        ConfirmedStep.Reset();
+    {
+        if (!bSettlingSteering || bCutChanged) ConfirmedStep.Reset();
+    }
     else if (bNewPosition)
     {
         ConfirmedStep.Reset();
@@ -346,17 +353,19 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
                 Adjustment = FSteeringAdjustment{*PreviousPrediction, Now, Interval, Scene->CameraGeometryRevision()};
         }
     }
-    if (ReleasePose && History.IsEmpty() && Ratio > 0 && MetersPerGameSecond > 0)
+    if (ReleasePose && Ratio > 0 && MetersPerGameSecond > 0)
     {
-        // Settling a released key can shorten the last displayed step. Ease
-        // the correction only across a short, still-clear part of this floor.
+        // A confirmed pose can reach the stopped preview before its final
+        // retirement. Ease the same short, clear correction on either view.
+        const auto After = Replay(*Scene, Now);
         const FVector Delta = ConfirmedFoot - ReleasePose->Foot;
         const FVector2D Direction(Delta.X, Delta.Z);
         const double Distance = Delta.Size();
         const double Speed = Ratio * MetersPerGameSecond;
         FVector Checked = ReleasePose->Foot;
         FString CheckedSupport = Support;
-        if (!Direction.IsNearlyZero() && Distance <= Speed * ContinuousUpdateSeconds
+        if (After.bComplete && SameWireText(After.Surface, Support) && After.Foot.Equals(ConfirmedFoot, UE_DOUBLE_KINDA_SMALL_NUMBER)
+            && !Direction.IsNearlyZero() && Distance <= Speed * ContinuousUpdateSeconds
             && Scene->ConstrainStep(Checked, CheckedSupport, Direction.GetSafeNormal(), Distance, Width, Height, MaxSlope, true)
             && SameWireText(CheckedSupport, Support) && Checked.Equals(ConfirmedFoot, .01))
             ConfirmedStep = FConfirmedStep{ReleasePose->Foot, ReleasePose->Yaw, Now,
@@ -442,6 +451,7 @@ void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVecto
     RenewThrough = Now + Expiry;
     if (!bStop)
     {
+        ConfirmedStep.Reset();
         double Start = 0;
         if (!bHadDirection && History.IsEmpty() && StartAge > 0)
         {
@@ -656,6 +666,7 @@ void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
     const auto Prediction = Replay(Scene, Now);
     Foot = AdjustedFoot(Prediction, Now, Scene.CameraGeometryRevision());
     Yaw = Prediction.Yaw;
+    if (!bMoving) SampleConfirmedStep(Now, Scene.CameraGeometryRevision(), Foot, Yaw);
 }
 
 FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendScene& Scene, double Now) const
