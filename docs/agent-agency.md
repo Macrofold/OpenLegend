@@ -188,7 +188,7 @@ The same loop applies to a proposed shelter repair, a carrying device or a signa
 
 ## 8. Attention and initiation
 
-The [common attention behavior](features/perception-and-attention/behavior.md#6-distraction-changes-opportunities-not-goals-automatically) separates observation priority from changing an intention. A chosen [finite assessment](features/perception-and-attention/behavior.md#assessment-contract) can continue or suspend compatible work under explicit admission, deadline and fallback; an attention score or provider wait cannot impose that pause or select the next destination.
+The [common attention behavior](features/perception-and-attention/behavior.md#6-attention-supplies-evidence-cognition-chooses-the-response) sends newly salient or personally relevant evidence through ordinary cognition with current work and available action options. The actor chooses to continue, ignore equivalent cues, act or investigate; attention adds no timed assessment, per-activity interruption contingency, automatic stop or destination. Provider wait leaves current work under its existing rules.
 
 Attention receives both bottom-up opportunities and top-down interests. A loud event, a change in need, an awaited result, an unfinished conversation or a material relevant to an adopted plan can matter. Evidence must first be perceptible or otherwise available to this actor; relevance never creates access.
 

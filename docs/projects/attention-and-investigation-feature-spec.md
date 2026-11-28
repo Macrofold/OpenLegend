@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                              | Last updated |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Integrated design and preparation interfaces are complete; ATI01–ATI08 implementation and gameplay qualification remain open. | 2026-11-26   |
+| In progress | Integrated design and preparation interfaces are complete; ATI01–ATI08 implementation and gameplay qualification remain open. | 2026-11-28   |
 
 ## Purpose and scope
 
@@ -31,7 +31,7 @@ Compare each activity with the capable ordinary alternative: keep walking, look 
 
 ## Four different meanings of attention
 
-The [common perception and attention collection](../features/perception-and-attention/README.md) specifies how acquired cues earn priority, compete with work, combine into tentative situations and support bounded assessment. This document retains physical observation methods, actual coverage, compatible work and preparation evidence. General priorities do not grant a turn, a completed inspection or a chosen response.
+The [common perception and attention collection](../features/perception-and-attention/README.md) specifies sensory admission, how acquired cues earn priority, and how general cognition chooses among ordinary actions using grouped but uncertain evidence. This document retains physical observation methods, actual coverage, compatible work and preparation evidence. General priorities do not grant a turn, a completed inspection or a chosen response.
 
 | Meaning                         | What changes                                                                                                     | What it cannot establish                                            |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |

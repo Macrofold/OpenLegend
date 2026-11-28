@@ -8,13 +8,13 @@ The [base-world profile](../worlds/base/perception-and-attention.md#reasons-and-
 
 The strongest active reason determines candidate priority. This is intentionally non-additive: equivalent observations, rule duplicates and update rates cannot manufacture urgency. It does not prevent independent evidence from supporting a stronger interpretation or independent obligations from receiving their results.
 
-No universal one-target limit, mandatory occupied slot, fixed two-second switch delay, ten-point cap on sensory contribution, clarity bonus, or protected discovery slot during emergencies is selected. These removals prevent attention from obstructing immediate danger or forcing continuous tracking of incidental subjects. They do not remove sensory limits, actual work compatibility or mandatory personal evidence.
+No universal one-target limit, mandatory occupied slot, fixed two-second switch delay, ten-point cap on sensory contribution, clarity bonus, or protected discovery slot during emergencies is selected. These choices prevent attention from obstructing immediate danger or forcing continuous tracking of incidental subjects. A group slot supplies coarse group detail, not individual tracking of every member. They do not remove sensory limits, actual work compatibility or mandatory personal evidence.
 
 **Restrictiveness:** medium; rank and finite detail intentionally produce understandable gaps. **Evidence:** proposed tuning. **Revisit when:** a connected pursuit/distraction/work encounter is either unstable or unreasonably insensitive, using actual player behavior and complete cost.
 
-## PA-L02 — First continuous-condition authoring envelope
+## PA-L02 — Limits on continuously checked rules
 
-An installed continuously evaluated definition may contain at most **eight leaf conditions and 32 total composition nodes**. A multi-cue conclusion uses at most **four distinct supporting occurrences**, a finite window no greater than **30 normal-play seconds**, and no recursive inference cycle. The selected emergency window is shorter, as specified in the world profile.
+One continuously checked rule may test at most **eight basic facts** and combine them using at most **32 expression nodes** (the facts and logical/comparison operations in its expression). A multi-cue conclusion uses at most **four distinct supporting occurrences**, a finite window no greater than **30 normal-play seconds**, and no recursive inference cycle. This exact-pattern allowance is separate from the shorter generic regional-summary window; a summary cannot pretend its unresolved contributors were separately acquired facts.
 
 These limits apply to continuously maintained expressions, not goals written in prose, ordinary reasoning inside an independently admitted decision, content count or the number of legitimate witnesses. Unsupported expressions are refused at authoring/activation with their missing capability or exceeded scope identified; no hidden full scan or per-cue model interpretation substitutes for them.
 
@@ -24,7 +24,7 @@ Supported equality/membership/range forms must have bounded declared evaluation.
 
 ## PA-L03 — Active monitoring and optional combination state
 
-The initial per-observer envelope admits **32 active personal concern bindings** and **eight installed generic attention programs**. A binding can address a supported group or area; it is not one binding for every possible body in the world. An ordinary exact concern or a branch of a larger composite cannot bypass this allowance by appearing under another name. The installed body's mandatory effects, required sensing and existing admitted action obligations are outside optional attention-program admission.
+The initial per-observer allowance admits **32 active personal concern bindings** and **eight installed generic attention programs**. A binding can address a supported group or area; it is not one binding for every possible body in the world. An ordinary exact concern or a branch of a larger composite cannot bypass this allowance by appearing under another name. The installed body's mandatory effects, required sensing and existing admitted action obligations are outside optional attention-program admission.
 
 Each activated multi-cue binding may retain at most **16 unresolved partial combinations**, each with at most the four occurrence references permitted above. Equivalent partial support may share one state when that preserves meaning. Keep only the minimal support still within its declared window; ordinary personal evidence remains under memory, independently of optional pattern state.
 
@@ -36,9 +36,9 @@ No negative record is required for every observer × definition × possible subj
 
 ## PA-L04 — Time and responsiveness
 
-The [base-world profile](../worlds/base/perception-and-attention.md#brief-demands-and-bounded-assessment) owns brief cue lifetime, finite assessment, corroboration window, unresolved concern lifetime, supported clearance and the [fast-pursuit target](../worlds/base/perception-and-attention.md#responsive-pursuit).
+The [base-world profile](../worlds/base/perception-and-attention.md#lifetimes-and-grouped-observations) owns brief cue lifetime, regional grouping, unresolved concern lifetime, supported clearance and the [fast-pursuit target](../worlds/base/perception-and-attention.md#responsive-pursuit). Its [repetition policy](../worlds/base/perception-and-attention.md#repetition-and-cognition-admission) owns novelty recovery, finite ignore instructions and generic cognition admission spacing.
 
-Assessment cannot renew while waiting for a provider; elapsed deadlines do not prove an observation or clearance. Strong new evidence may end an assessment early or supersede optional detail. Unknown/stale hypotheses may remain in memory without retaining indefinite high-priority monitoring.
+There is no special assessment action/timer or per-activity interruption contingency. Cognition uses ordinary action options; waiting for it does not stop current work. Brief capture expiry and ignore expiry do not create a new event, renew a cue or prove clearance. Strong new evidence can supersede optional detail and reach the existing urgent choice path. Unknown/stale hypotheses may remain in memory without retaining indefinite high-priority monitoring.
 
 **Restrictiveness:** medium; short deadlines can leave unanswered questions. **Rationale:** a distraction should create a useful decision opportunity without trapping an NPC in a model wait or permanent alarm. **Evidence:** provisional starting values; no responsiveness or throughput measurement performed. **Revisit when:** explicit latency, useful observation and human play show that a selected duration creates avoidable delay or unreadable reactions.
 
@@ -51,6 +51,24 @@ Per-observation matching must have no loop over the complete installed catalogue
 There is no claim that processing an unlimited number of real matches or witnesses is constant time. Physical acquisition, actual personal outcomes, retained history, byte counts, cold restoration and publication are separate costs. A hundred true witnesses cannot become one shared mind to satisfy a benchmark.
 
 **Restrictiveness:** low for catalogue growth, high for unselective continuous authoring. **Rationale:** expressiveness should not add unrelated recurring work. **Evidence:** a design requirement, not a measured speedup. EPR09 must measure independent definition count, relevant-match count, receiver count, cue rate, spatial density and history growth.
+
+## PA-L06 — Coarse sensing and bounded personal state
+
+These are initial work/precision settings for the [prospective sensory policy](../features/perception-and-attention/sensory-admission.md), not measured crowd capacity. They apply consistently across light and heavy server load. The algorithms and protected exact paths are specified in the [technical design](../projects/perception-and-attention-tech-design.md#sensory-selection-and-shared-background).
+
+| Limit | Meaning and consequence |
+| --- | --- |
+| 64 hierarchy-node expansions per ordinary shared broad query | Unrefined nodes remain represented by complete energy/feature bounds. Actual geometry/bytes are separately charged. Coarse/unknown results are permitted; required exact work has its own admitted continuation. |
+| 2 m initial receiver-cell width | Reuse physical bounds for compatible cells; this is neither a hearing radius nor a claimed position precision. Refine at the actual receiver when required. |
+| Eight coarse regions/distinctive opportunities per sense per broad acquisition | Ordinary surplus remains a bounded residual summary, not a queue of individual bodies. Selected detail, exact accepted speech/work and physical consequences keep their own paths. |
+| 16 active received-activity groups/episodes per observer | Each stores at most eight optional representative evidence references plus fixed-size summary fields. Additional unresolved activity becomes one broad summary with incomplete individuation. Required records stay with their existing owner. |
+| 32 optional handled-pattern records per observer | Retain live/ignored patterns first; eviction preserves a coarse ongoing-disturbance disposition. Cycling source IDs or overflowing this table cannot reset all novelty. |
+| 1 m maximum separation between acquisition origins for anonymous bearing-only grouping | Larger listener motion requires a supported common place/source association or separate uncertainty. This deliberately limits speculative association; it supplies no distance to the source. |
+| One coalesced pending sensory opportunity alongside an active cognition request | Equivalent repetition updates evidence state, not another job. Existing scheduling, required evidence, urgency, spending and stale-result rules still apply. |
+
+A broad quota is a loss of optional individuation, not omission of physical sound energy, automatic blindness to a protected concern, permission to suppress acquired history, or authority to fabricate a positive/negative sensory result. One group may contain many actual sources but expose no exact source count. The physical source index and required history can grow with actual world activity; these personal-state bounds do not cap total world memory.
+
+**Restrictiveness:** high for ordinary background detail, deliberate for predictable personal processing. **Rationale:** crowds should not create a separate mental track or decision for every ordinary body/sound. **Tradeoff:** an unselected witness may miss individual routes, identities or subtle acts and cannot recover them later. **Evidence:** proposed algorithm and provisional settings only. **Revisit when:** the quiet-room, busy-market, exact-watch and fifty-witness cases show missed useful evidence, poor bounds or unacceptable complete CPU/memory cost. Increasing allowances alone is not performance qualification.
 
 ## Existing owners
 

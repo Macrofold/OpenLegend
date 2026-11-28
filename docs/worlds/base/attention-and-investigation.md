@@ -29,7 +29,7 @@ The initial focus/condition/scan/check envelopes are in [ATI-L03–ATI-L04](../.
 
 ## Conditions, attention and preparedness
 
-The [common attention profile](perception-and-attention.md) supplies the specified target for reason priorities, optional detail and finite assessment. [Composable conditions](../../features/perception-and-attention/authoring.md) define the intended general monitoring behavior and unknown/false distinction. Physical method admission and the original finite method deadlines remain here; runtime integration remains pending.
+The [common attention profile](perception-and-attention.md) supplies the specified target for salience, reason priorities, optional detail and ordinary cognition admission. A new cue does not start a special assessment action or require a contingency on the current activity. [Composable conditions](../../features/perception-and-attention/authoring.md) define the intended general monitoring behavior and unknown/false distinction. Physical method admission and the original finite method deadlines remain here; runtime integration remains pending.
 
 The initial trusted conditions are: a new actually acquired cue matching an admitted sensory class; a currently observed permitted person/object in a selected region; an acquired observed change to a selected object/part; an actual action-family result; and the method's deadline/check completion. Bind exact supported typed selectors during admission. Free text can propose these conditions but cannot install an executable predicate or inspect hidden truth.
 
