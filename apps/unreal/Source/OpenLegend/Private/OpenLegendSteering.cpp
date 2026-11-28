@@ -151,6 +151,12 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
 
     const bool bKeepRepress = Adjustment && Adjustment->RepressOrigin && bMoving
         && Now < Adjustment->StartsAt + Adjustment->Duration && bSameInput && bSameSupport && bSamePace && bNewPose;
+    const bool bOldStopRetires = Scene && !bKeepRepress && bMoving && Active != 0 && Retired >= Active && Retired < Sequence
+        && bSameInput && bSameSupport && bSamePace && bPose && bNewPose && CanSteer() && Now < RenewThrough
+        && PendingTurnAt == 0 && Blocked.IsNearlyZero() && Interval > 0 && Interval <= ContinuousUpdateSeconds
+        && BlendSteeringCorrection();
+    const FSpan* Older = bOldStopRetires ? History.FindByPredicate([&](const FSpan& Span) { return Span.Sequence == Active; }) : nullptr;
+    const bool bRetiringOpposite = Older && Older->Direction.Equals(-Dispatched, UE_DOUBLE_KINDA_SMALL_NUMBER);
     const bool bContinuousPrediction = Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose && !bKeepRepress
         && CanSteer() && bMoving && Now < RenewThrough
         && Active == Sequence && NewActive == Sequence && NewConfirmed > ConfirmedTime && Retired < Sequence
@@ -339,6 +345,15 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         Recovery = ERecovery::None;
     }
     if (Recovery != ERecovery::Waiting) StopToRetry = 0;
+    if (bRetiringOpposite && bMoving && Blocked.IsNearlyZero())
+    {
+        // The reversal may already be visible when Rust finishes the old
+        // stop. Keep the same anchor for that bounded change to its origin.
+        const auto After = Replay(*Scene, Now);
+        if (After.bComplete && SameWireText(After.Surface, Support))
+            AnchorRepress(After.Foot, Dispatched, FMath::Square(Ratio * MetersPerGameSecond * SteeringPredictionMarginSeconds),
+                Now, Scene->CameraGeometryRevision());
+    }
     if (PreviousPrediction && bMoving && Blocked.IsNearlyZero())
     {
         const auto After = Replay(*Scene, Now);
@@ -427,6 +442,18 @@ void FOpenLegendSteering::WaitForInputScope(UOpenLegendSession& Session, double 
     Interrupt(Session, Now, false, bCanResume);
 }
 
+void FOpenLegendSteering::AnchorRepress(const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
+    double Now, uint64 GeometryRevision)
+{
+    if (!LastDisplayedFoot) return;
+    const FVector Offset = *LastDisplayedFoot - Origin;
+    const FVector2D Flat(Offset.X, Offset.Z);
+    const double Along = FVector2D::DotProduct(Flat, Direction);
+    if (Along > UE_DOUBLE_KINDA_SMALL_NUMBER && (Flat - Along * Direction).IsNearlyZero(UE_DOUBLE_KINDA_SMALL_NUMBER)
+        && Offset.SizeSquared() <= MaxGapSquared + UE_DOUBLE_KINDA_SMALL_NUMBER)
+        Adjustment = FSteeringAdjustment{*LastDisplayedFoot, Now, ContinuousUpdateSeconds, GeometryRevision, Origin};
+}
+
 void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVector2D Direction, double StartAge)
 {
     if (Sequence >= MaxSequence || Epoch.IsEmpty() || Token.IsEmpty()) return;
@@ -455,19 +482,13 @@ void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVecto
     RenewThrough = Now + Expiry;
     if (!bStop)
     {
-        if (!bHadDirection && History.IsEmpty() && LastDisplayedFoot && ConfirmedStep && ConfirmedStep->bSteeringStop
+        if (!bHadDirection && History.IsEmpty() && ConfirmedStep && ConfirmedStep->bSteeringStop
             && Now < ConfirmedStep->StartsAt + ConfirmedStep->Duration)
         {
-            const FVector Offset = *LastDisplayedFoot - ConfirmedFoot;
-            const FVector2D Flat(Offset.X, Offset.Z);
-            const double Along = FVector2D::DotProduct(Flat, Direction);
             // Keep the foot already on screen when the new direction reverses
             // this checked stop. The next key can move from there immediately.
             const double CheckedDistanceSquared = FVector::DistSquared(ConfirmedStep->From, ConfirmedFoot);
-            if (Along > UE_DOUBLE_KINDA_SMALL_NUMBER && (Flat - Along * Direction).IsNearlyZero(UE_DOUBLE_KINDA_SMALL_NUMBER)
-                && Offset.SizeSquared() <= CheckedDistanceSquared + UE_DOUBLE_KINDA_SMALL_NUMBER)
-                Adjustment = FSteeringAdjustment{*LastDisplayedFoot, Now, ContinuousUpdateSeconds,
-                    ConfirmedStep->GeometryRevision, ConfirmedFoot};
+            AnchorRepress(ConfirmedFoot, Direction, CheckedDistanceSquared, Now, ConfirmedStep->GeometryRevision);
         }
         ConfirmedStep.Reset();
         double Start = 0;
@@ -753,7 +774,7 @@ FVector FOpenLegendSteering::AdjustedFoot(const FPrediction& Prediction, double 
         FString Surface = Prediction.Surface;
         const FVector2D Direction = FVector2D(Along.X, Along.Z).GetSafeNormal();
         if (Scene.ConstrainStep(Checked, Surface, Direction, Gap, Width, Height, MaxSlope, true)
-            && SameWireText(Surface, Prediction.Surface)) return Checked;
+            && SameWireText(Surface, Prediction.Surface) && Checked.Equals(Prediction.Foot + Along * Gap, .01)) return Checked;
         return Prediction.Foot;
     }
     if (!bMoving) return Prediction.Foot;

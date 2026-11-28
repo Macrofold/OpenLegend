@@ -100,6 +100,8 @@ private:
 
     void Clear(bool bKeepInputSequence, bool bKeepRelease = false);
     void Integrate(double Now);
+    void AnchorRepress(const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
+        double Now, uint64 GeometryRevision);
     void Change(UOpenLegendSession& Session, double Now, FVector2D Direction, double StartAge = 0);
     // Send one scoped POST. Only the first recovery stop can schedule an identical retry.
     bool SendDirection(UOpenLegendSession& Session, FVector2D Direction, int64 Sent,
