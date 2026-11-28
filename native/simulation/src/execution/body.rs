@@ -117,7 +117,7 @@ impl PhysicalMutation<'_> {
         };
         // Keep the last physical pose and let the existing fall and landing
         // writer take over when a body can no longer fly.
-        self.replace_flight(handle, None, fall)?;
+        self.end_air_progress(handle, fall)?;
         let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
         let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
         self.journal.reserve(2 * size_of::<Undo>() + id.len())?;

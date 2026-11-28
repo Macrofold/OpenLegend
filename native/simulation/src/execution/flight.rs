@@ -52,9 +52,37 @@ impl PhysicalMutation<'_> {
             .entities
             .settle_operational_memory(entity, &mut self.journal.reservation, false)
     }
-}
+    /// End the route at the current pose and clear its native controller's
+    /// saved movement reference, if that episode still owns the route.
+    pub(crate) fn end_air_progress(
+        &mut self,
+        handle: EntityHandle,
+        fall: Option<f64>,
+    ) -> Result<(), ExecutionError> {
+        let entity = self
+            .state
+            .entities
+            .resolve(handle)
+            .ok_or(ExecutionError::Invariant)?;
+        let binding = entity
+            .spatial
+            .flight
+            .as_ref()
+            .and_then(|flight| flight.native_locomotion.as_ref());
+        let episode = entity.animal.as_ref().and_then(|animal| animal.episode.as_ref());
+        if !binding.zip(episode).is_some_and(|(binding, episode)| binding.episode_id == episode.id) {
+            return self.replace_flight(handle, None, fall);
+        }
+        self.journal.reserve(entity.id.len())?;
+        let id = entity.id.clone();
+        self.replace_flight(handle, None, fall)?;
+        self.snapshot_episode(&id)?
+            .as_mut()
+            .ok_or(ExecutionError::Invariant)?
+            .movement = None;
+        self.behavior_changed(&id, false)
+    }
 
-impl PhysicalMutation<'_> {
     /// A refused owned flight waits at its actual physical pose for a new
     /// finite choice. The previous flight remains recoverable in the journal.
     pub(crate) fn await_flight_choice(
