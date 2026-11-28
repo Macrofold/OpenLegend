@@ -149,7 +149,9 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     const bool bCutChanged = NewFoot != ConfirmedFoot || NewActive != Active || NewConfirmed != ConfirmedTime
         || !bSameInput || !bSameSupport || !bSamePace || !bNewPose;
 
-    const bool bContinuousPrediction = Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose
+    const bool bKeepRepress = Adjustment && Adjustment->RepressOrigin && bMoving
+        && Now < Adjustment->StartsAt + Adjustment->Duration && bSameInput && bSameSupport && bSamePace && bNewPose;
+    const bool bContinuousPrediction = Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose && !bKeepRepress
         && CanSteer() && bMoving && Now < RenewThrough
         && Active == Sequence && NewActive == Sequence && NewConfirmed > ConfirmedTime && Retired < Sequence
         && History.Num() == 1 && PendingTurnAt == 0 && Blocked.IsNearlyZero()
@@ -163,6 +165,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         auto Before = Replay(*Scene, Now);
         if (Before.bComplete && SameWireText(Before.Surface, Support))
         {
+            Before.Foot = AdjustedFoot(Before, Now, *Scene);
             SampleConfirmedStep(Now, Scene->CameraGeometryRevision(), Before.Foot, Before.Yaw);
             ReleasePose = MoveTemp(Before);
         }
@@ -184,10 +187,10 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
             // Compare both predictions at the same point in the held gesture.
             const auto Before = Replay(*Scene, Now);
             if (Before.bComplete && SameWireText(Before.Surface, Support))
-                PreviousPrediction = AdjustedFoot(Before, Now, Scene->CameraGeometryRevision());
+                PreviousPrediction = AdjustedFoot(Before, Now, *Scene);
         }
     }
-    if (bCutChanged && (!bContinuousPrediction || bRebasePrediction)) Adjustment.Reset();
+    if (!bKeepRepress && bCutChanged && (!bContinuousPrediction || bRebasePrediction)) Adjustment.Reset();
     const FVector PreviousFoot = ConfirmedFoot;
     const bool bPreviousPose = bPose;
     const bool bPreviousManualInput = Active != 0 || !History.IsEmpty();
@@ -370,7 +373,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
             && Scene->ConstrainStep(Checked, CheckedSupport, Direction.GetSafeNormal(), Distance, Width, Height, MaxSlope, true)
             && SameWireText(CheckedSupport, Support) && Checked.Equals(ConfirmedFoot, .01))
             ConfirmedStep = FConfirmedStep{ReleasePose->Foot, ReleasePose->Yaw, Now,
-                FMath::Clamp(Distance / Speed, 1. / 30., .12), Scene->CameraGeometryRevision()};
+                FMath::Clamp(Distance / Speed, 1. / 30., .12), Scene->CameraGeometryRevision(), true};
     }
     return (bSameInput || Recovery == ERecovery::Ready) && CanSteer() && !bGestureRetired;
 }
@@ -445,13 +448,27 @@ void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVecto
         return;
     }
     Dispatched = Direction;
-    Adjustment.Reset();
+    if (!bStop || !Adjustment || !Adjustment->RepressOrigin) Adjustment.Reset();
     PendingTurnAt = 0;
     bMoving = !bStop;
     bDirectionAccepted = false;
     RenewThrough = Now + Expiry;
     if (!bStop)
     {
+        if (!bHadDirection && History.IsEmpty() && LastDisplayedFoot && ConfirmedStep && ConfirmedStep->bSteeringStop
+            && Now < ConfirmedStep->StartsAt + ConfirmedStep->Duration)
+        {
+            const FVector Offset = *LastDisplayedFoot - ConfirmedFoot;
+            const FVector2D Flat(Offset.X, Offset.Z);
+            const double Along = FVector2D::DotProduct(Flat, Direction);
+            // Keep the foot already on screen when the new direction reverses
+            // this checked stop. The next key can move from there immediately.
+            const double CheckedDistanceSquared = FVector::DistSquared(ConfirmedStep->From, ConfirmedFoot);
+            if (Along > UE_DOUBLE_KINDA_SMALL_NUMBER && (Flat - Along * Direction).IsNearlyZero(UE_DOUBLE_KINDA_SMALL_NUMBER)
+                && Offset.SizeSquared() <= CheckedDistanceSquared + UE_DOUBLE_KINDA_SMALL_NUMBER)
+                Adjustment = FSteeringAdjustment{*LastDisplayedFoot, Now, ContinuousUpdateSeconds,
+                    ConfirmedStep->GeometryRevision, ConfirmedFoot};
+        }
         ConfirmedStep.Reset();
         double Start = 0;
         if (!bHadDirection && History.IsEmpty() && StartAge > 0)
@@ -655,19 +672,21 @@ void FOpenLegendSteering::Update(UOpenLegendSession& Session, double Now,
 }
 
 void FOpenLegendSteering::Preview(const AOpenLegendScene& Scene, double Now,
-    FVector& Foot, double& Yaw) const
+    FVector& Foot, double& Yaw)
 {
     if (History.IsEmpty())
     {
         Foot = ConfirmedFoot;
         Yaw = ConfirmedYaw;
         SampleConfirmedStep(Now, Scene.CameraGeometryRevision(), Foot, Yaw);
+        LastDisplayedFoot = Foot;
         return;
     }
     const auto Prediction = Replay(Scene, Now);
-    Foot = AdjustedFoot(Prediction, Now, Scene.CameraGeometryRevision());
+    Foot = AdjustedFoot(Prediction, Now, Scene);
     Yaw = Prediction.Yaw;
     if (!bMoving) SampleConfirmedStep(Now, Scene.CameraGeometryRevision(), Foot, Yaw);
+    LastDisplayedFoot = Foot;
 }
 
 FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendScene& Scene, double Now) const
@@ -710,15 +729,34 @@ FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendSc
     return Pose;
 }
 
-FVector FOpenLegendSteering::AdjustedFoot(const FPrediction& Prediction, double Now, uint64 GeometryRevision) const
+FVector FOpenLegendSteering::AdjustedFoot(const FPrediction& Prediction, double Now, const AOpenLegendScene& Scene) const
 {
-    if (!Adjustment || !bMoving || Now >= RenewThrough || !Prediction.bComplete || PendingTurnAt > 0
-        || Adjustment->GeometryRevision != GeometryRevision || !SameWireText(Prediction.Surface, Support))
+    if (!Adjustment || Now >= RenewThrough || !Prediction.bComplete || PendingTurnAt > 0
+        || Adjustment->GeometryRevision != Scene.CameraGeometryRevision() || !SameWireText(Prediction.Surface, Support))
         return Prediction.Foot;
 
     const auto& Blend = *Adjustment;
     const double Alpha = FMath::Clamp((Now - Blend.StartsAt) / Blend.Duration, 0., 1.);
     if (Alpha >= 1.) return Prediction.Foot;
+    if (Blend.RepressOrigin)
+    {
+        const FVector Offset = Blend.From - *Blend.RepressOrigin;
+        const FVector Delta = Prediction.Foot - *Blend.RepressOrigin;
+        const FVector Along = Offset.GetSafeNormal();
+        const double Advanced = FVector::DotProduct(Delta, Along);
+        const double Gap = Offset.Size() - Advanced * .5;
+        if (!Blocked.IsNearlyZero() || Gap <= 0 || Advanced < 0
+            || !(Delta - Along * Advanced).IsNearlyZero(UE_DOUBLE_KINDA_SMALL_NUMBER)) return Prediction.Foot;
+        // Spend half of travel while the prediction catches the displayed
+        // origin. Recheck the small extension against current public contact.
+        FVector Checked = Prediction.Foot;
+        FString Surface = Prediction.Surface;
+        const FVector2D Direction = FVector2D(Along.X, Along.Z).GetSafeNormal();
+        if (Scene.ConstrainStep(Checked, Surface, Direction, Gap, Width, Height, MaxSlope, true)
+            && SameWireText(Surface, Prediction.Surface)) return Checked;
+        return Prediction.Foot;
+    }
+    if (!bMoving) return Prediction.Foot;
     // Both positions belong to the same checked straight corridor. Wait for a
     // small backward correction to catch up without drawing a reverse step.
     const FVector Delta = Prediction.Foot - Blend.From;

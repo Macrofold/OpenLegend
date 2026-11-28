@@ -15,7 +15,7 @@ public:
     void Update(UOpenLegendSession& Session, double Now, const FVector2D& Wanted,
         bool bWalkKeyHeld, bool bKeyChange, double StartAge,
         const OpenLegend::FObject& PendingRelease, const FReleaseRenewed& ReleaseRenewed);
-    void Preview(const AOpenLegendScene& Scene, double Now, FVector& Foot, double& Yaw) const;
+    void Preview(const AOpenLegendScene& Scene, double Now, FVector& Foot, double& Yaw);
     void RecheckBlockedDirection() { Blocked = FVector2D::ZeroVector; }
     bool HasPose() const { return bPose; }
     bool CanControl() const { return bControlling; }
@@ -50,6 +50,7 @@ private:
         FVector From;
         double FromYaw, StartsAt, Duration;
         uint64 GeometryRevision;
+        bool bSteeringStop = false;
     };
     TOptional<FConfirmedStep> ConfirmedStep;
     struct FSteeringAdjustment
@@ -57,8 +58,10 @@ private:
         FVector From;
         double StartsAt, Duration;
         uint64 GeometryRevision;
+        TOptional<FVector> RepressOrigin;
     };
     TOptional<FSteeringAdjustment> Adjustment;
+    TOptional<FVector> LastDisplayedFoot;
     struct FWalkPresentation
     {
         double Speed, MaxSlope, SampleWorldSeconds, SampleAt;
@@ -74,8 +77,8 @@ private:
         bool bComplete = false;
     };
     FPrediction Replay(const AOpenLegendScene& Scene, double Now) const;
-    // Apply only to a successful replay along an unchanged held direction.
-    FVector AdjustedFoot(const FPrediction& Prediction, double Now, uint64 GeometryRevision) const;
+    // Keep a short correction on the current checked support.
+    FVector AdjustedFoot(const FPrediction& Prediction, double Now, const AOpenLegendScene& Scene) const;
     double Ratio = 0, MetersPerGameSecond = 0, Width = 0, Height = 0, MaxSlope = 0;
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;
     double UnconfirmedGameSeconds = 0;
