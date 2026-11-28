@@ -18,18 +18,19 @@
 
 using namespace OpenLegend;
 
-namespace
-{
-bool ShortcutHeld()
+AOpenLegendPlayer::EPrimaryClickModifier AOpenLegendPlayer::PrimaryClickModifier()
 {
     const auto Keys = FSlateApplication::Get().GetModifierKeys();
 #if PLATFORM_MAC
-    return Keys.IsCommandDown();
-#else
-    return Keys.IsControlDown();
+    // Slate on Mac reports physical Command as Control and Control as Command.
+    // macOS normally sends Control-click through the secondary button path.
+    if (Keys.IsCommandDown()) return EPrimaryClickModifier::Context;
 #endif
+    return Keys.IsControlDown() ? EPrimaryClickModifier::Shortcut : EPrimaryClickModifier::None;
 }
 
+namespace
+{
 FString HoverWords(const FObject& Body, const FObject& Offer, const FString& Message)
 {
     TArray<FString> Lines{String(Body,TEXT("name"))};
@@ -134,7 +135,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldHover()
         })[HoverCard.ToSharedRef()]]
         + SConstraintCanvas::Slot().Anchors(FAnchors(0,0)).Alignment(FVector2D(.5,.5)).AutoSize(true)
         .Offset_Lambda([this]{return FMargin(WorldPointer.X,WorldPointer.Y,0,0);})
-        [SNew(SBox).Visibility_Lambda([this]{return bWorldPointer && Attack && Attack->IsAttackMode() ?
+        [SNew(SBox).Visibility_Lambda([this]{return bWorldPointer && !bHoverShortcut && Attack && Attack->IsAttackMode() ?
             EVisibility::HitTestInvisible : EVisibility::Collapsed;})[SNew(SAttackRing).Attack(Attack)]];
 }
 
@@ -195,9 +196,9 @@ void AOpenLegendPlayer::UpdateWorldHover()
     }
     WorldPointer=HoverCanvas->GetCachedGeometry().AbsoluteToLocal(Screen);
     bWorldPointer=true;
-    if (Attack && Attack->IsAttackMode()) {ResetWorldHover(); bWorldPointer=true; return;}
+    const bool Shortcut = !bAttackPointerHeld && PrimaryClickModifier() == EPrimaryClickModifier::Shortcut;
+    if (!Shortcut && Attack && Attack->IsAttackMode()) {ResetWorldHover(); bWorldPointer=true; return;}
     const double Now=FPlatformTime::Seconds();
-    const bool Shortcut=ShortcutHeld();
     if (HoverCard && !HoverId.IsEmpty())
     {
         const float Alpha=Shortcut || IsGlassMotionReduced() ? 1.f : FMath::Clamp(float((Now-HoverSince-.2)/.08),0.f,1.f);
@@ -252,8 +253,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
 
 void AOpenLegendPlayer::BeginPrimaryClick(const FVector2D& Cursor)
 {
-    bShortcutPressed=ShortcutHeld(); PressedBinding.Reset();
-    if (!bShortcutPressed) return;
+    bShortcutPressed=true; PressedBinding.Reset();
     const auto Hit=TraceSelection(Cursor);
     if (Hit && SameWireText(Hit->Contact,HoverId) && bPreviewPainted && HoverBinding
         && Bool(HoverAction,TEXT("enabled")) && SameWireText(HoverMeaning,PrimaryMeaning(Scene->CurrentContact(HoverId))))
@@ -263,7 +263,8 @@ void AOpenLegendPlayer::BeginPrimaryClick(const FVector2D& Cursor)
 
 void AOpenLegendPlayer::EndPrimaryClick(const FSelectionHit* Hit)
 {
-    if (!PressedBinding || !Hit || !ShortcutHeld() || !SameWireText(Hit->Contact,HoverId) ||
+    if (!PressedBinding || !Hit || PrimaryClickModifier() != EPrimaryClickModifier::Shortcut
+        || !SameWireText(Hit->Contact,HoverId) ||
         HoverBinding!=PressedBinding || !SameWireText(HoverMeaning,PrimaryMeaning(Scene->CurrentContact(HoverId)))) return;
     const auto Choice=HoverAction, Binding=PressedBinding;
     ResetWorldHover();

@@ -78,7 +78,7 @@ namespace
 
     bool AvailableCameraKey(const FKey& Key)
     {
-        static const FKey ReservedCamera[] = {EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,EKeys::Home,EKeys::P,
+        static const FKey ReservedCamera[] = {EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,EKeys::Home,
             EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
         return Key.IsValid() && !Algo::Find(ReservedCamera,Key) && !Key.IsMouseButton() && !Key.IsGamepadKey()
             && !Algo::Find(WalkingKeys(), Key)
@@ -319,7 +319,8 @@ void AOpenLegendPlayer::ShortcutMenu(const FInputActionInstance&, EOpenLegendMen
 void AOpenLegendPlayer::BeginOrbit(const FKey& Button)
 {
     FVector2D Cursor, Screen;
-    if (OrbitCursor || !CanUseWorldControls() || !Steering.HasPose() || bAttackPointerHeld || !ReadPickCursor(Cursor, Screen, true)) return;
+    if (OrbitCursor || !CanUseWorldControls() || !Steering.HasPose() || !ReadPickCursor(Cursor, Screen, true)) return;
+    CancelPointerGesture();
     CameraPointerButton = Button;
     const auto* Viewport = GetWorld()->GetGameViewport()->Viewport;
     bPanGesture = Button == EKeys::MiddleMouseButton || Viewport->KeyState(EKeys::LeftShift) || Viewport->KeyState(EKeys::RightShift);
@@ -329,7 +330,6 @@ void AOpenLegendPlayer::BeginOrbit(const FKey& Button)
     if (PointerCheck) PointerCheck->CommandsOnPress=PointerCheck->Commands;
 #endif
     bOrbitDragged = false;
-    CancelPick();
     OrbitCursor = Cursor;
 }
 
@@ -713,6 +713,8 @@ void AOpenLegendPlayer::Escape()
     }
     else if (bPickingBuildSite) { bPickingBuildSite = false; Outcome.Reset(); ShowMenu(EOpenLegendMenuPage::Building); }
     else if (bComposerOpen) CloseWorldComposer();
+    else if (PlacesPanel && PlacesPanel.Get() != &SNullWidget::NullWidget.Get()
+        && DismissOpenLegendPlacesLayer(*PlacesPanel)) return;
     else if (MenuPage != EOpenLegendMenuPage::Closed) ShowMenu(EOpenLegendMenuPage::Closed);
     else if (Attack && (Attack->IsAttackMode() || Attack->CanCancel()))
     {
@@ -733,21 +735,20 @@ bool AOpenLegendPlayer::CanPick() const
 
 void AOpenLegendPlayer::BeginPick()
 {
-    if (OrbitCursor || !CanUseWorldControls()) return;
-    if (Attack && Attack->IsAttackMode())
+    if (!CanPick()) return;
+    const auto Modifier = PrimaryClickModifier();
+    if (Modifier == EPrimaryClickModifier::None && Attack && Attack->IsAttackMode())
     {
         bAttackPointerHeld = true;
         Attack->Begin(SampleAttackAim());
         return;
     }
     FVector2D Cursor, ScreenPosition;
-    if (CanPick() && ReadPickCursor(Cursor, ScreenPosition))
+    if (ReadPickCursor(Cursor, ScreenPosition))
     {
         PointerPress = ScreenPosition;
-#if PLATFORM_MAC
-        bContextViaPrimary=FSlateApplication::Get().GetModifierKeys().IsControlDown();
-#endif
-        if (!bContextViaPrimary) BeginPrimaryClick(Cursor);
+        bContextViaPrimary = Modifier == EPrimaryClickModifier::Context;
+        if (Modifier == EPrimaryClickModifier::Shortcut) BeginPrimaryClick(Cursor);
     }
 }
 

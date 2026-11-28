@@ -17,3 +17,5 @@ TSharedRef<SWidget> MakeOpenLegendPlaces(
     TFunction<void(TSharedPtr<FJsonObject>)> SubmitCommand);
 
 bool SetOpenLegendPlacesOpen(SWidget& Widget, bool bOpen, bool bMap = true);
+/** Handles Escape while a marker draft owns the active map layer. */
+bool DismissOpenLegendPlacesLayer(SWidget& Widget);

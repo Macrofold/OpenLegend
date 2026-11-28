@@ -5,6 +5,7 @@
 #include "Net/OpenLegendWire.h"
 #include "OpenLegendJson.h"
 #include "OpenLegendMap.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Guid.h"
 #include "Widgets/Images/SImage.h"
@@ -14,6 +15,7 @@
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SOverlay.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -248,6 +250,26 @@ public:
         else if (bNoteDirty || MarkerDraft)
             Status = FText::FromString(TEXT("Save or discard your changes before leaving the map."));
         return bWantOpen == bOpen;
+    }
+
+    bool DismissMarkerDraft()
+    {
+        if (!bOpen || !MarkerDraft) return false;
+        // Keep the draft available to the save completion or its readback.
+        if (!CanRead()) return true;
+        ClearMarker();
+        RenderPlaces();
+        Status = FText::GetEmpty();
+        auto& Slate = FSlateApplication::Get();
+        if (ResultVisibility() == EVisibility::Visible) Slate.SetKeyboardFocus(Search, EFocusCause::SetDirectly);
+        else if (MapVisibility() == EVisibility::Visible) Slate.SetKeyboardFocus(Map, EFocusCause::SetDirectly);
+        return true;
+    }
+
+    FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
+    {
+        if (Event.GetKey() == EKeys::Escape && DismissMarkerDraft()) return FReply::Handled();
+        return SCompoundWidget::OnKeyDown(Geometry, Event);
     }
 
 private:
@@ -711,6 +733,7 @@ private:
             Rows->AddSlot().AutoHeight()[
                 SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Marker name")))
                 .Text(FText::FromString(MarkerDraft->Label))
+                .OnKeyDownHandler(this, &SOpenLegendPlaces::OnKeyDown)
                 .IsReadOnly_Lambda([this] { return !CanRead() || !CanWriteMarkers(); })
                 .OnTextChanged_Lambda([this](const FText& Text) { if (MarkerDraft) MarkerDraft->Label = Text.ToString(); })];
             Rows->AddSlot().AutoHeight()[
@@ -735,8 +758,8 @@ private:
                     return FText::GetEmpty();
                 })]];
             Rows->AddSlot().AutoHeight()[
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth()[
+                SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3))
+                + SWrapBox::Slot()[
                     SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Move marker")))
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers() && !bPlacingMarker; })
                     .OnClicked_Lambda([this] {
@@ -744,7 +767,7 @@ private:
                         Status = FText::FromString(TEXT("Click the map to move your marker, or use the map centre."));
                         return FReply::Handled();
                     })]
-                + SHorizontalBox::Slot().AutoWidth()[
+                + SWrapBox::Slot()[
                     SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Use map centre")))
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers() && bPlacingMarker; })
                     .OnClicked_Lambda([this] {
@@ -784,9 +807,7 @@ private:
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Back to places")))
             .IsEnabled(this, &SOpenLegendPlaces::CanRead)
             .OnClicked_Lambda([this] {
-                ClearMarker();
-                RenderPlaces();
-                Status = FText::GetEmpty();
+                DismissMarkerDraft();
                 return FReply::Handled();
             })];
     }
@@ -1208,4 +1229,9 @@ TSharedRef<SWidget> MakeOpenLegendPlaces(
 bool SetOpenLegendPlacesOpen(SWidget& Widget, bool bOpen, bool bMap)
 {
     return static_cast<SOpenLegendPlaces&>(Widget).SetOpen(bOpen, bMap);
+}
+
+bool DismissOpenLegendPlacesLayer(SWidget& Widget)
+{
+    return static_cast<SOpenLegendPlaces&>(Widget).DismissMarkerDraft();
 }

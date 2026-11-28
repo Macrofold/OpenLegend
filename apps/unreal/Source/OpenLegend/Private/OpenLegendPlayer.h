@@ -257,6 +257,8 @@ private:
         const TSharedRef<FOpenLegendQuickActionSearch>& Query);
     void RunWorldChoice(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Primary = nullptr);
     TSharedRef<SWidget> BuildWorldHover();
+    enum class EPrimaryClickModifier : uint8 { None, Context, Shortcut };
+    static EPrimaryClickModifier PrimaryClickModifier();
     FString PrimaryMeaning(const OpenLegend::FObject& Body) const;
     void UpdateWorldHover();
     void ResetWorldHover();

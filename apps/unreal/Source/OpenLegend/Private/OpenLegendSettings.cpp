@@ -230,7 +230,8 @@ private:
             Add(Words(TEXT("Hold the right mouse button and drag to turn or tilt. Hold Shift while right-dragging, or drag with the middle button, to pan. Scroll to zoom.")));
             Add(Words(TEXT("Use the arrow keys to turn or tilt, Shift + arrows to pan, and Home to recenter. Camera & graphics lets you lock rotation and change the camera shortcut.")));
             Add(Words(TEXT("Keyboard shortcuts"),true));
-            Add(Words(TEXT("W / A / S / D   Walk\n1–9, 0   Choose a quick slot\nC or I   Character and inventory\nJ   Journal    M   Map    K   Crafting    B   Building\nP   Pause or resume    X   Switch cameras (default)\nShift + S   Speak    Shift + A   Act    Shift + T   Combat mode\nEscape   Cancel the current choice or open Game")));
+            Add(Words(TEXT("W / A / S / D   Walk\n1–9, 0   Choose a quick slot\nC or I   Character and inventory\nJ   Journal    M   Map    K   Crafting    B   Building\nX   Switch cameras (default)\nShift + S   Speak    Shift + A   Act    Shift + T   Combat mode\nEscape   Cancel the current choice or open Game")));
+            Add(Words(TEXT("World owners and admins can pause or resume from Game.")));
             Add(Words(TEXT("While writing, Enter sends and Shift + Enter starts a new line.")));
         }
     }

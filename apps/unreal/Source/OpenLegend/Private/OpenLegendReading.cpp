@@ -477,12 +477,12 @@ public:
     bool OpenStorage(const FString& Id)
     {
         if (!bMounted || !Session.IsValid() || Id.IsEmpty() || Selected != EReading::Inventory) return false;
-        if (bInsideBag) { ChangeInventory(Id); return true; }
+        if (BagOwner.IsValid()) { ChangeInventory(Id); return true; }
         if (!Bag)
         {
             Bag = SNew(SOpenLegendReading).Session(Session.Get())
                 .CanSubmitCommand(CanSubmitCommand).SubmitCommand(SubmitCommand);
-            Bag->bInsideBag = true;
+            Bag->BagOwner = SharedThis(this);
             Bag->OpenTrade = OpenTrade;
             Bag->ViewChangedNow();
             LayoutColumns();
@@ -492,8 +492,11 @@ public:
                     .OnClicked_Lambda([this] { CloseBag(); return FReply::Handled(); })]
                 + SVerticalBox::Slot().AutoHeight()[Bag.ToSharedRef()]]);
         }
-        Bag->InventoryContainer = Id;
-        if (Bag->Selected != EReading::Inventory) Bag->ChangeTo(EReading::Inventory);
+        if (Bag->Selected != EReading::Inventory)
+        {
+            Bag->InventoryContainer = Id;
+            Bag->ChangeTo(EReading::Inventory);
+        }
         else Bag->ChangeInventory(Id);
         return true;
     }
@@ -1348,7 +1351,9 @@ private:
             }
             if (Array(Player, TEXT("traits")).IsEmpty()) TextLine(TEXT("No traits recorded."));
             CharacterSupplement->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Selected == EReading::Memories ? TEXT("Your belongings") : TEXT("Read memories")))
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
+                    .Text_Lambda([this] { return FText::FromString(Selected == EReading::Memories
+                        ? TEXT("Your belongings") : TEXT("Read memories")); })
                     .OnClicked_Lambda([this] { ChangeTo(Selected == EReading::Memories ? EReading::Character : EReading::Memories, true); return FReply::Handled(); })];
             return;
         }
@@ -1420,7 +1425,8 @@ private:
             if (!Reason.IsEmpty()) Contents->AddSlot().AutoHeight()[SText(Reason)];
         }
         Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-            .Text(FText::FromString(Selected == EReading::Activity ? TEXT("Back to belongings") : TEXT("Actions and learned activities")))
+            .Text_Lambda([this] { return FText::FromString(Selected == EReading::Activity
+                ? TEXT("Back to belongings") : TEXT("Actions and learned activities")); })
             .OnClicked_Lambda([this] { ChangeTo(Selected == EReading::Activity ? EReading::Inventory : EReading::Activity, true);
                 return FReply::Handled(); })];
         CharacterSupplement->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(!bShowAbilities)
@@ -1699,10 +1705,14 @@ private:
         RenderInventory(Page, *Items, bOlder);
     }
 
+    bool InventoryIsOpen() const
+    {
+        return bMounted && Selected == EReading::Inventory && !Key.Scope.IsEmpty();
+    }
+
     bool CurrentInventoryPage(uint64 Page) const
     {
-        return bMounted && Selected == EReading::Inventory && !Key.Scope.IsEmpty() && !ActiveRead
-            && Page == InventoryPageId && Revision == InventoryPageRevision;
+        return InventoryIsOpen() && !ActiveRead && Page == InventoryPageId && Revision == InventoryPageRevision;
     }
 
     bool AcceptsDrop(const TSharedPtr<FInventoryDrag>& Drag) const
@@ -1757,6 +1767,8 @@ private:
 
     void ChangeInventory(FString Container)
     {
+        // A read for the previous collection must not hold up local navigation.
+        if (!SameWireText(InventoryContainer, Container)) ActiveRead = 0;
         InventoryContainer = MoveTemp(Container);
         ResetInventorySearch();
         ReloadFirst();
@@ -1773,11 +1785,23 @@ private:
 
     void AddInventoryHome()
     {
+        // Switching collections is navigation. Even a refused page must let the player return.
+        const auto CanReturn = [this, Scope = Key.Scope, Container = InventoryContainer] {
+            return InventoryIsOpen() && SameWireText(Scope, Key.Scope) && SameWireText(Container, InventoryContainer);
+        };
         InventoryPath->AddSlot().AutoWidth()[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Your belongings")))
-            .IsEnabled_Lambda([this, Page = InventoryPageId] { return CurrentInventoryPage(Page); })
-            .OnClicked_Lambda([this, Page = InventoryPageId] {
-                if (CurrentInventoryPage(Page)) ChangeInventory(FString());
+            .IsEnabled_Lambda(CanReturn)
+            .OnClicked_Lambda([this, CanReturn] {
+                if (CanReturn())
+                {
+                    if (const auto Owner = BagOwner.Pin())
+                    {
+                        Owner->CloseBag();
+                        FSlateApplication::Get().SetKeyboardFocus(Owner->InventorySearch, EFocusCause::SetDirectly);
+                    }
+                    else ChangeInventory(FString());
+                }
                 return FReply::Handled();
             })];
     }
@@ -2287,7 +2311,7 @@ private:
     TSharedPtr<SResponsiveGridPanel> Columns, RecordColumns;
     TSharedPtr<SWidget> ListPane, DetailPane;
     TSharedPtr<SWidget> CharacterSheet, JournalNav, Reader;
-    bool bInsideBag = false;
+    TWeakPtr<SOpenLegendReading> BagOwner;
     FString InventoryTitle, DisplayedContainer;
     EReading LastJournal = EReading::Events;
     EReading Selected = EReading::Closed;
