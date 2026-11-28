@@ -142,6 +142,13 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         && Active == Sequence && NewActive == Sequence && NewConfirmed > ConfirmedTime && Retired < Sequence
         && History.Num() == 1 && PendingTurnAt == 0 && Blocked.IsNearlyZero()
         && Interval > 0 && Interval <= ContinuousUpdateSeconds && BlendSteeringCorrection();
+    TOptional<FPrediction> ReleasePose;
+    if (Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose
+        && !bMoving && NewActive == 0 && Retired >= Sequence && !History.IsEmpty() && BlendSteeringCorrection())
+    {
+        const auto Before = Replay(*Scene, Now);
+        if (Before.bComplete && SameWireText(Before.Surface, Support)) ReleasePose = Before;
+    }
     TOptional<FVector> PreviousPrediction;
     bool bRebasePrediction = false;
     if (bContinuousPrediction)
@@ -326,6 +333,22 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
                 && SameWireText(CheckedSupport, Support) && Checked.Equals(After.Foot, .01))
                 Adjustment = FSteeringAdjustment{*PreviousPrediction, Now, Interval, Scene->CameraGeometryRevision()};
         }
+    }
+    if (ReleasePose && History.IsEmpty() && Ratio > 0 && MetersPerGameSecond > 0)
+    {
+        // Settling a released key can shorten the last displayed step. Ease
+        // the correction only across a short, still-clear part of this floor.
+        const FVector Delta = ConfirmedFoot - ReleasePose->Foot;
+        const FVector2D Direction(Delta.X, Delta.Z);
+        const double Distance = Delta.Size();
+        const double Speed = Ratio * MetersPerGameSecond;
+        FVector Checked = ReleasePose->Foot;
+        FString CheckedSupport = Support;
+        if (!Direction.IsNearlyZero() && Distance <= Speed * ContinuousUpdateSeconds
+            && Scene->ConstrainStep(Checked, CheckedSupport, Direction.GetSafeNormal(), Distance, Width, Height, MaxSlope, true)
+            && SameWireText(CheckedSupport, Support) && Checked.Equals(ConfirmedFoot, .01))
+            ConfirmedStep = FConfirmedStep{ReleasePose->Foot, ReleasePose->Yaw, Now,
+                FMath::Clamp(Distance / Speed, 1. / 30., .12), Scene->CameraGeometryRevision()};
     }
     return (bSameInput || Recovery == ERecovery::Ready) && CanSteer() && !bGestureRetired;
 }
