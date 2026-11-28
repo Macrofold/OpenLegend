@@ -330,12 +330,15 @@ impl WitnessProgress {
             .get(observer)
             .zip(entities.get(target))
             .and_then(|(observer, target)| captured.measured(state, observer, target))
-            .is_some_and(|(pose, at)| {
-                // Later trajectory gaps cannot undo parts that were actually
-                // seen. Recheck this earlier capture's own scope and endpoint.
-                let playable = captured.is_playable();
-                (!playable || captured.replayable_at(state))
-                    && (at < captured.end_time() || (playable && captured.matches_endpoint(pose)))
+            .is_some_and(|(_, at)| {
+                if captured.is_playable() {
+                    // The prepared cut already selected the endpoint against
+                    // ordinary sight. A later measurement under the same
+                    // lease cannot revoke that earlier witnessed movement.
+                    captured.replayable_at(state)
+                } else {
+                    at < captured.end_time()
+                }
             })
     }
 
