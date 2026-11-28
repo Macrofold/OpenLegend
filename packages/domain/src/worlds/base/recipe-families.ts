@@ -218,7 +218,6 @@ function rangedWeaponFamily(mechanism: 'swing' | 'flex'): RecipeFamilyDescriptor
         workSeconds: numeric(candidate, 'workSeconds'),
         outputDefinition: {
           ...baseOutput(world, candidate),
-          icon: 'category.ranged-weapons',
           rangedWeapon: {
             mechanism,
             ammunitionKind,

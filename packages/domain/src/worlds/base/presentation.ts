@@ -143,6 +143,9 @@ export const BASE_SHIELD_ART: ItemArt = {
 export const BASE_POUCH_ART = itemArt('woven-gathering-pouch');
 export const BASE_SLING_ART = itemArt('field-sling');
 export const BASE_ARROW_ART = itemArt('field-arrow');
+export const BASE_BOW_ART: ItemArt = {
+  path: 'apps/client/src/design-system/gildmoss/icons/svg/silver/category-ranged-weapons.svg',
+};
 
 /** The initializer binds an authored method's actual returned definition ID.
  * Generated IDs are never guessed from output names or invention families. */

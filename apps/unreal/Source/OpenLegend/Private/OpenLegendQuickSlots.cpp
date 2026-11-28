@@ -102,8 +102,7 @@ private:
     }
     void PaintSlot(FSlot& Slot)
     {
-        const auto Release=Object(Session.IsValid()?Session->GetView():nullptr,TEXT("presentationRelease"));
-        if(Slot.Item) Slot.Art->SetContent(MakeItemArt(Slot.Item,IsInstalledArtRelease(Release),44));
+        if(Slot.Item) Slot.Art->SetContent(MakeItemArt(Slot.Item,bShowItemArt,44));
         else if(!Scope.IsEmpty() && !Slot.Id.IsEmpty())
             Slot.Art->SetContent(SNew(SBox).WidthOverride(20).HeightOverride(20)[SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-unavailable")))]);
         else Slot.Art->SetContent(SNullWidget::NullWidget);
@@ -122,11 +121,19 @@ private:
         const auto NewScope=bHasOwner?String(Access,TEXT("scope")):FString();
         const auto Revision=Object(Player,TEXT("inventoryReadRevision"));
         const double NewInventory=NumberOr(Player,TEXT("inventoryRevision"),-1), NewBindings=NumberOr(Revision,TEXT("bindings"),-1),
-            NewDisclosure=NumberOr(Revision,TEXT("disclosure"),-1), NewControl=NumberOr(Access,TEXT("controlGeneration"),-1);
+            NewControl=NumberOr(Access,TEXT("controlGeneration"),-1);
+        const auto NewDisclosure=String(Revision,TEXT("disclosure"));
         const auto Epoch=String(View,TEXT("historyEpoch"));
+        const bool bSameDisclosure=SameWireText(NewDisclosure,Disclosure);
+        const bool bPreviousArt=bShowItemArt;
+        bShowItemArt=IsInstalledArtRelease(Object(View,TEXT("presentationRelease")));
         if(!bNewOwner && Scope==NewScope && LastEpoch==Epoch && NewInventory==Inventory && NewBindings==Bindings
-            && NewDisclosure==Disclosure && NewControl==Control)return;
-        if(bNewOwner || NewScope!=Scope || NewDisclosure!=Disclosure || LastEpoch!=Epoch)ClosePicker();
+            && bSameDisclosure && NewControl==Control)
+        {
+            if (bPreviousArt != bShowItemArt) for (auto& Slot : Slots) PaintSlot(Slot);
+            return;
+        }
+        if(bNewOwner || NewScope!=Scope || !bSameDisclosure || LastEpoch!=Epoch)ClosePicker();
         Owner=NewOwner;Scope=NewScope;Inventory=NewInventory;Bindings=NewBindings;Disclosure=NewDisclosure;Control=NewControl;LastEpoch=Epoch;
         if(bNewOwner)
         {
@@ -298,12 +305,13 @@ private:
     FSlot Slots[10];
     TFunction<void(const FString&, const FString&)> OpenItem;
     TWeakObjectPtr<UOpenLegendSession> Session;
-    FString Owner,Scope,LastEpoch,Container,Query,Sort,Filter;
+    FString Owner,Scope,LastEpoch,Container,Query,Sort,Filter,Disclosure;
     FObject Selection;
     TWeakPtr<FActiveTimerHandle> SearchTimer;
     TSharedPtr<SWrapBox> Grid;
     int32 Cells=0;
-    double Inventory=-1,Bindings=-1,Disclosure=-1,Control=-1;
+    double Inventory=-1,Bindings=-1,Control=-1;
+    bool bShowItemArt=false;
     uint64 BindingGeneration=0,PageGeneration=0;
     int32 Editing=INDEX_NONE;
     TWeakPtr<IMenu> Menu;

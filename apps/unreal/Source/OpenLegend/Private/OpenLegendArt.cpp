@@ -139,6 +139,18 @@ TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, flo
     const FString* Path = bInstalledRelease && bDetail ? IllustrationTexture(String(Art, TEXT("detailPath"))) : nullptr;
     if (bInstalledRelease && !Path) Path = IllustrationTexture(String(Art, TEXT("path")));
     if (Path) return SNew(SItemArt, *Path, Icon, Size);
+    if (bInstalledRelease)
+    {
+        // The game can reference a released menu symbol as item art. Resolve
+        // it through the cooked catalogue, just like an authored menu icon.
+        FString Source = String(Art, TEXT("path"));
+        if (Source.RemoveFromStart(TEXT("apps/client/src/design-system/gildmoss/icons/svg/silver/"), ESearchCase::CaseSensitive)
+            && Source.RemoveFromEnd(TEXT(".svg"), ESearchCase::CaseSensitive))
+        {
+            const auto* Symbol = Style.Icon(*Source);
+            if (Symbol->DrawAs != ESlateBrushDrawType::NoDrawType) Brush = Symbol;
+        }
+    }
     if (Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
     {
         const bool bCompactIcon = FallbackIcon && !bDetail;
