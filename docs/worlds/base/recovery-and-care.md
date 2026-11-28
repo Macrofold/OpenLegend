@@ -34,7 +34,7 @@ Damage form is explicit installed attack/ammunition data: ordinary knife contact
 
 ### Severity and chance
 
-Let `D` be effective health-damaging potency after guard/armor, execution modifiers and susceptibility, before the remaining-health clamp. Let `H` be this body's current supported maximum health at impact. `q = D/H`. Actual health loss is recorded independently. A lethal hit can produce a severe injury in old-life history even when its victim had very little health left. Blocked/zero-potency contact and non-trauma damage never enter this selection.
+Let `D` be effective health-damaging potency after guard/armor, execution modifiers and susceptibility, before the remaining-health clamp. Let `H` be this body's current supported maximum health at impact. `q = D/H`. Actual health loss is recorded independently. A lethal hit can produce a severe injury in old-life history even when its victim had very little health left. Only trauma with positive post-protection potency enters selection. Armor can arrest a projectile and still transmit harmful blunt impact.
 
 | Damage fraction q  | Severity            | Chance of one injury |
 | ------------------ | ------------------- | -------------------- |
@@ -60,7 +60,7 @@ Candidate weights are relative within the eligible rows, not probabilities acros
 | Penetrating        | Kidney trauma | 2 serious/severe; human `trunk` only.                                                                  |
 | Unspecified trauma | Contusion     | 1 in every band; external tissue.                                                                      |
 
-One eligible contact creates at most one injury instance in this initial profile. A puncture that selects kidney trauma is one injury with that family's effects; do not also add a generic puncture automatically. Future tissue-through-penetration may explicitly emit several causal injuries. Different hits never share a wound merely because their names match. Periodic bleeding, needs damage and healing never select new injuries.
+One eligible contact creates at most one injury instance in this initial profile. A puncture that selects kidney trauma is one injury with that family's effects; do not also add a generic puncture automatically. For [measured physical combat](physical-combat.md#region-and-function), a qualifying internal consequence belongs to the same injury. Different hits never share a wound merely because their names match. Periodic bleeding, needs damage and healing never select new injuries.
 
 ## Injury catalogue
 

@@ -48,7 +48,7 @@ Different-world checks (P12): the clockwork world could derive a "Composure" sum
 | Persuasion, mood cues      | Addressee's decision context; person-window observations      | CHA, EMP                               |
 
 - **Scars:** `DeathScar` declares stat modifiers instead of the three factors, keeping today's strength (Stiff leg SPD −4 = 20% slower at 5% per point).
-- **Calculated values** are computed for the owner's view in `view.ts`. Accuracy calls the same composition combat uses; there is no second formula. CMA06 tracks a proposed critical-severity modifier and its integration with surprise and maximum-harm review. Physical combat supplies actual contact evidence independently.
+- **Calculated values** are computed for the owner's view in `view.ts`. Accuracy calls the same composition combat uses; there is no second formula. CMA06 owns the later critical injury roll and its integration with surprise and maximum-harm review. Physical combat supplies actual contact evidence independently.
 - **Carrying weight:** item definitions gain a required `massKg` for portable items. Carried mass sums the actor's custody, including container contents, through the existing custody and placement index. Movement multiplies by min(1, max(0.5, limit ÷ carried)); the pickup owner refuses a pickup that would exceed twice the limit, with a reason.
 - **Race:** the view projects the body's species label under the world's field label.
 

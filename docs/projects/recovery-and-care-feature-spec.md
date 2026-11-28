@@ -26,7 +26,7 @@ There are currently no independently sustained organ/limb injuries, ordinary cam
 
 All bundled living controllers die at zero health. Human Continue makes a new physical life with full ordinary physiology and the existing possession/death-scar consequences. Treat Scar already consumes one prepared fiber and finite camp work; it remains distinct. This project supplies care before death and individual injury consequences, not a replacement death, resurrection, ghost or scar system. [Body authority](../architecture.md#actor-means-any-living-being), [survival](../worlds/base/survival.md), [death](../worlds/base/player-death.md).
 
-Current selected aiming resolves the pointer again at button release. Clicking a target aims at its effective geometric center with observed-motion lead; clicking terrain aims at that fixed point without lead. This design preserves those decisions, the ordinary timing gesture and equal physical treatment of human- and AI-controlled targets. It does not add keyboard aiming, free perfect timings, headshot bonuses or a pouch-fitting minigame.
+Care accepts actual harm from ordinary or deliberately aimed attacks. Both player-controlled and autonomous characters use the same physical injury rules. [Aiming and attacks](../features/physical-combat/attacks.md)
 
 ## 3. Individual injuries and their causes
 
@@ -34,7 +34,7 @@ An injury is one identified condition belonging to one physical life. It has an 
 
 “Persistent” means durable across actions, panels, saves and sessions until that injury's own resolution rule fires. Some injuries recover with elapsed participating world time; others persist indefinitely until appropriate care starts their recovery. It does not mean every cut lasts forever. Resolved injuries stop contributing mechanically but their permitted historical evidence remains. Temporary relief, stabilization, recovery and complete resolution are different results and must be named accurately.
 
-Location is optional causal evidence, not a mandatory attachment slot. A kidney injury can simply be a kidney injury. The coarse injury profile can infer a compatible condition from a trunk strike. For attacks covered by [physical combat](../features/physical-combat/injuries.md), a named internal combat injury requires the authored internal contact evidence described there. A future measured organ hit can specify the kidney directly through the same record. Limbs, organs and machine parts are authored concepts; the engine does not require human anatomy.
+A condition can have a measured, inferred or unknown location. A coarse trunk injury can select an inferred condition when the world permits it. [Posed physical combat](../features/physical-combat/injuries.md) requires a measured internal intersection for a named organ hit. An authored body can also have limbs, modules or other injury sites.
 
 ### Selection from an actual harmful contact
 
@@ -45,7 +45,7 @@ Location is optional causal evidence, not a mandatory attachment slot. A kidney 
 5. Use saved deterministic randomness and the compatible authored candidate pool. Minor harm can cause no lasting injury. The first profile selects at most one new injury per admitted contact with one victim; multiple separate contacts can produce multiple independent injuries. This is an initial contact-resolution policy, not a lifetime capacity limit.
 6. Commit cause, health effects, injury, dependent restrictions and resulting lifecycle together. Lethal contact still retains its actual injury evidence; it cannot briefly start a bleeding process on a dead life.
 
-The profile's thresholds, chances, weights and candidate filters are the single tuning owner. For example, a cutting blow can choose a laceration. A broken sternum needs an appropriate fracture-producing blunt/penetrating rule; “slash across the torso” does not justify a random broken bone merely because both mention the torso. The original coarse profile labels a kidney condition selected from an imprecise trunk hit as an inferred consequence. No model invents the authoritative injury or severity.
+The profile's thresholds, chances, weights and candidate filters are the single tuning owner. For example, a cutting blow can choose a laceration. A broken sternum needs an appropriate fracture-producing blunt/penetrating rule; “slash across the torso” does not justify a random broken bone merely because both mention the torso. No model invents the authoritative injury or severity.
 
 Bleeding from an existing wound, starvation, exhaustion, arbitrary health edits and ordinary healing do not recursively roll new traumatic injuries. A future burn, fall or other hazard must explicitly provide the supported causal input and compatible injury rules before it creates wounds. Unselected hazards are not silently included through a negative-health catch-all.
 
@@ -53,7 +53,7 @@ Bleeding from an existing wound, starvation, exhaustion, arbitrary health edits 
 
 The first physical mapping uses authored coarse height regions of actual body contact bounds. Human projectiles can distinguish head, trunk and legs without left/right or individual-organ hit volumes. Current melee and native attacks lacking a real point use their explicit default region. Quadrupeds and birds use their own conservative mappings; a human partition is not imposed on every creature. Default center aiming normally yields a trunk hit; an incidental contact is classified where it actually occurs.
 
-The independent care stage can consume those coarse causes. The [physical combat specification](../features/physical-combat/injuries.md) defines the selected next stage for arrows and melee, including deliberate aim, measured body regions, armor and penetration, side-specific effects, and later organ intersections. Its measured results take precedence over height bands and generic trunk assignments for those attacks. The [technical design](recovery-and-care-tech-design.md) specifies the seam and the missing systems.
+When an attack supplies a measured body region, retain its location and side. Apply the injury selection to that evidence, including the protection worn there. [Contact and injury rules](../features/physical-combat/injuries.md)
 
 ## 4. Effects, stacking and continued play
 

@@ -27,22 +27,21 @@ This contract covers physical projectiles, wielded weapons, unarmed strikes and 
 
 | Stage | Playable outcome | Evidence required to accept it |
 | --- | --- | --- |
-| 1. Arrows | Practice, hunt moving deer, aim deliberately, take cover, guard and suffer location-specific consequences. | In packaged play, show tight and loose groupings, a raised arm intercepting a shot, a clean miss through a visible gap, a moving deer's distinct leg and trunk contacts, a protected hit, an injury with a usable response and a miss caused by intervening cover. Compare the displayed contact to the authoritative result at the same instant. |
-| 2. Melee and other physical attack families | A swing, thrust, punch or animal strike can connect, be interrupted, miss or be intercepted during its damaging motion. Other installed projectiles receive the same region/material contact once their attack profiles qualify. | Demonstrate narrow thrust and wide swing paths, a target stepping clear, a shield interposed, an injured hand affecting the next action, an autonomous attack and an encounter with more than one possible recipient. Repeat with different body builds and weapons. |
-| 3. Internal injuries | An authored internal region can add a specific consequence to an impact that actually reaches it. | Using the same entry point, demonstrate paths that stop short, pass beside and intersect the region. Show that evidence, care, save/reopen and the cost checks still agree. |
+| 1. Arrows | Practice, hunt moving deer, aim deliberately, take cover, guard and suffer location-specific consequences. | A hurried group is wider than a settled one. The same shot can hit a raised arm, pass through the gap after it moves, or meet cover. A wounded deer can change the chase. |
+| 2. Melee and other physical attack families | A swing, thrust, punch or animal strike can connect, be interrupted, miss or be intercepted during its damaging motion. Other installed projectiles receive the same region/material contact once their attack profiles qualify. | A defender can step clear of a thrust or intercept a swing with a shield. A hand wound can change the next action for a player or NPC. |
+| 3. Internal injuries | An authored internal region can add a specific consequence to an impact that actually reaches it. | Only a path that reaches the internal region can produce its specific injury. The shooter learns the outcome only through permitted evidence. |
 
-A stage needs the behavior in both chapters for the families it introduces. A stage earns acceptance through ordinary play and the correctness and cost comparisons in the technical design. The first two stages have independent value even in a world without modeled organs. Human play qualification asks whether a player can tell why a shot missed, recognize that protection worked, and find something worthwhile to do after an injury. Record play observations separately from geometric or throughput results.
+Judge the hunt and melee encounter in ordinary play. Can the player distinguish a hurried miss from a shield interception? After an injury, can they choose another worthwhile action or get care? The [technical qualification](../../projects/physical-combat-contact-tech-design.md#cost-delivery-and-acceptance) measures collision agreement and cost separately.
 
-## Design decisions and outstanding work
+## Open design and qualification
 
-| Item | Status | Resolution or evidence still needed |
+| Item | Status | What settles it |
 | --- | --- | --- |
-| Location, armor, spread and authority | Decided | Arrows first, then melee, with one shared contact result. The visible aim guide describes possible direction. The actual material path determines penetration and harm. |
-| First anatomy and animation set | Decided scope, production open | One rigged human and a deer prove the two distinct body plans. Qualify the intended bodies and motions for each shipped family, including held items and fitted armor. A static illustration cannot demonstrate animated limb accuracy. Detailed play for a character represented that way requires an approved aligned representation before that character qualifies. |
-| Tuning for fun and readability | Needs play qualification | Tune game-authored spread curves, protection and functional penalties through ordinary hunting, retreat, melee and care. Skilled quick shots and assisted aim must remain useful. |
-| Delayed-view compensation | Experiment, conditional | Begin with one world timeline and immediate input feedback. Adopt an allowance only if the isolated comparison improves displayed aim without invalidating intervening cover or other players' actions. |
-| Internal-organ catalogue | Later design | The intersection rule is specified. Choose each body's additional organs, effects, treatments and presentation before enabling them. The heart is the first candidate. |
-| Rust cost at scale | Measurement open | Compare equivalent completed encounters on the managed worker and time the packaged client separately. No population or frame-rate result is inferred from the design. |
+| Body and animation fit | Production and qualification open | Prove one rigged human and one deer during ordinary play. An illustrated character needs an approved aligned representation before its animated limbs qualify. |
+| Bow and injury tuning | Play qualification open | Quick shots, tracking moving prey, neutral-timing precision aim, retreat and care must all be useful. Check sharp target switches with a fully steadied bow. |
+| Delayed aiming | Conditional experiment | Measure the current-time release on delayed connections. Consider compensation only if the observed mismatch hurts play and the experiment respects cover, witnesses and other players' actions. |
+| Internal organs | Later design | Choose each body's supported organs, effects and care or lifecycle outcome before activation. The heart is the first candidate. |
+| Rust cost at scale | Measurement open | Compare equivalent completed hunts and crowded fights on the managed worker. |
 
 ## Maintained records
 

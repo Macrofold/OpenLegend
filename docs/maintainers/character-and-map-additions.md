@@ -36,7 +36,7 @@ CMA03–CMA06 are paused and outside this UI assignment. The feature and technic
 | CMA04 · Empathy             | Specify the observable cues and acquisition-time inference that can support a person's mood observations, without reading private feelings. The prototype's gesture thresholds do not settle future tuning or install an automatic expression producer.                                                                   |
 | CMA04 · Health recovery     | Identify the ordinary healing producer needed for the proposed Resilience effect. A native/God healing operation alone does not deliver ordinary-play recovery; no regeneration rule has been selected.                                                                                                                   |
 | CMA05 · Spirit and Inspired | Joy is a prerequisite. Complete the existing qualitative-grief/discomfort, concurrent-cause and Willpower-reevaluation contract before implementation. Determined still needs a recognizable trigger and an effect; +1 Strength remains Mike's example.                                                                   |
-| CMA06 · Critical hits       | Settle how critical injury combines with existing surprise amplification and the combat owner's maximum-harm review.                                                                                                                                                                                                      |
+| CMA06 · Critical hits       | Settle how the planned critical injury multiplier combines with location and surprise, including the maximum possible harm shown before a lethal attack.                                                                                                                                                                                                      |
 
 ## CMA03 — Equipment slots, first wearables and Armour
 
@@ -66,6 +66,6 @@ The [people pilot](../projects/people-from-parts-tech-design.md#authorized-pilot
 
 ## CMA06 — Critical hits
 
-- [ ] Add one critical draw per hit from saved randomness inside combat's maximum-harm review, and settle its interaction with surprise attacks.
+- [ ] Apply the planned critical roll once per eligible damaging hit. Include its possible harm in lethal review and show its actual rate in Attributes.
 
-**Exit:** the critical rate and multiplier shown in Attributes match real hits in a controlled case. **Depends on:** CMA04 and the [combat owner](combat-and-threat-responses.md).
+**Exit:** the rate and multiplier shown in Attributes match actual eligible hits, including the agreed rule for surprise. **Depends on:** CMA04 and the [combat owner](combat-and-threat-responses.md).
