@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                 | Last updated |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The selected physical-sound design is complete; implementation, integration and player qualification remain open in ACS01–ACS08. | 2026-10-25   |
+| In progress | The selected physical-sound design is complete; implementation, integration and player qualification remain open in ACS01–ACS08. | 2026-11-28   |
 
 ## Purpose and scope
 
@@ -60,14 +60,14 @@ Hobnails and padding suggest useful future construction tradeoffs: louder hard c
 | Sprinting, breaking objects, additional machinery or creature calls | Same source adapter when their actual action/process is supported                                 | This assignment does not create a general sprint, destruction, physics-audio or animal-vocalization simulator. |
 | Speech                                                              | Existing committed utterance and propagation owner, with A's received-feature/recognition adapter | Tokens, caption life and text length supply no physical duration.                                              |
 
-The implementation sequence delivers selected existing contacts and a true sustained-source example. Unsupported producer families stay explicit; adding another supported physical action should normally require authored data and an adapter at its occurrence owner, not another detector.
+The implementation sequence delivers selected existing contacts and a true sustained-source example. The selected [rough-vocalization profile](../worlds/base/physical-sound.md#received-features-classification-and-localization) additionally requires a real vocal source admitted by its action/body owner; its source integration remains ACS03 work. It creates no new scream command or speech duration by implication. Unsupported producer families stay explicit; adding another supported physical action should normally require authored data and an adapter at its occurrence owner, not another detector.
 
 ## What a listener can learn
 
 Detection, classification, individual recognition, a proper name, words and location are independent results.
 
 - **Detection:** the listener acquired a sound or a supported accumulation of weak cues. Below-threshold progress is private native preparation, not a clue shown to the player or AI.
-- **Classification:** received features might support a rustle, ring, voice or repeated-contact hypothesis. A repeating mechanism can be footstep-like. The classifier cannot read the hidden action and report its true class.
+- **Classification:** received features might support a rustle, ring, voice, rough vocalization or repeated-contact hypothesis. A repeating mechanism can be footstep-like. Rough vocal character establishes neither gender, identity nor true distress. The classifier cannot read the hidden action and report its true class.
 - **Recognition:** A compares received features with this observer's legitimately learned familiarity using the selected Perception rule. A first unfamiliar voice remains anonymous; a canonical source ID cannot supply recognition.
 - **Location:** an observer-relative bearing/elevation and uncertainty may be available. The first acoustic family provides no exact point or range from sound alone. A wall may attenuate a voice while leaving enough features to recognize it.
 - **Words and addressing:** speech supplies only its admitted listener-specific linguistic facts. Understanding words does not automatically identify a speaker, and sound-only animals receive no words or addressee.
@@ -80,11 +80,13 @@ Each fact keeps its own observation time. Hearing a companion now does not refre
 
 Real concurrent sources contribute competing energy at each listener. A source is excluded from its own masking calculation; an actor's other actual equipment/body sounds can still mask an external cue. Continuous sources use real admitted active intervals. Independent impulses at one physical simulation boundary share that instant's acoustic scene. A later causally produced sound cannot alter what was already heard. Captions and provider streaming are presentation, not sound sources.
 
+The [bounded broad-perception policy](../features/perception-and-attention/sensory-admission.md) can acquire anonymous regional activity before resolving eligible ordinary sources individually. Every acoustic contribution remains in complete-energy bounds; coarse acquisition may omit personal source identities, routes and individual contact observations. It cannot replace accepted exact speech or previously acquired evidence. Required observations refine uncertainty when it could change their result, or remain explicitly incomplete. The same prospective policy applies when the server is quiet or busy.
+
 Sustained sounds use the game’s movement-based sensing fidelity: source and ear positions are each sampled within a half-metre of travel. A brief change between samples may be missed or delayed; actual contacts and utterances still use their occurrence-time geometry. Historical cues carry that uncertainty, and merely refreshing a view grants no extra hearing.
 
 Repeated actual contacts can support a pattern or accumulate weak evidence under A's existing rule. They do not gain extra strength from display refreshes or save/load. A source's hidden identity cannot join two ambiguous patterns. Distinct knocks, impacts, words and consequential contacts retain their occurrence meaning even when routine presentation or optional AI notifications are grouped.
 
-Hearing does not choose a person's action. The attention owner receives a useful cue and can offer or select investigation, watching, warning, continuing work or no response according to that actor's agency. Investigation uses the permitted historical region/bearing and ordinary route admission. It does not chase an invisible entity reference. A player retains control of their own intentions. A sufficiently loud actual abrupt cue may trigger D’s short bodily startle under the installed qualifier; ordinary strong hearing alone is not that trigger, and neither supplies psychological fear.
+Hearing does not choose a person's action. Attention receives useful evidence and presents an eligible opportunity to the existing cognition system. Cognition chooses investigation, watching, warning, continuing work or no response through ordinary agency. Investigation uses the permitted historical region/bearing and ordinary route admission. It does not chase an invisible entity reference. A player retains control of their own intentions. A sufficiently loud actual abrupt cue may trigger D’s short bodily startle under the installed qualifier; ordinary strong hearing alone is not that trigger, and neither supplies psychological fear.
 
 Animals use the existing native controller. Detection is independent of memory, language and response susceptibility. Ordinary low-level movement in a group can be heard without automatically alarming every neighbor. The selected world filter uses received intensity/features, never private conspecific IDs. New qualifying evidence can update the controller's one alarm; repeated equivalent patterns do not continually reset settling, recalculate routes or consume randomness. Actual dangerous contact remains independently effective. An explicitly installed ground-bird contrast may instead use E’s finite curiosity method when the cue fails alarm eligibility; an alarm suppressed as a repeat is still ineligible for curiosity. Alarm and curiosity use independent slots under one pattern key. No collective animal mind or acoustic-only fleeing process is introduced.
 
@@ -133,3 +135,4 @@ Initial levels, gait speeds, feature precision and animal response thresholds ar
 
 [a-tech]: perspective-perception-tech-design.md
 [sa-d02]: ../../archive/05-project/open-decisions.md#sa-d02--evidence-source-revision-representation
+

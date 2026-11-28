@@ -23,7 +23,7 @@ The installed sense distinguishes background activity eligible for coarse observ
 | Input | Required treatment |
 | --- | --- |
 | Ordinary unrelated movement, routine eligible physical contacts and supported ambient processes | May contribute to regional activity or acoustic background without individual names, paths or occurrence records. |
-| A potentially salient change | Must receive the applicable salience check; background membership alone cannot hide a new qualifying cue. |
+| A potentially salient change | Contributes to shared salience candidates or conservative aggregate bounds; a new distinction cannot be discarded merely because its producer was previously routine. Optional individual refinement can remain incomplete. |
 | A current detailed subject or an admitted exact watch | Retains its selected observation opportunities and coverage requirements while physically eligible. |
 | Direct bodily consequences and independently required threat/effect evidence | Retains the owning mechanic's acquisition and consequence path. Attention capacity does not suppress it. |
 | Accepted exact speech, permitted words and exact-language mechanics | Retains the hearing owner's individual evidence and audience requirements. Attention cannot replace accepted messages with generic chatter. |
@@ -61,7 +61,7 @@ Choosing a region for closer observation does not reveal its background history.
 
 ## 5. Slots and physical coverage
 
-The existing default ten-slot system remains the allowance for simultaneous detailed observation. A slot can concern an individual, an unidentified sound, a region or another supported detail demand. Selecting a group does not provide individual detail about every member. A one-off cue can be registered without reserving a slot indefinitely.
+The existing default ten-slot system remains the allowance for simultaneous detailed observation. Maintained pursuit/watch detail uses that same allowance; compatible concerns about one observed subject can share a track. Report-only event watches do not reserve continuous tracking merely to receive their admitted event. A slot can concern an individual, an unidentified sound, a region or another supported detail demand. Selecting a group does not provide individual detail about every member. A one-off cue can be registered without reserving a slot indefinitely.
 
 Physical coverage answers a different question: can the sense acquire the requested information? The [vision and gaze owner](../../projects/vision-and-gaze-feature-spec.md#physical-looking) supplies actual receptor direction, field, range, occlusion and resolving quality. Ten visual slots do not provide ten independent viewing directions or sight behind the head. A peripheral movement can be noticed while its identity remains unknown. Looking more closely uses an ordinary compatible action; the turn takes its actual time.
 

@@ -14,7 +14,7 @@ This bounds geometry but can miss plausible indirect sounds. Another medium/path
 
 **Proposed · Restrictiveness: Very safe.** Two source envelopes are selected: one instantaneous occurrence, or an actual active half-open interval `[start,end)`. Independent impulses in one sealed physical phase use peak/coincidence comparison. A current utterance is one impulse; captions, tokens and playback supply no duration. A ringing tail requires an admitted interval.
 
-Initial adapters cover supported movement/contact, handling, impact/landing, work/foliage and an active sustained-process example. Sprint, destruction, creature calls, machinery and recording/relay require their actual physical owner. Unsupported capabilities remain explicit; descriptive action prose emits nothing. This limits authoring while preserving cause. Expand through the same source/reception mechanism. [Feature][feature], [policy][policy], ACS01/ACS03.
+Initial adapters cover supported movement/contact, handling, impact/landing, work/foliage and an active sustained-process example. The selected rough-vocalization feature profile additionally requires an actual admitted vocal source through ACS03; it does not install a new command or turn instantaneous speech into an interval. Sprint, destruction, other creature calls, machinery and recording/relay require their actual physical owner. Unsupported capabilities remain explicit; descriptive action prose emits nothing. This limits authoring while preserving cause. Expand through the same source/reception mechanism. [Feature][feature], [policy][policy], ACS01/ACS03.
 
 ## ACS-L03 — Admitted anatomy and deliberate movement
 
@@ -44,7 +44,7 @@ Selected floors are **0 dB SPL**. Strong-detection margins are **0** human, **�
 
 **Proposed · Restrictiveness: Safe.** The physical family has four **0–1000** dimensions: impulsiveness, roughness, ringing and voicing. Voice uses A's separate four dimensions. Fixed-bin received intervals have widths **125/250/500** at quality thresholds **.85/.60/.35**; below .35 omit distinguishing features. Path/source loss removes dimensions; distinct sources may share features.
 
-The selected classifier uses received interval bounds, with **500** bounds for coarse contact/rustle and **600** for voice/ringing detail; voice identity retains its separate stricter precision. A rhythmic-contact hypothesis needs **three acquired compatible contacts**, gaps at most **.5 normal-seconds** and maximum/minimum gap ratio at most **1.2**. Ambiguity remains indistinct or multiple-candidate evidence; no exact source feature or true action resolves it. This deliberately loses detail and permits a mechanism to sound footstep-like. Revisit after useful-uncertainty/recognition trials with A retaining interpretation ownership. [Policy][policy], ACS04/ACS08.
+The selected classifier uses received interval bounds, with **500** bounds for coarse contact/rustle and **600** for voice/ringing detail; rough-vocalization-like requires both roughness and voicing lower bounds at least **500**. Its proposed source profile is owned by [physical sound][policy], not an identity/gender/distress detector. Voice identity retains its separate stricter precision. A rhythmic-contact hypothesis needs **three acquired compatible contacts**, gaps at most **.5 normal-seconds** and maximum/minimum gap ratio at most **1.2**. Ambiguity remains indistinct or multiple-candidate evidence; no exact source feature or true action resolves it. This deliberately loses detail and permits a mechanism to sound footstep-like. Revisit after useful-uncertainty/recognition trials with A retaining interpretation ownership. [Policy][policy], ACS04/ACS08.
 
 ## ACS-L08 — Coarse direction and absent range
 
@@ -64,11 +64,11 @@ The one animal pattern map has independent optional alarm/curiosity slots. Alarm
 
 ## ACS-L10 — Complete audiences and aggregate masking
 
-**No independent listener, nearest-N source or loudest-N masker cap selected. Restrictiveness: Too liberal for unqualified total work.** Every eligible local body remains included. Individually subthreshold sources can collectively mask or form a detected mixture; ordinary per-source detection reach alone does not prove a mixture/masker contributor irrelevant.
+**No independent required-listener, nearest-N energy-source or loudest-N masker cap selected. Restrictiveness: Medium for ordinary detail; too liberal for unqualified exact work.** Eligible ordinary background activity can use [bounded broad acquisition](../features/perception-and-attention/sensory-admission.md) before individual observer records exist. Its finite query/output settings belong to [PA-L06](perception-and-attention.md#pa-l06--coarse-sensing-and-bounded-personal-state). Exact speech, admitted targets/watches, required native outcomes and already acquired evidence retain their individual contracts. This prospective policy applies at every workload; it is not overload audience sampling.
 
-Use conservative selection, shared phase preparation, stable energy summaries and proof-based omission. Exclude the entire candidate group without subtracting nearly equal huge totals. Unresolved residuals may form one anonymous broad/no-direction mixture with unknown producer count; each contribution is allocated once, not also to individual accumulation. Ambient creates no synthetic occurrence.
+Individually subthreshold sources can collectively mask or form a detected mixture. Preserve all contributing energy exactly or within conservative complete-energy bounds; ordinary per-source detection reach does not prove a contributor irrelevant. Exclude the candidate group without subtracting nearly equal huge totals. Unresolved residuals may form one anonymous broad/no-direction observation with unknown producer count; each contribution is allocated once. Ambient creates no synthetic occurrence, and aggregate support cannot expose hidden membership.
 
-Completeness is deliberate; capacity is unmeasured. Required work continues or holds/pauses progress through its owner, never silently truncates quiet recipients or declares unfinished work inaudible. Improve work representation before changing audience guarantees. [Policy][policy], [native-work limits](native-work.md), ACS03/ACS07.
+Refine whenever uncertainty could change a protected result or a promised exact quality; incomplete required work remains incomplete. Ordinary coarse output may omit individual routes, source identities and contact records, an explicit lost-detail tradeoff. Required work continues or holds/pauses through its owner without inventing words, silence or successful monitoring. Capacity is unmeasured; [shared-background qualification](../projects/perception-and-attention-tech-design.md#sensory-selection-and-shared-background) and ACS07 must establish complete cost and useful retained evidence. [Policy][policy], [native-work limits](native-work.md), ACS03/ACS07.
 
 ## ACS-L11 — Continuous sensing fidelity and work budgets
 
@@ -76,7 +76,7 @@ Completeness is deliberate; capacity is unmeasured. Required work continues or h
 
 The [canonical schedule][tech] owns saved sampling progress and zero-duration impulse handling. Revisit the displacement bound for a concrete failed listening/hunting journey, measuring both usefulness and complete-caller cost. ACS03/ACS07/ACS08.
 
-Selected responsiveness quanta are **128 transfer candidates** or **256 source components**, charged within existing total allowances. Complete work includes every affected listener’s group-decision scan, not just changed geometric transfers: many staggered maskers can make those scans expensive. Batch actual simultaneous changes and reuse stable preparation; if qualification fails, improve this owner’s derived aggregate/threshold preparation. Do not hide the cost with an audience cap or a declared-negative result from unfinished work. Required work holds or fails at the coherent boundary, preserving owed time and evidence. ACS03/ACS07.
+Selected exact-path responsiveness quanta are **128 transfer candidates** or **256 source components**, charged within existing total allowances. Exact work includes every affected exact listener query's group-decision scan, not just changed geometric transfers: many staggered maskers can make those scans expensive. Coarse queries instead use the bounded shared-background path under ACS-L10; they do not first scan each listener's complete source list. Batch actual simultaneous changes and reuse stable preparation; if qualification fails, improve this owner’s derived aggregate/threshold preparation. Do not hide the cost with an audience cap or a declared-negative result from unfinished work. Required work holds or fails at the coherent boundary, preserving owed time and evidence. ACS03/ACS07.
 
 ## ACS-L12 — Retention, receipts and continuation
 
@@ -101,3 +101,4 @@ Reconsideration follows [limits audit](../maintainers/limits-audit.md) and the o
 [policy]: ../worlds/base/physical-sound.md
 [work]: ../maintainers/acoustic-stealth.md
 [a-limits]: perspective-perception.md
+

@@ -137,7 +137,9 @@ The observer's installed profile supplies finite detailed-observation capacity. 
 
 A capacity slot does not prove simultaneous physical coverage. Following two people visually may be possible while both occupy the supported view; monitoring opposite directions may require turns and honest gaps. Hearing a sound can coexist with seeing a runner. A requested observation that needs an incompatible turn must pass ordinary action admission.
 
-Mandatory physical effects and required personal evidence do not compete for optional slots. If more genuinely important subjects exist than can be examined, the character has incomplete detail. Priority cannot create additional eyes, exact knowledge or a fictional absence.
+A pursuit or watch that requires maintained individual tracking uses the same finite detail allowance. Compatible demands about the same observer-local subject and observation method share one allocation; multiple concerns do not duplicate a track. A report-only event watch can receive its admitted occurrence without maintaining a track. Accepting 32 rule bindings does not grant 32 tracking slots: reserve required detail at work admission or refuse the unsupported promise. Actual loss or displacement of promised detail is a reported coverage gap under the watch owner.
+
+Mandatory physical effects and required one-off personal evidence do not compete for optional slots. If more genuinely important subjects exist than can be examined, the character has incomplete detail. Priority cannot create additional eyes, exact knowledge or a fictional absence.
 
 ### Replacement
 
@@ -167,6 +169,8 @@ Create or update one observer-local pending opportunity when acquired evidence p
 - The reason it may matter, any relevant personally supported concern, and which facts remain unknown.
 - The current work and its actual continuation/interruption constraints.
 - Ordinary available actions and their current preconditions, including compatible looking/listening, investigation, immediate action, continuing without response, and a supported finite instruction to ignore equivalent cues.
+
+Once a material revision qualifies for consideration, its pending decision reason is separate from its brief detail demand. It retains the qualifying priority and evidence through the world's finite pending-opportunity lifetime even if the one-second observation demand ends. Correction, actual resolution, loss of its purpose, successful handling or its own expiry can retire it; ordinary detail expiry cannot. The actor receives historical times when live support has ended.
 
 A detail-slot change alone does not require cognition. Equivalent updates to a pending opportunity coalesce. Native controllers and reasoning NPCs use their existing decision owners; a meaningful opportunity is not a promise of a paid model call. The controller can act immediately when its information suffices or choose an ordinary information-gathering action first. A successful decision records which evidence it handled. Provider failure, a missing answer or exhausted funding records no choice to ignore.
 
@@ -247,7 +251,7 @@ Maintain one personal disturbance episode for equivalent received activity, usin
 - A successful choice to continue or act marks that evidence handled. An explicit ignore choice additionally names the received pattern/region or supported source, its finite duration and exceptions. It cannot suppress all future danger.
 - New actual injury, supported escalation, a newly recognized relevant person, a new understood consequential request, or failure of the chosen response can reopen the choice. A different hidden event ID or one more identical clash cannot.
 - Ignore expiry restores eligibility but creates no event or automatic thought. Continuing equivalent activity alone does not periodically force another model call.
-- Novelty recovers only through the world's defined supported quiet interval. Missing coverage is unknown, not quiet. Rotating the observer or losing and reacquiring the same unresolved activity does not reset handling.
+- Novelty recovers only through the world's defined consecutive supported quiet interval. Each equivalent received repetition resets quiet progress to zero; unknown coverage also resets that proof rather than accumulating disconnected gaps. Missing coverage is unknown, not quiet. Rotating the observer or losing and reacquiring the same unresolved activity does not reset handling.
 
 Keep at most the existing active cognition request and one coalesced pending sensory opportunity per observer. A request already in flight keeps its captured inputs; later meaningful evidence enters the pending opportunity. Old equivalent samples do not build a queue. Finite active episode and handled-pattern storage uses the declared overflow summary and eligibility rules, so cycling through hidden identities or evicted entries cannot force unbounded jobs.
 
