@@ -35,6 +35,12 @@ The packaged Mac client received reply outcomes from the signed stream, sent a s
 
 The network boundary check still flags dynamic module loading in the three existing offline Unreal art tools `prepare_mercenary.cjs`, `render_glass.cjs` and `render_world_art.cjs`. Record the exact local module owners when reconciling that build check.
 
+## Packaged Mac parity follow-up · November 28
+
+The signed game kept Character and Inventory open in one mounted workspace through repeated keyboard and Journal changes. The last Field bow inspector and controls retained their positions while the inventory response was held. Reopening added no reads, and equipping the knife updated Main hand after the one required refresh. A separate blocked W to D replay dropped from a 117 ms wait and 66 cm jump to a 5.5 cm step in one frame and reached the exact accepted stop.
+
+Faster player sight and visual turn easing improved the stag's rendered motion in the reviewed woodland fixture and preserved withdrawal behind opaque cover. Coarse position steps and the increased stream volume keep that change experimental. A continuous translation candidate needs proof that the observer was permitted to see the actual intervening movement. The existing pair of sampled positions grants only the measured endpoints. Rapid-angle correction also remains experimental while matched trials still show a sideways step. [Detailed daily changelog](../changelog/detailed/2026-11-28.md) · [Keyboard design](../projects/unreal-engine-5-migration-movement.md#proposed-follow-up-for-small-remaining-corrections) · [Visible movement proposal](../projects/unreal-engine-5-migration-movement.md#proposed-follow-up-for-visible-people-and-animals)
+
 ## Packaged Mac parity follow-up · November 27
 
 The signed 1280×800 Mac package opened Inventory with Journal history deliberately held, retained map pins during a place read, kept search text and keyboard focus through inspector and People responses, and showed the recipe before Crafting offers arrived. Confirming Restart scenario showed its own progress text through a deliberately delayed load and real stream replacement. The running opening returned without the generic disconnect banner. The repaired Rust server ran a copy of the affected save through the airborne death, saved the grounded bird and resumed that same timeline after a cold restart. [Detailed daily changelog](../changelog/detailed/2026-11-27.md)

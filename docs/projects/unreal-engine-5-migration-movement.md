@@ -57,6 +57,10 @@ Rust continues to decide position, support, contact and reach on every accepted 
 
 Use the same packaged route before and after. Require the first eligible direction on screen, no reverse step after the new direction is visible on uninterrupted clear ground, bounded correction on ramps, the correct side of a barrier, and an exact final resting position. Include a late acknowledgement, focus loss and expiry. Report abrupt corrections caused by invalidated authority separately from ordinary handoff. The comparison is proposed and acceptance remains open.
 
+### Proposed follow-up for visible people and animals
+
+Start with one already visible walking contact and one committed straight leg on an unchanged floor. Rust already records exact executed motion for some physical consumers and can test uninterrupted sight over a moving leg for a tracked aim. Compare a scoped observer update that applies the same geometric proof to one committed leg with unchanged observer and geometry. Send the leg only while its full path is seen and the observer still has the matching current position grant. If proof is incomplete, send the regular measured position. Unreal can play the proved leg over one short update interval and discard it immediately on lost sight, life or scope. Keep physical contact, interaction and saved position on their existing authority. Compare a visible walk and turn, a stop at a seam and a crossing behind the same opaque rock. Count displayed jumps, still frames and pose bytes alongside completed server work. [Existing motion rule](../world-presentation.md#selected-per-fact-stealth-disclosure)
+
 ## Qualification under delay and loss
 
 These timing and device checks qualify the release. The [existing-game migration scope](unreal-engine-5-migration-feature-spec.md#existing-game-migration-scope) defines the code batch and its focused checks.
