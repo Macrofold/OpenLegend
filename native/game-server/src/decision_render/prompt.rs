@@ -416,7 +416,12 @@ pub(super) fn render(
         }
     }
     section!("inventory");
-    out.list(field("possessions"), none)?;
+    if nonempty("possessions") {
+        // Keep each issued possession reference with its quantity and equipment facts.
+        out.json(field("possessions"))?;
+    } else {
+        out.text(none)?;
+    }
     if exists("inventoryCoverage") {
         text!("partialInventory");
         out.json(field("inventoryCoverage"))?;

@@ -8,6 +8,7 @@
 
 class UAnimationAsset;
 class UBillboardComponent;
+class UBoxComponent;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class ULineBatchComponent;
@@ -40,7 +41,7 @@ public:
     void SetHeldReveal(bool bHeld);
     void SetHoveredContact(const FString& Contact);
     bool ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Direction,
-        double Metres, double Diameter, double Height, double MaxSlope) const;
+        double Metres, double Diameter, double Height, double MaxSlope, bool bPreviewContacts = false) const;
     FString ContactAt(const FHitResult& Hit) const;
     // Context menus may hit the player's body. Camera, movement and attack traces ignore it.
     bool HitsOwnBody(const FVector& Start, const FVector& End) const;
@@ -82,6 +83,7 @@ private:
     struct FContact
     {
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
+        TWeakObjectPtr<UBoxComponent> WalkBlocker;
         FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector, StartFoot = FVector::ZeroVector;
         double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, ClipUntil = 0, SampleTime = 0;
         double Heading = 0, Width = 0, Height = 0;
@@ -210,6 +212,8 @@ private:
     void ClearArt(FBodyArt& Art);
     void UpdatePictureAnimation(FBodyArt& Art);
     static void AnimateBody(FBodyArt& Art, bool bMoving);
+    void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
+        double Heading, double Width, double Height);
     void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, bool bContinuous);
     void RefreshFireLights(const FVector& Viewer);
@@ -225,7 +229,7 @@ private:
     // Stop at the first closed tile or map edge along the public ground.
     double TerrainTravelFraction(const FVector& From, const FVector& To) const;
     bool SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
-        double Diameter, double Height) const;
+        double Diameter, double Height, bool bPreviewContacts) const;
     UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight,
         UMaterialInterface* Material);
     UPrimitiveComponent* Prism(const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,

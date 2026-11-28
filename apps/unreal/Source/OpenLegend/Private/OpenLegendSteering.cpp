@@ -322,7 +322,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         {
             FVector Checked = *PreviousPrediction;
             FString CheckedSupport = Support;
-            if (Scene->ConstrainStep(Checked, CheckedSupport, Horizontal.GetSafeNormal(), Distance, Width, Height, MaxSlope)
+            if (Scene->ConstrainStep(Checked, CheckedSupport, Horizontal.GetSafeNormal(), Distance, Width, Height, MaxSlope, true)
                 && SameWireText(CheckedSupport, Support) && Checked.Equals(After.Foot, .01))
                 Adjustment = FSteeringAdjustment{*PreviousPrediction, Now, Interval, Scene->CameraGeometryRevision()};
         }
@@ -469,6 +469,15 @@ void FOpenLegendSteering::Stop(UOpenLegendSession& Session, double Now)
     StopToRetry = 0;
     Integrate(Now);
     Pending = FVector2D::ZeroVector;
+    if (!Blocked.IsNearlyZero())
+    {
+        // These spans were already stopped by Rust. Retiring just their
+        // display records avoids drawing that movement again on key-up.
+        History.RemoveAll([&](const FSpan& Span)
+        {
+            return Span.Direction.Equals(Blocked, UE_DOUBLE_KINDA_SMALL_NUMBER);
+        });
+    }
     Blocked = FVector2D::ZeroVector;
     PendingTurnAt = 0;
     if (bMoving || !Dispatched.IsNearlyZero()) Change(Session, Now, FVector2D::ZeroVector);
@@ -639,7 +648,7 @@ FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendSc
             if (Direction.Equals(Blocked, UE_DOUBLE_KINDA_SMALL_NUMBER)) return false;
             const FVector Before = Pose.Foot;
             const bool bComplete = Scene.ConstrainStep(Pose.Foot, Pose.Surface, Direction,
-                Duration * MetersPerGameSecond, Width, Height, MaxSlope);
+                Duration * MetersPerGameSecond, Width, Height, MaxSlope, true);
             if (Pose.Foot.X != Before.X || Pose.Foot.Z != Before.Z)
                 Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
             return bComplete;

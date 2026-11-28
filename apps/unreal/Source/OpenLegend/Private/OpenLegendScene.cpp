@@ -5,6 +5,7 @@
 #include "Algo/AllOf.h"
 #include "Animation/AnimationAsset.h"
 #include "Components/BillboardComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LineBatchComponent.h"
@@ -503,6 +504,7 @@ void AOpenLegendScene::ClearActors()
     {
         ClearArt(Entry.Value.Art);
         if (Entry.Value.Mesh.IsValid()) Entry.Value.Mesh->DestroyComponent();
+        if (Entry.Value.WalkBlocker.IsValid()) Entry.Value.WalkBlocker->DestroyComponent();
     }
     Contacts.Reset();
     PickableContacts.Reset();
@@ -1138,6 +1140,7 @@ void AOpenLegendScene::Apply(const FObject& View)
                 PlaceContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous);
             }
         }
+        UpdateWalkBlocker(Contact, Source, Foot, Heading, Width, Height);
         Contact.SampleTime = Seconds;
         if (Bool(Object(Source, TEXT("heat")), TEXT("lit")))
         {
@@ -1163,9 +1166,52 @@ void AOpenLegendScene::Apply(const FObject& View)
             PickableContacts.Remove(Mesh);
             Mesh->DestroyComponent();
         }
+        if (It.Value().WalkBlocker.IsValid()) It.Value().WalkBlocker->DestroyComponent();
         It.RemoveCurrent();
     }
     if (bFiresChanged || (VisibleFires.Num() > 8 && !Viewer.Equals(LastLightViewer, 0.2))) RefreshFireLights(Viewer);
+}
+
+void AOpenLegendScene::UpdateWalkBlocker(FContact& Contact, const FObject& Row, const FVector& Foot,
+    double Heading, double Width, double Height)
+{
+    const FString Kind = String(Row, TEXT("kind"));
+    auto* Shape = Contact.WalkBlocker.Get();
+    if ((Kind != TEXT("actor") && Kind != TEXT("animal")) || !String(Row, TEXT("bodyState")).IsEmpty())
+    {
+        if (Shape) Shape->DestroyComponent();
+        Contact.WalkBlocker.Reset();
+        return;
+    }
+    // Use the last received physical pose, including an observable horizontal
+    // stance, for the same occupied box that Rust sweeps against. Animation and
+    // movement between received positions never move this collision component.
+    FVector Extents(Width * 50, Width * 50, Height * 50);
+    const auto& Effects = Array(Row, TEXT("statusEffects"));
+    if (Effects.ContainsByPredicate([](const auto& Effect)
+        { return String(Record(Effect), TEXT("pose")) == TEXT("horizontal"); }))
+    {
+        const double Sine = FMath::Abs(FMath::Sin(Heading)), Cosine = FMath::Abs(FMath::Cos(Heading));
+        Extents = FVector(Sine * Width + Cosine * Height, Cosine * Width + Sine * Height, Width) * 50;
+    }
+    const FVector Center = ToScene(Foot) + FVector(0, 0, Extents.Z);
+    if (!Shape)
+    {
+        Shape = NewObject<UBoxComponent>(this);
+        Shape->SetupAttachment(GetRootComponent());
+        Shape->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Shape->SetCollisionObjectType(ECC_Pawn);
+        Shape->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Shape->SetCollisionResponseToChannel(Movement, ECR_Block);
+        Shape->SetGenerateOverlapEvents(false);
+        Shape->InitBoxExtent(Extents);
+        Shape->SetWorldLocation(Center);
+        Shape->RegisterComponent();
+        Contact.WalkBlocker = Shape;
+        return;
+    }
+    if (Shape->GetUnscaledBoxExtent() != Extents) Shape->SetBoxExtent(Extents, false);
+    if (Shape->GetComponentLocation() != Center) Shape->SetWorldLocation(Center);
 }
 
 void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
@@ -1327,7 +1373,7 @@ double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVecto
 }
 
 bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
-    double Diameter, double Height) const
+    double Diameter, double Height, bool bPreviewContacts) const
 {
     const double Radius = Diameter * 50;
     const double HalfHeight = Height * 50;
@@ -1339,11 +1385,16 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
         + Diameter * 0.5 * FVector2D(Surface.SlopeX, Surface.SlopeZ).Size();
     FCollisionQueryParams Query;
     Query.AddIgnoredComponent(Surface.Mesh);
-    for (int32 Attempt = 0; Attempt <= Geometry.Num(); ++Attempt)
+    FCollisionResponseParams Responses;
+    // Confirmed playback uses Rust's accepted endpoints. Only speculative
+    // steering needs to stop at the current public contact positions.
+    if (!bPreviewContacts) Responses.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+    const int32 PossibleHits = Geometry.Num() + (bPreviewContacts ? Contacts.Num() : 0);
+    for (int32 Attempt = 0; Attempt <= PossibleHits; ++Attempt)
     {
         FHitResult Hit;
         if (!GetWorld()->SweepSingleByChannel(Hit, ToScene(Foot) + Center,
-            ToScene(Next) + Center, FQuat::Identity, Movement, Shape, Query))
+            ToScene(Next) + Center, FQuat::Identity, Movement, Shape, Query, Responses))
         {
             Foot = Next;
             return true;
@@ -1400,7 +1451,7 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
 }
 
 bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Dir,
-    double Metres, double Diameter, double Height, double MaxSlope) const
+    double Metres, double Diameter, double Height, double MaxSlope, bool bPreviewContacts) const
 {
     const int32* Index = SupportIds.Find(Support);
     if (!bHasGeometry || !Index || Dir.IsNearlyZero() || Dir.ContainsNaN()
@@ -1460,7 +1511,7 @@ bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVec
         const double Clear = Surface->bTerrain && Step > 0 ? TerrainTravelFraction(Foot, Next) : 1;
         if (Clear <= 0) return false;
         if (Clear < 1) Next = FMath::Lerp(Foot, Next, Clear);
-        if (Step > 0 && !SweepLeg(*Surface, Foot, Next, Diameter, Height)) return false;
+        if (Step > 0 && !SweepLeg(*Surface, Foot, Next, Diameter, Height, bPreviewContacts)) return false;
         if (Clear < 1) return false;
         if (Requested <= Step + SeamEpsilon) return true;
 
