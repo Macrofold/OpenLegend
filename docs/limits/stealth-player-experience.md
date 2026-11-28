@@ -2,7 +2,7 @@
 
 [Feature](../projects/stealth-player-experience-feature-spec.md) · [Technical contract](../projects/stealth-player-experience-tech-design.md) · [SPX delivery](../maintainers/stealth-player-experience.md) · [Inventory rules](README.md)
 
-These are **selected design proposals, not implemented or measured optimums**. Updated 2026-10-25. Existing specialist inventories remain the sole owners of movement, sound, gaze, attention, startle and surprise laws. Information authorization, exact life/control binding, current-versus-history separation and atomic admission are correctness obligations, not tunable limits.
+Entries state whether their limits are proposed or implemented. Existing specialist inventories remain the sole owners of movement, sound, gaze, attention, startle and surprise laws. Information authorization, exact life/control binding, current-versus-history separation and atomic admission are correctness obligations.
 
 ## SPX-L01 — Replaceable input traffic and freshness
 
@@ -72,3 +72,9 @@ Three active rows bound simultaneous reading burden rather than how many occurre
 SPX07 must measure complete cold/warm publication, dense change, reconnection, partial visibility, delayed inputs, correction and creator downgrade. Count selected/scanned/hydrated facts, transferred bytes, native work, queue age, retained render resources and cue-to-action latency. Reuse prepared current facts and actual invalidation; page optional reads before hydration. Preserve required observations and coherent native continuation under overload. A bounded caption list or 128 history decorations does not prove bounded upstream work or acceptable frame time.
 
 No latency budget, optimal cue lifetime, supported machine scale or verified accessibility/fun result is asserted. Concrete measured failures should lead to focused adjustments here or in the actual owner, not an untracked “temporary” cap or a new framework.
+
+## SPX-L07 — Optional ground-animal playback
+
+**Status: Implemented. Restrictiveness: Medium.** One world slice can prepare up to 32 observer and animal pairs and perform up to 32 extra sight queries with 128 geometry visits each. The current replay table holds at most 128 paths with 16 timed positions each. Paths look back up to 200 ms at the normal game pace and expire for playback 300 ms after their last position. Unreal targets a 125 ms starting buffer.
+
+**Reason and tradeoff:** Keep the optional geometry and memory work bounded in dense views. The short path bridges missed updates and retains actual ground joins. Older or unfinished paths yield to the permitted position, so a long gap or saturated scene can still show a step. These limits apply only to the optional animation path. [Movement contract and checks](../projects/unreal-engine-5-migration-movement.md#witnessed-animal-movement-trial)
