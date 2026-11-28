@@ -758,12 +758,12 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).WidthOverride_Lambda([this,WorkspaceSize,IsDockedTask,TaskMargins] {
                 const auto Size = WorkspaceSize();
                 if (IsDockedTask()) return FOptionalSize(Size.X - TaskMargins(Size).GetTotalSpaceAlong<Orient_Horizontal>());
-                const double Preferred = MenuPage == EMenu::Inventory ? 686. : IsRecord(MenuPage) ? 1152. : 510.;
+                const double Preferred = IsRecord(MenuPage) ? 1152. : 510.;
                 return FOptionalSize(FMath::Min(Preferred,Size.X-48)); })
             .HeightOverride_Lambda([this,WorkspaceSize,IsDockedTask,TaskMargins] {
                 const auto Size = WorkspaceSize();
                 if (IsDockedTask()) return FOptionalSize(Size.Y - TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>());
-                return IsRecord(MenuPage) && MenuPage != EMenu::Inventory
+                return IsRecord(MenuPage)
                     ? FOptionalSize(FMath::Min(848., Size.Y - FMath::Max(160., TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>()))) : FOptionalSize(); })
             .MaxDesiredHeight_Lambda([WorkspaceSize,TaskMargins] {
                 const auto Size = WorkspaceSize();

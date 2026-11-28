@@ -7,6 +7,7 @@
 #include "OpenLegendSettings.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendInventoryGestures.h"
 #include "Widgets/Layout/SResponsiveGridPanel.h"
@@ -292,16 +293,19 @@ public:
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(540, 6)[SAssignNew(CharacterRows, SVerticalBox)]
             + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(540, 6)[SAssignNew(FigurePanel, SBox)];
         const auto Tabs = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 3));
-        auto AddTab = [&](const TCHAR* Name, const TCHAR* Icon, EReading Page) {
-            Tabs->AddSlot().FillLineWhenSizeLessThan(250)[JournalTab(Name, Icon, Page)];
-        };
-        AddTab(TEXT("Events"), TEXT("ui-events"), EReading::Events);
-        AddTab(TEXT("Memories"), TEXT("ui-memories"), EReading::Memories);
-        AddTab(TEXT("Notes"), TEXT("ui-notes"), EReading::Notes);
-        AddTab(TEXT("People"), TEXT("ui-people"), EReading::People);
-        AddTab(TEXT("Commitments"), TEXT("ui-commitments"), EReading::Commitments);
-        AddTab(TEXT("Places"), TEXT("ui-places"), EReading::Places);
-        AddTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal);
+        if (Notes || Places)
+        {
+            auto AddTab = [&](const TCHAR* Name, const TCHAR* Icon, EReading Page) {
+                Tabs->AddSlot().FillLineWhenSizeLessThan(250)[JournalTab(Name, Icon, Page)];
+            };
+            AddTab(TEXT("Events"), TEXT("ui-events"), EReading::Events);
+            AddTab(TEXT("Memories"), TEXT("ui-memories"), EReading::Memories);
+            AddTab(TEXT("Notes"), TEXT("ui-notes"), EReading::Notes);
+            AddTab(TEXT("People"), TEXT("ui-people"), EReading::People);
+            AddTab(TEXT("Commitments"), TEXT("ui-commitments"), EReading::Commitments);
+            AddTab(TEXT("Places"), TEXT("ui-places"), EReading::Places);
+            AddTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal);
+        }
         JournalNav = Tabs;
         Reader = SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[Notes ? Notes.ToSharedRef() : SNullWidget::NullWidget]
@@ -362,7 +366,8 @@ public:
                         .OnClicked_Lambda([this] { Request(false, 0, true); return FReply::Handled(); })]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda([this] { return ReadError.IsEmpty() ? Status : ReadError; })
-                    .Visibility_Lambda([this] { return ReadError.IsEmpty() && Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+                    .Visibility_Lambda([this] { return Selected == EReading::Inventory || (ReadError.IsEmpty() && Status.IsEmpty())
+                        ? EVisibility::Collapsed : EVisibility::Visible; })
                     .AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SJadePane).Filigree(true).Padding(FMargin(32, 16))
@@ -385,14 +390,18 @@ public:
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 5)[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 3))
                         + SWrapBox::Slot()[SNew(SMenuChoice).Name(TEXT("Inventory filter"))
                             .Options(Filters).Current([this] { return InventoryFilter; }).Change([this](FString Value) {
-                                if (Value != InventoryFilter) { InventoryFilter = MoveTemp(Value); ReloadFirst(); }
+                                if (Value != InventoryFilter) { InventoryFilter = MoveTemp(Value); RefreshInventory(); }
                             })]
                         + SWrapBox::Slot()[SNew(SMenuChoice).Name(TEXT("Inventory order"))
                             .Options(Sorts).Current([this] { return InventorySort; }).Change([this](FString Value) {
-                                if (Value != InventorySort) { InventorySort = MoveTemp(Value); ReloadFirst(); }
+                                if (Value != InventorySort) { InventorySort = MoveTemp(Value); RefreshInventory(); }
                             })]]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[
                     SAssignNew(RecordColumns, SResponsiveGridPanel, 12).ColumnGutter(4).RowGutter(4)]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MinDesiredHeight(18).Visibility_Lambda([this] {
+                    return Selected == EReading::Inventory ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+                })[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                    .Text_Lambda([this] { return ReadError.IsEmpty() ? Status : ReadError; })]]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
                     .Visibility_Lambda([this] { return Selected == EReading::Inventory || Selected == EReading::ObjectHistory
                         ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -423,14 +432,14 @@ public:
                             return FText::FromString(Selected == EReading::Inventory ? TEXT("Next") : TEXT("Older"));
                         })
                         .IsEnabled_Lambda([this] {
-                            return !ActiveRead && !Key.Scope.IsEmpty() && (Selected != EReading::Inventory || CurrentInventoryPage(Revision))
+                            return !ActiveRead && !Key.Scope.IsEmpty() && (Selected != EReading::Inventory || CurrentInventoryPage(InventoryPageId))
                                 && (Selected == EReading::Events
                                 ? !bHistoricEvents || !EventsCursor.IsEmpty() : NextActivity.IsSet() || Older.IsSet() || !InventoryCursor.IsEmpty() || !RecordCursor.IsEmpty());
                         })
                         .OnClicked(this, &SOpenLegendReading::Navigate, true)]];
         ListPane = SNew(SBox).MaxDesiredHeight_Lambda([this] {
             return FOptionalSize(Selected == EReading::Inventory ? 360.f : 640.f);
-        })[SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return ActiveRead ? Started : 0.; })[
+        })[SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return ActiveRead && !bHasPresentedRows ? Started : 0.; })[
             SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]];
         DetailPane = SNew(SBox).MaxDesiredHeight(640)[SNew(SOverlay)
             + SOverlay::Slot()[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Detail, SBox)]]
@@ -440,9 +449,9 @@ public:
         LayoutRecords();
         BagHost = SNew(SBox);
         ChildSlot[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
-            .Visibility_Lambda([this] { return ActiveVisibility(); })
             + SScrollBox::Slot()[SAssignNew(Columns, SResponsiveGridPanel, 12).ColumnGutter(6).RowGutter(4)]];
         LayoutColumns();
+        SetVisibility(EVisibility::Collapsed);
         if (auto* Owner = Session.Get())
         {
             ViewChanged = Owner->OnViewChanged.AddSP(SharedThis(this), &SOpenLegendReading::ViewChangedNow);
@@ -462,17 +471,12 @@ private:
             || Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::ObjectHistory || Selected == EReading::Activity;
     }
 
-    EVisibility ActiveVisibility() const
-    {
-        return Selected == EReading::Closed ? EVisibility::Collapsed : EVisibility::Visible;
-    }
-
 public:
     TFunction<void(const FString&)> OpenTrade;
 
     bool OpenStorage(const FString& Id)
     {
-        if (!Session.IsValid() || Id.IsEmpty() || Selected != EReading::Inventory) return false;
+        if (!bMounted || !Session.IsValid() || Id.IsEmpty() || Selected != EReading::Inventory) return false;
         if (bInsideBag) { ChangeInventory(Id); return true; }
         if (!Bag)
         {
@@ -508,19 +512,19 @@ public:
         switch (Page)
         {
         case EOpenLegendMenuPage::Journal: Mode = bJournal ? Selected : LastJournal; break;
+        case EOpenLegendMenuPage::Inventory:
         case EOpenLegendMenuPage::Character: Mode = EReading::Character; break;
         case EOpenLegendMenuPage::Skills: Mode = EReading::Skills; break;
-        case EOpenLegendMenuPage::Inventory: Mode = EReading::Inventory; break;
         case EOpenLegendMenuPage::Events: Mode = EReading::Events; break;
         case EOpenLegendMenuPage::Notes: if (Notes) Mode = EReading::Notes; break;
         case EOpenLegendMenuPage::Map: if (Places) Mode = EReading::Map; break;
-        default: break;
+        default: return Suspend();
         }
         const bool bNewJournal = Page == EOpenLegendMenuPage::Journal;
         const bool bWasJournal = bJournal;
         const bool bChangingEventsHost = bNewJournal != bWasJournal && Selected == EReading::Events && Mode == EReading::Events;
         bJournal = bNewJournal;
-        if (ChangeTo(Mode))
+        if (ChangeTo(Mode, bShowCharacter))
         {
             if (bNewJournal != bWasJournal) LayoutColumns();
             if (bChangingEventsHost)
@@ -534,6 +538,19 @@ public:
         bJournal = bWasJournal;
         return false;
     }
+
+    bool Suspend()
+    {
+        if (!bMounted) return true;
+        if (!OpenAuxiliary(EReading::Closed)) return false;
+        bMounted = false;
+        SetVisibility(EVisibility::Collapsed);
+        if (Bag) Bag->Suspend();
+        ReadRegion->ShowImmediately();
+        return true;
+    }
+
+    void Resume() { ChangeTo(Selected, bShowCharacter); }
 
 private:
     void LayoutRecords()
@@ -549,7 +566,7 @@ private:
     virtual void Tick(const FGeometry& Geometry, const double Now, const float Delta) override
     {
         SCompoundWidget::Tick(Geometry, Now, Delta);
-        if (!bShowCharacter || !Session.IsValid()) return;
+        if (!bMounted || !bShowCharacter || !Session.IsValid()) return;
         const UWorld* World = Session->GetWorld();
         const UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
         if (!Viewport) return;
@@ -607,11 +624,8 @@ private:
         return FReply::Handled();
     }
 
-    bool ChangeTo(EReading Mode, bool bMindMemories = false)
+    bool OpenAuxiliary(EReading Mode)
     {
-        const bool bCharacter = Mode == EReading::Character || bMindMemories;
-        if (Mode == EReading::Character) Mode = EReading::Inventory;
-        if (Mode == Selected && bCharacter == bShowCharacter) return true;
         const bool bNeedsNotes = Mode == EReading::Notes || Mode == EReading::People;
         const bool bNeedsPlaces = Mode == EReading::Places || Mode == EReading::Map;
         if ((bNeedsNotes && !Notes) || (bNeedsPlaces && !Places)) return false;
@@ -619,16 +633,32 @@ private:
         if (Places && !bNeedsPlaces && !SetOpenLegendPlacesOpen(*Places, false)) return false;
         if (bNeedsNotes && !SetOpenLegendNotesOpen(*Notes, true, Mode == EReading::People)) return false;
         if (bNeedsPlaces && !SetOpenLegendPlacesOpen(*Places, true, Mode == EReading::Map)) return false;
+        return true;
+    }
+
+    bool ChangeTo(EReading Mode, bool bMindMemories = false)
+    {
+        const bool bCharacter = Mode == EReading::Character || bMindMemories;
+        if (Mode == EReading::Character) Mode = EReading::Inventory;
+        const bool bSamePane = Mode == Selected && bCharacter == bShowCharacter;
+        if (bMounted && bSamePane) return true;
+        if (!OpenAuxiliary(Mode)) return false;
+        bMounted = true;
+        SetVisibility(EVisibility::SelfHitTestInvisible);
+        if (bSamePane)
+        {
+            if (Bag) Bag->Resume();
+            ViewChangedNow();
+            return true;
+        }
         if (bShowCharacter != bCharacter)
         {
             bShowCharacter = bCharacter;
-            if (!bShowCharacter) ResetCharacter();
             LayoutColumns();
         }
         if (Mode != EReading::Inventory) CloseBag();
         if (Selected != Mode) { Sources[0].Reset(); Sources[1].Reset(); }
         Selected = Mode;
-        CharacterFields.Reset();
         RecordQuery.Reset(); EventCategory.Reset(); EventAt.Reset(); bMemoryThoughts = false;
         RecordSearch->SetText(FText::GetEmpty());
         // Read completions already carry their owning ID. A hidden tab must not
@@ -664,7 +694,9 @@ private:
     {
         bHasDetail = false;
         LayoutRecords();
+        if (const auto Previous = OpenInventoryDetail.Pin()) Previous->SetContent(SNullWidget::NullWidget);
         OpenInventoryDetail.Reset();
+        InspectedInventoryItem.Reset();
         Detail->SetContent(SNullWidget::NullWidget);
     }
 
@@ -678,7 +710,9 @@ private:
     void Invalidate()
     {
         ++Revision;
-        AcceptedInventoryPage = 0;
+        InventoryPageId = InventoryPageRevision = 0;
+        PresentedInventory.Reset();
+        InventoryTiles.Reset();
         ContainerRevision.Reset();
         DisplayedContainer.Reset();
         InventoryCursor.Reset();
@@ -724,9 +758,6 @@ private:
         Next.Scope = String(Object(View, TEXT("access")), TEXT("scope"));
         Next.Timeline = String(View, TEXT("saveTimeline"));
         Next.Actor = String(Player, TEXT("id"));
-        if (BelongingsPage && (!Next.SameOwner(Key) || !SameWireText(Disclosure, BelongingsDisclosure)
-                || ContentsRevision != BelongingsContentsRevision))
-            BelongingsPage.Reset();
         if (Selected == EReading::Journal || Selected == EReading::Events || Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::Activity)
         {
             Next.Epoch = String(View, TEXT("historyEpoch"));
@@ -781,18 +812,15 @@ private:
             // A changed history epoch withdraws every retained private page immediately.
             if (!bJournalAppend)
             {
-                if (bRefreshBelongings)
+                if (bRefreshBelongings) RefreshInventory();
+                else
                 {
-                    // Leave the last page readable, with its commands and continuation retired.
-                    ++Revision;
-                    AcceptedInventoryPage = 0;
-                    InventoryCursor.Reset();
+                    Invalidate();
+                    bRefresh = LoadsOnOpen();
                 }
-                else Invalidate();
-                bRefresh = LoadsOnOpen();
             }
         }
-        if (Selected == EReading::Closed) return;
+        if (!bMounted || Selected == EReading::Closed) return;
         if (Key.Scope.IsEmpty())
         {
             Status = FText::FromString(TEXT("Return to play to see your records."));
@@ -809,23 +837,8 @@ private:
         else
         {
             if (Selected == EReading::Journal) UpdateCurrentStory(View);
-            if (bRefresh && Selected == EReading::Inventory && !Rows->NumSlots() && DefaultBelongings())
-            {
-                if (BelongingsPage)
-                {
-                    RenderInventory(BelongingsPage, Array(BelongingsPage, TEXT("items")));
-                    bHasPresentedRows = true;
-                }
-                else AddEmptyInventorySlots(MakeInventoryGrid(), 0);
-            }
             if (bRefresh && !ActiveRead) Request(false);
         }
-    }
-
-    bool DefaultBelongings() const
-    {
-        return InventoryContainer.IsEmpty() && InventoryQuery.IsEmpty()
-            && InventoryFilter.IsEmpty() && InventorySort.IsEmpty();
     }
 
     void RenderEvents(const FObject& View)
@@ -1426,6 +1439,16 @@ private:
         else Request(false);
     }
 
+    void RefreshInventory()
+    {
+        // Keep the last permitted page in view while its replacements are read.
+        // A new request revision immediately retires commands on that page.
+        ++Revision;
+        InventoryCursor.Reset();
+        bRefresh = true;
+        if (bMounted && !ActiveRead && !Key.Scope.IsEmpty()) Request(false);
+    }
+
     void Request(bool bOlder, int32 Method = 0, bool bNewer = false)
     {
         auto* Owner = Session.Get();
@@ -1436,6 +1459,11 @@ private:
         ActiveRead = Read;
         Started = FPlatformTime::Seconds();
         const uint64 Candidate = ++Revision;
+        if (Selected == EReading::Inventory)
+        {
+            ++RecipientRead;
+            if (!Rows->NumSlots()) AddEmptyInventorySlots(MakeInventoryGrid(), 0);
+        }
         auto Completion = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Read, Candidate,
             JournalRevision = Key.Revision, bOlder](int32 Code, FObject Result)
         {
@@ -1506,7 +1534,7 @@ private:
 
     void RevealReadRows()
     {
-        if (!bHasPresentedRows) ReadRegion->Reveal(Started);
+        if (bMounted && !bHasPresentedRows) ReadRegion->Reveal(Started);
         bHasPresentedRows = true;
     }
 
@@ -1517,7 +1545,7 @@ private:
         ActiveRead = 0;
         if (Candidate != Revision)
         {
-            if (bRefresh && !Key.Scope.IsEmpty()) Request(false);
+            if (bMounted && bRefresh && !Key.Scope.IsEmpty()) Request(false);
             return;
         }
         if (Selected == EReading::Activity)
@@ -1557,7 +1585,6 @@ private:
             // Inventory commands from a failed refresh stay disabled until a fresh page arrives.
             if (Selected == EReading::Inventory && (!InventoryContainer.IsEmpty() || (Code > 0 && Code < 500 && Code != 429)))
             {
-                if (InventoryContainer.IsEmpty()) BelongingsPage.Reset();
                 Invalidate();
                 if (!InventoryContainer.IsEmpty()) AddInventoryHome();
             }
@@ -1623,10 +1650,10 @@ private:
             }
             return;
         }
-        Rows->ClearChildren();
-        Scroll->ScrollToStart();
         if (Selected == EReading::Events)
         {
+            Rows->ClearChildren();
+            Scroll->ScrollToStart();
             bHistoricEvents = true;
             NewerEvents = String(Page, TEXT("newerCursor"));
             EventsCursor = String(Page, TEXT("nextCursor"));
@@ -1635,6 +1662,8 @@ private:
         }
         if (Selected == EReading::Journal)
         {
+            Rows->ClearChildren();
+            Scroll->ScrollToStart();
             if (!bOlder)
             {
                 LoadedJournalRevision = JournalRevision;
@@ -1654,25 +1683,31 @@ private:
             return;
         }
 
-        if (!bOlder && DefaultBelongings())
+        InventoryPageRevision = Candidate;
+        InventoryCursor = String(Page, TEXT("next"));
+        Status = FText::GetEmpty();
+        if (Items->IsEmpty())
         {
-            BelongingsPage = Page;
-            BelongingsDisclosure = Key.Disclosure;
-            BelongingsContentsRevision = Key.Details[0];
+            Status = FText::FromString(!InventoryCursor.IsEmpty() || Object(Object(Page, TEXT("inspection")), TEXT("next"))
+                ? TEXT("No matching items on this page. More contents remain to search.")
+                : !InventoryQuery.IsEmpty() || !InventoryFilter.IsEmpty() ? TEXT("No items match the search or filter.")
+                : InventoryContainer.IsEmpty() ? TEXT("You are carrying nothing.") : TEXT("This container is empty."));
         }
-        AcceptedInventoryPage = Candidate;
-        RenderInventory(Page, *Items);
+        if (!bOlder && SameInventoryContent(Page, PresentedInventory)) return;
+        PresentedInventory = Page;
+        InventoryPageId = Candidate;
+        RenderInventory(Page, *Items, bOlder);
     }
 
     bool CurrentInventoryPage(uint64 Page) const
     {
-        return Selected == EReading::Inventory && !Key.Scope.IsEmpty() && !ActiveRead
-            && Page == Revision && Page == AcceptedInventoryPage;
+        return bMounted && Selected == EReading::Inventory && !Key.Scope.IsEmpty() && !ActiveRead
+            && Page == InventoryPageId && Revision == InventoryPageRevision;
     }
 
     bool AcceptsDrop(const TSharedPtr<FInventoryDrag>& Drag) const
     {
-        return Drag && Drag->Current() && SameWireText(Drag->Scope, Key.Scope) && CurrentInventoryPage(Revision)
+        return Drag && Drag->Current() && SameWireText(Drag->Scope, Key.Scope) && CurrentInventoryPage(InventoryPageId)
             && ContainerRevision && !DisplayedContainer.IsEmpty() && !SameWireText(Drag->Source, DisplayedContainer)
             && !SameWireText(String(Drag->Item, TEXT("id")), DisplayedContainer);
     }
@@ -1691,7 +1726,7 @@ private:
         const uint64 TargetRevision = *ContainerRevision;
         uint64 Available;
         if (!OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Available) || !Available) return FReply::Handled();
-        auto CanMove = [this, Drag, Page = Revision] {
+        auto CanMove = [this, Drag, Page = InventoryPageId] {
             return CurrentInventoryPage(Page) && AcceptsDrop(Drag) && SubmitCommand && CanSubmitCommand && CanSubmitCommand();
         };
         const bool Whole = Bool(Item, TEXT("individual")) || Object(Item, TEXT("container")).IsValid();
@@ -1733,18 +1768,15 @@ private:
         const FString Query = Text.ToString().TrimStartAndEnd();
         if (Query.Equals(InventoryQuery, ESearchCase::CaseSensitive)) return;
         InventoryQuery = Query;
-        Invalidate();
-        // A superseded answer cannot populate the new search. Keep only one read in flight.
-        if (ActiveRead) bRefresh = true;
-        else Request(false);
+        RefreshInventory();
     }
 
     void AddInventoryHome()
     {
         InventoryPath->AddSlot().AutoWidth()[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Your belongings")))
-            .IsEnabled_Lambda([this, Page = Revision] { return CurrentInventoryPage(Page); })
-            .OnClicked_Lambda([this, Page = Revision] {
+            .IsEnabled_Lambda([this, Page = InventoryPageId] { return CurrentInventoryPage(Page); })
+            .OnClicked_Lambda([this, Page = InventoryPageId] {
                 if (CurrentInventoryPage(Page)) ChangeInventory(FString());
                 return FReply::Handled();
             })];
@@ -1766,9 +1798,39 @@ private:
                 SNew(SBorder).BorderImage(&FMenuStyle::Get().EmptySlot)]];
     }
 
-    void RenderInventory(const FObject& Page, const TArray<TSharedPtr<FJsonValue>>& Items)
+    static bool SameInventoryContent(const FObject& Page, const FObject& Displayed)
     {
-        InventoryCursor = String(Page, TEXT("next"));
+        if (!Displayed) return false;
+        // These fields own the rendered row and action payload. The next cursor
+        // is refreshed separately and does not require new widgets.
+        for (const TCHAR* Field : {TEXT("items"), TEXT("container"), TEXT("breadcrumbs"), TEXT("inspection")})
+        {
+            const auto After = Page->TryGetField(Field);
+            const auto Before = Displayed->TryGetField(Field);
+            if (After != Before && (!After || !Before || *After != *Before)) return false;
+        }
+        return true;
+    }
+
+    void RenderInventory(const FObject& Page, const TArray<TSharedPtr<FJsonValue>>& Items, bool bNewPage)
+    {
+        const FString SelectedItem = InspectedInventoryItem;
+        FString FocusedItem;
+        if (bMounted && (Rows->HasFocusedDescendants() || Detail->HasFocusedDescendants()))
+        {
+            if (Detail->HasFocusedDescendants()) FocusedItem = SelectedItem;
+            else for (const auto& Entry : InventoryTiles)
+            {
+                if (const auto Tile = Entry.Value.Pin(); Tile && Tile->HasKeyboardFocus())
+                {
+                    FocusedItem = Entry.Key;
+                    break;
+                }
+            }
+        }
+        InventoryTiles.Reset();
+        Rows->ClearChildren();
+        if (bNewPage) Scroll->ScrollToStart();
         const auto Source = Object(Page, TEXT("container"));
         const FString Container = String(Source, TEXT("id"));
         DisplayedContainer = Container;
@@ -1791,8 +1853,8 @@ private:
                 const FString Name = String(Crumb, TEXT("name"));
                 if (!Id.IsEmpty() && !Name.IsEmpty()) InventoryPath->AddSlot().FillWidth(1)[
                     SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Name))
-                    .IsEnabled_Lambda([this, Generation = Revision] { return CurrentInventoryPage(Generation); })
-                    .OnClicked_Lambda([this, Id, Generation = Revision] {
+                    .IsEnabled_Lambda([this, Generation = InventoryPageId] { return CurrentInventoryPage(Generation); })
+                    .OnClicked_Lambda([this, Id, Generation = InventoryPageId] {
                         if (CurrentInventoryPage(Generation)) ChangeInventory(Id);
                         return FReply::Handled();
                     })];
@@ -1801,7 +1863,8 @@ private:
             if (Number(Source, TEXT("load"), Load) && Number(Source, TEXT("capacity"), Capacity))
                 AddLine(FString::Printf(TEXT("Load %s / %s"), *FText::AsNumber(Load).ToString(), *FText::AsNumber(Capacity).ToString()));
         }
-        ClearDetail();
+        bool bKeptSelection = false;
+        TSharedPtr<SInventoryTile> ReplacementFocus;
         const auto Grid = MakeInventoryGrid();
         for (const auto& Entry : Items)
         {
@@ -1812,6 +1875,7 @@ private:
             if (OpenLegendWire::ReadRevision(*Item, TEXT("quantity"), Quantity) && Quantity > 1)
                 Name += FString::Printf(TEXT(" × %llu"), static_cast<unsigned long long>(Quantity));
             if (Bool(Item, TEXT("equipped"))) Name += TEXT(" (equipped)");
+            const FString Id = String(Item, TEXT("id"));
             const auto ItemDetail = SNew(SBox);
             TSharedPtr<SInventoryTile> Tile;
             Grid->AddSlot()[
@@ -1819,8 +1883,8 @@ private:
                     SAssignNew(Tile, SInventoryTile).ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(FMargin(2))
                     .ToolTip(MakeJadeToolTip(FText::FromString(Name)))
                     .AccessibleText(FText::FromString(Name))
-                    .IsEnabled_Lambda([this, Generation = Revision] { return CurrentInventoryPage(Generation); })
-                    .OnClicked_Lambda([this, Item, Container, Actor, ItemDetail, Generation = Revision] {
+                    .IsEnabled_Lambda([this, Generation = InventoryPageId] { return CurrentInventoryPage(Generation); })
+                    .OnClicked_Lambda([this, Item, Container, Actor, ItemDetail, Generation = InventoryPageId] {
                         if (CurrentInventoryPage(Generation))
                             SelectInventoryItem(Item, Container, Actor, TWeakPtr<SBox>(ItemDetail), Generation);
                         return FReply::Handled();
@@ -1834,7 +1898,7 @@ private:
                             SNew(SBox).WidthOverride(12).HeightOverride(12)[SNew(SImage).Image(FMenuStyle::Get().Icon(
                                 Bool(Item, TEXT("equipped")) ? TEXT("ui-check") : Object(Item, TEXT("container"))
                                 ? TEXT("category-containers") : TEXT("")))]]]]];
-            Tile->Begin = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Item, Container, PageId = Revision]() -> TSharedPtr<FInventoryDrag>
+            Tile->Begin = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Item, Container, PageId = InventoryPageId]() -> TSharedPtr<FInventoryDrag>
             {
                 const auto Self = Weak.Pin();
                 const auto Current = [Weak, PageId] {
@@ -1844,27 +1908,32 @@ private:
                 if (!Self || !Current() || !Self->Key.bCanUseInventory || NumberOr(Item, TEXT("availableQuantity"), 0) < 1) return nullptr;
                 return FInventoryDrag::Start(Item, Container, Self->Key.Scope, Current);
             };
+            InventoryTiles.Emplace(Id, TWeakPtr<SInventoryTile>(Tile));
+            if (!Id.IsEmpty() && SameWireText(Id, SelectedItem))
+            {
+                SelectInventoryItem(Item, Container, Actor, TWeakPtr<SBox>(ItemDetail), InventoryPageId);
+                bKeptSelection = true;
+            }
+            if (!FocusedItem.IsEmpty() && SameWireText(Id, FocusedItem)) ReplacementFocus = Tile;
         }
-        AddEmptyInventorySlots(Grid, Items.Num());
+        if (!bKeptSelection && bHasDetail) ClearDetail();
+        AddEmptyInventorySlots(Grid, InventoryTiles.Num());
         if (const auto Inspect = Object(Object(Page, TEXT("inspection")), TEXT("next")))
         {
             Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                 .Text(FText::FromString(TEXT("Inspect more contents")))
-                .IsEnabled_Lambda([this, Generation = Revision] {
+                .IsEnabled_Lambda([this, Generation = InventoryPageId] {
                     return CurrentInventoryPage(Generation) && CanSubmitCommand && CanSubmitCommand(); })
-                .OnClicked_Lambda([this, Inspect, Generation = Revision] {
+                .OnClicked_Lambda([this, Inspect, Generation = InventoryPageId] {
                     if (CurrentInventoryPage(Generation) && SubmitCommand && CanSubmitCommand && CanSubmitCommand())
                         SubmitCommand(MakeShared<FJsonObject>(*Inspect));
                     return FReply::Handled();
                 })];
         }
-        Status = FText::GetEmpty();
-        if (Items.IsEmpty())
+        if (!FocusedItem.IsEmpty())
         {
-            Status = FText::FromString(!InventoryCursor.IsEmpty() || Object(Object(Page, TEXT("inspection")), TEXT("next"))
-                ? TEXT("No matching items on this page. More contents remain to search.")
-                : !InventoryQuery.IsEmpty() || !InventoryFilter.IsEmpty() ? TEXT("No items match the search or filter.")
-                : InventoryContainer.IsEmpty() ? TEXT("You are carrying nothing.") : TEXT("This container is empty."));
+            auto& Slate = FSlateApplication::Get();
+            if (!ReplacementFocus || !Slate.SetKeyboardFocus(ReplacementFocus)) Slate.SetKeyboardFocus(InventorySearch);
         }
     }
 
@@ -1873,12 +1942,14 @@ private:
     {
         const auto SelectedSpot = Spot.Pin();
         if (!SelectedSpot) return;
-        const bool bSame = OpenInventoryDetail.Pin() == SelectedSpot;
-        if (const auto Previous = OpenInventoryDetail.Pin()) Previous->SetContent(SNullWidget::NullWidget);
-        ClearDetail();
-        if (bSame) return;
+        if (const auto Previous = OpenInventoryDetail.Pin())
+        {
+            if (Previous == SelectedSpot) { ClearDetail(); return; }
+            Previous->SetContent(SNullWidget::NullWidget);
+        }
         bHasDetail = true;
         LayoutRecords();
+        InspectedInventoryItem = String(Item, TEXT("id"));
         OpenInventoryDetail = SelectedSpot;
         Detail->SetContent(SelectedSpot.ToSharedRef());
         const auto Details = SNew(SVerticalBox);
@@ -2183,6 +2254,7 @@ private:
     TWeakPtr<FJsonValue> LastCharacterAttributes;
     TArray<TSharedPtr<FJsonValue>, TInlineAllocator<10>> CharacterFields;
     bool bHasDetail = false, bJournal = false, bShowCharacter = false, bUseCharacterSheet = false;
+    bool bMounted = false;
     FString RecordQuery, EventCategory, RecordCursor, InventoryFilter, InventorySort;
     bool bMemoryThoughts = false;
     FString CurrentRecord;
@@ -2201,9 +2273,9 @@ private:
     TWeakPtr<FJsonValue> LastPortrait, LastPorts, LastRelease;
     TWeakPtr<FJsonValue> LastEvents, LastStory, LastPractice;
     FObject Sources[2];
-    FObject BelongingsPage;
-    FString BelongingsDisclosure;
-    double BelongingsContentsRevision = -1.0;
+    FObject PresentedInventory;
+    FString InspectedInventoryItem;
+    TArray<TPair<FString, TWeakPtr<SInventoryTile>>> InventoryTiles;
     bool bShowAbilities = false;
     TOptional<int64> NextActivity;
     TOptional<uint64> ContainerRevision;
@@ -2226,32 +2298,80 @@ private:
     bool bJournalLoaded = false;
     TOptional<uint64> Older, Watermark;
     uint64 Revision = 0;
-    uint64 AcceptedInventoryPage = 0;
+    uint64 InventoryPageId = 0, InventoryPageRevision = 0;
     uint64 ReadSequence = 0;
     uint64 ActiveRead = 0;
     double Started = 0.0;
     bool bRefresh = false;
+};
+
+// A workspace stays mounted while its reading surface is hidden. Records and
+// belongings have different query lifetimes and must never evict each other.
+class SOpenLegendReadingWorkspace final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SOpenLegendReadingWorkspace) {}
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments&, UOpenLegendSession& Session, TFunction<bool()> CanSubmit,
+        TFunction<void(TSharedPtr<FJsonObject>)> Submit, TSharedRef<SWidget> Notes, TSharedRef<SWidget> Places)
+    {
+        ChildSlot[SNew(SOverlay)
+            + SOverlay::Slot()[SAssignNew(Belongings, SOpenLegendReading).Session(&Session)
+                .CanSubmitCommand(CanSubmit).SubmitCommand(Submit)]
+            + SOverlay::Slot()[SAssignNew(Records, SOpenLegendReading).Session(&Session).Notes(Notes).Places(Places)
+                .CanSubmitCommand(CanSubmit).SubmitCommand(Submit)]];
+    }
+
+    bool SetPage(EOpenLegendMenuPage Page)
+    {
+        TSharedPtr<SOpenLegendReading> Next;
+        switch (Page)
+        {
+        case EOpenLegendMenuPage::Character:
+        case EOpenLegendMenuPage::Inventory: Next = Belongings; break;
+        case EOpenLegendMenuPage::Skills:
+        case EOpenLegendMenuPage::Journal:
+        case EOpenLegendMenuPage::Events:
+        case EOpenLegendMenuPage::Notes:
+        case EOpenLegendMenuPage::Map: Next = Records; break;
+        default: break;
+        }
+        if (Next == Active) return !Next || Next->SetPage(Page);
+        if (Active && !Active->Suspend()) return false;
+        if (Next && !Next->SetPage(Page))
+        {
+            if (Active) Active->Resume();
+            return false;
+        }
+        Active = MoveTemp(Next);
+        return true;
+    }
+
+    TSharedPtr<SOpenLegendReading> Belongings;
+
+private:
+    TSharedPtr<SOpenLegendReading> Records, Active;
 };
 }
 
 TSharedRef<SWidget> MakeOpenLegendReading(UOpenLegendSession& Session, TFunction<bool()> CanSubmitCommand,
     TFunction<void(TSharedPtr<FJsonObject>)> SubmitCommand, TSharedRef<SWidget> Notes, TSharedRef<SWidget> Places)
 {
-    return SNew(SOpenLegendReading).Notes(Notes).Places(Places).Session(&Session).CanSubmitCommand(MoveTemp(CanSubmitCommand))
-        .SubmitCommand(MoveTemp(SubmitCommand));
+    return SNew(SOpenLegendReadingWorkspace, Session, MoveTemp(CanSubmitCommand), MoveTemp(SubmitCommand), Notes, Places);
 }
 
 bool SetOpenLegendReadingPage(SWidget& Widget, EOpenLegendMenuPage Page)
 {
-    return static_cast<SOpenLegendReading&>(Widget).SetPage(Page);
+    return static_cast<SOpenLegendReadingWorkspace&>(Widget).SetPage(Page);
 }
 
 bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact)
 {
-    return static_cast<SOpenLegendReading&>(Widget).OpenStorage(Contact);
+    return static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->OpenStorage(Contact);
 }
 
 void SetOpenLegendReaderTrade(SWidget& Widget, TFunction<void(const FString&)> OpenTrade)
 {
-    static_cast<SOpenLegendReading&>(Widget).OpenTrade = MoveTemp(OpenTrade);
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->OpenTrade = MoveTemp(OpenTrade);
 }
