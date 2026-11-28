@@ -737,6 +737,24 @@ FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendSc
     // A slower clock or credited progress on an earlier direction can leave
     // more time in the replay history than fits into the current lease.
     double Remaining = Expiry * Ratio;
+    FVector2D BlockedInReplay = FVector2D::ZeroVector;
+    Pose.bComplete = true;
+    const auto Apply = [&](FVector2D Direction, double Duration)
+    {
+        if (Duration <= 0) return;
+        if (Direction.Equals(Blocked, UE_DOUBLE_KINDA_SMALL_NUMBER)
+            || Direction.Equals(BlockedInReplay, UE_DOUBLE_KINDA_SMALL_NUMBER))
+        {
+            Pose.bComplete = false;
+            return;
+        }
+        const FVector Before = Pose.Foot;
+        Pose.bComplete = Scene.ConstrainStep(Pose.Foot, Pose.Surface, Direction,
+            Duration * MetersPerGameSecond, Width, Height, MaxSlope, true);
+        BlockedInReplay = Pose.bComplete ? FVector2D::ZeroVector : Direction;
+        if (Pose.Foot.X != Before.X || Pose.Foot.Z != Before.Z)
+            Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
+    };
     for (const auto& Span : History)
     {
         if (Remaining <= 0) break;
@@ -751,20 +769,11 @@ FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendSc
         const double Turning = bMoving && Span.Sequence == Sequence && PendingTurnAt > 0
             ? FMath::Clamp((Now - PendingTurnAt) * Ratio, 0.0, Unprocessed) : 0;
         const double Straight = FMath::Min(Predicted, Unprocessed - Turning);
-        const auto Apply = [&](FVector2D Direction, double Duration)
-        {
-            if (Duration <= 0) return true;
-            if (Direction.Equals(Blocked, UE_DOUBLE_KINDA_SMALL_NUMBER)) return false;
-            const FVector Before = Pose.Foot;
-            const bool bComplete = Scene.ConstrainStep(Pose.Foot, Pose.Surface, Direction,
-                Duration * MetersPerGameSecond, Width, Height, MaxSlope, true);
-            if (Pose.Foot.X != Before.X || Pose.Foot.Z != Before.Z)
-                Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
-            return bComplete;
-        };
-        if (!Apply(Span.Direction, Straight) || !Apply(Pending, Predicted - Straight)) return Pose;
+        // A wall spends the old direction's time at the last safe foot. A
+        // later turn still gets its own sweep from there within the same lease.
+        Apply(Span.Direction, Straight);
+        Apply(Pending, Predicted - Straight);
     }
-    Pose.bComplete = true;
     return Pose;
 }
 
