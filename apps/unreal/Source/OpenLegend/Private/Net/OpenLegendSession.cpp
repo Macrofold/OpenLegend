@@ -29,13 +29,27 @@ constexpr int32 WorldBuffer = 32 * 1024 * 1024;
 constexpr int32 RouteBuffer = 2 * 1024 * 1024;
 constexpr int32 BootstrapBuffer = 4096;
 
+UE::Tasks::FTask& LatestReceiptWrite()
+{
+    static UE::Tasks::FTask Last;
+    return Last;
+}
+
 void QueueReceiptWrite(TUniqueFunction<void()> Write)
 {
     // An accepted command can be followed immediately by another. Keep its
     // removal ahead of the next write for the same local vault slot.
-    static UE::Tasks::FTask Last;
+    auto& Last = LatestReceiptWrite();
     if (Last.IsValid()) Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write), Last);
     else Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write));
+}
+
+void FinishQueuedReceiptWrites()
+{
+    // Login, recovery and checkpoints use the same OS credential lock.
+    // Only these occasional synchronous operations need to wait for it.
+    auto& Last = LatestReceiptWrite();
+    if (Last.IsValid()) Last.Wait();
 }
 
 double Now()
@@ -251,6 +265,7 @@ bool UOpenLegendSession::Bootstrap()
         // Loopback development uses the existing explicit development sign-in route.
         if (Origin.StartsWith(TEXT("https://")))
         {
+            FinishQueuedReceiptWrites();
             Cookie = OpenLegendCredentials::Load(Origin);
         }
         Enter();
@@ -313,6 +328,7 @@ void UOpenLegendSession::SignOut()
 {
     // A signed-out client can still be waiting for the server's bootstrap.
     if (!bProtocolReady) return;
+    FinishQueuedReceiptWrites();
     for (const auto Group : {EOpenLegendReceiptGroup::Player, EOpenLegendReceiptGroup::Checkpoint})
     {
         const FString Key = RecoveryKey(Origin, View, Group);
@@ -481,8 +497,9 @@ bool UOpenLegendSession::StorePendingReceipt(
     const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
 {
     FOpenLegendReceiptHandle Pending;
-    if (!PreparePendingReceipt(Route, Body, Pending) || !OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded))
-        return false;
+    if (!PreparePendingReceipt(Route, Body, Pending)) return false;
+    FinishQueuedReceiptWrites();
+    if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) return false;
     Handle = MoveTemp(Pending);
     return true;
 }
@@ -513,6 +530,7 @@ bool UOpenLegendSession::LoadPendingReceipt(
     {
         return false;
     }
+    FinishQueuedReceiptWrites();
     Pending.Encoded = OpenLegendCredentials::LoadPending(Pending.Key);
     if (Pending.Encoded.IsEmpty())
     {
@@ -551,7 +569,11 @@ void UOpenLegendSession::ClearPendingReceipt(const FOpenLegendReceiptHandle& Han
     {
         QueueReceiptWrite([Handle] { OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded); });
     }
-    else OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded);
+    else
+    {
+        FinishQueuedReceiptWrites();
+        OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded);
+    }
 }
 
 FString UOpenLegendSession::CurrentScope() const
@@ -578,6 +600,7 @@ void UOpenLegendSession::Enter()
     {
         if (Result.Code == 401)
         {
+            FinishQueuedReceiptWrites();
             OpenLegendCredentials::RemoveOwned(Origin, Cookie);
             Cookie.Reset();
             ShowStatus(LOCTEXT("SessionExpired", "Sign in again to play."));
@@ -725,6 +748,7 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
     ReconnectAt = Now() + RetryDelay;
     if (Code == 401)
     {
+        FinishQueuedReceiptWrites();
         OpenLegendCredentials::RemoveOwned(Origin, Cookie);
         Cookie.Reset();
         ShowStatus(LOCTEXT("Expired", "Sign in again to play."));
@@ -1039,6 +1063,7 @@ bool UOpenLegendSession::Tick(float)
                     return;
                 }
                 Cookie = MoveTemp(Result.Cookie);
+                FinishQueuedReceiptWrites();
                 if (!OpenLegendCredentials::Save(Origin, Cookie))
                 {
                     ShowStatus(LOCTEXT("SessionOnly", "Signed in for this session. Your device could not save sign-in."));
