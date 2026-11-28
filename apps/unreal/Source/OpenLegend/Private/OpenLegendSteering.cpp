@@ -191,8 +191,16 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
             ReleasePose = MoveTemp(Before);
         }
     }
-    TOptional<FVector> PreviousPrediction;
+    TOptional<FVector> PreviousPrediction, TurnPrediction;
     bool bRebasePrediction = false;
+    if (bBlendTurns && bRetiringTurn)
+    {
+        // Compare at the same instant. The ordinary distance since the last
+        // displayed frame must not count against a small correction's bound.
+        const auto Before = Replay(*Scene, Now);
+        if (Before.bComplete && SameWireText(Before.Surface, Support))
+            TurnPrediction = AdjustedFoot(Before, Now, *Scene);
+    }
     if (bContinuousPrediction)
     {
         const FVector ConfirmedTravel = NewFoot - ConfirmedFoot;
@@ -363,11 +371,12 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     if (bRetiringTurn && bMoving && Blocked.IsNearlyZero())
     {
         // A turn may already be drawn when Rust settles earlier directions.
-        // Retain only the small difference from the latest displayed foot.
+        // Retain only the small difference between comparable previews.
+        const auto& Before = bBlendTurns ? TurnPrediction : LastDisplayedFoot;
         const auto After = Replay(*Scene, Now);
         if (bBlendTurns) Adjustment.Reset();
-        if (After.bComplete && SameWireText(After.Surface, Support))
-            AnchorRebase(After.Foot, Dispatched, FMath::Square(Ratio * MetersPerGameSecond * SteeringPredictionMarginSeconds),
+        if (Before && After.bComplete && SameWireText(After.Surface, Support))
+            AnchorRebase(*Before, After.Foot, Dispatched, FMath::Square(Ratio * MetersPerGameSecond * SteeringPredictionMarginSeconds),
                 Now, Scene->CameraGeometryRevision(), bBlendTurns);
     }
     if (PreviousPrediction && bMoving && Blocked.IsNearlyZero())
@@ -458,17 +467,16 @@ void FOpenLegendSteering::WaitForInputScope(UOpenLegendSession& Session, double 
     Interrupt(Session, Now, false, bCanResume);
 }
 
-void FOpenLegendSteering::AnchorRebase(const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
+void FOpenLegendSteering::AnchorRebase(const FVector& From, const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
     double Now, uint64 GeometryRevision, bool bAllowLateral)
 {
-    if (!LastDisplayedFoot) return;
-    const FVector Offset = *LastDisplayedFoot - Origin;
+    const FVector Offset = From - Origin;
     const FVector2D Flat(Offset.X, Offset.Z);
     const double Along = FVector2D::DotProduct(Flat, Direction);
     const bool bLateral = !(Flat - Along * Direction).IsNearlyZero(UE_DOUBLE_KINDA_SMALL_NUMBER);
     if ((bLateral ? bAllowLateral : Along > UE_DOUBLE_KINDA_SMALL_NUMBER)
         && Offset.SizeSquared() <= MaxGapSquared + UE_DOUBLE_KINDA_SMALL_NUMBER)
-        Adjustment = FSteeringAdjustment{*LastDisplayedFoot, Now, ContinuousUpdateSeconds, GeometryRevision, Origin,
+        Adjustment = FSteeringAdjustment{From, Now, ContinuousUpdateSeconds, GeometryRevision, Origin,
             bAllowLateral && bLateral ? Direction : FVector2D::ZeroVector};
 }
 
@@ -500,13 +508,13 @@ void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVecto
     RenewThrough = Now + Expiry;
     if (!bStop)
     {
-        if (!bHadDirection && History.IsEmpty() && ConfirmedStep && ConfirmedStep->bSteeringStop
+        if (!bHadDirection && History.IsEmpty() && LastDisplayedFoot && ConfirmedStep && ConfirmedStep->bSteeringStop
             && Now < ConfirmedStep->StartsAt + ConfirmedStep->Duration)
         {
             // Keep the foot already on screen when the new direction reverses
             // this checked stop. The next key can move from there immediately.
             const double CheckedDistanceSquared = FVector::DistSquared(ConfirmedStep->From, ConfirmedFoot);
-            AnchorRebase(ConfirmedFoot, Direction, CheckedDistanceSquared, Now, ConfirmedStep->GeometryRevision);
+            AnchorRebase(*LastDisplayedFoot, ConfirmedFoot, Direction, CheckedDistanceSquared, Now, ConfirmedStep->GeometryRevision);
         }
         ConfirmedStep.Reset();
         double Start = 0;

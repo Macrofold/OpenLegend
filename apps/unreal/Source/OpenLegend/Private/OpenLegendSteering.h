@@ -102,7 +102,7 @@ private:
 
     void Clear(bool bKeepInputSequence, bool bKeepRelease = false);
     void Integrate(double Now);
-    void AnchorRebase(const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
+    void AnchorRebase(const FVector& From, const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
         double Now, uint64 GeometryRevision, bool bAllowLateral = false);
     void Change(UOpenLegendSession& Session, double Now, FVector2D Direction, double StartAge = 0);
     // Send one scoped POST. Only the first recovery stop can schedule an identical retry.
