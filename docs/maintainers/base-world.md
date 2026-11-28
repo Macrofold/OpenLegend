@@ -47,7 +47,7 @@ Cross-cutting deferred automated checks are in [TODO](TODO.md#base-world-items--
 
 ## Selected injury and care design
 
-[DG21 injuries and care](../projects/recovery-and-care-feature-spec.md) and its [technical design](../projects/recovery-and-care-tech-design.md) specify independently persistent injuries with useful effects, plausible harm-based selection and real recovery/treatment. [CARE00–CARE08](recovery-and-care.md) owns the design and undelivered implementation beneath ACT04/BW14; the [world profile](../worlds/base/recovery-and-care.md) and [care inventory](../limits/recovery-and-care.md) own its catalog and tuning. Health recovery, particular injury resolution and installed death-scar treatment remain distinct. Broader illness, rescue and precise anatomical targeting retain conditional scope rather than becoming requirements for this selected journey.
+[DG21 injuries and care](../projects/recovery-and-care-feature-spec.md) and its [technical design](../projects/recovery-and-care-tech-design.md) specify independently persistent injuries with useful effects, plausible harm-based selection and real recovery/treatment. [CARE00–CARE08](recovery-and-care.md) owns the design and undelivered implementation beneath ACT04/BW14; the [world profile](../worlds/base/recovery-and-care.md) and [care inventory](../limits/recovery-and-care.md) own its catalog and tuning. Health recovery, particular injury resolution and installed death-scar treatment remain distinct. [CTR11–CTR14](combat-and-threat-responses.md#physical-combat-contact-delivery) owns aimed, region-specific combat. The independent care journey can use coarse contact. Broader illness and rescue remain conditional.
 
 ## BW27 — Day number changes at midnight
 

@@ -24,7 +24,7 @@ Enable random sustained injuries in ordinary play only after their selected self
 
 ## CARE00 — Selected injury and care design
 
-- [x] Complete and review the paired specification, world profile, limits and staged delivery contracts. The selected first-delivery decisions, engine/world and consumer source review, affected-link checks and formatting are complete (October 25, 2026). DG21/ND05 close only this design slice; diagnosis, precise anatomical targeting, illness, rescue and deeper treatment families remain separately selected extensions. Runtime implementation, performance measurement and gameplay qualification below are not completed by this design review.
+- [x] Complete and review the paired specification, world profile, limits and staged delivery contracts. The selected first-delivery decisions, engine/world and consumer source review, affected-link checks and formatting are complete (October 25, 2026). DG21/ND05 close this care design slice. [CTR11–CTR14](combat-and-threat-responses.md#physical-combat-contact-delivery) owns the separate posed combat design and delivery. Diagnosis, illness, rescue and deeper treatment families retain separate scope. Implementation, performance measurements and play qualification below remain open.
 
 **Exit:** an implementer can follow the selected records, transitions, contact selection, treatment rules, caller map and acceptance matrix without inventing missing gameplay policy. Design completion grants no runtime implementation authority.
 

@@ -465,7 +465,7 @@ For a fatal hit, pre-contact mechanics determine harm and the same transaction r
 
 For eligible direct injury, B is authorized attempt/release-bound nominal injury and M is the authored multiplier when this outcome qualifies and owns its unspent opportunity, otherwise one:
 
-**B → B × M once → existing shield reduction → body susceptibility/scars → existing rounding, clamping and life consequences.**
+**B → B × M once → existing shield reduction → body susceptibility/scars → existing rounding, clamping and life consequences.** For [posed combat](physical-combat-contact-tech-design.md#3-resolve-effects-once), resolve fitted material coverage on the incoming potency before applying the qualifying guard reduction.
 
 Keep the body's numeric representation and rounding boundary. Do not round at the new multiplication, multiply final capped health loss, or amplify both components and their total. Nominal injury 5 with 2× surprise and 50% shield reduction passes 5 to the body; without surprise it passes 2.5, before further body adjustment.
 
