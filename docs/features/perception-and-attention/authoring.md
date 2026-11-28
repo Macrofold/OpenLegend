@@ -21,20 +21,20 @@ Rich prose remains useful. “I want to become a great shipbuilder” can guide 
 
 ## 2. What a definition must specify
 
-| Field of meaning        | Required definition                                                                                                                                         |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose                 | What useful observation, decision or supported response this concern serves.                                                                                |
-| Eligible owner          | Which installed capability, active work, duty, accepted instruction or sensitivity can activate it.                                                         |
-| Roles                   | Permitted bindings such as self, chosen target, protectee, watched subject/part, workpiece, known area or expected speaker/result.                          |
-| Observable input        | Which personally received event, state, relation, communication or body/work result can support a match.                                                    |
-| Evidence requirement    | Required detection, classification, association, recognition, understanding, localization, coverage and freshness. Missing values are unknown.              |
-| Condition               | A supported occurrence, state, comparison, relationship or bounded composition.                                                                             |
-| Detail requests         | Zero or more independently useful observation demands over supported subjects or regions. Record/report-only matches need no detail demand; several tracked members consume separate slots.                           |
-| Priority                | The installed mapping from supported meaning and actual concern to reason priority; never an unexplained bonus per sample.                                  |
-| Demand                  | Brief registration/check or continuing detail, what serves it, and what remains unresolved afterward.                                                       |
-| Lifecycle               | Initial-state treatment, onset, meaningful update/escalation, clear/rearm conditions, original deadline and terminal outcomes as applicable.                |
+| Field of meaning        | Required definition                                                                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose                 | What useful observation, decision or supported response this concern serves.                                                                                                                       |
+| Eligible owner          | Which installed capability, active work, duty, accepted instruction or sensitivity can activate it.                                                                                                |
+| Roles                   | Permitted bindings such as self, chosen target, protectee, watched subject/part, workpiece, known area or expected speaker/result.                                                                 |
+| Observable input        | Which personally received event, state, relation, communication or body/work result can support a match.                                                                                           |
+| Evidence requirement    | Required detection, classification, association, recognition, understanding, localization, coverage and freshness. Missing values are unknown.                                                     |
+| Condition               | A supported occurrence, state, comparison, relationship or bounded composition.                                                                                                                    |
+| Detail requests         | Zero or more independently useful observation demands over supported subjects or regions. Record/report-only matches need no detail demand; several tracked members consume separate slots.        |
+| Priority                | The installed mapping from supported meaning and actual concern to reason priority; never an unexplained bonus per sample.                                                                         |
+| Demand                  | Brief registration/check or continuing detail, what serves it, and what remains unresolved afterward.                                                                                              |
+| Lifecycle               | Initial-state treatment, onset, meaningful update/escalation, clear/rearm conditions, original deadline and terminal outcomes as applicable.                                                       |
 | Consequence of matching | Record/report a match or update a general cognition opportunity. Existing explicitly chosen native reactions retain their own owner; ordinary distraction does not require a preselected response. |
-| Supported scope         | The limits of the observation, condition complexity and live combinations the request can actually sustain.                                                 |
+| Supported scope         | The limits of the observation, condition complexity and live combinations the request can actually sustain.                                                                                        |
 
 These fields describe an authored monitoring rule, not every raw sensory sample. A general sensory policy has no personal role binding; a report-only rule has no detail request; a multi-person interaction can have several observed roles and demands. None requires selecting one privileged entity for the whole occurrence. Maintained detail requests reserve the same ordinary slot allowance, sharing a compatible subject/method track across concerns. A binding count is not an extra set of tracking slots. Every field may have a documented installed default. An omitted consequential field cannot acquire an undisclosed runtime guess. Numeric observations include their units; an authored threshold must be compatible with the supplied measurement.
 
@@ -133,15 +133,15 @@ These are human-readable specifications, not executable schema syntax. A creator
 
 ### A. Notice access to the subject I am guarding
 
-| Field        | Meaning                                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Active owner | An accepted finite watch of a supported object or part.                                                                                           |
-| Input        | A personally observed closed-to-open transition or other explicitly selected access event.                                                        |
-| Binding      | The event affects the actual watched subject.                                                                                                     |
-| Detail       | The changed object and any actually associated participants can each support a useful demand; a report-only watch needs none. Unknown participants remain unknown.                                           |
-| Reason       | The watched subject has changed in a way the accepted watch asks to report or inspect.                                                            |
-| Lifecycle    | Once for that witnessed access occurrence; future witnessed occurrences remain distinct.                                                          |
-| Choice       | Continue, ask, inspect, intervene or another supported response according to actual permission, concern and evidence. No automatic theft verdict. |
+| Field        | Meaning                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Active owner | An accepted finite watch of a supported object or part.                                                                                                            |
+| Input        | A personally observed closed-to-open transition or other explicitly selected access event.                                                                         |
+| Binding      | The event affects the actual watched subject.                                                                                                                      |
+| Detail       | The changed object and any actually associated participants can each support a useful demand; a report-only watch needs none. Unknown participants remain unknown. |
+| Reason       | The watched subject has changed in a way the accepted watch asks to report or inspect.                                                                             |
+| Lifecycle    | Once for that witnessed access occurrence; future witnessed occurrences remain distinct.                                                                           |
+| Choice       | Continue, ask, inspect, intervene or another supported response according to actual permission, concern and evidence. No automatic theft verdict.                  |
 
 This also applies to a guarded gate or test enclosure if its owner supplies the relevant observed change. It does not require the watcher to have already tracked every possible interacting person.
 
@@ -160,14 +160,14 @@ Changing the anchor to self, a workpiece or a watched place reuses the relations
 
 ### C. An unfamiliar regional disturbance
 
-| Field | Meaning |
-| --- | --- |
-| Input | Acquired rough vocalizations or repeated impact-like sounds, and any words actually understood. |
-| Grouping | Generic received-region/time grouping may present compatible cues together, preserving each fact and uncertainty. |
-| Personal concern | Existing duty, a known relationship or a relevant current goal can strengthen interest; none proves the source's identity. |
-| Demand | A finite opportunity to consider the acquired evidence or maintain an actually selected observation. |
-| Choice | Ordinary cognition chooses continue, ignore, act or a supported look/listen/investigation action. No preselected interruption response is required. |
-| Interpretation | The actor may infer an emergency; the sensory group itself claims only the acquired activity. |
+| Field            | Meaning                                                                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input            | Acquired rough vocalizations or repeated impact-like sounds, and any words actually understood.                                                     |
+| Grouping         | Generic received-region/time grouping may present compatible cues together, preserving each fact and uncertainty.                                   |
+| Personal concern | Existing duty, a known relationship or a relevant current goal can strengthen interest; none proves the source's identity.                          |
+| Demand           | A finite opportunity to consider the acquired evidence or maintain an actually selected observation.                                                |
+| Choice           | Ordinary cognition chooses continue, ignore, act or a supported look/listen/investigation action. No preselected interruption response is required. |
+| Interpretation   | The actor may infer an emergency; the sensory group itself claims only the acquired activity.                                                       |
 
 A caller and a forge in the same direction can enter one coarse bundle without becoming one incident. A protectee's recognized voice can establish a specific concern; a merely similar voice supports uncertainty and a possible reason to check. Neither “woman” nor “my protectee” may be read from private source tags.
 

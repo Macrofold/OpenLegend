@@ -135,4 +135,3 @@ Initial levels, gait speeds, feature precision and animal response thresholds ar
 
 [a-tech]: perspective-perception-tech-design.md
 [sa-d02]: ../../archive/05-project/open-decisions.md#sa-d02--evidence-source-revision-representation
-

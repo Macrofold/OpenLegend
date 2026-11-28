@@ -113,7 +113,7 @@ Use A's existing conceptual `ObservationResult`, `SensoryOrigin`, `ObservationFr
 | Original support | One occurrence root for an impulse, or exact original continuous owner/segment/generation with `[from,through)` coverage. A mixture carries the actual support roots privately without inventing another world occurrence.                                                                                                                                                         |
 | Evaluation proof | Relevant source, receiver, geometry, mask-scene and policy revisions; source measurement time and actual acquired time are separate. Interval proof also names both held-anchor measurement times and the admitted fidelity bound; no claim of a simultaneous exact ray. Preserve exact original timestamps/order across retries/restore.                                          |
 | Admission        | `strong` at the actual first eligible instant, or finite nonnegative weak impulse weight / constant interval support rate supplied by the selected physical law. Completed zero-strength coverage is a real gap for A, not permission to delete source history.                                                                                                                    |
-| Acoustic quality | Exact queries supply finite received SPL/margin and surviving feature fidelity; coarse queries supply conservative finite bounds or unknown features, with the original detector threshold/pin. Native numeric quality is not a public confidence percentage or an instruction to display dB.                                                                                                                                                                      |
+| Acoustic quality | Exact queries supply finite received SPL/margin and surviving feature fidelity; coarse queries supply conservative finite bounds or unknown features, with the original detector threshold/pin. Native numeric quality is not a public confidence percentage or an instruction to display dB.                                                                                      |
 | Feature samples  | One sample per installed received-feature family, each with `family: DefinitionPin`, `modality: 'hearing'`, unique ordered finite `{featureId, lower, upper}` intervals and `quality: {kind: 'acoustic', receivedLevelDbSpl, clarityMarginDb, identityFidelity}`. Generic sound character and voice identity are separate families. No pristine source vector.                     |
 | Frame/location   | Actual ear XYZ/time for an impulse; saved ear-sample XYZ/time and admitted sampled error for an interval, plus the accepted orientation captured with that ear measurement for relative presentation. Optional SC02 bearing from that frame, quantized direction and conservative half-spread in radians, plus supported elevation or unknown. No sound-only exact point or range. |
 | Continuity       | Eligible coverage/dependency continuity under the explicit sampled provider for an interval; physical source lifetime and received measurement coverage remain distinct. For independent contacts provide received frame/features/time, not a hidden-source equality hint. A decides compatible anonymous hypotheses, with no transitive chaining or duplicate support.            |
@@ -136,7 +136,6 @@ Both `receiverIndex` and `perceiveSpeech` must stop using autobiography as a phy
 ## Continuous reception, mixing and bounded work
 
 Coarse character uses the [world profile's joint-feature rule](../worlds/base/physical-sound.md#mixtures-must-not-become-silence). An anonymous mixture can retain a proved generic acoustic class without an individual/voice-identity signature; maxima from different sources never prove a conjunctive class.
-
 
 ### Scene preparation and complete energy accounting
 
@@ -378,10 +377,10 @@ Reclaim caches immediately when unneeded, ended producer preparation after sourc
 
 ### Broad acquisition and distinctive vocal signals
 
-| ID | Setup / action | Required result |
-| --- | --- | --- |
-| ACS-V35 | Many ordinary background contacts with one exact utterance, a watched target and a new loud impact; repeat with incompatible receiver cells and incomplete refinement | All source energy remains represented once; broad observations can omit individual contacts prospectively; exact words/targets/effects refine uncertain decisions; no invented negative, hidden identity, or workload-dependent policy switch. |
-| ACS-V36 | An admitted rough vocal source among ordinary voices; vary masking, obstruction and actual duration; repeat equivalent cries | Received roughness and voicing support the selected class or remain unavailable; salience cannot restore masked features; no gender/identity/distress claim; repetition does not create one cognition job per cry, and captions supply no duration. |
+| ID      | Setup / action                                                                                                                                                        | Required result                                                                                                                                                                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACS-V35 | Many ordinary background contacts with one exact utterance, a watched target and a new loud impact; repeat with incompatible receiver cells and incomplete refinement | All source energy remains represented once; broad observations can omit individual contacts prospectively; exact words/targets/effects refine uncertain decisions; no invented negative, hidden identity, or workload-dependent policy switch.      |
+| ACS-V36 | An admitted rough vocal source among ordinary voices; vary masking, obstruction and actual duration; repeat equivalent cries                                          | Received roughness and voicing support the selected class or remain unavailable; salience cannot restore masked features; no gender/identity/distress claim; repetition does not create one cognition job per cry, and captions supply no duration. |
 
 ### Scale and play gates
 
@@ -424,4 +423,3 @@ This closes SAD-C and only the acoustic/quiet-posture slices of ND13/ND16 identi
 [a-policy]: ../worlds/base/perception-recognition.md
 [a-work]: ../maintainers/perspective-perception.md
 [sa-d02]: ../../archive/05-project/open-decisions.md#sa-d02--evidence-source-revision-representation
-

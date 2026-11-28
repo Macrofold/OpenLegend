@@ -200,4 +200,3 @@ Before implementing, read the paired design, installed physical-sound policy, ac
 [a-policy]: ../worlds/base/perception-recognition.md
 [a-work]: perspective-perception.md
 [sa-d02]: ../../archive/05-project/open-decisions.md#sa-d02--evidence-source-revision-representation
-

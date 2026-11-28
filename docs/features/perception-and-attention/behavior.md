@@ -16,12 +16,12 @@ The feature does not implement new senses, combustion, theft law, morality, comb
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Occurrence           | Something that actually happens, such as an impact, utterance or state transition. Its hidden causes are not automatically known.                                                                                                              |
 | Received observation | The facts a particular character acquires through an available sense, bodily channel or permitted communication, with actual time, source association and uncertainty.                                                                         |
-| Candidate            | One proposed observation demand, which may concern a person, object, part, workpiece, occurrence, direction, region or received group. One observation can support zero, one or several demands; an entity identity is not required.                                              |
+| Candidate            | One proposed observation demand, which may concern a person, object, part, workpiece, occurrence, direction, region or received group. One observation can support zero, one or several demands; an entity identity is not required.           |
 | Concern              | An actual reason this character cares: their bodily safety, accepted work, chosen watch, known responsibility, expressed interest, expected reply or useful opportunity. A biography sentence alone is not a continuously monitored condition. |
 | Attention reason     | A supported relationship between a candidate and a concern or striking cue, with priority, requested observation, evidence and an ending rule.                                                                                                 |
 | Brief demand         | A finite need to register or check a cue. Serving it does not imply sustained tracking.                                                                                                                                                        |
 | Continuing demand    | A need to maintain useful current detail while a supported situation or accepted commitment remains applicable.                                                                                                                                |
-| Sensory salience     | How strongly a physically available signal stands out for this sense at this location: received contrast, abrupt change and distinguishable signal features. Personal importance and habituation are separate.                                                                        |
+| Sensory salience     | How strongly a physically available signal stands out for this sense at this location: received contrast, abrupt change and distinguishable signal features. Personal importance and habituation are separate.                                 |
 | Interpretation       | The character's potentially mistaken account of what observations mean. It remains distinct from a directly received fact.                                                                                                                     |
 
 ### Inputs
@@ -40,15 +40,15 @@ An attention rule cannot read an unseen destination, an object's secret quality,
 
 The possible outputs are independent:
 
-| Output                                       | Required meaning                                                                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Notice                                       | A personally acquired fact or event. It can exist without closer observation, new thought or lasting memory.                                |
-| Current reason                               | Why closer observation could help, with evidence, priority, demanded detail and validity.                                                   |
-| Selection, continuation or release of detail | Which eligible candidates currently receive optional detailed observation/retention, and why.                                               |
-| Matched condition                            | One supported watch occurrence or continuing-condition transition, including unknown/incomplete outcomes where appropriate.                 |
-| Reconsideration opportunity                  | A meaningful unresolved choice for the observer's existing controller. This is not a promise of a paid call or a particular answer.         |
+| Output                                       | Required meaning                                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Notice                                       | A personally acquired fact or event. It can exist without closer observation, new thought or lasting memory.                                                             |
+| Current reason                               | Why closer observation could help, with evidence, priority, demanded detail and validity.                                                                                |
+| Selection, continuation or release of detail | Which eligible candidates currently receive optional detailed observation/retention, and why.                                                                            |
+| Matched condition                            | One supported watch occurrence or continuing-condition transition, including unknown/incomplete outcomes where appropriate.                                              |
+| Reconsideration opportunity                  | A meaningful unresolved choice for the observer's existing controller. This is not a promise of a paid call or a particular answer.                                      |
 | Accepted response                            | A choice admitted through ordinary agency: continue, ignore equivalent repetitions, look, listen, investigate, speak, help, retreat, pursue or another supported action. |
-| Personal account                             | Only actual acquired evidence, acknowledged gaps and the character's distinct interpretations, under the memory owner.                      |
+| Personal account                             | Only actual acquired evidence, acknowledged gaps and the character's distinct interpretations, under the memory owner.                                                   |
 
 The observer may receive none, one or several of these outputs. A notice does not automatically produce all later outputs. A repeated position update may refresh useful steering without creating a new decision or permanent memory.
 
@@ -190,15 +190,15 @@ A brief observation demand ends when served or expired. Its received evidence re
 
 ## 7. Surprise, looking and thinking
 
-| Meaning | Behavior owner and result |
-| --- | --- |
-| Sensory salience | The sense estimates how strongly the received signal stands out against its physical surroundings. |
-| Unexpectedness or novelty | Personal expectations and prior handling affect attention, without changing the physical signal. |
-| Bodily startle or protection | Existing body/emotion/combat rules apply their supported effects; attention introduces no new reflex. |
-| Registering a warning | Preparedness records actual prior warning under its own timing and scope. |
-| Thinking about the cue | Existing cognition chooses among currently available ordinary actions. There is no separate timed assessment mechanic. |
-| Looking, listening or investigating | An actually selected action has its own physical coverage, duration, interruption and completion rules. |
-| Waiting for a service | Technical latency supplies neither a fictional pause nor evidence of a decision. |
+| Meaning                             | Behavior owner and result                                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Sensory salience                    | The sense estimates how strongly the received signal stands out against its physical surroundings.                     |
+| Unexpectedness or novelty           | Personal expectations and prior handling affect attention, without changing the physical signal.                       |
+| Bodily startle or protection        | Existing body/emotion/combat rules apply their supported effects; attention introduces no new reflex.                  |
+| Registering a warning               | Preparedness records actual prior warning under its own timing and scope.                                              |
+| Thinking about the cue              | Existing cognition chooses among currently available ordinary actions. There is no separate timed assessment mechanic. |
+| Looking, listening or investigating | An actually selected action has its own physical coverage, duration, interruption and completion rules.                |
+| Waiting for a service               | Technical latency supplies neither a fictional pause nor evidence of a decision.                                       |
 
 A character may take time to look before acting because the chosen look action actually takes time. Another may respond immediately or keep running while listening. These outcomes do not need a predefined interruption policy for each activity. Existing deliberately chosen combat reactions and native creature behavior retain their separate owners.
 
