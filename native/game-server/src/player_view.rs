@@ -455,8 +455,8 @@ pub(crate) async fn prepare_view(
             let perception = read.perception().map_err(runtime)?;
             own.name_action_target(&policy.scene.self_view, &perception)
                 .map_err(ViewError::Capture)?;
-            let contacts = prepare_contacts(
-                perception,
+            let (mut contacts, first_motion) = prepare_contacts(
+                &perception,
                 &policy.scene.observed,
                 &scoped,
                 own.can_speak,
@@ -493,6 +493,9 @@ pub(crate) async fn prepare_view(
             let custody = control_custody(&budget, &policy, &host)?;
             let controls = controls(&policy, &host, &own, paused, control.can_recover)?;
             let history_text = history(&policy.world, actual.at);
+            if let Some(first) = first_motion {
+                contacts.prepare_witnessed_motion(&perception, first);
+            }
             let outings = read.take_outings();
             Ok(PreparedPlayerView {
                 read,

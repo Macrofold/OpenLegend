@@ -38,7 +38,7 @@ pub struct PreparedContacts {
     pub current_place_label: Option<JsText>,
     pub sight_confirmed_through: Option<f64>,
     motion: Vec<PreparedMotion>,
-    _custody: ByteReservation,
+    custody: ByteReservation,
 }
 
 struct PreparedMotion {
@@ -48,6 +48,43 @@ struct PreparedMotion {
 }
 
 impl PreparedContacts {
+    /// Fund only the optional overlays once the ordinary view has its budget.
+    pub(crate) fn prepare_witnessed_motion(
+        &mut self,
+        read: &PlayerPerception<'_>,
+        first_body: usize,
+    ) {
+        for (contact, row) in read.bodies().enumerate().skip(first_body) {
+            let Some(witness) = row.and_then(|row| row.witnessed_motion()) else {
+                continue;
+            };
+            let support = witness.support_surface_id();
+            let growth = if self.motion.len() == self.motion.capacity() {
+                self.motion.capacity().max(4)
+            } else {
+                0
+            };
+            let previous = self.custody.bytes();
+            let bytes = growth
+                .checked_mul(size_of::<PreparedMotion>())
+                .and_then(|bytes| bytes.checked_add(support.len()))
+                .and_then(|bytes| bytes.checked_add(previous));
+            if !bytes.is_some_and(|bytes| self.custody.resize(bytes).is_ok()) {
+                continue;
+            }
+            if self.motion.try_reserve_exact(growth).is_err() {
+                let _ = self.custody.resize(previous);
+                continue;
+            }
+            let support = support.to_owned();
+            self.motion.push(PreparedMotion {
+                contact,
+                motion: witness,
+                support,
+            });
+        }
+    }
+
     /// Adopt only motion that passed final disclosure in captured body order.
     /// The ordinary contact remains usable when its optional proof expired.
     pub(crate) fn admit_witnessed_motion(&mut self, withdrawn: impl Iterator<Item = usize>) {
@@ -209,16 +246,17 @@ pub struct ObservedEntity {
 
 /// Reserve detached application entities before cloning their selected values.
 /// The owning read remains necessary through final disclosure. Independent
-/// outgoing bytes keep their own reservation.
+/// outgoing bytes keep their own reservation. The first optional motion
+/// index lets the caller defer funding any overlays until the rest is built.
 pub fn prepare_contacts(
-    read: PlayerPerception<'_>,
+    read: &PlayerPerception<'_>,
     policy: &ObservedPolicy,
     references: &PlayerReferences<'_>,
     player_can_speak: bool,
     trade_reader_revision: &str,
     inspected_storage: Option<(&str, u64)>,
     budget: &ByteBudget,
-) -> Result<PreparedContacts, SceneError> {
+) -> Result<(PreparedContacts, Option<usize>), SceneError> {
     if read.trade_terms != "none"
         || !references.matches_reader(read.world_id, read.actor_id)
     {
@@ -234,8 +272,8 @@ pub fn prepare_contacts(
     entities
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
-    let mut motion = Vec::new();
-    for row in read.bodies() {
+    let mut first_motion = None;
+    for (index, row) in read.bodies().enumerate() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
         custody.resize(
@@ -244,29 +282,8 @@ pub fn prepare_contacts(
                 .checked_add(bound)
                 .ok_or(SceneError::Capacity)?,
         )?;
-        if let Some(witness) = row.witnessed_motion() {
-            let support = witness.support_surface_id();
-            let growth = if motion.len() == motion.capacity() {
-                motion.capacity().max(4)
-            } else {
-                0
-            };
-            // Pay for the temporary slots and the public support value before
-            // taking ownership. The accepted proof retains its own path bytes.
-            let bytes = growth
-                .checked_mul(size_of::<PreparedMotion>())
-                .and_then(|growth| growth.checked_add(support.len()))
-                .and_then(|growth| growth.checked_add(custody.bytes()));
-            if bytes.is_some_and(|bytes| custody.resize(bytes).is_ok())
-                && motion.try_reserve_exact(growth).is_ok()
-            {
-                let support = support.to_owned();
-                motion.push(PreparedMotion {
-                    contact: entities.len(),
-                    motion: witness,
-                    support,
-                });
-            }
+        if first_motion.is_none() && row.witnessed_motion().is_some() {
+            first_motion = Some(index);
         }
         entities.push(project_contact(
             row,
@@ -278,13 +295,16 @@ pub fn prepare_contacts(
             inspected_storage,
         )?);
     }
-    Ok(PreparedContacts {
-        entities,
-        current_place_label: read.current_place_label.cloned(),
-        sight_confirmed_through: read.sight_confirmed_through,
-        motion,
-        _custody: custody,
-    })
+    Ok((
+        PreparedContacts {
+            entities,
+            current_place_label: read.current_place_label.cloned(),
+            sight_confirmed_through: read.sight_confirmed_through,
+            motion: Vec::new(),
+            custody,
+        },
+        first_motion,
+    ))
 }
 
 fn project_contact(

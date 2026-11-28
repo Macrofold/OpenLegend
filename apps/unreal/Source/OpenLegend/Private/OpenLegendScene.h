@@ -230,7 +230,7 @@ private:
     TSharedPtr<const FJsonValue> EntityRows;
     uint64 GeometryRevision = 0;
     double ContactClockRate = 0;
-    FString World, Timeline, Scope;
+    FString World, Timeline, Scope, HistoryEpoch;
     bool bHasGeometry = false;
     bool bSightGuide = false;
     TOptional<FSight> Sight;
@@ -262,9 +262,9 @@ private:
     void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, bool bContinuous);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
-        double Height, double Seconds, double Rate, bool bContinuous, bool bObservedMoving,
+        double Height, double Seconds, double Rate, double BaseRate, bool bContinuous, bool bObservedMoving,
         const TSharedPtr<FJsonValue>& WitnessedMotion);
-    static bool UpdateWitnessedPath(FContact& Contact, const FVector& Foot, double Seconds, double Rate,
+    static bool UpdateWitnessedPath(FContact& Contact, const FVector& Foot, double Seconds, double Rate, double BaseRate,
         const TSharedPtr<FJsonValue>& WitnessedMotion);
     static bool EvaluateWitnessedPath(TArrayView<const FContact::FPathPoint> Points, double At, FVector& Foot);
     void RefreshFireLights(const FVector& Viewer);

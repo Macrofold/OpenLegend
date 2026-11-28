@@ -1850,11 +1850,17 @@ impl NativeWorldSession {
         if read.controls.is_none() {
             return Err(failure("player control preparation is unfinished"));
         }
+        let state = &simulation.state;
+        let privacy = state
+            .experience
+            .actor(&read.actor)
+            .map_or(0, |actor| actor.privacy.revision());
         if let Some(source) = &read.view_source {
             let current = self.session.player_view_settings();
             let current_release = current.presentation_release.as_deref().map(RawValue::get);
             if current_release != source.presentation_release().map(RawValue::get)
                 || current.presentation_release_revision != source.presentation_release_revision
+                || privacy != source.privacy_revision
             {
                 return Ok(None);
             }
@@ -1867,11 +1873,6 @@ impl NativeWorldSession {
             return Ok(None);
         }
         if let Some(narrator) = &read.narrator {
-            let state = &simulation.state;
-            let privacy = state
-                .experience
-                .actor(&read.actor)
-                .map_or(0, |actor| actor.privacy.revision());
             let recent = state
                 .installed
                 .attention

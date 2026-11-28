@@ -60,7 +60,7 @@ bool AOpenLegendScene::EvaluateWitnessedPath(TArrayView<const FContact::FPathPoi
     return false;
 }
 
-bool AOpenLegendScene::UpdateWitnessedPath(FContact& Body, const FVector& Foot, double Seconds, double Rate,
+bool AOpenLegendScene::UpdateWitnessedPath(FContact& Body, const FVector& Foot, double Seconds, double Rate, double BaseRate,
     const TSharedPtr<FJsonValue>& WitnessedMotion)
 {
     const auto Previous = Body.Projection ? Body.Projection->TryGetField(TEXT("witnessedMotion")) : nullptr;
@@ -79,8 +79,10 @@ bool AOpenLegendScene::UpdateWitnessedPath(FContact& Body, const FVector& Foot, 
     }
     const auto& First = Points[0];
     const auto& Last = Points.Last();
+    // Rust bounds the history in authored game time. Changing the playback
+    // speed changes how long it takes to draw, not the permitted history.
     if (!Last.Foot.Equals(Foot, UE_DOUBLE_KINDA_SMALL_NUMBER) || Last.At > Seconds
-        || (Last.At - First.At) / Rate > MaxWitnessedSpanSeconds) return false;
+        || Last.At - First.At > MaxWitnessedSpanSeconds * BaseRate) return false;
 
     // Match both time and position before replacing a path already on screen.
     // An update can omit intermediate snapshots while still covering the
@@ -135,7 +137,7 @@ bool AOpenLegendScene::UpdateWitnessedPath(FContact& Body, const FVector& Foot, 
 }
 
 void AOpenLegendScene::PlaceMeasuredContact(FContact& Body, const FString& Id, const FVector& Foot,
-    double Heading, double Height, double Seconds, double Rate, bool bContinuous, bool bObservedMoving,
+    double Heading, double Height, double Seconds, double Rate, double BaseRate, bool bContinuous, bool bObservedMoving,
     const TSharedPtr<FJsonValue>& WitnessedMotion)
 {
     const double Yaw = ToSceneYaw(Heading);
@@ -154,7 +156,7 @@ void AOpenLegendScene::PlaceMeasuredContact(FContact& Body, const FString& Id, c
         Body.Duration = Rate > 0 ? FMath::Clamp((Seconds - Body.SampleTime) / Rate, .08, .15) : .08;
     }
     if (!bContinuous || !WitnessedMotion || Body.Art.Parts.IsEmpty() || Rate <= 0
-        || !UpdateWitnessedPath(Body, Foot, Seconds, Rate, WitnessedMotion))
+        || !UpdateWitnessedPath(Body, Foot, Seconds, Rate, BaseRate, WitnessedMotion))
     {
         Body.WitnessedPath.Reset();
         Body.ShownFoot = Foot;

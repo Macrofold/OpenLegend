@@ -521,6 +521,7 @@ void AOpenLegendScene::ClearActors()
     RevealOrigin.Reset();
     MovingContacts.Reset();
     ContactClockRate = 0;
+    HistoryEpoch.Reset();
     SetActorTickEnabled(false);
     for (auto& Pair : FireLights) if (Pair.Value.IsValid()) Pair.Value->DestroyComponent();
     VisibleFires.Reset();
@@ -1013,14 +1014,18 @@ void AOpenLegendScene::Apply(const FObject& View)
         ClearActors();
         Scope = NewScope;
     }
+    FString NewHistoryEpoch = String(View, TEXT("historyEpoch"));
+    const bool bHistoryChanged = !SameWireText(HistoryEpoch, NewHistoryEpoch);
+    HistoryEpoch = MoveTemp(NewHistoryEpoch);
     const auto Clock = Object(View, TEXT("clock"));
     const bool bPaused = Bool(Clock, TEXT("paused"));
     const bool bPicturePaused = bPaused || Bool(Clock, TEXT("preparingNavigation"));
     const bool bPicturePauseChanged = bPictureAnimationPaused != bPicturePaused;
     const uint64 PreviousGeometry = GeometryRevision;
     const double Seconds = NumberOr(Clock, TEXT("seconds"), 0);
-    const double Scale = NumberOr(Clock, TEXT("baseRatio"), 0) * NumberOr(Clock, TEXT("speed"), 0);
-    const double Rate = FMath::IsFinite(Scale) && Scale > 0 ? Scale : 0;
+    const double BaseRate = NumberOr(Clock, TEXT("baseRatio"), 0);
+    const double Scale = BaseRate * NumberOr(Clock, TEXT("speed"), 0);
+    const double Rate = BaseRate > 0 && FMath::IsFinite(Scale) && Scale > 0 ? Scale : 0;
     const bool bClockChanged = ContactClockRate > 0 && ContactClockRate != Rate;
     ContactClockRate = Rate;
 #if UE_BUILD_DEVELOPMENT
@@ -1114,13 +1119,15 @@ void AOpenLegendScene::Apply(const FObject& View)
         }
     }
 
-    const bool bWitnessesInvalidated = bClockChanged || GeometryRevision != PreviousGeometry || bReleaseChanged;
+    const bool bDisclosureChanged = bHistoryChanged || GeometryRevision != PreviousGeometry || bReleaseChanged;
+    const bool bWitnessesInvalidated = bClockChanged || bDisclosureChanged;
     if (bWitnessesInvalidated || (bPicturePaused && bPicturePauseChanged))
     {
         for (auto& Entry : Contacts)
         {
             auto& Contact = Entry.Value;
             Contact.WitnessedPath.Reset();
+            if (bDisclosureChanged) Contact.FootMeasuredAt.Reset();
             if (!MovingContacts.Contains(Entry.Key)) continue;
             Contact.bArtOnlyTurn = false;
             Contact.ShownFoot = Contact.Foot;
@@ -1140,7 +1147,9 @@ void AOpenLegendScene::Apply(const FObject& View)
     RefreshReveal(OwnArt,OwnBody,nullptr);
     if (bViewerMoved && bRevealActive && !bHeldReveal && Reveal.Mode==TEXT("nearby"))
         for (auto& Entry : Contacts) RefreshReveal(Entry.Value.Art,Entry.Value.Mesh.Get(),&Entry.Value.Foot,Entry.Key==HoveredContact);
-    if (Rows == EntityRows)
+    // A changed disclosure can revoke a retained pose while the same row
+    // object is still present. Reload the ordinary pose before caching again.
+    if (Rows == EntityRows && !bDisclosureChanged)
     {
         if (VisibleFires.Num() > 8 && bHasViewer && !Viewer.Equals(LastLightViewer, 0.2))
             RefreshFireLights(Viewer);
@@ -1160,7 +1169,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         // The patch adapter preserves unchanged row objects. Only re-decode
         // changed authorized contacts, even when another body changed this array.
         auto* Existing = Contacts.Find(Id);
-        if (Existing && Existing->Projection == Source)
+        if (Existing && Existing->Projection == Source && !bDisclosureChanged)
         {
             Visible.Add(Id);
             continue;
@@ -1179,12 +1188,13 @@ void AOpenLegendScene::Apply(const FObject& View)
         auto& Contact = Existing ? *Existing : Contacts.Add(Id);
         const bool bNew = !Contact.Mesh.IsValid();
         const bool bAnimal = String(Source, TEXT("kind")) == TEXT("animal");
+        const bool bLivingAnimal = bAnimal && String(Source, TEXT("bodyState")).IsEmpty();
         const bool bSameBody = !bNew && Contact.Projection
             && SameWireText(String(Contact.Projection, TEXT("bodyReference")), String(Source, TEXT("bodyReference")));
         TOptional<double> MeasuredAt;
         double PoseTime;
-        if (bAnimal && Number(Source, TEXT("positionMeasuredAt"), PoseTime)) MeasuredAt = PoseTime;
-        const bool bOlderPose = bAnimal && bSameBody && MeasuredAt && Contact.FootMeasuredAt
+        if (bLivingAnimal && Number(Source, TEXT("positionMeasuredAt"), PoseTime)) MeasuredAt = PoseTime;
+        const bool bOlderPose = bSameBody && !bDisclosureChanged && MeasuredAt && Contact.FootMeasuredAt
             && *MeasuredAt < *Contact.FootMeasuredAt;
         if (bOlderPose)
         {
@@ -1209,12 +1219,12 @@ void AOpenLegendScene::Apply(const FObject& View)
             const bool bObservedMoving = !bPicturePaused && Bool(Source, TEXT("observedMoving"));
             if (bAnimal || Contact.WitnessedPath)
             {
-                const bool bContinuous = bAnimal && bSameBody && !bSizeChanged && !bArtChanged
-                    && !bPicturePaused && !bWitnessesInvalidated && String(Source, TEXT("bodyState")).IsEmpty();
+                const bool bContinuous = bLivingAnimal && bSameBody && !bSizeChanged && !bArtChanged
+                    && !bPicturePaused && !bWitnessesInvalidated;
                 const auto Witness = bContinuous && !bExactMotionControl && !bOlderPose
                     ? Source->TryGetField(TEXT("witnessedMotion")) : nullptr;
                 if (bPoseChanged || !bSameBody || Contact.WitnessedPath || Witness)
-                    PlaceMeasuredContact(Contact, Id, Foot, Heading, Height, Seconds, Rate,
+                    PlaceMeasuredContact(Contact, Id, Foot, Heading, Height, Seconds, Rate, BaseRate,
                         bContinuous, bObservedMoving, Witness);
                 else AnimateBody(Contact.Art, bObservedMoving);
             }
