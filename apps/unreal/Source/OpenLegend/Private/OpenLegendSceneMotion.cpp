@@ -35,6 +35,30 @@ void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVe
     PlaceBody(*Body.Mesh, Body.Art, Foot, Height, Body.ShownYaw);
 }
 
+void AOpenLegendScene::PlaceMeasuredContact(FContact& Body, const FString& Id, const FVector& Foot,
+    double Heading, double Height, double Seconds, double Rate, bool bContinuous)
+{
+    const double Yaw = ToSceneYaw(Heading);
+    if (!bContinuous || Body.Art.Parts.IsEmpty())
+    {
+        MovingContacts.Remove(Id);
+        Body.ShownYaw = Yaw;
+    }
+    else if (Heading != Body.Heading)
+    {
+        // Ease only the artwork turning in place. The occupied and selectable
+        // body uses the latest permitted position and heading immediately.
+        Body.bArtOnlyTurn = true;
+        Body.StartYaw = Body.ShownYaw;
+        Body.Elapsed = 0;
+        Body.Duration = Rate > 0 ? FMath::Clamp((Seconds - Body.SampleTime) / Rate, .08, .15) : .08;
+        MovingContacts.Add(Id);
+        SetActorTickEnabled(true);
+    }
+    Body.ShownFoot = Foot;
+    PlaceBody(*Body.Mesh, Body.Art, Foot, Height, Yaw, Body.ShownYaw);
+}
+
 void AOpenLegendScene::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -43,6 +67,13 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
         auto& Body = Contacts.FindChecked(*It);
         Body.Elapsed += DeltaSeconds;
         const double Fraction = FMath::Min(1.0, Body.Elapsed / Body.Duration);
+        if (Body.bArtOnlyTurn)
+        {
+            Body.ShownYaw = Body.StartYaw + Fraction * FMath::FindDeltaAngleDegrees(Body.StartYaw, ToSceneYaw(Body.Heading));
+            PlaceBodyArt(Body.Art, ToScene(Body.Foot), Body.ShownYaw);
+            if (Fraction >= 1.0) It.RemoveCurrent();
+            continue;
+        }
         if (Body.Elapsed-DeltaSeconds < Body.Duration)
         {
             Body.ShownFoot = FMath::Lerp(Body.StartFoot, Body.Foot, Fraction);

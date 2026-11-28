@@ -491,11 +491,16 @@ void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving)
 }
 
 void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
-    double Height, double Yaw)
+    double Height, double Yaw, TOptional<double> VisualYaw)
 {
     const FVector At = ToScene(Foot);
     const FRotator Rotation(0, Yaw, 0);
     Body.SetWorldLocationAndRotation(At + FVector(0, 0, Height * 50), Rotation);
+    PlaceBodyArt(Art, At, VisualYaw.Get(Yaw));
+}
+
+void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw)
+{
     if (!Art.Parts.IsEmpty())
     {
         // Import-axis correction belongs to the selected mesh, after the body's real heading.
@@ -1174,22 +1179,16 @@ void AOpenLegendScene::Apply(const FObject& View)
             const bool bArtChanged = UpdateArt(Contact.Art, *Mesh, Source, Height);
             const bool bMoved = !bNew && !Foot.Equals(Contact.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER);
             const bool bPoseChanged = bArtChanged || bSizeChanged || bMoved || Heading != Contact.Heading;
+            const bool bContinuous = bPoseChanged && !bSizeChanged && !bArtChanged && !bPaused
+                && Contact.Projection && String(Contact.Projection, TEXT("supportSurfaceId")) == String(Source, TEXT("supportSurfaceId"));
             if (bMeasuredContacts)
             {
                 if (bPoseChanged)
-                {
-                    Contact.ShownFoot = Foot;
-                    Contact.ShownYaw = ToSceneYaw(Heading);
-                    PlaceBody(*Mesh, Contact.Art, Foot, Height, Contact.ShownYaw);
-                }
+                    PlaceMeasuredContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous && !bPicturePaused);
                 AnimateBody(Contact.Art, !bPicturePaused && Bool(Source, TEXT("observedMoving")));
             }
             else if (bPoseChanged)
-            {
-                const bool bContinuous = !bSizeChanged && !bArtChanged && !Bool(Clock, TEXT("paused"))
-                    && Contact.Projection && String(Contact.Projection, TEXT("supportSurfaceId")) == String(Source, TEXT("supportSurfaceId"));
                 PlaceContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous);
-            }
         }
         UpdateWalkBlocker(Contact, Source, Foot, Heading, Width, Height);
         Contact.SampleTime = Seconds;
