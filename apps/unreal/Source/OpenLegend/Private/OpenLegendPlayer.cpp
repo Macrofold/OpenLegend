@@ -1,6 +1,7 @@
 #include "OpenLegendPlayer.h"
 #include "Framework/Application/IMenu.h"
 #include "OpenLegendActions.h"
+#include "OpenLegendGlass.h"
 #include "OpenLegendWorldHud.h"
 #include "OpenLegendMenuStyle.h"
 
