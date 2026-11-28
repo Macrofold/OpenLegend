@@ -1,6 +1,6 @@
 //! Recognize actual supports, then check clearance and continuous support along a leg.
 
-use super::scene::StandardSupport;
+use super::{collision::clears_ground_face, scene::StandardSupport};
 use super::{Bounds, EPS, Point, SpatialProvider, SurfacePoint, distance, finite, lerp};
 use openlegend_simulation::{
     geometry::{FlightSegment, RoutePlan, RouteQuery},
@@ -175,6 +175,7 @@ impl SpatialProvider {
                 }
             }
             solid.sweep(a, b, body, true).is_some()
+                && !clears_ground_face(&shape.planes, a, b, body)
         };
         !self.scene.visit_segment(a, b, Some(body), &mut blocks)
     }

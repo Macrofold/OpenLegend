@@ -40,6 +40,7 @@ public:
             + SGridPanel::Slot(2, 0).Expose(Volumes).VAlign(VAlign_Top)[Args._Volumes.Widget]
             + SGridPanel::Slot(1, 0).Expose(Draft).VAlign(VAlign_Center)[Args._Draft.Widget]
             + SGridPanel::Slot(2, 1).Expose(Submit).HAlign(HAlign_Right).VAlign(VAlign_Bottom)[Args._Submit.Widget]);
+        SetCanTick(true); // Static grids turn ticking off, but this grid responds to viewport changes.
         Reflow(Width);
     }
 

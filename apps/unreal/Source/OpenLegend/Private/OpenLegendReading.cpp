@@ -741,16 +741,19 @@ private:
                 {
                     if (const auto& Value = Details[Index]) Value->TryGetNumber(Next.Details[Index]);
                 }
-            if (Selected == EReading::Inventory && InventoryContainer.IsEmpty())
+            if (Selected == EReading::Inventory)
             {
-                // Use the player's own contents revision. Nearby actors changing their stock
-                // must not interrupt this read. The compact stock also reports holds and item edits.
-                Next.Details[0] = ContentsRevision;
-                Next.Details[2] = 0;
-                Next.Stock = Player ? Player->TryGetField(TEXT("inventory")) : nullptr;
+                if (InventoryContainer.IsEmpty())
+                {
+                    // Use the player's own contents revision. Nearby actors changing their stock
+                    // must not interrupt this read. The compact stock also reports holds and item edits.
+                    Next.Details[0] = ContentsRevision;
+                    Next.Details[2] = 0;
+                    Next.Stock = Player ? Player->TryGetField(TEXT("inventory")) : nullptr;
+                }
+                Next.Action = String(Object(Player, TEXT("action")), TEXT("id"));
+                Next.Support = String(Player, TEXT("supportSurfaceId"));
             }
-            Next.Action = String(Object(Player, TEXT("action")), TEXT("id"));
-            Next.Support = String(Player, TEXT("supportSurfaceId"));
             Next.bCanUseInventory = Bool(Player, TEXT("canUseInventory"));
             Next.bItemArt = IsInstalledArtRelease(Object(View, TEXT("presentationRelease")));
             Next.bPaused = Bool(Object(View, TEXT("clock")), TEXT("paused"));

@@ -8,7 +8,8 @@ use parry3d::{
     shape::{Capsule, Cuboid, Cylinder, Shape, SharedShape},
 };
 
-use super::{Bounds, EPS, Point, SKIN, SpatialError, add, scale, sub};
+use super::scene::Plane;
+use super::{Bounds, EPS, Point, SKIN, SpatialError, add, distance, dot, scale, sub};
 use openlegend_simulation::state::BodyProfile;
 
 fn vector(p: Point) -> Vector {
@@ -60,6 +61,31 @@ impl Solid {
     ) -> Option<f64> {
         sweep(&self.pose, self.shape.as_ref(), from, to, body, can_leave_skin)
     }
+}
+
+/// A shallow ground contact can produce a noisy cast normal at a flat wall.
+/// Prove the whole step stays on the clear side of one actual solid face.
+pub(super) fn clears_ground_face(planes: &[Plane], from: Point, to: Point, body: &BodyProfile) -> bool {
+    let span = sub(to, from);
+    let tolerance = EPS * distance(from, to);
+    let half_height = body.height / 2.0;
+    planes.iter().any(|plane| {
+        let normal = plane.normal;
+        let horizontal = normal.x.hypot(normal.z);
+        let vertical = normal.y.abs();
+        let length = horizontal.hypot(vertical);
+        let advance = dot(normal, span);
+        if advance < -tolerance * length {
+            return false;
+        }
+        let reach = if half_height >= body.radius {
+            body.radius * length + (half_height - body.radius) * vertical
+        } else {
+            body.radius * horizontal + half_height * vertical
+        };
+        let closest = dot(normal, from) + normal.y * half_height + advance.min(0.0) - reach;
+        closest - plane.bound > SKIN / 2.0 * length
+    })
 }
 
 pub(super) fn box_intersects_upright(bounds: &Bounds, foot: Point, radius: f64, height: f64) -> bool {
