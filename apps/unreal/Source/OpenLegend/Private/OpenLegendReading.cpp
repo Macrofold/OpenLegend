@@ -18,7 +18,6 @@
 #include "OpenLegendJson.h"
 #include "Containers/StaticArray.h"
 #include "HAL/PlatformTime.h"
-#include "Widgets/Images/SThrobber.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -428,15 +427,11 @@ public:
                                 && (Selected == EReading::Events
                                 ? !bHistoricEvents || !EventsCursor.IsEmpty() : NextActivity.IsSet() || Older.IsSet() || !InventoryCursor.IsEmpty() || !RecordCursor.IsEmpty());
                         })
-                        .OnClicked(this, &SOpenLegendReading::Navigate, true)]
-                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0)[
-                        SNew(SThrobber).Visibility_Lambda([this] {
-                            return ActiveRead && FPlatformTime::Seconds() - Started >= 0.5
-                                ? EVisibility::HitTestInvisible : EVisibility::Hidden;
-                        })]];
+                        .OnClicked(this, &SOpenLegendReading::Navigate, true)]];
         ListPane = SNew(SBox).MaxDesiredHeight_Lambda([this] {
             return FOptionalSize(Selected == EReading::Inventory ? 360.f : 640.f);
-        })[SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]];
+        })[SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return ActiveRead ? Started : 0.; })[
+            SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]];
         DetailPane = SNew(SBox).MaxDesiredHeight(640)[SNew(SOverlay)
             + SOverlay::Slot()[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar) + SScrollBox::Slot()[SAssignNew(Detail, SBox)]]
             + SOverlay::Slot().VAlign(VAlign_Top)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
@@ -523,13 +518,15 @@ public:
         }
         const bool bNewJournal = Page == EOpenLegendMenuPage::Journal;
         const bool bWasJournal = bJournal;
+        const bool bChangingEventsHost = bNewJournal != bWasJournal && Selected == EReading::Events && Mode == EReading::Events;
         bJournal = bNewJournal;
         if (ChangeTo(Mode))
         {
             if (bNewJournal != bWasJournal) LayoutColumns();
-            if (bNewJournal != bWasJournal && Mode == EReading::Events)
+            if (bChangingEventsHost)
             {
-                LastEvents.Reset();
+                ActiveRead = 0;
+                Invalidate();
                 ViewChangedNow();
             }
             return true;
@@ -634,6 +631,9 @@ private:
         CharacterFields.Reset();
         RecordQuery.Reset(); EventCategory.Reset(); EventAt.Reset(); bMemoryThoughts = false;
         RecordSearch->SetText(FText::GetEmpty());
+        // Read completions already carry their owning ID. A hidden tab must not
+        // hold the next tab's read until its own request finishes or times out.
+        ActiveRead = 0;
         Invalidate();
         bRefresh = LoadsOnOpen();
         ViewChangedNow();
@@ -700,6 +700,8 @@ private:
         ClearDetail();
         bRefresh = false;
         Status = ReadError = FText::GetEmpty();
+        bHasPresentedRows = false;
+        ReadRegion->ShowImmediately();
         InventoryPath->ClearChildren();
         Rows->ClearChildren();
         Scroll->ScrollToStart();
@@ -799,8 +801,8 @@ private:
         if (bShowCharacter) RenderCharacter(View);
         if (Selected == EReading::Events)
         {
+            if (!bHistoricEvents && !FilteredEvents() && !EventAt) RenderEvents(View);
             if (bJournal && !bHistoricEvents && !ActiveRead && !bRequestedEvents) { bRequestedEvents = true; Request(false); }
-            else if (!bJournal && !bHistoricEvents && !ActiveRead && !FilteredEvents()) RenderEvents(View);
             else if (bRefresh && !ActiveRead) Request(false);
         }
         else if (Selected == EReading::Skills) RenderSkills(View);
@@ -809,7 +811,11 @@ private:
             if (Selected == EReading::Journal) UpdateCurrentStory(View);
             if (bRefresh && Selected == EReading::Inventory && !Rows->NumSlots() && DefaultBelongings())
             {
-                if (BelongingsPage) RenderInventory(BelongingsPage, Array(BelongingsPage, TEXT("items")));
+                if (BelongingsPage)
+                {
+                    RenderInventory(BelongingsPage, Array(BelongingsPage, TEXT("items")));
+                    bHasPresentedRows = true;
+                }
                 else AddEmptyInventorySlots(MakeInventoryGrid(), 0);
             }
             if (bRefresh && !ActiveRead) Request(false);
@@ -829,6 +835,7 @@ private:
         Rows->ClearChildren();
         LastEvents = Events;
         RenderEventRows(Array(View, TEXT("events")), TEXT("No recent events."));
+        bHasPresentedRows = Rows->NumSlots() > 0;
     }
 
     void RenderEventRows(const TArray<TSharedPtr<FJsonValue>>& Items, const TCHAR* Empty)
@@ -1497,6 +1504,12 @@ private:
         }
     }
 
+    void RevealReadRows()
+    {
+        if (!bHasPresentedRows) ReadRegion->Reveal(Started);
+        bHasPresentedRows = true;
+    }
+
     void Finish(uint64 Read, uint64 Candidate, int32 Code, const FObject& Page,
         const FString& JournalRevision, bool bOlder)
     {
@@ -1515,6 +1528,7 @@ private:
                 ReadError = FText::FromString(TEXT("Action history could not be opened. Refresh to try again."));
                 return;
             }
+            RevealReadRows();
             Rows->ClearChildren();
             Scroll->ScrollToStart();
             NextActivity.Reset();
@@ -1553,6 +1567,7 @@ private:
             return;
         }
 
+        RevealReadRows();
         if (Selected == EReading::ObjectHistory)
         {
             RecordCursor = String(Page, TEXT("next"));
@@ -2173,6 +2188,8 @@ private:
     FString CurrentRecord;
     FDelegateHandle ViewChanged;
     TSharedPtr<SVerticalBox> Rows;
+    TSharedPtr<SMenuReadRegion> ReadRegion;
+    bool bHasPresentedRows = false;
     TSharedPtr<SEditableTextBox> RecordSearch;
     TSharedPtr<SScrollBox> Scroll;
     TSharedPtr<SSpinBox<int32>> EventDay;

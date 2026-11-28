@@ -17,7 +17,6 @@
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "HAL/PlatformTime.h"
 #include "String/ParseTokens.h"
-#include "Widgets/Images/SThrobber.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -86,25 +85,26 @@ bool Displays(const FObject& Row)
 class SActionList final : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SActionList) : _OwnSearchField(true) {}
+    SLATE_BEGIN_ARGS(SActionList) : _OwnSearchField(true), _AwaitRows(false) {}
         SLATE_ARGUMENT(TArray<FObject>, Rows)
         SLATE_ARGUMENT(TFunction<bool()>, Current)
         SLATE_ARGUMENT(TFunction<void(FObject)>, Execute)
         SLATE_ARGUMENT(bool, OwnSearchField)
+        SLATE_ARGUMENT(bool, AwaitRows)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& Args)
     {
         Rows = Args._Rows; Current = Args._Current; Execute = Args._Execute;
         bOwnSearchField = Args._OwnSearchField;
+        if (Args._AwaitRows) WaitingSince = FPlatformTime::Seconds();
         auto Content = SNew(SVerticalBox);
         if (bOwnSearchField) Content->AddSlot().AutoHeight()[
             SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
                 .HintText(Words(TEXT("Search known actions")))
                 .AccessibleText(Words(TEXT("Search known actions")))
                 .OnTextChanged_Lambda([this](const FText& Query){ SetFilter(Query.ToString().TrimStartAndEnd()); })];
-        Content->AddSlot().AutoHeight()[
-            SNew(SBox).MaxDesiredHeight(300)[SAssignNew(Scroll,SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+        const auto List = SNew(SBox).MaxDesiredHeight(300)[SAssignNew(Scroll,SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                 .OnUserScrolled_Lambda([this](float Offset)
                 { if (bMore && Offset > 0 && Offset >= Scroll->GetScrollOffsetOfEnd()-1) AddPage(); })
                 + SScrollBox::Slot()[SAssignNew(Results,SVerticalBox)]
@@ -115,9 +115,13 @@ public:
                         if (const auto First = AddPage(); First && Current())
                             return FReply::Handled().SetUserFocus(First.ToSharedRef(), EFocusCause::Navigation);
                         return FReply::Handled();
-                    })]]];
+                    })]];
+        if (Args._AwaitRows)
+            Content->AddSlot().AutoHeight()[SAssignNew(ReadRegion, SMenuReadRegion)
+                .WaitingSince_Lambda([this] { return WaitingSince; })[List]];
+        else Content->AddSlot().AutoHeight()[List];
         ChildSlot[Content];
-        if (bOwnSearchField) AddPage();
+        if (bOwnSearchField && !WaitingSince) AddPage();
     }
 
     void SetFilter(const FString& Query)
@@ -128,6 +132,24 @@ public:
         constexpr TCHAR Whitespace[] = {TEXT(' '),TEXT('\t'),TEXT('\r'),TEXT('\n')};
         UE::String::ParseTokensMultiple(FStringView(Filter), Whitespace,
             [this](FStringView Word) { SearchWords.Add(Word); }, UE::String::EParseTokensOptions::SkipEmpty);
+        RebuildRows();
+    }
+
+    void SetResult(TArray<FObject> Choices, FString Failure)
+    {
+        Rows = MoveTemp(Choices);
+        Error = MoveTemp(Failure);
+        SearchText.Reset();
+        const double Started = WaitingSince;
+        WaitingSince = 0;
+        RebuildRows();
+        if (ReadRegion && Error.IsEmpty()) ReadRegion->Reveal(Started);
+    }
+
+private:
+    void RebuildRows()
+    {
+        if (WaitingSince) return;
         if (!SearchWords.IsEmpty() && SearchText.IsEmpty()) PrepareSearch();
         NextRow = 0;
         bMore = false;
@@ -137,7 +159,6 @@ public:
         if (bOwnSearchField || !Filter.IsEmpty()) AddPage();
     }
 
-private:
     // Prepare text only for the first actual query. Opening the quick menu
     // without typing never builds copies of every row's searchable wording.
     void PrepareSearch()
@@ -182,7 +203,7 @@ private:
                     .Visibility(bAllowed || Reason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)]];
         }
         if (bFirstPage && !Count) Results->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
-            .Text(Words(!bOwnSearchField ? TEXT("No additional actions match.")
+            .AutoWrapText(true).Text(Words(!Error.IsEmpty() ? Error : !bOwnSearchField ? TEXT("No additional actions match.")
                 : Filter.IsEmpty() ? TEXT("No known actions here.") : TEXT("No actions match.")))];
         bMore = Rows.IsValidIndex(NextRow);
         More->SetVisibility(bMore ? EVisibility::Visible : EVisibility::Collapsed);
@@ -197,7 +218,9 @@ private:
     TSharedPtr<SButton> More;
     TArray<FStringView> SearchWords;
     TArray<FString> SearchText;
-    FString Filter;
+    FString Filter, Error;
+    TSharedPtr<SMenuReadRegion> ReadRegion;
+    double WaitingSince = 0;
     int32 NextRow = 0;
     bool bMore = false;
     bool bOwnSearchField = true;
@@ -208,6 +231,7 @@ struct FOpenLegendQuickActionSearch
 {
     FString Filter;
     TWeakPtr<SActionList> Results;
+    double WaitingSince = 0;
 
     void Update(const FText& Text)
     {
@@ -217,10 +241,16 @@ struct FOpenLegendQuickActionSearch
 };
 
 TSharedRef<SWidget> MakeOpenLegendActionList(TArray<FObject> Choices, TFunction<bool()> Current,
-    TFunction<void(FObject)> Execute)
+    TFunction<void(FObject)> Execute, bool bAwaitRows)
 {
     Choices.RemoveAll([](const FObject& Row){return !Displays(Row);});
-    return SNew(SActionList).Rows(MoveTemp(Choices)).Current(MoveTemp(Current)).Execute(MoveTemp(Execute));
+    return SNew(SActionList).Rows(MoveTemp(Choices)).Current(MoveTemp(Current)).Execute(MoveTemp(Execute)).AwaitRows(bAwaitRows);
+}
+
+void SetOpenLegendActionListResult(SWidget& Widget, TArray<FObject> Choices, FString Error)
+{
+    Choices.RemoveAll([](const FObject& Row){return !Displays(Row);});
+    static_cast<SActionList&>(Widget).SetResult(MoveTemp(Choices), MoveTemp(Error));
 }
 
 bool AOpenLegendPlayer::PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const
@@ -323,10 +353,8 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
             --Remaining;
         }
     }
-    const double Started = FPlatformTime::Seconds();
-    TSharedRef<SBox> Panel = SNew(SBox)[SNew(SThrobber).Visibility_Lambda([Started] {
-        return FPlatformTime::Seconds()-Started >= .5 ? EVisibility::HitTestInvisible : EVisibility::Hidden;
-    })];
+    Query->WaitingSince = FPlatformTime::Seconds();
+    const auto Panel = SNew(SMenuReadRegion).WaitingSince_Lambda([Query] { return Query->WaitingSince; });
     TSharedPtr<SEditableTextBox> Search;
     auto Contents = SNew(SBox).MinDesiredWidth(210)[SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight().Padding(4,4,4,6)[
@@ -381,9 +409,10 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->ContextPopup.IsValid() || Self->SelectionGeneration != Generation) return;
-        if (!Self->OffersAreCurrent(Generation)) return;
+        if (!Self->OffersAreCurrent(Generation)) { Query->WaitingSince = 0; return; }
         if (Status != 200 || !Bool(Result,TEXT("ok")))
         {
+            Query->WaitingSince = 0;
             const FString Reason=String(Result,TEXT("message"));
             if (auto Panel = Self->ContextContent.Pin()) Panel->SetContent(SNew(STextBlock)
                 .TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
@@ -391,7 +420,11 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
             return;
         }
         Weak->ShowQuickActions(Object(Result,TEXT("catalogue")),Generation,Remaining,Query);
-    })) Panel->SetContent(SNew(STextBlock).Text(Words(TEXT("Could not check actions."))));
+    }))
+    {
+        Query->WaitingSince = 0;
+        Panel->SetContent(SNew(STextBlock).Text(Words(TEXT("Could not check actions."))));
+    }
 }
 
 void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Generation, int32 Remaining,
@@ -399,6 +432,8 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
 {
     auto Panel = ContextContent.Pin();
     if (!Panel) return;
+    const double Started = Query->WaitingSince;
+    Query->WaitingSince = 0;
     const auto Weak = TWeakObjectPtr(this);
     const auto Valid = [Weak,Generation]{ auto* Self=Weak.Get(); return Self && Self->OffersAreCurrent(Generation); };
     const auto CanAct = [Weak,Valid] { return Valid() && Weak->CanSubmitCommand(); };
@@ -483,6 +518,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
             + SOverlay::Slot()[SNew(SBox)
                 .Visibility_Lambda([Query] { return Query->Filter.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })[Results]]]
         + SVerticalBox::Slot().AutoHeight()[Footer.MakeWidget()]);
+    Panel->Reveal(Started);
 #if UE_BUILD_DEVELOPMENT
     if (PointerCheck) PointerCheck->bLoaded=true;
 #endif

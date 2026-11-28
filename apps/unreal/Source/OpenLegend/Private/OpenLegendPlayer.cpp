@@ -1127,18 +1127,21 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
         const auto Item = Record(Entry);
         AddDetail(String(Item, TEXT("name")) + TEXT(" × ") + FText::AsNumber(NumberOr(Item, TEXT("quantity"), 0)).ToString());
     }
-    const double NoticeAt = FPlatformTime::Seconds() + 0.5;
-    const auto Offers = SNew(SBox)[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
-        .Visibility_Lambda([NoticeAt] {
-            return FPlatformTime::Seconds() >= NoticeAt ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
-        .Text(FText::FromString(TEXT("Finding available actions…")))];
+    const auto Weak = TWeakObjectPtr(this);
+    const auto Current = [Weak, Selection] {
+        auto* Player = Weak.Get();
+        return Player && Player->MenuPage == EOpenLegendMenuPage::Actions &&
+            Player->CanSubmitCommand() && Player->OffersAreCurrent(Selection);
+    };
+    const auto Offers = MakeOpenLegendActionList({}, Current,
+        [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); }, true);
     Choices->AddSlot().AutoHeight()[Offers];
     const auto ShowError = [Offers](const FString& Reason) {
-        Offers->SetContent(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
-            .Text(FText::FromString(Reason.IsEmpty() ? TEXT("Could not load actions. Try opening them again.") : Reason)));
+        SetOpenLegendActionListResult(*Offers, {},
+            Reason.IsEmpty() ? FString(TEXT("Could not load actions. Try opening them again.")) : Reason);
     };
     const bool bSent = Owner->Send(TEXT("/api/actions"), MoveTemp(Context),
-        [Weak = TWeakObjectPtr(this), Selection, bWorldCatalogue, RequestEntities, Offers, ShowError](int32 Status, FObject Result)
+        [Weak, Selection, bWorldCatalogue, RequestEntities, Offers, ShowError](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || Self->MenuPage != EOpenLegendMenuPage::Actions || !Self->Choices || !Self->OffersAreCurrent(Selection)) return;
@@ -1194,13 +1197,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
             Self->CheckedCatalogueView.Reset();
             Self->CatalogueEntityRows.Reset();
         }
-        auto Current = [Weak, Selection] {
-            auto* Player = Weak.Get();
-            return Player && Player->MenuPage == EOpenLegendMenuPage::Actions &&
-                Player->CanSubmitCommand() && Player->OffersAreCurrent(Selection);
-        };
-        Offers->SetContent(MakeOpenLegendActionList(MoveTemp(Rows), Current,
-            [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); }));
+        SetOpenLegendActionListResult(*Offers, MoveTemp(Rows));
     });
     if (!bSent) ShowError({});
 }

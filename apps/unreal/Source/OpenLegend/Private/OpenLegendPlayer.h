@@ -23,6 +23,7 @@ class UInputAction;
 class UInputMappingContext;
 class ULineBatchComponent;
 struct FInputActionInstance;
+namespace OpenLegend { class SMenuReadRegion; }
 
 UCLASS()
 class AOpenLegendPlayer final : public APlayerController
@@ -145,7 +146,7 @@ private:
     bool bOrbitDragged = false;
     FVector2D OrbitAngles = FVector2D::ZeroVector;
     TWeakPtr<IMenu> ContextPopup;
-    TWeakPtr<SBox> ContextContent;
+    TWeakPtr<OpenLegend::SMenuReadRegion> ContextContent;
     bool bGroundContext = false, bSelfContext = false;
     FString HoverId, HoverMeaning;
     FText HoverText;

@@ -20,6 +20,7 @@ constexpr double EntryTimeout = 15;
 constexpr double RequestTimeout = 30;
 constexpr double EventStall = 45;
 constexpr double RetryDelay = 6;
+constexpr double WorldOpeningRetry = 0.35;
 constexpr double PresenceInterval = 5;
 constexpr int32 ReadSlots = 16;
 constexpr int32 WriteSlots = 8;
@@ -306,7 +307,9 @@ bool UOpenLegendSession::SignIn(const FString& Invitation)
             }
             else
             {
-                ShowStatus(LOCTEXT("LocalUnavailable", "The development sign-in could not finish."));
+                ShowStatus(Result.Code == 0 || Result.Code >= 500
+                    ? LOCTEXT("LocalServerUnavailable", "The local game server is unavailable. Close this window and reopen Play Open Legend.")
+                    : LOCTEXT("LocalSignInRefused", "The local server could not sign you in."));
             }
         });
         return bSigningIn;
@@ -376,6 +379,9 @@ void UOpenLegendSession::ResetConnection()
     NextPresenceAt = 0;
     EntryDeadline = 0;
     ReconnectAt = 0;
+    LoadingFromTimeline.Reset();
+    WorldLoadDeadline = 0;
+    WorldLoadStatus = FText::GetEmpty();
     PresenceSequence = 0;
     AccountId.Reset();
     StreamScope.Reset();
@@ -455,6 +461,33 @@ bool UOpenLegendSession::Send(const FString& Route, TSharedPtr<FJsonObject> Body
                 Completion(Result.Code, MoveTemp(Result.Json));
             }
         });
+}
+
+bool UOpenLegendSession::LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion)
+{
+    if (!View) return false;
+    const FString Timeline = Field(*View, TEXT("saveTimeline"));
+    if (!Send(TEXT("/api/saves/load"), MoveTemp(Body),
+        [this, Completion = MoveTemp(Completion), Timeline](int32 Code, TSharedPtr<const FJsonObject> Result)
+        {
+            const bool bLoaded = Result && Bool(*Result, TEXT("ok"));
+            if (!bLoaded && Code != 0)
+            {
+                LoadingFromTimeline.Reset();
+                WorldLoadDeadline = 0;
+                ShowStatus(FText::GetEmpty());
+            }
+            Completion(Code, MoveTemp(Result));
+            // A successful restore revokes this view's scope. Read its replacement
+            // immediately if the stream hasn't already withdrawn the old one.
+            if (bLoaded && View && Field(*View, TEXT("saveTimeline")) == Timeline) Refresh();
+        })) return false;
+    LoadingFromTimeline = Timeline;
+    WorldLoadDeadline = Now() + RequestTimeout;
+    WorldLoadStatus = bRestart ? LOCTEXT("RestartingScenario", "Restarting the scenario…")
+        : LOCTEXT("LoadingCheckpoint", "Loading the checkpoint…");
+    ShowStatus(WorldLoadStatus);
+    return true;
 }
 
 bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
@@ -628,10 +661,10 @@ void UOpenLegendSession::ReadState()
     if (!Request(TEXT("/api/state"), nullptr, FMath::Max(0.001, EntryDeadline - Now()), true, false,
         [this](FResult&& Result)
     {
-        if (Result.Code == 503 && EntryDeadline - Now() > 0.35)
+        if (Result.Code == 503 && EntryDeadline - Now() > WorldOpeningRetry)
         {
             bReconnect = true;
-            ReconnectAt = Now() + 0.35;
+            ReconnectAt = Now() + WorldOpeningRetry;
             return;
         }
         EntryDeadline = 0;
@@ -767,7 +800,15 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
     }
     else
     {
-        ShowStatus(LOCTEXT("Reconnecting", "Connection interrupted. Reconnecting…"));
+        if (bReconnect && Now() < WorldLoadDeadline)
+        {
+            ReconnectAt = Now() + WorldOpeningRetry;
+            ShowStatus(WorldLoadStatus);
+        }
+        else
+        {
+            ShowStatus(LOCTEXT("Reconnecting", "Connection interrupted. Reconnecting…"));
+        }
     }
     Publish(nullptr, bReconnect);
 }
@@ -952,7 +993,12 @@ void UOpenLegendSession::PumpEvents()
             Publish(MoveTemp(Next));
             if (bFirst && View)
             {
-                ShowStatus(FText::GetEmpty());
+                if (Now() >= WorldLoadDeadline || Field(*View, TEXT("saveTimeline")) != LoadingFromTimeline)
+                {
+                    LoadingFromTimeline.Reset();
+                    WorldLoadDeadline = 0;
+                    ShowStatus(FText::GetEmpty());
+                }
                 NextPresenceAt = 0;
             }
         }

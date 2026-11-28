@@ -60,7 +60,7 @@ Current contracts distinguish implemented behavior, accepted-but-undelivered tar
 
 Record consequential accepted product/contract decisions and major capabilities in the same change using the [weekly history collection](../../docs/documentation-changelog.md). One coherent entry states what, why, material tradeoffs, consequences and links to current owners/work IDs. Distinguish accepted targets, delivery and evidence. Skip typos, routine status edits and minor fixes; no entry per editing pass. Current rationale stays beside its contract; history is neither a specification nor another task list. Dates reflect actual decisions; never invent unknown historical dates.
 
-For every bug fix, add a short entry to the [daily bug-fix log](../../docs/documentation-changelog.md#daily-bug-fixes) in the same change. Record the symptom, the technical fix, and the design or implementation decision that let the bug occur. Group related repairs that share one cause. Keep the weekly entry high level and link to daily details when relevant.
+For every bug fix, add a short entry under **Bug fixes** in the [detailed daily changelog](../../docs/documentation-changelog.md#detailed-daily-changelog) in the same change. Record the symptom, the technical fix, and the design or implementation decision that let the bug occur. Group related repairs that share one cause. Keep the weekly entry high level and link to daily details when relevant.
 
 ## Reconcile documentation
 

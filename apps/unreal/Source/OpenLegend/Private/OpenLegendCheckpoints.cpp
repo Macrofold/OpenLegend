@@ -170,15 +170,19 @@ private:
         Busy = Op;
         const uint64 Id = ++Sequence;
         const auto Weak = TWeakPtr<SCheckpoints>(SharedThis(this));
-        if (!Session.IsValid() || !Session->Send(Route, Body,
-            [Weak, Id, Done](int32 Code, FObject Result)
+        auto OnResult = [Weak, Id, Done](int32 Code, FObject Result)
             {
                 const auto Self = Weak.Pin();
                 if (!Self || Self->Sequence != Id || !Self->bOpen) return;
                 if (!(Self->Key == Self->Access())) { Self->OnView(); return; }
                 Self->Busy = ESaveOp::Idle;
                 Done(Code, MoveTemp(Result));
-            }))
+            };
+        const bool bLoad = Op == ESaveOp::Restart || Op == ESaveOp::Load;
+        const bool bStarted = Session.IsValid() && (bLoad
+            ? Session->LoadWorld(Body, Op == ESaveOp::Restart, MoveTemp(OnResult))
+            : Session->Send(Route, Body, MoveTemp(OnResult)));
+        if (!bStarted)
         {
             Busy = ESaveOp::Idle;
             Done(0, nullptr);
@@ -257,6 +261,7 @@ private:
         if (!Session->StorePendingReceipt(ReceiptRoute, *Request, Handle))
         { Status = TEXT("The checkpoint request could not be kept for recovery."); return; }
         Pending = Request;
+        if (!Create) Status = Restart ? TEXT("Restarting the scenario…") : TEXT("Loading the checkpoint…");
         Send(Op, Create ? TEXT("/api/saves/create") : TEXT("/api/saves/load"), Body,
             [this, Create](int32, FObject Result)
             {

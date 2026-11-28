@@ -22,7 +22,9 @@
 #include "Engine/TextureCube.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
 #include "OpenLegendCoordinates.h"
 #include "ProceduralMeshComponent.h"
 #include "TextureResource.h"
@@ -1008,11 +1010,20 @@ void AOpenLegendScene::Apply(const FObject& View)
     const auto Clock = Object(View, TEXT("clock"));
     const bool bPaused = Bool(Clock, TEXT("paused"));
     const bool bPicturePaused = bPaused || Bool(Clock, TEXT("preparingNavigation"));
+    // Experiment with a faster authored observer cadence. A current row can
+    // admit a pose and recent movement, never the path between two poses.
+    static const bool bMeasuredContacts = FParse::Param(FCommandLine::Get(), TEXT("OpenLegendMeasuredContacts"));
     if (bPictureAnimationPaused != bPicturePaused)
     {
         bPictureAnimationPaused = bPicturePaused;
         UpdatePictureAnimation(OwnArt);
-        for (auto& Entry : Contacts) UpdatePictureAnimation(Entry.Value.Art);
+        for (auto& Entry : Contacts)
+        {
+            auto& Contact = Entry.Value;
+            UpdatePictureAnimation(Contact.Art);
+            if (bMeasuredContacts) AnimateBody(Contact.Art,
+                !bPicturePaused && Bool(Contact.Projection, TEXT("observedMoving")));
+        }
     }
     const bool bStill = IsGlassMotionReduced() || bPaused;
     if (bSceneryStill != bStill)
@@ -1162,7 +1173,18 @@ void AOpenLegendScene::Apply(const FObject& View)
             if (bSizeChanged) SetSize(*Mesh, Width, Height);
             const bool bArtChanged = UpdateArt(Contact.Art, *Mesh, Source, Height);
             const bool bMoved = !bNew && !Foot.Equals(Contact.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER);
-            if (bArtChanged || bSizeChanged || bMoved || Heading != Contact.Heading)
+            const bool bPoseChanged = bArtChanged || bSizeChanged || bMoved || Heading != Contact.Heading;
+            if (bMeasuredContacts)
+            {
+                if (bPoseChanged)
+                {
+                    Contact.ShownFoot = Foot;
+                    Contact.ShownYaw = ToSceneYaw(Heading);
+                    PlaceBody(*Mesh, Contact.Art, Foot, Height, Contact.ShownYaw);
+                }
+                AnimateBody(Contact.Art, !bPicturePaused && Bool(Source, TEXT("observedMoving")));
+            }
+            else if (bPoseChanged)
             {
                 const bool bContinuous = !bSizeChanged && !bArtChanged && !Bool(Clock, TEXT("paused"))
                     && Contact.Projection && String(Contact.Projection, TEXT("supportSurfaceId")) == String(Source, TEXT("supportSurfaceId"));

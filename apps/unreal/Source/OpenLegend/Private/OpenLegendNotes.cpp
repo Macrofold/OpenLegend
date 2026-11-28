@@ -1,4 +1,6 @@
 #include "OpenLegendNotes.h"
+#include "OpenLegendGlass.h"
+#include "HAL/PlatformTime.h"
 #include "OpenLegendMenuStyle.h"
 
 #include "Net/OpenLegendSession.h"
@@ -120,8 +122,19 @@ public:
                 SNew(SResponsiveGridPanel, 12).ColumnGutter(8).RowGutter(8)
                 + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5)[
                     SNew(SVerticalBox)
+                    + SVerticalBox::Slot().AutoHeight()[SAssignNew(PeopleSearch, SEditableTextBox)
+                        .Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Find a person")))
+                        .Visibility_Lambda([this] { return bPeoplePage ? EVisibility::Visible : EVisibility::Collapsed; })
+                        .OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Reason)
+                        {
+                            if (Reason != ETextCommit::OnEnter || !bOpen || !bPeoplePage || HasEdit()) return;
+                            PeopleQuery = Text.ToString().Left(120);
+                            if (bPending) bQueuedPeopleQuery = true;
+                            else ReadPeople();
+                        })]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SNew(SBox).MaxDesiredHeight(320)[
-                        SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar) + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]
+                        SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return bPending && !bSaving ? ReadStarted : 0.; })[
+                            SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar) + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]]
                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("More notes")))
                             .Visibility_Lambda([this] { return bPeoplePage || Cursor.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
@@ -165,15 +178,19 @@ public:
         {
             if (bOpen && bPeople != bPeoplePage)
             {
-                if (bPending || HasEdit())
+                if (bSaving || HasEdit())
                 {
                     Status = FText::FromString(TEXT("Finish editing before switching pages."));
                     return false;
                 }
+                // An old read can finish on its own, but it no longer owns this page.
+                ++RequestId;
+                bPending = false;
                 bPeoplePage = bPeople;
-                PeopleQuery.Reset();
+                ClearPeopleSearch();
+                Choices->ClearChildren();
                 Select(nullptr);
-                if (bPeople && Mind) ReadPeople();
+                if (bPeople && Mind && bCurrent && Cut.Revision == Current().Revision) ReadPeople();
                 else Read();
             }
             return true;
@@ -187,7 +204,7 @@ public:
             Opened();
             Read();
         }
-        else if (!bWantOpen && !bPending && !HasEdit()) Close();
+        else if (!bWantOpen && !bSaving && !HasEdit()) Close();
         else if (!bWantOpen && HasEdit())
             Status = FText::FromString(TEXT("Save or discard your changes before leaving your notes."));
         return bOpen == bWantOpen;
@@ -220,7 +237,7 @@ private:
 
     void Close()
     {
-        bOpen = bPending = bCurrent = false;
+        bOpen = bPending = bSaving = bCurrent = false;
         ++RequestId;
         Mind.Reset();
         Selected.Reset();
@@ -233,7 +250,16 @@ private:
         LatestName = {};
         Status = FText::GetEmpty();
         Cursor.Reset();
+        ClearPeopleSearch();
+    }
+
+    void ClearPeopleSearch()
+    {
+        ReadStarted = 0;
+        ReadRegion->ShowImmediately();
         PeopleQuery.Reset();
+        PeopleSearch->SetText(FText::GetEmpty());
+        bQueuedPeopleQuery = false;
     }
 
     void Verify()
@@ -282,6 +308,7 @@ private:
         if (!Page.IsEmpty()) Body->SetStringField(TEXT("cursor"), Page);
         const auto Before = Cut;
         const uint64 Id = ++RequestId;
+        ReadStarted = FPlatformTime::Seconds();
         bPending = Owner->Send(TEXT("/api/mind"), Body,
             [Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this)), Before, Id](int32, FObject Result)
         {
@@ -300,6 +327,9 @@ private:
     void Finish(const FNotesCut& Before, const FObject& Result, bool bSaved)
     {
         bPending = false;
+        bSaving = false;
+        const double Started = ReadStarted;
+        ReadStarted = 0;
         const auto Now = Current();
         if (!Before.SameOwner(Now) || Before.bControlling != Now.bControlling)
         {
@@ -338,7 +368,8 @@ private:
         Mind = Reply;
         Cut = Now;
         bCurrent = true;
-        if (bPeoplePage) { ReadPeople(); return; }
+        if (bPeoplePage) { ReadPeople(nullptr, false, Started); return; }
+        if (!Choices->NumSlots()) ReadRegion->Reveal(Started);
         Cursor = String(Object(Mind, TEXT("continuity")), TEXT("cursor"));
         Choices->ClearChildren();
         FObject General, Match;
@@ -372,23 +403,31 @@ private:
         ReadPeople(Body, bRefresh);
     }
 
-    void ReadPeople(TSharedPtr<FJsonObject> Body = nullptr, bool bRefresh = false)
+    void ReadPeople(TSharedPtr<FJsonObject> Body = nullptr, bool bRefresh = false, double Started = 0)
     {
         auto* Owner = Session.Get();
         const auto Now = Current();
-        if (!Owner || !Mind || bPending || !Cut.SameOwner(Now) || Cut.bControlling != Now.bControlling
+        if (!bOpen || !Owner || !Mind || bPending || !Cut.SameOwner(Now) || Cut.bControlling != Now.bControlling
             || (!bRefresh && (HasEdit() || Cut.Revision != Now.Revision)))
             return;
-        if (!Body) Body = MakeShared<FJsonObject>();
+        if (!Body)
+        {
+            Body = MakeShared<FJsonObject>();
+            if (!PeopleQuery.IsEmpty()) Body->SetStringField(TEXT("query"), PeopleQuery);
+        }
+        bQueuedPeopleQuery = false;
         const auto Subject = Object(Body, TEXT("subjectId"));
         Body->SetStringField(TEXT("actorId"), Cut.Actor);
         const uint64 Id = ++RequestId;
+        ReadStarted = Started > 0 ? Started : FPlatformTime::Seconds();
         bPending = Owner->Send(TEXT("/api/mind/subjects"), Body,
             [Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this)), Now, Id, Subject, bRefresh](int32, FObject Result)
         {
             const auto Self = Weak.Pin();
             if (!Self || Id != Self->RequestId) return;
             Self->bPending = false;
+            const double ReadBegan = Self->ReadStarted;
+            Self->ReadStarted = 0;
             const auto Current = Self->Current();
             if (!Now.SameOwner(Current) || Now.bControlling != Current.bControlling)
             {
@@ -400,6 +439,11 @@ private:
                 Self->Verify();
                 return;
             }
+            if (Self->bPeoplePage && Self->bQueuedPeopleQuery)
+            {
+                Self->ReadPeople();
+                return;
+            }
             if (!Bool(Result, TEXT("ok"))
                 || !SameWireText(String(Result, TEXT("worldId")), String(Self->Mind, TEXT("worldId")))
                 || !SameWireText(String(Result, TEXT("generation")), String(Self->Mind, TEXT("generation"))))
@@ -409,6 +453,7 @@ private:
             }
             if (!Subject)
             {
+                if (!Self->Choices->NumSlots()) Self->ReadRegion->Reveal(ReadBegan);
                 Self->ShowPeople(Result);
                 return;
             }
@@ -467,17 +512,6 @@ private:
     void ShowPeople(const FObject& Result)
     {
         Choices->ClearChildren();
-        Choices->AddSlot().AutoHeight()[
-            SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Find a person")))
-            .Text(FText::FromString(PeopleQuery))
-            .OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Reason)
-            {
-                if (Reason != ETextCommit::OnEnter) return;
-                PeopleQuery = Text.ToString().Left(120);
-                auto Body = MakeShared<FJsonObject>();
-                Body->SetStringField(TEXT("query"), PeopleQuery);
-                ReadPeople(Body);
-            })];
         for (const auto& Value : Array(Result, TEXT("subjects")))
         {
             const auto Person = Record(Value);
@@ -580,6 +614,7 @@ private:
             if (const auto Self = Weak.Pin(); Self && Self->RequestId == Id)
                 Self->Finish(Before, Result, true);
         });
+        bSaving = bPending;
         if (!bPending) Unavailable();
         return FReply::Handled();
     }
@@ -588,15 +623,18 @@ private:
     TWeakObjectPtr<UOpenLegendSession> Session;
     TFunction<void()> Opened;
     TSharedPtr<SMultiLineEditableTextBox> Editor;
+    TSharedPtr<SEditableTextBox> PeopleSearch;
     TSharedPtr<SOpenLegendNicknameField> Name;
     TSharedPtr<SVerticalBox> Choices;
+    TSharedPtr<SMenuReadRegion> ReadRegion;
     FObject Mind, Selected, LatestNote;
     FNickname LatestName;
     FString Baseline, Cursor, PeopleQuery;
     FText Status;
     uint64 RequestId = 0;
-    bool bPeoplePage = false;
-    bool bOpen = false, bPending = false, bCurrent = false, bDirty = false, bConflict = false;
+    double ReadStarted = 0;
+    bool bPeoplePage = false, bQueuedPeopleQuery = false;
+    bool bOpen = false, bPending = false, bSaving = false, bCurrent = false, bDirty = false, bConflict = false;
 };
 class SOpenLegendNickname final : public SCompoundWidget
 {

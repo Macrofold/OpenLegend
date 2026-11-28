@@ -61,6 +61,8 @@ public:
     // Delivery failure after dispatch has status 0, which leaves the remote outcome unknown.
     // Before sending a consequential operation, retain its original recovery identity in its owner.
     bool Send(const FString& Route, TSharedPtr<FJsonObject> Body, FReply Completion = {});
+    // A checkpoint load deliberately replaces the scoped stream, even if its reply is withdrawn.
+    bool LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion);
     bool Read(const FString& Route, FReply Completion);
 
     // Commit the viewing owner's one pending record to the local vault before dispatch.
@@ -119,6 +121,7 @@ private:
     FString Cookie;
     FString AccountId;
     FString StreamScope;
+    FString LoadingFromTimeline;
     uint64 Generation = 0;
     uint64 ScopeGeneration = 0;
     uint64 PresenceSequence = 0;
@@ -126,6 +129,8 @@ private:
     double EventDeadline = 0;
     double NextPresenceAt = 0;
     double EntryDeadline = 0;
+    double WorldLoadDeadline = 0;
+    FText WorldLoadStatus;
     bool bProtocolReady = false;
     bool bPresent = false;
     bool bViewTemporarilyUnavailable = false;

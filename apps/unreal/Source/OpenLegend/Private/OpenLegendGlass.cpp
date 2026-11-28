@@ -4,14 +4,17 @@
 #include "Brushes/SlateBorderBrush.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Framework/Application/SlateApplication.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/SlateStyle.h"
 #include "Styling/StyleDefaults.h"
+#include "Widgets/Images/SThrobber.h"
 #include "Widgets/Layout/SBackgroundBlur.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/SToolTip.h"
 #include "Widgets/Text/STextBlock.h"
@@ -25,6 +28,53 @@
 
 namespace OpenLegend
 {
+void SMenuReadRegion::Construct(const FArguments& Args)
+{
+    ChildSlot[SNew(SOverlay)
+        + SOverlay::Slot()[SAssignNew(Body, SBox)[Args._Content.Widget]]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[
+            SNew(SThrobber).Visibility_Lambda([WaitingSince = Args._WaitingSince] {
+                const double Started = WaitingSince.Get(0.0);
+                return Started > 0 && FPlatformTime::Seconds() - Started >= 0.5
+                    ? EVisibility::HitTestInvisible : EVisibility::Hidden;
+            })]];
+}
+
+void SMenuReadRegion::SetContent(TSharedRef<SWidget> Content)
+{
+    Body->SetContent(MoveTemp(Content));
+}
+
+void SMenuReadRegion::ShowImmediately()
+{
+    RevealAt = 0;
+    Body->SetRenderOpacity(1.f);
+}
+
+void SMenuReadRegion::Reveal(double Started)
+{
+    const double Now = FPlatformTime::Seconds();
+    if (Started <= 0 || Now - Started < 0.12 || IsGlassMotionReduced()) return;
+    RevealAt = Now;
+    Body->SetRenderOpacity(0.55f);
+    if (bAnimating) return;
+    bAnimating = true;
+    RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SMenuReadRegion::AdvanceReveal));
+}
+
+EActiveTimerReturnType SMenuReadRegion::AdvanceReveal(double, float)
+{
+    const float Progress = static_cast<float>((FPlatformTime::Seconds() - RevealAt) / 0.14);
+    if (RevealAt > 0 && Progress < 1.f && !IsGlassMotionReduced())
+    {
+        Body->SetRenderOpacity(FMath::Lerp(0.55f, 1.f, Progress));
+        return EActiveTimerReturnType::Continue;
+    }
+    bAnimating = false;
+    ShowImmediately();
+    return EActiveTimerReturnType::Stop;
+}
+
 namespace
 {
     bool bNight = false;

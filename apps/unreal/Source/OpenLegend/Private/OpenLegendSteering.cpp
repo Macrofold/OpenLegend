@@ -14,6 +14,18 @@ namespace
     constexpr int32 MaxSpans = 32;
     constexpr int64 MaxSequence = 9007199254740991LL;
     constexpr double ContinuousUpdateSeconds = 0.18;
+    constexpr double SteeringPredictionMarginSeconds = 1. / 60.;
+
+    double PredictedSteeringTime(double LocalGameSeconds, double ClockRatio)
+    {
+#if UE_BUILD_DEVELOPMENT
+        static const bool bDisabled = FParse::Param(FCommandLine::Get(), TEXT("OpenLegendDisableSteeringPredictionMargin"));
+        if (bDisabled) return LocalGameSeconds;
+#endif
+        // Local key edges and server admission do not occur at the same instant.
+        // Build a small margin without waiting a frame before showing motion.
+        return FMath::Max(LocalGameSeconds * .5, LocalGameSeconds - SteeringPredictionMarginSeconds * ClockRatio);
+    }
 
     bool BlendSteeringCorrection()
     {
@@ -158,7 +170,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         const double CreditedTravel = (NewConfirmed - ConfirmedTime) * MetersPerGameSecond;
         // A cut that settles exactly its share of the straight span leaves the
         // replay endpoint unchanged. Skip both sweeps for that ordinary case.
-        bRebasePrediction = NewConfirmed > History.Last().Time
+        bRebasePrediction = NewConfirmed > PredictedSteeringTime(History.Last().Time, Ratio)
             || !FMath::IsNearlyEqual(ConfirmedTravel.Size(), CreditedTravel, UE_DOUBLE_KINDA_SMALL_NUMBER)
             || !FlatTravel.GetSafeNormal().Equals(Dispatched, UE_DOUBLE_KINDA_SMALL_NUMBER);
         if (bRebasePrediction)
@@ -658,13 +670,17 @@ FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendSc
     for (const auto& Span : History)
     {
         if (Remaining <= 0) break;
-        const double Unprocessed = Span.Time - (Span.Sequence == Active ? ConfirmedTime : 0);
+        const double Processed = Span.Sequence == Active ? ConfirmedTime : 0;
+        const double Unprocessed = Span.Time - Processed;
         if (Unprocessed <= 0) continue;
         const double Seconds = FMath::Min(Unprocessed, Remaining);
         Remaining -= Seconds;
+        // The margin belongs to the whole span, not to whatever part of it
+        // Rust has confirmed. A new view cannot make the margin grow again.
+        const double Predicted = FMath::Clamp(PredictedSteeringTime(Span.Time, Ratio) - Processed, 0., Seconds);
         const double Turning = bMoving && Span.Sequence == Sequence && PendingTurnAt > 0
             ? FMath::Clamp((Now - PendingTurnAt) * Ratio, 0.0, Unprocessed) : 0;
-        const double Straight = FMath::Min(Seconds, Unprocessed - Turning);
+        const double Straight = FMath::Min(Predicted, Unprocessed - Turning);
         const auto Apply = [&](FVector2D Direction, double Duration)
         {
             if (Duration <= 0) return true;
@@ -676,7 +692,7 @@ FOpenLegendSteering::FPrediction FOpenLegendSteering::Replay(const AOpenLegendSc
                 Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Direction.X, Direction.Y));
             return bComplete;
         };
-        if (!Apply(Span.Direction, Straight) || !Apply(Pending, Seconds - Straight)) return Pose;
+        if (!Apply(Span.Direction, Straight) || !Apply(Pending, Predicted - Straight)) return Pose;
     }
     Pose.bComplete = true;
     return Pose;

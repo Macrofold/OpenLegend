@@ -3,7 +3,9 @@
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendActions.h"
+#include "OpenLegendGlass.h"
 #include "Framework/Application/SlateApplication.h"
+#include "HAL/PlatformTime.h"
 #include "Widgets/Layout/SBorder.h"
 #include "OpenLegendMenuStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -145,21 +147,26 @@ public:
 private:
     void Changed() { UpdateView(false); }
 
-    void UpdateView(bool bForce)
+    void UpdateView(bool bOpening)
     {
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
         const FString Scope = String(Object(View, TEXT("access")), TEXT("scope"));
         const FString Timeline = String(View, TEXT("saveTimeline"));
-        if (!SameWireText(Scope, CurrentScope) || !SameWireText(Timeline, CurrentTimeline))
+        const FString Epoch = String(View, TEXT("historyEpoch"));
+        const bool bScopeChanged = !SameWireText(Scope, CurrentScope) || !SameWireText(Timeline, CurrentTimeline)
+            || !SameWireText(Epoch, CurrentEpoch);
+        if (bScopeChanged)
         {
             ResetOffer();
             ActiveRecipe.Reset();
             MoreOptions.Reset();
+            OfferFeedback.Reset();
             Duration.Reset();
             CurrentScope = Scope;
             CurrentTimeline = Timeline;
+            CurrentEpoch = Epoch;
             ChosenRecipe.Reset(); Category.Reset(); Source.Reset(); Query.Reset(); bHaveAll = false;
-            Rows.Reset(); ShownMethod.Reset(); bForce = true;
+            Rows.Reset(); ShownMethod.Reset(); bRendered = false;
             Search->SetText(FText::GetEmpty());
             Owned->SetIsChecked(ECheckBoxState::Unchecked);
             Categories->ClearChildren(); Recipes->ClearChildren(); Details->ClearChildren(); Sources->ClearChildren();
@@ -178,8 +185,8 @@ private:
         const auto Release = Object(View, TEXT("presentationRelease"));
         const bool bNewRecipes = Rows.Pin() != Rec;
         const bool bNewArt = ArtRelease.Pin() != Release;
-        const bool bListChanged = bForce || bNewRecipes || bNewArt || CraftingConfig.Pin() != Config;
-        const bool bOffersChanged = bForce || bNewRecipes || bPaused != Paused
+        const bool bListChanged = bScopeChanged || !bRendered || bNewRecipes || bNewArt || CraftingConfig.Pin() != Config;
+        const bool bOffersChanged = bOpening || bScopeChanged || bNewRecipes || bPaused != Paused
             || bControl != Control || Stock != InventoryRevision || bAlive != Alive;
         const bool bTimingChanged = Rate != Speed || bPaused != Paused;
         if (!bListChanged && !bOffersChanged && !bTimingChanged) return;
@@ -208,6 +215,7 @@ private:
         if (!bVisible || !Session.IsValid()) return;
         const auto View = Session->GetView();
         if (!View) return;
+        bRendered = true;
         const bool bCategoryFocused = Categories->HasFocusedDescendants();
         const bool bSourceFocused = Sources->HasFocusedDescendants();
         const bool bRecipeFocused = Recipes->HasFocusedDescendants();
@@ -296,17 +304,20 @@ private:
             Recipes->AddSlot().AutoHeight()[Line(Array(View,TEXT("recipes")).IsEmpty() ?
                 TEXT("No methods learned yet.") : TEXT("No recipes match."))];
         const FString MethodId = String(Method, TEXT("id"));
-        bRefreshOffer |= !SameWireText(ActiveRecipe, MethodId);
+        const bool bRecipeChanged = !SameWireText(ActiveRecipe, MethodId);
+        if (bRecipeChanged) ResetOffer();
+        bRefreshOffer |= bRecipeChanged;
         ActiveRecipe = MethodId;
         if (bNewArt || ShownMethod != Method)
         {
             if (Details->HasFocusedDescendants()) ReplacementFocus = Search;
             ShownMethod = Method;
             MoreOptions.Reset();
+            OfferFeedback.Reset();
             Duration.Reset();
             Details->ClearChildren();
             if (Method) RenderDetails(Method, bArt);
-            if (!bRefreshOffer) DisplayOptions();
+            DisplayOptions();
         }
         if (bRefreshOffer) RefreshOffer();
         if (ReplacementFocus) FSlateApplication::Get().SetKeyboardFocus(ReplacementFocus);
@@ -370,8 +381,10 @@ private:
                     && bControl && CanSubmit()) Submit(MakeShared<FJsonObject>(*Command));
                 return FReply::Handled();
             })];
-        Details->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
-            .AutoWrapText(true).Text_Lambda([this]{ return FText::FromString(OfferMessage); })];
+        Details->AddSlot().AutoHeight()[SAssignNew(OfferFeedback, SMenuReadRegion)
+            .WaitingSince_Lambda([this] { return OfferStarted; })[
+                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                    .AutoWrapText(true).Text_Lambda([this]{ return FText::FromString(OfferMessage); })]];
         auto MethodDetails=SNew(SVerticalBox);
         MethodDetails->AddSlot().AutoHeight()[Line(String(Method,TEXT("name")),true)];
         if (!Provenance.IsEmpty()) MethodDetails->AddSlot().AutoHeight()[Line(Provenance)];
@@ -406,26 +419,32 @@ private:
 
     void RefreshOffer()
     {
-        const bool bRestoreFocus = MoreOptions && MoreOptions->HasFocusedDescendants();
-        ResetOffer();
-        DisplayOptions();
+        const bool bKeepRows = bControl && bAlive;
+        const bool bClearingRows = !bKeepRows && !OfferRows.IsEmpty();
+        const bool bRestoreFocus = bClearingRows && MoreOptions && MoreOptions->HasFocusedDescendants();
+        // A same-recipe refresh can retain the rows. Its new request generation
+        // disables their commands until the server admits fresh offers.
+        ResetOffer(bKeepRows);
+        if (bClearingRows) DisplayOptions();
         if (bRestoreFocus) FocusSearch();
-        if (!ActiveRecipe.IsEmpty() && bControl) ReadOffer();
+        if (!ActiveRecipe.IsEmpty() && bControl && bAlive) ReadOffer();
     }
 
-    void ResetOffer()
+    void ResetOffer(bool bKeepRows = false)
     {
         ++Request;
+        OfferStarted = 0;
         Offer.Reset();
         OfferMessage.Reset();
-        OfferRows.Reset();
+        if (OfferFeedback) OfferFeedback->ShowImmediately();
+        if (!bKeepRows) OfferRows.Reset();
     }
 
     void DisplayOptions()
     {
         if (!MoreOptions) return;
         if (OfferRows.IsEmpty()) { MoreOptions->SetContent(SNullWidget::NullWidget); return; }
-        const uint64 Generation=Request;
+        const uint64 Generation=OptionsGeneration;
         const auto Current=[this,Generation]{return Generation==Request && bVisible && bControl && CanSubmit();};
         MoreOptions->SetContent(MakeOpenLegendActionList(OfferRows,Current,[this,Current](FObject Row)
         {
@@ -439,14 +458,19 @@ private:
         const uint64 Id = Request;
         auto Body = MakeShared<FJsonObject>();
         Body->SetStringField(TEXT("recipeId"), ActiveRecipe);
-        OfferMessage = TEXT("Checking supplies…");
+        OfferStarted = FPlatformTime::Seconds();
         if (!Session->Send(TEXT("/api/actions"), Body, [Weak=SharedThis(this).ToWeakPtr(),Id](int32 Status, FObject Result)
         {
             const auto Self = Weak.Pin();
             if (!Self || !Self->bVisible || Self->Request != Id) return;
+            const double Started = Self->OfferStarted;
+            Self->OfferStarted = 0;
             Self->OfferMessage = String(Result,TEXT("message"));
             if (Status == 200 && Bool(Result,TEXT("ok")))
             {
+                const bool bFirstOptions = Self->OfferRows.IsEmpty();
+                Self->OfferRows.Reset();
+                Self->OptionsGeneration = Id;
                 for (const auto& Entry : Array(Object(Result,TEXT("catalogue")),TEXT("actions")))
                 {
                     const auto Row = Record(Entry);
@@ -461,10 +485,17 @@ private:
                         Self->OfferMessage = String(Row,TEXT("reason"));
                     }
                 }
+                const bool bRestoreFocus = Self->MoreOptions && Self->MoreOptions->HasFocusedDescendants();
                 Self->DisplayOptions();
+                if (bRestoreFocus) Self->FocusSearch();
+                if (Self->OfferFeedback && bFirstOptions) Self->OfferFeedback->Reveal(Started);
             }
             if (!Self->Offer && Self->OfferMessage.IsEmpty()) Self->OfferMessage = TEXT("Could not read this recipe’s current action.");
-        })) OfferMessage = TEXT("Could not read this recipe’s current action.");
+        }))
+        {
+            OfferStarted = 0;
+            OfferMessage = TEXT("Could not read this recipe’s current action.");
+        }
     }
 
     TWeakObjectPtr<UOpenLegendSession> Session;
@@ -476,13 +507,14 @@ private:
     TSharedPtr<SVerticalBox> Categories, Sources, Recipes, Details;
     TWeakPtr<FJsonValue> Rows;
     TWeakPtr<const FJsonObject> CraftingConfig, ArtRelease;
-    FString CurrentScope, CurrentTimeline, ChosenRecipe, Query, Category, Source, ActiveRecipe, OfferMessage;
+    FString CurrentScope, CurrentTimeline, CurrentEpoch, ChosenRecipe, Query, Category, Source, ActiveRecipe, OfferMessage;
     FObject ShownMethod, Offer;
     TSharedPtr<SBox> MoreOptions;
+    TSharedPtr<SMenuReadRegion> OfferFeedback;
     TArray<FObject> OfferRows;
-    bool bVisible=false, bHaveAll=false, bPaused=false, bControl=false, bAlive=false;
-    double Rate=0, InventoryRevision=-1;
-    uint64 Request=0;
+    bool bVisible=false, bRendered=false, bHaveAll=false, bPaused=false, bControl=false, bAlive=false;
+    double Rate=0, InventoryRevision=-1, OfferStarted=0;
+    uint64 Request=0, OptionsGeneration=0;
 };
 }
 

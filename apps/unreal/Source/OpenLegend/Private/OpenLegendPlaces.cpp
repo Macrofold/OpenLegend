@@ -7,7 +7,6 @@
 #include "OpenLegendMap.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Guid.h"
-#include "Widgets/Images/SThrobber.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SComboBox.h"
@@ -167,15 +166,11 @@ public:
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(STextBlock).Visibility(this, &SOpenLegendPlaces::ResultVisibility).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SThrobber).Visibility_Lambda([this]
-                    {
-                        return ActiveRead && FPlatformTime::Seconds() - Started >= 0.5
-                            ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
-                    })]
-                + SVerticalBox::Slot().AutoHeight()[
                     SNew(SBox).MaxDesiredHeight(340).Visibility(this, &SOpenLegendPlaces::ResultVisibility)[
-                        SNew(SJadePane).Padding(FMargin(5))[SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
-                        + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]
+                        SNew(SJadePane).Padding(FMargin(5))[SAssignNew(ReadRegion, SMenuReadRegion)
+                            .WaitingSince_Lambda([this] { return ActiveRead ? Started : 0.; })[
+                                SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+                                + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SHorizontalBox).Visibility(this, &SOpenLegendPlaces::ResultVisibility)
                     + SHorizontalBox::Slot().AutoWidth()[
@@ -245,11 +240,11 @@ public:
 
     bool SetOpen(bool bWantOpen, bool bMap)
     {
-        if (bOpen && bWantOpen && bMap != bShowMap && !CanNavigate()) return false;
+        if (bOpen && bWantOpen && bMap != bShowMap && !CanLeave()) return false;
         if (bWantOpen) bShowMap = bMap;
         if (bWantOpen == bOpen) return true;
         if (bWantOpen) Open();
-        else if (CanNavigate()) Close();
+        else if (CanLeave()) Close();
         else if (bNoteDirty || MarkerDraft)
             Status = FText::FromString(TEXT("Save or discard your changes before leaving the map."));
         return bWantOpen == bOpen;
@@ -266,6 +261,7 @@ private:
     EVisibility MapVisibility() const { return bShowMap && Map && Map->HasBounds() ? EVisibility::Visible : EVisibility::Collapsed; }
     bool CanRead() const { return bOpen && Key.IsUsable() && !ActiveRead; }
     bool CanNavigate() const { return CanRead() && !bNoteDirty && !MarkerDraft; }
+    bool CanLeave() const { return !bNoteDirty && !MarkerDraft && (!ActiveRead || bReadingPlaces); }
 
     FObject View() const { return Session.IsValid() ? Session->GetView() : nullptr; }
 
@@ -290,6 +286,8 @@ private:
     FReply Close()
     {
         bOpen = false;
+        ActiveRead = 0;
+        bReadingPlaces = false;
         bTools = bShowList = false;
         PendingNote.Reset();
         ClearMarker();
@@ -312,6 +310,7 @@ private:
         Inspection.Reset();
         ClearEditor();
         Status = FText::GetEmpty();
+        ReadRegion->ShowImmediately();
         Rows->ClearChildren();
         Scroll->ScrollToStart();
         UpdatePins();
@@ -407,6 +406,7 @@ private:
     {
         if (CanNavigate())
         {
+            bShowList = true;
             for (const auto& Place : Places)
             {
                 FVector2D Point;
@@ -429,6 +429,7 @@ private:
         if (!Owner) return;
         const uint64 Read = ++ReadSequence;
         ActiveRead = Read;
+        bReadingPlaces = true;
         Started = FPlatformTime::Seconds();
         Status = FText::GetEmpty();
         const uint64 Generation = PageGeneration;
@@ -442,6 +443,7 @@ private:
         if (!bSent)
         {
             ActiveRead = 0;
+            bReadingPlaces = false;
             Status = FText::FromString(TEXT("Could not open known places. Try refreshing."));
         }
     }
@@ -451,6 +453,7 @@ private:
     {
         if (ActiveRead != Read) return;
         ActiveRead = 0;
+        bReadingPlaces = false;
         if (!bOpen || PageGeneration != Generation || Key != ReadKey(View())) return;
         const auto Place = Object(Result, TEXT("place"));
         const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
@@ -467,9 +470,12 @@ private:
         {
             Inspection = Result;
             RenderInspection(Place);
+            ReadRegion->Reveal(Started);
             return;
         }
+        const bool bFirstRows = !Rows->NumSlots() && !Entries->IsEmpty();
         UsePlacePage(Result, *Entries, RequestedCursor);
+        if (bFirstRows) ReadRegion->Reveal(Started);
     }
 
     void UsePlacePage(const FObject& Result, const TArray<TSharedPtr<FJsonValue>>& Entries, const FString& RequestedCursor)
@@ -1167,6 +1173,7 @@ private:
     TSharedPtr<SEditableTextBox> Search;
     TSharedPtr<SMultiLineEditableTextBox> NoteEditor;
     TSharedPtr<SVerticalBox> Rows;
+    TSharedPtr<SMenuReadRegion> ReadRegion;
     TSharedPtr<SScrollBox> Scroll;
     FText Status;
     FPlaceKey Key;
@@ -1182,7 +1189,7 @@ private:
     bool bPlacingMarker = false;
     uint64 PageGeneration = 0, ReadSequence = 0, ActiveRead = 0;
     double Started = 0;
-    bool bOpen = false, bNoteDirty = false, bStaleDraft = false;
+    bool bOpen = false, bReadingPlaces = false, bNoteDirty = false, bStaleDraft = false;
 };
 }
 
