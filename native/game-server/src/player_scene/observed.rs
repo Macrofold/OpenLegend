@@ -6,7 +6,7 @@ use super::SceneError;
 use crate::player_references::PlayerReferences;
 use indexmap::IndexMap;
 use openlegend_simulation::{
-    capture::{PlayerObservedBody, PlayerPerception},
+    capture::{PlayerObservedBody, PlayerPerception, WitnessedContactMotion},
     host::{ByteBudget, ByteReservation},
     reception::{AttributeView, CarriedItem, FacetRole, ObservedPileItem, SensoryFacet},
     state::{Named, Point},
@@ -37,7 +37,17 @@ pub struct PreparedContacts {
     pub entities: Vec<ObservedEntity>,
     pub current_place_label: Option<JsText>,
     pub sight_confirmed_through: Option<f64>,
+    witnessed_contact: Option<usize>,
     _custody: ByteReservation,
+}
+
+impl PreparedContacts {
+    /// Remove the trial's single optional field if its evidence changed after preparation.
+    pub(crate) fn withdraw_witnessed_motion(&mut self) {
+        if let Some(index) = self.witnessed_contact.take() {
+            self.entities[index].witnessed_motion = None;
+        }
+    }
 }
 
 #[derive(PartialEq, Serialize)]
@@ -141,6 +151,8 @@ pub struct ObservedEntity {
     #[serde(skip_serializing_if = "Option::is_none")]
     health: Option<f64>,
     observed_moving: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    witnessed_motion: Option<Box<WitnessedContactMotion>>,
     position: Point,
     support_surface_id: Option<String>,
     heading: f64,
@@ -202,6 +214,7 @@ pub fn prepare_contacts(
     entities
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
+    let mut witnessed_contact = None;
     for row in read.bodies() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
@@ -211,7 +224,8 @@ pub fn prepare_contacts(
                 .checked_add(bound)
                 .ok_or(SceneError::Capacity)?,
         )?;
-        entities.push(project_contact(
+        let witnessed_motion = row.witnessed_motion();
+        let mut contact = project_contact(
             row,
             read.sight_confirmed_through,
             policy,
@@ -219,12 +233,23 @@ pub fn prepare_contacts(
             player_can_speak,
             trade_reader_revision,
             inspected_storage,
-        )?);
+        )?;
+        // Only the trial's selected contact owns the additional data. If its
+        // budget is unavailable, keep the ordinarily admitted body.
+        if let Some(motion) = witnessed_motion.filter(|motion| motion.to == contact.position)
+            && let Some(bytes) = custody.bytes().checked_add(size_of::<WitnessedContactMotion>())
+            && custody.resize(bytes).is_ok()
+        {
+            contact.witnessed_motion = Some(Box::new(motion));
+            witnessed_contact = Some(entities.len());
+        }
+        entities.push(contact);
     }
     Ok(PreparedContacts {
         entities,
         current_place_label: read.current_place_label.cloned(),
         sight_confirmed_through: read.sight_confirmed_through,
+        witnessed_contact,
         _custody: custody,
     })
 }
@@ -399,6 +424,7 @@ fn project_contact(
         attributes,
         health,
         observed_moving,
+        witnessed_motion: None,
         position: body.position,
         support_surface_id: body.support_surface_id.clone(),
         heading: body.heading,
@@ -497,6 +523,7 @@ impl EntityFields<'_> {
             "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
+            "witnessedMotion"=>witnessed_motion,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -520,6 +547,7 @@ impl Serialize for EntityFields<'_> {
           "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
+          "witnessedMotion"=>witnessed_motion,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

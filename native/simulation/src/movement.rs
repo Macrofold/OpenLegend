@@ -506,11 +506,14 @@ struct MotionPreview {
     seconds: f64,
     distance_budget: f64,
     track: MotionTrack,
+    same_support: bool,
+    replaced_sample: bool,
     reservation: crate::host::ByteReservation,
 }
 pub(crate) struct MotionForecast {
     pub track: MotionTrack,
     pub complete: bool,
+    pub exact_ground_track: bool,
     pub reservation: crate::host::ByteReservation,
 }
 
@@ -630,6 +633,8 @@ impl MotionCursor {
         pose.push(point.point());
         cursor.preview = Some(MotionPreview {
             forecast: true,
+            same_support: true,
+            replaced_sample: false,
             seconds,
             distance_budget,
             track: MotionTrack { at, pose },
@@ -661,7 +666,7 @@ impl MotionCursor {
         at.push(0.0);
         pose.push(self.position.point());
         self.preview = Some(MotionPreview {
-            forecast: false, seconds, distance_budget,
+            forecast: false, seconds, distance_budget, same_support: true, replaced_sample: false,
             track: MotionTrack { at, pose }, reservation,
         });
         Ok(())
@@ -690,6 +695,7 @@ impl MotionCursor {
         Ok(Some(MotionForecast {
             track: preview.track,
             complete,
+            exact_ground_track: preview.same_support && !preview.replaced_sample,
             reservation: preview.reservation,
         }))
     }
@@ -898,6 +904,9 @@ impl MotionCursor {
     }
     fn move_to(&mut self, point: Point, support: String) {
         let from = self.position.point();
+        if let Some(preview) = &mut self.preview {
+            preview.same_support &= support == self.position.surface_id;
+        }
         let dx = point.x - from.x;
         let dz = point.z - from.z;
         if dx.hypot(dz) > 1e-8 {
@@ -921,11 +930,15 @@ impl MotionCursor {
                     preview.track.at.push(at);
                     preview.track.pose.push(self.position.point());
                 } else {
-                    *preview
+                    let last = preview
                         .track
                         .pose
                         .last_mut()
-                        .expect("initial motion pose") = self.position.point();
+                        .expect("initial motion pose");
+                    // Aim can use the existing merged timestamps. A witnessed
+                    // leg must account for every different point it traversed.
+                    preview.replaced_sample |= *last != self.position.point();
+                    *last = self.position.point();
                 }
             }
         }

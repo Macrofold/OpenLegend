@@ -1983,6 +1983,10 @@ impl Entity {
             ..ordinary.into_owned()
         })
     }
+    pub(crate) fn is_native_animal(&self) -> bool {
+        self.animal.is_some() && self.actor.as_ref().is_some_and(|actor| actor.controller == "native")
+    }
+
     pub fn actively_participates(&self) -> bool {
         self.retirement.is_none()
             && self.actor.as_ref().is_none_or(|actor| {

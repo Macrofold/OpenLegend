@@ -92,12 +92,20 @@ private:
 
     struct FContact
     {
+        struct FWitnessedStep
+        {
+            FVector From;
+            double Duration;
+            double Elapsed = 0;
+        };
+
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
         TWeakObjectPtr<UBoxComponent> WalkBlocker;
         FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector, StartFoot = FVector::ZeroVector;
         double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, ClipUntil = 0, SampleTime = 0;
         double Heading = 0, Width = 0, Height = 0;
         bool bArtOnlyTurn = false;
+        TOptional<FWitnessedStep> WitnessedStep;
         OpenLegend::FObject Projection;
         FBodyArt Art;
     };
@@ -244,11 +252,11 @@ private:
     void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, bool bContinuous);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
-        double Height, double Seconds, double Rate, bool bContinuous);
+        double Height, double Seconds, double Rate, bool bContinuous, const TSharedPtr<FJsonValue>& WitnessedMotion);
     void RefreshFireLights(const FVector& Viewer);
     void SetFireShadows(bool bCast);
     static void PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
-        double Height, double Yaw, TOptional<double> VisualYaw = {});
+        double Height, double Yaw, TOptional<double> VisualYaw = {}, TOptional<FVector> VisualFoot = {});
     static void PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw);
     void AddSurface(FSurface Surface, UPrimitiveComponent* Shape);
     void IndexSupportSeams(int32 AuthoredCount);

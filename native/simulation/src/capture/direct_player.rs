@@ -478,9 +478,15 @@ pub struct PlayerObservedBody<'a> {
     pub trade_eligible: bool,
     pub gift_heads: &'a [crate::handover::GiftHead],
     current: &'a [Arc<CapturedCurrentFacet>],
+    witnessed_motion: Option<super::WitnessedContactMotion>,
 }
 
 impl<'a> PlayerObservedBody<'a> {
+    /// The opt-in trial's proved leg, scoped to this exact contact.
+    pub fn witnessed_motion(&self) -> Option<super::WitnessedContactMotion> {
+        self.witnessed_motion
+    }
+
     /// Upper bound for the independently retained public body and selected
     /// facet values. One accepted name may also appear in a trade summary;
     /// opaque references and fixed wire carriers use their own small bound.
@@ -526,7 +532,7 @@ impl<'a> PlayerPerception<'a> {
     /// A missing slot indicates invalid capture structure, so a consumer must
     /// refuse its projection rather than removing that subject from the view.
     pub fn bodies(&self) -> impl ExactSizeIterator<Item = Option<PlayerObservedBody<'a>>> + '_ {
-        self.read.bodies.iter().map(|value| {
+        self.read.bodies.iter().enumerate().map(|(index, value)| {
             let player = value.player.as_ref()?;
             let end = value.first.checked_add(value.count)?;
             let current = self.read.evidence.cut().current.get(value.first..end)?;
@@ -554,6 +560,9 @@ impl<'a> PlayerPerception<'a> {
                 trade_eligible: player.trade_eligible,
                 gift_heads: &player.gift_heads,
                 current,
+                witnessed_motion: self.read.witnessed_motion
+                    .filter(|(subject_index, _)| *subject_index == index)
+                    .map(|(_, motion)| motion),
             })
         })
     }

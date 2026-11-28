@@ -1498,6 +1498,22 @@ impl AdvanceCursor {
                     self.phase = Phase::Continue;
                 }
                 Phase::Continue => {
+                    if let Some((pair, mut progress)) =
+                        self.witness_pair.zip(self.witness_progress.take())
+                    {
+                        if let Some(check) = self.witness_check.take() {
+                            let Some(AdvanceAnswer::Geometry(answer)) = answer.take() else {
+                                return Err(invalid().into());
+                            };
+                            check.settle(&mut progress, answer);
+                        } else {
+                            self.witness_check = progress.check(pair, core, budget, |core| self.binding(core));
+                        }
+                        self.witness_progress = Some(progress);
+                        if self.witness_check.is_some() {
+                            return Ok(Progress::Geometry);
+                        }
+                    }
                     // Source settles the complete endpoint's commitments after
                     // its remains and receiving occurrences, before continuing.
                     advance_commitments(core, self.events(), budget)?;
@@ -1541,6 +1557,7 @@ impl AdvanceCursor {
                         navigation: std::mem::take(&mut self.navigation),
                         entity_routes_pending: self.entity_routes_pending,
                         continuation: self.continuation.take(),
+                        witness_progress: self.witness_progress.take(),
                         release_reviews: std::mem::take(&mut self.release_reviews),
                         events: std::mem::take(&mut self.events),
                         _reservation: self.reservation.take().ok_or_else(invalid)?,

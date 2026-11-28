@@ -99,7 +99,7 @@ pub(crate) struct MoveAdvanceCursor {
     seconds: f64,
     phase: Phase,
     motion: Option<MotionOperation>,
-    record_motion: bool,
+    record_motion: Option<bool>,
     observed_track: Option<super::MotionForecast>,
     contact: Option<Box<ImpactCursor>>,
     timed_contact_review: Option<Box<(crate::contact::StrikePermission, ByteReservation)>>,
@@ -192,7 +192,7 @@ impl MoveAdvanceCursor {
             seconds,
             phase: Phase::Start,
             motion: None,
-            record_motion: false,
+            record_motion: None,
             observed_track: None,
             contact: None,
             timed_contact_review: None,
@@ -318,15 +318,24 @@ impl MoveAdvanceCursor {
             self.binding,
             &self.budget,
         )?;
-        if self.record_motion && self.seconds > 0.0 && distance > 0.0 {
-            motion.record_execution(self.seconds, distance)?;
+        if let Some(required) = self.record_motion
+            && self.seconds > 0.0 && distance > 0.0
+        {
+            let recording = motion.record_execution(self.seconds, distance);
+            if required {
+                recording?;
+            }
         }
         self.motion = Some(motion);
         self.phase = phase;
         Ok(())
     }
     pub(crate) fn record_movement(&mut self) {
-        self.record_motion = true;
+        self.record_motion = Some(true);
+    }
+
+    pub(crate) fn try_record_movement(&mut self) {
+        self.record_motion = Some(false);
     }
 
     pub(crate) fn take_executed_track(&mut self) -> Option<super::MotionForecast> {

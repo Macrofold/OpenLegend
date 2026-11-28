@@ -491,12 +491,12 @@ void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving)
 }
 
 void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,
-    double Height, double Yaw, TOptional<double> VisualYaw)
+    double Height, double Yaw, TOptional<double> VisualYaw, TOptional<FVector> VisualFoot)
 {
     const FVector At = ToScene(Foot);
     const FRotator Rotation(0, Yaw, 0);
     Body.SetWorldLocationAndRotation(At + FVector(0, 0, Height * 50), Rotation);
-    PlaceBodyArt(Art, At, VisualYaw.Get(Yaw));
+    PlaceBodyArt(Art, VisualFoot ? ToScene(VisualFoot.GetValue()) : At, VisualYaw.Get(Yaw));
 }
 
 void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw)
@@ -1015,9 +1015,15 @@ void AOpenLegendScene::Apply(const FObject& View)
     const auto Clock = Object(View, TEXT("clock"));
     const bool bPaused = Bool(Clock, TEXT("paused"));
     const bool bPicturePaused = bPaused || Bool(Clock, TEXT("preparingNavigation"));
-    // Experiment with a faster authored observer cadence. A current row can
-    // admit a pose and recent movement, never the path between two poses.
-    static const bool bMeasuredContacts = FParse::Param(FCommandLine::Get(), TEXT("OpenLegendMeasuredContacts"));
+    const uint64 PreviousGeometry = GeometryRevision;
+#if UE_BUILD_DEVELOPMENT
+    static const bool bWitnessedContacts = FParse::Param(FCommandLine::Get(), TEXT("OpenLegendWitnessedContactMotion"));
+#else
+    constexpr bool bWitnessedContacts = false;
+#endif
+    // A regular measured row admits a pose and recent movement. Only the
+    // witnessed trial may replay a path proved by the server.
+    static const bool bMeasuredContacts = bWitnessedContacts || FParse::Param(FCommandLine::Get(), TEXT("OpenLegendMeasuredContacts"));
     if (bPictureAnimationPaused != bPicturePaused)
     {
         bPictureAnimationPaused = bPicturePaused;
@@ -1104,11 +1110,14 @@ void AOpenLegendScene::Apply(const FObject& View)
         }
     }
 
-    if (bPaused && !MovingContacts.IsEmpty())
+    const bool bWitnessesInvalidated = bWitnessedContacts && (bPicturePaused || GeometryRevision != PreviousGeometry);
+    if ((bPaused || bWitnessesInvalidated) && !MovingContacts.IsEmpty())
     {
         for (const auto& Id : MovingContacts)
         {
             auto& Contact = Contacts.FindChecked(Id);
+            Contact.WitnessedStep.Reset();
+            Contact.bArtOnlyTurn = false;
             Contact.ShownFoot = Contact.Foot;
             Contact.ShownYaw = ToSceneYaw(Contact.Heading);
             PlaceBody(*Contact.Mesh,Contact.Art,Contact.Foot,Contact.Height,Contact.ShownYaw);
@@ -1179,16 +1188,28 @@ void AOpenLegendScene::Apply(const FObject& View)
             const bool bArtChanged = UpdateArt(Contact.Art, *Mesh, Source, Height);
             const bool bMoved = !bNew && !Foot.Equals(Contact.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER);
             const bool bPoseChanged = bArtChanged || bSizeChanged || bMoved || Heading != Contact.Heading;
-            const bool bContinuous = bPoseChanged && !bSizeChanged && !bArtChanged && !bPaused
-                && Contact.Projection && String(Contact.Projection, TEXT("supportSurfaceId")) == String(Source, TEXT("supportSurfaceId"));
-            if (bMeasuredContacts)
+            if (bPoseChanged || Contact.WitnessedStep)
             {
-                if (bPoseChanged)
-                    PlaceMeasuredContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous && !bPicturePaused);
-                AnimateBody(Contact.Art, !bPicturePaused && Bool(Source, TEXT("observedMoving")));
+                const FString Support = String(Source, TEXT("supportSurfaceId"));
+                const FString PreviousSupport = String(Contact.Projection, TEXT("supportSurfaceId"));
+                const bool bContinuous = !bSizeChanged && !bArtChanged && !bPaused
+                    && Contact.Projection && PreviousSupport == Support;
+                if (bMeasuredContacts)
+                {
+                    auto Witness = bWitnessedContacts && !bWitnessesInvalidated && bContinuous
+                        ? Source->TryGetField(TEXT("witnessedMotion")) : nullptr;
+                    if (Witness && (String(Source, TEXT("kind")) != TEXT("animal")
+                        || !String(Source, TEXT("bodyState")).IsEmpty() || Support.IsEmpty()
+                        || !SameWireText(PreviousSupport, Support)
+                        || !SameWireText(String(Contact.Projection, TEXT("bodyReference")), String(Source, TEXT("bodyReference")))))
+                        Witness.Reset();
+                    PlaceMeasuredContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio,
+                        bContinuous && !bPicturePaused, Witness);
+                }
+                else PlaceContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous);
             }
-            else if (bPoseChanged)
-                PlaceContact(Contact, Id, Foot, Heading, Height, Seconds, Speed * BaseRatio, bContinuous);
+            if (bMeasuredContacts)
+                AnimateBody(Contact.Art, !bPicturePaused && (Contact.WitnessedStep.IsSet() || Bool(Source, TEXT("observedMoving"))));
         }
         UpdateWalkBlocker(Contact, Source, Foot, Heading, Width, Height);
         Contact.SampleTime = Seconds;

@@ -414,6 +414,7 @@ impl RuntimePlayerViewSource {
 pub use crate::simulation::PlayerInputState as RuntimePlayerInputState;
 pub struct RuntimePlayerPublication {
     can_use_inventory: bool,
+    can_use_witnessed_motion: bool,
     _lease: PublicationLease,
 }
 
@@ -716,6 +717,10 @@ fn fish_offer<'a, T>(
 impl RuntimePlayerPublication {
     pub fn can_use_inventory(&self) -> bool {
         self.can_use_inventory
+    }
+    /// The prepared contact can still disclose its exact optional motion leg.
+    pub fn can_use_witnessed_motion(&self) -> bool {
+        self.can_use_witnessed_motion
     }
 }
 impl NativeWorldSession {
@@ -1843,6 +1848,13 @@ impl NativeWorldSession {
         if read.controls.is_none() {
             return Err(failure("player control preparation is unfinished"));
         }
+        let can_use_witnessed_motion = read.read.perception.witnessed_motion.is_none_or(|(index, motion)| {
+            let current = simulation.state.witness_trial.as_ref().and_then(|trial| {
+                trial.current(&simulation.state, &read.actor, &self.budget)
+            });
+            read.read.perception.bodies.get(index)
+                .is_some_and(|body| current == Some((body.source_id.as_str(), motion)))
+        });
         if let Some(source) = &read.view_source {
             let current = self.session.player_view_settings();
             let current_release = current.presentation_release.as_deref().map(RawValue::get);
@@ -1910,6 +1922,7 @@ impl NativeWorldSession {
         let lease = self.session.fence().begin_publication().map_err(failure)?;
         Ok(Some(RuntimePlayerPublication {
             can_use_inventory,
+            can_use_witnessed_motion,
             _lease: lease,
         }))
     }

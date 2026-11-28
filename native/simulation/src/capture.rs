@@ -12,6 +12,7 @@ use crate::simulation::SimulationState;
 use crate::worlds::{InstalledPersonalNameReader, OwnedPersonalName};
 use serde::{Serialize, Serializer};
 use std::mem::size_of;
+pub use crate::time::witness_motion::WitnessedContactMotion;
 mod controls;
 mod definitions;
 mod direct_player;
@@ -181,6 +182,7 @@ pub(crate) struct CapturedActorPerception {
     pub at: f64,
     pub sight_confirmed_through: Option<f64>,
     pub bodies: Vec<CapturedBodyBinding>,
+    pub(crate) witnessed_motion: Option<(usize, WitnessedContactMotion)>,
     pub evidence: CapturedEvidenceCut,
     pub geometry: Option<CapturedGeometryRange>,
     pub query_bodies: Vec<Option<CapturedQueryBody>>,
@@ -322,6 +324,10 @@ pub(crate) fn capture_actor_perception(
     let player = matches!(purpose, ActorReadPurpose::PlayerView)
         .then(|| PlayerReadScope::prepare(state, actor_id, budget))
         .transpose()?;
+    let witness = player.as_ref().and_then(|_| {
+        state.witness_trial.as_ref()?.current(state, actor_id, budget)
+    });
+    let mut witnessed_motion = None;
     let mut bytes = size_of::<CapturedActorPerception>()
         .checked_add(state.physical.header.id.len())
         .and_then(|n| n.checked_add(actor_id.len()))
@@ -435,6 +441,9 @@ pub(crate) fn capture_actor_perception(
             let Some(body) = scope.native_body(id)? else {
                 continue;
             };
+            if let Some((_, motion)) = witness.filter(|(subject, _)| *subject == id) {
+                witnessed_motion = Some((bodies.len(), motion));
+            }
             let first = current.len();
             for kind in BODY_VALUE_KINDS {
                 if let Some(field) = scope.capture(id, kind, budget)? {
@@ -666,6 +675,7 @@ pub(crate) fn capture_actor_perception(
         at: state.physical.header.sim_time,
         sight_confirmed_through,
         bodies,
+        witnessed_motion,
         evidence,
         geometry,
         query_bodies: query_geometry,

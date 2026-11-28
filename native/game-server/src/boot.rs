@@ -221,6 +221,11 @@ pub struct CurrentServer {
     pub verified: VerifiedOpening,
 }
 
+pub(crate) struct WitnessedMotionTrial {
+    pub observer: String,
+    pub subject: String,
+}
+
 pub(crate) struct StartupStorage {
     manifest: ReleaseManifest,
     host: Arc<WorldHost>,
@@ -458,6 +463,15 @@ impl CurrentServer {
         navigation: Option<&Path>,
         startup: &Arc<StartupStorage>,
     ) -> Result<Self, BootError> {
+        Self::from_storage_with_motion_trial(release, navigation, startup, None).await
+    }
+
+    pub(crate) async fn from_storage_with_motion_trial(
+        release: &Path,
+        navigation: Option<&Path>,
+        startup: &Arc<StartupStorage>,
+        trial: Option<WitnessedMotionTrial>,
+    ) -> Result<Self, BootError> {
         let StartupStorage {
             manifest,
             host,
@@ -491,7 +505,14 @@ impl CurrentServer {
         let release_dir = release.to_owned();
         let require_language = navigation.is_some();
         let (session, receipt, language) = host
-            .compute(move || install.install(&release_dir, opening, require_language))
+            .compute(move || {
+                let (mut session, receipt, language) =
+                    install.install(&release_dir, opening, require_language)?;
+                if let Some(trial) = trial {
+                    session.enable_witnessed_motion(&trial.observer, &trial.subject)?;
+                }
+                Ok::<_, BootError>((session, receipt, language))
+            })
             .await??;
         let revision = receipt.revision;
         let (retained_release, asset_revision) = session.saved_presentation_release();

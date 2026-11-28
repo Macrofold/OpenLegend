@@ -272,6 +272,8 @@ impl AdvanceCursor {
             )?;
             advance_wander_clock(&mut core.physical(), &id, seconds)?;
         }
+        self.slice_witness = self.witness_pair.zip(self.witness_progress.as_mut())
+            .and_then(|(pair, progress)| pair.start(core.state, progress, budget));
         core.state.physical.header.sim_time = end_at;
         expire_sensory_awareness(core)?;
         for handle in participants.animals() {
@@ -310,6 +312,7 @@ impl AdvanceCursor {
             self.working.take().ok_or_else(invalid)?,
             steering,
             passages,
+            self.slice_witness.as_ref().and(self.witness_pair).map(WitnessPair::subject),
             self.input_seconds,
             seconds,
             self.binding(core)?,
@@ -350,7 +353,17 @@ impl AdvanceCursor {
                         )?));
                 }
                 MoveAdvanceStep::Complete => {
-                    let (working, passages) = self.motion.take().ok_or_else(invalid)?.into_actions()?;
+                    let mut motion = self.motion.take().ok_or_else(invalid)?;
+                    if let Some((pair, progress)) = self.witness_pair.zip(self.witness_progress.as_mut()) {
+                        pair.executed(
+                            core.state,
+                            progress,
+                            self.slice_witness.take(),
+                            motion.take_witnessed_track(),
+                            budget,
+                        );
+                    }
+                    let (working, passages) = motion.into_actions()?;
                     self.working = Some(working);
                     if let Some(passages) = passages {
                         self.projectile_settlement.as_mut().ok_or_else(invalid)?.receive_passage_tracks(passages)?;

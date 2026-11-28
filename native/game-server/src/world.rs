@@ -4,6 +4,7 @@
 
 use crate::{
     authority::{AccessError, Authority, AuthorizedScope, RequestScope},
+    player_view::PreparedPlayerView,
     store::{CommitError, Store, StoreError},
 };
 use openlegend_simulation::host::{
@@ -12,7 +13,7 @@ use openlegend_simulation::host::{
 use openlegend_simulation::runtime::{
     NativeWorldSession, RuntimeActivation, RuntimeDirectOutput, RuntimeDirectPrepared,
     RuntimeDirectStep, RuntimeError, RuntimeNavigationRead, RuntimeNpcResponseTicket,
-    RuntimeClock, RuntimeNpcStageWitness, RuntimePlayerRead, RuntimeProvider, RuntimeProviderInput, RuntimeSave,
+    RuntimeClock, RuntimeNpcStageWitness, RuntimeProvider, RuntimeProviderInput, RuntimeSave,
     RuntimeSaveAcknowledgement,
 };
 use openlegend_world_host::{
@@ -433,19 +434,13 @@ impl PlayerDisclosureTurn {
         self,
         authority: &Authority,
         scope: &AuthorizedScope,
-        read: &RuntimePlayerRead,
-        selected_events: &[String],
-        control_preview_cut: Option<u64>,
-        attack_review: Option<&crate::player_command::LateReviewInvite>,
-        publish: impl FnOnce(bool, bool, &ByteBudget) -> Result<Option<axum::body::Bytes>, WorldError>,
+        view: &mut PreparedPlayerView,
+        publish: impl FnOnce(&PreparedPlayerView, bool, bool, &ByteBudget) -> Result<Option<axum::body::Bytes>, WorldError>,
     ) -> Result<PlayerDisclosure, WorldError> {
         self.world.disclose_player_in_turn(
             authority,
             scope,
-            read,
-            selected_events,
-            control_preview_cut,
-            attack_review,
+            view,
             publish,
         )
     }
@@ -952,11 +947,8 @@ impl HostedWorld {
         &self,
         authority: &Authority,
         scope: &AuthorizedScope,
-        read: &RuntimePlayerRead,
-        selected_events: &[String],
-        control_preview_cut: Option<u64>,
-        attack_review: Option<&crate::player_command::LateReviewInvite>,
-        publish: impl FnOnce(bool, bool, &ByteBudget) -> Result<Option<axum::body::Bytes>, WorldError>,
+        view: &mut PreparedPlayerView,
+        publish: impl FnOnce(&PreparedPlayerView, bool, bool, &ByteBudget) -> Result<Option<axum::body::Bytes>, WorldError>,
     ) -> Result<PlayerDisclosure, WorldError> {
         self.request_advance_publication();
         let guard = self.enter_turn(self.turn.lock()).await?;
@@ -968,10 +960,7 @@ impl HostedWorld {
         self.disclose_player_in_turn(
             authority,
             scope,
-            read,
-            selected_events,
-            control_preview_cut,
-            attack_review,
+            view,
             publish,
         )
     }
@@ -980,15 +969,13 @@ impl HostedWorld {
         &self,
         authority: &Authority,
         scope: &AuthorizedScope,
-        read: &RuntimePlayerRead,
-        selected_events: &[String],
-        control_preview_cut: Option<u64>,
-        attack_review: Option<&crate::player_command::LateReviewInvite>,
-        publish: impl FnOnce(bool, bool, &ByteBudget) -> Result<Option<axum::body::Bytes>, WorldError>,
+        view: &mut PreparedPlayerView,
+        publish: impl FnOnce(&PreparedPlayerView, bool, bool, &ByteBudget) -> Result<Option<axum::body::Bytes>, WorldError>,
     ) -> Result<PlayerDisclosure, WorldError> {
         #[cfg(feature = "profile-campaign")]
         let mut observation = openlegend_simulation::profile_scope!(DISCLOSE);
         let result = authority.current_view(scope, |scope, controlling| {
+            let read = view.read();
             if self.closing.load(Ordering::Acquire) {
                 return Err(HostError::Closed.into());
             }
@@ -1008,7 +995,7 @@ impl HostedWorld {
                 Err(std::sync::TryLockError::Poisoned(_)) => return Err(HostError::Poisoned.into()),
             };
             let clock = session.clock()?;
-            if let Some(cut) = control_preview_cut
+            if let Some(cut) = view.control_preview_cut()
                 && session.accepted_progress()?.through_cut != cut
             {
                 return Ok(PlayerDisclosure::Changed);
@@ -1030,17 +1017,20 @@ impl HostedWorld {
             // The review is an independent private disclosure inside this
             // same accepted world turn. Its failure hides only the invitation.
             let review_allowed = if controlling && !clock.paused {
-                attack_review.map(|review| review.current(&session, scope, self.host.budget()))
+                view.attack_review().map(|review| review.current(&session, scope, self.host.budget()))
                     .transpose()?.unwrap_or(false)
             } else {
                 false
             };
             let Some(permit) =
-                session.player_publication(read, selected_events, clock.paused, controlling)?
+                session.player_publication(read, view.event_ids(), clock.paused, controlling)?
             else {
                 return Ok(PlayerDisclosure::Changed);
             };
-            let result = publish(permit.can_use_inventory(), review_allowed, self.host.budget())?;
+            if !permit.can_use_witnessed_motion() {
+                view.withdraw_witnessed_motion();
+            }
+            let result = publish(view, permit.can_use_inventory(), review_allowed, self.host.budget())?;
             drop(permit);
             Ok(match result {
                 Some(bytes) => {

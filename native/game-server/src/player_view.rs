@@ -648,6 +648,10 @@ fn controls(
 }
 
 impl PreparedPlayerView {
+    pub(crate) fn withdraw_witnessed_motion(&mut self) {
+        self.owned.contacts.withdraw_witnessed_motion();
+    }
+
     pub(crate) fn attack_review(&self) -> Option<&crate::player_command::LateReviewInvite> {
         self.owned.attack_review.as_ref()
     }

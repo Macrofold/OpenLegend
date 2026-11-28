@@ -251,7 +251,7 @@ impl Body for PlayerStream {
                     self.end();
                     return Poll::Ready(None);
                 }
-                Next::View(Ok((attempt, turn))) => {
+                Next::View(Ok((mut attempt, turn))) => {
                     let revision = attempt.view.revision();
                     // Start-to-start cadence gives preparation and disclosure their
                     // share of the same publication window.
@@ -261,15 +261,11 @@ impl Body for PlayerStream {
                     let result = turn.disclose(
                         &self.authority,
                         &attempt.scope,
-                        attempt.view.read(),
-                        attempt.view.event_ids(),
-                        attempt.view.control_preview_cut(),
-                        attempt.view.attack_review(),
-                        |allowed, review_allowed, budget| {
+                        &mut attempt.view,
+                        |view, allowed, review_allowed, budget| {
                             inventory = allowed;
                             review = review_allowed;
-                            match attempt
-                                .view
+                            match view
                                 .select(self.previous.as_ref(), allowed, review_allowed, budget)
                                 .map_err(|error| match error {
                                     ViewError::Capacity => {
@@ -283,7 +279,7 @@ impl Body for PlayerStream {
                                 }
                                 ViewSelection::Reset => {
                                     let bytes = wire::encode(
-                                        &attempt.view.wire(allowed, review_allowed),
+                                        &view.wire(allowed, review_allowed),
                                         RESET,
                                         SUFFIX,
                                         budget,

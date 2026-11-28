@@ -7,6 +7,7 @@ use super::navigation::{NavigationGate, NavigationGateStep};
 use super::projectiles::{PredictionStep, ProjectilePrediction, ProjectileSettle, ProjectileSettleStep};
 use super::reconcile::{ReconcileAnswer, ReconcileCursor, ReconcileStep};
 use super::sensing::sensory_bound;
+use super::witness_motion::{SliceWitness, WitnessCheck, WitnessPair, WitnessProgress};
 use super::{
     EndpointAnswer, EndpointCursor, EndpointStep, MechanicalForecast, MotionSliceCursor,
     NativeParticipants, ParticipantPreparation, SliceActions, next_animal_review,
@@ -155,6 +156,7 @@ pub(crate) struct CompletedAdvance {
     pub navigation: Vec<(EntityHandle, PendingRefugeNavigation)>,
     pub entity_routes_pending: bool,
     pub continuation: Option<AdvanceContinuation>,
+    pub(crate) witness_progress: Option<WitnessProgress>,
     release_reviews: super::endpoint::TimedReleaseReviews,
     events: Vec<EventBatch>,
     _reservation: ByteReservation,
@@ -436,6 +438,10 @@ pub(crate) struct AdvanceCursor {
     working: Option<SliceActions>,
     material: Option<crate::material_exposure::MaterialSlice>,
     motion: Option<MotionSliceCursor>,
+    witness_pair: Option<WitnessPair>,
+    witness_progress: Option<WitnessProgress>,
+    slice_witness: Option<SliceWitness>,
+    witness_check: Option<WitnessCheck>,
     flight: Option<FlightCursor>,
     endpoint: Option<EndpointCursor>,
     endpoint_answer: Option<EndpointAnswer>,
@@ -544,6 +550,7 @@ impl AdvanceCursor {
             .or_else(|| self.flight.as_ref().and_then(FlightCursor::questions))
             .or_else(|| self.working.as_ref()?.aims.as_deref()?.question())
             .or_else(|| self.travel.as_ref().and_then(SettleTravel::geometry))
+            .or_else(|| self.witness_check.as_ref().map(|check| &check.query))
             .or_else(|| {
                 self.endpoint
                     .as_ref()
@@ -637,6 +644,10 @@ impl AdvanceCursor {
             working: None,
             material: None,
             motion: None,
+            witness_pair: core.state.witness_trial.as_ref().map(|trial| trial.pair),
+            witness_progress: core.state.witness_trial.as_ref().map(|trial| trial.progress.clone()),
+            slice_witness: None,
+            witness_check: None,
             flight: None,
             endpoint: None,
             endpoint_answer: None,

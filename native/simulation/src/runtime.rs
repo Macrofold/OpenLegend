@@ -1572,6 +1572,16 @@ impl NativeWorldSession {
             Err(failure("native installation has no adopted writer"))
         }
     }
+    /// Opt in to one observer and one NPC for this installed session.
+    /// The trial's proof is ephemeral and never enters a saved world.
+    pub fn enable_witnessed_motion(
+        &mut self,
+        observer: &str,
+        subject: &str,
+    ) -> Result<(), RuntimeError> {
+        self.session.enable_witnessed_motion(observer, subject).map_err(session_failure)
+    }
+
     pub fn begin_advance(
         &mut self,
         seconds: f64,
