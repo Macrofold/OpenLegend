@@ -347,6 +347,17 @@ Qualify changed ordinary routing alongside the two-stage threat route, including
 
 The final Main threat-input repair preserves all 115 exact choices and 42 complete personal records while excluding unused freeform forms from the two fixed judgments. Both full requests fit unchanged limits and the quiet 830-test check passes. Live quality, combined cases and performance remain open; see the [combined evidence](../verification/first-playable-world/2026/2026-10-24-connected-world-qualification.md#ordinary-resident-observation-and-complete-threat-input--october-20).
 
+## Physical combat contact delivery
+
+The [feature specification](../features/physical-combat/README.md) and [technical design](../projects/physical-combat-contact-tech-design.md) are complete as designs. The work below is unstarted. Existing CTR evidence qualifies the earlier whole-body collision rules only.
+
+| ID | Depends on | Scope and acceptance |
+| --- | --- | --- |
+| CTR11 | CTR01, ASE arrow release | Qualify the shared pose and arrow contact on a rigged person and a deer in packaged Unreal, including a hand shielding a torso, a moving hoof, empty space, blends, speed changes, altered clips and delayed sight. Prove skill/aim-time groupings, ordinary Hunt, actual cover, review and save/reopen. Identify needed clips and fit work for the selected assets before activating their precise controls. |
+| CTR12 | CTR11, CARE causal injury and recovery | Complete the arrow playthrough with fitted armor, coverage gaps, stop/glance/penetration, transferred impact, a persistent regional impairment and an available response. Verify equipment inspection, independent NPC behavior and witness privacy. Run the isolated managed-worker and packaged measurements in the technical design before accepting the arrow stage. |
+| CTR13 | CTR12 | Qualify physical weapon sweeps, unarmed and natural strikes, and remaining installed physical projectile families. Use the same region and material rules. Verify active windows, guard, interruption, actual-life permission, crowding, alternate bodies and playable recovery. Repeat cost and latency comparison. |
+| CTR14 | CTR13, relevant CARE policy | Optional internal stage. Author and qualify the first internal region, its gameplay effect and treatment or lifecycle outcome. Exercise stopped, short, beside and reached paths at the same surface point, single health application and private evidence. Measure the incremental cost before expansion. |
+
 ## Maintained records
 
 - Scope and mechanics: [Feature specification](../projects/combat-and-threat-responses-feature-spec.md), [technical design](../projects/combat-and-threat-responses-tech-design.md), [repertoire scope](../projects/combat-and-threat-responses-repertoire-review.md).

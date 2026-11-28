@@ -60,6 +60,16 @@ The [CTR10 delivery sequence](../maintainers/combat-and-threat-responses.md) run
 
 The sample establishes only the specified release evidence. The design introduces no measured maximum provider latency, native speedup, successful population size or proof of enjoyment. Report full observed timing/cost distributions and failure cases. Native animal/model-free checks, independent-person decisions, player usability and balance have separate outcomes. No paid game calls occurred in the documentation task.
 
+## CTR-L07 — Physical combat contact
+
+**Proposed · Medium restrictiveness.** The [physical combat spec](../features/physical-combat/README.md) selects 17 named external regions for the first human profile. This is the detail promised for that profile. Other anatomies and the number of simple shapes needed to fit a region are authored independently. Region-level fit and [managed-worker qualification](../projects/physical-combat-contact-tech-design.md#cost-delivery-and-acceptance) precede activation. Profile tolerance and delay conditions in that comparison are development probes, not measured capacity limits.
+
+**Proposed · Medium restrictiveness.** One committed arrow or ordinary melee strike resolves its first effective interception, including contiguous layers at that impact. Free ricochets, traversal into another body and repeated injury from lingering overlap are outside the first releases. This gives a reproducible outcome and bounded injury episode, including a harmless block. Later internal regions can refine that episode. Use the [world material rules](../worlds/base/physical-combat.md#protection-and-depth) and [CARE injury limit](recovery-and-care.md) for consequences.
+
+**Proposed · Medium restrictiveness.** Bow spread narrows to the equipped profile's settled radius. Holding longer yields no added accuracy and there is no independent maximum hold duration. An attempt can still be interrupted and a confirmed release has one committed launch direction. Revisit tuning with quick-shot hunting, deliberate groupings and accessible ordinary controls.
+
+**No selected population, candidate-count or network-volume cap.** Roster scanning, many simultaneous attacks in one place, pose changes visible to multiple observers, and retained profiles can all grow. Preserve valid contacts under load, measure work before and after candidate filtering, and qualify the actual server and client workload before claiming capacity. [CTR11–CTR14](../maintainers/combat-and-threat-responses.md#physical-combat-contact-delivery)
+
 ## Removed or superseded policies
 
 - **Removed in CTR01; complete qualification open:** non-target-body projectile immunity and post-release target-specific lethal suppression. RC01 and [Player Danger](../worlds/base/player-danger.md#selected-release-time-review-revision) own the exact history and remaining physical/participation boundaries.

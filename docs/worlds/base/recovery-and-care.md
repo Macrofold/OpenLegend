@@ -16,7 +16,9 @@ Animal self-directed care/handling is not added. Every selected animal injury ha
 
 ### Location and damage form
 
-For an actual projectile contact, compute normalized height `h = clamp((contactY - bodyMinY) / (bodyMaxY - bodyMinY), 0, 1)` using the struck body's authoritative effective bounds at that contact. Reject an invalid profile/bounds during ordinary owning admission; do not invent a precise region from invalid geometry. These coarse bands are fictional collision classification, not posed anatomy:
+For attacks covered by the [physical combat profile](physical-combat.md), use its posed region and its material and penetration outcome. The older coarse contact profile below applies only to sources that explicitly supply coarse evidence. Its regional weights may infer a condition within that profile. For physical combat, a named organ injury requires the internal-contact stage.
+
+For the coarse projectile classifier, compute normalized height `h = clamp((contactY - bodyMinY) / (bodyMaxY - bodyMinY), 0, 1)` using the struck body's authoritative effective bounds at that contact. Reject an invalid profile/bounds during ordinary owning admission; do not invent a precise region from invalid geometry. These coarse bands are fictional collision classification, not posed anatomy:
 
 | Profile   | Coarse regions                                                                                                  |
 | --------- | --------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +26,7 @@ For an actual projectile contact, compute normalized height `h = clamp((contactY
 | Quadruped | `legs` for `h < 0.35`; otherwise `trunk`. No face/head claim from a body lacking authoritative forward anatomy. |
 | Avian     | `legs` for `h < 0.25`; otherwise `trunk`. No left/right wing or organ claim.                                    |
 
-A coarse human region called `legs` does not identify a side. A future explicit injury definition may carry “left leg” when supported contact evidence exists; today's reader must not invent it. Body shape/height changes use current contact bounds. Standing art, animation and camera angle are not injury authority. The selected center aim normally points at trunk; actual intercepted contacts still use actual struck bounds.
+A coarse human region called `legs` does not identify a side. A measured left-leg contact can carry its side through the same care record. Body shape/height changes use current contact bounds. Standing art, animation and camera angle are not injury authority. The selected center aim normally points at trunk; actual intercepted contacts still use actual struck bounds.
 
 Current melee/threat attacks without measured contact points explicitly supply `trunk`. A future installed attack/hazard can supply a supported authored coarse region; client prose cannot. Missing location remains absent and uses only location-independent compatible candidates. Do not randomly invent a limb to make an otherwise unsupported injury selectable.
 

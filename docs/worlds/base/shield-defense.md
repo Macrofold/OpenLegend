@@ -12,6 +12,8 @@ Choosing a weapon action can still auto-equip its exact item. Show **Auto-equip;
 
 ## One practical shield
 
+This section records the installed directional guard. For posed attacks the [physical combat profile](physical-combat.md#protection-and-depth) specifies actual shield-surface interception and how the guard composes with its material.
+
 Offer a known wooden-shield method using three wood and two cord, producing one shield after 240 game seconds. Give applicable starting characters this ordinary recipe knowledge through the authored knowledge source; do not spawn a shield in everyone's bag or pretend the known recipe was invented live. It has packing load 3. Reuse current material roles/admission and expose a finite shield family for compatible newly admitted definitions.
 
 The shield profile supports contact injury defense, including the scoped stone/arrow projectile integration below. Its authored guard reduces injury by one half when the actual incoming contact is in the front 120-degree horizontal sector and the guard is active. It supplies no protection against starvation, exhaustion, unmodeled falls, heat or every status contribution named damage. There is no second block probability or reroll; a late, wrong-facing or unavailable shield fails the guard conditions. Existing attack accuracy still determines whether a blow connects.

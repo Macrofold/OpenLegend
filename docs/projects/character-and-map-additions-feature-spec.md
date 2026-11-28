@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                          | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Nicknames and maps are implemented with Gildmoss; equipment, stats, Spirit and critical hits remain separate future work. | 2026-10-27   |
+| In progress | Nicknames and maps are implemented with Gildmoss; equipment, stats, Spirit and critical hits remain separate future work. | 2026-11-28   |
 
 The accepted [Gildmoss interface](../../apps/client/src/design-system/gildmoss/README.md) includes designs for **Spirit**, **stats with calculated values**, **more equipment slots**, **a map with your own markers and place notes**, and **nicknames** ([plan decision 20](interface-art-direction-overhaul-plan.md#decisions)). CMA01/CMA02, nicknames and maps, are implemented within the current UI-only assignment. CMA03–CMA06 remain separate future work; their accepted designs below are not claims of current delivery or authorization to implement them in this assignment. The [technical design](character-and-map-additions-tech-design.md) owns mechanisms, data and stages, and the [tracker](../maintainers/character-and-map-additions.md) distinguishes implementation from qualification.
 
@@ -37,8 +37,8 @@ Character · Attributes shows the character's race (the world's label for their 
 | Strength (STR)     | Carrying limit (+2 kg); injury dealt in melee (±5%)                                                                               |
 | Endurance (END)    | Energy spent on exertion (∓5%)                                                                                                    |
 | Speed (SPD)        | Walking and running speed (±5%); time before you can strike again in melee (∓5%)                                                  |
-| Dexterity (DEX)    | Crafting and making time (∓5%); hit chance with every weapon (±2 points)                                                          |
-| Perception (PER)   | Noticing and recognizing people (the [Perception policy](../worlds/base/perception-recognition.md)); ranged hit chance (±1 point) |
+| Dexterity (DEX)    | Crafting and making time (∓5%) and weapon handling under the selected combat profile |
+| Perception (PER)   | Noticing and recognizing people under the [Perception policy](../worlds/base/perception-recognition.md) and ranged handling under the selected combat profile |
 | Intelligence (INT) | Practice progress (±5%)                                                                                                           |
 | Willpower (WIL)    | How strongly fear grips you, and how far bad feelings pull Spirit (∓5%)                                                           |
 | Charisma (CHA)     | Persuasion (§ below)                                                                                                              |
@@ -52,9 +52,9 @@ Character · Attributes shows the character's race (the world's label for their 
 
 **Calculated values** are computed for display and never stored:
 
-- **Armour:** the total armour of worn items. Each point removes one injury from every hit you take, to a minimum of 1.
-- **Accuracy (melee) and Accuracy (ranged):** the hit chance your current melee weapon (or fists) and ranged weapon would have in ordinary conditions, including practice and stats; "—" without one.
-- **Critical rate and multiplier:** a new combat rule: a hit has 5% plus 0.5% per Dexterity point above 10 to deal ×1.5 injury. It is built last, with the combat owner.
+- **Armour:** show protection by covered area and worn layer. A chest guard can stop a hit there while the wearer’s thigh is exposed. The [physical combat profile](../worlds/base/physical-combat.md) owns the outcome at contact.
+- **Accuracy:** for physical attacks, show the handling or spread that actually applies to the equipped weapon. The [combat specification](../features/physical-combat/README.md) defines how a blow connects. The earlier attribute design proposed ±2 hit-chance points for Dexterity and ±1 for ranged Perception. For measured physical attacks, preserve their intended handling roles and tune their contribution to the weapon's actual motion or spread. The former percentages do not define a second roll.
+- **Critical rate and multiplier:** a new combat rule: a hit has 5% plus 0.5% per Dexterity point above 10 to deal ×1.5 injury. The proposed extra severity modifier is pending the combat owner’s review alongside surprise. A critical roll cannot supply a limb or organ contact.
 - **Persuasion:** 30 + 4 × (CHA − 10) + 2 × (EMP − 10), within 0–100. The people you ask perceive it as your manner (persuasive, ordinary or awkward), not as a roll.
 - **Weight and carrying limit:** carried mass in kilograms against a limit of 20 + 2 × STR (40 kg at 10). Above the limit you slow in proportion, down to half speed; at twice the limit you cannot pick up more. Every item gets a mass.
 
@@ -63,7 +63,7 @@ Character · Attributes shows the character's race (the world's label for their 
 - Human bodies get ten places: head, neck, main hand, off hand, hands, inner torso, outer torso, back, legs and feet. Two-handed tools still take both hands. Equipping stays one action that stows whatever conflicts.
 - Character shows the figure with its slots around it; an empty slot shows its body-place icon.
 - Worn items can carry armour and stat modifiers. Warmth and rain protection from clothing are later consumers of the existing heat and moisture rules.
-- **Proposed first wearables**, made from materials the land already has:
+- **Proposed first wearables**, made from materials the land already has. Armour ratings below describe the item’s proposed relative protection where it covers the body. The contact profile determines how its material responds:
 
 | Item             | Place       | Made from                   | Effect                 |
 | ---------------- | ----------- | --------------------------- | ---------------------- |

@@ -26,12 +26,12 @@ The stand-alone Rust [marker editor](../verification/character-and-map-additions
 
 ## Future mechanics — paused design decisions and prerequisites
 
-CMA03–CMA06 are paused and outside this UI assignment. The accepted targets remain in the feature/technical design; proposed coefficients are unchanged. The preserved prototype offers evidence and candidate mechanisms, not current delivery or settled answers to these questions. These items do not block UI completion and do not require an answer from Mike during this assignment.
+CMA03–CMA06 are paused and outside this UI assignment. The feature and technical designs own the remaining targets, including their revised contact-specific armor and handling rules. The preserved prototype offers evidence and candidate mechanisms, not current delivery or settled answers to these questions. These items do not block UI completion and do not require an answer from Mike during this assignment.
 
 | Future owner                | Unsettled outcome or prerequisite                                                                                                                                                                                                                                                                                         |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CMA04 · Willpower           | Define what “fear grips you” changes: mechanical impact, persistence or composure. Bind it to the selected emotion owner without rewriting the character's private feeling or assuming that faster recovery is the same effect.                                                                                           |
-| CMA04 · Ranged accuracy     | Reconcile the proposed DEX/PER hit-chance contribution with physical launch steadiness and bodily evasion; choose one truthful calculation for execution and display.                                                                                                                                                     |
+| CMA04 · Ranged accuracy     | Translate the proposed DEX and ranged PER contributions into the appropriate weapon handling profile and qualify them. Show the resulting physical accuracy using the combat owner’s values.                                                                                                                                                     |
 | CMA04 · Perception          | Blocked/paused: Mike chose to leave local `codex/stealth-runtime-01-evidence` separate. Recognition and the `effectivePerception` conversion remain outside this UI assignment; no import is authorized. Future 1–20 integration must update all consumers and authored signature-seed admission together using PER / 20. |
 | CMA04 · Empathy             | Specify the observable cues and acquisition-time inference that can support a person's mood observations, without reading private feelings. The prototype's gesture thresholds do not settle future tuning or install an automatic expression producer.                                                                   |
 | CMA04 · Health recovery     | Identify the ordinary healing producer needed for the proposed Resilience effect. A native/God healing operation alone does not deliver ordinary-play recovery; no regeneration rule has been selected.                                                                                                                   |
@@ -43,7 +43,7 @@ CMA03–CMA06 are paused and outside this UI assignment. The accepted targets re
 The [people pilot](../projects/people-from-parts-tech-design.md#authorized-pilot-and-current-progress) installs its torso-clothing and paired-ear choices through world-owned definitions and existing lot transitions. Native removal/transfer preserves identity and condition; finished rendered interchange remains open. This does not complete the broader slot interface, Armour or injury work below.
 
 - [ ] Add the ten human ports with presentation icons and the figure-with-slots Character view.
-- [ ] Add item armour and stat modifiers, armour in the incoming-injury path, and the six first wearables.
+- [ ] Add item protection and stat modifiers for the six first wearables. Integrate worn coverage and material with the [physical combat profile](../worlds/base/physical-combat.md).
 
 **Exit:** wearing, conflict stowing and a real hit reduced by armour work through ordinary controls.
 

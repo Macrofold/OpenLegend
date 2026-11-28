@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                        | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Detailed injury and care design is complete; implementation and experiential qualification remain open. | 2026-10-25   |
+| In progress | Detailed injury and care design is complete; implementation and experiential qualification remain open. | 2026-11-28   |
 
 **Final design review:** 2026-10-25 23:20 UTC.
 
@@ -139,11 +139,11 @@ Selection uses one pre-contact state. The injury acquired from the hit does not 
 
 ### 4.3 Coarse location now, precise contact later
 
-Keep center-target ranged aiming, release-time repicking and actual projectile collision unchanged. An aimed target moving away before button-up is not retained. A point shot follows the selected point without target lead; a target shot uses the current target center and the existing permitted motion lead. This project adds consequences to actual contact, not headshot controls.
+The independent coarse care stage consumes the original center-target ranged aim, release-time repicking and projectile collision. An aimed target moving away before button-up is not retained. A point shot follows the selected point without target lead; a target shot uses the current target center and the existing permitted motion lead. This project adds consequences to actual contact, not headshot controls.
 
 The initial region resolver is world-owned profile data evaluated from supported physical evidence; the profile defines its fallback when only a coarse strike location is available. For the selected coarse projectile classifier, normalize contact height within the actual effective occupied body's bottom/top interval, clamp numerical endpoint residue to that interval, then apply the profile's ordered half-open bands. Reuse the effective-body/anchor reader so crouching, flight and altered numeric profiles cannot silently reuse standing dimensions. The world profile owns different humanoid, quadruped and avian bands. A current melee contact lacking a measured point uses its authored coarse region, not a reconstructed camera or aiming point. Generic spatial code performs geometry and returns measurements, never kidney/rib selection. Region membership and classification are distinct from injury identity and treatment.
 
-The later precision seam can supply body-local contact point, trajectory, motion class and admitted anatomical volumes to the same selector. It requires authoritative pose transforms/hit volumes, mappings for applicable bodies and deterministic closest/penetration contact rules; a renderer's visual head is insufficient. Broad phase first selects physically possible bodies, then only those bodies' relevant regional volumes receive exact tests. Future precise inputs can deterministically select an organ injury without changing existing injury instances, recovery or care contracts. Slashing, stabbing and blunt impact must remain materially distinct authored evidence; no claim that a slash breaks bone is inferred from its English name.
+The [physical combat specification](../features/physical-combat/injuries.md) selects the precision inputs to the same injury owner: body-local contact point, trajectory, damage form, residual harm after armor and, where supported, intersections with internal regions. Use measured evidence in place of the coarse bands for these attacks. It requires authoritative pose transforms/hit volumes, mappings for applicable bodies and deterministic closest/penetration contact rules; a renderer's visual head is insufficient. Broad phase first selects physically possible bodies, then only those bodies' relevant regional volumes receive exact tests. Future precise inputs can deterministically select an organ injury without changing existing injury instances, recovery or care contracts. Slashing, stabbing and blunt impact must remain materially distinct authored evidence; no claim that a slash breaks bone is inferred from its English name.
 
 ## 5. Mechanical effects and stacking
 

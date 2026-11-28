@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                  | Last updated |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Nicknames and maps are implemented with Gildmoss; the remaining mechanics retain their separate design and delivery requirements. | 2026-10-27   |
+| In progress | Nicknames and maps are implemented with Gildmoss; the remaining mechanics retain their separate design and delivery requirements. | 2026-11-28   |
 
 The [feature specification](character-and-map-additions-feature-spec.md) owns behavior and proposed tuning. Only CMA01/CMA02 are part of the current Gildmoss UI assignment; the other mechanisms below are accepted future targets, not current runtime contracts. This design composes existing owners and adds only missing mechanisms. Bundled-world choices (which stats, their effects, the Spirit rule, body places, wearables, item masses and map art) live in `packages/domain/src/worlds/base/` and `docs/worlds/base/`; engine code never names them.
 
@@ -36,11 +36,11 @@ Different-world checks (P12): the clockwork world could derive a "Composure" sum
 | Effect                     | Current owner                                                 | Reads                                  |
 | -------------------------- | ------------------------------------------------------------- | -------------------------------------- |
 | Movement speed             | `action-movement.ts` (scar movement factor)                   | SPD, carried weight                    |
-| Injury dealt / taken       | Combat injury (scar injury factors)                           | STR / RES, then worn armour            |
+| Injury dealt / taken       | Combat injury (scar injury factors)                           | STR / RES and contact-specific protection            |
 | Time before striking again | Melee recovery phase                                          | SPD                                    |
 | Energy spent               | Base status-effect energy expenditure                         | END                                    |
 | Crafting and making time   | `manufacture.ts`                                              | DEX, Inspired                          |
-| Hit chance                 | Combat's single effective-accuracy factor                     | DEX (all), PER (ranged); clamped 5–95% |
+| Weapon handling            | [Physical combat](../features/physical-combat/README.md) | Combat-owned handling, including ranged spread |
 | Recognition                | [Perception policy](../worlds/base/perception-recognition.md) | PER, as p = PER / 20                   |
 | Practice progress          | Character skill                                               | INT, Inspired                          |
 | Fear grip, Spirit pull     | Emotion bodily composure; the Spirit rule                     | WIL                                    |
@@ -48,7 +48,7 @@ Different-world checks (P12): the clockwork world could derive a "Composure" sum
 | Persuasion, mood cues      | Addressee's decision context; person-window observations      | CHA, EMP                               |
 
 - **Scars:** `DeathScar` declares stat modifiers instead of the three factors, keeping today's strength (Stiff leg SPD −4 = 20% slower at 5% per point).
-- **Calculated values** are computed for the owner's view in `view.ts`. Accuracy calls the same composition combat uses; there is no second formula. Critical hits add one draw per hit from the world's saved random sequence, inside combat's existing maximum-harm review; that stage belongs to the [combat owner](combat-and-threat-responses-tech-design.md).
+- **Calculated values** are computed for the owner's view in `view.ts`. Accuracy calls the same composition combat uses; there is no second formula. CMA06 tracks a proposed critical-severity modifier and its integration with surprise and maximum-harm review. Physical combat supplies actual contact evidence independently.
 - **Carrying weight:** item definitions gain a required `massKg` for portable items. Carried mass sums the actor's custody, including container contents, through the existing custody and placement index. Movement multiplies by min(1, max(0.5, limit ÷ carried)); the pickup owner refuses a pickup that would exceed twice the limit, with a reason.
 - **Race:** the view projects the body's species label under the world's field label.
 
@@ -56,7 +56,7 @@ Different-world checks (P12): the clockwork world could derive a "Composure" sum
 
 - The bundled human body adds `head`, `neck`, `hands`, `inner-torso`, `outer-torso`, `legs` and `feet` to `main-hand`, `off-hand` and `back` (`worlds/base/equipment.ts`, `bodies.ts`). Ports gain a world presentation icon key so the client can draw empty slots with the Gildmoss `body.*` artwork.
 - Wearables declare ports and no use, as the travel cloak does today; equip admission, conflicts and the attachment record stay as in [compatible held equipment](../worlds/base/items.md#compatible-held-equipment).
-- Item definitions gain optional `armour` and stat modifiers as read-only characteristics. The incoming-injury path subtracts total worn armour after the Resilience factor, to a minimum of 1.
+- Worn items can contribute stat modifiers. Resolve armor through the coverage and material properties of the equipped layers at the actual contact. Use that post-protection outcome once in the injury calculation. [Physical combat profile](../worlds/base/physical-combat.md)
 - The six first wearables are authored methods in existing recipe families.
 
 ## Map, minimap, markers and place notes

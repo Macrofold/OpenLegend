@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                             | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Release-time picking and body-center aiming pass focused checks; independent combat acceptance remains open. | 2026-10-25   |
+| In progress | Release-time picking and body-center aiming pass focused checks; independent combat acceptance remains open. | 2026-11-28   |
 
 **Last used:** 2026-10-25 21:37:25 UTC — release-time picking and exact geometric-center aiming reconciliation.
 
@@ -254,6 +254,8 @@ Contact quality affects only a legitimate physical opportunity under §3. It can
 Only an actually supported native critical mechanic could consume a future critical channel; this slice creates none. A future charge or spell gesture needs a useful supported family, not speculative channels now. Ordinary crafting retains its existing material, work and output owners; this feature adds no item-quality scalar.
 
 ## 3. World physical contact and the evasion reconciliation
+
+This section owns the geometry and evasion contest for the original skilled-execution release. The selected [physical combat feature](../features/physical-combat/README.md) defines its successor, starting with arrows.
 
 ### 3.1 One exact released ray and retained source facts
 

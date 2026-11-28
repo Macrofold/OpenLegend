@@ -91,9 +91,9 @@ Enable random sustained injuries in ordinary play only after their selected self
 ## CARE07 — Harm provenance, location and injury selection
 
 - [ ] Feed actual post-protection harmful outcomes into the shared injury resolver once. Bind source occurrence, affected physical life, applied damage, supported attack/cause semantics and available contact-location precision before recording. Preview, missed/blocked contact, narration, attempted damage and repeated receipt recovery cannot create wounds.
-- [ ] Select only compatible injuries/severities from the installed body's authored candidates using saved deterministic randomness where selected. Unknown/coarse location stays explicitly coarse; it cannot be relabeled an exact kidney strike. The first delivery preserves center aiming and adds no headshot multiplier or new player targeting gesture.
+- [ ] Select only compatible injuries/severities from the installed body's authored candidates using saved deterministic randomness where selected. Unknown/coarse location stays explicitly coarse; it cannot be relabeled an exact kidney strike. The independent coarse care delivery uses the existing aim controls.
 - [ ] Cover ordinary/manual/NPC melee, targeted/point projectile collision and the profile's other selected native harm sources through their shared mutation owners. Continuing injury effects and generic health loss do not recursively generate injuries unless an explicit supported cause says so. Preserve current attribution and player/NPC authority rules.
-- [ ] Retain the precise-contact extension seam: future validated contact geometry and attack motion can narrow the same candidates without replacing persistent injury identity or requiring an anatomy-slot inventory. Document the separate body-shape/contact work and its acceptance; do not claim it delivered by coarse selection.
+- [ ] Consume [physical combat injury evidence](../features/physical-combat/injuries.md) for arrows and melee as those delivery stages become available. Carry the measured region, side and material outcome into the same persistent injury and treatment path. Qualify the later organ stage separately.
 
 **Exit:** the same actual harm yields the same valid result across callers, batching and save/replay boundaries, with honest source/location detail and no duplicate damage.
 

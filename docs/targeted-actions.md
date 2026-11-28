@@ -1,5 +1,7 @@
 # Targeted actions
 
+These are the contracts for existing actions. The selected [physical combat feature](features/physical-combat/README.md) defines how an arrow, weapon or striking limb meets moving body parts and equipment, and how that contact produces injury. Its delivery starts with arrows and extends to melee.
+
 ## Equipped contact strikes
 
 An installed item definition may declare finite damage, accuracy, contact range, inner approach distance, wind-up and recovery values. The public intention adds `itemId` to the strike's `definitionId` and `targetId`; the server binds it as the native `weaponItemId`. The exact accessible item must be held compatibly, with its current definition/version and a declared melee equipment use. Discovery and execution require that same use; a strike profile alone cannot grant it. An explicit `autoEquip` choice equips that item and stows only declared conflicts in the same transaction; admission checks their current reservations first and reports the change. These are validated data within a trusted family, not generated code or universal world balance.

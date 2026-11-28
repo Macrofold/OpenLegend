@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                             | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Release-time picking and body-center aiming pass focused checks; independent combat acceptance remains open. | 2026-10-25   |
+| In progress | Release-time picking and body-center aiming pass focused checks; independent combat acceptance remains open. | 2026-11-28   |
 
 **Last implementation reconciliation:** 2026-10-25 21:37:25 UTC.
 
@@ -19,6 +19,8 @@ The signature experience is **skillful participation in a causally persistent wo
 - Later activities may expose very different skill interactions where they genuinely deepen judgment. The default remains a useful action, not a compulsory attention tax.
 
 ## Status and boundaries
+
+The center-aim and zero-spread requirements below describe the original skilled-execution scope. The selected [physical combat feature](../features/physical-combat/attacks.md) owns deliberate body-part aiming, the effect of bow skill and aim time on spread, and physical contact during melee.
 
 The accepted feature is camera-relative WASD, visible and personally triggered attack mode, ordinary taps and optional animated held timing, subject or exact-point ranged aiming, compatible movement, bounded bodily ducking, held-ready melee, body-scoped ranged-weapon recovery and the obtainable hammer. Ordinary crafting remains useful and unchanged. Releasing over an eligible visible living target uses personally observed movement to lead a shot at its current geometric center; scenery releases retain the exact three-dimensional point under the cursor. The ring cycle is one real second. The bundled shot law adds no random trajectory deviation. Earlier checks retain their scope in [ASE evidence](../verification/action-execution-and-skill-expression.md); the current revision is tracked in [ASE](../maintainers/action-execution-and-skill-expression.md). Independent combat enjoyment and broader CTR acceptance remain separate open gates.
 

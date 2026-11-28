@@ -30,6 +30,8 @@ The first implementation uses existing attacks and death, without clamping healt
 
 ### Selected release-time review revision
 
+The selected [physical combat design](../../features/physical-combat/attacks.md) applies this protection to aimed body parts and physical swings. A player's cancel or confirmation still concerns one attempt. Information about a hidden bystander or a private injury cannot change what the review discloses.
+
 **Implemented in CTR01; complete qualification remains open.** Keep the existing one-attempt final-blow review for a human's deliberately selected melee attack or projectile release, now including another vulnerable player as a legal target. Use the target's supported known aftermath: players can Continue under the existing death rules; ordinary NPC/animal return is unavailable. Do not copy an NPC's persistent-death warning onto a player or promise an unimplemented revival.
 
 Before an unreleased attack commits, current conservative injury can require a new review when the selected target's condition changes. For ranged attacks, **release is the final review boundary**. Both the ordinary shot details and any lethal dialog explain: **“This shot can injure any body in its path, including someone other than your target. Once fired, it cannot be recalled.”** This is general physical information; it reveals no hidden bystanders or health. Existing Cancel/default focus, exact tool/ammunition/source/target-life binding, expiry and receipt recovery remain.
