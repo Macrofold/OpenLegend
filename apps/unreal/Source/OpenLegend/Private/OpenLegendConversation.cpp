@@ -276,9 +276,8 @@ void AOpenLegendPlayer::SubmitTypedWords(const FString& Words)
     Receipt->SetStringField(TEXT("mode"), TEXT("enqueue"));
     Receipt->SetStringField(TEXT("timeline"), String(View, TEXT("saveTimeline")));
     if (bExpression) Receipt->SetBoolField(TEXT("expression"), true);
-    if (!RetainReceipt(View)) return;
     SubmittedDraft = DraftRevision;
-    SendRetainedRequest(bExpression ? TEXT("/api/expression") : TEXT("/api/action-attempt"), Request);
+    SubmitRetainedRequest(View, bExpression ? TEXT("/api/expression") : TEXT("/api/action-attempt"), MoveTemp(Request));
 }
 
 TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()> AvailableSpace)
@@ -390,7 +389,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                 })
                 .OnClicked_Lambda([this] { ShowMenu(EOpenLegendMenuPage::Allowance); return FReply::Handled(); })]
             + SWrapBox::Slot()[SAssignNew(CheckResult,SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Check result")))
-                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;}).IsEnabled_Lambda([this]{return !bSending;})
+                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;}).IsEnabled_Lambda([this]{return !bSending && !bRetainingReceipt;})
                 .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]
             + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Cancel reply")))
                 .Visibility_Lambda([this]{return PendingJob.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})

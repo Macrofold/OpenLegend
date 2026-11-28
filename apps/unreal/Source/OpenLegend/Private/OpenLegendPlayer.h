@@ -183,7 +183,7 @@ private:
     FString ReceiptRoute, ReceiptOwner, ReceiptTimeline;
     FOpenLegendReceiptHandle ReceiptHandle;
     TSharedPtr<FJsonObject> Receipt;
-    bool bSending = false;
+    bool bSending = false, bRetainingReceipt = false;
     double PendingNoticeAt = 0;
     bool ShowsPendingNotice() const;
     bool bCheckedReceipt = false;
@@ -299,7 +299,7 @@ private:
     bool CanRetryConversation() const;
     void ApplyReplyJobs(const OpenLegend::FObject& View);
     bool FinishReply(const FString& Status, const FString& Message);
-    bool RetainReceipt(const OpenLegend::FObject& View);
+    bool SubmitRetainedRequest(const OpenLegend::FObject& View, const TCHAR* Route, TSharedPtr<FJsonObject> Body);
     /** Sends an admitted write. Its completion belongs only to the exact retained lookup. */
     bool SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJsonObject> Body);
     bool ReceiptOwnerMatches(const OpenLegend::FObject& View) const;

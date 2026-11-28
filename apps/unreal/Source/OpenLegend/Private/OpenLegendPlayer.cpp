@@ -584,14 +584,14 @@ void AOpenLegendPlayer::ApplyView()
         bSending = false;
         return;
     }
-    const bool bRestore = !bCheckedReceipt && !Receipt;
-    bCheckedReceipt = true;
+    const bool bRestore = !bCheckedReceipt && !Receipt && !bRetainingReceipt;
+    if (!bRetainingReceipt) bCheckedReceipt = true;
     if (bRestore && Owner->LoadPendingReceipt(ReceiptRoute, Receipt, ReceiptHandle))
     {
         ReceiptTimeline = Timeline;
         ReceiptOwner = String(Access, TEXT("commandRecoveryScope"));
     }
-    if (bScopeChanged && Receipt)
+    if (bScopeChanged && Receipt && !bRetainingReceipt)
     {
         ShowOutcome(TEXT("A previous request may have finished. Check its result."));
     }
@@ -1216,7 +1216,7 @@ void AOpenLegendPlayer::ShowOfferMessage(const FString& Message)
 
 bool AOpenLegendPlayer::CanSubmitCommand() const
 {
-    return Steering.CanControl() && !bSending && (!Receipt || ReceiptHandle.IsExpired());
+    return Steering.CanControl() && !bSending && !bRetainingReceipt && (!Receipt || ReceiptHandle.IsExpired());
 }
 
 bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId)
@@ -1231,10 +1231,9 @@ bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FSt
     Receipt->SetStringField(TEXT("commandEpoch"), Epoch);
     Receipt->SetObjectField(TEXT("command"), Command);
     ReceiptRoute = TEXT("/api/command/receipt");
-    if (!RetainReceipt(View)) return false;
     SubmittedDraft.Reset();
     if (String(Command, TEXT("type")) == TEXT("say")) SubmittedDraft = DraftRevision;
-    return SendRetainedRequest(TEXT("/api/command"), Receipt);
+    return SubmitRetainedRequest(View, TEXT("/api/command"), Receipt);
 }
 
 void AOpenLegendPlayer::SuspendSpeechDraft()
@@ -1363,14 +1362,13 @@ void AOpenLegendPlayer::SubmitConversation(const TCHAR* Route, TSharedPtr<FJsonO
 {
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    if (!View || bSending || !Steering.CanControl() || ExpireReceipt() || Receipt) return;
+    if (!View || !CanSubmitCommand() || ExpireReceipt() || Receipt) return;
     const FString Id = NewId();
     Request->SetStringField(TEXT("requestId"), Id);
     Receipt = MakeShared<FJsonObject>();
     ReceiptRoute = TEXT("/api/chat/receipt");
     Receipt->SetStringField(TEXT("requestId"), Id);
     Receipt->SetStringField(TEXT("timeline"), String(View, TEXT("saveTimeline")));
-    if (!RetainReceipt(View)) return;
     SubmittedDraft.Reset();
     if (bSubmitDraft)
     {
@@ -1379,7 +1377,7 @@ void AOpenLegendPlayer::SubmitConversation(const TCHAR* Route, TSharedPtr<FJsonO
         FailedReplyId.Reset();
         FailedReplyMessage.Reset();
     }
-    SendRetainedRequest(Route, MoveTemp(Request));
+    SubmitRetainedRequest(View, Route, MoveTemp(Request));
 }
 
 bool AOpenLegendPlayer::CanRetryConversation() const
@@ -1434,17 +1432,47 @@ bool AOpenLegendPlayer::FinishReply(const FString& Status, const FString& Messag
     return true;
 }
 
-bool AOpenLegendPlayer::RetainReceipt(const FObject& View)
+bool AOpenLegendPlayer::SubmitRetainedRequest(const FObject& View, const TCHAR* Route, TSharedPtr<FJsonObject> Body)
 {
-    if (!Session()->StorePendingReceipt(ReceiptRoute, *Receipt, ReceiptHandle))
-    {
-        Receipt.Reset();
-        ShowOutcome(TEXT("The request could not be kept for recovery. It was not sent."));
-        return false;
-    }
-    ReceiptOwner = String(Object(View, TEXT("access")), TEXT("commandRecoveryScope"));
+    const auto Access = Object(View, TEXT("access"));
+    ReceiptOwner = String(Access, TEXT("commandRecoveryScope"));
     ReceiptTimeline = String(View, TEXT("saveTimeline"));
-    return true;
+    bRetainingReceipt = Session()->StorePendingReceiptAsync(ReceiptRoute, *Receipt,
+        [Weak = TWeakObjectPtr(this), Original = Receipt, Scope = String(Access, TEXT("scope")),
+            Epoch = String(View, TEXT("commandEpoch")), Route, Body = MoveTemp(Body)](FOpenLegendReceiptHandle Handle) mutable
+        {
+            if (auto* Self = Weak.Get())
+            {
+                Self->bRetainingReceipt = false;
+                if (Self->Receipt == Original)
+                {
+                    const auto* Owner = Self->Session();
+                    const auto Current = Owner ? Owner->GetView() : nullptr;
+                    // A durable record can finish after control or the world has changed.
+                    // Send only in the exact permission cut that supplied the intention.
+                    const bool bCurrent = Self->ReceiptOwnerMatches(Current) && Self->Steering.CanControl()
+                        && SameWireText(Scope, String(Object(Current, TEXT("access")), TEXT("scope")))
+                        && SameWireText(Epoch, String(Current, TEXT("commandEpoch")));
+                    const bool bWalk = String(Object(Original, TEXT("command")), TEXT("type")) == TEXT("move");
+                    if (bCurrent && !Handle.IsExpired())
+                    {
+                        Self->ReceiptHandle = MoveTemp(Handle);
+                        if (Self->SendRetainedRequest(Route, MoveTemp(Body))) return;
+                    }
+                    else
+                    {
+                        Self->FinishReceipt();
+                        if (bCurrent) Self->ShowOutcome(TEXT("Could not keep the request for recovery. Try again."));
+                    }
+                    if (bWalk && Self->WalkMarker) Self->WalkMarker->Flush();
+                }
+            }
+            UOpenLegendSession::ClearPendingReceipt(Handle);
+        });
+    if (bRetainingReceipt) return true;
+    FinishReceipt();
+    ShowOutcome(TEXT("Could not keep the request for recovery. Try again."));
+    return false;
 }
 
 bool AOpenLegendPlayer::SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJsonObject> Body)
@@ -1504,7 +1532,7 @@ bool AOpenLegendPlayer::ExpireReceipt()
 
 void AOpenLegendPlayer::FinishReceipt()
 {
-    if (auto* Owner = Session()) Owner->ClearPendingReceipt(ReceiptHandle);
+    UOpenLegendSession::ClearPendingReceipt(ReceiptHandle);
     ReceiptHandle = {};
     Receipt.Reset();
     bSending = false;
@@ -1572,7 +1600,7 @@ void AOpenLegendPlayer::ShowConversationReceipt()
 {
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    if (bSending || !Receipt || !ReceiptOwnerMatches(View) || ExpireReceipt()) return;
+    if (bSending || bRetainingReceipt || !Receipt || !ReceiptOwnerMatches(View) || ExpireReceipt()) return;
     bSending = Owner->Send(ReceiptRoute, Receipt, [Weak = TWeakObjectPtr(this), Lookup = Receipt](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();

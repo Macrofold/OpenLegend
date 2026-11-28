@@ -3,12 +3,14 @@
 #include "Net/OpenLegendDesktopLogin.h"
 #include "Net/OpenLegendHttp.h"
 #include "Net/OpenLegendWire.h"
+#include "Async/Async.h"
 #include "Dom/JsonObject.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Guid.h"
 #include "Misc/DateTime.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tasks/Task.h"
 
 #define LOCTEXT_NAMESPACE "OpenLegendSession"
 
@@ -26,6 +28,15 @@ constexpr int32 WriteSlots = 8;
 constexpr int32 WorldBuffer = 32 * 1024 * 1024;
 constexpr int32 RouteBuffer = 2 * 1024 * 1024;
 constexpr int32 BootstrapBuffer = 4096;
+
+void QueueReceiptWrite(TUniqueFunction<void()> Write)
+{
+    // An accepted command can be followed immediately by another. Keep its
+    // removal ahead of the next write for the same local vault slot.
+    static UE::Tasks::FTask Last;
+    if (Last.IsValid()) Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write), Last);
+    else Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write));
+}
 
 double Now()
 {
@@ -441,10 +452,9 @@ bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
     });
 }
 
-bool UOpenLegendSession::StorePendingReceipt(
-    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
+bool UOpenLegendSession::PreparePendingReceipt(
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending) const
 {
-    FOpenLegendReceiptHandle Pending;
     Pending.Key = RecoveryKey(Origin, View, Route == TEXT("/api/saves/receipt")
         ? EOpenLegendReceiptGroup::Checkpoint : EOpenLegendReceiptGroup::Player);
     if (Pending.Key.IsEmpty() || !ReceiptRouteIsKnown(Route))
@@ -464,11 +474,32 @@ bool UOpenLegendSession::StorePendingReceipt(
     Record.SetNumberField(TEXT("created"), static_cast<double>(Pending.CreatedAt));
     Record.SetObjectField(TEXT("body"), MakeShared<FJsonObject>(Body));
     Pending.Encoded = OpenLegendWire::WriteObject(Record);
-    if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded))
-    {
+    return true;
+}
+
+bool UOpenLegendSession::StorePendingReceipt(
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
+{
+    FOpenLegendReceiptHandle Pending;
+    if (!PreparePendingReceipt(Route, Body, Pending) || !OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded))
         return false;
-    }
     Handle = MoveTemp(Pending);
+    return true;
+}
+
+bool UOpenLegendSession::StorePendingReceiptAsync(const FString& Route, const FJsonObject& Body, FReceiptStored Completion)
+{
+    FOpenLegendReceiptHandle Pending;
+    if (!PreparePendingReceipt(Route, Body, Pending)) return false;
+    Pending.bBackgroundWrite = true;
+    QueueReceiptWrite([Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
+    {
+        if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) Pending = {};
+        AsyncTask(ENamedThreads::GameThread, [Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
+        {
+            Completion(MoveTemp(Pending));
+        });
+    });
     return true;
 }
 
@@ -476,6 +507,7 @@ bool UOpenLegendSession::LoadPendingReceipt(
     FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
 {
     FOpenLegendReceiptHandle Pending;
+    Pending.bBackgroundWrite = Group == EOpenLegendReceiptGroup::Player;
     Pending.Key = RecoveryKey(Origin, View, Group);
     if (Pending.Key.IsEmpty())
     {
@@ -514,10 +546,12 @@ bool UOpenLegendSession::LoadPendingReceipt(
 
 void UOpenLegendSession::ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle)
 {
-    if (!Handle.Key.IsEmpty())
+    if (Handle.Key.IsEmpty()) return;
+    if (Handle.bBackgroundWrite)
     {
-        OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded);
+        QueueReceiptWrite([Handle] { OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded); });
     }
+    else OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded);
 }
 
 FString UOpenLegendSession::CurrentScope() const
