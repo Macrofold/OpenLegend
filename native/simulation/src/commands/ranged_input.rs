@@ -357,7 +357,9 @@ pub(crate) fn check_launch_review(
             _ => LaunchApproval::Changed,
         });
     }
-    for (subject, fact) in subjects.into_iter().zip(facts) {
+    // Put the final indicated subject first in the prompt when both need
+    // review. The digest above still binds the original and final slots.
+    for (subject, fact) in subjects.into_iter().zip(facts).rev() {
         if let (Some(subject), Some((_, _, _, _, _, maximum))) = (subject, fact) {
             if matches!(
                 review::check_damage(installed, source, subject, maximum, None, digest)?,
