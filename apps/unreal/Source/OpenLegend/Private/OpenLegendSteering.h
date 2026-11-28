@@ -57,7 +57,6 @@ private:
         FVector From;
         double StartsAt, Duration;
         uint64 GeometryRevision;
-        bool bTurn = false;
     };
     TOptional<FSteeringAdjustment> Adjustment;
     struct FWalkPresentation
@@ -75,8 +74,8 @@ private:
         bool bComplete = false;
     };
     FPrediction Replay(const AOpenLegendScene& Scene, double Now) const;
-    // Apply only to a successful replay on the current support and public geometry.
-    FVector AdjustedFoot(const FPrediction& Prediction, double Now, const AOpenLegendScene& Scene) const;
+    // Apply only to a successful replay along an unchanged held direction.
+    FVector AdjustedFoot(const FPrediction& Prediction, double Now, uint64 GeometryRevision) const;
     double Ratio = 0, MetersPerGameSecond = 0, Width = 0, Height = 0, MaxSlope = 0;
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;
     double UnconfirmedGameSeconds = 0;

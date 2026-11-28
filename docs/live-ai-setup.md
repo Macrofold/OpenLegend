@@ -114,7 +114,7 @@ pnpm dev "$reviewed_release"
 
 `pnpm dev` loads `.env` and serves the browser files in the reviewed release. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
 
-For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
+For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. The Rust provider connection requires HTTPS. If the local Macrofold service offers plain HTTP, point the game at its loopback HTTPS relay and set `SSL_CERT_FILE` for the game process to trust that relay. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
 
 ## 5. Refresh and inspect configuration
 

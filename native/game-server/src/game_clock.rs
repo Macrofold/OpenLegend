@@ -98,7 +98,7 @@ fn begin_current_offer(
     match (inputs, capture) {
         (Some(inputs), Some(capture)) => {
             let mut held = capture.lock().map_err(|_| RuntimeError::application_refused(HostError::Poisoned))?;
-            let mut snapshot = inputs.snapshot(session).map_err(|error| match error {
+            let mut snapshot = inputs.snapshot(session, current.at).map_err(|error| match error {
                 AccessError::Busy | AccessError::Changed => RuntimeError::application_busy(error),
                 error => RuntimeError::application_refused(error),
             })?;
@@ -719,7 +719,7 @@ impl GameClock {
                         let key = match (inputs, capture) {
                             (Some(inputs), Some(capture)) => {
                                 let mut held = capture.lock().map_err(|_| HostError::Poisoned)?;
-                                let mut snapshot = inputs.snapshot(session)?;
+                                let mut snapshot = inputs.snapshot(session, current.at)?;
                                 let values = snapshot.take();
                                 // A refused begin drops the input proof before this world
                                 // turn ends. A running candidate retains it until settlement.

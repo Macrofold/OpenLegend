@@ -15,6 +15,11 @@ world=$4
 repo=$(CDPATH= cd "$(dirname "$0")/../../.." && pwd)
 export OPEN_LEGEND_AUTH_MODE=local OPEN_LEGEND_HOST=127.0.0.1
 export AI_BUDGET_USD=${AI_BUDGET_USD:-10}
+# Use the local game only. The shared dotenv file may also configure a
+# separate creator listener with a different origin and MCP authority.
+export OPEN_LEGEND_STARTUP_MODE=ordinary OPEN_LEGEND_PUBLIC_ORIGIN=
+export OPEN_LEGEND_MCP_WRITES=false OPEN_LEGEND_MCP_TOKEN_SHA256= OPEN_LEGEND_MCP_WORLD_ID=
+export OPEN_LEGEND_MCP_EXPIRES_AT= OPEN_LEGEND_MCP_HOSTS=
 : "${OPEN_LEGEND_DATABASE_URL:?Set the local world database}"
 : "${OPEN_LEGEND_DATA_DIR:?Set the local world data directory}"
 : "${PORT:?Set the local game port}"

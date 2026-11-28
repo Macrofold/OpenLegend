@@ -16,6 +16,7 @@ use openlegend_simulation::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::VecDeque,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -28,6 +29,7 @@ use attack::{AttackState, ReleaseProof, frontier};
 
 const EXPIRES: Duration = Duration::from_millis(250);
 const RENEWS: Duration = Duration::from_millis(100);
+const MAX_CLOSED_STEERING: usize = 32;
 
 #[derive(Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -119,10 +121,9 @@ struct Window {
     game_seconds: f64,
 }
 
-struct StoppedWindow {
-    advance: u64,
+struct ClosedWindow {
     sequence: u64,
-    expires: Instant,
+    window: Window,
 }
 
 struct Input {
@@ -133,11 +134,11 @@ struct Input {
     sequence: u64,
     total_game_seconds: f64,
     steering: Option<Window>,
+    closed_steering: VecDeque<ClosedWindow>,
     attack: AttackState,
     profile: Option<SteeringProfile>,
     published_progress: Option<(u64, SteeringProgress)>,
     held_for_advance: Option<u64>,
-    stopped_window: Option<StoppedWindow>,
     _custody: ByteReservation,
 }
 
@@ -342,8 +343,9 @@ impl WorldInputs {
             .current(audience, Capability::Play, true, |_, _| {
                 let now = Instant::now();
                 expire_inputs(&mut state, actor, now)?;
+                let account = state.clock;
                 let input = &mut state.actors[actor];
-                let (release, stopped) = match update {
+                let (release, cutoff) = match update {
                     InputUpdate::Renew { movement, pending_release, renewal_sequence, .. } => {
                         let movement_current = movement.as_ref().is_some_and(|request| {
                             input.matches_movement_renewal(request, *renewal_sequence)
@@ -364,25 +366,13 @@ impl WorldInputs {
                         (release.map(ReleaseRenewal::action_id), None)
                     }
                     InputUpdate::Steer { .. } => {
-                        let Some(window) = input.steering.as_ref().filter(|_| {
-                            input.held_for_advance == Some(advance)
-                        }) else {
+                        if input.steering.is_none() || input.held_for_advance != Some(advance) {
                             return Ok(None);
-                        };
-                        (None, Some(StoppedWindow {
-                            advance,
-                            sequence: input.sequence,
-                            expires: window.expires,
-                        }))
+                        }
+                        (None, account.map(|clock| frontier(account, clock.frontier, now)))
                     }
                 };
-                let result = input.apply(update, now, None, release);
-                if let Some(stopped) = stopped.filter(|_| result.movement_accepted == Some(true)) {
-                    // Key-up closes the live window immediately. Only the
-                    // already-credited time in this exact snapshot survives.
-                    input.stopped_window = Some(stopped);
-                }
-                Ok(Some(result))
+                Ok(Some(input.apply(update, now, cutoff, release)))
             })?
     }
 
@@ -414,6 +404,7 @@ impl WorldInputs {
                                     .steering
                                     .as_ref()
                                     .is_none_or(|window| window.expires <= now)
+                                    && input.closed_steering.iter().all(|closed| closed.window.expires <= now)
                             })
                             .ok_or(AccessError::Busy)?;
                         state.actors.swap_remove_index(idle);
@@ -443,11 +434,11 @@ impl WorldInputs {
                             sequence: 0,
                             total_game_seconds: 0.0,
                             steering: None,
+                            closed_steering: VecDeque::new(),
                             attack: AttackState::default(),
                             profile: None,
                             published_progress: None,
                             held_for_advance: None,
-                            stopped_window: None,
                             scope: InputScope {
                                 revision,
                                 input_epoch: Uuid::new_v4(),
@@ -486,22 +477,19 @@ impl WorldInputs {
         snapshot: &InputSnapshot,
         accept: impl FnOnce() -> T,
     ) -> Result<T, AccessError> {
-        let Some((_, advance)) = snapshot.holder.as_ref() else {
+        if snapshot.holder.is_none() {
             return Ok(accept());
-        };
+        }
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
         snapshot.end_advance(&mut state);
         let now = Instant::now();
         for (permit, proof) in snapshot.permits.iter().zip(&snapshot.windows) {
             let current = state.actors.get(&permit.scope.actor_id).ok_or(AccessError::Changed)?;
             let steering = proof.steering.as_ref().is_none_or(|offered| {
-                let still_held = current.sequence == offered.sequence
-                    && current.steering.as_ref().is_some_and(|window| {
-                        window.expires > now && window.starts == offered.starts
-                    });
-                let stopped_this_advance = current.stopped_window_for(*advance, offered)
-                    .is_some_and(|window| window.expires > now);
-                current.scope.movement_input_token == offered.token && (still_held || stopped_this_advance)
+                current.scope.movement_input_token == offered.token
+                    && current.window(offered.sequence).is_some_and(|window| {
+                        window.expires > now && window.starts == offered.starts && window.ends >= offered.ends
+                    })
             });
             let release = proof.release.as_ref().is_none_or(|release| {
                 current.attack.accepts(release, current.scope.attack_input_token, now)
@@ -521,9 +509,6 @@ impl WorldInputs {
         previous_at: f64,
         accepted_at: f64,
     ) -> Result<(), AccessError> {
-        let Some((_, advance)) = snapshot.holder.as_ref() else {
-            return Ok(());
-        };
         if snapshot.windows.is_empty() || accepted_at <= previous_at {
             return Ok(());
         }
@@ -538,13 +523,16 @@ impl WorldInputs {
             }
             if let Some(input) = state.actors.get_mut(&permit.scope.actor_id)
                 && input.scope.movement_input_token == offered.token
+                && let Some(window) = input.window_mut(offered.sequence)
             {
-                if input.stopped_window_for(*advance, offered).is_some() {
-                    input.total_game_seconds += seconds;
-                    input.stopped_window = None;
-                } else if input.sequence == offered.sequence && let Some(window) = &mut input.steering {
-                    window.game_seconds += seconds;
-                    input.total_game_seconds += seconds;
+                window.game_seconds += seconds;
+                input.total_game_seconds += seconds;
+                // Multiple closed windows can settle in this cut. Later
+                // entries still need their own exact credit before retirement.
+                if input.closed_steering.front().is_some_and(|closed| {
+                    closed.sequence == offered.sequence && closed.window.ends <= accepted_at
+                }) {
+                    input.closed_steering.pop_front();
                 }
             }
         }
@@ -588,20 +576,25 @@ impl WorldInputs {
     pub(crate) fn snapshot(
         self: &Arc<Self>,
         world: &NativeWorldSession,
+        accepted_at: f64,
     ) -> Result<InputSnapshot, AccessError> {
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
         let now = Instant::now();
         let count = state
             .actors
-            .values()
-            .filter(|input| {
-                input
+            .values_mut()
+            .map(|input| {
+                input.closed_steering.retain(|closed| {
+                    closed.window.expires > now && closed.window.ends > accepted_at
+                });
+                let live = input
                     .steering
                     .as_ref()
                     .is_some_and(|window| window.expires > now && window.ends > window.starts)
-                    || input.attack.live(now)
+                    || input.attack.live(now);
+                input.closed_steering.len() + usize::from(live)
             })
-            .count();
+            .sum::<usize>();
         // Bound the independently owned native input carrier and scope refs.
         let bytes = count.checked_mul(1024).ok_or(AccessError::Busy)?;
         let custody = self.budget.reserve(bytes).map_err(|_| AccessError::Busy)?;
@@ -622,7 +615,7 @@ impl WorldInputs {
         for input in state.actors.values_mut() {
             let steering = input.steering.as_ref().filter(|window| window.expires > now);
             let release = input.attack.live(now);
-            if steering.is_none() && !release {
+            if steering.is_none() && !release && input.closed_steering.is_empty() {
                 continue;
             }
             let audience = &input.audience;
@@ -639,6 +632,13 @@ impl WorldInputs {
                 .map_err(|_| AccessError::Changed)?;
             if facts.physical_life != input.life || !facts.alive {
                 continue;
+            }
+            let token = input.scope.movement_input_token;
+            if facts.can_steer {
+                for closed in &input.closed_steering {
+                    result.push(audience, token, Some((closed.sequence, &closed.window)), None);
+                    checked_input = true;
+                }
             }
             let steering = steering.filter(|_| facts.can_steer);
             if steering.is_some() {
@@ -661,28 +661,7 @@ impl WorldInputs {
                 continue;
             }
             checked_input = true;
-            let (release, release_proof) = release.map_or((None, None), |(release, proof)| {
-                (Some(release), Some(proof))
-            });
-            result.values.push(AdmittedWorldInput {
-                actor_id: scope.actor_id.clone(),
-                release,
-                steering: steering.map(|window| SteeringInput {
-                    direction: Direction { x: window.direction.x, z: window.direction.z },
-                    starts_at: window.starts,
-                    ends_at: window.ends,
-                }),
-            });
-            result.permits.push(audience.clone());
-            result.windows.push(InputProof {
-                steering: steering.map(|window| OfferedWindow {
-                    sequence: input.sequence,
-                    token: input.scope.movement_input_token,
-                    starts: window.starts,
-                    ends: window.ends,
-                }),
-                release: release_proof,
-            });
+            result.push(audience, token, steering.map(|window| (input.sequence, window)), release);
         }
         if checked_input {
             state.active_advance = Some(serial);
@@ -693,6 +672,37 @@ impl WorldInputs {
 }
 
 impl InputSnapshot {
+    fn push(
+        &mut self,
+        audience: &Arc<AuthorizedScope>,
+        token: Uuid,
+        steering: Option<(u64, &Window)>,
+        release: Option<(RuntimeReleaseInput, ReleaseProof)>,
+    ) {
+        let (release, release_proof) = release.map_or((None, None), |(release, proof)| {
+            (Some(release), Some(proof))
+        });
+        self.values.push(AdmittedWorldInput {
+            actor_id: audience.scope.actor_id.clone(),
+            release,
+            steering: steering.map(|(_, window)| SteeringInput {
+                direction: Direction { x: window.direction.x, z: window.direction.z },
+                starts_at: window.starts,
+                ends_at: window.ends,
+            }),
+        });
+        self.permits.push(audience.clone());
+        self.windows.push(InputProof {
+            steering: steering.map(|(sequence, window)| OfferedWindow {
+                sequence,
+                token,
+                starts: window.starts,
+                ends: window.ends,
+            }),
+            release: release_proof,
+        });
+    }
+
     pub(crate) fn take(&mut self) -> Vec<AdmittedWorldInput> {
         std::mem::take(&mut self.values)
     }
@@ -721,17 +731,25 @@ impl Input {
         self.scope.revision = revision;
         self.scope.movement_input_token = movement_token;
         self.steering = None;
+        self.closed_steering.clear();
         self.sequence = 0;
         self.total_game_seconds = 0.0;
         self.published_progress = None;
         self.held_for_advance = None;
-        self.stopped_window = None;
     }
 
-    fn stopped_window_for(&self, advance: u64, offered: &OfferedWindow) -> Option<&StoppedWindow> {
-        self.stopped_window.as_ref().filter(|window| {
-            window.advance == advance && window.sequence == offered.sequence
-        })
+    fn window(&self, sequence: u64) -> Option<&Window> {
+        if sequence == self.sequence {
+            return self.steering.as_ref();
+        }
+        self.closed_steering.iter().find(|closed| closed.sequence == sequence).map(|closed| &closed.window)
+    }
+
+    fn window_mut(&mut self, sequence: u64) -> Option<&mut Window> {
+        if sequence == self.sequence {
+            return self.steering.as_mut();
+        }
+        self.closed_steering.iter_mut().find(|closed| closed.sequence == sequence).map(|closed| &mut closed.window)
     }
 
     fn matches_movement_renewal(&self, movement: &MovementRenewal, sequence: u64) -> bool {
@@ -743,12 +761,16 @@ impl Input {
     }
 
     fn progress(&self) -> SteeringProgress {
-        let active = self.steering.as_ref().map(|window| ActiveSteeringProgress {
-            sequence: self.sequence,
+        // Clients replay directions in order. Retire an earlier direction
+        // only after its last accepted pose is ready for the same view.
+        let oldest = self.closed_steering.front().map(|closed| (closed.sequence, &closed.window))
+            .or_else(|| self.steering.as_ref().map(|window| (self.sequence, window)));
+        let active = oldest.map(|(sequence, window)| ActiveSteeringProgress {
+            sequence,
             game_seconds: window.game_seconds,
         });
         SteeringProgress {
-            retired_through: self.sequence - u64::from(active.is_some()),
+            retired_through: active.map_or(self.sequence, |progress| progress.sequence - 1),
             total_game_seconds: self.total_game_seconds,
             active,
         }
@@ -758,7 +780,7 @@ impl Input {
         &mut self,
         update: &InputUpdate,
         now: Instant,
-        start_frontier: Option<f64>,
+        input_frontier: Option<f64>,
         live_pending_release: Option<&str>,
     ) -> InputOutcome {
         let mut result = InputOutcome {
@@ -781,8 +803,8 @@ impl Input {
                 && valid_direction(direction) =>
             {
                 let moving = direction.x != 0.0 || direction.z != 0.0;
-                self.steering = if moving {
-                    let Some(frontier) = start_frontier else {
+                let next = if moving {
+                    let Some(frontier) = input_frontier else {
                         result.code = "steering-unavailable";
                         result.message = "You cannot steer right now.";
                         return result;
@@ -801,7 +823,21 @@ impl Input {
                 } else {
                     None
                 };
-                self.stopped_window = None;
+                // Stop or change direction at the host's sampled frontier.
+                // The old direction has no future lease, but its elapsed
+                // tail still belongs to the next ordinary clock offers.
+                if let (Some(mut window), Some(cutoff)) = (self.steering.take(), input_frontier)
+                    && cutoff > window.starts + window.game_seconds
+                {
+                    window.ends = cutoff;
+                    if self.closed_steering.len() == MAX_CLOSED_STEERING {
+                        // Bound retained input even if a sender floods turns
+                        // during a stalled world. Never refuse the new stop.
+                        self.closed_steering.pop_front();
+                    }
+                    self.closed_steering.push_back(ClosedWindow { sequence: self.sequence, window });
+                }
+                self.steering = next;
                 self.sequence = *movement_sequence;
                 result.ok = true;
                 result.code = "input-accepted";
@@ -859,6 +895,7 @@ fn expire_inputs(state: &mut State, actor: &str, now: Instant) -> Result<(), Acc
         let revision = revision(state)?;
         state.actors[actor].replace_movement_token(revision, Uuid::new_v4());
     }
+    state.actors[actor].closed_steering.retain(|closed| closed.window.expires > now);
     expire_attack(state, actor, now)?;
     Ok(())
 }
