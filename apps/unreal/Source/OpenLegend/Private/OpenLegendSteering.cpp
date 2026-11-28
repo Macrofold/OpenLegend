@@ -156,8 +156,9 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
         && Interval > 0 && Interval <= ContinuousUpdateSeconds && BlendSteeringCorrection();
     const bool bSettlingSteering = Scene && bSameInput && bSameSupport && bSamePace && bPose && bNewPose
         && !bMoving && !History.IsEmpty() && BlendSteeringCorrection();
+    const bool bSettlingCutChanged = bSettlingSteering && (bCutChanged || Retired >= History[0].Sequence);
     TOptional<FPrediction> ReleasePose;
-    if (bSettlingSteering && bCutChanged)
+    if (bSettlingCutChanged)
     {
         auto Before = Replay(*Scene, Now);
         if (Before.bComplete && SameWireText(Before.Surface, Support))
@@ -256,7 +257,7 @@ bool FOpenLegendSteering::AcceptView(const FObject& View, const AOpenLegendScene
     }
     if (!bConfirmedOnly)
     {
-        if (!bSettlingSteering || bCutChanged) ConfirmedStep.Reset();
+        if (!bSettlingSteering || bSettlingCutChanged) ConfirmedStep.Reset();
     }
     else if (bNewPosition)
     {
