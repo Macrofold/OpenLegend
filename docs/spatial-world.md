@@ -169,7 +169,7 @@ Saved corridor definitions are checked against their authored world geometry. La
 
 Flight is a mechanical capability. An image of wings does not grant it. An invented creature needs an admitted body, locomotion profile, and sensory capabilities before it participates in these systems; its generated sprite can arrive later. One admitted animal family with a flight profile is enough to establish the path without implementing arbitrary biological invention.
 
-Loss of flight, death, or a disappearing perch uses an explicit native recovery/falling policy. Bodies and carried items are not duplicated. Free aerial dogfighting, continuous six-degree-of-freedom control, aerodynamics, and a general volumetric navigation engine are later extensions.
+Loss of flight, death, or a disappearing perch uses an explicit native recovery/falling policy. A body that dies or becomes incapacitated releases its flight route at its current pose. If it has no support, it enters the existing fall continuation without losing any downward speed already acquired. Bodies and carried items are not duplicated. Free aerial dogfighting, continuous six-degree-of-freedom control, aerodynamics, and a general volumetric navigation engine are later extensions.
 
 ## Seeing and hearing in 3D
 

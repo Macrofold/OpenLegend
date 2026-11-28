@@ -103,14 +103,21 @@ impl PhysicalMutation<'_> {
             .entities
             .resolve(handle)
             .ok_or(ExecutionError::MissingEntity)?;
-        if entity.spatial.flight.is_some() {
-            return Err(ExecutionError::UnsupportedFamily);
-        }
         if !incapacitate && entity.spatial.local_pose.is_some() {
             let life = entity.physical_life().ok_or(ExecutionError::MissingActor)?;
             self.close_body_crossings(id, life)?;
             self.set_local_pose(id, None, None)?;
         }
+        let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
+        let fall = match &entity.placement {
+            Some(Placement::World { support_surface_id: None, .. }) => {
+                Some(entity.spatial.fall_velocity.unwrap_or(0.0))
+            }
+            _ => None,
+        };
+        // Keep the last physical pose and let the existing fall and landing
+        // writer take over when a body can no longer fly.
+        self.replace_flight(handle, None, fall)?;
         let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
         let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
         self.journal.reserve(2 * size_of::<Undo>() + id.len())?;
@@ -134,15 +141,6 @@ impl PhysicalMutation<'_> {
             .entities
             .resolve_mut(handle)
             .ok_or(ExecutionError::Invariant)?;
-        if matches!(
-            entity.placement,
-            Some(Placement::World {
-                support_surface_id: None,
-                ..
-            })
-        ) {
-            entity.spatial.fall_velocity = Some(0.0);
-        }
         let actor = entity.actor.as_mut().ok_or(ExecutionError::Invariant)?;
         if incapacitate {
             actor.incapacitated = true;
