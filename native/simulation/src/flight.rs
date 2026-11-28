@@ -281,7 +281,9 @@ pub(crate) fn validate_flyers(
             .is_some_and(|id| {
                 routes
                     .get(id)
-                    .is_none_or(|route| entity.ordinary_body_profile() != &route.body)
+                    // This is the authored route for the living body. The
+                    // inactive shape is still used for an actual fallen body.
+                    .is_none_or(|route| entity.spatial.body != route.body)
             })
         {
             return Err(InstallError::CurrentFormat);
