@@ -6,7 +6,7 @@ This document specifies the desired common behavior. [Authoring](authoring.md) d
 
 Characters should notice consequential changes, maintain useful activities, and offer believable opportunities for distraction, stealth, rescue, cooperation and discovery. A person can notice an arrival without continuously following the visitor. The same person can later notice the visitor taking a dangerous action because that is new evidence with a new consequence.
 
-The feature covers personally received changes, interests and active commitments; admission and ranking of closer observation; meaningful interruption and bounded assessment; combinations of cues; continuing conditions; and honest continuation and recollection. It supports autonomous people, native creatures or machines, and directly controlled characters through their actual capabilities.
+The feature covers personally received changes, interests and active commitments; sensory salience and selective acquisition; admission and ranking of closer observation; evidence for ordinary cognition; combinations of cues; continuing conditions; and honest continuation and recollection. It supports autonomous people, native creatures or machines, and directly controlled characters through their actual capabilities.
 
 The feature does not implement new senses, combustion, theft law, morality, combat, crafting loss, personality or model inference. It consumes supported evidence and actions from those owners. It does not require every NPC to think about every event or every world to have human sight, hearing, jobs or autobiographical memory.
 
@@ -16,12 +16,12 @@ The feature does not implement new senses, combustion, theft law, morality, comb
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Occurrence           | Something that actually happens, such as an impact, utterance or state transition. Its hidden causes are not automatically known.                                                                                                              |
 | Received observation | The facts a particular character acquires through an available sense, bodily channel or permitted communication, with actual time, source association and uncertainty.                                                                         |
-| Candidate            | Something to which useful attention can be directed: a person, object, part, workpiece, occurrence, direction, region, received group or tentative situation. An entity identity is not required.                                              |
+| Candidate            | One proposed observation demand, which may concern a person, object, part, workpiece, occurrence, direction, region or received group. One observation can support zero, one or several demands; an entity identity is not required.                                              |
 | Concern              | An actual reason this character cares: their bodily safety, accepted work, chosen watch, known responsibility, expressed interest, expected reply or useful opportunity. A biography sentence alone is not a continuously monitored condition. |
 | Attention reason     | A supported relationship between a candidate and a concern or striking cue, with priority, requested observation, evidence and an ending rule.                                                                                                 |
 | Brief demand         | A finite need to register or check a cue. Serving it does not imply sustained tracking.                                                                                                                                                        |
 | Continuing demand    | A need to maintain useful current detail while a supported situation or accepted commitment remains applicable.                                                                                                                                |
-| Assessment           | Accepted finite work to check evidence or consider alternatives, with explicit continuation and ending conditions. It is not the elapsed time taken by a model service.                                                                        |
+| Sensory salience     | How strongly a physically available signal stands out for this sense at this location: received contrast, abrupt change and distinguishable signal features. Personal importance and habituation are separate.                                                                        |
 | Interpretation       | The character's potentially mistaken account of what observations mean. It remains distinct from a directly received fact.                                                                                                                     |
 
 ### Inputs
@@ -29,7 +29,7 @@ The feature does not implement new senses, combustion, theft law, morality, comb
 The feature may use only:
 
 - Personally received facts, their original occurrence and acquisition times, supported location/bearing, independently supported source associations, observed participants, uncertainty, and known changes or continuity.
-- The observer's current capabilities and actual physical coverage; present observation needs and already accepted work, goals, methods, watches and response contingencies.
+- The observer's current capabilities and actual physical coverage; present observation needs and already accepted work, goals, methods and watches. General interruption does not require a contingency on each activity.
 - Personally available relationships, permissions, expertise, expectations and dispositions, where their owning feature supports the relevant meaning.
 - Installed world definitions for perceptible cues, supported meanings, priorities, condition lifecycles, method availability and finite resource allowances.
 - The actual passage of the world's time and the expiry, correction, loss or withdrawal of relevant support.
@@ -47,18 +47,20 @@ The possible outputs are independent:
 | Selection, continuation or release of detail | Which eligible candidates currently receive optional detailed observation/retention, and why.                                               |
 | Matched condition                            | One supported watch occurrence or continuing-condition transition, including unknown/incomplete outcomes where appropriate.                 |
 | Reconsideration opportunity                  | A meaningful unresolved choice for the observer's existing controller. This is not a promise of a paid call or a particular answer.         |
-| Accepted response                            | A choice admitted through ordinary agency: continue, orient, assess, investigate, speak, help, retreat, pursue or another supported action. |
+| Accepted response                            | A choice admitted through ordinary agency: continue, ignore equivalent repetitions, look, listen, investigate, speak, help, retreat, pursue or another supported action. |
 | Personal account                             | Only actual acquired evidence, acknowledged gaps and the character's distinct interpretations, under the memory owner.                      |
 
 The observer may receive none, one or several of these outputs. A notice does not automatically produce all later outputs. A repeated position update may refresh useful steering without creating a new decision or permanent memory.
 
-## 3. Acquisition comes before optional attention
+## 3. Selective sensing and acquired evidence
+
+[Sensory admission](sensory-admission.md) defines the preceding stage: ordinary background activity can be represented as a coarse sound or motion summary before any individual observation exists. Salience and active observation needs select which signals deserve individual detail. Physics and navigation still process actual bodies; they do not have to disclose every body to cognition. This is a prospective sensing policy with declared lost detail, applied consistently rather than switched on when the server is busy.
 
 Physical sensing determines what is available. The attention system cannot increase a sense's range, see through cover, understand unheard words or acquire the past. Required bodily consequences, exact directed communication and other mandatory evidence retain their existing owners even when optional detail is occupied.
 
-Broad awareness and sustained detail differ. Broad current evidence may include a person at the counter. Detailed tracking may retain their received movement while a pursuit or meaningful watch needs it. When that reason ends, ordinary background presence does not keep consuming detailed tracking merely because it is the highest remaining candidate.
+Broad awareness and sustained detail differ. Broad current evidence may include a person at the counter or only anonymous movement in a busy region. A coarse summary does not imply that every member was individually seen, identified or recorded. Detailed tracking may retain their received movement while a pursuit or meaningful watch needs it. When that reason ends, ordinary background presence does not keep consuming detailed tracking merely because it is the highest remaining candidate.
 
-Ordinary event/history eligibility is not suppressed just because a character is busy. The rejected busy-worker experiment is not reinstated. This distinction also does not require an exhaustive movement history for every visible body: continuous route retention has its own selected-detail requirement. A witness can retain a supported opening, greeting or injury while having no record of the intervening ordinary movement.
+Already acquired event/history eligibility is not suppressed just because a character is busy. The rejected busy-worker experiment is not reinstated. This distinction also does not require an exhaustive movement history for every visible body: continuous route retention has its own selected-detail requirement. A witness can retain a supported opening, greeting or injury while having no record of the intervening ordinary movement.
 
 A change to the observer or surroundings can matter as much as movement by a subject. Turning, waking, a changed sense, a door opening, changing light or an obstruction moving can expose a stationary person. The new fact is what is now acquired; earlier unseen activity is not backfilled.
 
@@ -74,7 +76,7 @@ Confidence is not universal multiplication by a probability. Uncertain but poten
 
 ### One common ranking
 
-Each active supported reason receives a priority from the installed world policy. A candidate's priority is the **maximum priority of its active reasons**. There is no addition for the number of updates, descriptors, matching definitions or witnesses elsewhere.
+Each active supported reason receives a priority from the installed world policy. The generic sensory reason uses the received salience and personal novelty/disposition defined in the world profile; personal relevance and actual danger can independently supply stronger reasons. The named bands are reusable policies, not an exhaustive list of event combinations. A candidate's priority is the **maximum priority of its active reasons**. There is no addition for the number of updates, descriptors, matching definitions or witnesses elsewhere.
 
 Priority means “how valuable or time-sensitive is the next useful observation of this candidate?” It is not probability, moral judgment, affection, hostility, narrative importance or the value of an entire future action.
 
@@ -117,7 +119,7 @@ A hand moving, a lid rising and an observed closed-to-open transition may suppor
 
 Separate reasons remain available. The opening can match a watch and expose a dangerous process. The candidate uses the stronger current priority; ending the danger does not erase a still-valid watch. Independent accepted tasks each retain their required completion or notification even if attention computation is shared.
 
-Independent evidence can strengthen a conclusion by supporting a more consequential interpretation. A help call and compatible fighting sounds may support an emergency reason stronger than either isolated cue. The result is one supported reason with its evidence, not an unbounded sum of sound events.
+Independent evidence can support a more consequential interpretation. Ordinary cognition can infer possible fighting from a help call and acquired impact-like sounds, and accept a concern or response on that basis. A finite authored rule may also recognize a specifically supported signal, but no built-in help-plus-combat rule or automatic battle score is required. The result retains the evidence and uncertainty; it is not an unbounded sum of sound events.
 
 ## 5. Eligibility, capacity and stable selection
 
@@ -131,7 +133,7 @@ A reason that only asks to register an already received fact can be satisfied wi
 
 ### Capacity
 
-The observer's installed profile supplies finite detailed-observation capacity. There is no universal one-subject limit. Multiple selected candidates can coexist when the observer's senses and real work permit it; the [world profile](../../worlds/base/perception-and-attention.md#selection-and-detail) owns its concrete capacity.
+The observer's installed profile supplies finite detailed-observation capacity. The bundled ordinary profile retains ten slots at Focus 50; this design does not replace the slot system. There is no universal one-subject limit. Each independently tracked person/object uses its own slot. A regional summary uses one slot only for the summary and supplies no exact tracking of its members. A record concerning a container and two people may support several separately ranked detail demands. Multiple selected candidates can coexist when the observer's senses and real work permit it; the [world profile](../../worlds/base/perception-and-attention.md#selection-and-detail) owns its concrete capacity.
 
 A capacity slot does not prove simultaneous physical coverage. Following two people visually may be possible while both occupy the supported view; monitoring opposite directions may require turns and honest gaps. Hearing a sound can coexist with seeing a runner. A requested observation that needs an incompatible turn must pass ordinary action admission.
 
@@ -151,60 +153,50 @@ Quiet novelty must remain discoverable during compatible spare capacity or genui
 
 A discovery allowance is an allowance for optional work, not an untouchable physical-observation slot during danger. When urgent work occupies all available detail, discovery can wait. Its waiting status neither buys recurring paid thought nor promises examination before departure. This intentionally permits a meaningful surprise to consume all optional detail when necessary.
 
-## 6. Distraction changes opportunities, not goals automatically
+## 6. Attention supplies evidence; cognition chooses the response
 
-Suppose a pursuit has priority 68 and an explosion has priority 75. If the installed replacement policy admits the brief demand, the blast can receive closer consideration promptly. The guard's pursuit remains accepted work. The guard may continue running while listening, keep both subjects in detail, choose a compatible glance, or choose a finite assessment.
+A sufficiently salient or personally relevant new observation can create a general cognition trigger, whatever the character is doing. No pursuit, recipe or other activity enumerates every event that could interrupt it. Activities continue to define only their own actual requirements and interruption consequences, such as whether looking away is compatible with the current work phase.
 
-The score does not issue movement toward the explosion. Nor does it mean the guard ignores the runner. A new action follows only from an already accepted conditional response, a fresh decision, an installed native controller, or an independently supported involuntary bodily effect.
+Attention **attracts consideration** by selecting an observation or offering a choice. It does not take control of the body, replace a goal, pause movement or install a thinking action. All ordinary distraction responses use the existing cognition and action-options system.
 
-For reasoning NPCs, an installed response policy is explicit accepted behavior, not a secret command encoded in perception. For example, a pursuit method may include “on a credible unrelated emergency, briefly assess; on expiry, resume if the original pursuit is still viable.” Its actual condition, movement effect and fallback must be part of the admitted method. A free-form goal to be responsible does not silently install that policy.
+### General cognition handoff
 
-### A serious interruption
+Create or update one observer-local pending opportunity when acquired evidence presents a new unresolved choice under the installed priority policy. Supply:
 
-A recognized guard's intelligible call for urgent help can connect to a known duty or relationship. Compatible battle sounds can strengthen an interpretation that someone needs assistance. This may justify abandoning a nuisance pursuit, asking another guard to take over, warning others, moving to a vantage point, or helping directly.
+- The actual evidence or coarse summary, its original times, uncertainty and known gaps.
+- The reason it may matter, any relevant personally supported concern, and which facts remain unknown.
+- The current work and its actual continuation/interruption constraints.
+- Ordinary available actions and their current preconditions, including compatible looking/listening, investigation, immediate action, continuing without response, and a supported finite instruction to ignore equivalent cues.
 
-Another observer may choose differently. A civilian may retreat. A guard already stopping an imminent killing may continue that intervention. A mercenary may demand an explanation. These are choices informed by attention, not different sensory truths or occupation-specific ranking algorithms.
+A detail-slot change alone does not require cognition. Equivalent updates to a pending opportunity coalesce. Native controllers and reasoning NPCs use their existing decision owners; a meaningful opportunity is not a promise of a paid model call. The controller can act immediately when its information suffices or choose an ordinary information-gathering action first. A successful decision records which evidence it handled. Provider failure, a missing answer or exhausted funding records no choice to ignore.
 
-### Losing the original target
+While a decision is queued or running, current work proceeds under its existing rules. Genuine native protection or bodily effects may still interrupt it. Attention adds no pause, one-second assessment, fallback movement or automatic resumption. A late action proposal is checked against current evidence, work and authority. If the source has disappeared, the proposal has only historical evidence and whatever current observations independently exist.
 
-If a real turn or obstruction removes the runner from supported sight, steering can use only still-valid received position/motion and the selected last-seen policy. It cannot use the hidden turn behind a stall. A later broad sighting can provide new evidence; it cannot reconstruct the gap.
+### A nuisance chase and a noise
 
-Attention loss and sensory loss are distinct. Releasing optional detailed retention does not itself erase current broad visibility. Conversely, retaining a pursuit reason does not keep the target visually available through a wall.
+The guard hears a new salient blast while pursuing someone. The observation can reach cognition promptly even while the pursuit retains a detail slot. Cognition may continue chasing, ask another guard, immediately help, or choose an ordinary look/listen/search action. Only that chosen action and its mechanical compatibility determine whether the guard slows, stops or turns. The guard made no earlier decision about how every possible interruption should be handled.
 
-If the target is reacquired, association must be supported. Similar clothing or proximity alone does not silently replace the pursued person with another person.
+An understood help request can relate to a duty or known person. Generic grouping may present it beside nearby impact-like sounds. Cognition can judge that another incident deserves a response; a guard stopping an imminent attack can instead continue that intervention. Their physical evidence and action choices remain distinct.
 
-### When a distraction ends
+If an actual turn or obstruction removes the runner from sight, steering uses only still-valid acquired position/motion and the ordinary last-seen continuation. Retaining a pursuit reason cannot supply the hidden turn behind a stall. Reacquisition requires supported association; similar clothing does not silently substitute another person.
 
-The brief blast demand ends when served or expired. It remains a noticed occurrence if the memory owner retains it. A still-supported fire, help request, blocked escape or unresolved dangerous situation can maintain its own reason.
+### What ends or continues
 
-The original activity resumes only under its accepted continuation and current validity. Actual interruption effects, changed tools/resources, elapsed deadlines, lost contact and new circumstances still apply. The character may decide to let a nuisance go; a lower attention score does not retroactively create that choice.
+A brief observation demand ends when served or expired. Its received evidence remains historical under the memory owner. A still-supported danger, actual watch or chosen investigation supplies its own continuing reason. Losing a slot does not itself cancel work; stopping work does not erase prior evidence. Resumption, lost progress, elapsed deadlines and changed resources follow the selected action's existing rules.
 
-## 7. Surprise, assessment and thinking
+## 7. Surprise, looking and thinking
 
-These are different:
+| Meaning | Behavior owner and result |
+| --- | --- |
+| Sensory salience | The sense estimates how strongly the received signal stands out against its physical surroundings. |
+| Unexpectedness or novelty | Personal expectations and prior handling affect attention, without changing the physical signal. |
+| Bodily startle or protection | Existing body/emotion/combat rules apply their supported effects; attention introduces no new reflex. |
+| Registering a warning | Preparedness records actual prior warning under its own timing and scope. |
+| Thinking about the cue | Existing cognition chooses among currently available ordinary actions. There is no separate timed assessment mechanic. |
+| Looking, listening or investigating | An actually selected action has its own physical coverage, duration, interruption and completion rules. |
+| Waiting for a service | Technical latency supplies neither a fictional pause nor evidence of a decision. |
 
-| Event                                   | Meaning and consequence                                                                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unexpected cue                          | It differs from a supported expectation and may earn a brief attention demand. It need not induce fear or a bodily penalty.                                              |
-| Native startle or other bodily response | The installed body/emotion law acts on its supported cause, independently of a model response. Existing startle does not itself paralyse, turn or send a person running. |
-| Registering danger                      | The preparedness owner records the supported warning according to its own timing and scope. This does not itself choose defense.                                         |
-| Assessment                              | The character has actually chosen finite work to acquire/check information or reconsider a course.                                                                       |
-| Deliberate decision                     | The controller considers permitted alternatives and may choose to continue, change, decline or do nothing.                                                               |
-| Technical service wait                  | Queueing, network or model latency. It never secretly sets fictional surprise or assessment duration.                                                                    |
-
-### Assessment contract
-
-An assessment must define its question, permitted focus/region, compatible observation method, original deadline, suspension/continuation terms and fallback.
-
-1. **Admission:** the actor newly chooses the assessment or a previously accepted contingency activates it. Actual action rules decide whether running continues, slows, stops or cannot be interrupted yet. Hearing alone is not admission.
-2. **During assessment:** sensing, movement already permitted to continue, native protection and physical consequences continue. A guard who looks away can lose the runner. Merely thinking does not require standing still.
-3. **Early completion:** a sufficient supported answer or an accepted useful response can end the assessment before its deadline. It is not a compulsory cinematic delay.
-4. **Interruption:** a new immediate threat, Stop, loss of required capability, revoked authority or incompatible work ends or changes it under the action owner. An incoming arrow is not forced to wait for a thinking timer.
-5. **Expiry:** apply the accepted fallback once. Resume still-valid work if that was chosen; otherwise finish the assessment with the uncertainty retained. Do not invent an investigation destination.
-6. **Unavailable decision service:** finite native observation and fallback still run. Provider failure, no funds or no capacity is not a private choice to ignore the incident. It does not renew the assessment or automatically retry a call.
-7. **Late answer:** any later proposed action must still be useful and valid for current evidence and work. It cannot make the actor stand still retrospectively or replay a completed interruption.
-
-The bundled profile supplies a short assessment default. Existing look/listen/inspect methods retain their actual turn, dwell and capability requirements. An assessment deadline does not certify that an unfinished inspection succeeded.
+A character may take time to look before acting because the chosen look action actually takes time. Another may respond immediately or keep running while listening. These outcomes do not need a predefined interruption policy for each activity. Existing deliberately chosen combat reactions and native creature behavior retain their separate owners.
 
 ### Direct control
 
@@ -212,32 +204,21 @@ The human controls voluntary movement, camera, speech and action choices. Import
 
 Automatic focus presentation must preserve permitted information and offer accessible alternatives. A sound cue's visual equivalent must retain its actual uncertainty rather than draw an exact marker on an unknown source.
 
-## 8. Several cues and a tentative situation
+## 8. Grouped observations and interpretations
 
-The observer can associate cues when the supported relationship makes sense:
+The sensory stage may supply one coarse regional disturbance instead of individually resolving every contributor. Already acquired cues can also be presented together when their supported locations and times are compatible. The precise grouping contract is in [sensory admission](sensory-admission.md) and its [technical counterpart](../../projects/perception-and-attention-tech-design.md#received-sound-groups).
 
-- Received regions or bearings overlap at compatible times.
-- The observer recognizes a shared person, workpiece, place or ongoing activity.
-- Actually understood words refer to a known place, person or incident.
-- An installed bounded pattern or an independently admitted interpretation establishes a fallible connection.
+A group means that these observations occupy a compatible perceived region and time. It does not mean one source, one event, a fight or a shared intention. For example, an understood help request and repeated ringing impacts can be considered together. Ordinary cognition may infer possible fighting. A forge and an unrelated caller in the same direction remain a valid alternative explanation.
 
-The server's hidden encounter identifier, source coordinates or true causal relationship cannot establish that association for the observer.
-
-For a help call plus battle-like sounds, the output may be “possible fighting near the gate; someone requested help.” It does not reveal the attackers, exact numbers, which side is justified, whether the speaker is truthful, or an unheard sentence. A known voice's request remains a claim by that speaker.
+The group retains original evidence and uncertainty. It must not reveal unheard words, an exact source position, the number or identity of contributors, or a shared cause from private server data. Combining uncertain bearings does not triangulate a source unless an independently supported association justifies that operation. Opposing directions cannot be averaged into a fictitious source between them.
 
 ### Corroboration and conflict
 
-The pattern must say which distinct supporting observations are needed and what conclusion they permit. A repeated rendering of one scream is not another witness. Hearing and seeing one impact can improve localization or classification but do not count as two independent attacks.
+Independent actually acquired evidence can support a stronger personal concern. Repeated descriptions of one occurrence do not become corroboration. A finite authored combination must declare its supporting facts, relationships, time window and fallible conclusion; ordinary cognition need not enumerate all combinations in advance.
 
-Compatible independent cues may raise a hypothesis to a more urgent category. Conflicting directions or times preserve separate possibilities unless another supported link resolves them. Missing a second cue means the stronger combined conclusion is unavailable; it does not invalidate the first cue.
+Conflicting evidence remains visible as conflict. New recognition can associate a previously anonymous observation without replaying its occurrence. Testimony retains its status as a claim, and an interpretation cannot supply fresh sensory evidence of itself. Different witnesses can interpret the same disturbance differently.
 
-Different witnesses can form different hypotheses. Testimony can add a reported claim through actual communication; it does not transfer the speaker's sensory certainty. A later disproof revises the interpretation and its derived reasons while preserving the original honestly heard/seen events, subject to ordinary correction rules.
-
-### Bounded hypotheses
-
-A brief possibility cannot reserve attention indefinitely. It ends on answer, supported disproof, completed/declined response, expiry or loss of the underlying concern. A chosen search may continue within its own finite scope using last-known evidence.
-
-Expiry or incomplete checking means unresolved or stale, not false or safe. New independent evidence, meaningful escalation or a changed commitment may reopen the question. Time passing alone does not create another fresh emergency or periodic model call.
+A bounded summary is a way to present evidence, not permission to replace required exact records or to group multiple physical events into one authoritative world event. An expired summary means it is no longer current; it does not prove that an incident ended or that an unheard participant was safe.
 
 ## 9. Repetition and continuing conditions
 
@@ -255,13 +236,22 @@ A continuing condition has true, false and unknown outcomes:
 
 Changes to either participant can affect an approach. A moving protectee approaching a stationary hazard is as relevant as a hazard approaching the protectee. The meaning still depends on received relative evidence, not hidden routes.
 
-### Repeated distractions
+### Repeated distractions and deliberate spam
 
-Suppress duplicate brief demands once they have been served. If the character has actually learned that a recurring signal is harmless or expected, an applicable interpretation can reduce the next redundant interruption. The system cannot use secret knowledge of a decoy's creator or intention to immunize the NPC.
+Physical salience and personal repetition are separate. An equivalent scream keeps the same physical salience when received signal, background and capability are unchanged. More simultaneous noise can itself change masking. Prior handling reduces the attention demand; it does not turn down the physical sound or erase its effect on hearing.
 
-Habituation does not suppress real consequences. A fresh injury, a closer threat, a new victim, a changed escape route, materially different words or a meaningful escalation can demand attention. A known continuing fire retains its danger reason after novelty is gone.
+Maintain one personal disturbance episode for equivalent received activity, using supported signal family and perceived region/association. Hidden source IDs, fresh network requests and alternating indistinguishable speakers do not establish novelty. Each episode retains what materially changed and which revision is pending, handled, ignored or unresolved. The [world profile](../../worlds/base/perception-and-attention.md#repetition-and-cognition-admission) defines novelty recovery, a finite ignore duration and general unsolicited-decision pacing.
 
-Two players cannot buy unlimited fresh priority by making the same sound repeatedly. They can create genuinely new evidence at a new place or use a credible new tactic. The outcome depends on what the observer can distinguish; changing an internal object ID alone is not fictional novelty.
+- First meaningful received evidence may invite consideration.
+- Equivalent repetition updates current presence/recurrence without renewing a brief demand or starting another cognition job.
+- A successful choice to continue or act marks that evidence handled. An explicit ignore choice additionally names the received pattern/region or supported source, its finite duration and exceptions. It cannot suppress all future danger.
+- New actual injury, supported escalation, a newly recognized relevant person, a new understood consequential request, or failure of the chosen response can reopen the choice. A different hidden event ID or one more identical clash cannot.
+- Ignore expiry restores eligibility but creates no event or automatic thought. Continuing equivalent activity alone does not periodically force another model call.
+- Novelty recovers only through the world's defined supported quiet interval. Missing coverage is unknown, not quiet. Rotating the observer or losing and reacquiring the same unresolved activity does not reset handling.
+
+Keep at most the existing active cognition request and one coalesced pending sensory opportunity per observer. A request already in flight keeps its captured inputs; later meaningful evidence enters the pending opportunity. Old equivalent samples do not build a queue. Finite active episode and handled-pattern storage uses the declared overflow summary and eligibility rules, so cycling through hidden identities or evicted entries cannot force unbounded jobs.
+
+Fifty people repeatedly screaming can produce loud continuing commotion, mask conversation and cause meaningful initial choices. It must not produce fifty new prompts per listener per repetition. Real separate attacks, injuries and exact communication retain their actual costs and guarantees; this feature does not claim constant work for unlimited meaningful actions. A character who ignores shouting can still be injured or choose to confront the disturbance later through an independently justified decision.
 
 ## 10. Continuation, records and failure
 
@@ -291,7 +281,7 @@ Definition changes preserve historical evidence. They affect future monitoring u
 
 ### Capacity and unavailable capabilities
 
-Required physical outcomes and permitted mandatory acquisition remain intact under optional attention pressure. Optional checking may be incomplete or deferred; that must not be reported as a completed negative search or intentional disregard.
+Required physical outcomes, exact accepted communication/monitoring and already acquired personal evidence remain intact under optional attention pressure. Coarse ordinary background acquisition has the explicitly declared fidelity of its sensory policy; it is not a failed promise of individual detail. Optional checking may be incomplete or deferred; that must not be reported as a completed negative search or intentional disregard.
 
 Voluntary watches that cannot be supported within their declared scope must be refused before acceptance, or offered a narrower scope requiring acceptance. The system must not promise coverage and quietly discard matches. Unexpected failure after acceptance yields explicit incomplete/failed coverage, preserves committed results and follows the accepted continuation.
 
@@ -301,7 +291,7 @@ No model service is necessary to receive evidence, apply an already selected nat
 
 Adding definitions irrelevant to an observation must not make each witness evaluate those definitions. Adding fifty wound interpretations must add no wound-specific work to an ordinary walk. A new definition about another watched object must not be considered merely because both objects are containers.
 
-Work may grow with actual sensory candidates, real recipients, affected active concerns, supported cue combinations and distinct required results. A crowded battle can legitimately cost more than an empty road. A larger installed catalogue can cost more to load, validate and store; that does not authorize recurring catalogue scans.
+Broad ordinary perception must aggregate or reject sources before making one personal record per observer–source pair. Work may still grow with changed physical sources and regions, selected detail, real recipients, affected active concerns, supported cue combinations and distinct required results. A crowded battle can legitimately cost more than an empty road. A larger installed catalogue can cost more to load, validate and store; that does not authorize recurring catalogue scans.
 
 Normal pursuit must update useful current observations without reselecting the pursuit, rebuilding unchanged appearance, rereading full history or invoking a model on each movement. Only supported current observations may steer it. The selected world's [fast-pursuit target](../../worlds/base/perception-and-attention.md#responsive-pursuit) applies to admitted pursuit work, not every visible subject.
 
