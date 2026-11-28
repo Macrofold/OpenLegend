@@ -7,7 +7,7 @@ use super::navigation::{NavigationGate, NavigationGateStep};
 use super::projectiles::{PredictionStep, ProjectilePrediction, ProjectileSettle, ProjectileSettleStep};
 use super::reconcile::{ReconcileAnswer, ReconcileCursor, ReconcileStep};
 use super::sensing::sensory_bound;
-use super::witness_motion::{SliceWitness, WitnessCheck, WitnessPair, WitnessProgress};
+use super::witness_motion::{WitnessCheck, WitnessProgress, WitnessSlice};
 use super::{
     EndpointAnswer, EndpointCursor, EndpointStep, MechanicalForecast, MotionSliceCursor,
     NativeParticipants, ParticipantPreparation, SliceActions, next_animal_review,
@@ -438,9 +438,8 @@ pub(crate) struct AdvanceCursor {
     working: Option<SliceActions>,
     material: Option<crate::material_exposure::MaterialSlice>,
     motion: Option<MotionSliceCursor>,
-    witness_pair: Option<WitnessPair>,
     witness_progress: Option<WitnessProgress>,
-    slice_witness: Option<SliceWitness>,
+    slice_witness: Option<WitnessSlice>,
     witness_check: Option<WitnessCheck>,
     flight: Option<FlightCursor>,
     endpoint: Option<EndpointCursor>,
@@ -644,8 +643,7 @@ impl AdvanceCursor {
             working: None,
             material: None,
             motion: None,
-            witness_pair: core.state.witness_trial.as_ref().map(|trial| trial.pair),
-            witness_progress: core.state.witness_trial.as_ref().map(|trial| trial.progress.clone()),
+            witness_progress: core.state.witness_motion.clone(),
             slice_witness: None,
             witness_check: None,
             flight: None,

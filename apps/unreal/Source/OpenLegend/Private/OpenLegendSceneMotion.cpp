@@ -8,11 +8,17 @@ using namespace OpenLegend;
 namespace
 {
 constexpr double MaxContactPlaybackSeconds = .25;
+// Keep the artwork about one sample plus one publication gap behind. The
+// current mesh used for picking and clearance stays at the received position.
+constexpr double WitnessPlaybackBufferSeconds = .125;
+constexpr double MaxWitnessedSpanSeconds = .30;
+constexpr int32 MaxWitnessedPoints = 16;
 }
 
 void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVector& Foot,
     double Heading, double Height, double Seconds, double Rate, bool bContinuous)
 {
+    Body.bArtOnlyTurn = false;
     const double Step = Rate > 0 ? (Seconds - Body.SampleTime) / Rate : 0;
     // A standing contact can remain in sight for minutes without a new pose.
     // Ease its first ordinary step too. Across a long gap, snap corrections
@@ -40,22 +46,101 @@ void AOpenLegendScene::PlaceContact(FContact& Body, const FString& Id, const FVe
     PlaceBody(*Body.Mesh, Body.Art, Foot, Height, Body.ShownYaw);
 }
 
+bool AOpenLegendScene::EvaluateWitnessedPath(TArrayView<const FContact::FPathPoint> Points, double At, FVector& Foot)
+{
+    if (At < Points[0].At || At > Points.Last().At) return false;
+    for (int32 Index = 1; Index < Points.Num(); ++Index)
+    {
+        const auto& To = Points[Index];
+        if (At > To.At) continue;
+        const auto& From = Points[Index - 1];
+        Foot = FMath::Lerp(From.Foot, To.Foot, (At - From.At) / (To.At - From.At));
+        return true;
+    }
+    return false;
+}
+
+bool AOpenLegendScene::UpdateWitnessedPath(FContact& Body, const FVector& Foot, double Seconds, double Rate,
+    const TSharedPtr<FJsonValue>& WitnessedMotion)
+{
+    const auto Previous = Body.Projection ? Body.Projection->TryGetField(TEXT("witnessedMotion")) : nullptr;
+    if (Body.WitnessedPath && Previous == WitnessedMotion && Body.Foot == Foot) return true;
+
+    const auto& Rows = Array(Record(WitnessedMotion), TEXT("points"));
+    if (Rows.Num() < 2 || Rows.Num() > MaxWitnessedPoints) return false;
+    TArray<FContact::FPathPoint, TInlineAllocator<MaxWitnessedPoints>> Points;
+    for (const auto& Value : Rows)
+    {
+        const auto Row = Record(Value);
+        FContact::FPathPoint PointAt;
+        if (!Number(Row, TEXT("at"), PointAt.At) || !Point(Row, PointAt.Foot)
+            || (!Points.IsEmpty() && PointAt.At <= Points.Last().At)) return false;
+        Points.Add(PointAt);
+    }
+    const auto& First = Points[0];
+    const auto& Last = Points.Last();
+    if (!Last.Foot.Equals(Foot, UE_DOUBLE_KINDA_SMALL_NUMBER) || Last.At > Seconds
+        || (Last.At - First.At) / Rate > MaxWitnessedSpanSeconds) return false;
+
+    // Match both time and position before replacing a path already on screen.
+    // An update can omit intermediate snapshots while still covering the
+    // entire interval. It can also begin after the last time we could draw.
+    double StartAt = Last.At;
+    bool bAnchored = false;
+    bool bAlreadyPlaying = false;
+    FVector AtPoint;
+    if (Body.WitnessedPath && EvaluateWitnessedPath(Points, Body.WitnessedPath->At, AtPoint)
+        && AtPoint.Equals(Body.ShownFoot, UE_DOUBLE_KINDA_SMALL_NUMBER))
+    {
+        StartAt = Body.WitnessedPath->At;
+        bAnchored = true;
+        bAlreadyPlaying = Body.WitnessedPath->HasTravel();
+    }
+    else if (Body.FootMeasuredAt && EvaluateWitnessedPath(Points, *Body.FootMeasuredAt, AtPoint)
+        && AtPoint.Equals(Body.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER))
+    {
+        StartAt = *Body.FootMeasuredAt;
+        bAnchored = true;
+    }
+    else if ((!Body.FootMeasuredAt || *Body.FootMeasuredAt <= First.At)
+        && First.Foot.Equals(Body.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER))
+    {
+        StartAt = First.At;
+        bAnchored = true;
+    }
+    else if (!Body.FootMeasuredAt)
+    {
+        // The first proof can arrive before there is a timed pose on screen.
+        // Its latest matching knot is already authorized motion from that foot.
+        for (int32 Index = Points.Num() - 2; Index > 0; --Index)
+        {
+            if (!Points[Index].Foot.Equals(Body.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER)) continue;
+            StartAt = Points[Index].At;
+            bAnchored = true;
+            break;
+        }
+    }
+    if (!bAnchored || !EvaluateWitnessedPath(Points, StartAt, AtPoint)) return false;
+
+    if (!Body.WitnessedPath) Body.WitnessedPath.Emplace();
+    auto& Path = *Body.WitnessedPath;
+    Path.Points.Reset();
+    Path.Points.Append(Points.GetData(), Points.Num());
+    Path.At = StartAt;
+    Path.Rate = Rate;
+    if (!bAlreadyPlaying)
+        Path.DelaySeconds = FMath::Max(0.0, WitnessPlaybackBufferSeconds - (Last.At - StartAt) / Rate);
+    Body.ShownFoot = AtPoint;
+    return true;
+}
+
 void AOpenLegendScene::PlaceMeasuredContact(FContact& Body, const FString& Id, const FVector& Foot,
-    double Heading, double Height, double Seconds, double Rate, bool bContinuous, const TSharedPtr<FJsonValue>& WitnessedMotion)
+    double Heading, double Height, double Seconds, double Rate, bool bContinuous, bool bObservedMoving,
+    const TSharedPtr<FJsonValue>& WitnessedMotion)
 {
     const double Yaw = ToSceneYaw(Heading);
-    const bool bMoved = !Foot.Equals(Body.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER);
-    if (Body.WitnessedStep)
-    {
-        const auto Previous = Body.Projection ? Body.Projection->TryGetField(TEXT("witnessedMotion")) : nullptr;
-        // An unrelated row change can keep the same proof. A reset can also
-        // carry an equivalent proof in a newly decoded JSON value.
-        if (bMoved || !WitnessedMotion || !Previous || (WitnessedMotion != Previous && *WitnessedMotion != *Previous))
-            Body.WitnessedStep.Reset();
-    }
     if (!bContinuous || Body.Art.Parts.IsEmpty())
     {
-        Body.WitnessedStep.Reset();
         Body.bArtOnlyTurn = false;
         Body.ShownYaw = Yaw;
     }
@@ -68,28 +153,14 @@ void AOpenLegendScene::PlaceMeasuredContact(FContact& Body, const FString& Id, c
         Body.Elapsed = 0;
         Body.Duration = Rate > 0 ? FMath::Clamp((Seconds - Body.SampleTime) / Rate, .08, .15) : .08;
     }
-    if (!Body.WitnessedStep) Body.ShownFoot = Foot;
-    if (bMoved && bContinuous && WitnessedMotion && !Body.Art.Parts.IsEmpty() && Rate > 0)
+    if (!bContinuous || !WitnessedMotion || Body.Art.Parts.IsEmpty() || Rate <= 0
+        || !UpdateWitnessedPath(Body, Foot, Seconds, Rate, WitnessedMotion))
     {
-        const auto Witness = Record(WitnessedMotion);
-        FVector From, To;
-        double StartedAt, EndedAt;
-        if (Point(Object(Witness, TEXT("from")), From) && Point(Object(Witness, TEXT("to")), To)
-            && From.Equals(Body.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER) && To.Equals(Foot, UE_DOUBLE_KINDA_SMALL_NUMBER)
-            && Number(Witness, TEXT("startedAt"), StartedAt) && Number(Witness, TEXT("endedAt"), EndedAt)
-            && StartedAt < EndedAt && EndedAt <= Seconds)
-        {
-            const double Duration = (EndedAt - StartedAt) / Rate;
-            // Reuse the existing contact playback bound. Skip a longer leg
-            // rather than compress its approved travel into a faster step.
-            if (Duration > 0 && Duration <= MaxContactPlaybackSeconds)
-            {
-                Body.WitnessedStep = FContact::FWitnessedStep{From, Duration};
-                Body.ShownFoot = From;
-            }
-        }
+        Body.WitnessedPath.Reset();
+        Body.ShownFoot = Foot;
+        AnimateBody(Body.Art, bObservedMoving);
     }
-    if (Body.bArtOnlyTurn || Body.WitnessedStep)
+    if (Body.bArtOnlyTurn || (Body.WitnessedPath && Body.WitnessedPath->HasTravel()))
     {
         MovingContacts.Add(Id);
         SetActorTickEnabled(true);
@@ -104,7 +175,7 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
     for (auto It = MovingContacts.CreateIterator(); It; ++It)
     {
         auto& Body = Contacts.FindChecked(*It);
-        if (Body.bArtOnlyTurn || Body.WitnessedStep)
+        if (Body.bArtOnlyTurn || Body.WitnessedPath)
         {
             if (Body.bArtOnlyTurn)
             {
@@ -113,20 +184,18 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
                 Body.ShownYaw = Body.StartYaw + Fraction * FMath::FindDeltaAngleDegrees(Body.StartYaw, ToSceneYaw(Body.Heading));
                 Body.bArtOnlyTurn = Fraction < 1.0;
             }
-            if (Body.WitnessedStep)
+            if (auto& Path = Body.WitnessedPath; Path && Path->HasTravel())
             {
-                auto& Step = Body.WitnessedStep.GetValue();
-                Step.Elapsed += DeltaSeconds;
-                const double Fraction = FMath::Min(1.0, Step.Elapsed / Step.Duration);
-                Body.ShownFoot = FMath::Lerp(Step.From, Body.Foot, Fraction);
-                if (Fraction >= 1.0)
-                {
-                    Body.WitnessedStep.Reset();
-                    AnimateBody(Body.Art, Bool(Body.Projection, TEXT("observedMoving")));
-                }
+                const double Wait = FMath::Min<double>(DeltaSeconds, Path->DelaySeconds);
+                Path->DelaySeconds -= Wait;
+                Path->At = FMath::Min(Path->Points.Last().At, Path->At + (DeltaSeconds - Wait) * Path->Rate);
+                FVector Foot = Body.ShownFoot;
+                EvaluateWitnessedPath(Path->Points, Path->At, Foot);
+                AnimateBody(Body.Art, Path->HasTravel() && !Foot.Equals(Body.ShownFoot, UE_DOUBLE_KINDA_SMALL_NUMBER));
+                Body.ShownFoot = Foot;
             }
             PlaceBodyArt(Body.Art, ToScene(Body.ShownFoot), Body.ShownYaw);
-            if (!Body.bArtOnlyTurn && !Body.WitnessedStep) It.RemoveCurrent();
+            if (!Body.bArtOnlyTurn && (!Body.WitnessedPath || !Body.WitnessedPath->HasTravel())) It.RemoveCurrent();
             continue;
         }
         Body.Elapsed += DeltaSeconds;

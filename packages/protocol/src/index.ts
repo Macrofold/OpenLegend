@@ -570,8 +570,10 @@ export interface EntityView extends Named {
       };
   /** Recent movement between compatible received positions; no route or prediction. */
   observedMoving?: boolean;
-  /** One committed visible leg ending at this current position, timed in game seconds. */
-  witnessedMotion?: { from: Position; to: Position; startedAt: number; endedAt: number };
+  /** When the current ground position was measured, in game seconds. */
+  positionMeasuredAt?: number;
+  /** Contiguous visible ground motion in increasing game time. */
+  witnessedMotion?: { points: Array<Position & { at: number }> };
   observedCarried?: {
     items: Array<{ itemKindAsObserved: string }>;
     /** An omitted time equals this view's sightConfirmedThrough. */

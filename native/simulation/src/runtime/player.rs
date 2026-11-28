@@ -414,7 +414,9 @@ impl RuntimePlayerViewSource {
 pub use crate::simulation::PlayerInputState as RuntimePlayerInputState;
 pub struct RuntimePlayerPublication {
     can_use_inventory: bool,
-    can_use_witnessed_motion: bool,
+    withheld_motion: Vec<usize>,
+    withhold_all_motions: usize,
+    _withheld_motion_reservation: Option<ByteReservation>,
     _lease: PublicationLease,
 }
 
@@ -718,9 +720,9 @@ impl RuntimePlayerPublication {
     pub fn can_use_inventory(&self) -> bool {
         self.can_use_inventory
     }
-    /// The prepared contact can still disclose its exact optional motion leg.
-    pub fn can_use_witnessed_motion(&self) -> bool {
-        self.can_use_witnessed_motion
+    /// The prepared contact indices whose optional positions cannot be disclosed.
+    pub fn withdrawn_witnessed_motions(&self) -> impl Iterator<Item = usize> + '_ {
+        self.withheld_motion.iter().copied().chain(0..self.withhold_all_motions)
     }
 }
 impl NativeWorldSession {
@@ -1848,13 +1850,6 @@ impl NativeWorldSession {
         if read.controls.is_none() {
             return Err(failure("player control preparation is unfinished"));
         }
-        let can_use_witnessed_motion = read.read.perception.witnessed_motion.is_none_or(|(index, motion)| {
-            let current = simulation.state.witness_trial.as_ref().and_then(|trial| {
-                trial.current(&simulation.state, &read.actor, &self.budget)
-            });
-            read.read.perception.bodies.get(index)
-                .is_some_and(|body| current == Some((body.source_id.as_str(), motion)))
-        });
         if let Some(source) = &read.view_source {
             let current = self.session.player_view_settings();
             let current_release = current.presentation_release.as_deref().map(RawValue::get);
@@ -1919,10 +1914,42 @@ impl NativeWorldSession {
         let can_use_inventory = simulation
             .player_inventory_available(&read.account, &read.actor, paused, controlling)
             .map_err(failure)?;
+        let bodies = &read.read.perception.bodies;
+        let mut withheld_motion = Vec::new();
+        let mut withhold_all_motions = 0;
+        let mut withheld_reservation = None;
+        if let Some(paths) = simulation.state.witness_motion.as_ref() {
+            for (index, body) in bodies.iter().enumerate() {
+                let Some(motion) = body.witnessed_motion.as_ref() else { continue };
+                if paths.still_current(&simulation.state, &read.actor, &body.source_id, motion) {
+                    continue;
+                }
+                if withheld_reservation.is_none() {
+                    let Some(bytes) = bodies.len().checked_mul(size_of::<usize>()) else {
+                        withhold_all_motions = bodies.len();
+                        break;
+                    };
+                    let Ok(reservation) = self.budget.reserve(bytes) else {
+                        withhold_all_motions = bodies.len();
+                        break;
+                    };
+                    if withheld_motion.try_reserve_exact(bodies.len()).is_err() {
+                        withhold_all_motions = bodies.len();
+                        break;
+                    }
+                    withheld_reservation = Some(reservation);
+                }
+                withheld_motion.push(index);
+            }
+        } else if bodies.iter().any(|body| body.witnessed_motion.is_some()) {
+            withhold_all_motions = bodies.len();
+        }
         let lease = self.session.fence().begin_publication().map_err(failure)?;
         Ok(Some(RuntimePlayerPublication {
             can_use_inventory,
-            can_use_witnessed_motion,
+            withheld_motion,
+            withhold_all_motions,
+            _withheld_motion_reservation: withheld_reservation,
             _lease: lease,
         }))
     }

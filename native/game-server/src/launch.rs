@@ -4,7 +4,7 @@
 use crate::{
     access_http,
     authority::Authority,
-    boot::{CurrentServer, StartupStorage, WitnessedMotionTrial},
+    boot::{CurrentServer, StartupStorage},
     game_clock::GameClock,
 };
 use crate::{live_save::LiveSaves, oidc::Oidc};
@@ -96,7 +96,6 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
     #[cfg(feature = "profile-campaign")]
     let _profile = crate::profile::start_from_operator();
     let settings = ListenerSettings::read()?;
-    let trial = witnessed_motion_trial(settings.local)?;
     let listen = TcpListener::bind((settings.host.as_str(), settings.port)).await?;
     let bound = listen.local_addr()?;
     let browser = release.join("browser");
@@ -108,23 +107,21 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
     }
     match setting("OPEN_LEGEND_STARTUP_MODE", "ordinary")?.as_str() {
         "ordinary" => (),
-        "awaiting-creation" if trial.is_none() => {
+        "awaiting-creation" => {
             return creation::serve(release, browser, database, listen, settings).await;
         }
-        "awaiting-creation" => return Err("Witnessed motion needs an installed local world".into()),
         _ => return Err("Unsupported OPEN_LEGEND_STARTUP_MODE".into()),
     }
-    let startup = Arc::new(StartupStorage::open(release, database, 1, false).await?);
+    let startup = Arc::new(
+        StartupStorage::open(release, database, 1, false)
+            .await?
+            .with_witnessed_motion(witnessed_motion_enabled()?),
+    );
     if settings.local {
         startup.store.begin_local_allowance()?;
     }
-    let game = CurrentServer::from_storage_with_motion_trial(
-        release,
-        Some(&release.join("navigation")),
-        &startup,
-        trial,
-    )
-    .await?;
+    let game =
+        CurrentServer::from_storage(release, Some(&release.join("navigation")), &startup).await?;
     let loads = scenario_loads(release, &settings, &startup.store)?;
     let game = PreparedGame::open(
         Arc::new(game),
@@ -140,18 +137,12 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
     serve_with_recovery(game, listen, None, release, browser, &settings, startup).await
 }
 
-fn witnessed_motion_trial(local: bool) -> Result<Option<WitnessedMotionTrial>, LaunchError> {
-    use openlegend_simulation::values::is_safe_record_id;
-    let observer = setting("OPEN_LEGEND_WITNESSED_MOTION_OBSERVER", "")?;
-    let subject = setting("OPEN_LEGEND_WITNESSED_MOTION_SUBJECT", "")?;
-    if observer.is_empty() && subject.is_empty() {
-        return Ok(None);
+fn witnessed_motion_enabled() -> Result<bool, LaunchError> {
+    match setting("OPEN_LEGEND_WITNESSED_MOTION", "on")?.as_str() {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err("OPEN_LEGEND_WITNESSED_MOTION must be on or off".into()),
     }
-    if !local || observer == subject || !is_safe_record_id(&observer) || !is_safe_record_id(&subject)
-    {
-        return Err("Witnessed motion requires a local world and distinct observer and subject IDs".into());
-    }
-    Ok(Some(WitnessedMotionTrial { observer, subject }))
 }
 
 fn scenario_loads(

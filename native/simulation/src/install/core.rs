@@ -637,7 +637,7 @@ fn assemble_selected_core(
     )?;
     appraisals.prepare_indices(budget)?;
     let state = SimulationState {
-        witness_trial: None,
+        witness_motion: None,
         outings,
         records: record_ledger,
         generation: import.generation().to_owned(),

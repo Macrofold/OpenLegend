@@ -37,15 +37,33 @@ pub struct PreparedContacts {
     pub entities: Vec<ObservedEntity>,
     pub current_place_label: Option<JsText>,
     pub sight_confirmed_through: Option<f64>,
-    witnessed_contact: Option<usize>,
+    motion: Vec<PreparedMotion>,
     _custody: ByteReservation,
 }
 
+struct PreparedMotion {
+    contact: usize,
+    motion: Arc<WitnessedContactMotion>,
+    support: String,
+}
+
 impl PreparedContacts {
-    /// Remove the trial's single optional field if its evidence changed after preparation.
-    pub(crate) fn withdraw_witnessed_motion(&mut self) {
-        if let Some(index) = self.witnessed_contact.take() {
-            self.entities[index].witnessed_motion = None;
+    /// Adopt only motion that passed final disclosure in captured body order.
+    /// The ordinary contact remains usable when its optional proof expired.
+    pub(crate) fn admit_witnessed_motion(&mut self, withdrawn: impl Iterator<Item = usize>) {
+        let mut withdrawn = withdrawn.peekable();
+        for prepared in std::mem::take(&mut self.motion) {
+            while withdrawn.peek().is_some_and(|index| *index < prepared.contact) {
+                withdrawn.next();
+            }
+            if withdrawn.peek() == Some(&prepared.contact) {
+                continue;
+            }
+            let contact = &mut self.entities[prepared.contact];
+            contact.position = prepared.motion.end_position();
+            contact.position_measured_at = Some(prepared.motion.end_time());
+            contact.support_surface_id = Some(prepared.support);
+            contact.witnessed_motion = prepared.motion.is_playable().then_some(prepared.motion);
         }
     }
 }
@@ -152,8 +170,10 @@ pub struct ObservedEntity {
     health: Option<f64>,
     observed_moving: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    witnessed_motion: Option<Box<WitnessedContactMotion>>,
+    witnessed_motion: Option<Arc<WitnessedContactMotion>>,
     position: Point,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position_measured_at: Option<f64>,
     support_surface_id: Option<String>,
     heading: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -214,7 +234,7 @@ pub fn prepare_contacts(
     entities
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
-    let mut witnessed_contact = None;
+    let mut motion = Vec::new();
     for row in read.bodies() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
@@ -224,8 +244,31 @@ pub fn prepare_contacts(
                 .checked_add(bound)
                 .ok_or(SceneError::Capacity)?,
         )?;
-        let witnessed_motion = row.witnessed_motion();
-        let mut contact = project_contact(
+        if let Some(witness) = row.witnessed_motion() {
+            let support = witness.support_surface_id();
+            let growth = if motion.len() == motion.capacity() {
+                motion.capacity().max(4)
+            } else {
+                0
+            };
+            // Pay for the temporary slots and the public support value before
+            // taking ownership. The accepted proof retains its own path bytes.
+            let bytes = growth
+                .checked_mul(size_of::<PreparedMotion>())
+                .and_then(|growth| growth.checked_add(support.len()))
+                .and_then(|growth| growth.checked_add(custody.bytes()));
+            if bytes.is_some_and(|bytes| custody.resize(bytes).is_ok())
+                && motion.try_reserve_exact(growth).is_ok()
+            {
+                let support = support.to_owned();
+                motion.push(PreparedMotion {
+                    contact: entities.len(),
+                    motion: witness,
+                    support,
+                });
+            }
+        }
+        entities.push(project_contact(
             row,
             read.sight_confirmed_through,
             policy,
@@ -233,23 +276,13 @@ pub fn prepare_contacts(
             player_can_speak,
             trade_reader_revision,
             inspected_storage,
-        )?;
-        // Only the trial's selected contact owns the additional data. If its
-        // budget is unavailable, keep the ordinarily admitted body.
-        if let Some(motion) = witnessed_motion.filter(|motion| motion.to == contact.position)
-            && let Some(bytes) = custody.bytes().checked_add(size_of::<WitnessedContactMotion>())
-            && custody.resize(bytes).is_ok()
-        {
-            contact.witnessed_motion = Some(Box::new(motion));
-            witnessed_contact = Some(entities.len());
-        }
-        entities.push(contact);
+        )?);
     }
     Ok(PreparedContacts {
         entities,
         current_place_label: read.current_place_label.cloned(),
         sight_confirmed_through: read.sight_confirmed_through,
-        witnessed_contact,
+        motion,
         _custody: custody,
     })
 }
@@ -426,6 +459,9 @@ fn project_contact(
         observed_moving,
         witnessed_motion: None,
         position: body.position,
+        position_measured_at: (kind.as_ref() == "animal")
+            .then(|| received.pose_support.as_ref().map(|support| support.pose_measured_through))
+            .flatten(),
         support_surface_id: body.support_surface_id.clone(),
         heading: body.heading,
         assembly,
@@ -523,7 +559,7 @@ impl EntityFields<'_> {
             "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-            "witnessedMotion"=>witnessed_motion,
+            "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -547,7 +583,7 @@ impl Serialize for EntityFields<'_> {
           "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-          "witnessedMotion"=>witnessed_motion,
+          "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

@@ -221,15 +221,11 @@ pub struct CurrentServer {
     pub verified: VerifiedOpening,
 }
 
-pub(crate) struct WitnessedMotionTrial {
-    pub observer: String,
-    pub subject: String,
-}
-
 pub(crate) struct StartupStorage {
     manifest: ReleaseManifest,
     host: Arc<WorldHost>,
     pub(crate) store: Arc<Store>,
+    witnessed_motion: bool,
 }
 
 impl StartupStorage {
@@ -291,7 +287,14 @@ impl StartupStorage {
             manifest,
             host,
             store,
+            witnessed_motion: false,
         })
+    }
+
+    /// The game listener uses this policy on first entry and cold replacement.
+    pub(crate) fn with_witnessed_motion(mut self, enabled: bool) -> Self {
+        self.witnessed_motion = enabled;
+        self
     }
 
     /// Use the same bounded worker as ordinary cold installation. Native
@@ -463,19 +466,11 @@ impl CurrentServer {
         navigation: Option<&Path>,
         startup: &Arc<StartupStorage>,
     ) -> Result<Self, BootError> {
-        Self::from_storage_with_motion_trial(release, navigation, startup, None).await
-    }
-
-    pub(crate) async fn from_storage_with_motion_trial(
-        release: &Path,
-        navigation: Option<&Path>,
-        startup: &Arc<StartupStorage>,
-        trial: Option<WitnessedMotionTrial>,
-    ) -> Result<Self, BootError> {
         let StartupStorage {
             manifest,
             host,
             store,
+            witnessed_motion,
         } = startup.as_ref();
         store.require_completed_artwork_restore().await?;
         let budget = host.budget();
@@ -504,12 +499,13 @@ impl CurrentServer {
         let install = startup.clone();
         let release_dir = release.to_owned();
         let require_language = navigation.is_some();
+        let witnessed_motion = *witnessed_motion;
         let (session, receipt, language) = host
             .compute(move || {
                 let (mut session, receipt, language) =
                     install.install(&release_dir, opening, require_language)?;
-                if let Some(trial) = trial {
-                    session.enable_witnessed_motion(&trial.observer, &trial.subject)?;
+                if witnessed_motion {
+                    session.enable_witnessed_motion()?;
                 }
                 Ok::<_, BootError>((session, receipt, language))
             })

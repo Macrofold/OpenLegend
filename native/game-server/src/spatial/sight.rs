@@ -37,7 +37,8 @@ impl SpatialProvider {
     }
 
     pub(super) fn convex(&self, q: &ConvexViewQuery) -> Result<ConvexViewAnswer, SpatialError> {
-        let points = convex_points(q)?;
+        let (points, count) = convex_points(q)?;
+        let points = &points[..count];
         let bounds = extent(points.iter().copied());
         let test = |candidate: &Bounds| overlaps(candidate, &bounds, EPS);
         let mut remaining = q.allowance;
@@ -46,7 +47,7 @@ impl SpatialProvider {
         let complete = self.scene.shape_index.as_ref().is_none_or(|index| {
             index.query(&test, &mut remaining, &mut |id| {
                 let shape = &self.scene.shapes[id];
-                if blocked_by.is_none() && shape.sight && !separated(shape, &points, &mut hull) {
+                if blocked_by.is_none() && shape.sight && !separated(shape, points, &mut hull) {
                     blocked_by = Some(shape.vertices.to_vec());
                 }
             })
@@ -82,16 +83,23 @@ impl SpatialProvider {
     }
 }
 
-fn convex_points(q: &ConvexViewQuery) -> Result<Vec<Point>, SpatialError> {
+fn convex_points(q: &ConvexViewQuery) -> Result<([Point; 6], usize), SpatialError> {
     if !(1..=4).contains(&q.target.len())
         || !finite(q.from)
+        || q.from_end.is_some_and(|point| !finite(point))
         || !q.target.iter().copied().all(finite)
     {
         return Err(SpatialError::InvalidQuery);
     }
-    Ok(std::iter::once(q.from)
-        .chain(q.target.iter().copied())
-        .collect())
+    let mut points = [q.from; 6];
+    let mut first_target = 1;
+    if let Some(from_end) = q.from_end.filter(|end| *end != q.from) {
+        points[first_target] = from_end;
+        first_target += 1;
+    }
+    let count = first_target + q.target.len();
+    points[first_target..count].copy_from_slice(&q.target);
+    Ok((points, count))
 }
 
 struct Hull {

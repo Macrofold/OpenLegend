@@ -49,7 +49,11 @@ pub(super) async fn serve(
     }
     let opening = release.join("opening.json");
     let opening_sha = std::env::var("OPEN_LEGEND_CREATION_OPENING_SHA256")?;
-    let startup = Arc::new(StartupStorage::open(release, database, 1, true).await?);
+    let startup = Arc::new(
+        StartupStorage::open(release, database, 1, true)
+            .await?
+            .with_witnessed_motion(super::witnessed_motion_enabled()?),
+    );
     if settings.local {
         startup.store.begin_local_allowance()?;
     }

@@ -542,6 +542,7 @@ impl GeometryReceptionCursor {
                         let mut request = GeometryQueries::new(self.binding(core)?);
                         request.convex_views.push(ConvexViewQuery {
                             from: self.input.as_ref().ok_or_else(invalid)?.eye,
+                            from_end: None,
                             target: vertices.to_vec(),
                             allowance: self.certificate_limit
                                 - self.state.as_ref().ok_or_else(invalid)?.visited,

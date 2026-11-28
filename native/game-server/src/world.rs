@@ -1027,9 +1027,7 @@ impl HostedWorld {
             else {
                 return Ok(PlayerDisclosure::Changed);
             };
-            if !permit.can_use_witnessed_motion() {
-                view.withdraw_witnessed_motion();
-            }
+            view.admit_witnessed_motion(permit.withdrawn_witnessed_motions());
             let result = publish(view, permit.can_use_inventory(), review_allowed, self.host.budget())?;
             drop(permit);
             Ok(match result {

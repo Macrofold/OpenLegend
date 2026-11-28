@@ -92,11 +92,19 @@ private:
 
     struct FContact
     {
-        struct FWitnessedStep
+        struct FPathPoint
         {
-            FVector From;
-            double Duration;
-            double Elapsed = 0;
+            double At = 0;
+            FVector Foot = FVector::ZeroVector;
+        };
+        struct FWitnessedPath
+        {
+            TArray<FPathPoint> Points;
+            double At = 0;
+            double Rate = 0;
+            double DelaySeconds = 0;
+
+            bool HasTravel() const { return At < Points.Last().At; }
         };
 
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
@@ -105,7 +113,8 @@ private:
         double ShownYaw = 0, StartYaw = 0, Elapsed = 0, Duration = 0, ClipUntil = 0, SampleTime = 0;
         double Heading = 0, Width = 0, Height = 0;
         bool bArtOnlyTurn = false;
-        TOptional<FWitnessedStep> WitnessedStep;
+        TOptional<double> FootMeasuredAt;
+        TOptional<FWitnessedPath> WitnessedPath;
         OpenLegend::FObject Projection;
         FBodyArt Art;
     };
@@ -220,6 +229,7 @@ private:
     bool bUseArt = false;
     TSharedPtr<const FJsonValue> EntityRows;
     uint64 GeometryRevision = 0;
+    double ContactClockRate = 0;
     FString World, Timeline, Scope;
     bool bHasGeometry = false;
     bool bSightGuide = false;
@@ -252,7 +262,11 @@ private:
     void PlaceContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, bool bContinuous);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
-        double Height, double Seconds, double Rate, bool bContinuous, const TSharedPtr<FJsonValue>& WitnessedMotion);
+        double Height, double Seconds, double Rate, bool bContinuous, bool bObservedMoving,
+        const TSharedPtr<FJsonValue>& WitnessedMotion);
+    static bool UpdateWitnessedPath(FContact& Contact, const FVector& Foot, double Seconds, double Rate,
+        const TSharedPtr<FJsonValue>& WitnessedMotion);
+    static bool EvaluateWitnessedPath(TArrayView<const FContact::FPathPoint> Points, double At, FVector& Foot);
     void RefreshFireLights(const FVector& Viewer);
     void SetFireShadows(bool bCast);
     static void PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, const FVector& Foot,

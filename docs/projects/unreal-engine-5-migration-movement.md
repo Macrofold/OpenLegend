@@ -65,6 +65,10 @@ Mike approved a one-animal trial on November 28. Set `OPEN_LEGEND_WITNESSED_MOTI
 
 In the signed Mac comparison, both versions used the same terrain, route, camera and player sight cadence. Two proved legs played across six on-screen frames and the stag came to rest. The largest move in a playback frame was 8.3 cm, and the longest hold between moving frames fell from 83 ms to 67 ms. Both runs still had a 49.5 cm jump. In the trial, the proof covered only the second half of that jump because Unreal had missed the intervening position. Behind the same rock, neither version drew the stag after sight was withdrawn. Both reacquired it as a new contact on the way back. The trial remains opt-in. Extending it requires an isolated comparison of missed updates, terrain seams, a moving observer and server cost. [Detailed measurements](../changelog/detailed/2026-11-28.md#playing-a-stags-proved-movement)
 
+**Completion in progress.** Retain a short sequence of timed, accepted ground positions instead of only the last leg. Preserve turns and support boundaries in the sequence. Qualify the full path using current sight and play it at a short, bounded delay, using only the portion the server proved. The old contact must disappear immediately when its live sight grant is withdrawn. Keep ordinary sight acquisition and gameplay authority in their existing owners. Bound receipt history and prove only eligible moving contacts.
+
+Compare matched packaged runs with uninterrupted delivery and with one and two position updates deliberately omitted. Include the same slope join, walking and stopping observers, and the same rock withdrawal and reacquisition. Check actual motion and resting positions at every rendered frame. Compare completed world time, active movers, proved paths, stream bytes and server CPU for repeated one-player and 25-player cases on the standard worker.
+
 ## Qualification under delay and loss
 
 These timing and device checks qualify the release. The [existing-game migration scope](unreal-engine-5-migration-feature-spec.md#existing-game-migration-scope) defines the code batch and its focused checks.

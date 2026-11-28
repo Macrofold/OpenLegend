@@ -1498,16 +1498,21 @@ impl AdvanceCursor {
                     self.phase = Phase::Continue;
                 }
                 Phase::Continue => {
-                    if let Some((pair, mut progress)) =
-                        self.witness_pair.zip(self.witness_progress.take())
-                    {
+                    if let Some(mut progress) = self.witness_progress.take() {
                         if let Some(check) = self.witness_check.take() {
                             let Some(AdvanceAnswer::Geometry(answer)) = answer.take() else {
                                 return Err(invalid().into());
                             };
-                            check.settle(&mut progress, answer);
-                        } else {
-                            self.witness_check = progress.check(pair, core, budget, |core| self.binding(core));
+                            check.settle(core.state, &mut progress, Some(answer), budget);
+                        } else if let Some(slice) = self.slice_witness.take()
+                            && let Ok(binding) = self.binding(core)
+                            && let Some(check) = slice.check(&progress, core, binding, budget)
+                        {
+                            if check.query.is_empty() {
+                                check.settle(core.state, &mut progress, None, budget);
+                            } else {
+                                self.witness_check = Some(check);
+                            }
                         }
                         self.witness_progress = Some(progress);
                         if self.witness_check.is_some() {

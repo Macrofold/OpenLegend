@@ -161,7 +161,7 @@ impl PhysicalState {
 /// Receiver and history owners retain their independent chronology/privacy
 /// metadata. They are not reconstructed from a physical snapshot for reads.
 pub(crate) struct SimulationState {
-    pub(crate) witness_trial: Option<crate::time::witness_motion::WitnessTrial>,
+    pub(crate) witness_motion: Option<crate::time::witness_motion::WitnessProgress>,
     pub(crate) outings: crate::outings::OutingState,
     pub records: crate::records::RecordLedger,
     pub generation: String,

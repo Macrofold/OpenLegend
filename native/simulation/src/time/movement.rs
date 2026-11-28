@@ -2,7 +2,7 @@
 //! The same action must survive before its private sampling remainder changes.
 //! See docs/simulation-time.md#native-interval-contract.
 use super::input::{PreparedSteering, can_steer};
-use super::{MechanicalForecast, SliceActions, projectiles::PassageTracks};
+use super::{MechanicalForecast, SliceActions, projectiles::PassageTracks, witness_motion::{MAX_POINTS, WitnessSlice}};
 use crate::execution::{CoreMutation, ExecutionError, StagedOccurrence};
 use crate::geometry::{GeometryBinding, GeometryQueries};
 use crate::host::{ByteBudget, ByteReservation};
@@ -46,6 +46,7 @@ impl ExecutedMotion {
                 },
                 complete: true,
                 exact_ground_track: false,
+                support_changed: true,
                 reservation,
             },
             budget,
@@ -61,8 +62,7 @@ impl ExecutedMotion {
 pub(crate) struct MotionSliceCursor {
     actions: SliceActions,
     passages: Option<PassageTracks>,
-    witnessed_subject: Option<crate::state::EntityHandle>,
-    witnessed_track: Option<MotionForecast>,
+    witness: Option<WitnessSlice>,
     steering: PreparedSteering,
     steering_next: usize,
     steering_current: Option<MotionOperation>,
@@ -93,7 +93,7 @@ impl MotionSliceCursor {
         actions: SliceActions,
         steering: PreparedSteering,
         passages: Option<PassageTracks>,
-        witnessed_subject: Option<crate::state::EntityHandle>,
+        witness: Option<WitnessSlice>,
         input_seconds: f64,
         seconds: f64,
         binding: GeometryBinding,
@@ -109,8 +109,7 @@ impl MotionSliceCursor {
         Ok(Self {
             actions,
             passages,
-            witnessed_subject,
-            witnessed_track: None,
+            witness,
             steering,
             steering_next: 0,
             steering_current: None,
@@ -124,8 +123,12 @@ impl MotionSliceCursor {
             _reservation: budget.reserve(size_of::<Self>())?,
         })
     }
-    pub(super) fn take_witnessed_track(&mut self) -> Option<MotionForecast> {
-        self.witnessed_track.take()
+    pub(super) fn take_witness(&mut self) -> Option<WitnessSlice> {
+        self.witness.take()
+    }
+
+    fn witnessing(&self, handle: crate::state::EntityHandle) -> bool {
+        self.witness.as_ref().is_some_and(|witness| witness.recording(handle))
     }
 
     pub(super) fn into_actions(self) -> Result<(SliceActions, Option<PassageTracks>), ExecutionError> {
@@ -145,7 +148,16 @@ impl MotionSliceCursor {
     }
 
     fn record(&mut self, handle: crate::state::EntityHandle, forecast: MotionForecast) -> Result<(), ExecutionError> {
-        let track = ExecutedMotion::share(forecast, &self.budget)?;
+        let required = self.recording(handle);
+        let track = match ExecutedMotion::share(forecast, &self.budget) {
+            Ok(track) => track,
+            Err(error) if required => return Err(error),
+            Err(_) => return Ok(()),
+        };
+        if let Some(witness) = self.witness.as_mut() {
+            witness.record(handle, Arc::clone(&track));
+        }
+        if !required { return Ok(()); }
         if let Some(aims) = self.actions.aims.as_mut() {
             aims.record(handle, Arc::clone(&track));
         }
@@ -215,8 +227,12 @@ impl MotionSliceCursor {
                             self.binding,
                             &self.budget,
                         )?;
-                        if distance > 0.0 && self.recording(handle) {
-                            motion.record_execution(self.seconds, distance)?;
+                        if distance > 0.0 {
+                            if self.recording(handle) {
+                                motion.record_execution(self.seconds, distance)?;
+                            } else if self.witnessing(handle) {
+                                motion.try_record_execution(self.seconds, distance, MAX_POINTS);
+                            }
                         }
                         self.steering_current = Some(motion);
                     }
@@ -304,8 +320,8 @@ impl MotionSliceCursor {
                 let mut mover = start(&entity.id, self.seconds, self.binding, &self.budget)?;
                 if self.recording(handle) {
                     mover.record_movement();
-                } else if self.witnessed_subject == Some(handle) {
-                    mover.try_record_movement();
+                } else if self.witnessing(handle) {
+                    mover.try_record_movement(MAX_POINTS);
                 }
                 self.current = Some(mover);
             }
@@ -358,11 +374,7 @@ impl MotionSliceCursor {
                 .as_mut()
                 .and_then(MoveAdvanceCursor::take_executed_track)
             {
-                if self.witnessed_subject == Some(handle) && !self.recording(handle) {
-                    self.witnessed_track = Some(track);
-                } else {
-                    self.record(handle, track)?;
-                }
+                self.record(handle, track)?;
             }
             self.current = None;
             self.next += 1;

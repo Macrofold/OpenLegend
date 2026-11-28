@@ -126,7 +126,17 @@ impl MotionOperation {
         distance_budget: f64,
     ) -> Result<(), ExecutionError> {
         self.cursor.as_mut().ok_or(ExecutionError::Invariant)?
-            .record_execution(seconds, distance_budget, &self.budget).map_err(error)
+            .record_execution(seconds, distance_budget, None, &self.budget).map_err(error)
+    }
+
+    /// Optional presentation retains only a short written motion prefix.
+    /// A longer or unfunded recording is absent without refusing the move.
+    pub(crate) fn try_record_execution(
+        &mut self, seconds: f64, distance_budget: f64, knot_limit: usize,
+    ) {
+        if let Some(cursor) = self.cursor.as_mut() {
+            let _ = cursor.record_execution(seconds, distance_budget, Some(knot_limit), &self.budget);
+        }
     }
 
     pub(crate) fn take_executed_track(&mut self) -> Option<MotionForecast> {

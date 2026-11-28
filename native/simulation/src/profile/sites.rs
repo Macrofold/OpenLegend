@@ -67,4 +67,7 @@ sites! {
     53, READ_OP,       "S13.read.operational",  "operational read";
     54, READ_SIM,      "S13.read.simulation",   "simulation cut read";
     55, SPEECH_REFERENCE, "S08.speech.reference", "heard personal reference check";
+    56, WITNESSED_QUERIES, "S03.motion.queries",   "witness sight hull";
+    57, WITNESSED_VISITS,  "S03.motion.visits",    "witness geometry visit";
+    58, WITNESSED_PROVED,  "S03.motion.proved",    "proved movement path";
 }
