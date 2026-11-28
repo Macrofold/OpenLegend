@@ -288,7 +288,9 @@ pub(crate) fn install_physical_meanings(
     ) {
         (None, None, None) => None,
         (Some(value), Some(pin), Some(input)) if input.pin == pin => {
-            if value.evasion.as_ref().is_some_and(|profile| !profile.valid()) {
+            if value.evasion.as_ref().is_some_and(|profile| !profile.valid())
+                || value.lethal_attack_review.as_ref().is_some_and(|review| !review.valid())
+            {
                 return Err(InstallError::DefinitionBody);
             }
             Some(input.verify(value, &mut construction, budget)?)

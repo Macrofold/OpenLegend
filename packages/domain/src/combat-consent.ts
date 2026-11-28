@@ -7,7 +7,7 @@ import { itemFor } from './objects.js';
 import { strikeDefinition } from './strikes.js';
 import { definitionPin } from './world-modules.js';
 import { scarFactor } from './scar-effects.js';
-import type { Action, Entity, Outcome, WorldState } from './types.js';
+import type { Action, ActorComponent, Entity, Outcome, WorldState } from './types.js';
 import { activelyParticipates } from './participation-state.js';
 
 /** Admission never chooses hostility. Released effects use their captured contact law;
@@ -54,6 +54,9 @@ export function attackPermissionProblem(
 }
 
 export interface LethalReviewPolicy {
+  targetControllers: ActorComponent['controller'][];
+  targetIds: string[];
+  includeCognitiveTargets: boolean;
   title: string;
   description: string;
   rangedDescription: string;
@@ -213,6 +216,9 @@ export function attackReviewProblem(
     policy?.lethalAttackReview &&
     (actor.actor?.controller === 'player' || attack.requiresLethalReview) &&
     policy.zeroHealth[target.actor.controller] === 'die' &&
+    (policy.lethalAttackReview.targetControllers.includes(target.actor.controller) ||
+      (policy.lethalAttackReview.includeCognitiveTargets && target.actor.capabilities?.cognition) ||
+      policy.lethalAttackReview.targetIds.includes(target.id)) &&
     potential >= target.actor.health &&
     !permission
   )

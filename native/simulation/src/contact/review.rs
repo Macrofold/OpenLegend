@@ -209,8 +209,14 @@ pub(crate) fn check_damage(
     }
     let needs_review = installed.body_policy.as_ref().is_some_and(|policy| {
         let policy = policy.value();
-        policy.lethal_attack_review.is_some()
-            && policy.zero_health.outcome(&target_actor.controller) == Some(ZeroHealthOutcome::Die)
+        policy.zero_health.outcome(&target_actor.controller) == Some(ZeroHealthOutcome::Die)
+            && policy.lethal_attack_review.as_ref().is_some_and(|review| {
+                review.includes_target(
+                    &target.id,
+                    &target_actor.controller,
+                    target_actor.capabilities.as_ref().is_some_and(|value| value.cognition),
+                )
+            })
     });
     if !needs_review || maximum == 0.0 {
         return Ok(Review::Allowed);

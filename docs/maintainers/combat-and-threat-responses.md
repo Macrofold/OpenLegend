@@ -65,6 +65,7 @@ Contract: [physical attack/contact](../projects/combat-and-threat-responses-tech
 - [x] Install base-world human PvP admission and contact response as authored definitions. Route typed, interpreted, menu, shortcut, temporary-control, plan, held-aim and automatic-release consumers through the same permission result; a different world can still deny PvP.
 - [x] Preserve release source attribution, intended target, physical effect and policy pins separately from actual contact. Apply the shared body/contact-defense effect to the earliest vulnerable contacted body, including unintended people, animals and the source after launch overlap has ended.
 - [x] Make release the final human review boundary for that released projectile; retain exact precommit review and actual material/lifecycle consequences. No target-only immunity, practice immunity, post-release target review or second physical damage path.
+- [x] Select final-blow targets through the installed body policy. Ordinary wildlife can be hunted without confirmation. The territorial stag, people, and actors with cognition retain it. [Authored rule](../worlds/base/player-danger.md#final-blow-confirmation)
 - [x] Qualify intervening bodies, shields, inactive/fading players, departed/dead sources, a successor crossing the trajectory, simultaneous contacts, expiry, replay and restoration. Actual source privacy, injury/prevention, practice credit and alarm observations must match the real contact exactly once.
 
 The sixteen physical contact cases, exact departure-deadline/SQL continuation

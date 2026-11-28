@@ -18,6 +18,9 @@ heap_record!(BodyPolicy {
     background_thinking
 });
 heap_record!(LethalReviewPolicy {
+    target_controllers,
+    target_ids,
+    include_cognitive_targets,
     title,
     description,
     ranged_description,

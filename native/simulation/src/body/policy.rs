@@ -45,12 +45,30 @@ impl crate::install::DefinitionIdentity for BodyPolicy {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct LethalReviewPolicy {
+    pub target_controllers: Vec<String>,
+    pub target_ids: Vec<String>,
+    pub include_cognitive_targets: bool,
     pub title: String,
     pub description: String,
     pub ranged_description: String,
     pub confirm_label: String,
     pub prepare_label: String,
     pub cancel_label: String,
+}
+
+impl LethalReviewPolicy {
+    pub(crate) fn valid(&self) -> bool {
+        self.target_controllers
+            .iter()
+            .all(|controller| matches!(controller.as_str(), "player" | "npc" | "native"))
+            && self.target_ids.iter().all(|id| crate::values::is_safe_record_id(id))
+    }
+
+    pub(crate) fn includes_target(&self, id: &str, controller: &str, cognition: bool) -> bool {
+        (self.include_cognitive_targets && cognition)
+            || self.target_controllers.iter().any(|value| value == controller)
+            || self.target_ids.iter().any(|value| value == id)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
