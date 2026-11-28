@@ -58,7 +58,9 @@ private:
         FVector From;
         double StartsAt, Duration;
         uint64 GeometryRevision;
-        TOptional<FVector> RepressOrigin;
+        TOptional<FVector> RebaseOrigin;
+        FVector2D RebaseDirection = FVector2D::ZeroVector;
+        double RebaseAdvance = 0;
     };
     TOptional<FSteeringAdjustment> Adjustment;
     TOptional<FVector> LastDisplayedFoot;
@@ -78,7 +80,7 @@ private:
     };
     FPrediction Replay(const AOpenLegendScene& Scene, double Now) const;
     // Keep a short correction on the current checked support.
-    FVector AdjustedFoot(const FPrediction& Prediction, double Now, const AOpenLegendScene& Scene) const;
+    FVector AdjustedFoot(const FPrediction& Prediction, double Now, const AOpenLegendScene& Scene);
     double Ratio = 0, MetersPerGameSecond = 0, Width = 0, Height = 0, MaxSlope = 0;
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;
     double UnconfirmedGameSeconds = 0;
@@ -100,8 +102,8 @@ private:
 
     void Clear(bool bKeepInputSequence, bool bKeepRelease = false);
     void Integrate(double Now);
-    void AnchorRepress(const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
-        double Now, uint64 GeometryRevision);
+    void AnchorRebase(const FVector& Origin, const FVector2D& Direction, double MaxGapSquared,
+        double Now, uint64 GeometryRevision, bool bAllowLateral = false);
     void Change(UOpenLegendSession& Session, double Now, FVector2D Direction, double StartAge = 0);
     // Send one scoped POST. Only the first recovery stop can schedule an identical retry.
     bool SendDirection(UOpenLegendSession& Session, FVector2D Direction, int64 Sent,
