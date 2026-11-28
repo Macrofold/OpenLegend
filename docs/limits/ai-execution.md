@@ -224,6 +224,10 @@ Original recommendation: **Review**.
 
 **Reason / tradeoff:** Honor the already accepted operator setting without changing the $50 default or $100 configuration maximum. Atomic admission, uncertain exposure covering at least the reservation and any larger known same-attempt charge, separate episode/decision bounds and real account-owner spending authorization remain. This software allowance grants no engineering spending permission. [Reservation owner](../../apps/server/src/store.ts), [configuration](../../apps/server/src/config.ts), [NP01](../maintainers/parallel-batch-02-foundations-and-usability.md#np01--reliable-ai-outcomes-and-spending).
 
+### Local game session allowance
+
+The local Rust game defaults to $10 total per game launch. The window can lose focus, reconnect or restart the scenario within that launch. Those actions keep the same funding ID and balance. Ending the dedicated server closes that allowance. This is a shared estimate of authorized dispatch across all residents and scopes in the local game. Hosted monthly allowances, per-request bounds, isolated Lab funding and external billing retain their own rules. A positive allowance enables configured routes. Use an explicit zero for a no-cost diagnostic. [Admission owner](../../native/game-server/src/store/attempts.rs) · [Local setup](../live-ai-setup.md)
+
 ## LA183
 
 **Current — source inspected 2026-10-06 · Restrictiveness: Safe.**

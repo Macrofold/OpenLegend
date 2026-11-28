@@ -387,6 +387,8 @@ Reject an unusable candidate before installation, retaining both the source and 
 
 ## Loading as an authority transition
 
+**Restart scenario** in the local Unreal Game menu installs the selected release's reviewed starting world. The local operator supplies the exact opening digest, and the server checks the matching world and the save grant before replacing it. The replacement opens running with its starting people, positions and possessions. The previous world becomes **Before last load** in Checkpoints. The save grant, current privacy controls, durable operation receipt and AI accounting use the ordinary checkpoint authority. Restarting a scenario within the same game launch keeps that launch's allowance.
+
 Loading replaces a coherent world timeline through one authoritative operation:
 
 1. Check authorization and compatibility; read and validate a candidate in isolation. Bound input sizes and decompression, reject unsafe paths or executable payloads, and verify required dependencies. A save is data, including generated content.

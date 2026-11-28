@@ -4,7 +4,7 @@ Open Legend selects Macrofold for backend features when `MACROFOLD_API_KEY` is c
 
 ## Macrofold, embeddings and PostgreSQL
 
-Use the settings in `.env.example`: `MACROFOLD_BASE_URL`, backend key, model/harness, billing mode, optional provider/Jev connection IDs, model-run cap, owner-selected `MACROFOLD_WORKER_ID` for native execution and per-agent monthly `AI_BUDGET_USD`. The backend key authenticates catalog inference and Runs; configured deployments can use the optional model key below. BYOK defaults to the configured OpenRouter connection for both Contributor and Jev; connection IDs select server-stored credentials, never raw keys in prompts.
+Use the settings in `.env.example` for the base URL, backend key, model, harness, billing mode, optional provider and Jev connection IDs, model-run cap and owner-selected `MACROFOLD_WORKER_ID`. `AI_BUDGET_USD` controls the game allowance. The backend key authenticates catalog inference and Runs. Configured deployments can use the optional model key below. BYOK defaults to the configured OpenRouter connection for Contributor and Jev. Connection IDs select server-stored credentials.
 
 Full native agent/harness execution requires a nonzero monthly agent allowance and an authorized existing Worker. OpenLegend does not provision or renew shared compute; its owner manages Worker limits and credit separately from the agent's Run budget. Direct inference needs no Worker. For local Docker, the API and `pnpm worker:docker` are separate processes; native Runs need that dispatcher. It also reconciles shared hosting, so its owner must coordinate startup. Enabled/sleeping metadata alone does not qualify Worker execution. Follow [Worker setup and coordinated cutover](ai-providers.md#shared-worker-setup-and-cutover), including `workers:use` permission and preservation of uncertain operation identities. September 20 live BYOK inference, embeddings and workspace publication are historical evidence for the previous caller, not Worker deployment qualification. See [pending Worker acceptance](maintainers/macrofold-worker-api.md#mw04--remaining-deployment-and-qualification-gates).
 
@@ -97,10 +97,10 @@ Set these three values, replacing the placeholder keys:
 ```dotenv
 TYPESAFE_API_KEY=your_typesafe_key
 OPENAI_API_KEY=your_openai_key
-AI_BUDGET_USD=1
+AI_BUDGET_USD=10
 ```
 
-Here, `1` is a $1 ceiling per agent per UTC calendar month. Configuration accepts $0–$100, with a $50 default, and atomic reservation honors the configured ceiling. The former hidden $50 reservation clamp is removed. Zero disables paid dispatch. Reservations and uncertain calls consume the admitting agent's allowance, which persists through restarts and cannot be rewound by world restore. See [the accounting contract](architecture.md#monthly-agent-spending).
+The local Rust server defaults to one $10 allowance across all characters for the current game launch. It reserves estimated cost before sending a request and keeps charges and unresolved reservations in its ledger. Closing the standalone Mac game stops its dedicated server. Reopening the game starts a new allowance. Window switches, reconnects and **Restart scenario** keep using the current allowance. A deliberate `AI_BUDGET_USD=0` run disables dispatch. Shared hosted play has a separate monthly per-agent policy. [Accounting contract](architecture.md#monthly-agent-spending)
 
 Keep the existing `JEV_MODEL`, `OPENAI_MODEL`, and price settings for the initial test. The checked-in defaults are `jev-1.13.0` and `gpt-5.6-luna`. A different model needs matching explicit price settings; see [AI providers](ai-providers.md).
 
@@ -114,11 +114,11 @@ pnpm dev "$reviewed_release"
 
 `pnpm dev` loads `.env` and serves the browser files in the reviewed release. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
 
-The local **Fresh Main** Unreal launcher deliberately uses a zero allowance and leaves provider settings out of its Rust server process. To enable Speak and Act for that world, stop that server and restart the same Rust executable with its existing database, release, data directory and port. Load the configured provider settings and an explicit positive allowance at startup. Reopen the Unreal game and check **Game → Intelligence & allowance**. The server can allow background NPC requests while the window is closed, subject to the same allowance. From the repository root the direct launcher is `node --env-file=.env scripts/dev-rust-game-server.mjs "$reviewed_release" "$game_server"`. Export the existing world’s database, port and data directory before running it, then use the same Unreal app.
+For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
 
 ## 5. Refresh and inspect configuration
 
-Refresh [the local game](http://localhost:3211/), using your selected port. With Auth0 or a custom host, open the exact `OPEN_LEGEND_PUBLIC_ORIGIN` configured above; `localhost` and `127.0.0.1` are different hosts, and the server refuses a different host in Auth0 mode. Then open **Game → Intelligence & allowance**. The ordinary panel shows intelligence availability and the controlled character’s allowance. In an owner-enabled god-mode session, **Connect intelligence** lists Jev and Language model as **Configured**, and **Monthly agent allowances** shows each character’s funds. A configured label means the server received a nonempty key; it does not prove authentication, model access or successful inference yet.
+Open **Game → Intelligence & allowance**. It shows the local game balance or the hosted character's balance. In the browser's owner-enabled view, **Connect intelligence** also lists the language and decision services. A configured label confirms the server has settings. A successful request establishes that the selected service accepts them.
 
 ## 6. Make a first live request
 

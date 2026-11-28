@@ -1198,9 +1198,11 @@ export const AiSettings = memo(
             Jev: {ai.jevConfigured ? 'Configured' : 'Not configured'}
           </p>
         </Section>
-        <Section title="Monthly agent allowances">
+        <Section title={b?.perAgent === false ? 'Game session allowance' : 'AI allowance'}>
           <h3 className="ol-heading">
-            ${ai.allowanceLimitUsd.toFixed(2)} per agent · {b?.period ?? 'current month'}
+            ${ai.allowanceLimitUsd.toFixed(2)}
+            {b?.perAgent ? ' per agent' : ''}
+            {b ? ` · ${b.period}` : ''}
           </h3>
           {b && (
             <p>
