@@ -509,6 +509,7 @@ struct MotionPreview {
     exact: bool,
     support_changed: bool,
     knot_limit: Option<usize>,
+    rounded_waypoint: Option<(usize, Point)>,
     reservation: crate::host::ByteReservation,
 }
 impl MotionPreview {
@@ -526,6 +527,7 @@ pub(crate) struct MotionForecast {
     pub complete: bool,
     pub exact_ground_track: bool,
     pub support_changed: bool,
+    pub rounded_waypoint: Option<(usize, Point)>,
     pub reservation: crate::host::ByteReservation,
 }
 
@@ -648,6 +650,7 @@ impl MotionCursor {
             exact: true,
             support_changed: false,
             knot_limit: None,
+            rounded_waypoint: None,
             seconds,
             distance_budget,
             track: MotionTrack { at, pose },
@@ -683,6 +686,7 @@ impl MotionCursor {
         pose.push(self.position.point());
         self.preview = Some(MotionPreview {
             forecast: false, seconds, distance_budget, exact: true, support_changed: false, knot_limit,
+            rounded_waypoint: None,
             track: MotionTrack { at, pose }, reservation,
         });
         Ok(())
@@ -712,6 +716,7 @@ impl MotionCursor {
             complete,
             exact_ground_track: preview.exact,
             support_changed: preview.support_changed,
+            rounded_waypoint: preview.rounded_waypoint,
             reservation: preview.reservation,
         }))
     }
@@ -944,15 +949,23 @@ impl MotionCursor {
                 if at > *preview.track.at.last().expect("initial motion sample") {
                     preview.push(at, self.position.point());
                 } else {
-                    let last = preview
-                        .track
-                        .pose
-                        .last_mut()
-                        .expect("initial motion pose");
-                    // Aim can use the existing merged timestamps. A witnessed
-                    // leg must account for every different point it traversed.
-                    preview.exact &= *last == self.position.point();
-                    *last = self.position.point();
+                    let index = preview.track.pose.len() - 1;
+                    let last = &mut preview.track.pose[index];
+                    let point = self.position.point();
+                    if *last != point {
+                        // Exhausted travel may finish a canonical waypoint
+                        // within the existing physical precision. Preserve its
+                        // earlier foot for sight even if the times coincide.
+                        if self.full_waypoint && self.delta <= self.epsilon
+                            && distance(*last, point) <= self.epsilon
+                            && preview.rounded_waypoint.is_none()
+                        {
+                            preview.rounded_waypoint = Some((index, *last));
+                        } else {
+                            preview.exact = false;
+                        }
+                    }
+                    *last = point;
                 }
             }
         }

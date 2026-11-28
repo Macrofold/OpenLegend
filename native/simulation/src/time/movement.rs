@@ -47,6 +47,7 @@ impl ExecutedMotion {
                 complete: true,
                 exact_ground_track: false,
                 support_changed: true,
+                rounded_waypoint: None,
                 reservation,
             },
             budget,

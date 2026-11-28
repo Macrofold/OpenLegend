@@ -6,8 +6,8 @@ use crate::geometry::{ConvexViewQuery, GeometryAnswers, GeometryBinding, Geometr
 use crate::host::{ByteBudget, ByteReservation, map_storage};
 use crate::movement::MotionForecast;
 use crate::reception::{
-    BODY_CENTER_SIGHT_FRACTION, CurrentBodyReadScope, body_vision_range, horizontal_cone,
-    vision_parameters,
+    BODY_CENTER_SIGHT_FRACTION, CurrentBodyReadScope, ObservedBodyPose, body_vision_range,
+    horizontal_cone, vision_parameters,
 };
 use crate::simulation::SimulationState;
 use crate::state::{Entity, EntityHandle, Placement, Point};
@@ -23,6 +23,8 @@ const MAX_PAIRS: usize = 32;
 const MAX_RECENT: usize = MAX_PAIRS * 4;
 pub(super) const MAX_POINTS: usize = 16;
 const HORIZON_SECONDS: f64 = 0.2;
+// An already received past path can drain through the client's render delay.
+const REPLAY_AGE_SECONDS: f64 = 0.3;
 const VISITS_PER_QUERY: u64 = 128;
 const QUERIES_PER_SLICE: usize = MAX_PAIRS;
 const KNOTS_PER_HULL: usize = 4;
@@ -43,8 +45,6 @@ pub struct WitnessedContactMotion {
     support: String,
     #[serde(skip)]
     scope: Arc<Scope>,
-    #[serde(skip)]
-    continuous_since: f64,
     #[serde(skip)]
     _reservation: ByteReservation,
 }
@@ -75,7 +75,6 @@ impl WitnessedContactMotion {
         points: &[WitnessedMotionPoint],
         support: &str,
         scope: Arc<Scope>,
-        continuous_since: f64,
         budget: &ByteBudget,
     ) -> Option<Arc<Self>> {
         let bytes = size_of::<Self>()
@@ -87,7 +86,6 @@ impl WitnessedContactMotion {
             support: support.to_owned(),
             points: points.to_vec(),
             scope,
-            continuous_since,
         }))
     }
 }
@@ -248,31 +246,48 @@ impl ObserverPose {
     }
 }
 
-impl Published {
-    fn measured(
+impl WitnessedContactMotion {
+    fn measured<'a>(
         &self,
-        state: &SimulationState,
+        state: &'a SimulationState,
         observer: &Entity,
         target: &Entity,
-    ) -> Option<(Point, f64)> {
-        if ScopeStamp::read(state, observer, target) != Some(self.motion.scope.stamp) {
+    ) -> Option<(&'a ObservedBodyPose, f64)> {
+        if ScopeStamp::read(state, observer, target) != Some(self.scope.stamp) {
             return None;
         }
-        let (lease, point, at) = read_scope(state, &observer.id)?
+        let (lease, pose, at) = read_scope(state, &observer.id)?
             .witnessed_location(&target.id)
             .ok()
             .flatten()?;
-        (lease == self.motion.scope.lease).then_some((point, at))
+        (lease == self.scope.lease).then_some((pose, at))
     }
 
+    fn matches_endpoint(&self, pose: &ObservedBodyPose) -> bool {
+        pose.position == self.end_position()
+            && pose.support_surface_id.as_deref() == Some(self.support_surface_id())
+    }
+
+    fn replayable_at(&self, state: &SimulationState) -> bool {
+        let age = state.physical.header.sim_time - self.end_time();
+        age <= REPLAY_AGE_SECONDS
+            * state
+                .installed
+                .content
+                .time_policy
+                .normal_game_seconds_per_second
+    }
+}
+
+impl Published {
     fn needed_for_position(&self, state: &SimulationState, pair: Pair) -> bool {
         let entities = &state.physical.entities;
         entities
             .resolve(pair.observer)
             .zip(entities.resolve(pair.target))
-            .and_then(|(observer, target)| self.measured(state, observer, target))
-            .is_some_and(|(point, at)| {
-                at < self.motion.end_time() && point != self.motion.end_position()
+            .and_then(|(observer, target)| self.motion.measured(state, observer, target))
+            .is_some_and(|(pose, at)| {
+                at < self.motion.end_time() && !self.motion.matches_endpoint(pose)
             })
     }
 }
@@ -291,16 +306,14 @@ impl WitnessProgress {
             target: entities.handle(target_id)?,
         };
         let path = retained.rows.get(&key)?;
-        let target = entities.resolve(key.target)?;
-        let (point, measured_at) = path.measured(state, entities.resolve(key.observer)?, target)?;
-        let end = path.motion.end();
-        let fresh = state.physical.header.sim_time - end.at <= horizon(state);
-        if measured_at >= end.at {
-            // Routine sight can confirm the same resting foot while Unreal is
-            // still playing its visible approach. Keep that path until expiry.
-            if !fresh || point != end.point || target.world_support()?.1 != path.motion.support {
-                return None;
-            }
+        let (pose, measured_at) = path.motion.measured(
+            state,
+            entities.resolve(key.observer)?,
+            entities.resolve(key.target)?,
+        )?;
+        let fresh = path.motion.replayable_at(state);
+        if measured_at >= path.motion.end_time() && !(fresh && path.motion.matches_endpoint(pose)) {
+            return None;
         }
         Some(Arc::clone(if fresh { &path.motion } else { &path.hold }))
     }
@@ -312,16 +325,17 @@ impl WitnessProgress {
         target: &str,
         captured: &WitnessedContactMotion,
     ) -> bool {
-        self.current(state, observer, target)
-            .is_some_and(|current| {
-                let at = captured.end_time();
-                (!captured.is_playable() || state.physical.header.sim_time - at <= horizon(state))
-                    && current.scope.stamp == captured.scope.stamp
-                    && current.scope.lease == captured.scope.lease
-                    && (current.end().same_pose(captured.end())
-                        || (at >= current.continuous_since
-                            && at <= current.end_time()
-                            && state.physical.header.sim_time - at <= horizon(state)))
+        let entities = &state.physical.entities;
+        entities
+            .get(observer)
+            .zip(entities.get(target))
+            .and_then(|(observer, target)| captured.measured(state, observer, target))
+            .is_some_and(|(pose, at)| {
+                // Later trajectory gaps cannot undo parts that were actually
+                // seen. Recheck this earlier capture's own scope and endpoint.
+                let playable = captured.is_playable();
+                (!playable || captured.replayable_at(state))
+                    && (at < captured.end_time() || (playable && captured.matches_endpoint(pose)))
             })
     }
 
@@ -541,7 +555,8 @@ impl WitnessSlice {
             * (size_of::<ConvexViewQuery>() + KNOTS_PER_HULL * size_of::<Point>())
             + MAX_PAIRS
                 * (size_of::<(Pair, Arc<Published>, std::ops::Range<usize>)>() + size_of::<Pair>())
-            + 3 * MAX_POINTS * size_of::<WitnessedMotionPoint>();
+            + 3 * MAX_POINTS * size_of::<WitnessedMotionPoint>()
+            + (MAX_POINTS + 1) * size_of::<Point>();
         let reservation = budget.reserve(bytes).ok()?;
         let mut result = WitnessCheck {
             query: GeometryQueries::new(binding),
@@ -593,9 +608,23 @@ impl WitnessSlice {
                 continue;
             }
             let actual = &track.forecast.track;
-            if actual.pose.len() > MAX_POINTS
-                || (watch.eye.cone > PI && watch.eye.cone < TAU)
-                || !actual.pose.iter().all(|point| {
+            if actual.pose.len() > MAX_POINTS {
+                continue;
+            }
+            let mut proof_knots = Vec::with_capacity(actual.pose.len() + 1);
+            for (index, &point) in actual.pose.iter().enumerate() {
+                if let Some((_, prior)) = track
+                    .forecast
+                    .rounded_waypoint
+                    .filter(|(fixed, _)| *fixed == index)
+                {
+                    proof_knots.push(prior);
+                }
+                proof_knots.push(point);
+            }
+            proof_knots.dedup();
+            if (watch.eye.cone > PI && watch.eye.cone < TAU)
+                || !proof_knots.iter().all(|point| {
                     [watch.eye.foot, end_eye.foot].into_iter().all(|foot| {
                         body_vision_range(foot, *point, watch.eye.radius)
                             && horizontal_cone(foot, watch.eye.heading, watch.eye.cone, *point)
@@ -604,10 +633,15 @@ impl WitnessSlice {
             {
                 continue;
             }
-            let Some(new) = actual_points(&track.forecast, self.started_at, ended_at) else {
+            let Some(new) = actual_points(
+                &track.forecast,
+                self.started_at,
+                ended_at,
+                state.installed.spatial.epsilon,
+            ) else {
                 continue;
             };
-            let count = (new.len() - 1).div_ceil(KNOTS_PER_HULL - 1);
+            let count = (proof_knots.len() - 1).div_ceil(KNOTS_PER_HULL - 1);
             if result.query.convex_views.len() + count > QUERIES_PER_SLICE {
                 break;
             }
@@ -663,21 +697,15 @@ impl WitnessSlice {
                 points.push(point);
             }
             let points = &points[points.len().saturating_sub(MAX_POINTS)..];
-            let since = previous.map_or(new[0].at, |previous| previous.continuous_since);
-            let Some(motion) = WitnessedContactMotion::reserve(
-                points,
-                support,
-                Arc::clone(&watch.scope),
-                since,
-                budget,
-            ) else {
+            let Some(motion) =
+                WitnessedContactMotion::reserve(points, support, Arc::clone(&watch.scope), budget)
+            else {
                 continue;
             };
             let Some(hold) = WitnessedContactMotion::reserve(
                 &points[points.len() - 1..],
                 support,
                 Arc::clone(&watch.scope),
-                since,
                 budget,
             ) else {
                 continue;
@@ -687,16 +715,17 @@ impl WitnessSlice {
                 continue;
             };
             let start = result.query.convex_views.len();
-            for offset in (0..new.len() - 1).step_by(KNOTS_PER_HULL - 1) {
-                let end = (offset + KNOTS_PER_HULL).min(new.len());
+            for offset in (0..proof_knots.len() - 1).step_by(KNOTS_PER_HULL - 1) {
+                let end = (offset + KNOTS_PER_HULL).min(proof_knots.len());
                 result.query.convex_views.push(ConvexViewQuery {
                     from: watch.eye.eye(),
                     from_end: eye_end,
-                    target: new[offset..end]
+                    target: proof_knots[offset..end]
                         .iter()
-                        .map(|value| Point {
-                            y: value.point.y + watch.target_height * BODY_CENTER_SIGHT_FRACTION,
-                            ..value.point
+                        .copied()
+                        .map(|point| Point {
+                            y: point.y + watch.target_height * BODY_CENTER_SIGHT_FRACTION,
+                            ..point
                         })
                         .collect(),
                     allowance: VISITS_PER_QUERY,
@@ -748,6 +777,7 @@ fn actual_points(
     execution: &MotionForecast,
     started_at: f64,
     ended_at: f64,
+    spatial_epsilon: f64,
 ) -> Option<Vec<WitnessedMotionPoint>> {
     let track = &execution.track;
     let mut points: Vec<WitnessedMotionPoint> = Vec::with_capacity(track.at.len());
@@ -757,13 +787,14 @@ fn actual_points(
         } else {
             (started_at + relative).min(ended_at)
         };
-        if let Some(last) = points.last()
+        if let Some(last) = points.last_mut()
             && at <= last.at
         {
-            // A full-speed step can finish just below its relative duration
-            // and have a tiny trailing hold at the same foot. The absolute
-            // clock can round both times together. Preserve distinct poses.
-            if at == last.at && point == last.point {
+            // Absolute time can round a trailing hold or a final precision
+            // step together. Each actual point stays in the separate sight hull.
+            if at == last.at && crate::spatial::distance(last.point, point) <= spatial_epsilon {
+                last.protected |= last.point != point;
+                last.point = point;
                 continue;
             }
             return None;
@@ -779,7 +810,7 @@ fn actual_points(
 
 fn valid_track(track: &MotionForecast, from: Point, to: Point) -> bool {
     track.exact_ground_track
-        && track.track.pose.first() == Some(&from)
+        && (track.track.pose.first() == Some(&from) || track.rounded_waypoint == Some((0, from)))
         && track.track.pose.last() == Some(&to)
         && track.track.at.first() == Some(&0.0)
 }
@@ -802,6 +833,9 @@ fn eye_segment(
     let track = &track?.forecast;
     // The hull follows the entire stationary or single straight eye leg.
     if !valid_track(track, before.foot, after.foot)
+        || track
+            .rounded_waypoint
+            .is_some_and(|(_, point)| point != before.foot && point != after.foot)
         || !track
             .track
             .pose

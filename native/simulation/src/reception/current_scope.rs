@@ -215,7 +215,10 @@ impl<'a> CurrentBodyReadScope<'a> {
         self.location_for_body(id, body)
     }
     /// Exact pose from the same currently received sight body the player sees.
-    pub(crate) fn witnessed_location(&self, id: &str) -> Result<Option<(&'a str, Point, f64)>, ReceivedError> {
+    pub(crate) fn witnessed_location(
+        &self,
+        id: &str,
+    ) -> Result<Option<(&'a str, &'a ObservedBodyPose, f64)>, ReceivedError> {
         let Some(body) = self.observed(id, "body")? else {
             return Ok(None);
         };
@@ -228,7 +231,11 @@ impl<'a> CurrentBodyReadScope<'a> {
         let Some(ReceivedValueFragment::BodyPose(value)) = self.value(&location.field.value.reference) else {
             return Ok(None);
         };
-        Ok(Some((body.field.id.as_str(), value.pose.position, location.metadata.times.expanded().value_measured_through)))
+        Ok(Some((
+            body.field.id.as_str(),
+            &value.pose,
+            location.metadata.times.expanded().value_measured_through,
+        )))
     }
     /// One current identified visual target and its separately received point.
     /// An incomplete or occluded contact cannot report a negative observation.
