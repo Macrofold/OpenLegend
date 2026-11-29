@@ -93,9 +93,9 @@ For worldbuilding, local seasonal hazards are more informative than one global c
 - If potatoes, chilies, coffee, and tea coexist widely, establish trade and cultivation histories that make that choice coherent. Selective anachronism works best when its consequences are visible.
 - Make prosperous ordinary households comfortable and varied. Save conspicuous spectacle for elite hospitality, where extra labor and service can matter as much as ingredients.
 
-## Evidence limits and follow-up
+## Evidence limits and related local studies
 
-This chapter compares documented mechanisms and selected sites, not global nutritional averages. Archaeological residues underrepresent some ingredients; cookbooks favor literate and often wealthy households; modern agricultural heritage describes practices with long histories that have also changed. Further research should add dated fisheries and forest use in more regions, salt production, grain pests, famine relief, market law, and the labor of women and children in particular agricultural settings.
+This chapter compares documented mechanisms and selected sites, not global nutritional averages. Archaeological residues underrepresent some ingredients; cookbooks favor literate and often wealthy households; modern agricultural heritage describes practices with long histories that have also changed. For more situated work, see [Kibiro salt production](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md), [Cairo food provision and Damascus fruit seasons](../profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md), [Pueblo and Wendat food work](../profiles/europe-americas/04-pueblo-and-wendat-households.md), and [managed landscapes](11-landscapes-wildlife-and-seasons.md). Exact local rations, harvest yields, and pest losses need the records of a selected community; the comparisons here do not turn them into global averages.
 
 ## Sources
 

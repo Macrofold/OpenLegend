@@ -47,8 +47,8 @@
 ### AA05 — Ethiopian Gospel manuscript
 
 - **Used in:** [05-african-kingdoms-and-coasts.md](../regions/05-african-kingdoms-and-coasts.md).
-- **Object/date/place:** Book of Gospels, northern Ethiopia, late 14th–early 15th century; parchment, ink, pigments, and associated binding materials. Met 1998.66.
-- **Image type:** Modern digitization of an original painted manuscript page; religious image, not documentary clothing photography.
+- **Object/date/place:** Met 1998.66, Gospel manuscript, northern Ethiopia, late 14th–early 15th century.
+- **Image type:** Museum manuscript photograph.
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/317618).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/317618/662880/main-image>.
 - **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
@@ -85,8 +85,8 @@
 ### AA09 — Mongol imperial safe-conduct pass
 
 - **Used in:** [06-central-asia-and-steppe.md](../regions/06-central-asia-and-steppe.md).
-- **Object/date/place:** Safe Conduct Pass (*Paiza*) with Inscription in Phakpa Script, China, Yuan dynasty, late 13th century; iron with silver inlay. Met 1993.256.
-- **Image type:** Modern museum image of original administrative object, front view.
+- **Object/date/place:** Met 1993.256, Yuan safe-conduct pass, China, late 13th century.
+- **Image type:** Museum object photograph.
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/39624).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/39624/147932/main-image>.
 - **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.

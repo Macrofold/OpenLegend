@@ -23,6 +23,20 @@ Oasis cultivation and mobile herding existed alongside cities with permanent wor
 
 “The Silk Road” is a modern umbrella label. The corridor evidence is better imagined as overlapping routes and service networks than as one continuous highway with a single culture.[^1]
 
+### Earlier and neighbouring worlds
+
+**Early Turkic rulers, eighth-century Orkhon Valley.** The memorials of Kül Tegin and Bilge Qaghan, erected in 732 and 735, preserve political commemoration in Old Turkic. These were built memorial landscapes with carved stones and inscriptions, not merely a camp's oral genealogy. Nearby Khar Balgas later served as the Uyghur imperial capital: fortifications, residential areas, religious buildings, and craft and trading districts show that an empire rooted in pastoral power could also maintain a substantial city.[^31]
+
+**Uyghur oases, ninth–fourteenth centuries.** After the steppe empire's defeat in 840, groups of Uyghurs established new political centres in Gansu and the Tarim Basin. The latter kingdom included settled oasis communities and mobile populations, with Buddhist, Manichaean, and Christian institutions. Uyghurs subsequently served Mongol governments as administrators and intellectuals. The sequence matters: an eighth-century imperial camp, a later Turfan monastery, and a Yuan official's household belong to different stages of this history.[^32]
+
+Documents from the Turfan region bring ordinary obligations into view. Old Uyghur contracts record loans of barley, wheat, and cotton as well as money, and specify repayment, witnesses, guarantors, and interest. Some make household members liable if a debtor dies or disappears. The surviving documents, many associated with the thirteenth–fourteenth-century corpus, reveal a farming and credit economy alongside the better-known religious manuscripts. Crop debt could bind an entire household, while scribes and witnesses made its terms enforceable.[^33]
+
+**Khazaria, chiefly seventh–tenth centuries.** This multiethnic confederation linked the northern Caucasus, Volga, and Black Sea worlds. Its economy combined herding, cultivation, tribute, river tolls, and trade in such goods as furs, fish, wax, and enslaved people. Sources describe the lower-Volga city of Itil–Khazaran with Muslim, Christian, Jewish, and other inhabitants, while Samandar was associated with gardens and vineyards. The royal house's adoption of Judaism does not establish mass conversion: its date, extent, and surviving narratives require care. Rus attacks severely damaged Khazar power in the 960s. Khazaria supplies a river-city and mixed-livelihood setting, not simply another mounted army.[^34]
+
+**Cuman–Kipchak connections, eleventh–fourteenth centuries.** Cuman populations north of the Black Sea were disrupted by Mongol conquest; some moved into Hungary, while others became part of the Golden Horde's wider Turkic-speaking world. The early-fourteenth-century *Codex Cumanicus* records Latin–Persian–Cuman vocabulary, grammatical material, and Christian texts associated with merchants or missionaries in the lower-Volga–Crimean region. Its multilingual word lists make interpreters, language learning, and religious translation tangible. The date 1303 appears in the manuscript, but the surviving compilation is not a single pristine document written in that year.[^35]
+
+**A northern contrast: Buchta Nakhodka, thirteenth-century western Siberia.** Excavation and environmental research describe timber-framed dwellings with central hearths and turf roofs. Fishing, hunting, and keeping dogs supported the settlement; fish remains include sturgeon, pike, burbot, and whitefish relatives. Researchers infer predominantly winter occupation, with some people remaining in summer while others moved with seasonal resources. Evidence of cloudberries adds gathering to this food economy. This Arctic and subarctic setting depends on rivers, fish, stored food, warm buildings, and seasonal mobility rather than horse pasture. The interpretation is site-specific, not a template for every Siberian community.[^36]
+
 ## 2. Homes, streets, and interior design
 
 **The mobile household.** William of Rubruck, travelling in 1253–55, described felt-covered dwellings, their frameworks and furnishings, and transport by wagons. He also described distinctions of rank within camps. Such evidence establishes sophisticated portable domestic arrangements in the medieval period; it does not license copying every detail of a modern tourist ger into the thirteenth century.[^10]
@@ -61,7 +75,7 @@ Mongol rule joined a conquering dynasty to people with many languages, legal tra
 |---|---|
 | Herding household | Animal care, seasonal movement, processing wool and milk, maintaining transport, access to grazing and exchange.[^2] |
 | Urban craftworker | Permanent facilities, specialist tools, access to customers and supplies. Karakorum's archaeological evidence places workshops within a deliberately developed imperial city.[^7] |
-| Merchant or official traveller | Dependence on interpreters, lodging, animals, permissions, and political protection. A recognized imperial pass could make a major difference.[^16][^19] |
+| Merchant or official traveller | Dependence on interpreters, lodging, animals, permissions, and political protection. A recognized imperial pass could make a major difference.[^16] |
 | Captive or dependent worker | Mobility could be forced. Rubruck encountered people transported far from home; artisanal skill did not necessarily mean freedom.[^10] |
 | Aristocratic woman | Management of property, camps, dependants, marriage alliances, and sometimes political succession; opportunities were conditioned by rank.[^11] |
 | Ruler or great patron | Large households, conspicuous textiles and feasts, monumental construction, and access to specialists drawn from many regions.[^9][^16] |
@@ -84,9 +98,9 @@ At Karakorum, archaeobotanical remains include millet, barley, wheat, and a litt
 
 ![Iron pass with a silver inscription and an animal-mask loop](https://collectionapi.metmuseum.org/api/collection/v1/iiif/39624/147932/main-image)
 
-*Safe-conduct pass (*paiza*), China under the Yuan, late 13th century: iron with silver inlay. Original object, 18.1 cm high. [Metropolitan Museum of Art, 1993.256](https://www.metmuseum.org/art/collection/search/39624), Public Domain.*
+*Yuan safe-conduct pass, China, late thirteenth century; iron with silver inlay. [Met 1993.256](https://www.metmuseum.org/art/collection/search/39624), Public Domain.*
 
-**Administrative technology.** The pass above uses Phakpa script, devised by the Tibetan scholar associated with Khubilai Khan's court. Its inscription invokes imperial authority and Heaven. Relay stations, travel passes, and organized provisioning made communication possible over large distances; they were institutions requiring workers and resources, not a magical ability to travel instantly.[^16][^19]
+**Administrative technology.** This pass invokes Heaven and imperial authority in Phakpa script.[^19] Relay stations and organized provisioning supported travel across the Yuan empire; these services required workers, animals, and supplies.[^16] The [language guide](../themes/14-languages-writing-and-learning.md) explains its script.
 
 **Mounted warfare.** Composite bows combined materials to create powerful weapons suited to mounted use. Swords, lances, armour, and horse equipment also mattered. Surviving nineteenth-century Mongolian bows are useful comparisons only with explicit qualification: archaeological and pictorial studies distinguish medieval forms from later developments. Avoid the claim that all “steppe bows” were one timeless design.[^22]
 
@@ -114,13 +128,20 @@ The Caucasus is a connected neighbouring region with its own histories, not a we
 
 Armenian communities also participated in long-distance trade and artistic exchange. At **Cilicia in the 13th century**, royal and ecclesiastical patrons commissioned manuscripts combining Armenian traditions with motifs from other cultures. Manuscript colophons can name scribes, patrons, illuminators, and owners, and sometimes record political or personal events. They bring identifiable people into a history otherwise dominated by rulers and monuments.[^30]
 
-### Evidence limits and next research
+### Scope and evidence limits
 
-This entry is strongest on the Mongol and Timurid periods. The Khazar, Cuman–Kipchak, Uyghur, and early Turkic worlds, Siberian forest communities, ordinary rural life in the western oases, and the history of particular musical instruments need separate treatment. Living epic and musical traditions are valuable, but their modern forms should not be automatically dated back to 1200.
+These dated settings compare oasis, steppe, mountain, and northern river societies; they do not imply an uninterrupted common culture. The [Iran–Anatolia profile](../profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md) adds craft households and urban associations, and the [Himalayan profile](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md) adds neighbouring highland towns and religious institutions. Individual instruments, local costume reconstruction, and quantitative household budgets require more specialized evidence than this broad survey supplies. Modern epic and musical performances cannot automatically be dated back to 1200.
 
 > **Open Legend possibilities — interpretation, not adopted design.** A beautifully furnished mobile household, a multilingual caravan office, an orchard-fed oasis, and a plain cooking-pot workshop can coexist in one connected region. Rank can be communicated through who offers a drink, where a guest sits, or which pass an official recognizes. These details create distinctive social play without requiring every character to be a mounted warrior. The strongest lesson is that cultural exchange needs visible work: water, translation, repair, hospitality, and negotiation.
 
 ## Sources and notes
+
+[^31]: Mongolia, [*Orkhon Valley Cultural Landscape*, World Heritage nomination and management plan](https://whc.unesco.org/uploads/nominations/1081rev.pdf), sections on Turkic memorials and Khar Balgas. Monument dates refer to erection, not the commemorated persons' deaths.
+[^32]: Michael C. Brose, [“The Medieval Uyghurs of the 8th through 14th Centuries,” *Oxford Research Encyclopedia of Asian History* (2017), author-deposited text](https://scholarworks.iu.edu/dspace/items/c3b8a526-e8cf-4c8a-9d2c-4a80a88eae83). Historical Uyghur political formations should not be equated without qualification with present-day identities.
+[^33]: Berker Keskin, [“Eight Fragments of the Old Uyghur Loan Contracts,” *Selçuk Üniversitesi Türkiyat Araştırmaları Dergisi* 51 (2021), 253–272](https://dergipark.org.tr/tr/download/article-file/1932698), especially abstract, documentary discussion, and English extended abstract. Edition of primary documents, with broader corpus references; fragmentary contracts are not all independently dated to one year.
+[^34]: Dan Shapira, [“Khazars,” *Encyclopaedia Iranica* (2020)](https://www.iranicaonline.org/articles/khazars/), particularly cities, economy, and religious-source discussion. Exact identifications of several archaeological sites remain disputed.
+[^35]: D. N. MacKenzie, [“Codex Cumanicus,” *Encyclopaedia Iranica*](https://www.iranicaonline.org/articles/codex-cumanicus/). Distinguishes manuscript layers and possible compiler groups; does not establish that every merchant spoke all its languages.
+[^36]: S. M. Slepchenko and colleagues, [“Archaeoparasitology and pathoecology of Buchta Nakhodka,” *Journal of Archaeological Science: Reports* 59 (2024), 104754](https://doi.org/10.1016/j.jasrep.2024.104754). Public abstract and indexed article-preview sections consulted; seasonal occupation and diet are archaeological interpretations.
 
 [^1]: UNESCO, [Silk Roads: Zarafshan–Karakum Corridor, inscription decision](https://whc.unesco.org/en/decisions/8394). Geographical diversity, irrigation, caravan services, and locally produced goods; the serial property spans a much longer period than this entry.
 [^2]: Columbia University, Asia for Educators, [Pastoral nomadic life](https://afe.easia.columbia.edu/mongols/pastoral/pastoral.htm) and [Sheep](https://www-1.gsb.columbia.edu/mongols/pastoral/pastoral1.htm). Broad pastoral overview; modern anecdotes on these pages are not treated as medieval statistics.

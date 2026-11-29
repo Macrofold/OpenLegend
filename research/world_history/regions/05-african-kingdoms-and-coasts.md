@@ -29,6 +29,16 @@ Timbuktu became a celebrated center of Islamic learning linked to wider scholarl
 
 Knowledge also traveled through speech, performance, practice, and apprenticeship. Writing and oral transmission coexisted; neither “all knowledge was oral” nor “every inhabitant was literate” follows from the evidence. Scholarly manuscript collections disproportionately represent people and institutions able to preserve books.[^12]
 
+### Hausa cities and Kanem–Borno: a different central Sahel
+
+**Kano and its neighbours, especially fifteenth–sixteenth centuries.** Hausa-speaking towns such as Kano, Katsina, and Zazzau were separate political centres, connected through exchange, migration, and rivalry. Farming supplied grain to increasingly specialized merchants and craftspeople; cotton and indigo supported textile production. Cattle-keeping communities exchanged meat, dairy products, and hides for grain and manufactured goods. Wangara merchant networks helped connect these towns with the western Sahel. Expansion also involved warfare, enslavement, and forced settlement of agricultural workers.[^22]
+
+Kano's earthen walls and gates controlled access to a growing city. Muhammad Rumfa, who ruled c. 1463–1499, is associated with major urban works and the palace's foundation. Kurmi Market linked regional craft production with wider commerce; leather, textiles, and metalwork were important specialisms. The surviving palace and present market plan have long histories of alteration, so their modern arrangement should not be copied wholesale as fifteenth-century interiors.[^23]
+
+**Kanem and Borno around Lake Chad.** Kanem lay east of the lake; Borno became the main western centre of the ruling dynasty, with a permanent capital at Birni Gazargamo established late in the fifteenth century. Its links to North Africa supplied horses and military equipment, while slave trading was part of the system supporting elite power.[^22] Recent archaeological research adds an earlier built environment: eleventh–fourteenth-century fired-brick elite sites in Kanem, including a courtyard building at Tié with lime-plastered interior walls. Identification of Tié as the early capital Njimi is a research proposal, not a settled fact. Glass-bead analysis suggests connections, potentially through intermediaries, to southern Nigeria and eastern or northeastern African coasts.[^24]
+
+Late-sixteenth-century ruler Idris Alooma employed musketeers. His contemporary chronicler Ibn Furtu describes foreign specialists and enslaved household soldiers skilled with firearms. This is a specific early modern military setting; it does not place muskets throughout Africa in 1200.[^25] The Hausa-city and Lake Chad examples broaden the Sahel beyond a single Mali–Timbuktu model: an urban market, agricultural district, pastoral exchange route, brick-built elite residence, and cavalry court could have distinct relationships within the same network.
+
 ## Forest-region states: Ife and Benin
 
 Ife's surviving heads and figures, especially from the twelfth–fifteenth centuries, demonstrate highly accomplished modeling and metal casting. Some are strikingly naturalistic, while others are stylized. Naturalism does not establish a named individual's portrait, and vertical facial lines can be artistic or culturally meaningful markings rather than biological characteristics. The city had an important religious and political identity within Yoruba histories.[^3]
@@ -57,9 +67,9 @@ At **Lalibela**, churches were cut from living rock, with passages and drainage 
 
 ![Illuminated Ethiopian Gospel manuscript](https://collectionapi.metmuseum.org/api/collection/v1/iiif/317618/662880/main-image)
 
-*Northern Ethiopia, late fourteenth–early fifteenth century: Gospel illumination on parchment. The Met, 1998.66; public-domain image. The stylized figures are religious art, not a literal population portrait. [Object record](https://www.metmuseum.org/art/collection/search/317618).*
+*Gospel illumination, northern Ethiopia, late fourteenth–early fifteenth century. Met 1998.66, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/317618).*
 
-Ethiopian monasteries were centers of learning and manuscript production. The classical language **Ge‘ez** carried religious texts; decorated books could be presented by powerful patrons and displayed in liturgical use. Borrowed pictorial conventions were transformed locally. An illuminated book therefore records material skill, intellectual work, devotion, and patronage together.[^7]
+Ethiopian monasteries supported manuscript production and learning in **Ge‘ez**. Powerful patrons could donate decorated books for liturgical use. Their images transformed inherited pictorial conventions locally, joining material skill, devotion, and patronage.[^7]
 
 ## The Swahili coast: houses, meals, and maritime connections
 
@@ -95,11 +105,18 @@ Family and gender rules differed between places. Ibn Battuta's surprise at socia
 
 Kongo's ruler Nzinga a Nkuwu accepted baptism in 1491. Subsequent Christianity developed through African political decisions, local interpretations, and continuing relations with Europe. The royal court exchanged letters and sent students abroad. This history supplies an alternative to a simple “isolated culture receives foreign religion” story: rulers and communities actively selected and reshaped what arrived, within unequal and changing relationships.[^10][^21]
 
+The [Great Lakes and Kongo profile](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md) adds inland settlements, cattle, grain and banana cultivation, salt production, clan institutions, domestic cloth, royal correspondence, and household relations. It distinguishes archaeological evidence from later court accounts and oral traditions.
+
 > **Open Legend possibilities — interpretation, not adopted design.** Distinguish a riverside grain town, an iron-producing district, a coral-built port, a rock-cut pilgrimage center, and a cattle-rich plateau capital. Let social status appear through who controls a well, herd, workshop, ship, or manuscript collection. Use named cultural references in the research notes, but build fictional communities from coherent ecology and history rather than assigning a single African “faction” costume.
 
 ## Sources and limits
 
-Consulted 2026-11-29. Coverage is selective: the Lake Chad states, Hausa cities, forest societies outside the sampled kingdoms, Great Lakes regions, and many pastoral or foraging communities merit later focused research. Many museum collections privilege courtly art; oral traditions and archaeology must be dated and interpreted rather than treated as interchangeable snapshots. Present-day buildings, foods, and ceremonies may preserve older practices while also incorporating later changes.
+Consulted 2026-11-29. This broad survey and its linked profile sample dated societies across several environments rather than claiming that every African community followed one model. Museum collections privilege durable or courtly objects; archaeology and oral traditions preserve different parts of the record. Exact household budgets, local marriage customs, and reconstruction of a particular year's clothing or buildings require place-specific specialist evidence. Present-day foods and ceremonies can preserve older practices while incorporating later changes.
+
+[^22]: Paul E. Lovejoy, *Ecology and Ethnography of Muslim Trade in West Africa* (2005), chapter 5, especially pp. 138–142, [scholarly text hosted by the University of Costa Rica](https://africa.caribe.fcs.ucr.ac.cr/wp-content/uploads/2019/01/Lovejoy-Ecology-and-Ethnography-of-Muslim-Trade.pdf). Uses the chapter's fifteenth–sixteenth-century discussion, not the volume's later nineteenth-century economic statistics.
+[^23]: Nigeria's National Commission for Museums and Monuments, [“Ancient Kano City Walls and Associated Sites,” UNESCO Tentative List submission](https://whc.unesco.org/en/tentativelists/5171/). State-party description, not an inscribed World Heritage designation; present palace divisions and market lanes are not assigned an unchanged medieval date.
+[^24]: Carlos Magnavita's research team, Frobenius Institute and University of N'Djamena partners, [“The Lake Chad Region as a Crossroads”](https://www.frobenius-institut.de/en/research/beendete-projekte/the-lake-chad-region-as-a-crossroads-first-archaeological-and-oral-historical-investigations-into-early-kanem-borno-and-its-intra-african-connections), project results. Site identification and direction of connections remain interpretations; the source's continental superlatives are not needed here.
+[^25]: Humphrey J. Fisher and Virginia Rowland, [“Firearms in the Central Sudan,” *Journal of African History* 12.2 (1971), 215–239](https://doi.org/10.1017/S0021853700010641), public extract and notes quoting Ibn Furtu. Paraphrased; the exact origins of individual foreign military groups require caution.
 
 [^1]: The Met, [The Trans-Saharan Gold Trade (7th–14th Century)](https://www.metmuseum.org/essays/the-trans-saharan-gold-trade-7th-14th-century). Avoid its older broad population estimates as precise measurements.
 [^2]: UNESCO, [Old Towns of Djenné](https://whc.unesco.org/en/list/116); UNESCO, [Djenné, City of Clay](https://www.unesco.org/archives/multimedia/document-89).

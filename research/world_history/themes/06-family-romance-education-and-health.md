@@ -1,6 +1,6 @@
 # Family, romance, education, and care
 
-**Scope:** selected comparisons, chiefly c. 900–1500 CE. These are different social worlds, not stages on a single ladder. For regional context, see [western Europe](../regions/01-western-and-central-europe.md), [North Africa and West Asia](../regions/04-north-africa-and-west-asia.md), [South Asia](../regions/07-south-asia.md), [East Asia](../regions/08-china-korea-and-japan.md), and [North America](../regions/11-north-america.md). **Research status:** broad first pass; source access checked 29 November 2026.
+**Scope:** selected comparisons, chiefly c. 900–1500 CE. These are different social worlds, not stages on a single ladder. For regional context, see [western Europe](../regions/01-western-and-central-europe.md), [North Africa and West Asia](../regions/04-north-africa-and-west-asia.md), [South Asia](../regions/07-south-asia.md), [East Asia](../regions/08-china-korea-and-japan.md), and [North America](../regions/11-north-america.md). Source access checked 29 November 2026. The [language and learning atlas](14-languages-writing-and-learning.md) adds dated scripts, manuscripts, and multilingual settings.
 
 ## 1. Reading intimate life through imperfect evidence
 

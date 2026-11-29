@@ -4,7 +4,7 @@ Maintained research index, updated November 29, 2026 (UTC). This index links ser
 
 ## World history and cultural inspiration
 
-[World history for Open Legend](world_history/README.md) is an illustrated comparative reference to societies, material life, technologies, environments and beliefs across the globe, mainly c. 800–1600. Historical evidence is separated from optional game ideas; its [research register](world_history/reference/research-register.md) tracks coverage and remaining questions.
+[World history for Open Legend](world_history/README.md) is an illustrated comparative reference to societies, material life, technologies, environments and beliefs across the globe, mainly c. 800–1600. Historical evidence is separated from optional game ideas; its [research register](world_history/reference/research-register.md) tracks coverage and evidence limits.
 
 ## Server economics
 

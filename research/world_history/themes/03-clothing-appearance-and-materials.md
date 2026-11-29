@@ -1,5 +1,7 @@
 # Clothing, physical appearance and material culture
 
+For named garment forms and dated regional examples, see the [dress and adornment atlas](12-dress-and-adornment-atlas.md).
+
 **Scope:** how to read historical dress and people across the regional surveys. The examples are dated cases, not a universal costume system. [Regional surveys](../README.md#regional-surveys) supply particular societies and periods.
 
 ## An outfit has several independent histories
