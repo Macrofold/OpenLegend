@@ -1,8 +1,8 @@
 # Character and map additions — feature specification
 
-| Status      | Current progress                                                                                                          | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Nicknames and maps are implemented with Gildmoss; equipment, stats, Spirit and critical hits remain separate future work. | 2026-11-28   |
+| Status      | Current progress                                                                                           | Last updated |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Nicknames and maps are implemented with Gildmoss; equipment, stats and Spirit remain separate future work. | 2026-11-28   |
 
 The accepted [Gildmoss interface](../../apps/client/src/design-system/gildmoss/README.md) includes designs for **Spirit**, **stats with calculated values**, **more equipment slots**, **a map with your own markers and place notes**, and **nicknames** ([plan decision 20](interface-art-direction-overhaul-plan.md#decisions)). CMA01/CMA02, nicknames and maps, are implemented within the current UI-only assignment. CMA03–CMA06 remain separate future work; their accepted designs below are not claims of current delivery or authorization to implement them in this assignment. The [technical design](character-and-map-additions-tech-design.md) owns mechanisms, data and stages, and the [tracker](../maintainers/character-and-map-additions.md) distinguishes implementation from qualification.
 
@@ -32,18 +32,18 @@ Character · Attributes shows the character's race (the world's label for their 
 
 **Proposed roster** (the final board's ten). Each point above or below 10 changes:
 
-| Stat               | What it changes                                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Strength (STR)     | Carrying limit (+2 kg); injury dealt in melee (±5%)                                                                               |
-| Endurance (END)    | Energy spent on exertion (∓5%)                                                                                                    |
-| Speed (SPD)        | Walking and running speed (±5%); time before you can strike again in melee (∓5%)                                                  |
-| Dexterity (DEX)    | Crafting and making time (∓5%) and weapon handling under the selected combat profile |
+| Stat               | What it changes                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Strength (STR)     | Carrying limit (+2 kg); injury dealt in melee (±5%)                                                                                                           |
+| Endurance (END)    | Energy spent on exertion (∓5%)                                                                                                                                |
+| Speed (SPD)        | Walking and running speed (±5%); time before you can strike again in melee (∓5%)                                                                              |
+| Dexterity (DEX)    | Crafting and making time (∓5%) and weapon handling under the selected combat profile                                                                          |
 | Perception (PER)   | Noticing and recognizing people under the [Perception policy](../worlds/base/perception-recognition.md) and ranged handling under the selected combat profile |
-| Intelligence (INT) | Practice progress (±5%)                                                                                                           |
-| Willpower (WIL)    | How strongly fear grips you, and how far bad feelings pull Spirit (∓5%)                                                           |
-| Charisma (CHA)     | Persuasion (§ below)                                                                                                              |
-| Empathy (EMP)      | Persuasion; how much a person's window observations notice about their mood                                                       |
-| Resilience (RES)   | Injury taken (∓5%); recovery of Health (±5%)                                                                                      |
+| Intelligence (INT) | Practice progress (±5%)                                                                                                                                       |
+| Willpower (WIL)    | How strongly fear grips you, and how far bad feelings pull Spirit (∓5%)                                                                                       |
+| Charisma (CHA)     | Persuasion (§ below)                                                                                                                                          |
+| Empathy (EMP)      | Persuasion; how much a person's window observations notice about their mood                                                                                   |
+| Resilience (RES)   | Injury taken (∓5%); recovery of Health (±5%)                                                                                                                  |
 
 - **Values:** whole numbers 1–20; an ordinary adult human is 10 in every stat. Player characters start at 10; authored characters may have their own values. Stats do not grow in this version — skills do.
 - **Modifiers:** worn items, statuses and scars add or subtract points; the effective value stays within 1–20. The existing scars keep their current strength as stat modifiers: Stiff leg Speed −4 (20% slower), Unsteady hands Strength −4 (20% less injury dealt), Tender chest Resilience −4 (20% more injury taken). The board's "Stiff leg −2" was illustrative.
@@ -54,7 +54,7 @@ Character · Attributes shows the character's race (the world's label for their 
 
 - **Armour:** show protection by covered area and worn layer. A chest guard can stop a hit there while the wearer’s thigh is exposed. The [physical combat profile](../worlds/base/physical-combat.md) owns the outcome at contact.
 - **Accuracy** shows the handling or spread that applies to the equipped weapon, including any installed Dexterity or ranged Perception contribution. Show an unavailable value when the character lacks a compatible weapon. [Physical combat](../features/physical-combat/README.md)
-- **Critical rate and multiplier** belong to the later character-stat work. The proposed tuning gives a damaging hit a 5% chance, plus 0.5 percentage points per Dexterity point above 10, of dealing ×1.5 injury. The roll cannot change where the attack hit. How it combines with surprise remains open in [CMA06](../maintainers/character-and-map-additions.md#cma06--critical-hits).
+- A chance of vital injury after actual penetration is a possible later design. [CMA06](../maintainers/character-and-map-additions.md#cma06--critical-hits) tracks it.
 - **Persuasion:** 30 + 4 × (CHA − 10) + 2 × (EMP − 10), within 0–100. The people you ask perceive it as your manner (persuasive, ordinary or awkward), not as a roll.
 - **Weight and carrying limit:** carried mass in kilograms against a limit of 20 + 2 × STR (40 kg at 10). Above the limit you slow in proportion, down to half speed; at twice the limit you cannot pick up more. Every item gets a mass.
 
@@ -99,7 +99,6 @@ Each stage is playable on its own:
 3. Equipment slots, first wearables and Armour.
 4. Stats, their effects, Accuracy, Persuasion and carrying weight.
 5. Spirit and Inspired, with the emotion design's joy.
-6. Critical hits, with the combat owner.
 
 ## 7. Not in this version
 

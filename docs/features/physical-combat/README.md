@@ -1,18 +1,18 @@
 # Physical combat contact and injuries
 
-| Status | Current progress | Last updated |
-| --- | --- | --- |
-| Not started | The feature is specified for staged delivery, beginning with arrows. | 2026-11-28 |
+| Status      | Current progress                                                                              | Last updated |
+| ----------- | --------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Bow controls and practice are in development. Fitted play, injuries and melee await delivery. | 2026-11-28   |
 
 A hunter watches a deer turn, takes time to steady a shot, then releases. The deer can step clear while the arrow is in the air. A hit to its moving foreleg can affect the chase. In a fight, a raised forearm can intercept a blow headed toward the chest. A character who hurts their hand can retreat, use their other hand or seek help. Position, timing, equipment and the choices after contact give these encounters their meaning.
 
 ## Read by question
 
-| Question | Specification |
-| --- | --- |
-| What do I aim at? How do skill, time, defense, collateral contact, interruptions and melee swings work? | [Aiming, attacks and interception](attacks.md) |
-| What does it mean to hit a calf, hip or hand? What happens when armor intervenes? Who learns about the injury? | [Anatomy, protection and injuries](injuries.md) |
-| Which profiles apply in the starting world? | [Bundled world combat rules](../../worlds/base/physical-combat.md) |
+| Question                                                                                                                                  | Specification                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| What do I aim at? How do skill, time, defense, collateral contact, interruptions and melee swings work?                                   | [Aiming, attacks and interception](attacks.md)                                              |
+| What does it mean to hit a calf, hip or hand? What happens when armor intervenes? Who learns about the injury?                            | [Anatomy, protection and injuries](injuries.md)                                             |
+| Which profiles apply in the starting world?                                                                                               | [Bundled world combat rules](../../worlds/base/physical-combat.md)                          |
 | What do Rust and Unreal do? How do they agree during animation changes, work over a delayed connection and stay within the server budget? | [Technical design and qualification](../../projects/physical-combat-contact-tech-design.md) |
 
 ## Contract for every physical attack
@@ -25,23 +25,23 @@ This contract covers physical projectiles, wielded weapons, unarmed strikes and 
 
 ## Delivery and acceptance
 
-| Stage | Playable outcome | Evidence required to accept it |
-| --- | --- | --- |
-| 1. Arrows | Practice, hunt moving deer, aim deliberately, take cover, guard and suffer location-specific consequences. | A hurried group is wider than a settled one. The same shot can hit a raised arm, pass through the gap after it moves, or meet cover. A wounded deer can change the chase. |
-| 2. Melee and other physical attack families | A swing, thrust, punch or animal strike can connect, be interrupted, miss or be intercepted during its damaging motion. Other installed projectiles receive the same region/material contact once their attack profiles qualify. | A defender can step clear of a thrust or intercept a swing with a shield. A hand wound can change the next action for a player or NPC. |
-| 3. Internal injuries | An authored internal region can add a specific consequence to an impact that actually reaches it. | Only a path that reaches the internal region can produce its specific injury. The shooter learns the outcome only through permitted evidence. |
+| Stage                                       | Playable outcome                                                                                                                                                                                                                 | Evidence required to accept it                                                                                                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Arrows                                   | Practice, hunt moving deer, aim deliberately, take cover, guard and suffer location-specific consequences.                                                                                                                       | A hurried group is wider than a settled one. The same shot can hit a raised arm, pass through the gap after it moves, or meet cover. A wounded deer can change the chase. |
+| 2. Melee and other physical attack families | A swing, thrust, punch or animal strike can connect, be interrupted, miss or be intercepted during its damaging motion. Other installed projectiles receive the same region/material contact once their attack profiles qualify. | A defender can step clear of a thrust or intercept a swing with a shield. A hand wound can change the next action for a player or NPC.                                    |
+| 3. Internal injuries                        | An authored internal region can add a specific consequence to an impact that actually reaches it.                                                                                                                                | Only a path that reaches the internal region can produce its specific injury. The shooter learns the outcome only through permitted evidence.                             |
 
 Judge the hunt and melee encounter in ordinary play. Can the player distinguish a hurried miss from a shield interception? After an injury, can they choose another worthwhile action or get care? The [technical qualification](../../projects/physical-combat-contact-tech-design.md#cost-delivery-and-acceptance) measures collision agreement and cost separately.
 
 ## Open design and qualification
 
-| Item | Status | What settles it |
-| --- | --- | --- |
-| Body and animation fit | Production and qualification open | Prove one rigged human and one deer during ordinary play. An illustrated character needs an approved aligned representation before its animated limbs qualify. |
-| Bow and injury tuning | Play qualification open | Quick shots, tracking moving prey, neutral-timing precision aim, retreat and care must all be useful. Check sharp target switches with a fully steadied bow. |
-| Delayed aiming | Conditional experiment | Measure the current-time release on delayed connections. Consider compensation only if the observed mismatch hurts play and the experiment respects cover, witnesses and other players' actions. |
-| Internal organs | Later design | Choose each body's supported organs, effects and care or lifecycle outcome before activation. The heart is the first candidate. |
-| Rust cost at scale | Measurement open | Compare equivalent completed hunts and crowded fights on the managed worker. |
+| Item                   | Status                            | What settles it                                                                                                                                                                                               |
+| ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Body and animation fit | Production and qualification open | Prove one rigged human and one deer during ordinary play. An illustrated character needs an approved aligned representation before its animated limbs qualify.                                                |
+| Bow and injury tuning  | Play qualification open           | Compare quick assisted fire with holding the bow while following moving prey with the pointer. Check deliberate neutral release, retreat and care. A second quick shot starts with fresh spread.              |
+| Delayed aiming         | Conditional experiment            | Measure the current-time release on delayed connections. Consider compensation only if the observed mismatch hurts play and the experiment respects cover, witnesses and other players' actions.              |
+| Internal organs        | Later design                      | Choose each body's supported organs, effects and care or lifecycle outcome before activation. The heart is the first candidate. Whether penetration could use a chance-based vital-injury outcome stays open. |
+| Rust cost at scale     | Measurement open                  | Compare equivalent completed hunts and crowded fights on the managed worker.                                                                                                                                  |
 
 ## Maintained records
 
