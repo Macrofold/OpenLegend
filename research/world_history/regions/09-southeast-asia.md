@@ -2,6 +2,8 @@
 
 > **Scope:** chiefly c. 800–1600 CE, with earlier foundations and later comparisons identified. “Southeast Asia” is a useful geographic grouping, not a single civilization. Mainland river valleys, mountain communities, maritime cities, and small islands had different institutions and material lives. This survey emphasizes selected places with strong accessible evidence; it is not a complete history of every present-day country.
 
+[Collection index](../README.md) · Related: [China, Korea, and Japan](08-china-korea-and-japan.md) · [Oceania and Australia](10-oceania-and-australia.md)
+
 ## 1. A map of environments and historical settings
 
 The region connected the Indian Ocean and South China Sea. Trade brought people and goods through it, while local courts, workshops, farmers, and sailors actively shaped those exchanges. Its artworks combine local choices with Hindu, Buddhist, and later Islamic traditions; describing this only as passive “Indianization” misses that agency. Tropical conditions also make the archaeological record uneven: stone, fired clay, and bronze survive more readily than textiles, timber, or manuscripts.[^smithsonian]
@@ -55,7 +57,7 @@ Founded in 1350, Ayutthaya occupied a river island and developed into an interna
 
 ### Đại Việt and Champa: neighboring but distinct
 
-Thăng Long, established as the Lý capital in the 11th century, expresses the northern Red River region's combination of Chinese political influences and local developments. Archaeological layers matter because many visible buildings are later. Farther south, Mỹ Sơn's brick towers formed a Cham religious landscape associated especially with Shiva; mountains and sacred geography shaped the complex. Champa was historically a shifting collection of centers and relationships, not simply a modern nation-state occupying fixed borders.[^thanglong][^myson]
+Thăng Long, established as the Lý capital in the 11th century, expresses the northern Red River region's combination of Chinese political influences and local developments. Archaeological layers matter because many visible buildings are later. Farther south, Mỹ Sơn's brick towers formed a Cham religious landscape associated especially with Shiva; mountains and sacred geography shaped the complex. Champa was historically a shifting collection of centers and relationships, not simply a modern nation-state occupying fixed borders.[^thanglong][^myson][^champa]
 
 ## 4. Island and coastal networks
 
@@ -109,7 +111,7 @@ Forests supplied much more than picturesque scenery. Palm fibers could become ma
 
 ### Religious plurality and popular storytelling
 
-Hindu and Buddhist traditions were adapted through local ritual, landscape, and patronage. Islamic communities and courts expanded in the maritime world during the later part of the survey. Adoption was neither simultaneous nor necessarily a clean replacement of all older practices.[^timeline][^late-timeline]
+Hindu and Buddhist traditions were adapted through local ritual, landscape, and patronage. At Angkor, Jayavarman VII's Mahayana Buddhist foundations differ from the Theravada congregational halls becoming prominent in the 13th–14th centuries. Archaeology reveals architectural continuity and elite support alongside religious change: Theravada adoption did not automatically dissolve hierarchy. Islamic communities and courts expanded in the maritime world during the later part of the survey. These changes were neither simultaneous nor complete replacements of older practices.[^theravada][^late-timeline]
 
 Javanese *wayang* makes this visible in performance. Written references to shadow puppetry reach the 9th century, with especially substantial development during c. 800–1500. Leather figures, a skilled narrator, music, and a screen could transform epic material into local entertainment and ritual. Jester figures and ancestral associations complicate the idea that these performances merely reproduced Indian stories. Later forms continue to evolve, so contemporary performances should not be treated as unchanged medieval recordings.[^wayang]
 
@@ -165,3 +167,6 @@ This is a broad first pass. Laos, upland communities, Borneo, Sulawesi, the Mala
 [^wayang]: Asian Art Museum, [“The History of Indonesian Puppet Theater (Wayang)”](https://education.asianart.org/resources/the-history-of-indonesian-puppet-theater-wayang/). Historical references, local reinterpretation, and later continuity with change.
 [^kris]: UNESCO Intangible Cultural Heritage, [“Indonesian kris”](https://ich.unesco.org/en/RL/the-indonesian-kris-00112). Living craft and cultural significance; exact origin dates are debated and not asserted here.
 [^elephants]: Sunait Chutintaranond, [“The Rite of the Elephant Duel in Thai-Burmese Military History”](https://digital.car.chula.ac.th/manusya/vol7/iss2/4/), *Manusya* 7 (2004). Royal martial practice and historical interpretation.
+
+[^champa]: Mai Bùi Diệu Linh, “Śaiva Religious Iconography: Dancing Śiva in Multi-Polity Medieval Campā,” in *The Creative South*, edited by Andrea Acri and Peter Sharrock, ISEAS–Yusof Ishak Institute; [publisher chapter extract](https://www.cambridge.org/core/books/creative-south/4AAE29DA699E55A46937E9EAB5D213AF/listing), online 2023. Used for the multi-center political interpretation; excerpt consulted.
+[^theravada]: Stephen Berquist and Andrew Harris, [“Thinking Through Tradition: Continuity, Architecture, and the Material Grounds of Transformation in the Central Andes and Angkorian Cambodia”](https://doi.org/10.1017/S0959774325100358), *Cambridge Archaeological Journal* 36 (2026). Archaeological research on congregational architecture, continuity, and hierarchy; this is a scholarly interpretation rather than a contemporary chronicle.

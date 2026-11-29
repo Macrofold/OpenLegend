@@ -80,7 +80,7 @@ This was a world of skilled furnaces, looms, glassworks, metalworkers, water eng
 
 Al-Jazari's mechanical treatise, completed around 1206, includes elaborate water clocks and automata. A 1315 manuscript illustration of his elephant clock records a timed sequence of moving figures. It is evidence for an engineering tradition and its transmission, not proof that a fantastical clock stood in every marketplace.[^20]
 
-Weapons varied across date and place: straight and curved swords, spears, javelins, axes, maces, bows, mail, and mail combined with plates. The familiar “turban helmet” belongs especially to later surviving Iranian and Anatolian examples. Ottoman firearms and artillery place a sixteenth-century borrowing in a different military environment from an eleventh-century one.[^21][^6]
+Weapons varied across date and place: straight and curved swords, spears, javelins, axes, maces, bows, mail, and mail combined with plates. The familiar “turban helmet” belongs especially to later surviving Iranian and Anatolian examples.[^21] Ottoman armies combined artillery, infantry firearms, cavalry, logistics, and intelligence. A sixteenth-century borrowing therefore implies a different military environment from an eleventh-century one.[^24]
 
 ![Enameled mosque lamp with inscriptions and emblems](https://collectionapi.metmuseum.org/api/collection/v1/iiif/447000/898264/main-image)
 
@@ -123,3 +123,4 @@ All sources consulted 2026-11-29. Museum objects strongly favor durable and pres
 [^21]: The Met, [Islamic Arms and Armor](https://www.metmuseum.org/essays/islamic-arms-and-armor). A broad survey whose examples extend beyond the medieval period.
 [^22]: The Met, [Mosque Lamp for Aydakin, 17.190.985](https://www.metmuseum.org/art/collection/search/447000).
 [^23]: Yasmine Al-Saleh, The Met, [Amulets and Talismans from the Islamic World](https://www.metmuseum.org/essays/amulets-and-talismans-from-the-islamic-world). Its examples cover many periods; belief should not be confused with demonstrated efficacy.
+[^24]: Gábor Ágoston, [“Firearms and Military Adaptation: The Ottomans and the European Military Revolution, 1450–1800”](https://www.academia.edu/7869585/Firearms_and_Military_Adaptation_The_Ottomans_and_the_European_Military_Revolution_1450_1800), *Journal of World History* 25 (2014), 85–124, [DOI](https://doi.org/10.1353/jwh.2014.0005). Author-posted text consulted for the combined military system; does not explain success by guns alone.

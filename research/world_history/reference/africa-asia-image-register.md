@@ -141,6 +141,6 @@
 
 ## Unused candidate and verification limits
 
-- An illustration of al-Jazari's elephant clock, [Met 55.121.7](https://www.metmuseum.org/art/collection/search/451402), was considered for region 04. Its image fetch failed during this pass, so it was **not embedded**. The text uses the object record only where relevant.
+- An illustration of al-Jazari's elephant clock, [Met 57.51.23](https://www.metmuseum.org/art/collection/search/451402), was considered for region 04. Its image fetch failed during this pass, so it was **not embedded**. The text uses the object record only where relevant.
 - Direct image requests worked during research; remote hosting can change, and these links do not guarantee permanent offline access. Canonical records are provided so an image can be located again.
 - The collection emphasizes surviving elite and religious objects because their dates, locations, and image rights are verifiable. Their survival does not imply that ordinary homes and clothes looked equally elaborate.

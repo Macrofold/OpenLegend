@@ -12,12 +12,12 @@
 | North Africa and West Asia | Maghreb, Egypt, Levant, Anatolia, Iran and connected Arabian routes | Draft saved; review pending |
 | Africa beyond the Sahara | Sahel, forest kingdoms, Ethiopia, Swahili coast and southern Africa | Draft saved; review pending |
 | Central Asia and the steppe | Pastoral and urban systems, Mongol-era connections, Iranian/Turkic exchange | Draft saved; review pending |
-| South Asia | Multiple political and ecological worlds, craft, textiles and Indian Ocean exchange | Researching |
+| South Asia | Multiple political and ecological worlds, craft, textiles and Indian Ocean exchange | Draft saved; review pending |
 | East Asia | China, Korea and Japan with period distinctions | Draft saved; review pending |
 | Southeast Asia | Mainland and maritime networks, wet and dry landscapes | Draft saved; review pending |
-| Oceania and Australia | Polynesia, Micronesia, Melanesia, Torres Strait and named Australian examples | Researching |
+| Oceania and Australia | Polynesia, Micronesia, Melanesia, Torres Strait and named Australian examples | Draft saved; review pending |
 | North America | Regional Indigenous communities, ecology, cities and trade before colonization | Draft saved; review pending |
-| Mesoamerica and the Andes | Distinct Maya, central Mexican and Andean systems, with earlier foundations | Researching |
+| Mesoamerica and the Andes | Distinct Maya, central Mexican and Andean systems, with earlier foundations | Draft saved; review pending |
 | Technology and chronology | Materials, energy, water, transport, communication and selective anachronisms | Draft saved; review pending |
 | Material and social life | Clothing, interiors, food, jobs, family, education and legal/social status | Researching |
 | Belief, art and entertainment | Religion, mythology, ritual, music, festivals and everyday pleasures | Researching |
@@ -29,4 +29,4 @@ Each regional chapter will identify its periods and source coverage, cite factua
 
 ## Resume point
 
-Finish the regional surveys and theme chapters; reconcile links and dates; verify image provenance and rendering URLs; review unsupported generalizations, chronology, class distinctions and overlaps. Replace this section with final coverage and specific research gaps at completion.
+Regional surveys are drafted. Finish the comparative theme chapters; reconcile links and dates; verify image provenance and rendering URLs; review unsupported generalizations, chronology, class distinctions and overlaps. Replace this section with final coverage and specific research gaps at completion.

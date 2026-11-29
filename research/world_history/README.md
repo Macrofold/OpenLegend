@@ -39,17 +39,25 @@ The [base-world documents](../../docs/worlds/base/README.md) own existing game c
 - [North Africa, West Asia, and Anatolia](regions/04-north-africa-and-west-asia.md)
 - [African kingdoms, towns, highlands, and coasts](regions/05-african-kingdoms-and-coasts.md)
 - [Central Asia and the Eurasian steppe](regions/06-central-asia-and-steppe.md)
+- [South Asia and Himalayan connections](regions/07-south-asia.md)
 - [China, Korea, and Japan: cities, courts, workshops, and country households](regions/08-china-korea-and-japan.md)
 - [Southeast Asia: river kingdoms, island ports, and connected households](regions/09-southeast-asia.md)
+- [Oceania and Australia: navigation, cultivated landscapes, and living knowledge](regions/10-oceania-and-australia.md)
 - [North America: cities, longhouses, desert towns, and northern sea hunters](regions/11-north-america.md)
+- [Mesoamerica, the Andes, the Caribbean, and Amazonia](regions/12-mesoamerica-and-andes.md)
 
 ### Comparative themes
 
 - [Technology: what existed, who could use it, and what it changed](themes/01-technology-and-chronology.md)
 - [Weapons, armor and the work around warfare](themes/02-weapons-armor-and-war.md)
+- [Clothing, physical appearance and material culture](themes/03-clothing-appearance-and-materials.md)
+- [Buildings, interiors, and settlements](themes/04-buildings-interiors-and-settlements.md)
 
 ### Coverage and source records
 
-- [Research register and resume point](reference/research-register.md)
+- [Image register: Africa, West/Central Asia, and South Asia](reference/africa-asia-image-register.md)
+- [Image register: western/northern Europe and the Americas](reference/americas-europe-image-register.md)
+- [Image references: East Asia, Southeast Asia, Oceania, and Australia](reference/east-asia-oceania-image-register.md)
+- [Research register](reference/research-register.md)
 
-Chapters are being researched and reviewed; the register records remaining scope.
+Regional drafts are complete; comparative chapters and collection-wide review are in progress.

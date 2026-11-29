@@ -2,6 +2,8 @@
 
 > **Scope:** selected histories relevant to c. 800–1600 CE, with much older foundations and clearly marked later comparisons. European “medieval” period labels do not describe these societies' own histories. Archaeology, oral traditions, living community knowledge, and later observations offer different evidence; this chapter does not assume that a practice recorded in 1850 existed unchanged in 1200.
 
+[Collection index](../README.md) · Related: [Southeast Asia](09-southeast-asia.md) · [China, Korea, and Japan](08-china-korea-and-japan.md)
+
 ## 1. Many worlds, connected in different ways
 
 Melanesia, Micronesia, and Polynesia are broad geographic groupings, not three uniform peoples. Australia likewise contains many Aboriginal nations, languages, and laws. Torres Strait Islander societies require separate attention, including differences between islands. Names and boundaries on modern reference maps are useful guides rather than exact maps of the year 1000.[^oceania][^aiatsis-map]
