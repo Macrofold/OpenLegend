@@ -206,24 +206,6 @@ impl<'a> CurrentBodyReadScope<'a> {
         }
     }
 
-    /// Read the last exact fit anchor under the direct sight lease already
-    /// admitted by this scope's `native_body` read.
-    pub(crate) fn combat_pose_anchor(
-        &self,
-        id: &str,
-        current: CurrentNativeFacet<'a>,
-    ) -> Option<crate::runtime::CombatPoseAnchors> {
-        self.owner
-            .current
-            .get(id)
-            .and_then(|contact| contact.visual_measurement.as_ref())
-            .filter(|measurement| {
-                measurement.lease_id == current.field.id
-                    && measurement.original == current.original_source as *const _ as usize
-            })
-            .and_then(|measurement| measurement.combat_pose.as_deref().copied())
-    }
-
     pub(crate) fn native_location(
         &self,
         id: &str,

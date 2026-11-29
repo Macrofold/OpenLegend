@@ -101,10 +101,6 @@ impl AuthoredManifest {
         self.combat_fits.fit_for(body_profile)
     }
 
-    pub(crate) fn has_combat_fits(&self) -> bool {
-        !self.combat_fits.is_empty()
-    }
-
     pub(crate) fn fit_digest(&self, body_profile: &str) -> Option<&str> {
         self.combat_fits.fit_digest(body_profile)
     }

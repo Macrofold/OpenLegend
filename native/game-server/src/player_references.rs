@@ -10,7 +10,6 @@ use openlegend_simulation::{
     received::TemporalReceiptLocator,
     reception::ObserverSubject,
     runtime::{NativeWorldSession, RuntimeError},
-    state::Point,
 };
 use ring::{aead, hmac};
 use serde::{Serialize, de::DeserializeOwned};
@@ -210,11 +209,6 @@ impl ReferenceIssuer {
 
     pub(crate) fn open_gate_choice<T: DeserializeOwned>(&self, token: &str) -> Option<T> {
         self.open_private(b"gate-choice", token)
-    }
-
-    pub(crate) fn seal_combat_pose(&self, sample: &CombatPoseStamp<&str>) -> Option<String> {
-        self.seal_private(COMBAT_POSE, sample)
-            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
     }
 
     pub(crate) fn open_combat_pose(&self, token: &str) -> Option<CombatPoseStamp<String>> {
@@ -600,10 +594,6 @@ impl PlayerReferences<'_> {
 
     pub fn body(&self, id: &str, life: u64) -> Result<String, serde_json::Error> {
         sign(&self.issuer.body, "", &(&self.scope, id, life))
-    }
-
-    pub(crate) fn seal_combat_pose(&self, sample: &CombatPoseStamp<&str>) -> Option<String> {
-        self.issuer.seal_combat_pose(sample)
     }
 
     pub fn person(&self, id: &str) -> Result<String, serde_json::Error> {

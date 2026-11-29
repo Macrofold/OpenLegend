@@ -553,7 +553,6 @@ pub struct PlayerObservedBody<'a> {
     pub communication_id: Option<&'a str>,
     pub trade_eligible: bool,
     pub gift_heads: &'a [crate::handover::GiftHead],
-    pub combat_pose: Option<&'a crate::runtime::CombatPoseSample>,
     current: &'a [Arc<CapturedCurrentFacet>],
     witnessed_motion: Option<&'a Arc<super::WitnessedContactMotion>>,
 }
@@ -638,7 +637,6 @@ impl<'a> PlayerPerception<'a> {
                 communication_id: player.communication_id.as_deref(),
                 trade_eligible: player.trade_eligible,
                 gift_heads: &player.gift_heads,
-                combat_pose: value.combat_pose.as_ref(),
                 current,
                 witnessed_motion: value.witnessed_motion.as_ref(),
             })

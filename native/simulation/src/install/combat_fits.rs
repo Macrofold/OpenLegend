@@ -146,10 +146,6 @@ impl CombatFits {
         self.by_body.get(body_profile).map(|entry| &entry.value)
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        self.by_body.is_empty()
-    }
-
     pub(super) fn fit_for_body(
         &self,
         body_profile: &str,

@@ -29,9 +29,6 @@ const MAX_SLICE_SECONDS: f64 = 0.75;
 // A catch-up publication can advance across several legs at once. Retain
 // their already-proved positions without enlarging any new sight proof.
 const PROVED_HISTORY_SECONDS: f64 = 2.0;
-// Two 125 ms playback buffers at normal speed cover ordinary handoff without
-// resampling animation through the full retained root history.
-const COMBAT_POSE_HISTORY_SECONDS: f64 = 0.25;
 // A view can reach the client after a later simulation cut. Keep its
 // latest proved endpoint eligible through that bounded publication window.
 const REPLAY_AGE_SECONDS: f64 = 0.75;
@@ -56,8 +53,6 @@ pub struct WitnessedContactMotion {
     #[serde(skip)]
     scope: Arc<Scope>,
     #[serde(skip)]
-    combat_pose: Option<Box<crate::runtime::CombatPoseAnchors>>,
-    #[serde(skip)]
     _reservation: ByteReservation,
 }
 
@@ -80,14 +75,6 @@ impl WitnessedContactMotion {
     pub fn is_playable(&self) -> bool {
         self.points.len() > 1
     }
-    pub(crate) fn combat_pose(&self) -> Option<crate::runtime::CombatPoseAnchors> {
-        self.combat_pose.as_deref().copied()
-    }
-    /// A fitted pose span reuses a linear subrange of this observed root.
-    /// Intermediate witness knots must agree with the same time and line.
-    pub(crate) fn covers_linear_span(&self, times: [f64; 2], roots: [Point; 2], epsilon: f64) -> bool {
-        covers_linear_span(&self.points, times, roots, epsilon)
-    }
     fn end(&self) -> WitnessedMotionPoint {
         *self.points.last().expect("proved path has an endpoint")
     }
@@ -95,47 +82,19 @@ impl WitnessedContactMotion {
         points: &[WitnessedMotionPoint],
         support: Option<&str>,
         scope: Arc<Scope>,
-        combat_pose: Option<crate::runtime::CombatPoseAnchors>,
         budget: &ByteBudget,
     ) -> Option<Arc<Self>> {
         let bytes = size_of::<Self>()
             + 2 * size_of::<usize>()
             + std::mem::size_of_val(points)
             + support.map_or(0, str::len);
-        let mut reservation = budget.reserve(bytes).ok()?;
-        let combat_pose = combat_pose.filter(|pose| {
-            reservation.resize(bytes + std::mem::size_of_val(pose)).is_ok()
-        });
         Some(Arc::new(Self {
-            _reservation: reservation,
+            _reservation: budget.reserve(bytes).ok()?,
             support: support.map(str::to_owned),
             points: points.to_vec(),
             scope,
-            combat_pose: combat_pose.map(Box::new),
         }))
     }
-}
-
-fn position_at(points: &[WitnessedMotionPoint], at: f64) -> Option<Point> {
-    let pair = points.windows(2).find(|pair| pair[0].at <= at && at <= pair[1].at)?;
-    Some(if at == pair[1].at { pair[1].point } else { pair[0].position_at(pair[1], at) })
-}
-
-fn covers_linear_span(
-    points: &[WitnessedMotionPoint],
-    [from, until]: [f64; 2],
-    roots: [Point; 2],
-    epsilon: f64,
-) -> bool {
-    if from >= until { return false; }
-    let matches_root = |at, root| position_at(points, at)
-        .is_some_and(|position| crate::spatial::distance(position, root) <= epsilon);
-    matches_root(from, roots[0]) && matches_root(until, roots[1])
-        && points.iter().filter(|knot| from < knot.at && knot.at < until).all(|knot| {
-            let expected = crate::spatial::interpolate(roots[0], roots[1],
-                (knot.at - from) / (until - from));
-            crate::spatial::distance(knot.point, expected) <= epsilon
-        })
 }
 
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]
@@ -176,7 +135,6 @@ struct Watch {
     eye: ObserverPose,
     target: Point,
     target_height: f64,
-    start_pose: Option<(Box<crate::runtime::CombatPoseAnchor>, ByteReservation)>,
 }
 
 struct Published {
@@ -512,13 +470,6 @@ impl WitnessProgress {
                 else {
                     break;
                 };
-                let start_pose = (walking && !flying && state.installed.manifest.has_combat_fits())
-                    .then(|| crate::runtime::observe_combat_pose(state, target))
-                    .flatten()
-                    .and_then(|pose| {
-                        let storage = budget.reserve(std::mem::size_of_val(&pose)).ok()?;
-                        Some((Box::new(pose), storage))
-                    });
                 slice.tracked.extend([handle, target_handle]);
                 slice.watches.push(Watch {
                     pair: Pair {
@@ -533,7 +484,6 @@ impl WitnessProgress {
                     eye,
                     target: foot,
                     target_height: target.body_profile().height,
-                    start_pose,
                 });
                 if slice.watches.len() == MAX_PAIRS {
                     self.next_observer = index;
@@ -812,20 +762,16 @@ impl WitnessSlice {
                 points.push(point);
             }
             let points = &points[points.len().saturating_sub(MAX_POINTS)..];
-            let combat_pose = watch.start_pose.as_ref().and_then(|(start, _)| {
-                prepare_combat_pose(state, target, **start, previous, points)
-            });
             let Some(hold) = WitnessedContactMotion::reserve(
                 &points[points.len() - 1..],
                 support,
                 Arc::clone(&watch.scope),
-                None,
                 budget,
             ) else {
                 continue;
             };
             let Some(motion) = WitnessedContactMotion::reserve(
-                points, support, Arc::clone(&watch.scope), combat_pose, budget,
+                points, support, Arc::clone(&watch.scope), budget,
             ) else {
                 continue;
             };
@@ -869,38 +815,6 @@ impl WitnessSlice {
         }
         Some(result)
     }
-}
-
-/// Pair actual fitted clocks with the root span that this witness proposal
-/// proves. The proposal holds the result privately until all hulls pass.
-fn prepare_combat_pose(
-    state: &SimulationState,
-    target: &Entity,
-    start: crate::runtime::CombatPoseAnchor,
-    retained: Option<&Arc<WitnessedContactMotion>>,
-    points: &[WitnessedMotionPoint],
-) -> Option<crate::runtime::CombatPoseAnchors> {
-    let current = crate::runtime::observe_combat_pose(state, target)?;
-    let fit = state.installed.manifest.fit_for_body(target)?;
-    let epsilon = state.installed.spatial.epsilon;
-    current.align_witnessed_start(start, fit, epsilon)?;
-    let minimum = (current.at - COMBAT_POSE_HISTORY_SECONDS * normal_rate(state))
-        .max(points.first()?.at);
-    let on_path = |mut from: crate::runtime::CombatPoseAnchor| {
-        current.align_witnessed_start(from, fit, epsilon)?;
-        if from.at < minimum {
-            from = current.trim_witnessed_start(from, minimum, position_at(points, minimum)?);
-        }
-        covers_linear_span(points, [from.at, current.at], [from.origin, current.origin], epsilon)
-            .then_some(from)
-    };
-    let earlier = retained
-        .and_then(|motion| motion.combat_pose())
-        .filter(|prior| prior.current == start)
-        .and_then(|prior| prior.previous)
-        .and_then(on_path)
-        .or_else(|| on_path(start))?;
-    Some(crate::runtime::CombatPoseAnchors { current, previous: Some(earlier) })
 }
 
 impl WitnessedMotionPoint {

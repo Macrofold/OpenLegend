@@ -178,8 +178,6 @@ pub(crate) struct CapturedBodyBinding {
     _player_reservation: Option<ByteReservation>,
     #[serde(skip)]
     pub(crate) witnessed_motion: Option<Arc<WitnessedContactMotion>>,
-    #[serde(skip)]
-    pub(crate) combat_pose: Option<crate::runtime::CombatPoseSample>,
     pub first: usize,
     pub count: usize,
 }
@@ -330,7 +328,6 @@ pub(crate) fn capture_actor_perception(
     let player = matches!(purpose, ActorReadPurpose::PlayerView)
         .then(|| PlayerReadScope::prepare(state, actor_id, budget))
         .transpose()?;
-    let fitted_player_view = player.is_some() && state.installed.manifest.has_combat_fits();
     let witness = player.as_ref().and(state.witness_motion.as_ref());
     let mut bytes = size_of::<CapturedActorPerception>()
         .checked_add(state.physical.header.id.len())
@@ -480,43 +477,17 @@ pub(crate) fn capture_actor_perception(
             }
             // A verified current body must have its actual permitted body
             // field among these captures. No neutral/canonical substitute.
-            let Some((field, visible)) = current[first..].iter().find_map(|field| {
-                let field = field.facet();
-                match &field.value {
-                    crate::reception::SensoryFacet::Body { body } => Some((field, body)),
-                    _ => None,
-                }
-            }) else {
+            if !current[first..].iter().any(|field| {
+                matches!(
+                    &field.facet().value,
+                    crate::reception::SensoryFacet::Body { .. }
+                )
+            }) {
                 return Err(ExecutionError::Invariant);
-            };
-            // Obtain fitted geometry from an exact direct sample or the same
-            // proved motion path sent to the player. A confirmation alone
-            // does not measure a newer pose.
+            }
+            // This proof covers the observed root path. Fitted surfaces and
+            // held gear require their own sight evidence before publication.
             let witnessed_motion = witness.and_then(|paths| paths.current(state, actor_id, id));
-            let combat_pose = fitted_player_view
-                .then(|| {
-                    let support = field.pose_support.as_ref()?;
-                    if support.availability.is_some()
-                        || support.role != crate::reception::FacetRole::Direct
-                    {
-                        return None;
-                    }
-                    let direct = scope.combat_pose_anchor(id, body).filter(|anchors| {
-                        visible.position == anchors.current.origin
-                            && visible.heading == anchors.current.heading
-                    });
-                    crate::runtime::sample_combat_pose(
-                        state,
-                        id,
-                        visible.appearance.as_unicode()?,
-                        direct,
-                        witnessed_motion.as_deref(),
-                        budget,
-                    )
-                    .ok()
-                    .flatten()
-                })
-                .flatten();
             let subject = names.current_body_subject(id)?;
             let identity = subject
                 .as_ref()
@@ -562,7 +533,6 @@ pub(crate) fn capture_actor_perception(
                 player: player_body,
                 _player_reservation: player_reservation,
                 witnessed_motion,
-                combat_pose,
                 first,
                 count: current.len() - first,
             });

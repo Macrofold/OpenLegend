@@ -3,7 +3,7 @@
 
 use super::PublicArt;
 use super::SceneError;
-use crate::player_references::{CombatPoseStamp, PlayerReferences};
+use crate::player_references::PlayerReferences;
 use indexmap::IndexMap;
 use openlegend_simulation::{
     capture::{PlayerObservedBody, PlayerPerception, WitnessedContactMotion},
@@ -38,7 +38,6 @@ pub struct PreparedContacts {
     pub current_place_label: Option<JsText>,
     pub sight_confirmed_through: Option<f64>,
     motion: Vec<PreparedMotion>,
-    first_combat_pose: Option<usize>,
     custody: ByteReservation,
 }
 
@@ -49,83 +48,7 @@ struct PreparedMotion {
 }
 
 impl PreparedContacts {
-    /// Detailed picking is optional until the ordinary view and its motion
-    /// paths are funded. A tight view budget keeps the ordinary contact.
-    pub(crate) fn prepare_combat_poses(
-        &mut self,
-        read: &PlayerPerception<'_>,
-        references: &PlayerReferences<'_>,
-    ) {
-        let Some(first) = self.first_combat_pose.take() else { return };
-        let mut motion = self.motion.iter().peekable();
-        for (index, row) in read.bodies().enumerate().skip(first) {
-            let Some(row) = row else { continue };
-            let Some(sample) = row.combat_pose else { continue };
-            while motion.peek().is_some_and(|prepared| prepared.contact < index) { motion.next(); }
-            let has_motion = motion.peek().is_some_and(|prepared| prepared.contact == index);
-            if sample.requires_witnessed_motion && !has_motion {
-                continue;
-            }
-            let mut has_span = sample.from.at < sample.until.at && has_motion;
-            let interior_bytes = if has_span {
-                sample.intermediate.len() * (size_of::<CombatShapeKnot>() + size_of::<Point>() * sample.shapes.len())
-            } else { 0 };
-            let bytes = crate::player_references::PRIVATE_CURSOR_BYTES + sample.fit_id.len()
-                + sample.clip.len() + sample.strike_attachment.as_ref().map_or(0, String::len)
-                + size_of::<CombatSphereView>() * sample.shapes.len();
-            let size = self.custody.bytes();
-            let fixed = size.saturating_add(bytes);
-            if self.custody.resize(fixed.saturating_add(interior_bytes)).is_err() {
-                if !has_span || self.custody.resize(fixed).is_err() { break; }
-                has_span = false;
-            }
-            let from = if has_span { sample.from } else { sample.until };
-            let contact = &mut self.entities[index];
-            let Some(reference) = references.seal_combat_pose(&CombatPoseStamp {
-                contact: contact.id.as_str(),
-                fit: &sample.fit_id,
-                clip: &sample.clip,
-                from,
-                until: sample.until,
-                body_height: sample.body_height,
-                guard: sample.guard,
-            }) else {
-                let _ = self.custody.resize(size);
-                continue;
-            };
-            contact.combat_pose = Some(CombatPoseView {
-                reference,
-                from: from.at,
-                until: sample.until.at,
-                from_root: from.origin,
-                until_root: sample.until.origin,
-                fit_sha256: sample.fit_id.clone(),
-                body_height: sample.body_height,
-                guard: sample.guard,
-                strike_attachment: sample.strike_attachment.clone(),
-                requires_witnessed_motion: sample.requires_witnessed_motion,
-                animation: CombatAnimationView {
-                    clip: sample.clip.clone(),
-                    from_phase: from.phase,
-                    until_phase: sample.until.phase,
-                    from_heading: from.heading,
-                    until_heading: sample.until.heading,
-                },
-                shapes: sample.shapes.iter().enumerate().map(|(index, shape)| CombatSphereView {
-                    center: if has_span { shape.center } else { sample.end_centers.get(index).copied().unwrap_or(shape.center) },
-                    end_center: if has_span { sample.end_centers.get(index).copied() } else { None },
-                    radius: shape.radius,
-                }).collect(),
-                shape_knots: if has_span {
-                    sample.intermediate.iter().map(|knot| CombatShapeKnot {
-                        at: knot.at, centers: knot.centers.clone(),
-                    }).collect()
-                } else { Vec::new() },
-            });
-        }
-    }
-
-    /// Fund only the optional overlays once the ordinary view has its budget.
+    /// Fund witnessed motion after the ordinary view has its budget.
     pub(crate) fn prepare_witnessed_motion(
         &mut self,
         read: &PlayerPerception<'_>,
@@ -170,21 +93,10 @@ impl PreparedContacts {
             while withdrawn.peek().is_some_and(|index| *index < prepared.contact) {
                 withdrawn.next();
             }
-            let contact = &mut self.entities[prepared.contact];
             if withdrawn.peek() == Some(&prepared.contact) {
-                if contact.combat_pose.as_ref().is_some_and(|pose| {
-                    pose.requires_witnessed_motion || pose.from < pose.until
-                }) {
-                    contact.combat_pose = None;
-                }
                 continue;
             }
-            if contact.combat_pose.as_ref().is_some_and(|pose| {
-                pose.from == pose.until && (pose.until != prepared.motion.end_time()
-                    || pose.until_root != prepared.motion.end_position())
-            }) {
-                contact.combat_pose = None;
-            }
+            let contact = &mut self.entities[prepared.contact];
             contact.position = prepared.motion.end_position();
             contact.position_measured_at = Some(prepared.motion.end_time());
             contact.support_surface_id = prepared.support;
@@ -262,70 +174,6 @@ struct StorageHint {
     revision: Option<u64>,
 }
 
-#[derive(PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CombatSphereView {
-    center: Point,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    end_center: Option<Point>,
-    radius: f64,
-}
-
-#[derive(PartialEq, Serialize)]
-struct CombatShapeKnot {
-    at: f64,
-    centers: Vec<Point>,
-}
-
-#[derive(PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CombatAnimationView {
-    clip: String,
-    from_phase: f64,
-    until_phase: f64,
-    from_heading: f64,
-    until_heading: f64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CombatPoseView {
-    reference: String,
-    from: f64,
-    until: f64,
-    from_root: Point,
-    until_root: Point,
-    fit_sha256: String,
-    body_height: f64,
-    guard: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    strike_attachment: Option<String>,
-    #[serde(skip)]
-    requires_witnessed_motion: bool,
-    animation: CombatAnimationView,
-    shapes: Vec<CombatSphereView>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    shape_knots: Vec<CombatShapeKnot>,
-}
-
-impl PartialEq for CombatPoseView {
-    fn eq(&self, other: &Self) -> bool {
-        // An equivalent sample can be sealed with a new nonce. Its earlier
-        // reference remains usable for that same sample on this contact.
-        self.from == other.from
-            && self.until == other.until
-            && self.from_root == other.from_root
-            && self.until_root == other.until_root
-            && self.fit_sha256 == other.fit_sha256
-            && self.body_height == other.body_height
-            && self.guard == other.guard
-            && self.strike_attachment == other.strike_attachment
-            && self.animation == other.animation
-            && self.shapes == other.shapes
-            && self.shape_knots == other.shape_knots
-    }
-}
-
 /// The exact ordinary `EntityView` fields backed by permitted capture families.
 #[derive(PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -360,8 +208,6 @@ pub struct ObservedEntity {
     observed_moving: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     witnessed_motion: Option<Arc<WitnessedContactMotion>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    combat_pose: Option<CombatPoseView>,
     position: Point,
     #[serde(skip_serializing_if = "Option::is_none")]
     position_measured_at: Option<f64>,
@@ -427,7 +273,6 @@ pub fn prepare_contacts(
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
     let mut first_motion = None;
-    let mut first_combat_pose = None;
     for (index, row) in read.bodies().enumerate() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
@@ -439,9 +284,6 @@ pub fn prepare_contacts(
         )?;
         if first_motion.is_none() && row.witnessed_motion().is_some() {
             first_motion = Some(index);
-        }
-        if first_combat_pose.is_none() && row.combat_pose.is_some() {
-            first_combat_pose = Some(index);
         }
         entities.push(project_contact(
             row,
@@ -459,7 +301,6 @@ pub fn prepare_contacts(
             current_place_label: read.current_place_label.cloned(),
             sight_confirmed_through: read.sight_confirmed_through,
             motion: Vec::new(),
-            first_combat_pose,
             custody,
         },
         first_motion,
@@ -637,7 +478,6 @@ fn project_contact(
         health,
         observed_moving,
         witnessed_motion: None,
-        combat_pose: None,
         position: body.position,
         position_measured_at: (row.ground_playback_target || kind.as_ref() == "animal")
             .then(|| received.pose_support.as_ref().map(|support| support.pose_measured_through))
@@ -739,7 +579,7 @@ impl EntityFields<'_> {
             "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-            "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
+            "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -763,7 +603,7 @@ impl Serialize for EntityFields<'_> {
           "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-          "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
+          "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

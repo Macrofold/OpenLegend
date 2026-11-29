@@ -99,6 +99,14 @@ accessible prepared fiber and spends it only on successful completion. Its
 bleeding and course clocks stop during protected absence. Other fitted wounds
 still use the initial regional recovery and impairment profile.
 
+The installed world sets the fraction of a wound’s penalty that remains while
+dressed. Movement and exertion share that calculation, with their own authored
+caps. The Base fraction is one half. Signed play on the revised policy completed
+pressure and dressing. Compare the movement penalty before and after dressing
+a leg wound in a separate play check. Periodic damage needs an authored cause
+before it can interrupt care as trauma. Include burning in the native harm-source
+check below. [Review evidence](../verification/combat-and-threat-responses.md#november-29--combat-review-and-save-reopening)
+
 Pressure and dressing completed on the same fitted head wound after a Rust-only
 restart. A new matching request reused the pending dressing action, which spent
 one prepared fiber at completion. Packaged Character also completed both

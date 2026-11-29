@@ -321,17 +321,6 @@ pub(super) fn receive_subject(
     }
     let mut prepared =
         super::super::visual_source::prepare_visual_source(core.state, subject, detailed, budget)?;
-    let combat_pose = (core.state.installed.manifest.has_combat_fits()
-        && core
-            .state
-            .physical
-            .entities
-            .get(&phase.observer.actor_id)
-            .and_then(|observer| observer.actor.as_ref())
-            .is_some_and(|actor| actor.controller == "player"))
-        .then(|| core.state.physical.entities.get(subject))
-        .flatten()
-        .and_then(|body| crate::runtime::observe_combat_pose(core.state, body));
     let held = current_native_facet_at(
         Some(owner(core, &phase.observer.actor_id)?),
         subject,
@@ -345,44 +334,13 @@ pub(super) fn receive_subject(
         .current
         .get(subject)
         .and_then(|c| c.visual_measurement.as_ref());
-    let current_lease = held.zip(measured).filter(|(body, m)| {
-        m.lease_id == body.field.id
-            && m.original == body.original_source as *const _ as usize
+    let same_measurement = held.zip(measured).is_some_and(|(body, measurement)| {
+        measurement.lease_id == body.field.id
+            && measurement.original == body.original_source as *const _ as usize
+            && measurement.token == prepared.token
+            && (!detailed || measurement.detailed)
     });
-    let combat_previous = current_lease.as_ref().and_then(|(body, previous)| {
-        let pose = previous.combat_pose.as_deref()?;
-        let current = combat_pose?;
-        let earlier = if pose.current == current { pose.previous? } else { pose.current };
-        if phase.unchecked.contains(subject) || !current.follows_motion(earlier) { return None; }
-        let storage = budget.reserve(body.field.id.len()).ok()?;
-        Some((body.field.id.clone(), earlier, storage))
-    });
-    let same_measurement = current_lease.filter(|(_, m)| m.token == prepared.token && (!detailed || m.detailed));
-    if !phase.unchecked.contains(subject)
-        && let Some((body, previous)) = same_measurement
-    {
-        if previous.combat_pose.as_deref().map(|pose| pose.current).as_ref() != combat_pose.as_ref()
-            && let Ok(_storage) = budget.reserve(
-                size_of::<crate::runtime::CombatPoseAnchors>() + body.field.id.len(),
-            )
-        {
-            let next = VisualMeasurement {
-                original: previous.original,
-                lease_id: body.field.id.clone(),
-                token: prepared.token,
-                detailed: previous.detailed,
-                combat_pose: combat_pose.map(|current| Box::new(crate::runtime::CombatPoseAnchors {
-                    current,
-                    previous: combat_previous.as_ref().map(|(_, prior, _)| *prior),
-                })),
-            };
-            core.journal.current.set_visual_measurement(
-                &mut core.state.reception,
-                &phase.observer.actor_id,
-                subject,
-                Some(next),
-            )?;
-        }
+    if !phase.unchecked.contains(subject) && same_measurement {
         if owner(core, &phase.observer.actor_id)?
             .motion_samples
             .as_ref()
@@ -885,17 +843,8 @@ pub(super) fn receive_subject(
         },
     )?;
     if let Some(body) = body {
-        let fitting = combat_pose.and_then(|_| {
-            budget
-                .reserve(size_of::<crate::runtime::CombatPoseAnchors>())
-                .ok()
-        });
         let original = body.original_source as *const _ as usize;
         let lease_id = body.field.id.clone();
-        let combat_pose = fitting.as_ref().and(combat_pose).map(|current| Box::new(crate::runtime::CombatPoseAnchors {
-            current,
-            previous: combat_previous.as_ref().filter(|(prior_lease, _, _)| *prior_lease == lease_id).map(|(_, prior, _)| *prior),
-        }));
         core.journal.current.set_visual_measurement(
             &mut core.state.reception,
             &phase.observer.actor_id,
@@ -905,7 +854,6 @@ pub(super) fn receive_subject(
                 lease_id,
                 token: prepared.token,
                 detailed,
-                combat_pose,
             }),
         )?;
     }

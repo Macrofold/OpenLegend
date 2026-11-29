@@ -33,28 +33,10 @@ impl CombatPoseClock {
     }
 }
 
-impl ValidatedFit {
-    /// A shared moving clip and monotonically advancing clock. Callers still
-    /// split its shape path at the authored sample knots.
-    pub(crate) fn continuous_move_span(
-        &self,
-        from: CombatPoseClock,
-        until: CombatPoseClock,
-    ) -> bool {
-        self.motion_clips[1] == Some(from.clip)
-            && from.clip == until.clip
-            && from.rate == until.rate
-            && from.rate > 0.0
-            && from.phase.is_finite()
-            && until.phase.is_finite()
-            && from.phase < until.phase
-    }
-}
-
 impl BodyFitScratch {
-    /// Prepare the common instantaneous frame for current contact, release
-    /// review and observer projection. The returned fraction chooses the
-    /// admitted center on the visual fit chord inside the containing cell.
+    /// Prepare the common instantaneous frame for contact and release review.
+    /// The returned fraction chooses the center on the fit chord inside the
+    /// containing cell.
     pub(crate) fn sample<'a>(
         &'a mut self,
         fit: &'a ValidatedFit,
