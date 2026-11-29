@@ -1,0 +1,170 @@
+# China, Korea, and Japan: cities, courts, workshops, and country households
+
+[Collection index](../README.md) · Related: [Southeast Asia](09-southeast-asia.md)
+
+**Scope:** principally 960–1600 CE. These societies exchanged texts, religions, objects, and specialists, but did not share one government, language, costume, or technological timetable. Dates below identify examples rather than a single synchronized “East Asian medieval” setting. Images are historical references, not a selected Open Legend asset set.
+
+## 1. Orienting the periods
+
+| Region and period | What changes | Useful distinction |
+| --- | --- | --- |
+| China: Northern Song, 960–1127; Southern Song, 1127–1279 | Commercial towns, examination culture, sophisticated craft industries; the court relocates south after losing the northern capital | This is an urban and bureaucratic reference as well as an agricultural one. |
+| China: Yuan, proclaimed 1271, conquest completed 1279–1368 | Mongol imperial rule connects China to wider Eurasian networks | Political rule, migration, and artistic exchange do not erase local differences. |
+| China: Ming, 1368–1644 | New dynasty; strong court patronage, expanding porcelain production and trade | Sixteenth-century objects provide a later extension to a medieval palette. |
+| Korea: Goryeo, 918–1392; Joseon, 1392–1910 | A Buddhist courtly culture gives way to a state organized increasingly around Neo-Confucian ideals | Early Joseon is not interchangeable with nineteenth-century Korean life. |
+| Japan: late Heian; Kamakura, conventionally 1185–1333; Muromachi and Sengoku, fourteenth–sixteenth centuries | Court, military governments, temples, local lords, and commercial communities share or contest power | Period boundaries vary by historian; the Met's Muromachi art chronology begins in 1392, whereas political chronologies often begin in 1336. |
+
+The dynastic overviews and Japanese chronology supply the framework; they are not evidence that every province followed a capital's fashions.[^1][^2][^3][^4]
+
+## 2. Song and Ming China
+
+### Landscape, work, and food
+
+The wetter Yangzi basin supported rice cultivation, river transport, and dense commercial networks. Northern staple agriculture included wheat and millet; a universal bowl of rice is an inadequate picture of China. Paddy farming required coordinated work: leveling ground, maintaining channels, transplanting seedlings, weeding, harvesting, and processing grain. Early-ripening rice from Champa contributed to agricultural change, but crops, irrigation, labor, and local conditions worked together. A new seed was not an automatic abundance machine.[^5]
+
+Commercialization reached the countryside. Some farmers specialized in tea, silk, cotton, fruit, or sugar and purchased other necessities. Rivers and canals moved bulk goods more cheaply than roads. Porters, boat crews, brokers, shopkeepers, warehouse workers, and transport animals belonged to the same supply chain. Merchant guilds could organize trade and mediate government requisitions; merchants were economically significant even when scholarly moral language ranked them below farmers.[^6]
+
+### City life and social differences
+
+Song streets held shops, restaurants, homes, and sometimes multistory buildings. The famous *Qingming* handscroll is valuable for studying activity and material arrangements, but an artwork is not a photographic census. The capital also required fire protection and poor relief. Clinics, charitable provision, and paupers' burial grounds complicate the assumption that premodern cities provided no organized public services.[^7]
+
+| Position | Likely resources and constraints in the examples surveyed |
+| --- | --- |
+| Agricultural laborer or small producer | Seasonal work, dependence on land and water, household manufacture, exposure to bad harvests and demands for payments or labor. |
+| Skilled artisan or prosperous merchant | Specialized tools, customers, credit or business partners, market information; wealth need not equal official prestige. |
+| Landholding scholarly family | Resources to educate sons, books, connections, and possible access to official careers. |
+| High official, great merchant, or court household | More servants, prestigious materials, art patronage, and control over other people's work; these advantages took different forms. |
+
+The table is a comparison of resources, not a claim that Song society had a modern four-class system. Civil-service examinations became a major route to office. They rewarded literary education and mastery of classical texts; access to years of study remained unequal. Many candidates never received office. A frustrated scholar, tutor, clerk, or provincial examination traveler is as historically grounded a character as a general.[^8]
+
+### Technology and weapons
+
+Woodblock printing was established well before the Song. Bi Sheng's eleventh-century movable type used baked clay; wooden and metal systems followed in different settings. Whole-page blocks remained economically useful for Chinese printing. “Movable type exists” does not mean every printer abandons blocks.[^9]
+
+Iron and steel supplied agricultural tools, nails, weapons, armor, and monumental objects. Water-powered bellows and fuel supply linked metallurgy to rivers, forestry, mining, and transport. Northern iron production increasingly used coal. These are substantial industries without implying a world of steam factories.[^10]
+
+Shipbuilders used stern rudders and compartmented hulls; compasses contributed to navigation. Such ships still needed pilots, sounding lines, wind knowledge, repairs, and suitable harbors. Gunpowder appears in the 1044 military manual *Wujing zongyao*, initially in incendiary applications; later military practice included bombs and fire-lances. Bows, crossbows, spears, armor, and conventional siege equipment continued alongside these developments. A grounded fantasy can therefore choose a gunpowder boundary deliberately rather than assuming that all medieval weapons were purely mechanical.[^11][^12]
+
+### Clothes, bodies, and households
+
+Hemp and ramie were important ordinary clothing fibers; cotton became increasingly important, while silk carried high prestige. Household textile work and specialized workshops were distinct parts of production. Complex damasks and brocades required skilled labor, equipment, and customers able to pay. Class can be visible through weave, quantity of cloth, finish, repair, and accessories, rather than a rule that poor people always wear brown.[^13]
+
+Women's position depended on age, household, property, and social standing. Song society combined patriarchal ideals and increasing restrictions with women managing property and family finances. Footbinding began in this period but should not be made universal across all women, communities, or centuries. The poet Li Qingzhao is a reminder that accomplished female literary lives existed within unequal institutions. Yuan Cai's twelfth-century household advice recognizes capable wives and the difficulties widows faced when others managed their affairs; it is a prescriptive elite text, not a direct transcript of every household.[^14][^15]
+
+![Sixteenth-century Chinese huanghuali wardrobe](https://collectionapi.metmuseum.org/api/collection/v1/iiif/42744/145257/main-image)
+
+*Ming wardrobe, sixteenth century, huanghuali wood and metal fittings. A substantial furnishing for a well-resourced household, not the contents of every home. The Met, 1976.193.8a–o; image marked Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/42744).*
+
+Late-Ming elite interiors could include tables, chairs, couch-beds, cabinets, writing equipment, and display objects. Study rooms expressed cultivation; garden views extended domestic space. Surviving hardwood furniture gives unusually rich evidence for affluent interiors and disproportionately little for the cheapest furnishings. The illustrated wardrobe separates bedding and clothing storage from hat storage. Suzhou gardens composed water, rocks, structures, and planting into concentrated landscapes; their celebrated forms developed across multiple periods.[^16][^17][^18]
+
+### Belief, education, and pleasure
+
+Buddhism, religious Daoism, Confucian learning, and local practice overlapped in society; “one person, one exclusive religion” is a poor default. Pagodas could shape city skylines. Moral learning, ancestor obligations, temple worship, and ritual protection need not correspond to the same institution. Printed texts, storytelling, poetry, painting, and calligraphy connected scholarly and popular culture in different ways. The existence of books does not establish universal literacy.[^9][^19]
+
+## 3. Korea: Goryeo and early Joseon
+
+### Power, status, and learning
+
+Goryeo's Buddhist institutions and court patronage supported major religious and artistic production. From 1392 the Joseon state promoted Neo-Confucian governance and reduced Buddhist institutional power. Buddhism nevertheless continued, including within royal households; official ideology and private devotion were not identical.[^20]
+
+The **yangban** were an elite associated with the civil and military orders, education, official service, and lineage. Their privileges and marriage strategies helped reproduce status. Classical Chinese remained a prestigious language of learned writing even after the Korean alphabet was created. Korean speech was not thereby a form of Chinese. King Sejong's alphabet was completed in 1443 and promulgated in the 1446 *Hunminjeongeum*; writing systems can therefore become matters of access and policy as well as beautiful props.[^21][^22]
+
+Goryeo and Joseon also contained hereditary unfree statuses conventionally discussed through **nobi**. Their circumstances varied, and comparisons with other systems of slavery require care. A translated passage from the *Goryeosa* explicitly defends inherited slave status. It is evidence of an elite justification for coercion, not a factual statement that some people were naturally inferior.[^23]
+
+### Crafts, villages, and interiors
+
+Korean celadon developed distinctive forms and decoration, including inlay. Goryeo workshops turned familiar plants and animals into refined vessels. Early Joseon **buncheong**, decorated using white slip, and white porcelain supply different textures and social settings. A “Korean ceramic” need not mean one green bowl, and museum masterpieces are not ordinary crockery by default.[^24]
+
+![Goryeo melon-shaped celadon ewer](https://collectionapi.metmuseum.org/api/collection/v1/iiif/42268/160816/main-image)
+
+*Goryeo ewer, first half of the twelfth century: melon-shaped body and bamboo-inspired decoration. The Met, 1996.471a, b; image marked Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/42268).*
+
+Hahoe and Yangdong, founded in the fourteenth–fifteenth centuries, illustrate clan-centered settlement. Sheltering mountains, water, and agricultural fields mattered to placement. Houses, pavilions, study halls, and later academies made social relationships visible. Large timber houses and modest mud-walled, thatched dwellings occupied different positions within these settlements. Today's ensembles developed over centuries and must not be copied wholesale into a fifteenth-century reconstruction.[^25]
+
+![Thatched house in Hahoe village](https://upload.wikimedia.org/wikipedia/commons/9/95/Le_village_de_Hahoe_%28Andong%2C_Cor%C3%A9e_du_sud%29_-_Flickr_-_dalbera.jpg)
+
+*Thatched house at Hahoe, photographed in 2019 by Jean-Pierre Dalbéra. A maintained historic dwelling, not a photograph of the fifteenth century. [Source and provenance](https://commons.wikimedia.org/wiki/File:Le_village_de_Hahoe_%28Andong,_Cor%C3%A9e_du_sud%29_-_Flickr_-_dalbera.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); unmodified remote image.*
+
+Printing was a major craft and religious undertaking. The *Tripitaka Koreana* survives on roughly 80,000 woodblocks carved in the thirteenth century; Haeinsa's later storage buildings carefully manage preservation. *Jikji*, printed with metal movable type in 1377, is evidence for a different process. These examples support printers, block carvers, papermakers, binders, scholars, monks, storekeepers, and transport workers as a connected world of labor.[^26][^27]
+
+**Coverage limit:** this survey's Korean evidence is stronger for institutions, settlement, literacy, and craft than for ordinary people's exact meals, hairstyles, music, and clothing cuts. Those deserve a dedicated object-and-text study before defining a wardrobe or household. Nineteenth-century photographs are not interchangeable with Goryeo evidence.
+
+## 4. Japan: overlapping authorities and changing warrior life
+
+### Government, villages, and households
+
+Military government did not make the emperor, court aristocracy, temples, villages, or merchants disappear. Under the Ashikaga, provincial **daimyo** retained considerable power. The Ōnin War of 1467–1477 devastated Kyoto and helped usher in the extended conflicts associated with the Sengoku period. Commercial and artistic development continued through political fragmentation.[^4]
+
+For many households, land, harvests, marriage, inheritance, and local obligations mattered more immediately than a distant ruler. Samurai families did not maintain one unchanging gender system. Women could hold estate responsibilities in the earlier medieval period, while inheritance and household arrangements changed over time. Scholarship on the **ie**, or continuing household, emphasizes wives' management roles across social levels and warns against reading formal male headship as a complete account of daily power.[^28][^29]
+
+Prosperous merchants were not simply powerless outsiders. Sakai provides an example of substantial merchant organization and some self-government. Peasants, artisans, performers, religious communities, and townspeople had institutions and interests of their own; a village should not be populated exclusively by anonymous people awaiting a lord's orders.[^28]
+
+### Weapons and clothing
+
+Japanese arms included bows, spears, swords, armor, banners, and equestrian equipment. The famous sword was one part of that equipment. Sixteenth-century warfare used larger troop formations and, after the arrival of Portuguese firearms in 1543, expanding matchlock production. Armor changed in response. A Sengoku army is therefore not an early-Kamakura retinue scaled up.[^30][^31]
+
+![Japanese ridged-plate helmet](https://collectionapi.metmuseum.org/api/collection/v1/iiif/22158/1294343/main-image)
+
+*Japanese suji-kabuto: late fifteenth–sixteenth-century bowl, remounted in the late seventeenth or early eighteenth century. Its present neck guard and fittings must not all be assigned to the bowl's original date. The Met, 13.112.10; Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/22158).*
+
+The **kosode**, literally referring to small sleeve openings, is important to the history of the later kimono. A sixteenth-century example at Tokyo National Museum combines tie-dyeing and hand painting on silk. Such a garment documents sophisticated elite textile work, not universal clothing. Avoid borrowing an eighteenth-century robe, wide obi, or theatrical hairstyle and silently labeling it “medieval Japan.” The dating of clothing details matters as much as that of armor.[^32]
+
+### Interiors, art, and everyday objects
+
+Elite **shoin** interiors developed spaces for gathering, reading, and displaying valued art: mats, sliding partitions, shelves, and display alcoves shaped movement and etiquette. These are particular architectural developments, not a timeless standard for every Japanese dwelling. Tea culture linked room design, utensils, garden approach, food, and social performance. An expensive imported bowl could matter because of its associations, workmanship, and ownership history.[^33][^4]
+
+![Late-fifteenth-century Japanese storage jar](https://collectionapi.metmuseum.org/api/collection/v1/iiif/44637/2334913/main-image)
+
+*Shigaraki storage jar, late fifteenth century. Large containers are as useful for understanding interiors as prestigious weapons. The Met, 1975.268.428; Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/44637).*
+
+Zen became influential among military patrons, but it did not exhaust Japanese Buddhism or local religious life. Muromachi patrons supported linked-verse poetry, **Nō** drama, painting, and tea. Nō's restrained motion, masks, costume, poetry, and music offered an art of mood and implication. It is not interchangeable with later kabuki. Plants and seasons could organize poems, screens, gifts, and gatherings as well as agriculture.[^4]
+
+## 5. How to borrow accurately
+
+**Research interpretation:** the strongest common pattern is not a single aesthetic. It is the relationship between skilled work, institutions, transport, and taste. A ceramic kiln needs fuel and materials; a scholar needs paper, teachers, and time; a treasured imported object needs traders and someone who understands its prestige. These relationships make cultural mixture legible.
+
+**Optional Open Legend ideas:**
+
+- Give a river city specialized quays, restaurants, printers, repair shops, and guild disputes alongside noble residences.
+- Let households display difference through storage, seating, partitions, textiles, and tools. Furnishings communicate daily behavior without explanatory dialogue.
+- Use manuscript copying, block carving, exams, poetry gatherings, or ceramic commissions as worthwhile civilian ambitions.
+- Borrow religious atmosphere through bells, seasonal observances, ancestral tablets, offerings, and disagreement over meanings. No visible spellcaster is required.
+- Keep dress freely combinable for players while giving garments a remembered craft origin. Historical references can educate through object descriptions without assigning a fixed personality or face to a culture.
+
+## Sources and further reading
+
+Sources checked 2026-11-29. Each source supports the adjacent claims; original-language objects, archaeological evidence, later textual compilation, and modern interpretation have different limits.
+
+[^1]: Smithsonian National Museum of Asian Art, [Song dynasty](https://asia.si.edu/education/educator-resources/teaching-china-with-the-smithsonian/explore-by-dynasty/song-dynasty/).
+[^2]: The Met, [Yuan dynasty](https://www.metmuseum.org/de/essays/yuan-dynasty-1271-1368) and [Ming dynasty](https://www.metmuseum.org/essays/ming-dynasty-1368-1644).
+[^3]: Smithsonian, [Korean ceramics: periods](https://publications.asia.si.edu/korean-ceramics/period.php); Princeton University Art Museum, [Japan timeline](https://static.artmuseum.princeton.edu/asian-art/japan/timeline).
+[^4]: The Met, [Muromachi period](https://www.metmuseum.org/essays/muromachi-period-1392-1573), on political fragmentation, elite cultural pursuits, and illustrated objects.
+[^5]: Columbia University, Asia for Educators, [Rice cultivation](https://afe.easia.columbia.edu/songdynasty-module/tech-rice.html). Its geographic shorthand for Champa should not be treated as a precise territorial map.
+[^6]: Columbia University, [Commercialization](https://afe.easia.columbia.edu/songdynasty-module/econ-rev-commercial.html).
+[^7]: Columbia University, [A new kind of city](https://afe.easia.columbia.edu/songdynasty-module/cities-new.html). Population estimates and precise service counts are not reproduced here because they need closer source comparison.
+[^8]: Columbia University, [Scholar-officials and examinations](https://afe.easia.columbia.edu/songdynasty-module/confucian-scholar.html).
+[^9]: Columbia University, [Printing and movable type](https://afe.easia.columbia.edu/songdynasty-module/tech-printing.html). Its simplified account of westward transmission should not be read as a settled single route.
+[^10]: Columbia University, [Iron and steel](https://afe.easia.columbia.edu/songdynasty-module/econ-rev-iron-steel.html).
+[^11]: Columbia University, [Shipbuilding and the compass](https://afe.easia.columbia.edu/songdynasty-module/tech-compass.html).
+[^12]: Columbia University, [Gunpowder](https://afe.easia.columbia.edu/songdynasty-module/tech-gunpowder.html). Illustrations reproduced there include later editions of earlier texts.
+[^13]: Columbia University, [Textiles and silk](https://afe.easia.columbia.edu/songdynasty-module/econ-rev-silk.html).
+[^14]: Columbia University, [Neo-Confucianism and family](https://afe.easia.columbia.edu/songdynasty-module/confucian-neo.html).
+[^15]: Yuan Cai, translated excerpt, [Widows' financial affairs](https://afe.easia.columbia.edu/main_pop/ps/ps_china-widows-financial-affairs.htm), Columbia University; from Patricia Buckley Ebrey, *Chinese Civilization: A Sourcebook*.
+[^16]: Museum of Fine Arts Boston, [Beyond the Screen](https://www.mfa.org/exhibitions/beyond-screen), on sixteenth–seventeenth-century affluent interiors.
+[^17]: The Met, [Wardrobe, 1976.193.8a–o](https://www.metmuseum.org/art/collection/search/42744).
+[^18]: UNESCO, [Classical Gardens of Suzhou](https://whc.unesco.org/en/list/813).
+[^19]: Columbia University, [Temples and religious life](https://afe.easia.columbia.edu/songdynasty-module/cities-religion.html).
+[^20]: The Met, [Art of the Korean Renaissance, 1400–1600](https://www.metmuseum.org/essays/art-of-the-korean-renaissance-1400-1600).
+[^21]: The Met, [Yangban: cultural life of the Joseon literati](https://www.metmuseum.org/ko/essays/yangban-the-cultural-life-of-the-joseon-literati).
+[^22]: UNESCO, [Hunminjeongum manuscript](https://www.unesco.org/en/memory-world/hunminjeongum-manuscript).
+[^23]: Columbia University, [*Goryeosa*: inheritance of slave status](https://afe.easia.columbia.edu/ps/korea/slavery_koryo.pdf), translated primary-source excerpt. The dynasty history was compiled under Joseon; its ideological language requires critical reading.
+[^24]: Smithsonian, [Korean ceramics](https://publications.asia.si.edu/korean-ceramics/); The Met, [Melon-shaped ewer](https://www.metmuseum.org/art/collection/search/42268).
+[^25]: UNESCO, [Historic villages of Korea: Hahoe and Yangdong](https://whc.unesco.org/en/list/1324/).
+[^26]: UNESCO, [Haeinsa and the Tripitaka Koreana](https://whc.unesco.org/en/list/737).
+[^27]: UNESCO, [*Jikji* nomination documentation](https://media.unesco.org/sites/default/files/webform/mow001/korea_buljo_jikj_simch_yo_jeol.pdf).
+[^28]: University of Colorado Boulder, [Imaging Japanese History: medieval society](https://www.colorado.edu/ptea-curriculum/imaging-japanese-history-4). Its broad account of declining women's rights should be read alongside class-specific scholarship.
+[^29]: *International Journal of Asian Studies*, [The lives and roles of women of various classes in the ie of late medieval Japan](https://www.cambridge.org/core/journals/international-journal-of-asian-studies/article/abs/lives-and-roles-of-women-of-various-classes-in-the-ie-of-late-medieval-japan/235A97E2B2F5B6B1F944E42C5710524D). Abstract consulted, not paywalled full text.
+[^30]: The Met, [Art of the Samurai](https://www.metmuseum.org/exhibitions/listings/2009/art-of-the-samurai) and [Armor, 2019.271a–o](https://www.metmuseum.org/art/collection/search/656116); the latter is a seventeenth-century object whose commentary discusses sixteenth-century changes.
+[^31]: Smithsonian National Museum of Asian Art, [Encompassing the Globe](https://asia.si.edu/whats-on/exhibitions/encompassing-the-globe-portugal-and-the-world-in-the-16th-and-17th-centuries/).
+[^32]: Tokyo National Museum, [Sixteenth-century kosode with flower-and-bird pattern](https://emuseum.nich.go.jp/detail?content_base_id=100558&content_part_id=000&content_pict_id=0&langId=en&webView=0).
+[^33]: Columbia University, [Development of shoin architecture](https://www.columbia.edu/itc/ealac/V3613/shoin/history.htm); The Met, [Shōin Room](https://www.metmuseum.org/art/collection/search/640986), a 1989 reconstruction modeled on a reception room built in 1600.
