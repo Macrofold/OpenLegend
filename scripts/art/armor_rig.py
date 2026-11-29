@@ -1,0 +1,502 @@
+"""Decoupled UE5 8-influence armor skinning, non-destructive hiddenRegions masking,
+multi-build resizing (with gravity-drape heavy-build skirt/tasset clearance), and true 150-deg
+overhead motion stress-posing helpers for `scripts/art/armor_fit_qa.py`.
+"""
+from __future__ import annotations
+
+import math
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
+
+import garment_body
+import garment_qa
+
+ARM_KEEP_L = ('clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l')
+ARM_KEEP_R = ('clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r')
+ARM_PURE_L = ('upperarm_l', 'lowerarm_l', 'hand_l')
+ARM_PURE_R = ('upperarm_r', 'lowerarm_r', 'hand_r')
+
+
+def _bvh_from_obj(obj) -> BVHTree:
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bvh = BVHTree.FromBMesh(bm)
+    bm.free()
+    return bvh
+
+
+def keep_group_faces_copy(src_obj, name: str, keep_prefixes: tuple[str, ...], min_w: float = 0.25):
+    """Clone src_obj retaining ONLY faces weighted to bones matching keep_prefixes (for decoupled DATA_TRANSFER)."""
+    dup = src_obj.copy()
+    dup.data = src_obj.data.copy()
+    dup.name = name
+    bpy.context.collection.objects.link(dup)
+    keep_g = {vg.index for vg in dup.vertex_groups if any(vg.name.lower().startswith(p) for p in keep_prefixes)}
+    keep_v = {
+        v.index for v in dup.data.vertices
+        if any(g.group in keep_g and g.weight >= min_w for g in v.groups)
+    }
+    bm = bmesh.new()
+    bm.from_mesh(dup.data)
+    drop = [f for f in bm.faces if not any(v.index in keep_v for v in f.verts)]
+    if drop and len(drop) < len(bm.faces):
+        bmesh.ops.delete(bm, geom=drop, context='FACES')
+        loose = [v for v in bm.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    bm.to_mesh(dup.data)
+    bm.free()
+    dup.data.update()
+    dup.hide_render = True
+    return dup
+
+
+def _transfer_weights_subset(dst_obj, src_obj, vert_indices: list[int], tag: str):
+    """Run Blender DATA_TRANSFER (POLYINTERP_NEAREST) strictly onto a topological vertex subset."""
+    if not vert_indices:
+        return
+    for vg in src_obj.vertex_groups:
+        if vg.name not in dst_obj.vertex_groups:
+            dst_obj.vertex_groups.new(name=vg.name)
+    mask_vg = dst_obj.vertex_groups.new(name=f'_mask_{tag}')
+    mask_vg.add(vert_indices, 1.0, 'REPLACE')
+    mod = dst_obj.modifiers.new(f'DT_{tag}', 'DATA_TRANSFER')
+    mod.object = src_obj
+    mod.use_vert_data = True
+    mod.data_types_verts = {'VGROUP_WEIGHTS'}
+    mod.vert_mapping = 'POLYINTERP_NEAREST'
+    mod.layers_vgroup_select_src = 'ALL'
+    mod.layers_vgroup_select_dst = 'NAME'
+    mod.mix_mode = 'REPLACE'
+    mod.vertex_group = mask_vg.name
+    bpy.ops.object.select_all(action='DESELECT')
+    dst_obj.select_set(True)
+    bpy.context.view_layer.objects.active = dst_obj
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    vg_clean = dst_obj.vertex_groups.get(f'_mask_{tag}')
+    if vg_clean is not None:
+        dst_obj.vertex_groups.remove(vg_clean)
+
+
+def _blur_weights_on_verts(obj, target_verts: set[int], iterations: int = 6):
+    """Smooth bone weights strictly on a narrow seam band (e.g. shoulder armscye or pelvis midline)."""
+    if not target_verts:
+        return
+    n_v = len(obj.data.vertices)
+    adj: list[list[int]] = [[] for _ in range(n_v)]
+    for e in obj.data.edges:
+        a, b = e.vertices[0], e.vertices[1]
+        adj[a].append(b)
+        adj[b].append(a)
+    w_map = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-6} for v in obj.data.vertices]
+    for _ in range(iterations):
+        nxt = [dict(m) for m in w_map]
+        for vi in target_verts:
+            nbs = adj[vi]
+            if not nbs:
+                continue
+            acc: dict[int, float] = {}
+            for g, val in w_map[vi].items():
+                acc[g] = acc.get(g, 0.0) + val * 0.45
+            inv_n = 0.55 / len(nbs)
+            for nb in nbs:
+                for g, val in w_map[nb].items():
+                    acc[g] = acc.get(g, 0.0) + val * inv_n
+            tot = sum(acc.values())
+            if tot > 1e-8:
+                nxt[vi] = {g: val / tot for g, val in acc.items() if val / tot > 1e-4}
+        w_map = nxt
+    for vg in obj.vertex_groups:
+        vg.remove(list(target_verts))
+    for vi in target_verts:
+        for g, val in w_map[vi].items():
+            obj.vertex_groups[g].add([vi], val, 'REPLACE')
+
+
+def _point_to_seg_dist(pt: Vector, a: Vector, b: Vector) -> tuple[float, float]:
+    ab = b - a
+    l2 = ab.length_squared
+    if l2 < 1e-10:
+        return (pt - a).length, 0.0
+    t = max(0.0, min(1.0, (pt - a).dot(ab) / l2))
+    proj = a + ab * t
+    return (pt - proj).length, t
+
+
+def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode: str):
+    """Apply decoupled UE5 8-influence skinning with zero arm-to-torso or left-to-right leg webbing."""
+    obj.vertex_groups.clear()
+    verts = obj.data.vertices
+
+    if skin_mode == 'rigid_helm_gorget':
+        for bn in ('head', 'neck_02', 'neck_01', 'spine_05'):
+            obj.vertex_groups.new(name=bn)
+        z_neck1 = float(jpos['neck_01'].z)
+        z_sp5 = float(jpos['spine_05'].z)
+        band = max(z_neck1 - z_sp5, 0.08)
+        for v in verts:
+            z = float(v.co.z)
+            if z >= z_neck1:
+                obj.vertex_groups['head'].add([v.index], 1.0, 'REPLACE')
+            else:
+                t = max(0.0, min(1.0, (z_neck1 - z) / band))
+                w_head = (1.0 - t) ** 1.5
+                w_sp5 = (t ** 1.5) * 0.65
+                w_neck = max(1.0 - w_head - w_sp5, 0.0)
+                if w_head > 1e-4:
+                    obj.vertex_groups['head'].add([v.index], w_head, 'REPLACE')
+                if w_neck > 1e-4:
+                    obj.vertex_groups['neck_01'].add([v.index], w_neck, 'REPLACE')
+                if w_sp5 > 1e-4:
+                    obj.vertex_groups['spine_05'].add([v.index], w_sp5, 'REPLACE')
+    elif skin_mode in ('decoupled_torso_sleeves', 'decoupled_torso_sleeves_plate'):
+        # True BVH closest-anatomy trunk vs arm partition (zero magic planes, zero bat-wing spikes!):
+        # Measure exact surface distance from each armor vertex to arm-stripped canonical trunk (`body_torso`)
+        # vs canonical pure-arm surfaces (`pure_arm_l/r`), transferring strictly from the matching anatomy
+        # and smoothing continuously across the armscye crease (no abrupt hard-cliff discontinuities!).
+        body_torso = garment_body.strip_group_faces_copy(body_obj, '_tmp_torso', ('upperarm', 'lowerarm', 'hand'))
+        body_arm_l = keep_group_faces_copy(body_obj, '_tmp_arml', ARM_KEEP_L, 0.20)
+        body_arm_r = keep_group_faces_copy(body_obj, '_tmp_armr', ARM_KEEP_R, 0.20)
+        pure_arm_l = keep_group_faces_copy(body_obj, '_tmp_pal', ARM_PURE_L, 0.55)
+        pure_arm_r = keep_group_faces_copy(body_obj, '_tmp_par', ARM_PURE_R, 0.55)
+
+        bvh_torso = _bvh_from_obj(body_torso)
+        bvh_al = _bvh_from_obj(pure_arm_l)
+        bvh_ar = _bvh_from_obj(pure_arm_r)
+        ua_l, ua_r = jpos['upperarm_l'], jpos['upperarm_r']
+
+        trunk_ids, arm_l_ids, arm_r_ids, shoulder_ids = [], [], [], []
+        pauldron_cap_ids, seam_ids = [], set()
+        for v in verts:
+            p = v.co
+            is_left = p.x >= 0.0
+            ua = ua_l if is_left else ua_r
+            _, _, _, d_t = bvh_torso.find_nearest(p)
+            _, _, _, d_a = (bvh_al if is_left else bvh_ar).find_nearest(p)
+            d_t = 1e9 if d_t is None else float(d_t)
+            d_a = 1e9 if d_a is None else float(d_a)
+            # Clear arm sleeve: strictly closer to arm surface than trunk AND outboard of shoulder center
+            if d_a + 0.012 < d_t and abs(p.x) > abs(ua.x) * 0.90:
+                (arm_l_ids if is_left else arm_r_ids).append(v.index)
+            # Deltoid / shoulder pauldron cap strictly above the armpit crease
+            elif abs(p.x) >= abs(ua.x) * 0.84 and p.z >= ua.z - 0.018 and d_a < d_t + 0.035:
+                shoulder_ids.append(v.index)
+                if p.z >= ua.z + 0.008:
+                    pauldron_cap_ids.append((v.index, 'l' if is_left else 'r'))
+            else:
+                trunk_ids.append(v.index)
+            # Smooth continuous blend zone right around the shoulder / armscye crease
+            if (p - ua).length < 0.135 or abs(d_a - d_t) < 0.038:
+                seam_ids.add(v.index)
+
+        _transfer_weights_subset(obj, body_torso, trunk_ids, 'torso_trunk')
+        _transfer_weights_subset(obj, body_arm_l, arm_l_ids, 'arm_l')
+        _transfer_weights_subset(obj, body_arm_r, arm_r_ids, 'arm_r')
+        _transfer_weights_subset(obj, body_obj, shoulder_ids, 'shoulder_cap')
+
+        for vi, side in pauldron_cap_ids:
+            u_vg = obj.vertex_groups.get(f'upperarm_{side}')
+            c_vg = obj.vertex_groups.get(f'clavicle_{side}')
+            s_vg = obj.vertex_groups.get('spine_05')
+            if u_vg is None:
+                continue
+            w_u = next((g.weight for g in obj.data.vertices[vi].groups if g.group == u_vg.index), 0.0)
+            if w_u > 0.55:
+                excess = w_u - 0.55
+                u_vg.add([vi], 0.55, 'REPLACE')
+                if c_vg is not None:
+                    c_vg.add([vi], excess * 0.65, 'ADD')
+                if s_vg is not None:
+                    s_vg.add([vi], excess * 0.35, 'ADD')
+
+        _blur_weights_on_verts(obj, seam_ids, iterations=18)
+        for tmp in (body_torso, body_arm_l, body_arm_r, pure_arm_l, pure_arm_r):
+            bpy.data.objects.remove(tmp, do_unlink=True)
+    elif skin_mode in ('decoupled_legs', 'decoupled_legs_plate'):
+        body_leg_l = garment_body.strip_group_faces_copy(body_obj, '_tmp_legl', ('thigh_r', 'calf_r', 'foot_r', 'ball_r'))
+        body_leg_r = garment_body.strip_group_faces_copy(body_obj, '_tmp_legr', ('thigh_l', 'calf_l', 'foot_l', 'ball_l'))
+        mid_x = float(jpos['pelvis'].x)
+        l_ids = [v.index for v in verts if v.co.x >= mid_x]
+        r_ids = [v.index for v in verts if v.co.x < mid_x]
+        pelv_seam = {v.index for v in verts if v.co.z > jpos['pelvis'].z - 0.14 and abs(v.co.x - mid_x) < 0.06}
+        _transfer_weights_subset(obj, body_leg_l, l_ids, 'legl')
+        _transfer_weights_subset(obj, body_leg_r, r_ids, 'legr')
+        _blur_weights_on_verts(obj, pelv_seam, iterations=5)
+        for tmp in (body_leg_l, body_leg_r):
+            bpy.data.objects.remove(tmp, do_unlink=True)
+    elif skin_mode == 'hand_forearm_pair':
+        body_hl = keep_group_faces_copy(body_obj, '_tmp_hl', ('lowerarm_l', 'hand_l'))
+        body_hr = keep_group_faces_copy(body_obj, '_tmp_hr', ('lowerarm_r', 'hand_r'))
+        l_ids = [v.index for v in verts if v.co.x >= 0.0]
+        r_ids = [v.index for v in verts if v.co.x < 0.0]
+        _transfer_weights_subset(obj, body_hl, l_ids, 'hl')
+        _transfer_weights_subset(obj, body_hr, r_ids, 'hr')
+        for tmp in (body_hl, body_hr):
+            bpy.data.objects.remove(tmp, do_unlink=True)
+    elif skin_mode == 'foot_calf_pair':
+        body_fl = keep_group_faces_copy(body_obj, '_tmp_fl', ('calf_l', 'foot_l', 'ball_l'))
+        body_fr = keep_group_faces_copy(body_obj, '_tmp_fr', ('calf_r', 'foot_r', 'ball_r'))
+        l_ids = [v.index for v in verts if v.co.x >= 0.0]
+        r_ids = [v.index for v in verts if v.co.x < 0.0]
+        _transfer_weights_subset(obj, body_fl, l_ids, 'fl')
+        _transfer_weights_subset(obj, body_fr, r_ids, 'fr')
+        for tmp in (body_fl, body_fr):
+            bpy.data.objects.remove(tmp, do_unlink=True)
+    else:
+        raise ValueError(f'Unknown skinMode: {skin_mode}')
+
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=8)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+    obj.parent = rig_obj
+    arm_mod = obj.modifiers.new('Armature', 'ARMATURE')
+    arm_mod.object = rig_obj
+
+
+def apply_hidden_body_policy(body_objs: dict, rig_obj, jpos: dict[str, Vector], policy: dict) -> dict:
+    """Apply non-destructive hiddenRegions masking while preserving intact master canonical meshes."""
+    mode = policy['mode']
+    stats = {'mode': mode, 'maskedMeshes': {}, 'restoredExact': True}
+
+    if mode == 'hide_all_enclosed':
+        for mid in ('bodySkin', 'studioShorts', 'headSkin', 'eyeLeft', 'eyeRight', 'lashes', 'teeth', 'oral'):
+            o = body_objs.get(mid)
+            if o is not None:
+                o.hide_render = True
+                o.hide_viewport = True
+                stats['maskedMeshes'][mid] = {'fullFaces': len(o.data.polygons), 'visibleFaces': 0}
+        return stats
+
+    if mode == 'keep_head_and_upper_neck':
+        if policy.get('hideStudioShorts', True) and 'studioShorts' in body_objs:
+            sh = body_objs['studioShorts']
+            sh.hide_render = True
+            sh.hide_viewport = True
+            stats['maskedMeshes']['studioShorts'] = {'fullFaces': len(sh.data.polygons), 'visibleFaces': 0}
+        bs = body_objs['bodySkin']
+        n1, n2, sp5 = jpos['neck_01'], jpos['neck_02'], jpos['spine_05']
+        # Keep ONLY the compact upper-throat / suprasternal skin plug of bodySkin behind the V-collar split
+        # (eliminates any pitch-black throat void during Walk/Run head turns or on lean M000-F000!).
+        throat_z_min = float(sp5.z) - 0.015
+        keep_bs = {
+            fi for fi, poly in enumerate(bs.data.polygons)
+            if float(poly.center.z) > throat_z_min
+            and math.hypot(float(poly.center.x - n1.x), float(poly.center.y - (n1.y - 0.014))) < 0.090
+            and float(poly.center.y) < float(n1.y) + 0.025
+        }
+        hide_bs = set(range(len(bs.data.polygons))) - keep_bs
+        if keep_bs:
+            masked_bs = garment_qa._delete_hidden_faces_copy(bs, hide_bs, 'bodySkin_masked', rig_obj)
+            bs.hide_render = True
+            bs.hide_viewport = True
+            stats['maskedMeshes']['bodySkin'] = {
+                'fullFaces': len(bs.data.polygons),
+                'visibleFaces': len(masked_bs.data.polygons),
+                'hiddenFaces': len(hide_bs),
+            }
+        else:
+            bs.hide_render = True
+            bs.hide_viewport = True
+            stats['maskedMeshes']['bodySkin'] = {
+                'fullFaces': len(bs.data.polygons),
+                'visibleFaces': 0,
+                'hiddenFaces': len(bs.data.polygons),
+            }
+        hs = body_objs.get('headSkin')
+        if hs is not None:
+            floor_z = float(n1.z) - float(policy.get('headNeckFloorBelowNeck01M', 0.048))
+            max_lat_x = float(policy.get('headNeckMaxHalfWidthM', 0.062))
+            hide_h = {
+                fi for fi, poly in enumerate(hs.data.polygons)
+                if float(poly.center.z) < floor_z
+                or (float(poly.center.z) < float(n2.z) + 0.008 and abs(float(poly.center.x - n1.x)) > max_lat_x)
+                or (float(poly.center.z) < float(n2.z) + 0.016 and float(poly.center.y) > float(n1.y) + 0.008)
+            }
+            if hide_h:
+                masked_hs = garment_qa._delete_hidden_faces_copy(hs, hide_h, 'headSkin_masked', rig_obj)
+                hs.hide_render = True
+                hs.hide_viewport = True
+                stats['maskedMeshes']['headSkin'] = {
+                    'fullFaces': len(hs.data.polygons),
+                    'visibleFaces': len(masked_hs.data.polygons),
+                    'hiddenFaces': len(hide_h),
+                }
+        return stats
+
+    raise ValueError(f'Unknown hiddenBodyPolicy mode: {mode}')
+
+
+def apply_overhead_raise_pose(rig_obj, joints: list[dict], rest_world: list[Matrix]):
+    """Stress-pose CanonicalRig with true ~150-deg overhead arm raise to verify zero armpit/pauldron tearing."""
+    for pb in rig_obj.pose.bones:
+        pb.matrix_basis.identity()
+    jmap = {j['id']: i for i, j in enumerate(joints)}
+    plan = [
+        ('clavicle_l', Vector((0.0, -1.0, 0.0)), math.radians(24.0)),
+        ('clavicle_r', Vector((0.0, 1.0, 0.0)), math.radians(24.0)),
+        ('upperarm_l', Vector((0.0, -1.0, 0.0)), math.radians(92.0)),
+        ('upperarm_r', Vector((0.0, 1.0, 0.0)), math.radians(92.0)),
+        ('lowerarm_l', Vector((0.0, -1.0, 0.0)), math.radians(10.0)),
+        ('lowerarm_r', Vector((0.0, 1.0, 0.0)), math.radians(10.0)),
+    ]
+    for bname, world_axis, ang in plan:
+        if bname not in jmap:
+            continue
+        ji = jmap[bname]
+        rw3 = rest_world[ji].to_3x3()
+        local_axis = rw3.inverted() @ world_axis
+        q = Quaternion(local_axis.normalized(), ang)
+        pb = rig_obj.pose.bones[bname]
+        pb.rotation_mode = 'QUATERNION'
+        pb.rotation_quaternion = q
+    bpy.context.view_layer.update()
+
+
+def resize_piece_to_build(
+    piece_obj,
+    neutral_pts: np.ndarray,
+    kind: str,
+    binding: dict | None,
+    target_support: dict,
+    jpos_neutral: dict[str, Vector],
+    jpos_target: dict[str, Vector],
+    muscle: float,
+    fullness: float,
+    is_plate: bool = False,
+    legs_collider_obj=None,
+):
+    """Resize fitted armor cleanly to any contrasting canonical build while preserving crisp sculpted details."""
+    if kind in ('torso_sleeves', 'legs') and binding is not None:
+        outer_ids = list(range(len(neutral_pts)))
+        garment_qa._apply_bound_build_positions(
+            piece_obj,
+            neutral_pts,
+            outer_ids,
+            {},
+            binding,
+            target_support,
+            collider_obj=None,
+            clearance_m=0.002,
+            lock_hem_drop=(kind == 'torso_sleeves' and fullness > 0.15),
+        )
+        if kind == 'torso_sleeves':
+            pts = np.array([tuple(v.co) for v in piece_obj.data.vertices], dtype=np.float64)
+            delta = pts - neutral_pts
+            pelv_n = np.array(jpos_neutral['pelvis'], dtype=np.float64)
+            sp5_n = np.array(jpos_neutral['spine_05'], dtype=np.float64)
+            n1_n = np.array(jpos_neutral['neck_01'], dtype=np.float64)
+
+            # 1. Gravity-drape rigid/leather skirt, fauld, tassets & culet straight down from waist perimeter
+            if fullness > 0.15:
+                waist_mask = (
+                    (neutral_pts[:, 2] >= pelv_n[2] + 0.025)
+                    & (neutral_pts[:, 2] <= pelv_n[2] + 0.115)
+                    & (np.abs(neutral_pts[:, 0] - pelv_n[0]) < 0.28)
+                )
+                if np.any(waist_mask):
+                    n_bins = 36
+                    ang_w = np.arctan2(neutral_pts[waist_mask, 1] - pelv_n[1], neutral_pts[waist_mask, 0] - pelv_n[0])
+                    bins_w = np.floor((ang_w + math.pi) / (2.0 * math.pi) * n_bins).astype(np.int32) % n_bins
+                    dx_bin = np.zeros(n_bins, dtype=np.float64)
+                    dy_bin = np.zeros(n_bins, dtype=np.float64)
+                    dr_bin = np.zeros(n_bins, dtype=np.float64)
+                    w_r0 = np.linalg.norm(neutral_pts[waist_mask, :2] - pelv_n[:2], axis=1)
+                    w_r1 = np.linalg.norm(pts[waist_mask, :2] - pelv_n[:2], axis=1)
+                    for b in range(n_bins):
+                        sel = bins_w == b
+                        if np.any(sel):
+                            dx_bin[b] = float(np.median(delta[waist_mask][sel, 0]))
+                            dy_bin[b] = float(np.median(delta[waist_mask][sel, 1]))
+                            dr_bin[b] = float(np.median(w_r1[sel] - w_r0[sel]))
+                    for _ in range(3):
+                        dx_bin = 0.5 * dx_bin + 0.25 * np.roll(dx_bin, -1) + 0.25 * np.roll(dx_bin, 1)
+                        dy_bin = 0.5 * dy_bin + 0.25 * np.roll(dy_bin, -1) + 0.25 * np.roll(dy_bin, 1)
+                        dr_bin = 0.5 * dr_bin + 0.25 * np.roll(dr_bin, -1) + 0.25 * np.roll(dr_bin, 1)
+
+                    skirt_ids = np.where(
+                        (neutral_pts[:, 2] < pelv_n[2] + 0.055) & (np.abs(neutral_pts[:, 0] - pelv_n[0]) < 0.30)
+                    )[0]
+                    for vi in skirt_ids:
+                        w_hang = min(max((pelv_n[2] + 0.055 - neutral_pts[vi, 2]) / 0.16, 0.0), 1.0) ** 1.1
+                        ang = math.atan2(neutral_pts[vi, 1] - pelv_n[1], neutral_pts[vi, 0] - pelv_n[0])
+                        b = int(math.floor((ang + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
+                        tgt_x = neutral_pts[vi, 0] + dx_bin[b]
+                        tgt_y = neutral_pts[vi, 1] + dy_bin[b]
+                        r0 = math.hypot(neutral_pts[vi, 0] - pelv_n[0], neutral_pts[vi, 1] - pelv_n[1])
+                        r_cur = math.hypot(pts[vi, 0] - pelv_n[0], pts[vi, 1] - pelv_n[1])
+                        r_min = r0 + max(dr_bin[b] * 0.94, 0.0)
+                        if r_cur < r_min and r_cur > 1e-4:
+                            ux = (pts[vi, 0] - pelv_n[0]) / r_cur
+                            uy = (pts[vi, 1] - pelv_n[1]) / r_cur
+                            pts[vi, 0] += ux * (r_min - r_cur) * w_hang
+                            pts[vi, 1] += uy * (r_min - r_cur) * w_hang
+                        if neutral_pts[vi, 1] < pelv_n[1] and pts[vi, 1] > tgt_y:
+                            pts[vi, 1] += (tgt_y - pts[vi, 1]) * (0.85 * w_hang)
+                        pts[vi, 0] += (tgt_x - pts[vi, 0]) * (0.35 * w_hang)
+
+            # 2. Collar comfort clearance on non-plate armor (prevents jaw pinch & rear nape clipping on M100/F100)
+            if not is_plate:
+                rad_pad = 0.007 * fullness + 0.006 * max(muscle - 0.5, 0.0)
+                for vi in range(len(pts)):
+                    if neutral_pts[vi, 2] > sp5_n[2] + 0.025:
+                        rx = neutral_pts[vi, 0] - n1_n[0]
+                        ry = neutral_pts[vi, 1] - n1_n[1]
+                        r_h = math.hypot(rx, ry)
+                        if r_h < 0.14:
+                            wc = min((neutral_pts[vi, 2] - (sp5_n[2] + 0.025)) / 0.055, 1.0) * max(1.0 - r_h / 0.14, 0.0)
+                            if fullness > 0.15 and pts[vi, 2] > neutral_pts[vi, 2] + 0.002:
+                                pts[vi, 2] = neutral_pts[vi, 2] + 0.002 + (pts[vi, 2] - neutral_pts[vi, 2] - 0.002) * (1.0 - wc)
+                            if rad_pad > 1e-4 and r_h > 1e-4:
+                                pts[vi, 0] += (rx / r_h) * rad_pad * wc
+                                pts[vi, 1] += (ry / r_h) * rad_pad * wc
+
+            piece_obj.data.vertices.foreach_set('co', pts.astype(np.float32).reshape(-1))
+            piece_obj.data.update()
+
+            # 3. C2-smooth outward clearance of lower skirt/tassets/culet over legs (zero M100 back-culet tear!)
+            if legs_collider_obj is not None:
+                upper_lock = {
+                    i for i in range(len(neutral_pts))
+                    if neutral_pts[i, 2] >= pelv_n[2] + 0.13 or abs(neutral_pts[i, 0] - pelv_n[0]) > 0.30
+                }
+                garment_body.smooth_outward_clearance(
+                    piece_obj,
+                    [legs_collider_obj],
+                    ease_m=0.0085,
+                    lip_verts=upper_lock,
+                    diff_iters=10,
+                    final_guard_m=0.0055,
+                )
+        return
+
+    pts = neutral_pts.copy()
+    if kind == 'helm':
+        shift = np.array(jpos_target['head'] - jpos_neutral['head'], dtype=np.float64)
+        pts += shift[None, :]
+    elif kind in ('glove_left', 'boot_left'):
+        for side in ('l', 'r'):
+            mask = (neutral_pts[:, 0] >= 0.0) if side == 'l' else (neutral_pts[:, 0] < 0.0)
+            if not np.any(mask):
+                continue
+            if kind == 'glove_left':
+                anchor_n = np.array(jpos_neutral[f'hand_{side}'], dtype=np.float64)
+                anchor_t = np.array(jpos_target[f'hand_{side}'], dtype=np.float64)
+                s_rad = 1.0 + (0.10 if is_plate else 0.13) * fullness
+            else:
+                anchor_n = np.array(jpos_neutral[f'foot_{side}'], dtype=np.float64)
+                anchor_t = np.array(jpos_target[f'foot_{side}'], dtype=np.float64)
+                s_rad = 1.0 + (0.04 if is_plate else 0.08) * fullness
+            rel = neutral_pts[mask] - anchor_n[None, :]
+            rel[:, 0] *= s_rad
+            rel[:, 1] *= s_rad
+            pts[mask] = anchor_t[None, :] + rel
+        if kind == 'boot_left':
+            pts[:, 2] -= float(pts[:, 2].min())
+
+    piece_obj.data.vertices.foreach_set('co', pts.astype(np.float32).reshape(-1))
+    piece_obj.data.update()
