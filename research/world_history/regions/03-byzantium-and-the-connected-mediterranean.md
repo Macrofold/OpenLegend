@@ -77,7 +77,7 @@ Religious festivals could gather traders, pilgrims, neighbors and entertainers. 
 
 ![An ivory rook represented by two mounted figures](https://images.metmuseum.org/CRDImages/is/original/DT10736.jpg)
 
-*Chess rook, eleventh–twelfth century, ivory. The Met discusses chess's transmission to Spain through Islamic lands and its use across religious communities; many Islamic pieces were abstract, while this one is figural. The Met, 1978.421, Public Domain. The collection record, rather than the photograph alone, supplies the dating and interpretation.*[^18]
+*Chess rook, eleventh–twelfth century, ivory. The Met discusses chess's transmission to Spain through Islamic lands and its use across religious communities; many Islamic pieces were abstract, while this one is figural. The Met, 1974.207, Public Domain. The collection record, rather than the photograph alone, supplies the dating and interpretation.*[^18]
 
 Merchants, soldiers, diplomats, pilgrims, students and displaced people traveled for different reasons. A passenger might negotiate space on a trading vessel rather than buy passage on a dedicated passenger service. Weather, supplies, repairs and intermediate stops shaped the journey. Do not turn a single historical travel account into a universal daily movement speed.[^19]
 
@@ -120,7 +120,7 @@ The chapter draws on material culture and institutional summaries more heavily t
 [^6]: Exploring Byzantium, [The Private and the Public](https://exploringbyzantium.gr/EKBMM/Page?id=42&lang=en&level=3&name=meleti). Used for household objects and differentiated dress; broad generalizations about all homes are not adopted.
 [^7]: Oxford Handbook of Byzantine Art and Architecture, [Secular Architecture: Domestic](https://academic.oup.com/edited-volume/37173/chapter-abstract/323752455), abstract.
 [^8]: The Met, [Base for a Cross, 62.10.8](https://www.metmuseum.org/art/collection/search/468588); museum Open Access API supplies the image and public-domain flag.
-[^9]: Elizabeth Dospěl Williams, Bryn Mawr College, [Byzantine Enamel and the Aesthetics of Technological Power, Ninth to Twelfth Centuries](https://repository.brynmawr.edu/dissertations/213/), dissertation abstract.
+[^9]: Bryn Mawr College, [Byzantine Enamel and the Aesthetics of Technological Power, Ninth to Twelfth Centuries](https://repository.brynmawr.edu/dissertations/213/), dissertation abstract.
 [^10]: The Met, [Byzantium and Islam](https://www.metmuseum.org/exhibitions/listings/2012/byzantium-and-islam), Dress section; earlier than much of this chapter's core window.
 [^11]: Exploring Byzantium, [The Private and the Public](https://exploringbyzantium.gr/EKBMM/Page?id=42&lang=en&level=3&name=meleti), diet summary. This chapter's combined use of this page is deliberately brief.
 [^12]: Exploring Byzantium, [Marriage](https://exploringbyzantium.gr/EKBMM/Page?id=26&lang=en&level=3&name=ypomeleti&sub=380). Legal prescription is distinguished from customary behavior.
