@@ -962,6 +962,7 @@ impl PhysicalJournal {
                         | Undo::Remains { entity, .. }
                         | Undo::PendingDeath { entity, .. }
                         | Undo::Scar { entity, .. }
+                        | Undo::Injuries { entity, .. }
                         | Undo::Contacts { entity, .. }
                         | Undo::Heading { entity, .. }
                         | Undo::Health { entity, .. }
@@ -1022,6 +1023,7 @@ impl PhysicalJournal {
                         | Undo::PlanGeneration { .. }
                         | Undo::PendingDeath { .. }
                         | Undo::Scar { .. }
+                        | Undo::Injuries { .. }
                         | Undo::Contacts { .. } => rows.actor = true,
                         Undo::BodyLifecycle {
                             fall_velocity,

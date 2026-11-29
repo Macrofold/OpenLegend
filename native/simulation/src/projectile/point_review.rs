@@ -4,7 +4,7 @@
 
 use std::mem::size_of;
 
-use crate::combat_pose::{BodyFitScratch, PoseEndpoint, resting_fit};
+use crate::combat_pose::{BodyFitScratch, JointTransform, active_fit};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, SightRay};
 use crate::host::{ByteBudget, ByteReservation};
@@ -190,8 +190,8 @@ impl PointShotReview {
             let position = body
                 .world_position()
                 .ok_or(ExecutionError::InvalidPosition)?;
-            let fraction = if let Some(fit) = resting_fit(manifest, body) {
-                let height = body.actual_height();
+            let fraction = if let Some(fit) = active_fit(manifest, body) {
+                let height = body.ordinary_body_profile().height;
                 let ray_points = [ray.from, ray.to];
                 let interval = 0.0..=solid.map_or(1.0, |(at, _)| at);
                 core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
@@ -199,10 +199,12 @@ impl PointShotReview {
                     core.state.installed.spatial.epsilon) {
                     continue;
                 }
-                let root = PoseEndpoint::at_rest(position, body.spatial.heading);
-                fitted_scratch.prepare(fit, height, root, root, budget)?
-                    .first_contact(
-                        ray_points, 0.0, interval, &mut core.journal.meters,
+                let root = JointTransform::heading(position, body.spatial.heading);
+                let clock = fit.clock_for(body, physical.header.sim_time);
+                let (prepared, frame) = fitted_scratch.sample(fit, height, root, clock, budget)?;
+                prepared.with_guard(fit.held_guard(physical, &core.state.installed, body))
+                    .first_contact_at(
+                        frame, ray_points, interval, &mut core.journal.meters,
                     )?
                     .map(|contact| contact.geometry.enter)
             } else {

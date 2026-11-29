@@ -351,6 +351,8 @@ pub(crate) struct AttackExecutionState {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) pending_release: Option<Box<PendingRelease>>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) contact_permission: Option<Box<crate::contact::StrikePermission>>,
 }
 
 impl AttackExecutionState {
@@ -377,6 +379,7 @@ impl AttackExecutionState {
                 ready: false,
                 input: None,
                 pending_release: None,
+                contact_permission: None,
             }),
             storage,
         ))
@@ -502,7 +505,8 @@ heap_record!(AttackExecutionEvidence { tool, profile });
 heap_record!(AttackExecutionState {
     tool,
     profile,
-    pending_release
+    pending_release,
+    contact_permission
 });
 heap_record!(PendingRelease {
     aim_target,
@@ -649,6 +653,7 @@ pub(crate) fn valid_saved(
     if let Some(aim) = aim {
         aim.ready == execution.ready
             && execution.input.is_none()
+            && execution.contact_permission.is_none()
             && execution
                 .pending_release
                 .as_ref()
@@ -657,6 +662,7 @@ pub(crate) fn valid_saved(
         match action.strike_phase {
             Some(StrikePhase::Windup) => {
                 execution.input.is_none()
+                    && execution.contact_permission.is_none()
                     && execution.ready == (action.remaining_seconds == 0.0)
                     && action.strike_motion.is_none()
                     && execution
@@ -664,10 +670,15 @@ pub(crate) fn valid_saved(
                         .as_ref()
                         .is_none_or(|release| release.valid(actor, false))
             }
-            Some(StrikePhase::Recovery) => {
+            Some(StrikePhase::Active | StrikePhase::Recovery) => {
                 !execution.ready
                     && execution.pending_release.is_none()
                     && execution.input.is_some_and(TimedReleaseInput::valid)
+                    && execution.contact_permission.as_ref().is_none_or(|permission| {
+                        action.strike_phase == Some(StrikePhase::Active)
+                            && action.target_id.as_deref().zip(action.target_life)
+                                .is_some_and(|(target, life)| permission.valid_for_action(actor, target, life))
+                    })
             }
             None => false,
         }

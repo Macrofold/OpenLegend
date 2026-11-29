@@ -107,6 +107,7 @@ pub(crate) struct MoveAdvanceCursor {
     record_motion: Option<MotionRecording>,
     observed_track: Option<super::MotionForecast>,
     contact: Option<Box<ImpactCursor>>,
+    strike_interception: Option<crate::contact::sweep::StrikeInterception>,
     timed_contact_review: Option<Box<(crate::contact::StrikePermission, ByteReservation)>>,
     follow: Option<Box<super::follow::FollowCursor>>,
     meal_sight: Option<crate::reception::SightBatch>,
@@ -200,6 +201,7 @@ impl MoveAdvanceCursor {
             record_motion: None,
             observed_track: None,
             contact: None,
+            strike_interception: None,
             timed_contact_review: None,
             follow: None,
             meal_sight: None,
@@ -292,6 +294,11 @@ impl MoveAdvanceCursor {
         self.phase = Phase::Finish;
         Ok(())
     }
+    pub(crate) fn with_strike_interception(mut self, hit: Option<crate::contact::sweep::StrikeInterception>) -> Self {
+        self.strike_interception = hit;
+        self
+    }
+
     fn start_motion(
         &mut self,
         core: &CoreMutation<'_>,
@@ -557,12 +564,13 @@ impl MoveAdvanceCursor {
                         )?;
                         self.start_motion(
                             core,
-                            installed.movement_speed(
+                            installed.movement_speed_at(
                                 core.state
                                     .physical
                                     .entities
                                     .get(&self.actor_id)
                                     .ok_or(ExecutionError::MissingEntity)?,
+                                core.state.physical.header.sim_time - self.seconds,
                             )? * self.seconds,
                             Phase::PositiveMotion,
                         )?;
@@ -726,7 +734,7 @@ impl MoveAdvanceCursor {
                     });
                     self.start_motion(
                         core,
-                        installed.movement_speed(entity)? * elapsed,
+                        installed.movement_speed_at(entity, core.state.physical.header.sim_time - self.seconds)? * elapsed,
                         Phase::ContactMotion,
                     )?;
                 }
@@ -779,7 +787,7 @@ impl MoveAdvanceCursor {
                     if action.follow.is_some() {
                         if self.seconds > 0.0 {
                             if action.stage == "approaching" && action.navigation.is_none() && !action.path.is_empty() {
-                                self.start_motion(core, installed.movement_speed(entity)? * self.seconds, Phase::PositiveMotion)?;
+                                self.start_motion(core, installed.movement_speed_at(entity, core.state.physical.header.sim_time - self.seconds)? * self.seconds, Phase::PositiveMotion)?;
                             } else {
                                 self.phase = Phase::Done;
                             }
@@ -795,7 +803,7 @@ impl MoveAdvanceCursor {
                             self.seconds,
                             self.binding,
                             &self.budget,
-                        )?));
+                        )?.with_interception(self.strike_interception.take())));
                         return self.drive(core, None);
                     }
                     if action.is_picking_up() && !installed.retained.item_handling_read
@@ -993,7 +1001,7 @@ impl MoveAdvanceCursor {
                     if useful {
                         self.start_motion(
                             core,
-                            installed.movement_speed(entity)? * self.seconds,
+                            installed.movement_speed_at(entity, core.state.physical.header.sim_time - self.seconds)? * self.seconds,
                             Phase::PositiveMotion,
                         )?;
                         continue;

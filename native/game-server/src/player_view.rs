@@ -496,6 +496,7 @@ pub(crate) async fn prepare_view(
             if let Some(first) = first_motion {
                 contacts.prepare_witnessed_motion(&perception, first);
             }
+            contacts.prepare_combat_poses(&perception, &scoped);
             let outings = read.take_outings();
             Ok(PreparedPlayerView {
                 read,

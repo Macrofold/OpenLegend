@@ -43,10 +43,26 @@ impl PhysicalMutation<'_> {
         action_id: &str,
         input: TimedReleaseInput,
     ) -> Result<(), ExecutionError> {
-        self.edit_attack_execution(id, action_id, None, |execution| {
+        self.retain_strike_input(id, action_id, input, None)
+    }
+
+    pub(crate) fn retain_strike_input(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        input: TimedReleaseInput,
+        permission: Option<&crate::contact::StrikePermission>,
+    ) -> Result<(), ExecutionError> {
+        let storage = permission.map(|permission| {
+            let bytes = permission.heap_bytes().and_then(|bytes| bytes.checked_add(size_of_val(permission)))
+                .ok_or(ExecutionError::Capacity)?;
+            Ok::<_, ExecutionError>(self.journal.budget.reserve(bytes)?)
+        }).transpose()?;
+        self.edit_attack_execution(id, action_id, storage, |execution| {
             execution.ready = false;
             execution.pending_release = None;
             execution.input = Some(input);
+            execution.contact_permission = permission.map(|permission| Box::new(permission.clone()));
         })
     }
 

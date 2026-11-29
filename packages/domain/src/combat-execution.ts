@@ -50,6 +50,7 @@ export interface AttackExecutionState extends AttackExecutionProfile {
   tool: DefinitionPin;
   ready: boolean;
   input?: TimedReleaseInput;
+  contactPermission?: import('./combat-consent.js').LethalPermission;
   pendingRelease?: {
     input: TimedReleaseInput;
     aimTarget?: AimPointSubject;
@@ -168,7 +169,7 @@ export function validateAttackExecutions(world: WorldState): void {
       !hasRecordFields(
         state,
         ['profile', 'tool', 'ready'],
-        ['contact', 'injury', 'input', 'pendingRelease'],
+        ['contact', 'injury', 'input', 'pendingRelease', 'contactPermission'],
       ) ||
       !isDefinitionPin(state.tool) ||
       !attackExecutionCurrent(world, action) ||
@@ -184,10 +185,15 @@ export function validateAttackExecutions(world: WorldState): void {
         (action.stage !== 'working' || action.remainingSeconds !== 0 || !!state.input)) ||
       (state.input !== undefined &&
         (action.type !== 'strike' ||
-          action.strikePhase !== 'recovery' ||
+          !['active', 'recovery'].includes(action.strikePhase ?? '') ||
           state.ready ||
           state.pendingRelease !== undefined ||
-          !validTimedReleaseInput(state.input)))
+          !validTimedReleaseInput(state.input))) ||
+      (state.contactPermission !== undefined &&
+        (action.strikePhase !== 'active' || state.input === undefined ||
+          !validLethalPermission(state.contactPermission) ||
+          state.contactPermission.targetId !== action.targetId ||
+          state.contactPermission.targetLife !== action.targetLife))
     )
       throw new Error('Invalid saved attack execution.');
     const pending = state.pendingRelease;

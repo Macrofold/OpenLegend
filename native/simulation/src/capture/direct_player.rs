@@ -199,6 +199,17 @@ pub struct PlayerActivity<'a> {
 }
 
 impl<'a> PlayerSelfFacts<'a> {
+    /// Regional harm is an own-body read. The status presentation can show
+    /// recovery without disclosing any attacker's identity or wound geometry.
+    pub fn regional_conditions(&self) -> impl Iterator<Item = (&str, &str, &str, f64, f64)> {
+        let (world, actor) = self.movement;
+        let rules = crate::contact::regional::policy(world.body_policy.as_ref().map(|p| p.value()));
+        crate::contact::regional::active(actor, self.at).filter_map(move |injury| {
+            let rule = rules?.get(&injury.region)?;
+            Some((injury.region.as_str(), rule.name.as_str(), rule.description.as_str(), injury.at, injury.recovers_at))
+        })
+    }
+
     /// Effective speed for the grounded steering preview. The host may read
     /// this for its current controller without exposing the underlying rules.
     pub fn steering_speed(&self) -> Option<f64> {
@@ -207,7 +218,7 @@ impl<'a> PlayerSelfFacts<'a> {
         }
         let (world, actor) = self.movement;
         world
-            .movement_speed(actor)
+            .movement_speed_at(actor, self.at)
             .ok()
             .filter(|speed| speed.is_finite() && *speed > 0.0)
     }
@@ -254,6 +265,11 @@ impl<'a> PlayerSelfFacts<'a> {
             .heap_bytes()?
             .checked_add(self.identity.appearance.map_or(0, JsText::storage_bytes))?;
         let mut bytes = 4096_usize.checked_add(names)?;
+        for (region, label, explanation, ..) in self.regional_conditions() {
+            bytes = bytes.checked_add(2 * std::mem::size_of::<StatusEffectProjection>())?
+                .checked_add(region.len())?.checked_add(label.len())?
+                .checked_add(explanation.len())?.checked_add(72)?;
+        }
         if let Some(source) = self.ranged_source {
             bytes = bytes
                 .checked_add(source.label.storage_bytes())?
@@ -482,6 +498,7 @@ pub struct PlayerObservedBody<'a> {
     pub communication_id: Option<&'a str>,
     pub trade_eligible: bool,
     pub gift_heads: &'a [crate::handover::GiftHead],
+    pub combat_pose: Option<&'a crate::runtime::CombatPoseSample>,
     current: &'a [Arc<CapturedCurrentFacet>],
     witnessed_motion: Option<&'a Arc<super::WitnessedContactMotion>>,
 }
@@ -566,6 +583,7 @@ impl<'a> PlayerPerception<'a> {
                 communication_id: player.communication_id.as_deref(),
                 trade_eligible: player.trade_eligible,
                 gift_heads: &player.gift_heads,
+                combat_pose: value.combat_pose.as_ref(),
                 current,
                 witnessed_motion: value.witnessed_motion.as_ref(),
             })

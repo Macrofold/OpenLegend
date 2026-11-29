@@ -291,7 +291,7 @@ impl MoveAdvanceCursor {
             }
             self.start_motion(
                 core,
-                installed.movement_speed(actor)? * self.seconds,
+                installed.movement_speed_at(actor, core.state.physical.header.sim_time - self.seconds)? * self.seconds,
                 Phase::PositiveMotion,
             )?;
             return self.drive(core, None);
@@ -681,7 +681,7 @@ impl MoveAdvanceCursor {
             combat.map(crate::install::VerifiedDefinition::value),
             actor,
             ScarEffect::OutgoingInjury,
-        );
+        ) * crate::contact::regional::exertion(&installed, actor, core.state.physical.header.sim_time);
         let requested = self.requested_ranged_release.as_ref();
         let reviewed = requested.and_then(|request| request.permit.as_deref());
         let early_release = action.attack_execution.as_deref().is_some_and(|timing| timing.pending_release.is_some());

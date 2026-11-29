@@ -41,8 +41,9 @@ SCENERY_IMPORT = "tools/prepare_scenery.py"
 WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
 MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
+COMBAT_ART = "tools/prepare_combat_art.py"
 SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
-                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT)
+                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART)
 
 
 def capture(*command, env=None):
@@ -378,6 +379,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     heights = {key: mercenary_height if key == "mercenary-model" else neutral_model_height(
         revision, source, inputs[source]) for key, source in recipe["models"].items()}
     combat_fits = {}
+    prepared_combat_models = {}
     if combat_fit_plan:
         specifications = json.loads(combat_fit_plan.read_text(encoding="utf-8"))
         if not specifications or specifications.keys() - models.keys():
@@ -392,6 +394,13 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
                 "modelYawDegrees": model_yaw.get(recipe["models"][appearance], 0),
                 "export": str(work / f"combat-fit-{number}.json"),
             }
+            if specification.get("gestures"):
+                posed = work / f"CombatModel{number}.glb"
+                subprocess.run([sys.executable, str(project / COMBAT_ART), models[appearance], str(posed),
+                                str(combat_fit_plan), appearance, str(heights[appearance])],
+                               env=env, check=True)
+                models[appearance] = str(posed)
+                prepared_combat_models[appearance] = digest(posed)
 
     # A module-free editor project imports content before the game module is
     # compiled. Both projects use the same logical /Game/CurrentArt root.
@@ -599,6 +608,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
             shutil.copyfile(source, file)
             fit_receipts[appearance] = {"bodyProfile": specification["bodyProfile"], "sha256": sha256,
                                        "path": file.relative_to(log.parent).as_posix()}
+            if appearance in prepared_combat_models:
+                fit_receipts[appearance]["preparedMeshSha256"] = prepared_combat_models[appearance]
             settings.append(f"+CombatFit={json.dumps(f'{appearance}|{sha256}')}")
             clips = json.loads(source.with_suffix(".clips.json").read_text(encoding="utf-8"))
             for key, clip in clips.items():

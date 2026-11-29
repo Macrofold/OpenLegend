@@ -243,7 +243,7 @@ impl MoveAdvanceCursor {
             body_policy.map(crate::install::VerifiedDefinition::value),
             actor,
             ScarEffect::OutgoingInjury,
-        );
+        ) * crate::contact::regional::exertion(&installed, actor, core.state.physical.header.sim_time);
         let at = core.state.physical.header.sim_time;
         let recovery = at + weapon.recovery_seconds;
         let text = &words.released;

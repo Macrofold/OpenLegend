@@ -101,12 +101,27 @@ impl AuthoredManifest {
         self.combat_fits.fit_for(body_profile)
     }
 
+    pub(crate) fn has_combat_fits(&self) -> bool {
+        !self.combat_fits.is_empty()
+    }
+
     pub(crate) fn fit_digest(&self, body_profile: &str) -> Option<&str> {
         self.combat_fits.fit_digest(body_profile)
     }
 
+    pub(crate) fn fit_for_body(&self, body: &crate::state::Entity) -> Option<&crate::combat_pose::ValidatedFit> {
+        self.combat_fits.fit_for_body(
+            &body.ordinary_body_profile().id,
+            body.appearance.as_ref().and_then(crate::text::JsText::as_unicode),
+        )
+    }
+
     pub(crate) fn maximum_fit_reach(&self, coarse_maximum: f64) -> f64 {
         coarse_maximum * self.combat_fits.maximum_reach_ratio()
+    }
+
+    pub(crate) fn has_strikes(&self) -> bool {
+        self.combat_fits.has_strikes()
     }
 }
 
@@ -315,6 +330,11 @@ pub(crate) fn install_physical_meanings(
         (Some(value), Some(pin), Some(input)) if input.pin == pin => {
             if value.evasion.as_ref().is_some_and(|profile| !profile.valid())
                 || value.lethal_attack_review.as_ref().is_some_and(|review| !review.valid())
+                || crate::contact::regional::policy(Some(&value)).is_some_and(|regions| {
+                    regions.is_empty() || regions.iter().any(|(key, rule)| {
+                        !crate::values::is_safe_record_id(key) || !rule.valid()
+                    })
+                })
             {
                 return Err(InstallError::DefinitionBody);
             }

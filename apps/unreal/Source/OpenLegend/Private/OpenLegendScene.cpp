@@ -384,6 +384,15 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         Model = FindAppearance(Key);
         if (!Model) Model = FindAppearance(Kind + TEXT(":") + String(Row, TEXT("subtype")));
     }
+    if (Model && !Model->FitDigest.IsEmpty())
+    {
+        const auto Pose = Object(Row, TEXT("combatPose"));
+        double FittedHeight;
+        if (SameWireText(String(Pose, TEXT("fitSha256")), Model->FitDigest)
+            && Model->FittedClips.Contains(String(Object(Pose, TEXT("animation")), TEXT("clip")))
+            && Number(Pose, TEXT("bodyHeight"), FittedHeight) && FittedHeight > 0)
+            Height = FittedHeight; // The fitted clip already supplies the animated crouch.
+    }
     const FString Path = Model ? Model->Assets : FString();
     const double ModelYaw = Model ? Model->Yaw : 0;
     const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);

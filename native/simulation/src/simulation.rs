@@ -117,6 +117,16 @@ impl InstalledWorld {
             ),
         )
     }
+
+    /// Compute the speed admitted at the start of the actual interval. The
+    /// reach estimates can keep using the conservative uninjured bound.
+    pub(crate) fn movement_speed_at(
+        &self, entity: &crate::state::Entity, at: f64,
+    ) -> Result<f64, crate::execution::ExecutionError> {
+        let policy = crate::contact::regional::policy(self.body_policy.as_ref().map(|p| p.value()));
+        let factor = crate::contact::regional::factor(policy, entity, at, |rule| rule.movement_factor);
+        Ok(self.movement_speed(entity)? * factor)
+    }
     pub(crate) fn account_law(&self) -> crate::worlds::InstalledAccountLaw<'_> {
         crate::worlds::InstalledAccountLaw::new(self.account_rules.value(), &self.cognition)
     }

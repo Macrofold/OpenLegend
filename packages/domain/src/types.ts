@@ -30,6 +30,8 @@ export interface RangedWeapon {
 export interface Ammunition {
   kind: 'stone' | 'arrow';
   damageBonus: number;
+  /** Game-relative penetration budget for each point of harm. */
+  penetrationPerHarm?: number;
 }
 export interface ItemDefinition extends Named {
   /** Authored semantic key; clients resolve only their trusted icon catalogue. */
@@ -230,7 +232,7 @@ export interface Action {
   manufactureTools?: import('./manufacture.js').ManufactureToolBinding[];
   foodPreparation?: import('./food-preparation.js').FoodPreparationBinding;
   fishing?: import('./finite-casts.js').CastBinding;
-  strikePhase?: 'windup' | 'recovery';
+  strikePhase?: 'windup' | 'active' | 'recovery';
   strikeMotion?: {
     locomotion: import('./native-response.js').NativeLocomotion;
     releaseAt: number;
@@ -310,6 +312,17 @@ export interface ActorComponent {
   pendingDeath?: import('./reincarnation.js').PendingDeath;
   scars?: Record<string, number>;
   conditions?: Record<string, import('./conditions.js').ConditionEpisode>;
+  /** Private injuries on this physical life, resolved by native combat. */
+  injuries?: Array<{
+    cause: string;
+    region: string;
+    life: number;
+    point: Position;
+    harm: number;
+    depth: number;
+    at: number;
+    recoversAt: number;
+  }>;
   /** Committed strike/defense recovery belongs to this body and survives action cancellation. */
   combatReadyAt?: number;
   evasionReadyAt?: number;

@@ -1,0 +1,230 @@
+{
+  "study:ada-field-tunic": {
+    "bodyProfile": "person",
+    "gameSecondsPerClipSecond": 60,
+    "motion": { "idle": "idle", "moving": "run", "guard": "guard", "duck": "duck" },
+    "clips": {
+      "idle": { "assetSuffix": "Idle", "looping": true, "samples": 8 },
+      "run": { "assetSuffix": "Run", "looping": true, "samples": 16 },
+      "guard": { "assetSuffix": "CombatGuard", "looping": false, "samples": 8 },
+      "duck": { "assetSuffix": "CombatDuck", "looping": false, "samples": 8 },
+      "punch": {
+        "assetSuffix": "Punch",
+        "looping": false,
+        "samples": 24,
+        "strike": { "surface": "right-hand-1", "beginPhase": 0.24, "endPhase": 0.34, "seconds": 30 }
+      },
+      "attack": { "assetSuffix": "Attack", "looping": false, "samples": 16 }
+    },
+    "gestures": {
+      "CombatGuard": {
+        "seconds": 0.35,
+        "aim": [
+          ["LeftArm", "LeftForeArm", [0.36, -0.37, 0.85]],
+          ["LeftForeArm", "LeftHand", [-0.55, 0.56, 0.62]],
+          ["RightArm", "RightForeArm", [-0.36, -0.44, 0.81]],
+          ["RightForeArm", "RightHand", [0.53, 0.49, 0.64]]
+        ]
+      },
+      "CombatDuck": {
+        "seconds": 0.24,
+        "lower": ["Hips", 0.2],
+        "plantedLegs": [
+          ["LeftUpLeg", "LeftLeg", "LeftFoot"],
+          ["RightUpLeg", "RightLeg", "RightFoot"]
+        ],
+        "aim": [
+          ["Spine", "Spine01", [0, 0.9, 0.46]],
+          ["Spine01", "Spine02", [0, 0.86, 0.52]]
+        ]
+      }
+    },
+    "regions": [
+      { "region": "head", "bone": "Head", "toward": "head_end", "radius": 0.104, "count": 2 },
+      { "region": "neck", "bone": "neck", "toward": "Head", "radius": 0.06 },
+      { "region": "upper-torso", "bone": "Spine02", "toward": "neck", "radius": 0.169, "count": 2 },
+      {
+        "region": "lower-torso",
+        "bone": "Spine",
+        "toward": "Spine02",
+        "radius": 0.145,
+        "count": 2
+      },
+      { "region": "pelvis", "bone": "Hips", "toward": "Spine", "radius": 0.146 },
+      {
+        "region": "left-upper-arm",
+        "bone": "LeftArm",
+        "toward": "LeftForeArm",
+        "radius": 0.071,
+        "count": 3
+      },
+      {
+        "region": "left-forearm",
+        "bone": "LeftForeArm",
+        "toward": "LeftHand",
+        "radius": 0.061,
+        "count": 3
+      },
+      { "region": "left-hand", "bone": "LeftHand", "radius": 0.058 },
+      {
+        "region": "right-upper-arm",
+        "bone": "RightArm",
+        "toward": "RightForeArm",
+        "radius": 0.071,
+        "count": 3
+      },
+      {
+        "region": "right-forearm",
+        "bone": "RightForeArm",
+        "toward": "RightHand",
+        "radius": 0.061,
+        "count": 3
+      },
+      { "region": "right-hand", "bone": "RightHand", "radius": 0.058 },
+      {
+        "region": "left-thigh",
+        "bone": "LeftUpLeg",
+        "toward": "LeftLeg",
+        "radius": 0.094,
+        "count": 3
+      },
+      {
+        "region": "left-lower-leg",
+        "bone": "LeftLeg",
+        "toward": "LeftFoot",
+        "radius": 0.072,
+        "count": 4
+      },
+      {
+        "region": "left-foot",
+        "bone": "LeftFoot",
+        "toward": "LeftToeBase",
+        "radius": 0.073,
+        "count": 2
+      },
+      {
+        "region": "right-thigh",
+        "bone": "RightUpLeg",
+        "toward": "RightLeg",
+        "radius": 0.094,
+        "count": 3
+      },
+      {
+        "region": "right-lower-leg",
+        "bone": "RightLeg",
+        "toward": "RightFoot",
+        "radius": 0.072,
+        "count": 4
+      },
+      {
+        "region": "right-foot",
+        "bone": "RightFoot",
+        "toward": "RightToeBase",
+        "radius": 0.073,
+        "count": 2
+      }
+    ]
+  },
+  "study:deer-woodland-doe": {
+    "bodyProfile": "deer",
+    "gameSecondsPerClipSecond": 60,
+    "motion": { "idle": "idle", "moving": "run", "duck": "duck" },
+    "clips": {
+      "idle": { "assetSuffix": "Idle", "looping": true, "samples": 8 },
+      "run": { "assetSuffix": "Run", "looping": true, "samples": 16 },
+      "duck": { "assetSuffix": "CombatDuck", "looping": false, "samples": 8 }
+    },
+    "gestures": {
+      "CombatDuck": {
+        "seconds": 0.24,
+        "lower": ["Main", 0.16],
+        "plantedLegs": [
+          ["Frontleg_L", "Frontleg_L.001", "Frontleg_L.002"],
+          ["Frontleg_R", "Frontleg_R.001", "Frontleg_R.002"],
+          ["Backleg_L", "Backleg_L.001", "Backleg_L.002"],
+          ["Backleg_R", "Backleg_R.001", "Backleg_R.002"]
+        ],
+        "aim": [["Backbone.002", "Head", [0, 0.43, 0.9]]]
+      }
+    },
+    "regions": [
+      { "region": "head", "bone": "Head", "radius": 0.119 },
+      { "region": "neck", "bone": "Backbone.002", "toward": "Head", "radius": 0.106, "count": 3 },
+      {
+        "region": "upper-torso",
+        "bone": "Backbone.001",
+        "toward": "Backbone.002",
+        "radius": 0.182,
+        "count": 2
+      },
+      {
+        "region": "lower-torso",
+        "bone": "Backbone",
+        "toward": "Backbone.001",
+        "radius": 0.184,
+        "count": 2
+      },
+      { "region": "pelvis", "bone": "Hip", "toward": "Backbone", "radius": 0.168 },
+      {
+        "region": "left-front-upper-leg",
+        "bone": "Frontleg_L",
+        "toward": "Frontleg_L.001",
+        "radius": 0.061,
+        "count": 4
+      },
+      {
+        "region": "left-front-lower-leg",
+        "bone": "Frontleg_L.001",
+        "toward": "Frontleg_L.002",
+        "radius": 0.051,
+        "count": 3
+      },
+      { "region": "left-front-foot", "bone": "Frontleg_L.002", "radius": 0.055 },
+      {
+        "region": "right-front-upper-leg",
+        "bone": "Frontleg_R",
+        "toward": "Frontleg_R.001",
+        "radius": 0.061,
+        "count": 4
+      },
+      {
+        "region": "right-front-lower-leg",
+        "bone": "Frontleg_R.001",
+        "toward": "Frontleg_R.002",
+        "radius": 0.051,
+        "count": 3
+      },
+      { "region": "right-front-foot", "bone": "Frontleg_R.002", "radius": 0.055 },
+      {
+        "region": "left-hind-upper-leg",
+        "bone": "Backleg_L",
+        "toward": "Backleg_L.001",
+        "radius": 0.072,
+        "count": 4
+      },
+      {
+        "region": "left-hind-lower-leg",
+        "bone": "Backleg_L.001",
+        "toward": "Backleg_L.002",
+        "radius": 0.051,
+        "count": 3
+      },
+      { "region": "left-hind-foot", "bone": "Backleg_L.002", "radius": 0.055 },
+      {
+        "region": "right-hind-upper-leg",
+        "bone": "Backleg_R",
+        "toward": "Backleg_R.001",
+        "radius": 0.072,
+        "count": 4
+      },
+      {
+        "region": "right-hind-lower-leg",
+        "bone": "Backleg_R.001",
+        "toward": "Backleg_R.002",
+        "radius": 0.051,
+        "count": 3
+      },
+      { "region": "right-hind-foot", "bone": "Backleg_R.002", "radius": 0.055 }
+    ]
+  }
+}

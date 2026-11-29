@@ -10,6 +10,7 @@ use openlegend_simulation::{
     received::TemporalReceiptLocator,
     reception::ObserverSubject,
     runtime::{NativeWorldSession, RuntimeError},
+    state::Point,
 };
 use ring::{aead, hmac};
 use serde::{Serialize, de::DeserializeOwned};
@@ -35,6 +36,19 @@ const EVIDENCE_CURSOR: &[u8] = b"openlegend-private-evidence-cursor";
 pub(crate) const PRIVATE_CURSOR_BYTES: usize = 2048;
 
 const INVENTORY_GROUP: &[u8] = b"openlegend-private-inventory-group";
+const COMBAT_POSE: &[u8] = b"openlegend-private-combat-pose";
+
+#[derive(serde::Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CombatPoseStamp<Text> {
+    pub contact: Text,
+    pub at: f64,
+    pub fit: Text,
+    pub clip: Text,
+    pub phase: f64,
+    pub origin: Point,
+    pub heading: f64,
+}
 
 #[derive(serde::Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -196,6 +210,15 @@ impl ReferenceIssuer {
 
     pub(crate) fn open_gate_choice<T: DeserializeOwned>(&self, token: &str) -> Option<T> {
         self.open_private(b"gate-choice", token)
+    }
+
+    pub(crate) fn seal_combat_pose(&self, sample: &CombatPoseStamp<&str>) -> Option<String> {
+        self.seal_private(COMBAT_POSE, sample)
+            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
+    }
+
+    pub(crate) fn open_combat_pose(&self, token: &str) -> Option<CombatPoseStamp<String>> {
+        self.open_private(COMBAT_POSE, token)
     }
 
     fn seal_private(&self, purpose: &[u8], value: &impl Serialize) -> Option<String> {
@@ -577,6 +600,10 @@ impl PlayerReferences<'_> {
 
     pub fn body(&self, id: &str, life: u64) -> Result<String, serde_json::Error> {
         sign(&self.issuer.body, "", &(&self.scope, id, life))
+    }
+
+    pub(crate) fn seal_combat_pose(&self, sample: &CombatPoseStamp<&str>) -> Option<String> {
+        self.issuer.seal_combat_pose(sample)
     }
 
     pub fn person(&self, id: &str) -> Result<String, serde_json::Error> {

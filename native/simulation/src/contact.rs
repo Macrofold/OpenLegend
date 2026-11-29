@@ -9,10 +9,13 @@ mod impact;
 mod injury;
 mod motion;
 mod read;
+pub(crate) mod sweep;
 pub(crate) mod review;
+pub(crate) mod regional;
 pub(crate) use impact::{ContactAnswer, ContactStep, ImpactCursor};
 pub(crate) use injury::ContactInjury;
 pub(crate) use motion::{StrikeMotion, StrikeRoute, StrikeRouteStep, reach};
+pub use motion::StrikeFit;
 pub(crate) use read::{ContactKind, ContactRead};
 pub use review::{StrikePermission, StrikeReviewOffer};
 
@@ -133,6 +136,7 @@ pub(crate) fn stage_preparation(
 #[serde(rename_all = "lowercase")]
 pub(crate) enum StrikePhase {
     Windup,
+    Active,
     Recovery,
 }
 
@@ -319,6 +323,15 @@ pub(crate) fn valid_action(
                     }
                     _ => false,
                 }
+        }
+        Some(Active) => {
+            sweep::installed(installed, source, action)
+                .is_some_and(|(_, _, strike)| action.total_seconds == strike.seconds)
+                && action.stage == "working"
+                && action.strike_outcome.is_none()
+                && action.strike_motion.is_none()
+                && action.path.is_empty()
+                && action.navigation.is_none()
         }
         Some(Recovery) => {
             let deadline = source

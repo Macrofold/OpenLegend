@@ -1515,6 +1515,8 @@ pub struct ActorState {
         skip_serializing_if = "Option::is_none"
     )]
     pub scars: Option<IndexMap<String, f64>>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) injuries: Option<Vec<crate::contact::regional::Injury>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",

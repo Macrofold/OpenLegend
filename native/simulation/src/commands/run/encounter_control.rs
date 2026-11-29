@@ -135,6 +135,7 @@ impl CommandCursor {
                 })
                 == Some(true);
             if still_exact {
+                core.cancel_active_contact(&envelope.actor_id)?;
                 core.physical().replace_action(
                     &envelope.actor_id,
                     None,

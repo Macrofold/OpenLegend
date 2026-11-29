@@ -384,6 +384,33 @@ impl Scene {
             })
         })
     }
+
+    pub(super) fn visit_swept_sphere<'a>(
+        &'a self,
+        from: Point,
+        to: Point,
+        radius: f64,
+        mut visit: impl FnMut(&'a Shape),
+    ) {
+        let bounds = Bounds {
+            min: Point {
+                x: from.x.min(to.x) - radius,
+                y: from.y.min(to.y) - radius,
+                z: from.z.min(to.z) - radius,
+            },
+            max: Point {
+                x: from.x.max(to.x) + radius,
+                y: from.y.max(to.y) + radius,
+                z: from.z.max(to.z) + radius,
+            },
+        };
+        if let Some(index) = &self.shape_index {
+            index.visit(&|candidate| super::overlaps(candidate, &bounds, EPS), &mut |id| {
+                visit(&self.shapes[id]);
+                false
+            });
+        }
+    }
 }
 
 impl Shape {

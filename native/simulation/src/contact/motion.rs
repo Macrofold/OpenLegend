@@ -17,6 +17,35 @@ use crate::worlds::base_decision_offers::StrikePreparationRead;
 use serde::{Deserialize, Serialize};
 use std::mem::size_of;
 
+/// An installed clip's one damaging window and striking surface. The clip key
+/// binds the exact contact definition. Other clips remain presentation data.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StrikeFit {
+    pub surface: String,
+    pub begin_phase: f64,
+    pub end_phase: f64,
+    pub seconds: f64,
+}
+
+heap_record!(StrikeFit { surface });
+
+impl StrikeFit {
+    pub(crate) fn valid(&self) -> bool {
+        crate::values::is_safe_record_id(&self.surface)
+            && self.begin_phase >= 0.0
+            && self.begin_phase < self.end_phase
+            && self.end_phase <= 1.0
+            && self.seconds.is_finite()
+            && self.seconds > 0.0
+    }
+
+    pub(crate) fn phase(&self, elapsed: f64) -> f64 {
+        self.begin_phase + (self.end_phase - self.begin_phase) *
+            (elapsed / self.seconds).clamp(0.0, 1.0)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct StrikeMotion {

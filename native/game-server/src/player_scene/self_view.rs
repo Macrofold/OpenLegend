@@ -13,7 +13,7 @@ use openlegend_simulation::{
     reception::{AcousticPolicy, AttributeView},
     state::{CharacterTrait, Named, Point, action_phase_progress},
     text::JsText,
-    worlds::base_observed::{ObservedActionAnimation, SpeechVolume, StatusEffectProjection},
+    worlds::base_observed::{EffectTiming, ObservedActionAnimation, SpeechVolume, StatusEffectProjection, TimingClock},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -877,7 +877,17 @@ pub fn prepare_self(
                 .cloned()
                 .collect(),
             practice,
-            status_effects: facts.status_effects.to_vec(),
+            status_effects: facts.status_effects.iter().cloned().chain(
+                facts.regional_conditions().enumerate().map(|(index, (region, label, explanation, at, expires_at))| StatusEffectProjection {
+                    id: format!("injury:{region}:{index}"),
+                    label: label.into(),
+                    pose: None,
+                    particle: None,
+                    explanation: Some(explanation.into()),
+                    icon: None,
+                    timing: Some(EffectTiming { expires_at, duration_seconds: expires_at - at, clock: TimingClock::SimulationSeconds }),
+                }),
+            ).collect(),
             alive: facts.alive,
             has_work: facts.has_work(),
             life: facts.physical_life.unwrap_or(0),

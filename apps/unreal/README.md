@@ -46,6 +46,8 @@ pnpm exec tsx scripts/unreal-disposable-world.ts /private/tmp/openlegend-ue-worl
 
 The runner prints the temporary database name and keeps it available. In another terminal, use the same PostgreSQL host, port and user with the printed database name. Start Rust with the local-only environment below.
 
+For the fitted combat trial, package with `--combat-fit-plan apps/unreal/tools/combat-fit-trial.json`. Add `--combat-fit-receipt /path/to/build/receipt.json` to the disposable world command. The runner opens the ordinary Main world and pins only the exact fitted exports from that package. Both use `ue-preview`. [Qualification status](../../docs/maintainers/combat-and-threat-responses.md#physical-combat-contact-delivery)
+
 ```sh
 OPEN_LEGEND_AUTH_MODE=local OPEN_LEGEND_HOST=127.0.0.1 PORT=3210 AI_BUDGET_USD=0 \
 OPEN_LEGEND_DATABASE_URL="postgresql://127.0.0.1/PRINTED_DATABASE?sslmode=disable" \

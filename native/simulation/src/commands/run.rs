@@ -2371,6 +2371,7 @@ impl CommandCursor {
                     self.phase = Phase::Tail;
                 }
                 Phase::CancelClear => {
+                    core.cancel_active_contact(&actor_id)?;
                     core.physical().replace_action(
                         &actor_id,
                         None,

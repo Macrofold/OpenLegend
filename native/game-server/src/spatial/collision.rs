@@ -5,7 +5,7 @@
 use parry3d::{
     math::{Pose, Vector},
     query::{self, ShapeCastOptions},
-    shape::{Capsule, Cuboid, Cylinder, Shape, SharedShape},
+    shape::{Ball, Capsule, Cuboid, Cylinder, Shape, SharedShape},
 };
 
 use super::scene::Plane;
@@ -79,6 +79,47 @@ impl Solid {
             body,
             initial_contact,
         )
+    }
+
+    pub(super) fn sweep_sphere(
+        &self, from: Point, to: Point, radius: f64,
+    ) -> Option<(f64, Point, Point)> {
+        let sphere = Ball::new(radius as f32);
+        let pose = Pose::from_translation(vector(from));
+        let velocity = vector(sub(to, from));
+        let world = |point: Vector| Point {
+            x: f64::from(point.x),
+            y: f64::from(point.y),
+            z: f64::from(point.z),
+        };
+        if let Some(contact) = query::contact(&pose, &sphere, &self.pose, self.shape.as_ref(), 0.0)
+            .expect("supported sphere and solid")
+        {
+            // A strike beginning inside cover is obstructed. Mere contact at
+            // the start only blocks if its surface is moving inward.
+            return (contact.dist < 0.0 || contact.normal1.dot(velocity) > 0.0)
+                .then(|| (0.0, world(contact.point2), world(contact.normal2)));
+        }
+        let hit = query::cast_shapes(
+            &pose,
+            velocity,
+            &sphere,
+            &self.pose,
+            Vector::ZERO,
+            self.shape.as_ref(),
+            ShapeCastOptions {
+                max_time_of_impact: 1.0,
+                target_distance: 0.0,
+                stop_at_penetration: true,
+                compute_impact_geometry_on_penetration: true,
+            },
+        )
+        .expect("supported sphere and solid")?;
+        Some((
+            f64::from(hit.time_of_impact),
+            world(self.pose.translation + self.pose.rotation * hit.witness2),
+            world(self.pose.rotation * hit.normal2),
+        ))
     }
 }
 

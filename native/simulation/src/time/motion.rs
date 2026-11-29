@@ -78,7 +78,7 @@ pub(crate) fn private_motion_seconds(
             if let Some(action) = action.filter(|action| {
                 action.keeps_motion_sample() && !action.path.is_empty()
             }) {
-                let speed = installed.movement_speed(entity)?;
+                let speed = installed.movement_speed_at(entity, physical.header.sim_time)?;
                 bound = bound.min(
                     forecast.travel_for(*handle).min(
                         action

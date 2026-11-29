@@ -107,6 +107,8 @@ pub(crate) struct CombatPolicy {
     pub encounters: Option<EncounterPolicy>,
     pub impact_attention: ImpactAttention,
     pub unavailable_text: String,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub regional_injuries: Option<crate::contact::regional::RegionalPolicy>,
 }
 
 impl CombatPolicy {

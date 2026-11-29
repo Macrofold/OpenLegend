@@ -289,7 +289,11 @@ const arrow: RecipeFamilyDescriptor = {
       outputDefinition: {
         ...output,
         properties: [...new Set([...output.properties, 'projectile' as const])].sort(),
-        ammunition: { kind: 'arrow', damageBonus: numeric(candidate, 'damageBonus') },
+        ammunition: {
+          kind: 'arrow',
+          damageBonus: numeric(candidate, 'damageBonus'),
+          penetrationPerHarm: 1,
+        },
       },
       facts: [
         workFact(candidate),

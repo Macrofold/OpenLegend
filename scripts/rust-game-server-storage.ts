@@ -322,8 +322,30 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
   }
 }
 
-async function prepareCombatFits(references: readonly CombatFitReference[], index: AssetIndex) {
+async function prepareCombatFits(
+  references: readonly CombatFitReference[],
+  index: AssetIndex,
+  localFitDirectory?: string,
+) {
   if (references.length === 0) return [];
+  const decode = (bytes: Uint8Array) =>
+    new TextDecoder('utf-8', {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(bytes);
+  if (localFitDirectory) {
+    return Promise.all(
+      references.map(async (fit) => {
+        // A disposable package can carry its own immutable exports. Derive the
+        // file name from the pin and use the same exact-byte check as a release.
+        if (!/^[a-f0-9]{64}$/.test(fit.sha256)) throw new Error('Invalid combat fit digest.');
+        const bytes = await readFile(join(localFitDirectory, `${fit.sha256}.json`));
+        if (createHash('sha256').update(bytes).digest('hex') !== fit.sha256)
+          throw new Error(`Packaged combat fit differs for ${fit.bodyProfile}.`);
+        return { sha256: fit.sha256, source: decode(bytes) };
+      }),
+    );
+  }
   const resolver = await createAssetResolver({ index, publicOnly: true });
   const combatFits: { sha256: string; source: string }[] = [];
   try {
@@ -333,9 +355,7 @@ async function prepareCombatFits(references: readonly CombatFitReference[], inde
         throw new Error(`Missing selected combat fit for ${fit.bodyProfile}: ${fit.assetPath}`);
       const asset = await resolver(fit.assetPath);
       try {
-        const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-          await readFile(asset.path),
-        );
+        const source = decode(await readFile(asset.path));
         combatFits.push({ sha256: fit.sha256, source });
       } finally {
         await asset.release();
@@ -354,6 +374,7 @@ export async function writeRustGameServerStorage(
   openingUrl?: string,
   browserAssetIndex?: string | AssetIndex,
   includeNavigation = false,
+  localFitDirectory?: string,
 ) {
   const storage = JSON.stringify(await storageSchema());
   if (openingUrl) {
@@ -362,7 +383,11 @@ export async function writeRustGameServerStorage(
       typeof browserAssetIndex === 'object' ? browserAssetIndex : readAssetIndex(browserAssetIndex),
       readAssetConfiguration(),
     ]);
-    const combatFits = await prepareCombatFits(artifacts.combatFitReferences, assetIndex);
+    const combatFits = await prepareCombatFits(
+      artifacts.combatFitReferences,
+      assetIndex,
+      localFitDirectory,
+    );
     const definitions = JSON.stringify({
       ...artifacts.definitions,
       definitions: { ...artifacts.definitions.definitions, combatFits },

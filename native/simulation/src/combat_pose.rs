@@ -1,16 +1,22 @@
 //! Shared pose and continuous contact calculations for authored physical
 //! combat. Callers own the clock, candidate selection, work and effect budgets.
 
+use crate::contact::StrikeFit;
 use crate::execution::ExecutionError;
 use crate::host::retained_size::heap_record;
 use crate::host::{ByteBudget, ByteReservation};
 use crate::install::AuthoredManifest;
+use crate::simulation::InstalledWorld;
+use crate::simulation::PhysicalState;
 use crate::spatial::interpolate;
 use crate::state::{Entity, Point};
 use crate::work::{WorkMeters, WorkUnit};
 use serde::{Deserialize, Serialize};
 use std::mem::size_of;
 use std::ops::RangeInclusive;
+
+mod sweep;
+pub(crate) use sweep::BodySweep;
 
 const ZERO: Point = Point {
     x: 0.0,
@@ -25,16 +31,17 @@ const UP: Point = Point {
 const IDENTITY: [f64; 4] = [0.0, 0.0, 0.0, 1.0];
 const NEAR_ROTATION: f64 = 0.9995;
 
-/// The opt-in resting-fit experiment keeps the already-admitted native duck
-/// shape during a duck. Animated fits need a qualified duck track to replace it.
-pub(crate) fn resting_fit<'a>(
+/// Keep the admitted coarse duck envelope when this experiment has no fitted
+/// duck clip. An admitted fit supplies its own armed guard and motion.
+pub(crate) fn active_fit<'a>(
     manifest: &'a AuthoredManifest,
     body: &Entity,
 ) -> Option<&'a ValidatedFit> {
-    if body.spatial.local_pose.is_some() {
+    let fit = manifest.fit_for_body(body)?;
+    if body.spatial.local_pose.is_some() && fit.fit.motion.duck.is_none() {
         return None;
     }
-    manifest.fit_for(&body.ordinary_body_profile().id)
+    Some(fit)
 }
 
 fn add(a: Point, b: Point) -> Point {
@@ -202,6 +209,9 @@ pub struct FitSphere {
     pub radius: f64,
     /// Smaller values are farther outside for coincident layers.
     pub layer: u32,
+    /// A separately fitted guard is present only with an admitted held guard.
+    #[serde(default)]
+    pub guard: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -238,6 +248,24 @@ pub struct FitClip {
     pub key: String,
     pub looping: bool,
     pub tracks: Vec<FitTrack>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strike: Option<StrikeFit>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FitMotionClip {
+    clip: String,
+    duration: f64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FitMotion {
+    idle: Option<FitMotionClip>,
+    moving: Option<FitMotionClip>,
+    guard: Option<FitMotionClip>,
+    duck: Option<FitMotionClip>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -247,17 +275,31 @@ pub struct CombatFit {
     pub joints: Vec<FitJoint>,
     pub spheres: Vec<FitSphere>,
     pub clips: Vec<FitClip>,
+    #[serde(default)]
+    motion: FitMotion,
 }
 
 heap_record!(FitJoint {});
 heap_record!(FitSphere { key, region });
 heap_record!(FitKey {});
 heap_record!(FitTrack { keys });
-heap_record!(FitClip { key, tracks });
+heap_record!(FitMotionClip { clip });
+heap_record!(FitMotion {
+    idle,
+    moving,
+    guard,
+    duck
+});
+heap_record!(FitClip {
+    key,
+    tracks,
+    strike
+});
 heap_record!(CombatFit {
     joints,
     spheres,
-    clips
+    clips,
+    motion
 });
 crate::install::definition_layout!(
     CombatFit;
@@ -273,6 +315,7 @@ pub enum FitError {
     Joint(usize),
     Surface(usize),
     Clip(usize),
+    Motion,
     Reach,
 }
 
@@ -280,6 +323,8 @@ pub enum FitError {
 pub struct ValidatedFit {
     fit: CombatFit,
     reach: f64,
+    motion_clips: [Option<usize>; 4],
+    has_guard: bool,
 }
 
 heap_record!(ValidatedFit { fit });
@@ -302,6 +347,26 @@ pub struct PoseTransition<'a> {
     pub weight: f64,
 }
 
+/// Phase in normalized cycles on the shared game clock. An admitted action
+/// may hold its last nonlooping keyframe.
+#[derive(Clone, Copy)]
+pub(crate) struct CombatPoseClock {
+    pub clip: usize,
+    pub phase: f64,
+    rate: f64,
+}
+
+impl CombatPoseClock {
+    pub(crate) fn layer(self, seconds: f64) -> PoseLayer<'static> {
+        PoseLayer {
+            clip: self.clip,
+            phase: self.phase + seconds * self.rate,
+            weight: 1.0,
+            mask: None,
+        }
+    }
+}
+
 /// One sampled end of the admitted motion segment. The caller supplies both
 /// original endpoints when asking about a shorter prefix.
 #[derive(Clone, Copy)]
@@ -309,16 +374,6 @@ pub(crate) struct PoseEndpoint<'a> {
     pub root: JointTransform,
     pub layers: &'a [PoseLayer<'a>],
     pub transition: Option<&'a PoseTransition<'a>>,
-}
-
-impl PoseEndpoint<'_> {
-    pub(crate) fn at_rest(position: Point, heading: f64) -> Self {
-        Self {
-            root: JointTransform::heading(position, heading),
-            layers: &[],
-            transition: None,
-        }
-    }
 }
 
 /// Reused by one contact query. No fitted joints are allocated through the
@@ -334,6 +389,7 @@ pub(crate) struct PreparedBodyFit<'a> {
     body_scale: f64,
     from: &'a [JointTransform],
     to: &'a [JointTransform],
+    guard: bool,
 }
 
 impl BodyFitScratch {
@@ -377,6 +433,7 @@ impl BodyFitScratch {
             body_scale: scale,
             from: before,
             to: after,
+            guard: false,
         })
     }
 }
@@ -384,6 +441,11 @@ impl BodyFitScratch {
 impl<'a> PreparedBodyFit<'a> {
     pub(crate) fn shapes(&self) -> &'a [FitSphere] {
         self.fit.shapes()
+    }
+
+    pub(crate) fn with_guard(mut self, guard: bool) -> Self {
+        self.guard = guard;
+        self
     }
 
     /// Return one admitted surface's modeled endpoints. Every attack family
@@ -407,6 +469,7 @@ pub(crate) struct SphereMotion {
 pub(crate) struct FittedContact {
     pub surface: usize,
     pub geometry: SphereContact,
+    pub frame: SphereFrame,
     pub local_point: Point,
 }
 
@@ -420,21 +483,65 @@ impl PreparedBodyFit<'_> {
         interval: RangeInclusive<f64>,
         meters: &mut WorkMeters,
     ) -> Result<Option<FittedContact>, ExecutionError> {
+        self.contact(flight, radius, interval, None, false, meters)
+    }
+
+    pub(crate) fn first_striking_contact(
+        &self,
+        flight: [Point; 2],
+        radius: f64,
+        interval: RangeInclusive<f64>,
+        meters: &mut WorkMeters,
+    ) -> Result<Option<FittedContact>, ExecutionError> {
+        self.contact(flight, radius, interval, None, true, meters)
+    }
+
+    /// Freeze the body at the modeled point within its pose cell.
+    pub(crate) fn first_contact_at(
+        &self,
+        frame: f64,
+        flight: [Point; 2],
+        interval: RangeInclusive<f64>,
+        meters: &mut WorkMeters,
+    ) -> Result<Option<FittedContact>, ExecutionError> {
+        self.contact(flight, 0.0, interval, Some(frame), false, meters)
+    }
+
+    fn contact(
+        &self,
+        flight: [Point; 2],
+        radius: f64,
+        interval: RangeInclusive<f64>,
+        at: Option<f64>,
+        require_inward: bool,
+        meters: &mut WorkMeters,
+    ) -> Result<Option<FittedContact>, ExecutionError> {
         meters.charge(&[(WorkUnit::Tests, self.shapes().len() as u64)])?;
         let mut first: Option<FittedContact> = None;
         for (surface, shape) in self.shapes().iter().enumerate() {
+            if shape.guard && !self.guard {
+                continue;
+            }
             let motion = self.shape(surface).ok_or(ExecutionError::Invariant)?;
+            let centers = if let Some(at) = at {
+                [interpolate(motion.from.center, motion.to.center, at); 2]
+            } else {
+                [motion.from.center, motion.to.center]
+            };
             let Some(geometry) = sweep_sphere(
                 flight[0],
                 flight[1],
                 radius,
-                motion.from.center,
-                motion.to.center,
+                centers[0],
+                centers[1],
                 motion.from.radius,
                 interval.clone(),
             ) else {
                 continue;
             };
+            if require_inward && !geometry.inward {
+                continue;
+            }
             if first.is_none_or(|prior| {
                 geometry.enter < prior.geometry.enter
                     || geometry.enter == prior.geometry.enter
@@ -444,12 +551,12 @@ impl PreparedBodyFit<'_> {
                                 self.shapes()[prior.surface].key.as_str(),
                             )
             }) {
-                let local_point = motion
-                    .frame(geometry.enter)
-                    .local_point(geometry.point, motion.scale);
+                let frame = motion.frame(at.unwrap_or(geometry.enter));
+                let local_point = frame.local_point(geometry.point, motion.scale);
                 first = Some(FittedContact {
                     surface,
                     geometry,
+                    frame,
                     local_point,
                 });
             }
@@ -487,7 +594,7 @@ impl ValidatedFit {
     /// Validate the immutable export at installation and compute a
     /// conservative radius that covers all admitted rotations and blends.
     pub fn new(mut fit: CombatFit) -> Result<Self, FitError> {
-        if fit.spheres.is_empty() {
+        if !fit.spheres.iter().any(|shape| !shape.guard) {
             return Err(FitError::NoSurfaces);
         }
         if !fit.reference_height.is_finite() || fit.reference_height <= 0.0 {
@@ -508,8 +615,8 @@ impl ValidatedFit {
         keys.try_reserve_exact(fit.spheres.len().max(fit.clips.len()))
             .map_err(|_| FitError::Capacity)?;
         for (index, sphere) in fit.spheres.iter().enumerate() {
-            if sphere.key.is_empty()
-                || sphere.region.is_empty()
+            if !crate::values::is_safe_record_id(&sphere.key)
+                || !crate::values::is_safe_record_id(&sphere.region)
                 || sphere.joint >= fit.joints.len()
                 || !finite(sphere.offset)
                 || !sphere.radius.is_finite()
@@ -530,6 +637,13 @@ impl ValidatedFit {
         seen.resize(fit.joints.len(), usize::MAX);
         for (index, clip) in fit.clips.iter_mut().enumerate() {
             if clip.key.is_empty() {
+                return Err(FitError::Clip(index));
+            }
+            if clip.strike.as_ref().is_some_and(|strike| {
+                clip.looping
+                    || !strike.valid()
+                    || !fit.spheres.iter().any(|shape| shape.key == strike.surface)
+            }) {
                 return Err(FitError::Clip(index));
             }
             keys.push((clip.key.as_str(), index));
@@ -579,7 +693,45 @@ impl ValidatedFit {
         if !reach.is_finite() {
             return Err(FitError::Reach);
         }
-        Ok(Self { fit, reach })
+        let mut motion_clips = [None; 4];
+        for (index, binding) in [
+            &fit.motion.idle,
+            &fit.motion.moving,
+            &fit.motion.guard,
+            &fit.motion.duck,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if let Some(binding) = binding {
+                let clip = fit
+                    .clips
+                    .iter()
+                    .position(|clip| clip.key == binding.clip)
+                    .ok_or(FitError::Motion)?;
+                if !binding.duration.is_finite()
+                    || binding.duration <= 0.0
+                    || !binding.duration.recip().is_finite()
+                    || fit.clips[clip].looping != (index < 2)
+                {
+                    return Err(FitError::Motion);
+                }
+                motion_clips[index] = Some(clip);
+            }
+        }
+        if motion_clips[0].is_none() && motion_clips[1..].iter().any(Option::is_some) {
+            return Err(FitError::Motion);
+        }
+        let has_guard = fit.spheres.iter().any(|shape| shape.guard);
+        if has_guard && motion_clips[2].is_none() {
+            return Err(FitError::Motion);
+        }
+        Ok(Self {
+            fit,
+            reach,
+            motion_clips,
+            has_guard,
+        })
     }
 
     pub fn joint_count(&self) -> usize {
@@ -592,6 +744,120 @@ impl ValidatedFit {
 
     pub fn clip_index(&self, key: &str) -> Option<usize> {
         self.fit.clips.iter().position(|clip| clip.key == key)
+    }
+
+    pub(crate) fn strike(&self, key: &str) -> Option<(usize, &StrikeFit)> {
+        let index = self.clip_index(key)?;
+        Some((index, self.fit.clips[index].strike.as_ref()?))
+    }
+
+    pub(crate) fn clip_next_knot(&self, clip: usize, phase: f64) -> Option<f64> {
+        self.fit
+            .clips
+            .get(clip)?
+            .tracks
+            .iter()
+            .filter_map(|track| {
+                track
+                    .keys
+                    .get(track.keys.partition_point(|key| key.phase <= phase))
+                    .map(|key| key.phase)
+            })
+            .min_by(f64::total_cmp)
+    }
+
+    pub(crate) fn clip_previous_knot(&self, clip: usize, phase: f64) -> Option<f64> {
+        self.fit
+            .clips
+            .get(clip)?
+            .tracks
+            .iter()
+            .filter_map(|track| {
+                let upper = track.keys.partition_point(|key| key.phase <= phase);
+                track.keys.get(upper.checked_sub(1)?).map(|key| key.phase)
+            })
+            .max_by(f64::total_cmp)
+    }
+
+    pub(crate) fn authorized_clock(&self, key: &str, phase: f64) -> Option<CombatPoseClock> {
+        let clip = self.clip_index(key)?;
+        phase.is_finite().then_some(CombatPoseClock {
+            clip,
+            phase,
+            rate: 1.0,
+        })
+    }
+
+    pub(crate) fn clip_key(&self, clip: usize) -> Option<&str> {
+        self.fit.clips.get(clip).map(|clip| clip.key.as_str())
+    }
+
+    /// Resolve installed clips from retained action deadlines and world time.
+    /// This first fit samples walking in clock cycles. Stride synchronization
+    /// still needs qualification against motion on the displayed route.
+    pub(crate) fn has_strikes(&self) -> bool {
+        self.fit.clips.iter().any(|clip| clip.strike.is_some())
+    }
+
+    pub(crate) fn clock_for(&self, body: &Entity, at: f64) -> Option<CombatPoseClock> {
+        if let (Some(local), Some(binding), Some(clip)) = (
+            body.spatial.local_pose.as_ref(),
+            self.fit.motion.duck.as_ref(),
+            self.motion_clips[3],
+        ) {
+            return Some(CombatPoseClock {
+                clip,
+                phase: ((at - local.started_at) / binding.duration).clamp(0.0, 1.0),
+                rate: 1.0 / binding.duration,
+            });
+        }
+        let actor = body.actor.as_ref()?;
+        let action = actor.action.as_ref();
+        if let Some(action) =
+            action.filter(|action| action.strike_phase == Some(crate::contact::StrikePhase::Active))
+            && let Some((clip, strike)) = action
+                .definition_id
+                .as_deref()
+                .and_then(|key| self.strike(key))
+        {
+            let elapsed = (strike.seconds - action.remaining_seconds).clamp(0.0, strike.seconds);
+            return Some(CombatPoseClock {
+                clip,
+                phase: strike.begin_phase
+                    + (strike.end_phase - strike.begin_phase) * elapsed / strike.seconds,
+                rate: (strike.end_phase - strike.begin_phase) / strike.seconds,
+            });
+        }
+        if let (Some(guard), Some(binding), Some(clip)) = (
+            action.and_then(|action| action.guard.as_ref()),
+            self.fit.motion.guard.as_ref(),
+            self.motion_clips[2],
+        ) {
+            return Some(CombatPoseClock {
+                clip,
+                phase: (1.0 + (at - guard.ready_at) / binding.duration).clamp(0.0, 1.0),
+                rate: 1.0 / binding.duration,
+            });
+        }
+        if (body.spatial.flight.is_some()
+            || action
+                .is_some_and(|action| action.stage == "approaching" && action.has_ground_motion()))
+            && actor.alive
+            && !actor.incapacitated
+            && let (Some(binding), Some(clip)) = (&self.fit.motion.moving, self.motion_clips[1])
+        {
+            return Some(CombatPoseClock {
+                clip,
+                phase: at / binding.duration,
+                rate: 1.0 / binding.duration,
+            });
+        }
+        let (binding, clip) = (self.fit.motion.idle.as_ref()?, self.motion_clips[0]?);
+        Some(CombatPoseClock {
+            clip,
+            phase: at / binding.duration,
+            rate: 1.0 / binding.duration,
+        })
     }
 
     pub fn reach(&self) -> f64 {
@@ -622,6 +888,23 @@ impl ValidatedFit {
             interval,
         )
         .is_some()
+    }
+
+    pub(crate) fn held_guard(
+        &self,
+        physical: &PhysicalState,
+        installed: &InstalledWorld,
+        body: &Entity,
+    ) -> bool {
+        self.has_guard
+            && body
+                .actor
+                .as_ref()
+                .and_then(|actor| actor.action.as_ref())
+                .is_some_and(|action| {
+                    crate::contact::guard::current_profile(physical, installed, body, action)
+                        .is_some()
+                })
     }
 
     /// Evaluate installed layers in caller-funded scratch. A local result can
@@ -759,6 +1042,12 @@ impl SphereFrame {
             self.center,
             rotate(self.rotation, scale(local_point, body_scale)),
         )
+    }
+
+    /// Length inside the frozen surface from this entry point. The direction
+    /// is the committed normalized travel direction in the same world axes.
+    pub(crate) fn interior_length(self, entry: Point, direction: Point) -> f64 {
+        (-2.0 * dot(subtract(entry, self.center), direction)).clamp(0.0, 2.0 * self.radius)
     }
 }
 

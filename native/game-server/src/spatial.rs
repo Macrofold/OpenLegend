@@ -244,6 +244,12 @@ impl SpatialProvider {
         {
             return Err(SpatialError::InvalidQuery);
         }
+        if q.solid_sphere_sweeps.iter().any(|sweep| {
+            !finite(sweep.from) || !finite(sweep.to)
+                || !sweep.radius.is_finite() || sweep.radius <= 0.0
+        }) {
+            return Err(SpatialError::InvalidQuery);
+        }
         if q.flight.iter().any(|leg| {
             !finite(leg.from)
                 || !finite(leg.to)
@@ -277,6 +283,9 @@ impl SpatialProvider {
         let flight = q.flight.iter().map(|leg| self.can_fly(leg)).collect();
         let movement_rays = collect_funded_answers(&q.movement_rays, |ray| {
             self.movement_ray(ray, &mut allocation)
+        })?;
+        let solid_sphere_sweeps = collect_funded_answers(&q.solid_sphere_sweeps, |sweep| {
+            self.solid_sphere_sweep(sweep, &mut allocation)
         })?;
         let support = q
             .support
@@ -370,6 +379,7 @@ impl SpatialProvider {
             walking,
             flight,
             movement_rays,
+            solid_sphere_sweeps,
             support,
             standing,
             surface_lines,
@@ -436,6 +446,28 @@ impl SpatialProvider {
         Ok(Some(MovementRayHit { fraction, collider_ids }))
     }
 
+    fn solid_sphere_sweep(
+        &self,
+        sweep: &openlegend_simulation::geometry::SolidSphereSweep,
+        allocation: &mut ByteReservation,
+    ) -> Result<Option<openlegend_simulation::geometry::SolidSphereHit>, SpatialError> {
+        use openlegend_simulation::geometry::SolidSphereHit;
+        let mut closest: Option<(f64, &str, Point, Point)> = None;
+        self.scene.visit_swept_sphere(sweep.from, sweep.to, sweep.radius, |shape| {
+            if let Some((fraction, point, normal)) = shape.solid.as_ref()
+                .and_then(|solid| solid.sweep_sphere(sweep.from, sweep.to, sweep.radius))
+                && closest.is_none_or(|prior| (fraction, shape.id.as_str()) < (prior.0, prior.1))
+            {
+                closest = Some((fraction, &shape.id, point, normal));
+            }
+        });
+        let Some((fraction, collider, point, normal)) = closest else {
+            return Ok(None);
+        };
+        allocation.resize(allocation.bytes().checked_add(collider.len()).ok_or(SpatialError::Capacity)?)?;
+        Ok(Some(SolidSphereHit { fraction, collider_id: collider.into(), point, normal }))
+    }
+
     fn reserve_answers(
         &self,
         q: &GeometryQueries,
@@ -450,6 +482,8 @@ impl SpatialProvider {
             + q.walking.len()
             + q.flight.len()
             + size_of::<Option<MovementRayHit>>() * q.movement_rays.len()
+            + size_of::<Option<openlegend_simulation::geometry::SolidSphereHit>>()
+                * q.solid_sphere_sweeps.len()
             + q.standing.len()
             + 8 * q.sound.len()
             + size_of::<BodySweepAnswer>() * q.body_sweeps.len()

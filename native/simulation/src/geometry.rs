@@ -216,6 +216,23 @@ pub struct MovementRayHit {
     pub collider_ids: Vec<String>,
 }
 
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SolidSphereSweep {
+    pub from: Point,
+    pub to: Point,
+    pub radius: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SolidSphereHit {
+    pub fraction: f64,
+    pub collider_id: String,
+    pub point: Point,
+    pub normal: Point,
+}
+
 /// Return the interaction-anchor line to check once both bodies are within
 /// reach. This prepares a ray only. The caller still owns permission and the
 /// meaning of a clear or obstructed answer.
@@ -552,6 +569,8 @@ pub struct GeometryQueries {
     pub flight: Vec<FlightSegment>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub movement_rays: Vec<SightRay>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub solid_sphere_sweeps: Vec<SolidSphereSweep>,
     pub support: Vec<SupportQuery>,
     pub standing: Vec<StandingQuery>,
     pub surface_lines: Vec<SurfaceLineQuery>,
@@ -632,6 +651,8 @@ pub struct GeometryAnswers {
     pub flight: Vec<bool>,
     #[serde(default)]
     pub movement_rays: Vec<Option<MovementRayHit>>,
+    #[serde(default)]
+    pub solid_sphere_sweeps: Vec<Option<SolidSphereHit>>,
     pub support: Vec<Option<SurfacePoint>>,
     pub standing: Vec<bool>,
     pub surface_lines: Vec<Option<SurfaceLineAnswer>>,
@@ -742,6 +763,7 @@ mod query_custody {
 
     heap_record!(SightRay {});
     heap_record!(MovementRayHit { collider_ids });
+    heap_record!(SolidSphereSweep {});
     heap_record!(WalkingSegment { from, to, body });
     heap_record!(RelativeSupport {});
     heap_record!(SupportQuery {
@@ -786,6 +808,7 @@ mod query_custody {
         walking,
         flight,
         movement_rays,
+        solid_sphere_sweeps,
         support,
         standing,
         surface_lines,
@@ -814,6 +837,7 @@ impl GeometryQueries {
             && self.walking.is_empty()
             && self.flight.is_empty()
             && self.movement_rays.is_empty()
+            && self.solid_sphere_sweeps.is_empty()
             && self.support.is_empty()
             && self.standing.is_empty()
             && self.surface_lines.is_empty()
@@ -837,6 +861,7 @@ impl GeometryQueries {
             walking: Vec::new(),
             flight: Vec::new(),
             movement_rays: Vec::new(),
+            solid_sphere_sweeps: Vec::new(),
             support: Vec::new(),
             standing: Vec::new(),
             surface_lines: Vec::new(),
@@ -866,6 +891,7 @@ impl GeometryQueries {
             || self.walking.len() != answer.walking.len()
             || self.flight.len() != answer.flight.len()
             || self.movement_rays.len() != answer.movement_rays.len()
+            || self.solid_sphere_sweeps.len() != answer.solid_sphere_sweeps.len()
             || self.support.len() != answer.support.len()
             || self.standing.len() != answer.standing.len()
             || self.surface_lines.len() != answer.surface_lines.len()
@@ -890,6 +916,14 @@ impl GeometryQueries {
                 && point.z.is_finite()
                 && !point.surface_id.is_empty()
         };
+        if answer.solid_sphere_sweeps.iter().flatten().any(|hit| {
+            !(0.0..=1.0).contains(&hit.fraction)
+                || !crate::values::is_safe_record_id(&hit.collider_id)
+                || [hit.point.x, hit.point.y, hit.point.z, hit.normal.x, hit.normal.y, hit.normal.z]
+                    .into_iter().any(|value| !value.is_finite())
+        }) {
+            return Err(GeometryAnswerError::Invalid);
+        }
         if answer.movement_rays.iter().flatten().any(|hit| {
             !(0.0..=1.0).contains(&hit.fraction)
                 || hit.collider_ids.is_empty()

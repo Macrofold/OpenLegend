@@ -70,7 +70,10 @@ pub(crate) fn can_steer(
     Ok(entity
         .actor
         .as_ref()
-        .is_some_and(|actor| actor.alive && !actor.incapacitated)
+        .is_some_and(|actor| actor.alive && !actor.incapacitated
+            && actor.action.as_ref().is_none_or(|action| {
+                action.strike_phase != Some(crate::contact::StrikePhase::Active)
+            }))
         && entity.actively_participates()
         && !installed
             .capabilities
@@ -118,7 +121,7 @@ pub(super) fn input_boundary(
                         .ok_or(ExecutionError::Invariant)?;
                     bound = bound.min(
                         mechanics.travel_for(handle)
-                            / core.state.installed.movement_speed(entity)?,
+                            / core.state.installed.movement_speed_at(entity, now)?,
                     );
                 }
             }
@@ -203,7 +206,7 @@ impl SteeringPreparation {
             let from = entity
                 .supported_position()
                 .ok_or(ExecutionError::Invariant)?;
-            let distance = core.state.installed.movement_speed(entity)?
+            let distance = core.state.installed.movement_speed_at(entity, result.at)?
                 * seconds.min(steering.ends_at - result.at);
             result.targets.push(Target {
                 actor: core

@@ -947,6 +947,19 @@ fn validate_entity(
                 return Err(InstallError::CurrentFormat);
             }
         }
+        if let Some(injuries) = &actor.injuries {
+            let rules = crate::contact::regional::policy(installed.body_policy)
+                .ok_or(InstallError::CurrentFormat)?;
+            let mut causes = std::collections::BTreeSet::new();
+            let mut regions = std::collections::BTreeSet::new();
+            if injuries.is_empty() || injuries.iter().any(|injury| {
+                !injury.valid(rules, now) || injury.life > actor.physical_life.unwrap_or(0)
+                    || !causes.insert(&injury.cause)
+                    || !regions.insert(&injury.region)
+            }) {
+                return Err(InstallError::CurrentFormat);
+            }
+        }
         if let Some(scars) = &actor.scars {
             let policy = installed
                 .body_policy

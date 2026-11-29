@@ -135,6 +135,25 @@ pub(crate) fn apply_contact(
     toward_source: Point,
     raw_injury: f64,
 ) -> Result<Defense, ExecutionError> {
+    apply_interception(core, defender, Some(toward_source), raw_injury)
+}
+
+/// Use the same guard consequence after its fitted surface physically caught
+/// the stroke. The shape has already selected the protected direction.
+pub(crate) fn apply_fitted_contact(
+    core: &mut CoreMutation<'_>,
+    defender: &str,
+    raw_injury: f64,
+) -> Result<Defense, ExecutionError> {
+    apply_interception(core, defender, None, raw_injury)
+}
+
+fn apply_interception(
+    core: &mut CoreMutation<'_>,
+    defender: &str,
+    toward_source: Option<Point>,
+    raw_injury: f64,
+) -> Result<Defense, ExecutionError> {
     let ordinary = Defense {
         prevented: 0.0,
         injury: raw_injury,
@@ -168,7 +187,7 @@ pub(crate) fn apply_contact(
         || guard.phase == GuardPhase::Recovery
         || now < guard.ready_at
         || now >= guard.expires_at
-        || !profile.covers(guard.facing, toward_source)
+        || toward_source.is_some_and(|direction| !profile.covers(guard.facing, direction))
     {
         return Ok(ordinary);
     }

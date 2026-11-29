@@ -79,6 +79,19 @@ export interface BodyPolicy {
     };
     impactAttention: { importance: number; urgency: number };
     unavailableText: string;
+    regionalInjuries?: Record<
+      string,
+      {
+        name: string;
+        description: string;
+        minimumHarm: number;
+        recoverySeconds: number;
+        movementFactor: number;
+        exertionFactor: number;
+        depthResistance: number;
+        surfaceHarmFactor: number;
+      }
+    >;
   };
   zeroHealth: {
     player: 'incapacitate' | 'die';
@@ -126,13 +139,17 @@ export interface BodyPolicy {
     reconsiderationInputs: Array<{ key: string; when: StatusCondition; director: boolean }>;
   };
 }
-function fields(value: unknown, required: string[]): asserts value is Record<string, unknown> {
+function fields(
+  value: unknown,
+  required: string[],
+  optional: string[] = [],
+): asserts value is Record<string, unknown> {
   if (
     !value ||
     typeof value !== 'object' ||
     Array.isArray(value) ||
     required.some((key) => !Object.hasOwn(value, key)) ||
-    Object.keys(value).some((key) => !required.includes(key))
+    Object.keys(value).some((key) => !required.includes(key) && !optional.includes(key))
   )
     throw new Error('Invalid body policy fields.');
 }
@@ -190,14 +207,53 @@ export function validateBodyPolicy(
     text(p.description);
   }
   if (policy.combat !== null) {
-    fields(policy.combat, [
-      'targets',
-      'humanIssuedTargets',
-      'projectileContact',
-      'encounters',
-      'impactAttention',
-      'unavailableText',
-    ]);
+    fields(
+      policy.combat,
+      [
+        'targets',
+        'humanIssuedTargets',
+        'projectileContact',
+        'encounters',
+        'impactAttention',
+        'unavailableText',
+      ],
+      ['regionalInjuries'],
+    );
+    const injuries = policy.combat.regionalInjuries;
+    if (injuries !== undefined) {
+      if (
+        !injuries ||
+        typeof injuries !== 'object' ||
+        Array.isArray(injuries) ||
+        !Object.keys(injuries).length
+      )
+        throw new Error('Invalid installed regional injury policy.');
+      for (const [region, rule] of Object.entries(injuries)) {
+        fields(rule, [
+          'name',
+          'description',
+          'minimumHarm',
+          'recoverySeconds',
+          'movementFactor',
+          'exertionFactor',
+          'depthResistance',
+          'surfaceHarmFactor',
+        ]);
+        if (
+          !/^[a-z0-9:-]+$/u.test(region) ||
+          ![rule.minimumHarm, rule.recoverySeconds, rule.depthResistance].every(
+            (n) => Number.isFinite(n) && n > 0,
+          ) ||
+          ![rule.movementFactor, rule.exertionFactor].every(
+            (n) => Number.isFinite(n) && n > 0 && n <= 1,
+          ) ||
+          !(rule.surfaceHarmFactor >= 0 && rule.surfaceHarmFactor <= 1)
+        )
+          throw new Error('Invalid regional injury rule.');
+        text(rule.name);
+        text(rule.description);
+      }
+    }
     if (!['injure-vulnerable-body', 'stop-only'].includes(policy.combat.projectileContact))
       throw new Error('Invalid installed projectile contact response.');
     const encounter = policy.combat.encounters;

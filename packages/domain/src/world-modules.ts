@@ -245,6 +245,8 @@ export interface WorldExperimentGuide {
  * The release owns the sampled payload. The world record retains only its pin. */
 export interface CombatFitReference {
   bodyProfile: string;
+  /** Match a body using this selected rig without fitting other appearances. */
+  appearance?: string;
   assetPath: string;
   sha256: string;
 }
@@ -503,11 +505,12 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     if (!Array.isArray(manifest.combatFits)) throw new Error('Invalid world combat fit selection.');
     const selected = new Set<string>();
     for (const fit of manifest.combatFits) {
-      object(fit, ['bodyProfile', 'assetPath', 'sha256']);
+      object(fit, ['bodyProfile', 'appearance', 'assetPath', 'sha256']);
       if (
         typeof fit.bodyProfile !== 'string' ||
         fit.bodyProfile.length === 0 ||
         selected.has(fit.bodyProfile) ||
+        (fit.appearance !== undefined && (typeof fit.appearance !== 'string' || !fit.appearance)) ||
         !isRepositoryAssetPath(fit.assetPath) ||
         typeof fit.sha256 !== 'string' ||
         !/^[0-9a-f]{64}$/.test(fit.sha256)
@@ -2021,8 +2024,8 @@ export function validateWorldModules(world: WorldState): void {
     if (
       e.actor?.action?.type === 'strike' &&
       e.actor.action.strikePhase &&
-      (!['windup', 'recovery'].includes(e.actor.action.strikePhase ?? '') ||
-        (e.actor.action.strikePhase === 'windup' && e.actor.action.strikeOutcome !== undefined) ||
+      (!['windup', 'active', 'recovery'].includes(e.actor.action.strikePhase ?? '') ||
+        (e.actor.action.strikePhase !== 'recovery' && e.actor.action.strikeOutcome !== undefined) ||
         (e.actor.action.strikePhase === 'recovery' &&
           (!['hit', 'miss'].includes(e.actor.action.strikeOutcome ?? '') ||
             e.actor.combatReadyAt === undefined)))

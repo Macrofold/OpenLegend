@@ -1243,6 +1243,7 @@ enum UndoKey {
     Remains(usize, u64),
     PendingDeath(usize, u64),
     Scar(usize, u64, String),
+    Injuries(usize, u64),
     Contacts(usize, u64),
     Placement(usize, u64),
     Flight(usize, u64),
@@ -1502,6 +1503,10 @@ enum Undo {
         key: String,
         before: Option<(usize, f64)>,
         root_present: bool,
+    },
+    Injuries {
+        entity: EntityHandle,
+        before: Option<Vec<crate::contact::regional::Injury>>,
     },
     Contacts {
         entity: EntityHandle,
@@ -2244,6 +2249,12 @@ impl PhysicalJournal {
                     let id = entity.id.clone();
                     state.entities.settle_operational_memory(handle, &mut self.reservation, true)?;
                     state.bodies.refresh(&state.entities, &id)?;
+                }
+                Undo::Injuries { entity, before } => {
+                    state.entities.resolve_mut(entity)
+                        .and_then(|entry| entry.actor.as_mut())
+                        .ok_or(ExecutionError::Invariant)?.injuries = before;
+                    state.entities.settle_operational_memory(entity, &mut self.reservation, true)?;
                 }
                 Undo::Scar {
                     entity,

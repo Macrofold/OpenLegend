@@ -333,13 +333,19 @@ impl ProjectileSettle {
             let extent = source.actual_extent();
             source_exited = moving_point_contact(point, point, origin, origin, extent).is_none();
             if source_exited {
-                let manifest = &core.state.installed.manifest;
-                if let Some(fit) = resting_fit(manifest, source).filter(|fit|
-                    distance(origin, point) <= fit.reach() * (extent.height / fit.reference_height()) + space_epsilon
+                let installed = &core.state.installed;
+                let manifest = &installed.manifest;
+                let height = source.ordinary_body_profile().height;
+                if let Some(fit) = active_fit(manifest, source).filter(|fit|
+                    distance(origin, point) <= fit.reach() * (height / fit.reference_height()) + space_epsilon
                 ) {
-                    let root = PoseEndpoint::at_rest(origin, source.spatial.heading);
-                    source_exited = BodyFitScratch::default().prepare(fit, extent.height, root, root, budget)?
-                        .first_contact([point, point], 0.0, 0.0..=0.0, &mut core.journal.meters)?
+                    let root = JointTransform::heading(origin, source.spatial.heading);
+                    let mut scratch = BodyFitScratch::default();
+                    let (prepared, frame) = scratch.sample(
+                        fit, height, root, fit.clock_for(source, at), budget,
+                    )?;
+                    source_exited = prepared.with_guard(fit.held_guard(state, installed, source))
+                        .first_contact_at(frame, [point, point], 0.0..=0.0, &mut core.journal.meters)?
                         .is_none();
                 }
             }
@@ -368,7 +374,8 @@ impl Terminal {
         let flight = &state.projectiles.flights.get(id).ok_or(ExecutionError::Invariant)?.flight;
         let point = flight.position;
         let space_epsilon = core.state.installed.spatial.epsilon;
-        let manifest = &core.state.installed.manifest;
+        let installed = &core.state.installed;
+        let manifest = &installed.manifest;
         let mut body = None;
         let mut fitted = None;
         let mut scratch = BodyFitScratch::default();
@@ -387,7 +394,7 @@ impl Terminal {
                     return false;
                 };
                 let extent = candidate.actual_extent();
-                let fit = resting_fit(manifest, candidate);
+                let fit = active_fit(manifest, candidate);
                 if launch_overlap(flight, candidate, origin, extent)
                     || fit.is_some() && initial_source(flight, candidate)
                 {
@@ -399,14 +406,17 @@ impl Terminal {
                     return false;
                 }
                 if let Some(fit) = fit {
-                    if distance(origin, point) > fit.reach() * (extent.height / fit.reference_height()) + space_epsilon {
+                    let height = candidate.ordinary_body_profile().height;
+                    if distance(origin, point) > fit.reach() * (height / fit.reference_height()) + space_epsilon {
                         return false;
                     }
-                    let root = PoseEndpoint::at_rest(origin, candidate.spatial.heading);
-                    let hit = scratch.prepare(fit, extent.height, root, root, budget)
-                        .and_then(|prepared| prepared.first_contact(
-                            [point, point], 0.0, 0.0..=0.0, &mut core.journal.meters,
-                        ));
+                    let root = JointTransform::heading(origin, candidate.spatial.heading);
+                    let clock = fit.clock_for(candidate, state.header.sim_time);
+                    let hit = scratch.sample(fit, height, root, clock, budget)
+                        .and_then(|(prepared, frame)| {
+                            prepared.with_guard(fit.held_guard(state, installed, candidate))
+                                .first_contact_at(frame, [point, point], 0.0..=0.0, &mut core.journal.meters)
+                        });
                     return match hit {
                         Ok(Some(hit)) => {
                             body = Some(candidate);
@@ -711,16 +721,62 @@ impl Terminal {
                         * scar_factor(policy, entry, ScarEffect::IncomingInjury);
                     let storage = budget.reserve(entry.id.len() + self.shot.len())?;
                     let id = entry.id.clone();
-                    let direction = Point { x: -flight.direction.x, y: -flight.direction.y, z: -flight.direction.z };
-                    let defense = crate::contact::guard::apply_contact(core, &id, direction, injury)?;
+                    let travel = flight.direction;
+                    let direction = Point { x: -travel.x, y: -travel.y, z: -travel.z };
+                    let installed = core.state.installed.clone();
+                    let (surface, penetration, guard_eligible) = if let Some(fitted) = &self.fitted {
+                        let fit = installed.manifest.fit_for(&fitted.profile)
+                            .ok_or(ExecutionError::Invariant)?;
+                        let surface = fit.shapes().get(fitted.hit.surface)
+                            .ok_or(ExecutionError::Invariant)?;
+                        let ammunition = installed.retained.items.get(&flight.ammunition.id)
+                            .filter(|definition| definition.pin == flight.ammunition)
+                            .and_then(|definition| definition.ammunition.as_ref())
+                            .ok_or(ExecutionError::Invariant)?;
+                        let penetration = ammunition.penetration_per_harm.map(|budget_per_harm| {
+                            crate::contact::regional::Penetration {
+                                frame: fitted.hit.frame,
+                                entry: fitted.hit.geometry.point,
+                                direction: travel,
+                                budget_per_harm,
+                            }
+                        });
+                        (Some(surface), penetration, surface.guard)
+                    } else {
+                        (None, None, true)
+                    };
+                    let defense = if guard_eligible {
+                        crate::contact::guard::apply_contact(core, &id, direction, injury)?
+                    } else {
+                        crate::contact::guard::Defense { prevented: 0.0, injury }
+                    };
+                    let delivered = if let Some((surface, fitted)) = surface.zip(self.fitted.as_ref()) {
+                        crate::contact::regional::resolve(
+                            core, &id, &self.shot,
+                            crate::contact::regional::RegionalImpact {
+                                region: &surface.region,
+                                point: fitted.hit.local_point,
+                                harm: defense.injury,
+                                penetration,
+                            },
+                            budget,
+                        )?
+                    } else {
+                        defense.injury
+                    };
                     self.raw_injury = injury;
-                    self.prevented_injury = defense.prevented;
-                    self.injury = Some(HealthChangeCursor::new(
-                        core, &id, -defense.injury, &self.shot, None, None, budget,
-                    )?);
-                    drop(storage);
+                    self.prevented_injury = (defense.prevented + defense.injury - delivered).max(0.0);
                     self.before = Some(before);
-                    self.hit = true;
+                    self.after = before;
+                    self.hit = delivered > 0.0;
+                    if self.hit {
+                        self.injury = Some(HealthChangeCursor::new(
+                            core, &id, -delivered, &self.shot, None, None, budget,
+                        )?);
+                    } else {
+                        self.phase = Phase::Physical;
+                    }
+                    drop(storage);
                     continue;
                 }
                 self.hit = flight.practice

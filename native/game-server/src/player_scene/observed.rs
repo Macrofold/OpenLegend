@@ -3,7 +3,7 @@
 
 use super::PublicArt;
 use super::SceneError;
-use crate::player_references::PlayerReferences;
+use crate::player_references::{CombatPoseStamp, PlayerReferences};
 use indexmap::IndexMap;
 use openlegend_simulation::{
     capture::{PlayerObservedBody, PlayerPerception, WitnessedContactMotion},
@@ -38,6 +38,7 @@ pub struct PreparedContacts {
     pub current_place_label: Option<JsText>,
     pub sight_confirmed_through: Option<f64>,
     motion: Vec<PreparedMotion>,
+    first_combat_pose: Option<usize>,
     custody: ByteReservation,
 }
 
@@ -48,6 +49,57 @@ struct PreparedMotion {
 }
 
 impl PreparedContacts {
+    /// Detailed picking is optional until the ordinary view and its motion
+    /// paths are funded. A tight view budget keeps the ordinary contact.
+    pub(crate) fn prepare_combat_poses(
+        &mut self,
+        read: &PlayerPerception<'_>,
+        references: &PlayerReferences<'_>,
+    ) {
+        let Some(first) = self.first_combat_pose.take() else { return };
+        for (index, row) in read.bodies().enumerate().skip(first) {
+            let Some(row) = row else { continue };
+            let Some(sample) = row.combat_pose else { continue };
+            let Some(at) = row.body_facet().and_then(|body| body.pose_support.as_ref())
+                .map(|support| support.pose_measured_through) else { continue };
+            let bytes = crate::player_references::PRIVATE_CURSOR_BYTES + sample.fit_id.len()
+                + sample.clip.len() + std::mem::size_of::<CombatSphereView>() * sample.shapes.len();
+            let size = self.custody.bytes();
+            if self.custody.resize(size.saturating_add(bytes)).is_err() { break; }
+            let contact = &mut self.entities[index];
+            let Some(reference) = references.seal_combat_pose(&CombatPoseStamp {
+                contact: contact.id.as_str(),
+                at,
+                fit: &sample.fit_id,
+                clip: &sample.clip,
+                phase: sample.phase,
+                origin: contact.position,
+                heading: contact.heading,
+            }) else {
+                let _ = self.custody.resize(size);
+                continue;
+            };
+            contact.combat_pose = Some(CombatPoseView {
+                reference,
+                from: at,
+                until: at,
+                fit_sha256: sample.fit_id.clone(),
+                body_height: sample.body_height,
+                animation: CombatAnimationView {
+                    clip: sample.clip.clone(),
+                    from_phase: sample.phase,
+                    until_phase: sample.phase,
+                    from_heading: contact.heading,
+                    until_heading: contact.heading,
+                },
+                shapes: sample.shapes.iter().map(|shape| CombatSphereView {
+                    center: shape.center,
+                    radius: shape.radius,
+                }).collect(),
+            });
+        }
+    }
+
     /// Fund only the optional overlays once the ordinary view has its budget.
     pub(crate) fn prepare_witnessed_motion(
         &mut self,
@@ -97,6 +149,12 @@ impl PreparedContacts {
                 continue;
             }
             let contact = &mut self.entities[prepared.contact];
+            if contact.combat_pose.as_ref().is_some_and(|pose| {
+                pose.from != prepared.motion.end_time()
+                    || contact.position != prepared.motion.end_position()
+            }) {
+                contact.combat_pose = None;
+            }
             contact.position = prepared.motion.end_position();
             contact.position_measured_at = Some(prepared.motion.end_time());
             contact.support_surface_id = prepared.support;
@@ -174,6 +232,47 @@ struct StorageHint {
     revision: Option<u64>,
 }
 
+#[derive(PartialEq, Serialize)]
+struct CombatSphereView {
+    center: Point,
+    radius: f64,
+}
+
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CombatAnimationView {
+    clip: String,
+    from_phase: f64,
+    until_phase: f64,
+    from_heading: f64,
+    until_heading: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CombatPoseView {
+    reference: String,
+    from: f64,
+    until: f64,
+    fit_sha256: String,
+    body_height: f64,
+    animation: CombatAnimationView,
+    shapes: Vec<CombatSphereView>,
+}
+
+impl PartialEq for CombatPoseView {
+    fn eq(&self, other: &Self) -> bool {
+        // An equivalent sample can be sealed with a new nonce. Its earlier
+        // reference remains usable for that same sample on this contact.
+        self.from == other.from
+            && self.until == other.until
+            && self.fit_sha256 == other.fit_sha256
+            && self.body_height == other.body_height
+            && self.animation == other.animation
+            && self.shapes == other.shapes
+    }
+}
+
 /// The exact ordinary `EntityView` fields backed by permitted capture families.
 #[derive(PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -208,6 +307,8 @@ pub struct ObservedEntity {
     observed_moving: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     witnessed_motion: Option<Arc<WitnessedContactMotion>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    combat_pose: Option<CombatPoseView>,
     position: Point,
     #[serde(skip_serializing_if = "Option::is_none")]
     position_measured_at: Option<f64>,
@@ -273,6 +374,7 @@ pub fn prepare_contacts(
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
     let mut first_motion = None;
+    let mut first_combat_pose = None;
     for (index, row) in read.bodies().enumerate() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
@@ -284,6 +386,9 @@ pub fn prepare_contacts(
         )?;
         if first_motion.is_none() && row.witnessed_motion().is_some() {
             first_motion = Some(index);
+        }
+        if first_combat_pose.is_none() && row.combat_pose.is_some() {
+            first_combat_pose = Some(index);
         }
         entities.push(project_contact(
             row,
@@ -301,6 +406,7 @@ pub fn prepare_contacts(
             current_place_label: read.current_place_label.cloned(),
             sight_confirmed_through: read.sight_confirmed_through,
             motion: Vec::new(),
+            first_combat_pose,
             custody,
         },
         first_motion,
@@ -478,6 +584,7 @@ fn project_contact(
         health,
         observed_moving,
         witnessed_motion: None,
+        combat_pose: None,
         position: body.position,
         position_measured_at: (row.ground_playback_target || kind.as_ref() == "animal")
             .then(|| received.pose_support.as_ref().map(|support| support.pose_measured_through))
@@ -579,7 +686,7 @@ impl EntityFields<'_> {
             "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-            "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
+            "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -603,7 +710,7 @@ impl Serialize for EntityFields<'_> {
           "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-          "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
+          "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

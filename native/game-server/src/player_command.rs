@@ -1162,6 +1162,36 @@ impl PlayerCommands {
                                 .as_ref()
                                 .and_then(|contact| Some((contact.id.as_str(), contact.life?)))
                                 .or_else(||remedy.as_ref().map(|(id,life,_)|(id.as_str(),*life)));
+                            if let Some((point, basis)) = raw.aim_point.zip(raw.aim_basis.as_ref())
+                                && let Some(reference) = basis.pose_reference.as_deref()
+                            {
+                                let _pose_storage = begin_budget.reserve(reference.len() * 3)
+                                    .map_err(|_| StoreError::Capacity)?;
+                                let pose = begin_references.open_combat_pose(reference);
+                                let verified = if let Some((pose, (id, life))) = pose.zip(indicated_life)
+                                    && Some(pose.contact.as_str()) == raw.target_id.as_deref()
+                                    && Some(pose.at) == basis.displayed_at
+                                    && pose.at <= world.accepted_progress()?.at
+                                {
+                                    world.matches_stamped_combat_point(openlegend_simulation::runtime::StampedCombatPoint {
+                                        body_id: id,
+                                        physical_life: life,
+                                        fit_id: &pose.fit,
+                                        clip: &pose.clip,
+                                        phase: pose.phase,
+                                        origin: pose.origin,
+                                        heading: pose.heading,
+                                        point,
+                                    })?
+                                } else {
+                                    false
+                                };
+                                if !verified {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "aim-point", "That displayed shape changed. Choose a new point.",
+                                    )));
+                                }
+                            }
                             let ranged_target = match (raw.aim_point, indicated_life) {
                                 (Some(point), subject) => Some(RuntimeRangedTarget::Point {
                                     point,
@@ -1337,6 +1367,10 @@ struct AimBasis {
         skip_serializing_if = "Option::is_none"
     )]
     body_reference: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pose_reference: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    displayed_at: Option<f64>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -1392,13 +1426,17 @@ impl CommandRequest {
             (Some(_), Some(basis)) if matches!(command.kind, CommandKind::Aim | CommandKind::ShootOnce | CommandKind::ReleaseShot)
                 && command.body_reference.is_none() =>
             {
+                let stamped = basis.pose_reference.is_some() || basis.displayed_at.is_some();
                 match (&basis.body_reference, &basis.surface_id, &basis.shape_id, basis.empty_space) {
                     (Some(body), None, None, false) => valid_body_reference(body)
-                        && command.target_id.as_deref().is_some_and(id),
+                        && command.target_id.as_deref().is_some_and(id)
+                        && (!stamped || basis.pose_reference.as_ref().is_some_and(|token| {
+                            !token.is_empty() && token.len() <= crate::player_references::PRIVATE_CURSOR_BYTES
+                        }) && basis.displayed_at.is_some_and(|at| at.is_finite() && at >= 0.0)),
                     (None, Some(static_id), None, false) | (None, None, Some(static_id), false) => {
-                        id(static_id) && command.target_id.is_none()
+                        !stamped && id(static_id) && command.target_id.is_none()
                     }
-                    (None, None, None, true) => command.target_id.is_none(),
+                    (None, None, None, true) => !stamped && command.target_id.is_none(),
                     _ => false,
                 }
             }

@@ -92,7 +92,14 @@ export interface PlayerInteractionAvailability {
 export interface CommandInput {
   execution?: AttackExecutionControl;
   aimPoint?: Position;
-  aimBasis?: { bodyReference?: string; surfaceId?: string; shapeId?: string; emptySpace?: true };
+  aimBasis?: {
+    bodyReference?: string;
+    poseReference?: string;
+    displayedAt?: number;
+    surfaceId?: string;
+    shapeId?: string;
+    emptySpace?: true;
+  };
   bodyReference?: string;
   /** A contextual shortcut must still select this exact offer at command admission.
    * Omitted for an explicitly chosen menu action. Not native command authority. */
@@ -581,6 +588,22 @@ export interface EntityView extends Named {
   positionMeasuredAt?: number;
   /** Contiguous visible ground motion in increasing game time. */
   witnessedMotion?: { points: Array<Position & { at: number }> };
+  /** Fitted pose and picking geometry for the admitted body sample. */
+  combatPose?: {
+    reference: string;
+    from: number;
+    until: number;
+    fitSha256: string;
+    bodyHeight: number;
+    animation: {
+      clip: string;
+      fromPhase: number;
+      untilPhase: number;
+      fromHeading?: number;
+      untilHeading?: number;
+    };
+    shapes: Array<{ center: Position; radius: number; endCenter?: Position }>;
+  };
   observedCarried?: {
     items: Array<{ itemKindAsObserved: string }>;
     /** An omitted time equals this view's sightConfirmedThrough. */

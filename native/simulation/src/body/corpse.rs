@@ -133,6 +133,7 @@ pub(super) fn construct(entity: &Entity, id: String, kind: &str) -> Result<Entit
             inventory_inspection: None,
             attention_capacity: None,
             scars: None,
+            injuries: None,
             conditions: None,
             combat_ready_at: None,
             evasion_ready_at: None,

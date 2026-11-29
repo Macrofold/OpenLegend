@@ -116,8 +116,10 @@ impl AdvanceCursor {
             .take()
             .ok_or_else(invalid)?
             .finish(core, answer, budget)?;
-        if !core.state.physical.projectiles.flights.is_empty() {
-            let roster = self.roster.as_ref().ok_or_else(invalid)?;
+        let roster = self.roster.as_ref().ok_or_else(invalid)?;
+        if !core.state.physical.projectiles.flights.is_empty()
+            || crate::time::projectiles::melee::has_active(core, roster)
+        {
             let binding = self.binding(core)?;
             self.projectile_prediction = Some(ProjectilePrediction::prepare(
                 core, roster, &steering, self.input_seconds, self.input_seconds, binding, budget,
@@ -148,6 +150,9 @@ impl AdvanceCursor {
             PredictionStep::Done(seconds) if seconds == 0.0 => {
                 let prediction = self.projectile_prediction.take().ok_or_else(invalid)?;
                 self.projectile_steering = None;
+                if let Some(strikes) = prediction.strike_boundaries(0.0, budget)? {
+                    self.working = Some(SliceActions::at_strike_boundary(core, strikes, budget)?);
+                }
                 self.projectile_settlement = Some(prediction.into_settlement(0.0, budget)?);
                 self.projectile_before_move = true;
                 self.phase = Phase::ProjectileSettle;
@@ -187,6 +192,12 @@ impl AdvanceCursor {
         if std::mem::take(&mut self.projectile_before_move) {
             self.discard_mechanics()?;
             self.phase = Phase::Predict;
+            if let Some(work) = self.working.take() {
+                self.endpoint = Some(EndpointCursor::new(
+                    core, self.roster.as_ref().ok_or_else(invalid)?, &[], 0.0, Some((work, 0.0)), binding, budget,
+                )?);
+                self.flush = Some(Phase::Predict);
+            }
         } else {
             self.phase = Phase::SenseEnd;
         }
@@ -237,7 +248,9 @@ impl AdvanceCursor {
             endpoint = None;
             landing = false;
         }
+        let mut strikes = None;
         if let Some(prediction) = self.projectile_prediction.take() {
+            strikes = prediction.strike_boundaries(seconds, budget)?;
             self.projectile_settlement = Some(prediction.into_settlement(seconds, budget)?);
         }
         if !(seconds > 0.0) || !seconds.is_finite() {
@@ -252,7 +265,9 @@ impl AdvanceCursor {
         self.material = crate::material_exposure::MaterialSlice::capture(
             core, weather.incident, end_incident, budget,
         )?;
-        self.working = Some(SliceActions::capture(core, participants, &steering, budget)?);
+        let mut working = SliceActions::capture(core, participants, &steering, budget)?;
+        working.strikes = strikes;
+        self.working = Some(working);
         // Eligibility is reconciled after any command/status work and before
         // the saved countdown receives time. No new decision receives a draw.
         for handle in participants.animals() {

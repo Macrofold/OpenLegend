@@ -87,7 +87,7 @@ def import_model(source, destination, fit=None):
 def export_combat_fit(fit, assets):
     """Sample the actual imported rig. Shape authors supply fitting and phase knots."""
     pose_api = unreal.AnimPoseExtensions
-    clip_api = unreal.AnimationBlueprintLibrary
+    clip_api = unreal.AnimationLibrary
     meshes = [asset for asset in assets if isinstance(asset, unreal.SkeletalMesh)]
     if not meshes:
         raise ValueError("Fitted combat requires a skeletal mesh.")
@@ -104,43 +104,92 @@ def export_combat_fit(fit, assets):
                    and asset.get_name().endswith(spec["assetSuffix"])]
         if len(matches) != 1 or matches[0].get_editor_property("skeleton") != skeleton:
             raise ValueError(f"Missing exact fitted clip {key} on the imported skeleton.")
-        phases = spec["phases"]
+        phases = spec.get("phases")
+        if phases is None:
+            samples = spec["samples"]
+            if not isinstance(samples, int) or samples <= 0:
+                raise ValueError(f"Fitted clip {key} has no sample intervals.")
+            phases = [sample / samples for sample in range(samples + 1)]
         if (not phases or phases[0] != 0 or phases[-1] != 1
                 or any(not math.isfinite(p) for p in phases)
                 or any(a >= b for a, b in zip(phases, phases[1:]))):
             raise ValueError(f"Fitted clip {key} requires increasing phases from 0 to 1.")
-        clips.append((key, matches[0], spec))
-    if not clips or not fit["spheres"]:
+        strike = spec.get("strike")
+        if strike:
+            phases = sorted(set(phases + [strike["beginPhase"], strike["endPhase"]]))
+        clips.append((key, matches[0], spec["looping"], phases, strike))
+    if not clips or not (fit.get("spheres") or fit.get("regions")):
         raise ValueError("A combat fit requires selected clips and fitted surfaces.")
 
-    reference = pose_api.get_reference_pose(skeleton)
+    # Fit the actual opening pose of the exact rig the game plays. Import can
+    # fold scale into the root track differently from the skeleton's bind pose.
+    reference_clip = next((clip for key, clip, _, _, _ in clips if key == "idle"), clips[0][1])
+    reference = pose_api.get_anim_pose_at_time(reference_clip, 0.0, options)
     available = set(map(str, pose_api.get_bone_names(reference)))
+
+    def imported_bone(name):
+        if name in available:
+            return name
+        # Interchange can replace punctuation in a glTF node name. An exact
+        # name always wins. Never resolve an ambiguous normalized name.
+        normalized = ''.join(character for character in name.casefold() if character.isalnum())
+        matches = [candidate for candidate in available if ''.join(character for character in candidate.casefold()
+                   if character.isalnum()) == normalized]
+        if len(matches) != 1:
+            raise ValueError(f"Fitted joint {name} is missing or ambiguous on the imported rig.")
+        return matches[0]
+
+    def game_vector(vector):
+        return {"x": -vector.y / 100, "y": vector.z / 100, "z": vector.x / 100}
+
+    spheres = [{**sphere, "bone": imported_bone(sphere["bone"])} for sphere in fit.get("spheres", [])]
+    for region in fit.get("regions", []):
+        name = region["region"]
+        bone = imported_bone(region["bone"])
+        origin = pose_api.get_bone_pose(reference, bone, unreal.AnimPoseSpaces.WORLD)
+        toward = region.get("toward")
+        if toward:
+            end = pose_api.get_bone_pose(reference, imported_bone(toward), unreal.AnimPoseSpaces.WORLD)
+            offset = origin.rotation.unrotate_vector(end.translation - origin.translation)
+        else:
+            offset = unreal.Vector()
+        count = region.get("count", 1)
+        for index in range(count):
+            spheres.append({"key": f"{name}-{index + 1}", "region": name, "bone": bone,
+                            "offset": game_vector(offset * ((index + 0.5) / count)),
+                            "radius": region["radius"], "layer": region.get("layer", 0),
+                            **({"guard": True} if region.get("guard") else {})})
     parents = {}
-    for sphere in fit["spheres"]:
+    for sphere in spheres:
         bone = sphere["bone"]
-        if bone not in available:
-            raise ValueError(f"Fitted joint {bone} does not exist on the selected rig.")
         chain = list(reversed(clip_api.find_bone_path_to_root(clips[0][1], bone)))
         for index, name in enumerate(chain):
             parents[str(name)] = str(chain[index - 1]) if index else None
     names = list(parents)
     joint_ids = {name: index for index, name in enumerate(names)}
-    yaw = unreal.Rotator(yaw=fit["modelYawDegrees"])
+    yaw = unreal.Rotator(yaw=fit["modelYawDegrees"]).quaternion()
+    accumulated_scale = {}
+    rest_scale = {}
 
     def convert(transform, name):
         scale = transform.scale3d
-        if any(abs(value - 1.0) > 1e-5 for value in (scale.x, scale.y, scale.z)):
-            raise ValueError(f"Bake nonunit scale on {name} before fitting combat.")
-        t, q = transform.translation, transform.rotation
-        if parents[name] is None:
-            t, q = yaw.rotate_vector(t), yaw.quaternion() * q
+        uniform = scale.x
+        if (uniform <= 0 or max(abs(uniform - scale.y), abs(uniform - scale.z)) > 1e-5
+                or abs(uniform - rest_scale.setdefault(name, uniform)) > 1e-5):
+            raise ValueError(f"Bake changing or nonuniform scale on {name} before fitting combat. "
+                             f"Sample ({scale.x}, {scale.y}, {scale.z}), reference {rest_scale.get(name)}.")
+        parent = parents[name]
+        parent_scale = accumulated_scale.get(parent, 1.0)
+        accumulated_scale[name] = parent_scale * uniform
+        t, q = transform.translation * parent_scale, transform.rotation
+        if parent is None:
+            t, q = yaw.rotate_vector(t), yaw * q
         # Same basis as OpenLegendCoordinates.h. Rotation's axial vector
         # changes sign under this reflected basis while translation does not.
         rotation = [q.y, -q.z, -q.x, q.w]
-        if next(value for value in rotation if value != 0) < 0:
-            rotation = [-value for value in rotation]
-        return {"translation": {"x": -t.y / 100, "y": t.z / 100, "z": t.x / 100},
-                "rotation": rotation}
+        divisor = math.copysign(math.sqrt(sum(value * value for value in rotation)),
+                                next(value for value in rotation if value != 0))
+        return {"translation": game_vector(t), "rotation": [value / divisor for value in rotation]}
 
     joints = []
     for name in names:
@@ -149,31 +198,35 @@ def export_combat_fit(fit, assets):
         joints.append({"rest": rest} if parent is None else {"parent": joint_ids[parent], "rest": rest})
     fit_clips = []
     clip_bindings = {}
-    for key, clip, spec in clips:
+    lengths = {}
+    for key, clip, looping, phases, strike in clips:
         length = clip_api.get_sequence_length(clip)
+        lengths[key] = length
         tracks = [{"joint": joint_ids[name], "keys": []} for name in names]
-        poses = pose_api.get_anim_pose_at_time_intervals(clip, [p * length for p in spec["phases"]], options)
-        for phase, pose in zip(spec["phases"], poses, strict=True):
+        for phase in phases:
+            pose = pose_api.get_anim_pose_at_time(clip, phase * length, options)
             if not pose_api.is_valid(pose):
                 raise ValueError(f"Could not sample fitted clip {key} at {phase}.")
             for name, track in zip(names, tracks, strict=True):
                 transform = convert(pose_api.get_bone_pose(pose, name), name)
-                if parents[name] is None:
-                    root = joints[joint_ids[name]]["rest"]["translation"]
-                    t = transform["translation"]
-                    if any(abs(t[axis] - root[axis]) > 1e-4 for axis in ("x", "z")):
-                        raise ValueError(f"Remove root travel from fitted clip {key} before export.")
                 track["keys"].append({"phase": phase, "transform": transform})
-        if spec["looping"] and any(t["keys"][0]["transform"] != t["keys"][-1]["transform"] for t in tracks):
-            raise ValueError(f"Close the fitted clip loop {key} before export.")
-        fit_clips.append({"key": key, "looping": spec["looping"], "tracks": tracks})
-        clip_bindings[key] = {"path": clip.get_path_name(), "looping": spec["looping"]}
+        if looping:
+            for track in tracks:
+                first, last = [track["keys"][index]["transform"] for index in (0, -1)]
+                if (any(abs(first["translation"][axis] - last["translation"][axis]) > 1e-5 for axis in "xyz")
+                        or abs(sum(a*b for a, b in zip(first["rotation"], last["rotation"], strict=True))) < 1-1e-8):
+                    raise ValueError(f"Close the fitted clip loop {key} before export.")
+                track["keys"][-1]["transform"] = first
+        fit_clips.append({"key": key, "looping": looping, "tracks": tracks, **({"strike": strike} if strike else {})})
+        clip_bindings[key] = {"path": clip.get_path_name(), "looping": looping}
 
-    spheres = [{**{k: shape[k] for k in ("key", "region", "offset", "radius", "layer")},
-                "joint": joint_ids[shape["bone"]]} for shape in fit["spheres"]]
+    for sphere in spheres:
+        sphere["joint"] = joint_ids[sphere.pop("bone")]
+    motion = {slot: {"clip": clip, "duration": lengths[clip] * fit["gameSecondsPerClipSecond"]}
+              for slot, clip in fit.get("motion", {}).items()}
     output = Path(fit["export"])
     output.write_text(json.dumps({"referenceHeight": fit["referenceHeight"], "joints": joints,
-                                  "spheres": spheres, "clips": fit_clips},
+                                  "spheres": spheres, "clips": fit_clips, **({"motion": motion} if motion else {})},
                                  allow_nan=False, separators=(",", ":")), encoding="utf-8")
     output.with_suffix(".clips.json").write_text(json.dumps(clip_bindings), encoding="utf-8")
 
@@ -591,15 +644,17 @@ def import_scenery(source, destination, master):
 
 def run(request):
     plan = json.loads(request.read_text(encoding="utf-8"))
-    scenery = {}
-    canopy = foliage_material()
-    for number, (appearance, source) in enumerate(plan["scenery"].items()):
-        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy)
     bindings = {}
     for number, (appearance, source) in enumerate(plan["models"].items()):
         bindings[appearance] = import_model(
             Path(source), f"/Game/CurrentArt/Model{number}", plan.get("combatFits", {}).get(appearance)
         )
+    if plan.get("onlyCombatFits"):
+        return
+    scenery = {}
+    canopy = foliage_material()
+    for number, (appearance, source) in enumerate(plan["scenery"].items()):
+        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy)
     illustrations = {
         appearance: import_texture(source, f"/Game/CurrentArt/Illustration{number}")
         for number, (appearance, source) in enumerate(plan["illustrations"].items())

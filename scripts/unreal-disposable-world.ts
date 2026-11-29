@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The preview uses the production world and export owners with a disposable database.
-import { cp, mkdir, realpath } from 'node:fs/promises';
+import { cp, mkdir, readFile, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { AuthorityRepository } from '../apps/server/src/authority.js';
 import { prepareWorldForStartup } from '../apps/server/src/initial-world-preparation.js';
 import { PostgresDatabase } from '../apps/server/src/postgres.js';
@@ -12,15 +13,24 @@ import {
   createBaseNativeProofWorld,
 } from '../packages/domain/src/worlds/base/native-proof.js';
 import { initializeCollisionRuntime } from '../packages/spatial/src/rapier.js';
+import { createWorld, NPC_ID, PLAYER_ID } from '../packages/domain/src/worlds/base/world.js';
+import { validateModuleManifest } from '../packages/domain/src/world-modules.js';
 import { createDisposableDatabase } from './disposable-postgres.mjs';
 import { writeRustGameServerStorage } from './rust-game-server-storage.js';
 import { writeOpeningRecords } from './rust-opening-records.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const [output, languagePath, browserPath, ...rest] = process.argv.slice(2);
-if (!output || !languagePath || !browserPath || rest.length)
+const [output, languagePath, browserPath, combatOption, receiptPath, ...rest] =
+  process.argv.slice(2);
+if (
+  !output ||
+  !languagePath ||
+  !browserPath ||
+  rest.length ||
+  (combatOption !== undefined && (combatOption !== '--combat-fit-receipt' || !receiptPath))
+)
   throw new Error(
-    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY BROWSER_DIST',
+    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY BROWSER_DIST [--combat-fit-receipt PACKAGED_RECEIPT]',
   );
 const parent = await realpath(dirname(resolve(output)));
 const run = join(parent, basename(resolve(output)));
@@ -30,6 +40,23 @@ if (!isAbsolute(fromCheckout) && fromCheckout !== '..' && !fromCheckout.startsWi
 const language = await realpath(languagePath);
 const browser = await realpath(browserPath);
 const release = join(run, 'release');
+const receipt = receiptPath ? await realpath(receiptPath) : undefined;
+const fits = receipt
+  ? z
+      .object({
+        outcome: z.literal('built'),
+        art: z.object({
+          combatFits: z.record(
+            z.string().min(1),
+            z.object({
+              bodyProfile: z.string().min(1),
+              sha256: z.string().regex(/^[a-f0-9]{64}$/),
+            }),
+          ),
+        }),
+      })
+      .parse(JSON.parse(await readFile(receipt, 'utf8'))).art.combatFits
+  : undefined;
 const admin = process.env.OPENLEGEND_FIXTURE_ADMIN_URL;
 if (!admin)
   throw new Error('Set OPENLEGEND_FIXTURE_ADMIN_URL to a disposable loopback PostgreSQL cluster.');
@@ -37,7 +64,7 @@ if (!admin)
 await mkdir(run);
 const database = await createDisposableDatabase(admin);
 const worldId = 'ue-preview';
-const actor = BASE_NATIVE_PROOF.player.id;
+const actor = fits ? PLAYER_ID : BASE_NATIVE_PROOF.player.id;
 const account = 'local-player';
 const commands = createInterface({ input: process.stdin, terminal: false });
 const shutdown = () => commands.close();
@@ -46,15 +73,23 @@ process.on('SIGTERM', shutdown);
 
 try {
   await initializeCollisionRuntime();
-  const world = createBaseNativeProofWorld(
-    {
-      creatorAccountIds: [account],
-      playerAccountId: account,
-    },
-    worldId,
-  );
+  const accounts = { creatorAccountIds: [account], playerAccountId: account };
+  const world = fits
+    ? createWorld(undefined, accounts, { worldId, playerId: actor, residentId: NPC_ID })
+    : createBaseNativeProofWorld(accounts, worldId);
+  if (fits) {
+    world.moduleManifest.combatFits = Object.entries(fits).map(
+      ([appearance, { bodyProfile, sha256 }]) => ({
+        appearance,
+        bodyProfile,
+        sha256,
+        assetPath: `combat-fits/${sha256}.json`,
+      }),
+    );
+    validateModuleManifest(world.moduleManifest);
+  }
   const opening = prepareWorldForStartup(
-    { world, speed: 1, manuallyPaused: true },
+    { world, speed: 1, manuallyPaused: !fits },
     new Map([[actor, account]]),
     [],
     false,
@@ -73,7 +108,13 @@ try {
   } finally {
     await setup.close();
   }
-  await writeRustGameServerStorage(release, database.url, undefined, true);
+  await writeRustGameServerStorage(
+    release,
+    database.url,
+    undefined,
+    true,
+    receipt ? join(dirname(receipt), 'combat-fits') : undefined,
+  );
   await cp(language, join(release, 'language'), { recursive: true });
   await cp(browser, join(release, 'browser'), { recursive: true });
   console.log(`Prepared world ${worldId} in database ${database.details.database}.`);

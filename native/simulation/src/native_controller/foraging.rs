@@ -470,7 +470,8 @@ impl ForageChoice {
             next.work = None;
         }
         let food = perceive_food(profile, &mut next, &seen, at, here, reach,
-            hungry && !action.is_some_and(|action| action.strike_phase == Some(crate::contact::StrikePhase::Windup)),
+            hungry && !action.is_some_and(|action| matches!(action.strike_phase,
+                Some(crate::contact::StrikePhase::Windup | crate::contact::StrikePhase::Active))),
             &ranks)?;
         if food.is_none() && let Some(rules) = &profile.hunt {
             let hunt = hunt::HuntRead {

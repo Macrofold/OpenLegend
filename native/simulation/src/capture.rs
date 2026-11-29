@@ -178,6 +178,8 @@ pub(crate) struct CapturedBodyBinding {
     _player_reservation: Option<ByteReservation>,
     #[serde(skip)]
     pub(crate) witnessed_motion: Option<Arc<WitnessedContactMotion>>,
+    #[serde(skip)]
+    pub(crate) combat_pose: Option<crate::runtime::CombatPoseSample>,
     pub first: usize,
     pub count: usize,
 }
@@ -530,6 +532,7 @@ pub(crate) fn capture_actor_perception(
                 player: player_body,
                 _player_reservation: player_reservation,
                 witnessed_motion: witness.and_then(|paths| paths.current(state, actor_id, id)),
+                combat_pose: None,
                 first,
                 count: current.len() - first,
             });
@@ -667,6 +670,32 @@ pub(crate) fn capture_actor_perception(
             })
         })
         .transpose()?;
+    if player.is_some() && state.installed.manifest.has_combat_fits() {
+        let now = state.physical.header.sim_time;
+        let current = &evidence.cut().current;
+        for binding in &mut bodies {
+            let Some(physical_life) = binding.physical_life else { continue };
+            // Sample only the exact direct pose. A current label or earlier
+            // sight grant cannot disclose a newer guard or moving limb.
+            binding.combat_pose = current[binding.first..binding.first + binding.count].iter()
+                .find_map(|field| {
+                    let crate::reception::SensoryFacet::Body { body } = &field.value else { return None };
+                    let support = field.pose_support.as_ref()?;
+                    if support.availability.is_some() || support.role != crate::reception::FacetRole::Direct
+                        || support.pose_measured_through != now {
+                        return None;
+                    }
+                    crate::runtime::sample_combat_pose(state, crate::runtime::CombatPoseScope {
+                        body_id: &binding.source_id,
+                        physical_life,
+                        appearance: body.appearance.as_unicode()?,
+                        origin: body.position,
+                        heading: body.heading,
+                        at: now,
+                    }, budget).ok().flatten()
+                });
+        }
+    }
     Ok(CapturedActorPerception {
         world_id: state.physical.header.id.clone(),
         actor_id: actor_id.to_owned(),

@@ -423,9 +423,11 @@ impl EndpointCursor {
                         } else {
                             self.check_pending_release = action.attack_execution.as_ref()
                                 .is_some_and(|timing| timing.pending_release.is_some());
+                            let interception = self.actions.as_ref().and_then(|(actions, _)| actions.strikes.as_ref())
+                                .and_then(|strikes| strikes.hit(handle));
                             self.work = Some(MoveAdvanceCursor::new(
                                 &entity.id, elapsed, self.binding, &self.budget,
-                            )?);
+                            )?.with_strike_interception(interception));
                         }
                     }
                     let answer = answer.take().map(|answer| match answer {

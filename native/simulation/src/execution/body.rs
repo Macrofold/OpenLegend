@@ -301,6 +301,40 @@ impl PhysicalMutation<'_> {
         self.state.bodies.refresh(&self.state.entities, id)?;
         Ok(())
     }
+    pub(crate) fn record_regional_injury(
+        &mut self, id: &str, injury: crate::contact::regional::Injury,
+    ) -> Result<(), ExecutionError> {
+        use crate::contact::regional::Injury;
+        let handle = self.state.entities.handle(id).ok_or(ExecutionError::MissingEntity)?;
+        let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
+        let retained = crate::contact::regional::active(entity, injury.at);
+        let mut count = 1usize;
+        let mut text_bytes = injury.cause.len() + injury.region.len();
+        for entry in retained {
+            if entry.cause == injury.cause { return Ok(()) }
+            if entry.region == injury.region { continue; }
+            count = count.checked_add(1).ok_or(ExecutionError::Capacity)?;
+            text_bytes = heap_sum([text_bytes, entry.cause.len(), entry.region.len()])
+                .ok_or(ExecutionError::Capacity)?;
+        }
+        self.journal.reserve(heap_sum([2 * size_of::<Undo>(), text_bytes,
+            count.checked_mul(size_of::<Injury>()).ok_or(ExecutionError::Capacity)?,
+        ]).ok_or(ExecutionError::Capacity)?)?;
+        let mut next = Vec::new();
+        next.try_reserve_exact(count).map_err(|_| ExecutionError::Capacity)?;
+        next.extend(crate::contact::regional::active(entity, injury.at)
+            .filter(|entry| entry.region != injury.region).cloned());
+        next.push(injury);
+        let key = UndoKey::Injuries(handle.slot, handle.generation);
+        let first = self.journal.first(&key)?;
+        let before = self.state.entities.resolve_mut(handle)
+            .and_then(|entry| entry.actor.as_mut()).ok_or(ExecutionError::Invariant)?
+            .injuries.replace(next);
+        if first { self.journal.retain(key, Undo::Injuries { entity: handle, before })?; }
+        self.state.entities.settle_operational_memory(handle, &mut self.journal.reservation, false)?;
+        Ok(())
+    }
+
     pub(crate) fn add_death_scar(&mut self, id: &str, scar: &str) -> Result<(), ExecutionError> {
         let handle = self
             .state

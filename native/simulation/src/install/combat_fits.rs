@@ -13,6 +13,8 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct CombatFitReference {
     body_profile: String,
+    #[serde(default)]
+    appearance: Option<String>,
     asset_path: String,
     sha256: String,
 }
@@ -27,6 +29,7 @@ pub(crate) struct CombatFitInput {
 
 struct InstalledFit {
     sha256: String,
+    appearance: Option<String>,
     value: ValidatedFit,
     _storage: ResidentReservation,
 }
@@ -34,6 +37,7 @@ struct InstalledFit {
 pub(super) struct CombatFits {
     by_body: IndexMap<String, InstalledFit>,
     maximum_reach_ratio: f64,
+    has_strikes: bool,
     _storage: ResidentReservation,
 }
 
@@ -51,12 +55,14 @@ impl CombatFits {
         let table = budget.reserve(bytes).map_err(|_| InstallError::Capacity)?;
         let mut by_body = IndexMap::new();
         let mut maximum_reach_ratio = 1.0_f64;
+        let mut has_strikes = false;
         by_body
             .try_reserve(references.len())
             .map_err(|_| InstallError::Capacity)?;
         for (reference, input) in references.into_iter().zip(inputs) {
             if reference.body_profile.is_empty()
                 || reference.asset_path.is_empty()
+                || reference.appearance.as_ref().is_some_and(String::is_empty)
                 || by_body.contains_key(&reference.body_profile)
                 || reference.sha256 != input.sha256
                 || reference.sha256 != crate::encoding::sha256_hex(input.source.as_bytes())
@@ -83,10 +89,12 @@ impl CombatFits {
                 return Err(InstallError::DefinitionFamily("combat fit scale"));
             }
             maximum_reach_ratio = maximum_reach_ratio.max(ratio);
+            has_strikes |= value.has_strikes();
             drop(validation);
             let bytes = value
                 .heap_bytes()
                 .and_then(|bytes| bytes.checked_add(reference.body_profile.capacity()))
+                .and_then(|bytes| bytes.checked_add(reference.appearance.heap_bytes()?))
                 .and_then(|bytes| bytes.checked_add(input.sha256.capacity()))
                 .ok_or(InstallError::Capacity)?;
             if funding.bytes() < bytes {
@@ -104,6 +112,7 @@ impl CombatFits {
                 InstalledFit {
                     value,
                     sha256: input.sha256,
+                    appearance: reference.appearance,
                     _storage: storage,
                 },
             );
@@ -111,6 +120,7 @@ impl CombatFits {
         Ok(Self {
             by_body,
             maximum_reach_ratio,
+            has_strikes,
             _storage: budget
                 .adopt_record(table)
                 .map_err(|_| InstallError::Capacity)?,
@@ -121,6 +131,26 @@ impl CombatFits {
         self.by_body.get(body_profile).map(|entry| &entry.value)
     }
 
+    pub(super) fn is_empty(&self) -> bool {
+        self.by_body.is_empty()
+    }
+
+    pub(super) fn fit_for_body(
+        &self,
+        body_profile: &str,
+        appearance: Option<&str>,
+    ) -> Option<&ValidatedFit> {
+        let entry = self.by_body.get(body_profile)?;
+        if entry
+            .appearance
+            .as_deref()
+            .is_some_and(|selected| Some(selected) != appearance)
+        {
+            return None;
+        }
+        Some(&entry.value)
+    }
+
     pub(super) fn fit_digest(&self, body_profile: &str) -> Option<&str> {
         self.by_body
             .get(body_profile)
@@ -129,5 +159,9 @@ impl CombatFits {
 
     pub(super) fn maximum_reach_ratio(&self) -> f64 {
         self.maximum_reach_ratio
+    }
+
+    pub(super) fn has_strikes(&self) -> bool {
+        self.has_strikes
     }
 }
