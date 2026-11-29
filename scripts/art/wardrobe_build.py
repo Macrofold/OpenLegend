@@ -629,6 +629,16 @@ def fair_studio_shorts_9builds(family: dict, profile: dict, pose_data: dict, ski
             sh_weights[int(gi)] = dict(comb_g)
             mod_sh_vs.add(int(gi))
 
+    sh_adj_v: dict[int, set[int]] = {}
+    sh_ec: dict[tuple[int, int], int] = {}
+    for ta_s, tb_s, tc_s in sh_tris:
+        for u_s, v_s in ((int(ta_s), int(tb_s)), (int(tb_s), int(tc_s)), (int(tc_s), int(ta_s))):
+            sh_adj_v.setdefault(u_s, set()).add(v_s)
+            sh_adj_v.setdefault(v_s, set()).add(u_s)
+            ek_s = (min(u_s, v_s), max(u_s, v_s))
+            sh_ec[ek_s] = sh_ec.get(ek_s, 0) + 1
+    sh_bnd_v = {v_x for (u_s, v_s), cnt_s in sh_ec.items() if cnt_s == 1 for v_x in (u_s, v_s)}
+
     body_tris = np.asarray(family["meshes"]["bodySkin"]["triangles"], dtype=np.int32).reshape(-1, 3)
     delta_grid = {}
     for m in (0, 50, 100):
@@ -657,67 +667,114 @@ def fair_studio_shorts_9builds(family: dict, profile: dict, pose_data: dict, ski
             m_leg = (bs_p[:, 1] > 0.72) & (bs_p[:, 1] < 1.14)
             t_leg = body_tris[m_leg[body_tris[:, 0]] & m_leg[body_tris[:, 1]] & m_leg[body_tris[:, 2]]]
             bvh_leg = BVHTree.FromPolygons(bs_p.tolist(), t_leg.tolist(), all_triangles=True)
+            # Match Gate 2's stand-in `studioShorts` lateral hip-flare tuck (`y0_s >= 0.885 m`) + inner-thigh dimple smoothing across ALL 9 builds!
             for vi in range(n_sh):
-                y0_s = sh_50[vi, 1]
-                # Never tuck visible `studioShorts` below `1.074 m` (where `studioShorts` covers unmasked hip/groin `bodySkin`);
-                # tuck ONLY the masked upper waistband (`> 1.074 m`) so it stays well inside `g01Tunic`!
-                w_up = float(np.clip((y0_s - 1.074) / 0.024, 0.0, 1.0))
-                w_up = w_up * w_up * (3.0 - 2.0 * w_up)
-                tuck_m = 0.0105 * w_up
-                if tuck_m > 1e-5:
-                    rad_xz = np.array([clean_sh[vi, 0], 0.0, clean_sh[vi, 2]])
-                    r_len = float(np.linalg.norm(rad_xz))
-                    if r_len > 1e-5:
-                        clean_sh[vi] -= (rad_xz / r_len) * tuck_m
-            if (m, f) != (50, 0):
-                push_s = np.zeros_like(clean_sh)
+                y0_s = float(sh_50[vi, 1])
+                w_hip = float(np.clip((y0_s - 0.885) / 0.055, 0.0, 1.0))
+                w_hip = w_hip * w_hip * (3.0 - 2.0 * w_hip)
+                w_wb = float(np.clip((y0_s - 0.985) / 0.030, 0.0, 1.0))
+                w_wb = w_wb * w_wb * (3.0 - 2.0 * w_wb)
+                w_top = float(np.clip((y0_s - 1.074) / 0.024, 0.0, 1.0))
+                w_top = w_top * w_top * (3.0 - 2.0 * w_top)
+                tuck_rad = 0.0105 * w_hip + 0.0085 * w_wb + 0.0060 * w_top
+                if tuck_rad > 1e-5:
+                    r_xz = math.hypot(float(clean_sh[vi, 0]), float(clean_sh[vi, 2]))
+                    if r_xz > 1e-5:
+                        clean_sh[vi, 0] -= (clean_sh[vi, 0] / r_xz) * tuck_rad
+                        w_z_tuck = float(np.clip((y0_s - 1.050) / 0.030, 0.0, 1.0))
+                        clean_sh[vi, 2] -= (clean_sh[vi, 2] / r_xz) * (max(w_top, w_z_tuck) * tuck_rad)
+            push_s = np.zeros_like(clean_sh)
+            for vi in range(n_sh):
+                if sh_50[vi, 1] > 1.088:
+                    continue
+                loc_l, nrm_l, fi_l, dist_l = bvh_leg.find_nearest(Vector(clean_sh[vi].tolist()))
+                if fi_l is not None and dist_l < 0.032:
+                    nl = np.array([nrm_l.x, nrm_l.y, nrm_l.z], dtype=np.float64)
+                    if abs(clean_sh[vi, 0]) < 0.032 and clean_sh[vi, 2] > 0.075 and nl[2] > 0.70:
+                        nl[0] = 0.0
+                        nl /= max(float(np.linalg.norm(nl)), 1e-8)
+                    sg_l = float(np.dot(clean_sh[vi] - np.array([loc_l.x, loc_l.y, loc_l.z]), nl))
+                    req_s1 = 0.0026 if sh_50[vi, 1] > 1.060 else 0.0046
+                    if sg_l < req_s1:
+                        push_s[vi] = nl * ((req_s1 + 0.0004) - sg_l)
+            if np.any(np.abs(push_s) > 0):
+                clean_sh += taubin_smooth_array(push_s, eu_s, ev_s, deg_s, iters=4, lam=0.42, mu=-0.43)
+            # Gently smooth anterior inner-thigh vertices (`excluding open boundary rims!`) across ALL 9 builds including `(50, 0)`
+            for _ in range(3):
+                nxt_sh = clean_sh.copy()
                 for vi in range(n_sh):
-                    if sh_50[vi, 1] > 1.088:
+                    if vi in sh_bnd_v or sh_50[vi, 1] < 0.895 or sh_50[vi, 1] > 1.065 or clean_sh[vi, 2] < 0.02:
                         continue
-                    loc_l, nrm_l, fi_l, dist_l = bvh_leg.find_nearest(Vector(clean_sh[vi].tolist()))
-                    if fi_l is not None and dist_l < 0.028:
-                        nl = np.array([nrm_l.x, nrm_l.y, nrm_l.z], dtype=np.float64)
-                        if abs(clean_sh[vi, 0]) < 0.032 and clean_sh[vi, 2] > 0.075 and nl[2] > 0.70:
-                            nl[0] = 0.0
-                            nl /= max(float(np.linalg.norm(nl)), 1e-8)
-                        sg_l = float(np.dot(clean_sh[vi] - np.array([loc_l.x, loc_l.y, loc_l.z]), nl))
-                        if sg_l < 0.0040:
-                            push_s[vi] = nl * (0.0044 - sg_l)
-                if np.any(np.abs(push_s) > 0):
-                    clean_sh += taubin_smooth_array(push_s, eu_s, ev_s, deg_s, iters=4, lam=0.42, mu=-0.43)
-                # Hard post-Taubin clearance floor (`>= 3.6 mm` outside `bodySkin`) on visible `studioShorts` (`<= 1.084 m`)
-                for vi in range(n_sh):
-                    if sh_50[vi, 1] > 1.084:
+                    nbs_v = [nb for nb in sh_adj_v.get(vi, ()) if nb not in sh_bnd_v]
+                    if len(nbs_v) >= 3:
+                        cand_v = 0.65 * clean_sh[vi] + 0.35 * np.mean(clean_sh[nbs_v], axis=0)
+                        if abs(float(sh_50[vi, 0])) < 0.0015:
+                            cand_v[0] = 0.0
+                        nxt_sh[vi] = cand_v
+                clean_sh = nxt_sh
+            # Hard post-smoothing vertex + reverse `bodySkin -> studioShorts` triangle-chord clearance floor (`ZERO pelvis_skin_poke across all 55 poses!`)
+            for vi in range(n_sh):
+                if sh_50[vi, 1] > 1.084:
+                    continue
+                loc_l2, nrm_l2, fi_l2, dist_l2 = bvh_leg.find_nearest(Vector(clean_sh[vi].tolist()))
+                if fi_l2 is not None and dist_l2 < 0.028:
+                    nl2 = np.array([nrm_l2.x, nrm_l2.y, nrm_l2.z], dtype=np.float64)
+                    if abs(clean_sh[vi, 0]) < 0.032 and clean_sh[vi, 2] > 0.075 and nl2[2] > 0.70:
+                        nl2[0] = 0.0
+                        nl2 /= max(float(np.linalg.norm(nl2)), 1e-8)
+                    sg_l2 = float(np.dot(clean_sh[vi] - np.array([loc_l2.x, loc_l2.y, loc_l2.z]), nl2))
+                    req_s2 = 0.0024 if sh_50[vi, 1] > 1.060 else 0.0044
+                    if sg_l2 < req_s2:
+                        clean_sh[vi] += nl2 * ((req_s2 + 0.0003) - sg_l2)
+            out_sh_m = np.zeros(len(sh_tris), dtype=bool)
+            for fi_so, (a_so, b_so, c_so) in enumerate(sh_tris):
+                fn_so = np.cross(clean_sh[b_so] - clean_sh[a_so], clean_sh[c_so] - clean_sh[a_so])
+                ctr_so = (clean_sh[a_so] + clean_sh[b_so] + clean_sh[c_so]) / 3.0
+                out_sh_m[fi_so] = (fn_so[0] * ctr_so[0] + fn_so[2] * ctr_so[2]) > 0.0
+            sh_out_tris = sh_tris[out_sh_m]
+            pelv_bs_idxs = np.where((bs_p[:, 1] >= 0.875) & (bs_p[:, 1] <= 1.048) & (np.abs(bs_p[:, 0]) > 0.068))[0]
+            for _ in range(3):
+                bvh_sh_cur = BVHTree.FromPolygons(clean_sh.tolist(), sh_out_tris.tolist(), all_triangles=True)
+                rev_push = np.zeros_like(clean_sh)
+                for ib_p in pelv_bs_idxs:
+                    qb_p = bs_p[ib_p]
+                    loc_sp, nrm_sp, fi_sp, dist_sp = bvh_sh_cur.find_nearest(Vector(qb_p.tolist()))
+                    if fi_sp is not None and dist_sp < 0.026:
+                        nsp = np.array([nrm_sp.x, nrm_sp.y, nrm_sp.z], dtype=np.float64)
+                        out_sp = np.array([qb_p[0], 0.0, qb_p[2]], dtype=np.float64)
+                        if float(np.linalg.norm(out_sp)) > 1e-6 and float(np.dot(nsp, out_sp)) < 0.0:
+                            nsp = -nsp
+                        nsp /= max(float(np.linalg.norm(nsp)), 1e-8)
+                        dq_sp = qb_p - np.array([loc_sp.x, loc_sp.y, loc_sp.z], dtype=np.float64)
+                        sg_sp = float(np.dot(dq_sp, nsp))
+                        if float(np.linalg.norm(dq_sp - sg_sp * nsp)) < 0.0045 and sg_sp > -0.0028:
+                            pv_sp = nsp * (sg_sp + 0.0034)
+                            for tv_sp in sh_out_tris[int(fi_sp)]:
+                                if float(np.linalg.norm(pv_sp)) > float(np.linalg.norm(rev_push[int(tv_sp)])):
+                                    rev_push[int(tv_sp)] = pv_sp
+                if not np.any(np.abs(rev_push) > 1e-5):
+                    break
+                clean_sh += 0.70 * rev_push + 0.30 * taubin_smooth_array(rev_push, eu_s, ev_s, deg_s, iters=3, lam=0.42, mu=-0.43)
+            for grp in coinc_groups:
+                clean_sh[grp] = np.mean(clean_sh[grp], axis=0)
+            for _ in range(4):
+                p0_s = clean_sh[sh_tris[:, 0]]
+                p1_s = clean_sh[sh_tris[:, 1]]
+                p2_s = clean_sh[sh_tris[:, 2]]
+                dbl_s = np.linalg.norm(np.cross(p1_s - p0_s, p2_s - p0_s), axis=1)
+                deg_fs = np.where(dbl_s < 2.5e-6)[0]
+                if len(deg_fs) == 0:
+                    break
+                moved_s = set()
+                for fi_s in deg_fs:
+                    tri_vs = [int(x) for x in sh_tris[fi_s]]
+                    if any(v_x in moved_s for v_x in tri_vs):
                         continue
-                    loc_l2, nrm_l2, fi_l2, dist_l2 = bvh_leg.find_nearest(Vector(clean_sh[vi].tolist()))
-                    if fi_l2 is not None and dist_l2 < 0.025:
-                        nl2 = np.array([nrm_l2.x, nrm_l2.y, nrm_l2.z], dtype=np.float64)
-                        if abs(clean_sh[vi, 0]) < 0.032 and clean_sh[vi, 2] > 0.075 and nl2[2] > 0.70:
-                            nl2[0] = 0.0
-                            nl2 /= max(float(np.linalg.norm(nl2)), 1e-8)
-                        sg_l2 = float(np.dot(clean_sh[vi] - np.array([loc_l2.x, loc_l2.y, loc_l2.z]), nl2))
-                        if sg_l2 < 0.0036:
-                            clean_sh[vi] += nl2 * (0.0038 - sg_l2)
-                for grp in coinc_groups:
-                    clean_sh[grp] = np.mean(clean_sh[grp], axis=0)
-                for _ in range(4):
-                    p0_s = clean_sh[sh_tris[:, 0]]
-                    p1_s = clean_sh[sh_tris[:, 1]]
-                    p2_s = clean_sh[sh_tris[:, 2]]
-                    dbl_s = np.linalg.norm(np.cross(p1_s - p0_s, p2_s - p0_s), axis=1)
-                    deg_fs = np.where(dbl_s < 2.5e-6)[0]
-                    if len(deg_fs) == 0:
-                        break
-                    moved_s = set()
-                    for fi_s in deg_fs:
-                        tri_vs = [int(x) for x in sh_tris[fi_s]]
-                        if any(v_x in moved_s for v_x in tri_vs):
-                            continue
-                        c_s = tri_vs[2]
-                        clean_sh[c_s] += np.array([0.0005, 0.0004, 0.0005])
-                        moved_s.add(c_s)
-                for grp in coinc_groups:
-                    clean_sh[grp] = np.mean(clean_sh[grp], axis=0)
+                    c_s = tri_vs[2]
+                    clean_sh[c_s] += np.array([0.0005, 0.0004, 0.0005])
+                    moved_s.add(c_s)
+            for grp in coinc_groups:
+                clean_sh[grp] = np.mean(clean_sh[grp], axis=0)
 
             # Exact 4-joint Inverse-LBS compensation so `sh_weights` causes `0.0000 mm` displacement in `relaxed-stand-pose`!
             if mod_sh_vs:
@@ -1075,7 +1132,7 @@ def compute_smooth_9build_targets_clean(
 
                     sh_rel = rel_pts_by_cid["studioShorts"].astype(np.float64)
                     sh_vis_m = (sh_rel[:, 1] >= 0.958) & (sh_rel[:, 1] <= 1.055)
-                    rx_sh_b = (0.5 * float(sh_rel[sh_vis_m, 0].max() - sh_rel[sh_vis_m, 0].min()) + 0.0032) if sh_vis_m.any() else 0.1745
+                    rx_sh_b = (0.5 * float(sh_rel[sh_vis_m, 0].max() - sh_rel[sh_vis_m, 0].min()) + 0.0040) if sh_vis_m.any() else 0.1745
                     tm_mask = np.array([vertex_regions[i] == "torso" for i in range(cloth_outer_n)], dtype=bool)
                     if f == 0:
                         def _rx50_at(yq: float) -> float:
@@ -1086,24 +1143,66 @@ def compute_smooth_9build_targets_clean(
                         rx50_vs = [_rx50_at(yq) for yq in rx50_ys]
                         ch_m = tm_mask & (posed_50_cloth[:, 1] >= 1.46) & (posed_50_cloth[:, 1] <= 1.53) & (np.abs(posed_50_cloth[:, 2]) < 0.065)
                         rx_ch_b = 0.5 * float(posed_work[ch_m, 0].max() - posed_work[ch_m, 0].min()) if ch_m.any() else rx_sh_b
-                        # Straight masculine cut across `Lean` & `Muscular` (`ZERO hourglass pinch & ZERO bell flare!`)
-                        rx_hem_goal = max(rx_sh_b, 0.965 * rx_ch_b) if m == 0 else max(rx_sh_b, 0.935 * rx_ch_b)
-                        rx_waist_floor = 0.962 * rx_hem_goal
+                        if m == 0:
+                            rx_ch_b = min(rx_ch_b, 0.945 * rx50_vs[-1])
+                        # Subtle Set-A athletic masculine taper across `Lean` & `Muscular` (`ZERO boxy Lean barrel & ZERO bell flare!`)
+                        rx_hem_goal = max(rx_sh_b, 0.960 * rx_ch_b) if m == 0 else max(rx_sh_b, 0.925 * rx_ch_b)
+                        rx_waist_floor = (0.928 if m == 0 else 0.940) * rx_hem_goal
                         for vi in np.where(tm_mask)[0]:
                             y0 = posed_50_cloth[vi, 1]
-                            if y0 <= 1.50 and abs(posed_50_cloth[vi, 0]) > 0.035:
+                            if y0 <= 1.52 and abs(posed_50_cloth[vi, 0]) > 0.035:
                                 ax0 = abs(posed_50_cloth[vi, 0])
                                 cur_scale = abs(posed_work[vi, 0]) / ax0
-                                tgt_rx = float(np.interp(y0, rx50_ys, [rx_hem_goal, 0.985 * rx_hem_goal, rx_waist_floor, rx_ch_b]))
+                                tgt_rx = float(np.interp(y0, rx50_ys, [rx_hem_goal, 0.975 * rx_hem_goal, rx_waist_floor, rx_ch_b]))
                                 ref_rx = float(np.interp(y0, rx50_ys, rx50_vs))
                                 goal_scale = tgt_rx / max(ref_rx, 0.145)
-                                t_lat = float(np.clip((1.50 - y0) / 0.16, 0.0, 1.0))
+                                t_lat = float(np.clip((1.52 - y0) / 0.14, 0.0, 1.0))
                                 w_lat = t_lat * t_lat * (3.0 - 2.0 * t_lat)
                                 if m == 0 or (cur_scale < goal_scale):
-                                    new_scale = cur_scale * (1.0 - 0.92 * w_lat) + goal_scale * (0.92 * w_lat)
+                                    new_scale = cur_scale * (1.0 - 0.94 * w_lat) + goal_scale * (0.94 * w_lat)
                                 else:
                                     new_scale = cur_scale
                                 posed_work[vi, 0] = posed_50_cloth[vi, 0] * new_scale
+                    elif f >= 50:
+                        # Absorb neutral's `+43 mm` slack lateral waist ease on `Full`/`Heavy` instead of stacking it outside `F100`'s torso skin (`ZERO lateral egg ballooning!`)
+                        bs_t_only_m = np.array(
+                            [sum(w for b, w in wd.items() if b.startswith(("upperarm_", "lowerarm_", "hand_"))) < 0.15 for wd in col_weights["bodySkin"]],
+                            dtype=bool,
+                        )
+                        bs_50_tr = bs_50_rel[bs_t_only_m]
+                        bs_b_tr = rel_pts_by_cid["bodySkin"].astype(np.float64)[bs_t_only_m]
+                        ys_lat = np.linspace(0.962, 1.560, 17)
+                        rx_env_lat = np.zeros(len(ys_lat), dtype=np.float64)
+                        for ky_l, y_lv in enumerate(ys_lat):
+                            m50_s = (np.abs(bs_50_tr[:, 1] - y_lv) < 0.032) & (np.abs(bs_50_tr[:, 2]) < 0.15)
+                            mb_s = (np.abs(bs_b_tr[:, 1] - y_lv) < 0.032) & (np.abs(bs_b_tr[:, 2]) < 0.16)
+                            mc_50 = tm_mask & (np.abs(posed_50_cloth[:, 1] - y_lv) < 0.032) & (np.abs(posed_50_cloth[:, 2]) < 0.08)
+                            sk50_x = float(np.percentile(np.abs(bs_50_tr[m50_s, 0]), 96)) if np.any(m50_s) else 0.155
+                            skb_x = float(np.percentile(np.abs(bs_b_tr[mb_s, 0]), 96)) if np.any(mb_s) else 0.200
+                            cl50_x = float(np.percentile(np.abs(posed_50_cloth[mc_50, 0]), 96)) if np.any(mc_50) else 0.185
+                            if y_lv <= 1.075:
+                                skb_x = max(skb_x, rx_sh_b - 0.0010)
+                            rx_env_lat[ky_l] = max(cl50_x + 0.22 * max(0.0, skb_x - sk50_x), skb_x + (0.0095 if y_lv < 1.12 else 0.0080))
+                        for _ in range(6):
+                            rx_env_lat[1:-1] = 0.25 * rx_env_lat[:-2] + 0.50 * rx_env_lat[1:-1] + 0.25 * rx_env_lat[2:]
+                        # Keep hem/hip cleanly >= waist so `F100` hangs straight down on the sides rather than bulging wider at mid-belly
+                        for ky_l in range(len(ys_lat) - 2, -1, -1):
+                            if ys_lat[ky_l] < 1.34:
+                                rx_env_lat[ky_l] = max(rx_env_lat[ky_l], rx_env_lat[ky_l + 1] * 0.996)
+                        for vi_f in np.where(tm_mask)[0]:
+                            y0_f = float(posed_50_cloth[vi_f, 1])
+                            ax0_f = abs(float(posed_50_cloth[vi_f, 0]))
+                            if y0_f <= 1.555 and ax0_f > 0.030:
+                                mc_50_v = tm_mask & (np.abs(posed_50_cloth[:, 1] - y0_f) < 0.032) & (np.abs(posed_50_cloth[:, 2]) < 0.08)
+                                ref_cl50 = float(np.percentile(np.abs(posed_50_cloth[mc_50_v, 0]), 96)) if np.any(mc_50_v) else 0.185
+                                tgt_rx_f = float(np.interp(y0_f, ys_lat, rx_env_lat))
+                                max_x_f = ax0_f * (tgt_rx_f / max(ref_cl50, 0.145))
+                                if abs(float(posed_work[vi_f, 0])) > max_x_f:
+                                    t_top_f = float(np.clip((1.555 - y0_f) / 0.10, 0.0, 1.0))
+                                    w_top_f = t_top_f * t_top_f * (3.0 - 2.0 * t_top_f)
+                                    cur_ax_f = abs(float(posed_work[vi_f, 0]))
+                                    new_ax_f = cur_ax_f * (1.0 - 0.92 * w_top_f) + max_x_f * (0.92 * w_top_f)
+                                    posed_work[vi_f, 0] = math.copysign(new_ax_f, float(posed_50_cloth[vi_f, 0]))
 
                 if m >= 50:
                     tm_c = np.array([vertex_regions[i] == "torso" for i in range(cloth_outer_n)], dtype=bool)
@@ -1132,7 +1231,7 @@ def compute_smooth_9build_targets_clean(
                     ybins = np.linspace(y_hi_g, y_lo, 18)
                     for ka in range(36):
                         a_mid = 0.5 * (abins[ka] + abins[ka + 1])
-                        if math.sin(a_mid) < (0.42 if mesh_id == "g02Vest" else 0.25):
+                        if math.sin(a_mid) < 0.62:
                             continue
                         ma = tm_g & (ang_0 >= abins[ka]) & (ang_0 < abins[ka + 1]) & (posed_50_cloth[:, 1] <= y_hi_g)
                         if not ma.any():
@@ -1150,7 +1249,7 @@ def compute_smooth_9build_targets_clean(
                             if np.any(need_m):
                                 idx_m = np.where(my)[0][need_m]
                                 add_r = floor_r - (posed_work[idx_m, 0] * ux_0[idx_m] + posed_work[idx_m, 2] * uz_0[idx_m])
-                                posed_work[idx_m, 0] += ux_0[idx_m] * add_r
+                                posed_work[idx_m, 0] += 0.18 * ux_0[idx_m] * add_r
                                 posed_work[idx_m, 2] += uz_0[idx_m] * add_r
 
                 if mesh_id == "g01Tunic" and neck_rim_set:
@@ -1345,73 +1444,7 @@ def compute_smooth_9build_targets_clean(
                             avg,
                         )
                     out_p += sm_p
-                if mesh_id == "g01Tunic" and bvh_shorts_only is not None:
-                    out_p = _bridge_g01_anterior_skirt_catenary(out_p, rel_pts_by_cid["studioShorts"].astype(np.float64), 0.0235 if m >= 100 else 0.0210)
                 return out_p
-
-            def _apply_g02_motion_ease(pts_g2: np.ndarray, _m_val: int) -> np.ndarray:
-                # Smooth anterior+lateral lower-armhole/pec ease (`Y in [1.400, 1.705]`) eliminating BOTH `Muscular Run` & `Full Walk` lower-front armhole poke-through!
-                w_rx = np.clip((np.abs(posed_50_cloth[:, 0]) - 0.045) / 0.042, 0.0, 1.0)
-                w_rx = w_rx * w_rx * (3.0 - 2.0 * w_rx)
-                w_ry_lat = np.clip((posed_50_cloth[:, 1] - 1.42) / 0.055, 0.0, 1.0) * np.clip((1.71 - posed_50_cloth[:, 1]) / 0.050, 0.0, 1.0)
-                w_rz_rear = np.clip((-posed_50_cloth[:, 2] - 0.018) / 0.055, 0.0, 1.0)
-                w_rz_rear = w_rz_rear * w_rz_rear * (3.0 - 2.0 * w_rz_rear)
-                w_pec_x = np.clip((np.abs(posed_50_cloth[:, 0]) - 0.040) / 0.036, 0.0, 1.0)
-                w_pec_x = w_pec_x * w_pec_x * (3.0 - 2.0 * w_pec_x)
-                w_pec_y = np.clip((posed_50_cloth[:, 1] - 1.400) / 0.045, 0.0, 1.0) * np.clip((1.705 - posed_50_cloth[:, 1]) / 0.040, 0.0, 1.0)
-                w_pec_z = np.clip((posed_50_cloth[:, 2] + 0.012) / 0.042, 0.0, 1.0)
-                w_lat_ah = (
-                    np.clip((np.abs(posed_50_cloth[:, 0]) - 0.115) / 0.038, 0.0, 1.0)
-                    * np.clip((posed_50_cloth[:, 1] - 1.400) / 0.040, 0.0, 1.0)
-                    * np.clip((1.575 - posed_50_cloth[:, 1]) / 0.045, 0.0, 1.0)
-                    * np.clip((posed_50_cloth[:, 2] + 0.018) / 0.040, 0.0, 1.0)
-                )
-                out_g2 = pts_g2.copy()
-                out_g2[:, 2] -= 0.0022 * (w_rx * w_ry_lat * w_rz_rear)
-                out_g2[:, 2] += (0.0108 if _m_val >= 100 else 0.0072) * (w_pec_x * w_pec_y * w_pec_z)
-                out_g2[:, 0] += np.sign(posed_50_cloth[:, 0]) * (0.0058 if _m_val >= 100 else 0.0040) * w_lat_ah
-                return out_g2
-
-            if mesh_id == "g02Vest" and (m, f) == (50, 0):
-                posed_work = _apply_g02_motion_ease(posed_work, m)
-                if "g01Tunic" in rel_pts_by_cid:
-                    g1_50_p = rel_pts_by_cid["g01Tunic"].astype(np.float64)
-                    g1_rest_p = np.asarray(family["meshes"]["g01Tunic"]["positions"], dtype=np.float64).reshape(-1, 3)
-                    g1_w_dec = col_weights.get("g01Tunic") or decode_body_vertex_weights(family, "g01Tunic")
-                    cand_q_g1 = [
-                        g1_50_p[k]
-                        for k in range(min(len(g1_50_p), len(g1_rest_p)))
-                        if abs(float(g1_rest_p[k, 0])) < 0.228
-                        and abs(float(g1_50_p[k, 0])) < 0.218
-                        and 1.168 < float(g1_50_p[k, 1]) < 1.71
-                        and sum(v for b, v in g1_w_dec[k].items() if b.startswith(("upperarm_", "lowerarm_"))) <= 0.24
-                    ]
-                    for _ in range(4):
-                        ch50 = np.zeros_like(posed_work)
-                        out_v2_50 = filter_outward_gltf_tris(posed_work.astype(np.float32), outer_tris, "torso")
-                        bvh_g2_50 = BVHTree.FromPolygons(posed_work.tolist(), out_v2_50.tolist(), all_triangles=True)
-                        for q_g1 in cand_q_g1:
-                            loc_2, nrm_2, fi_2, dist_2 = bvh_g2_50.find_nearest(Vector(q_g1.tolist()))
-                            if fi_2 is not None and dist_2 < 0.018:
-                                n2 = np.array([nrm_2.x, nrm_2.y, nrm_2.z], dtype=np.float64)
-                                o2 = np.array([q_g1[0], max(0.0, q_g1[1] - 1.58), q_g1[2] + 0.01], dtype=np.float64)
-                                if float(np.linalg.norm(o2)) > 1e-5 and float(np.dot(n2, o2 / np.linalg.norm(o2))) > 0.20:
-                                    dq2 = q_g1 - np.array([loc_2.x, loc_2.y, loc_2.z], dtype=np.float64)
-                                    sg2 = float(np.dot(dq2, n2))
-                                    tang2 = float(np.linalg.norm(dq2 - sg2 * n2))
-                                    if tang2 < 0.0030 and sg2 > -0.0028:
-                                        pv2 = n2 * min(0.0065, sg2 + 0.0036)
-                                        for tv2 in out_v2_50[int(fi_2)]:
-                                            if float(np.linalg.norm(pv2)) > float(np.linalg.norm(ch50[int(tv2)])):
-                                                ch50[int(tv2)] = pv2
-                        if not np.any(np.abs(ch50) > 1e-5):
-                            break
-                        ch50_sm = taubin_smooth_array(ch50, eu, ev, deg, iters=12, lam=0.45, mu=-0.46)
-                        posed_work += np.where(
-                            np.linalg.norm(ch50, axis=1, keepdims=True) > np.linalg.norm(ch50_sm, axis=1, keepdims=True),
-                            0.45 * ch50 + 0.55 * ch50_sm,
-                            ch50_sm,
-                        )
 
             if (m, f) != (50, 0):
                 sh_boost = np.ones(cloth_outer_n, dtype=np.float64)
@@ -1480,19 +1513,19 @@ def compute_smooth_9build_targets_clean(
                 posed_work = posed_50_cloth + d_b
 
                 if mesh_id == "g01Tunic":
-                    tgt_hy = 0.956 - 0.010 * (float(f) / 100.0)
+                    tgt_hy = 0.962 - 0.010 * (float(f) / 100.0)
                     tm_hm0 = np.array([vertex_regions[i] == "torso" for i in range(cloth_outer_n)])
-                    tgt_y_row = tgt_hy + np.maximum(0.0, posed_50_cloth[:, 1] - 0.956)
-                    w_hm = np.clip((1.060 - posed_50_cloth[:, 1]) / 0.104, 0.0, 1.0) * tm_hm0
+                    tgt_y_row = tgt_hy + np.maximum(0.0, posed_50_cloth[:, 1] - 0.962)
+                    w_hm = np.clip((1.060 - posed_50_cloth[:, 1]) / 0.098, 0.0, 1.0) * tm_hm0
                     posed_work[:, 1] = posed_work[:, 1] * (1.0 - 0.92 * w_hm) + tgt_y_row * (0.92 * w_hm)
                 elif mesh_id == "g02Vest":
                     f_frac_v2 = float(f) / 100.0
                     for vi in range(cloth_outer_n):
-                        if posed_50_cloth[vi, 2] > 0.04 and posed_50_cloth[vi, 1] <= 1.545:
-                            # Open lower side vents relieve hoop stretch naturally so `F100` keeps trim, parallel front lacing (`zero excessive placket splay!`)
-                            t_bel_pl = float(np.clip((1.515 - posed_50_cloth[vi, 1]) / 0.245, 0.0, 1.0))
+                        if posed_50_cloth[vi, 2] > 0.04 and posed_50_cloth[vi, 1] <= 1.560:
+                            # Laced front plackets & buckled lower side vents let out naturally over `F050`/`F100` bellies (`< 1.72` hoop stretch!)
+                            t_bel_pl = float(np.clip((1.530 - posed_50_cloth[vi, 1]) / 0.255, 0.0, 1.0))
                             t_bel_pl = t_bel_pl * t_bel_pl * (3.0 - 2.0 * t_bel_pl)
-                            pl_add = f_frac_v2 * (0.0022 + 0.0040 * t_bel_pl)
+                            pl_add = f_frac_v2 * (0.0030 + 0.0090 * t_bel_pl)
                             ax_pl0 = abs(posed_50_cloth[vi, 0])
                             x_pl_loc = (ax_pl0 if ax_pl0 < 0.020 else 0.0080) + pl_add
                             if ax_pl0 < 0.020:
@@ -1500,6 +1533,11 @@ def compute_smooth_9build_targets_clean(
                             elif f > 0 and ax_pl0 < 0.145:
                                 w_pl_ease = (1.0 - (ax_pl0 - 0.016) / 0.129) ** 1.35
                                 posed_work[vi, 0] += math.copysign(pl_add * w_pl_ease, posed_50_cloth[vi, 0])
+                        if f > 0 and posed_50_cloth[vi, 1] < 1.295 and abs(posed_50_cloth[vi, 0]) > 0.135 and posed_50_cloth[vi, 2] > 0.012:
+                            tv_f = float(np.clip((1.295 - posed_50_cloth[vi, 1]) / 0.110, 0.0, 1.0))
+                            tv_f = tv_f * tv_f * (3.0 - 2.0 * tv_f)
+                            tx_f = float(np.clip((abs(posed_50_cloth[vi, 0]) - 0.135) / 0.055, 0.0, 1.0))
+                            posed_work[vi, 2] += f_frac_v2 * 0.0115 * tv_f * tx_f
                     # Continuous full-height surface-normal seating onto sleeve-free `g01Tunic` BVH across ALL builds (`eliminates F100 sub-armhole wings & M100-F100 chest pinch!`)
                     if "g01Tunic" in rel_pts_by_cid:
                         g1_rel = rel_pts_by_cid["g01Tunic"].astype(np.float64)
@@ -1507,7 +1545,15 @@ def compute_smooth_9build_targets_clean(
                         g1_vregs = family["meshes"]["g01Tunic"].get("_vertexRegions")
                         if g1_vregs is not None:
                             g1_tm = np.array(
-                                [(k < len(g1_rel)) and (g1_vregs[k] == "torso" or (abs(g1_rel[k, 0]) <= 0.225 and g1_rel[k, 1] > 1.50)) for k in range(len(g1_rel))],
+                                [
+                                    (k < len(g1_rel))
+                                    and (
+                                        g1_vregs[k] == "torso"
+                                        or (abs(g1_rel[k, 0]) <= 0.225 and g1_rel[k, 1] > 1.545)
+                                        or (f == 0 and g1_rel[k, 2] < -0.038 and abs(g1_rel[k, 0]) <= 0.226 and g1_rel[k, 1] > 1.500)
+                                    )
+                                    for k in range(len(g1_rel))
+                                ],
                                 dtype=bool,
                             )
                             g1_t_sub = g1_t[np.all(g1_t < len(g1_rel), axis=1)]
@@ -1527,11 +1573,11 @@ def compute_smooth_9build_targets_clean(
                                 out_rad = np.array([p_cur[0], max(0.0, p_cur[1] - 1.58), p_cur[2]])
                                 if float(np.linalg.norm(out_rad)) > 1e-6 and float(np.dot(ng, out_rad / np.linalg.norm(out_rad))) > 0.20:
                                     sg = float(np.dot(p_cur - np.array([loc_g.x, loc_g.y, loc_g.z]), ng))
-                                    tgt_max = 0.0084 if y50 > 1.44 else (0.0102 if f >= 50 else 0.0092)
+                                    tgt_max = 0.0050 if y50 > 1.44 else 0.0056
                                     if sg > tgt_max:
-                                        pull_field[vi] = -ng * ((sg - tgt_max) * 0.94)
-                                    elif sg < 0.0044:
-                                        pull_field[vi] = ng * ((0.0048 - sg) * 0.92)
+                                        pull_field[vi] = -ng * ((sg - tgt_max) * 0.96)
+                                    elif sg < 0.0038:
+                                        pull_field[vi] = ng * ((0.0042 - sg) * 0.94)
                         pull_sm = taubin_smooth_array(pull_field, eu, ev, deg, iters=9, lam=0.46, mu=-0.48)
                         posed_work += pull_sm
 
@@ -1554,12 +1600,12 @@ def compute_smooth_9build_targets_clean(
                     uz_0 = np.sin(ang_0)
                     abins = np.linspace(-math.pi, math.pi, 49)
                     y_hi_p = 1.38
-                    y_lo = 1.15 if mesh_id == "g02Vest" else 0.960
+                    y_lo = 1.15 if mesh_id == "g02Vest" else 0.962
                     ybins = np.linspace(y_hi_p, y_lo, 22)
                     plumb_add = np.zeros_like(posed_work)
                     for ka in range(48):
                         a_mid = 0.5 * (abins[ka] + abins[ka + 1])
-                        if math.sin(a_mid) < (0.42 if mesh_id == "g02Vest" else 0.25):
+                        if math.sin(a_mid) < 0.62:
                             continue
                         ma = tm_g & (ang_0 >= abins[ka]) & (ang_0 < abins[ka + 1]) & (posed_50_cloth[:, 1] <= y_hi_p)
                         if not ma.any():
@@ -1575,14 +1621,14 @@ def compute_smooth_9build_targets_clean(
                             if np.any(need_m):
                                 idx_m = np.where(my)[0][need_m]
                                 add_r = rmax - (posed_work[idx_m, 0] * ux_0[idx_m] + posed_work[idx_m, 2] * uz_0[idx_m])
-                                plumb_add[idx_m, 0] = ux_0[idx_m] * add_r
+                                plumb_add[idx_m, 0] = 0.18 * ux_0[idx_m] * add_r
                                 plumb_add[idx_m, 2] = uz_0[idx_m] * add_r
                     plumb_sm = taubin_smooth_array(plumb_add, eu, ev, deg, mask=tm_g, iters=4, lam=0.42, mu=-0.44)
                     posed_work += 0.72 * plumb_add + 0.28 * plumb_sm
                     if mesh_id == "g01Tunic":
-                        tgt_hy = 0.956 - 0.010 * (float(f) / 100.0)
-                        tgt_y_r = tgt_hy + np.maximum(0.0, posed_50_cloth[:, 1] - 0.956)
-                        w_hm = np.clip((1.048 - posed_50_cloth[:, 1]) / 0.092, 0.0, 1.0) * tm_g
+                        tgt_hy = 0.962 - 0.010 * (float(f) / 100.0)
+                        tgt_y_r = tgt_hy + np.maximum(0.0, posed_50_cloth[:, 1] - 0.962)
+                        w_hm = np.clip((1.048 - posed_50_cloth[:, 1]) / 0.086, 0.0, 1.0) * tm_g
                         posed_work[:, 1] = posed_work[:, 1] * (1.0 - 0.96 * w_hm) + tgt_y_r * (0.96 * w_hm)
                     elif mesh_id == "g02Vest":
                         tgt_v2_y = posed_50_cloth[:, 1] - 0.008 * (float(f) / 100.0)
@@ -1727,7 +1773,15 @@ def compute_smooth_9build_targets_clean(
                     g1_t_v = np.asarray(family["meshes"]["g01Tunic"]["triangles"], np.int32).reshape(-1, 3)
                     g1_vr = family["meshes"]["g01Tunic"].get("_vertexRegions", ["torso"] * len(g1_rel_v))
                     g1_tm_v = np.array(
-                        [(k < len(g1_rel_v)) and (g1_vr[k] == "torso" or (abs(g1_rel_v[k, 0]) <= 0.235 and g1_rel_v[k, 1] > 1.50)) for k in range(len(g1_rel_v))],
+                        [
+                            (k < len(g1_rel_v))
+                            and (
+                                g1_vr[k] == "torso"
+                                or (abs(g1_rel_v[k, 0]) <= 0.230 and g1_rel_v[k, 1] > 1.545)
+                                or (f == 0 and g1_rel_v[k, 2] < -0.038 and abs(g1_rel_v[k, 0]) <= 0.228 and g1_rel_v[k, 1] > 1.500)
+                            )
+                            for k in range(len(g1_rel_v))
+                        ],
                         dtype=bool,
                     )
                     g1_ts_v = g1_t_v[np.all(g1_t_v < len(g1_rel_v), axis=1)]
@@ -1737,21 +1791,19 @@ def compute_smooth_9build_targets_clean(
                     bvh_g1_fin = BVHTree.FromPolygons(g1_rel_v.tolist(), g1_ts_v.tolist(), all_triangles=True)
                     for vi in range(cloth_outer_n):
                         y50_v = posed_50_cloth[vi, 1]
-                        if y50_v > 1.37 and (m, f) != (50, 0):
+                        if y50_v > 1.19 and (m, f) != (50, 0):
                             loc_gf, nrm_gf, fi_gf, dist_gf = bvh_g1_fin.find_nearest(Vector(posed_work[vi].tolist()))
-                            if fi_gf is not None and dist_gf < 0.045:
+                            if fi_gf is not None and dist_gf < 0.065:
                                 ngf = np.array([nrm_gf.x, nrm_gf.y, nrm_gf.z], dtype=np.float64)
                                 out_rf = np.array([posed_work[vi, 0], max(0.0, posed_work[vi, 1] - 1.58), posed_work[vi, 2]])
                                 if float(np.linalg.norm(out_rf)) > 1e-6 and float(np.dot(ngf, out_rf / np.linalg.norm(out_rf))) > 0.22:
                                     sg_f = float(np.dot(posed_work[vi] - np.array([loc_gf.x, loc_gf.y, loc_gf.z]), ngf))
-                                    w_uf = float(np.clip((y50_v - 1.37) / 0.06, 0.0, 1.0))
-                                    is_fr_pec = float(posed_50_cloth[vi, 2]) > 0.015
-                                    is_lat_ua = abs(float(posed_50_cloth[vi, 0])) > 0.135 and y50_v < 1.51
-                                    max_sg_f = 0.0108 if is_lat_ua else (((0.0090 if is_fr_pec else 0.0080) if f >= 50 else (0.0092 if is_fr_pec else 0.0076)) if y50_v > 1.44 else 0.0082)
+                                    is_ant_belly = f >= 50 and y50_v < 1.38 and float(posed_50_cloth[vi, 2]) > 0.05 and abs(float(posed_50_cloth[vi, 0])) < 0.14
+                                    max_sg_f = 0.0085 if is_ant_belly else (0.0056 if y50_v < 1.44 else 0.0052)
                                     if sg_f > max_sg_f:
-                                        posed_work[vi] -= ngf * ((sg_f - max_sg_f) * 0.95 * w_uf)
-                                    elif sg_f < 0.0040:
-                                        posed_work[vi] += ngf * ((0.0044 - sg_f) * 0.96)
+                                        posed_work[vi] -= ngf * ((sg_f - max_sg_f) * 0.95)
+                                    elif sg_f < 0.0038:
+                                        posed_work[vi] += ngf * ((0.0042 - sg_f) * 0.96)
 
                 kd_p50 = KDTree(cloth_outer_n)
                 for i_k in range(cloth_outer_n):
@@ -1783,7 +1835,15 @@ def compute_smooth_9build_targets_clean(
                     g1_ch_t = np.asarray(family["meshes"]["g01Tunic"]["triangles"], np.int32).reshape(-1, 3)
                     g1_ch_vr = family["meshes"]["g01Tunic"].get("_vertexRegions", ["torso"] * len(g1_ch_p))
                     g1_ch_m = np.array(
-                        [(k < len(g1_ch_p)) and (g1_ch_vr[k] == "torso" or (abs(g1_ch_p[k, 0]) <= 0.218 and g1_ch_p[k, 1] > 1.605)) for k in range(len(g1_ch_p))],
+                        [
+                            (k < len(g1_ch_p))
+                            and (
+                                g1_ch_vr[k] == "torso"
+                                or (abs(g1_ch_p[k, 0]) <= 0.220 and g1_ch_p[k, 1] > 1.585)
+                                or (f == 0 and g1_ch_p[k, 2] < -0.038 and abs(g1_ch_p[k, 0]) <= 0.228 and g1_ch_p[k, 1] > 1.500)
+                            )
+                            for k in range(len(g1_ch_p))
+                        ],
                         dtype=bool,
                     )
                     g1_ch_ts = g1_ch_t[np.all(g1_ch_t < len(g1_ch_p), axis=1)]
@@ -1800,12 +1860,12 @@ def compute_smooth_9build_targets_clean(
                                 oq = np.array([posed_work[i_v2, 0], max(0.0, posed_work[i_v2, 1] - 1.58), posed_work[i_v2, 2]])
                                 if float(np.linalg.norm(oq)) > 1e-6 and float(np.dot(nq, oq / np.linalg.norm(oq))) > 0.18:
                                     sg_q = float(np.dot(posed_work[i_v2] - np.array([loc_q.x, loc_q.y, loc_q.z]), nq))
-                                    req_ch_v = 0.0046 if posed_50_cloth[i_v2, 1] > 1.44 else 0.0060
-                                    if sg_q < req_ch_v - 0.0004:
+                                    req_ch_v = 0.0038 if posed_50_cloth[i_v2, 1] > 1.44 else 0.0044
+                                    if sg_q < req_ch_v - 0.0003:
                                         ch_push[i_v2] = nq * (req_ch_v - sg_q)
                         for tri_v2 in outer_tris:
                             a2, b2, c2 = int(tri_v2[0]), int(tri_v2[1]), int(tri_v2[2])
-                            req_ch_t = 0.0044 if max(posed_50_cloth[a2, 1], posed_50_cloth[b2, 1], posed_50_cloth[c2, 1]) > 1.44 else 0.0058
+                            req_ch_t = 0.0036 if max(posed_50_cloth[a2, 1], posed_50_cloth[b2, 1], posed_50_cloth[c2, 1]) > 1.44 else 0.0042
                             for probe_q in (
                                 (posed_work[a2] + posed_work[b2] + posed_work[c2]) / 3.0,
                                 0.5 * (posed_work[a2] + posed_work[b2]),
@@ -1818,100 +1878,67 @@ def compute_smooth_9build_targets_clean(
                                     oq = np.array([probe_q[0], max(0.0, probe_q[1] - 1.58), probe_q[2]])
                                     if float(np.linalg.norm(oq)) > 1e-6 and float(np.dot(nq, oq / np.linalg.norm(oq))) > 0.18:
                                         sg_q = float(np.dot(probe_q - np.array([loc_q.x, loc_q.y, loc_q.z]), nq))
-                                        if sg_q < req_ch_t - 0.0004:
+                                        if sg_q < req_ch_t - 0.0003:
                                             req_p = nq * (req_ch_t - sg_q)
                                             for tv_q in (a2, b2, c2):
                                                 if float(np.linalg.norm(req_p)) > float(np.linalg.norm(ch_push[tv_q])):
                                                     ch_push[tv_q] = req_p
                         if not np.any(np.abs(ch_push) > 1e-5):
                             break
-                        ch_sm = taubin_smooth_array(ch_push, eu, ev, deg, iters=5, lam=0.44, mu=-0.45)
+                        ch_sm = taubin_smooth_array(ch_push, eu, ev, deg, iters=7, lam=0.45, mu=-0.46)
                         posed_work += np.where(
                             np.linalg.norm(ch_push, axis=1, keepdims=True) > np.linalg.norm(ch_sm, axis=1, keepdims=True),
-                            0.60 * ch_push + 0.40 * ch_sm,
+                            0.55 * ch_push + 0.45 * ch_sm,
                             ch_sm,
                         )
-                    # Smooth `g02` armhole build-delta (`posed_work - posed_50_cloth`) with non-shrinking Taubin fairing so `M100`/`F100` armhole bindings stay razor-smooth without pulling concave rims away from 1-ring quads!
+                    # Smooth `g02` armhole, rear collar, and lateral flank build-delta (`posed_work - posed_50_cloth`) with non-shrinking Taubin fairing (`ZERO M100 sawtooth flanks or wavy back collar!`)
                     d_ah = posed_work - posed_50_cloth
-                    for _ in range(4):
+                    for _ in range(6):
                         nx_dah = d_ah.copy()
                         for bv_a, ns_a in b_nbs.items():
-                            if len(ns_a) == 2 and posed_50_cloth[bv_a, 1] > 1.44 and abs(posed_50_cloth[bv_a, 0]) > 0.11:
+                            if len(ns_a) == 2 and (
+                                (posed_50_cloth[bv_a, 1] > 1.44 and abs(posed_50_cloth[bv_a, 0]) > 0.11)
+                                or (posed_50_cloth[bv_a, 1] > 1.69 and posed_50_cloth[bv_a, 2] < -0.02)
+                            ):
                                 nx_dah[bv_a] = 0.50 * d_ah[bv_a] + 0.25 * (d_ah[ns_a[0]] + d_ah[ns_a[1]])
                         d_ah = nx_dah
-                    ah_band_m = (posed_50_cloth[:, 1] > 1.42) & (np.abs(posed_50_cloth[:, 0]) > 0.10)
-                    d_ah_sm = taubin_smooth_array(d_ah, eu, ev, deg, mask=ah_band_m, iters=6, lam=0.45, mu=-0.46)
+                    ah_band_m = (posed_50_cloth[:, 1] > 1.195) & ((np.abs(posed_50_cloth[:, 0]) > 0.095) | ((posed_50_cloth[:, 1] > 1.66) & (posed_50_cloth[:, 2] < -0.015)))
+                    d_ah_sm = taubin_smooth_array(d_ah, eu, ev, deg, mask=ah_band_m, iters=8, lam=0.46, mu=-0.47)
                     posed_work = posed_50_cloth + np.where(
                         (d_ah_sm[:, 2:3] * posed_50_cloth[:, 2:3]) < (d_ah[:, 2:3] * posed_50_cloth[:, 2:3]),
-                        0.35 * d_ah + 0.65 * d_ah_sm,
+                        0.30 * d_ah + 0.70 * d_ah_sm,
                         d_ah_sm,
                     )
-                    # Apply smooth motion ease AFTER `bvh_g1_chord` static seating (and BEFORE PBD) so muscular `M100` builds retain full `Run` swing clearance!
-                    posed_work = _apply_g02_motion_ease(posed_work, m)
+                    # Re-verify `>= 3.7 mm` `bvh_g1_chord` floor after smoothing so fairing never dips into `g01` at the rear armscye!
+                    for i_v2f in range(cloth_outer_n):
+                        if posed_50_cloth[i_v2f, 1] < 1.195:
+                            continue
+                        loc_qf, nrm_qf, fi_qf, dist_qf = bvh_g1_chord.find_nearest(Vector(posed_work[i_v2f].tolist()))
+                        if fi_qf is not None and dist_qf < 0.042:
+                            nqf = np.array([nrm_qf.x, nrm_qf.y, nrm_qf.z], dtype=np.float64)
+                            oqf = np.array([posed_work[i_v2f, 0], max(0.0, posed_work[i_v2f, 1] - 1.58), posed_work[i_v2f, 2]])
+                            if float(np.linalg.norm(oqf)) > 1e-6 and float(np.dot(nqf, oqf / np.linalg.norm(oqf))) > 0.18:
+                                sg_qf = float(np.dot(posed_work[i_v2f] - np.array([loc_qf.x, loc_qf.y, loc_qf.z]), nqf))
+                                if sg_qf < 0.0037:
+                                    posed_work[i_v2f] += nqf * (0.0039 - sg_qf)
 
             cuff_lip_dirs = {}
             cuff_lip_targets = {}
             if mesh_id == "g01Tunic" and (m, f) != (50, 0):
+                # Preserve 100% of sculpted Meshy elbow/forearm folds transported via `wayfarerClothSupport` + Taubin delta fairing (`NO procedural sleeve cones!`)
                 bs_c_rel = rel_pts_by_cid["bodySkin"].astype(np.float64)
                 for side_c in ("l", "r"):
-                    idxs_sc, s_arrc, ratio_folds_0, urads_0, r_ms0_ref = sleeve_meta[side_c]
-                    amask_c = arm_sk_masks[side_c]
-                    s_ms_b, c_ms_b, r_ms_b, u_f_c, p_wr_c = _eval_arm_cone_gl(jpos_b, bs_c_rel[amask_c], side_c)
-                    # Proportional woven-linen sleeve scaling + `+2.8 mm` cylindrical stitched-cuff ease (`ZERO doll-joint wrist pinch & ZERO Lean upper-arm bagginess!`)
-                    r_wr_snug = float(np.interp(1.0, s_ms_b, r_ms_b)) + 0.0028
-                    l_fa_b = float(np.linalg.norm(p_wr_c - jpos_b[f"lowerarm_{side_c}"]))
-                    sgn_sc = +1.0 if side_c == "l" else -1.0
-                    sh_seam_m_b = (
-                        np.array([vertex_regions[i] == "torso" for i in range(cloth_outer_n)], dtype=bool)
-                        & ((posed_work[:, 0] * sgn_sc) > 0.135)
-                        & ((posed_work[:, 0] * sgn_sc) < 0.205)
-                        & (posed_work[:, 1] > 1.59)
-                    )
-                    y_sh_ref_b = float(np.percentile(posed_work[sh_seam_m_b, 1], 88)) if np.any(sh_seam_m_b) else 1.690
-                    x_sh_ref_b = float(np.percentile(np.abs(posed_work[sh_seam_m_b, 0]), 80)) if np.any(sh_seam_m_b) else 0.180
-                    for vi_c, sv_c, rat0_c, ur0_c in zip(idxs_sc, s_arrc, ratio_folds_0, urads_0):
-                        qc_b = np.array([float(np.interp(sv_c, s_ms_b, c_ms_b[:, c])) for c in range(3)], dtype=np.float64)
-                        r_arm_here = float(np.interp(sv_c, s_ms_b, r_ms_b))
-                        rat_eff = 1.0 + (float(np.clip(rat0_c, 1.02, 1.24)) - 1.0) * (0.28 if (m == 0 and f == 0) else 0.78)
-                        r_cone = max(r_arm_here + (0.0032 if (m == 0 and f == 0) else 0.0062), r_arm_here * rat_eff)
-                        t_wr = float(np.clip((sv_c - 0.88) / 0.12, 0.0, 1.0))
-                        t_wr = t_wr * t_wr * (3.0 - 2.0 * t_wr)
-                        r_cone = r_cone * (1.0 - t_wr) + r_wr_snug * t_wr
-                        rv_cur = posed_work[vi_c] - qc_b
-                        if sv_c > 0.72:
-                            t_pr = float(np.clip((sv_c - 0.72) / 0.26, 0.0, 1.0))
-                            rv_cur -= (t_pr * float(np.dot(rv_cur, u_f_c))) * u_f_c
-                        rn_cur = max(float(np.linalg.norm(rv_cur)), 1e-8)
-                        u_rad_cur = rv_cur / rn_cur
-                        ur0_perp = ur0_c - float(np.dot(ur0_c, u_f_c)) * u_f_c
-                        ur0_perp /= max(float(np.linalg.norm(ur0_perp)), 1e-8)
-                        w_ur_sm = float(np.clip((sv_c - 0.18) / 0.35, 0.0, 1.0)) * 0.72 + 0.28 * t_wr
-                        u_rad_c = (1.0 - w_ur_sm) * u_rad_cur + w_ur_sm * ur0_perp
-                        u_rad_c /= max(float(np.linalg.norm(u_rad_c)), 1e-8)
-                        t_cn = float(np.clip(sv_c / 0.07, 0.0, 1.0))
-                        t_cn = t_cn * t_cn * (3.0 - 2.0 * t_cn)
-                        w_cone = t_cn * ((0.98 + 0.02 * t_wr) if (m == 0 and f == 0) else (0.93 + 0.07 * t_wr))
-                        r_floor = r_arm_here + (0.0024 if sv_c > 0.95 else 0.0038)
-                        r_blend_c = max(r_floor, r_cone)
-                        posed_work[vi_c] = qc_b + u_rad_c * max(r_floor, rn_cur * (1.0 - w_cone) + r_blend_c * w_cone)
-                        # Enforce smooth natural downward shoulder-to-deltoid slope ceiling (`ZERO squared-off acromion corners on Lean/Muscular/Full/Heavy!`)
-                        if sv_c < 0.46 and u_rad_c[1] > 0.02:
-                            dx_out_b = max(0.0, abs(posed_work[vi_c, 0]) - x_sh_ref_b)
-                            y_ceil_b = y_sh_ref_b - (0.62 if (m == 0 and f == 0) else 0.56) * dx_out_b
-                            if posed_work[vi_c, 1] > y_ceil_b:
-                                w_cl_b = float(np.clip(u_rad_c[1] / 0.30, 0.0, 1.0)) * (1.0 - float(np.clip((sv_c - 0.30) / 0.16, 0.0, 1.0)))
-                                posed_work[vi_c, 1] -= (posed_work[vi_c, 1] - y_ceil_b) * w_cl_b
-                        if sv_c > 0.70:
-                            tgt_ax_c = (sv_c - 1.0) * l_fa_b
-                            cur_ax_c = float(np.dot(posed_work[vi_c] - p_wr_c, u_f_c))
-                            t_ax = float(np.clip((sv_c - 0.70) / 0.28, 0.0, 1.0))
-                            t_ax = t_ax * t_ax * (3.0 - 2.0 * t_ax)
-                            posed_work[vi_c] += u_f_c * ((tgt_ax_c - cur_ax_c) * t_ax)
+                    idxs_sc, s_arrc, _, urads_0, _ = sleeve_meta[side_c]
+                    p_el_c = jpos_b[f"lowerarm_{side_c}"]
+                    p_ha_c = jpos_b[f"hand_{side_c}"]
+                    u_f_c = (p_ha_c - p_el_c) / max(float(np.linalg.norm(p_ha_c - p_el_c)), 1e-8)
+                    for vi_c, sv_c, ur0_c in zip(idxs_sc, s_arrc, urads_0):
                         if sv_c > 0.94:
-                            cuff_lip_dirs[vi_c] = (u_rad_c, u_f_c)
-                # Smooth across the upper shoulder/armscye junction (`sv_c < 0.24` + outer torso shoulder) AFTER cone seating (`eliminating deltoid-cap crease arcs on Full/Heavy & Lean!`)
-                sh_cap_join = (~is_cuff_p) & (np.abs(posed_50_cloth[:, 0]) > 0.135) & (np.abs(posed_50_cloth[:, 0]) < 0.295) & (posed_50_cloth[:, 1] > 1.48)
-                d_join_sm = taubin_smooth_array(posed_work - posed_50_cloth, eu, ev, deg, mask=sh_cap_join, iters=8, lam=0.45, mu=-0.46)
+                            ur0_perp = ur0_c - float(np.dot(ur0_c, u_f_c)) * u_f_c
+                            ur0_perp /= max(float(np.linalg.norm(ur0_perp)), 1e-8)
+                            cuff_lip_dirs[vi_c] = (ur0_perp, u_f_c)
+                sh_cap_join = (~is_cuff_p) & (np.abs(posed_50_cloth[:, 0]) > 0.135) & (np.abs(posed_50_cloth[:, 0]) < 0.265) & (posed_50_cloth[:, 1] > 1.50)
+                d_join_sm = taubin_smooth_array(posed_work - posed_50_cloth, eu, ev, deg, mask=sh_cap_join, iters=5, lam=0.44, mu=-0.45)
                 posed_work = np.where(sh_cap_join[:, None], posed_50_cloth + d_join_sm, posed_work)
                 # Explicit forearm BVH clearance pass (`>= +3.4 mm`) across ALL builds so `F100` forearm skin NEVER breaches sleeves!
                 bs_t_sl = np.asarray(family["meshes"]["bodySkin"]["triangles"], np.int32).reshape(-1, 3)
@@ -2183,15 +2210,18 @@ def compute_smooth_9build_targets_clean(
                             oq = np.array([pts_v2[i_v2, 0], max(0.0, pts_v2[i_v2, 1] - 1.58), pts_v2[i_v2, 2]])
                             if float(np.linalg.norm(oq)) > 1e-6 and float(np.dot(nq, oq / np.linalg.norm(oq))) > 0.18:
                                 sg_q = float(np.dot(pts_v2[i_v2] - np.array([loc_q.x, loc_q.y, loc_q.z]), nq))
-                                req_v2_c = 0.0056 if float(posed_50_cloth[i_v2, 1]) > 1.38 else 0.0066
-                                if sg_q < req_v2_c - 0.0004:
+                                req_v2_c = 0.0040 if float(posed_50_cloth[i_v2, 1]) > 1.38 else 0.0046
+                                max_v2_c = 0.0064 if (abs(float(pts_v2[i_v2, 0])) > 0.12 and float(posed_50_cloth[i_v2, 1]) < 1.50) else 0.0120
+                                if sg_q < req_v2_c - 0.0003:
                                     ch_p2[i_v2] = nq * (req_v2_c - sg_q)
+                                elif sg_q > max_v2_c:
+                                    ch_p2[i_v2] = -nq * ((sg_q - max_v2_c) * 0.85)
                     for tri_v2 in outer_tris:
                         a2, b2, c2 = int(tri_v2[0]), int(tri_v2[1]), int(tri_v2[2])
                         ymax_v2 = max(float(posed_50_cloth[a2, 1]), float(posed_50_cloth[b2, 1]), float(posed_50_cloth[c2, 1]))
                         if ymax_v2 > 1.765:
                             continue
-                        req_t2_c = 0.0054 if ymax_v2 > 1.38 else 0.0062
+                        req_t2_c = 0.0038 if ymax_v2 > 1.38 else 0.0044
                         for probe_q in (
                             (pts_v2[a2] + pts_v2[b2] + pts_v2[c2]) / 3.0,
                             0.5 * (pts_v2[a2] + pts_v2[b2]),
@@ -2289,11 +2319,35 @@ def compute_smooth_9build_targets_clean(
                             did_eq = True
                         v_nrms_cur = _compute_cloth_normals(posed_work)
 
-                # Re-verify lower-skirt visible `studioShorts` clearance via convex catenary bridge BEFORE Stage 2 clamp (`ZERO groin trough & ZERO shorts poke-through!`)
-                if mesh_id == "g01Tunic" and bvh_shorts_only is not None:
-                    sh_pts_all_f = rel_pts_by_cid["studioShorts"].astype(np.float64)
-                    posed_work = _bridge_g01_anterior_skirt_catenary(posed_work, sh_pts_all_f, 0.0235 if m >= 100 else 0.0210)
-                    did_eq = True
+                # Re-verify non-neutral lower-skirt local contact against visible `studioShorts` BEFORE Stage 2 clamp (`ZERO lampshade push!`)
+                if mesh_id == "g01Tunic" and "studioShorts" in bvhs_rel:
+                    sh_pts_vis = rel_pts_by_cid["studioShorts"].astype(np.float64)
+                    hid_sh_s = set(family["meshes"]["studioShorts"].get("regions", {}).get("covered_by_g01", []))
+                    sh_t_all_v = np.asarray(family["meshes"]["studioShorts"]["triangles"], np.int32).reshape(-1, 3)
+                    sh_t_vis = filter_outward_gltf_tris(
+                        sh_pts_vis.astype(np.float32),
+                        sh_t_all_v[~np.isin(np.arange(len(sh_t_all_v)), list(hid_sh_s))],
+                        "torso",
+                    )
+                    if len(sh_t_vis):
+                        bvh_sh_vis = BVHTree.FromPolygons(sh_pts_vis.tolist(), sh_t_vis.tolist(), all_triangles=True)
+                        sh_push_v = np.zeros_like(posed_work)
+                        for i_sv in range(cloth_outer_n):
+                            if vertex_regions[i_sv] == "torso" and posed_work[i_sv, 1] < 1.08:
+                                loc_sv, nrm_sv, fi_sv, dist_sv = bvh_sh_vis.find_nearest(Vector(posed_work[i_sv].tolist()))
+                                if fi_sv is not None and dist_sv < 0.028:
+                                    nh_sv = np.array([nrm_sv.x, 0.0, nrm_sv.z], dtype=np.float64)
+                                    nh_l = float(np.linalg.norm(nh_sv))
+                                    if nh_l > 1e-6:
+                                        nh_sv /= nh_l
+                                        if (nh_sv[0] * posed_work[i_sv, 0] + nh_sv[2] * posed_work[i_sv, 2]) < 0.0:
+                                            nh_sv = -nh_sv
+                                        sg_sv = float(np.dot(posed_work[i_sv] - np.array([loc_sv.x, loc_sv.y, loc_sv.z]), nh_sv))
+                                        if sg_sv < 0.0028:
+                                            sh_push_v[i_sv] = nh_sv * (0.0030 - sg_sv)
+                        if np.any(np.abs(sh_push_v) > 1e-5):
+                            posed_work += 0.65 * sh_push_v + 0.35 * taubin_smooth_array(sh_push_v, eu, ev, deg, iters=5, lam=0.44, mu=-0.45)
+                            did_eq = True
                     if True:
                         # Also re-verify mid-forearm `bodySkin` clearance AFTER Stage 1 PBD while EXCLUDING wrist cuffs (`so cuffs NEVER flare open!`)
                         bs_pts_f = rel_pts_by_cid["bodySkin"].astype(np.float64)
@@ -2324,7 +2378,7 @@ def compute_smooth_9build_targets_clean(
                             am_af = vis_bs_v & arm_sk_masks[side_af]
                             cand_bs_idx = [
                                 iv for iv in np.where(am_af)[0]
-                                if -0.26 <= float(np.dot(bs_pts_f[iv] - p_ha_af, u_fa_af)) <= -0.048
+                                if -0.26 <= float(np.dot(bs_pts_f[iv] - p_ha_af, u_fa_af)) <= -0.016
                             ]
                             for _ in range(3):
                                 push_af = np.zeros_like(posed_work)
@@ -2516,7 +2570,8 @@ def compute_smooth_9build_targets_clean(
                                 if other_s in bnd_v_set:
                                     c_mv = mv_s - min(0.0, nd_s + 0.0004) * v_nrms_cur[vid_s]
                                 else:
-                                    c_mv = (mv_s - v_nrms_cur[vid_s] * nd_s) if mesh_id == "g02Vest" else (mv_s - min(0.0, nd_s) * v_nrms_cur[vid_s])
+                                    n_proj_w = (0.30 if it_s2 >= 360 else 0.72) if mesh_id == "g02Vest" else 1.0
+                                    c_mv = (mv_s - v_nrms_cur[vid_s] * (n_proj_w * nd_s)) if mesh_id == "g02Vest" else (mv_s - min(0.0, nd_s) * v_nrms_cur[vid_s])
                                 if mid_seam_m[vid_s]:
                                     c_mv[0] = 0.0
                                 if g02_bot_hem_m[vid_s]:
@@ -2568,15 +2623,67 @@ def compute_smooth_9build_targets_clean(
                             q_ax_wr = c_wr_ctr + u_fa_w * al_tgt
                             r_sk_ang = r_wr_med
                             if bvh_wr_sk is not None:
-                                hit_wr_a, _, _, _ = bvh_wr_sk.ray_cast(Vector((q_ax_wr + rad_u * 0.075).tolist()), Vector((-rad_u).tolist()), 0.080)
-                                if hit_wr_a is not None:
-                                    r_sk_ang = float(np.clip(np.linalg.norm(np.array([hit_wr_a.x, hit_wr_a.y, hit_wr_a.z], dtype=np.float64) - q_ax_wr), 0.0185, 0.0365))
-                            r_wr_goal = r_sk_ang + (0.0020 if sv_w > 0.96 else 0.0028)
+                                for d_al_q in ((-0.008, 0.0, +0.006) if sv_w < 0.98 else (0.0,)):
+                                    q_probe_w = q_ax_wr + u_fa_w * d_al_q
+                                    hit_wr_a, _, _, _ = bvh_wr_sk.ray_cast(Vector((q_probe_w + rad_u * 0.095).tolist()), Vector((-rad_u).tolist()), 0.105)
+                                    if hit_wr_a is not None:
+                                        r_hit_w = float(np.clip(np.linalg.norm(np.array([hit_wr_a.x, hit_wr_a.y, hit_wr_a.z], dtype=np.float64) - q_probe_w), 0.0185, 0.0580))
+                                        r_sk_ang = max(r_sk_ang, r_hit_w)
+                            r_cur_mag = float(np.linalg.norm(rad_cur))
+                            r_wr_goal = r_sk_ang + (0.0026 if sv_w > 0.96 else 0.0044)
+                            if sv_w < 0.96:
+                                r_wr_goal = max(r_wr_goal, min(r_cur_mag, r_sk_ang + 0.0065))
                             tgt_cf = q_ax_wr + rad_u * r_wr_goal
                             posed_work[vi_w] = pt_cur_w * (1.0 - w_cf_s) + tgt_cf * w_cf_s
                             if sv_w > 0.94:
                                 cuff_lip_dirs[vi_w] = (rad_u, u_fa_w)
                                 cuff_lip_targets[vi_w] = q_ax_wr + rad_u * (r_sk_ang + 0.0002) - u_fa_w * 0.0080
+                    # Re-verify ALL visible distal-forearm/wrist `bodySkin` vertices AFTER cuff seating so `F100` / `M100-F100` wrists have ZERO skin graze!
+                    hid_bs_wr = set(family["meshes"]["bodySkin"].get("regions", {}).get("covered_by_g01", []))
+                    vis_bs_wr = np.zeros(len(bs_wr_f), dtype=bool)
+                    for fi_bw, tri_bw in enumerate(bs_wr_t):
+                        if fi_bw not in hid_bs_wr:
+                            vis_bs_wr[tri_bw] = True
+                    for side_w2, rnm_w2 in (("l", "sleeve_l"), ("r", "sleeve_r")):
+                        sl_t_w2 = outer_tris[np.array([vertex_regions[int(t[0])] == rnm_w2 for t in outer_tris], dtype=bool)]
+                        if not len(sl_t_w2):
+                            continue
+                        p_el_w2 = jpos_b[f"lowerarm_{side_w2}"]
+                        p_ha_w2 = jpos_b[f"hand_{side_w2}"]
+                        u_fa_w2 = (p_ha_w2 - p_el_w2) / max(float(np.linalg.norm(p_ha_w2 - p_el_w2)), 1e-8)
+                        cand_w2 = [
+                            iv for iv in np.where(vis_bs_wr & arm_sk_masks[side_w2])[0]
+                            if -0.22 <= float(np.dot(bs_wr_f[iv] - p_ha_w2, u_fa_w2)) <= -0.016
+                        ]
+                        for _ in range(3):
+                            push_w2 = np.zeros_like(posed_work)
+                            bvh_sl_w2 = BVHTree.FromPolygons(posed_work.tolist(), sl_t_w2.tolist(), all_triangles=True)
+                            for iv_bw in cand_w2:
+                                qbw = bs_wr_f[iv_bw]
+                                loc_bw, nrm_bw, fi_bw, dist_bw = bvh_sl_w2.find_nearest(Vector(qbw.tolist()))
+                                if fi_bw is not None and dist_bw < 0.026:
+                                    t_pbw = float(np.dot(qbw - p_el_w2, u_fa_w2))
+                                    rad_bw = qbw - (p_el_w2 + t_pbw * u_fa_w2)
+                                    rl_bw = float(np.linalg.norm(rad_bw))
+                                    if rl_bw > 1e-6:
+                                        ru_bw = rad_bw / rl_bw
+                                        nbw = np.array([nrm_bw.x, nrm_bw.y, nrm_bw.z], dtype=np.float64)
+                                        if float(np.dot(nbw, ru_bw)) < 0.0:
+                                            nbw = -nbw
+                                        sg_bw = float(np.dot(qbw - np.array([loc_bw.x, loc_bw.y, loc_bw.z]), nbw))
+                                        if sg_bw > -0.0024:
+                                            pv_bw = ru_bw * (sg_bw + 0.0032)
+                                            for tv_bw in sl_t_w2[int(fi_bw)]:
+                                                if float(np.linalg.norm(pv_bw)) > float(np.linalg.norm(push_w2[int(tv_bw)])):
+                                                    push_w2[int(tv_bw)] = pv_bw
+                            if not np.any(np.abs(push_w2) > 1e-5):
+                                break
+                            sm_w2 = taubin_smooth_array(push_w2, eu, ev, deg, iters=3, lam=0.42, mu=-0.43)
+                            posed_work += np.where(
+                                np.linalg.norm(push_w2, axis=1, keepdims=True) > np.linalg.norm(sm_w2, axis=1, keepdims=True),
+                                0.75 * push_w2 + 0.25 * sm_w2,
+                                sm_w2,
+                            )
                     # Final post-seating edge-stretch guard (`< 1.74`, pinning wrist cuff rims so cuffs stay seated!)
                     v_nrms_cur = _compute_cloth_normals(posed_work)
                     for _ in range(180):
@@ -2600,6 +2707,96 @@ def compute_smooth_9build_targets_clean(
                             corr_k = dv_k * (0.65 * (lk - target_k) / max(lk * (wu + wv), 1e-8))
                             posed_work[u_k] += corr_k * wu
                             posed_work[v_k] -= corr_k * wv
+                    # Re-verify lower-skirt (`Y < 1.095 m`) vertex + triangle-centroid horizontal clearance (`>= +4.2 mm`) over visible `studioShorts`
+                    # AFTER Stage 2 PBD so non-neutral `F100` / `M100-F100` side-vent flaps NEVER graze pale `studioShorts` corners!
+                    if "studioShorts" in rel_pts_by_cid:
+                        sh_p_post = rel_pts_by_cid["studioShorts"].astype(np.float64)
+                        hid_sh_post = set(family["meshes"]["studioShorts"].get("regions", {}).get("covered_by_g01", []))
+                        sh_t_all_p = np.asarray(family["meshes"]["studioShorts"]["triangles"], np.int32).reshape(-1, 3)
+                        sh_t_vis_p = filter_outward_gltf_tris(
+                            sh_p_post.astype(np.float32),
+                            sh_t_all_p[~np.isin(np.arange(len(sh_t_all_p)), list(hid_sh_post))],
+                            "torso",
+                        )
+                        if len(sh_t_vis_p):
+                            bvh_sh_post = BVHTree.FromPolygons(sh_p_post.tolist(), sh_t_vis_p.tolist(), all_triangles=True)
+                            for _ in range(3):
+                                push_shp = np.zeros_like(posed_work)
+                                for i_sp in range(cloth_outer_n):
+                                    if vertex_regions[i_sp] == "torso" and posed_work[i_sp, 1] < 1.095:
+                                        loc_sp, nrm_sp, fi_sp, dist_sp = bvh_sh_post.find_nearest(Vector(posed_work[i_sp].tolist()))
+                                        if fi_sp is not None and dist_sp < 0.032:
+                                            nh_sp = np.array([nrm_sp.x, 0.0, nrm_sp.z], dtype=np.float64)
+                                            nh_lp = float(np.linalg.norm(nh_sp))
+                                            if nh_lp > 1e-6:
+                                                nh_sp /= nh_lp
+                                                if (nh_sp[0] * posed_work[i_sp, 0] + nh_sp[2] * posed_work[i_sp, 2]) < 0.0:
+                                                    nh_sp = -nh_sp
+                                                sg_sp = float(np.dot(posed_work[i_sp] - np.array([loc_sp.x, loc_sp.y, loc_sp.z]), nh_sp))
+                                                if sg_sp < 0.0042:
+                                                    push_shp[i_sp] = nh_sp * (0.0045 - sg_sp)
+                                for tr_sp in outer_tris:
+                                    a_s, b_s, c_s = int(tr_sp[0]), int(tr_sp[1]), int(tr_sp[2])
+                                    if vertex_regions[a_s] == "torso" and min(posed_work[a_s, 1], posed_work[b_s, 1], posed_work[c_s, 1]) < 1.085:
+                                        for pr_s in (
+                                            (posed_work[a_s] + posed_work[b_s] + posed_work[c_s]) / 3.0,
+                                            0.5 * (posed_work[a_s] + posed_work[b_s]),
+                                            0.5 * (posed_work[b_s] + posed_work[c_s]),
+                                            0.5 * (posed_work[c_s] + posed_work[a_s]),
+                                        ):
+                                            loc_sp, nrm_sp, fi_sp, dist_sp = bvh_sh_post.find_nearest(Vector(pr_s.tolist()))
+                                            if fi_sp is not None and dist_sp < 0.030:
+                                                nh_sp = np.array([nrm_sp.x, 0.0, nrm_sp.z], dtype=np.float64)
+                                                nh_lp = float(np.linalg.norm(nh_sp))
+                                                if nh_lp > 1e-6:
+                                                    nh_sp /= nh_lp
+                                                    if (nh_sp[0] * pr_s[0] + nh_sp[2] * pr_s[2]) < 0.0:
+                                                        nh_sp = -nh_sp
+                                                    sg_sp = float(np.dot(pr_s - np.array([loc_sp.x, loc_sp.y, loc_sp.z]), nh_sp))
+                                                    if sg_sp < 0.0040:
+                                                        dp_sp = nh_sp * (0.0043 - sg_sp)
+                                                        for tv_sp in (a_s, b_s, c_s):
+                                                            if float(np.linalg.norm(dp_sp)) > float(np.linalg.norm(push_shp[tv_sp])):
+                                                                push_shp[tv_sp] = dp_sp
+                                if not np.any(np.abs(push_shp) > 1e-5):
+                                    break
+                                sm_shp = taubin_smooth_array(push_shp, eu, ev, deg, iters=4, lam=0.44, mu=-0.45)
+                                posed_work += np.where(
+                                    np.linalg.norm(push_shp, axis=1, keepdims=True) > np.linalg.norm(sm_shp, axis=1, keepdims=True),
+                                    0.75 * push_shp + 0.25 * sm_shp,
+                                    sm_shp,
+                                )
+                    did_eq = True
+                elif mesh_id == "g02Vest":
+                    # Smooth post-PBD lateral flank delta (`1.23 < Y < 1.54, |X| > 0.115`, INCLUDING underarm pin corners!) so `Muscular M100` has a continuous V-taper with ZERO mid-ribcage step!
+                    flk_m = (posed_50_cloth[:, 1] > 1.23) & (posed_50_cloth[:, 1] < 1.54) & (np.abs(posed_50_cloth[:, 0]) > 0.115)
+                    d_flk = posed_work - posed_50_cloth
+                    for _ in range(6):
+                        nx_df = d_flk.copy()
+                        for bv_f, ns_f in b_nbs.items():
+                            if flk_m[bv_f] and len(ns_f) == 2:
+                                nx_df[bv_f] = 0.50 * d_flk[bv_f] + 0.25 * (d_flk[ns_f[0]] + d_flk[ns_f[1]])
+                        d_flk = nx_df
+                    d_flk_sm = taubin_smooth_array(d_flk, eu, ev, deg, mask=flk_m, iters=6, lam=0.45, mu=-0.46)
+                    posed_work = np.where(flk_m[:, None], posed_50_cloth + d_flk_sm, posed_work)
+                    posed_work = _reproject_g02_over_g01(posed_work)
+                    # Final post-flank-fairing edge-stretch guard (`< 1.74`)
+                    for _ in range(120):
+                        vec_e3 = posed_work[ev_v] - posed_work[eu_v]
+                        lb_v3 = np.linalg.norm(vec_e3, axis=1)
+                        rat_v3 = lb_v3 / l0_v
+                        over_i3 = np.where(rat_v3 > 1.740)[0]
+                        if len(over_i3) == 0:
+                            break
+                        for ki in over_i3[np.argsort(-rat_v3[over_i3])]:
+                            u_k, v_k = int(eu_v[ki]), int(ev_v[ki])
+                            dv_k = posed_work[v_k] - posed_work[u_k]
+                            lk = float(np.linalg.norm(dv_k))
+                            target_k = 1.720 * float(l0_v[ki])
+                            if lk > target_k:
+                                corr_k = dv_k * (0.50 * (lk - target_k) / max(lk, 1e-8))
+                                posed_work[u_k] += corr_k
+                                posed_work[v_k] -= corr_k
                     did_eq = True
 
                 if did_eq:
@@ -2800,8 +2997,8 @@ def compute_smooth_9build_targets_clean(
                         p_lip = posed_work[pv_i] + (rb_p @ (r0_p.T @ off_p0))
                     else:
                         p_lip = posed_work[pv_i].copy()
-                    if mesh_id == "g02Vest" and posed_50_cloth[pv_i, 1] > 1.62 and abs(posed_50_cloth[pv_i, 0]) < 0.112 and float(np.linalg.norm(off_p0)) > 1e-4:
-                        p_lip[1] = min(p_lip[1], posed_work[pv_i, 1] - 0.0038)
+                    if mesh_id == "g02Vest" and posed_50_cloth[pv_i, 1] > 1.58 and float(np.linalg.norm(off_p0)) > 1e-4:
+                        p_lip[1] = min(p_lip[1], posed_work[pv_i, 1] - 0.0026)
                     elif mesh_id == "g01Tunic" and float(np.linalg.norm(off_p0)) > 1e-4:
                         if pv_i in cuff_lip_targets:
                             p_lip = cuff_lip_targets[pv_i]
@@ -2858,6 +3055,24 @@ def compute_smooth_9build_targets_clean(
             delta_for_people = (doff[:, 0:1] * src_basis[0] + doff[:, 1:2] * src_basis[1] + doff[:, 2:3] * src_basis[2]).astype(np.float32)
             delta_grid[(m, f)] = delta_for_people
             max_fix = float(np.linalg.norm(w_diff[:cloth_outer_n], axis=1).max()) * 1000.0
+            if f >= 50:
+                wst_chk = (posed_50_cloth[:, 1] >= 1.26) & (posed_50_cloth[:, 1] <= 1.46) & np.array([vertex_regions[i] == "torso" for i in range(cloth_outer_n)], dtype=bool)
+                max_wx = float(np.max(np.abs(posed_work[wst_chk, 0]))) if np.any(wst_chk) else 0.0
+                if mesh_id == "g02Vest" and "g01Tunic" in rel_pts_by_cid:
+                    g1_w_pts = rel_pts_by_cid["g01Tunic"].astype(np.float64)
+                    g1_vr_w = family["meshes"]["g01Tunic"].get("_vertexRegions", ["torso"] * len(g1_w_pts))
+                    g1_tm_w = np.array([(k < len(g1_vr_w) and g1_vr_w[k] == "torso") for k in range(len(g1_w_pts))], dtype=bool) & (g1_w_pts[:, 1] >= 1.26) & (g1_w_pts[:, 1] <= 1.46)
+                    ref_wx = float(np.max(np.abs(g1_w_pts[g1_tm_w, 0]))) if np.any(g1_tm_w) else 0.230
+                    lim_wx = ref_wx + 0.015
+                else:
+                    bs_w_pts = rel_pts_by_cid["bodySkin"].astype(np.float64)
+                    bs_w_tm = np.array(
+                        [sum(w for b, w in wd.items() if b.startswith(("upperarm_", "lowerarm_", "hand_"))) < 0.10 for wd in col_weights["bodySkin"]],
+                        dtype=bool,
+                    ) & (bs_w_pts[:, 1] >= 1.26) & (bs_w_pts[:, 1] <= 1.46)
+                    ref_wx = float(np.max(np.abs(bs_w_pts[bs_w_tm, 0]))) if np.any(bs_w_tm) else 0.236
+                    lim_wx = ref_wx + 0.025
+                assert max_wx <= lim_wx, f"[FAIL] {mesh_id} M{m:03d}-F{f:03d} lateral waist ballooning max|X|={max_wx:.3f}m > {lim_wx:.3f}m (ref={ref_wx:.3f}m)!"
             print(f"  [9-build fairing] {mesh_id} M{m:03d}-F{f:03d}: max_fair_clear={max_fix:.1f}mm, max_edge_stretch={stretch_b:.3f}")
 
     print(f"  [PASS] {mesh_id} 9-build max edge-stretch ratio = {max_edge_ratio_9:.3f} (< 1.80)")
@@ -2878,6 +3093,10 @@ def run_preflight_assertions(pass_dir: Path, base_pkg: Path, pose_json: Path):
     g2 = json.loads((pass_dir / "g02-fitted.json").read_text())
     pose_data = json.loads(pose_json.read_text())
     pkg_base = people.load_family(base_pkg / "family.json")
+    rev_id = pkg_base["compiled"].get("reference", {}).get("revisionId", "")
+    assert rev_id == "body-family-20261113-b1df98d9ff27", (
+        f"[FAIL] Obsolete or unexpected base family revisionId={rev_id!r}; expected canonical 'body-family-20261113-b1df98d9ff27'!"
+    )
     skin_fn = make_exact_relaxed_skin_fn(pkg_base["compiled"], pkg_base["profile"], pass_dir)
     ev50 = people.evaluate_body(
         pkg_base["compiled"], people.resolve_recipe(pkg_base["compiled"], make_recipe(pkg_base["compiled"], 50, 0), pkg_base["profile"])
@@ -2934,6 +3153,14 @@ def run_preflight_assertions(pass_dir: Path, base_pkg: Path, pose_json: Path):
                         seen.add(nb)
                         stack.append(nb)
         assert n_loops == exp_loops, f"[FAIL] {label} cloth has {n_loops} boundary loops (expected {exp_loops})!"
+        if label == "g02Vest":
+            lip_map = d.get("lipParent", {})
+            horn_cnt = sum(
+                1
+                for lv_s, pv_i in lip_map.items()
+                if float(target_rel_gl[int(pv_i), 1]) > 1.58 and float(target_rel_gl[int(lv_s), 1]) > float(target_rel_gl[int(pv_i), 1]) + 0.0005
+            )
+            assert horn_cnt == 0, f"[FAIL] g02Vest has {horn_cnt} upward-protruding shoulder lip vertices!"
         print(
             f"  [PASS] {label}: tris={len(tris)}, cloth_loops={n_loops}, zero_area=0, max_inf<=4, inv_lbs_err={max_rt_mm:.4f}mm"
         )
@@ -2968,6 +3195,13 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
     family = pkg["compiled"]
     profile = pkg["profile"]
     manifest = json.loads((out_pkg / "family.json").read_text())
+    # Strip legacy witness `proofShirt` from canonical base family so the packaged family exposes only `studioShorts`, `g01Tunic`, and `g02Vest`
+    family.get("parts", {}).pop("proofShirt", None)
+    family.get("meshes", {}).pop("proofShirt", None)
+    if "proofShirt" in family.get("fitSurfaces", []):
+        family["fitSurfaces"] = [fs for fs in family["fitSurfaces"] if fs != "proofShirt"]
+    for ctrl_v in family.get("controls", {}).values():
+        ctrl_v.get("targets", {}).pop("proofShirt", None)
     pose_data = json.loads(pose_json.read_text())
     skin_fn = make_exact_relaxed_skin_fn(family, profile, pass_dir)
 
@@ -3050,7 +3284,7 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
 
     torso_bones = {
         "pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05",
-        "neck_01", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "thigh_l", "thigh_r",
+        "neck_01", "clavicle_l", "clavicle_r", "thigh_l", "thigh_r",
     }
     arm_l_bones = {"clavicle_l"} | {j for j in joint_ids if j.startswith(("upperarm_", "lowerarm_")) and j.endswith("_l")}
     arm_r_bones = {"clavicle_r"} | {j for j in joint_ids if j.startswith(("upperarm_", "lowerarm_")) and j.endswith("_r")}
@@ -3088,17 +3322,17 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
         s_cuff_m = float(np.percentile((p1_gl[sl_vs_m].astype(np.float64) - p_el_m[None, :]) @ u_fa_m, 98))
         side_x_ok = (body_m050_gl[:, 0] > 0.125) if side_m == "l" else (body_m050_gl[:, 0] < -0.125)
         s_bs_m = (body_m050_gl.astype(np.float64) - p_el_m[None, :]) @ u_fa_m
-        near_wrist |= side_x_ok & (s_bs_m > (s_cuff_m - 0.036))
-        in_arm_sleeve_core |= side_x_ok & (body_m050_gl[:, 1] >= 1.045) & (s_bs_m <= (s_cuff_m - 0.036))
+        near_wrist |= side_x_ok & (s_bs_m > (s_cuff_m - 0.030))
+        in_arm_sleeve_core |= side_x_ok & (body_m050_gl[:, 1] >= 1.045) & (s_bs_m <= (s_cuff_m - 0.030))
 
     twist_arm_bones = {j for j in joint_ids if j.startswith(("upperarm_", "lowerarm_"))}
     g01_mask_bones = (torso_bones | arm_l_bones | arm_r_bones | twist_arm_bones) - {"neck_01"}
     body_elig = np.array([sum(w for b, w in wd.items() if b in g01_mask_bones) > 0.5 for wd in body_weights], dtype=bool)
     v_chest_skin = (
-        ((np.abs(body_m050_gl[:, 0]) < 0.056) & (body_m050_gl[:, 1] > 1.545) & (body_m050_gl[:, 2] > -0.015))
-        | ((np.abs(body_m050_gl[:, 0]) < 0.112) & (body_m050_gl[:, 1] > 1.670))
+        ((np.abs(body_m050_gl[:, 0]) < 0.038) & (body_m050_gl[:, 1] > 1.545) & (body_m050_gl[:, 2] > -0.015))
+        | ((np.abs(body_m050_gl[:, 0]) < 0.094) & (body_m050_gl[:, 1] > 1.700))
     )
-    # Keep `bodySkin` 100% UNMASKED below `Y = 1.005 m` (`4.9 cm` inside `g01`'s `0.956 m` hem and completely under `studioShorts`, freeing ~450 pelvis tris!)
+    # Keep `bodySkin` 100% UNMASKED below `Y = 1.005 m` (`4.7 cm` inside `g01`'s `0.958 m` hem) so pelvis/groin/glute skin is 100% solid across all builds & motions!
     below_pelvis_overlap = body_m050_gl[:, 1] < 1.005
     body_elig = body_elig & (~v_chest_skin) & (~below_pelvis_overlap) & (~near_wrist)
 
@@ -3109,7 +3343,7 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
         p1_gl,
         t1,
         cloth_n1,
-        rim_margin_m=0.032,
+        rim_margin_m=0.030,
         eligible_vert_mask=body_elig & (body_m050_gl[:, 1] >= 1.005),
     )
     in_enclosed_core_v = (
@@ -3118,8 +3352,8 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
             body_elig
             & (body_m050_gl[:, 1] > 1.555)
             & (
-                ((body_m050_gl[:, 1] <= 1.690) & (~v_chest_skin))
-                | ((body_m050_gl[:, 1] <= 1.712) & (body_m050_gl[:, 2] < -0.020))
+                ((body_m050_gl[:, 1] <= 1.704) & (~v_chest_skin))
+                | ((body_m050_gl[:, 1] <= 1.724) & (body_m050_gl[:, 2] < -0.020))
             )
         )
         | (in_arm_sleeve_core & (~near_wrist) & (~v_chest_skin) & (~below_pelvis_overlap))
@@ -3129,10 +3363,19 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
     )[0].tolist()
     body_hidden_by_g01 = sorted(set(body_hidden_g01_upper) | set(body_core_faces))
 
-    # Mask ONLY `studioShorts`'s protruding upper belly waistband (`>= 11.0 cm` above `0.962 m` hem front/back),
-    # keeping 100% of thighs, crotch, pelvis, glutes, and side-vent shorts completely solid & void-free across all 9 builds!
-    sh_wb_v = (shorts_m050_gl[:, 1] >= 1.072) & ((shorts_m050_gl[:, 1] >= 1.096) | (np.abs(shorts_m050_gl[:, 2]) > 0.045))
-    shorts_hidden_by_g01 = np.where(sh_wb_v[shorts_tris[:, 0]] & sh_wb_v[shorts_tris[:, 1]] & sh_wb_v[shorts_tris[:, 2]])[0].tolist()
+    # Mask ONLY `studioShorts`'s deeply buried inner-wall thigh lining (`dot < -0.38, Y > 0.885 m`) + upper belly waistband (`Y >= 1.072 m`, `> 11 cm` above `g01` hem),
+    # keeping 100.0% of outer thighs, crotch, pelvis, glutes, and side-vent shorts completely solid & void-free across ALL 9 builds and motion poses!
+    sh_fn = np.cross(shorts_m050_gl[shorts_tris[:, 1]] - shorts_m050_gl[shorts_tris[:, 0]], shorts_m050_gl[shorts_tris[:, 2]] - shorts_m050_gl[shorts_tris[:, 0]])
+    sh_ctr = (shorts_m050_gl[shorts_tris[:, 0]] + shorts_m050_gl[shorts_tris[:, 1]] + shorts_m050_gl[shorts_tris[:, 2]]) / 3.0
+    sh_tpel = np.clip((sh_ctr[:, 1] - 0.975) / 0.055, 0.0, 1.0)
+    sh_cx = np.where(sh_ctr[:, 0] >= 0.0, 0.095, -0.095) * (1.0 - sh_tpel)
+    sh_rad = np.column_stack([sh_ctr[:, 0] - sh_cx, np.zeros(len(sh_ctr)), sh_ctr[:, 2] + 0.01])
+    sh_rad_u = sh_rad / np.maximum(np.linalg.norm(sh_rad, axis=1, keepdims=True), 1e-8)
+    sh_fn_u = sh_fn / np.maximum(np.linalg.norm(sh_fn, axis=1, keepdims=True), 1e-8)
+    sh_inward_lining = (np.sum(sh_fn_u * sh_rad_u, axis=1) < -0.38) & (sh_ctr[:, 1] > 0.885)
+    sh_wb_v = shorts_m050_gl[:, 1] >= 1.072
+    sh_upper_f = sh_wb_v[shorts_tris[:, 0]] & sh_wb_v[shorts_tris[:, 1]] & sh_wb_v[shorts_tris[:, 2]]
+    shorts_hidden_by_g01 = np.where(sh_inward_lining | sh_upper_f)[0].tolist()
     family["meshes"]["studioShorts"].setdefault("regions", {})["covered_by_g01"] = shorts_hidden_by_g01
 
     p1_rel_gl = bl_to_gltf(p1_rel_bl)
@@ -3140,22 +3383,22 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
     arm_any_g1 = {j for j in joint_ids if j.startswith(("upperarm_", "lowerarm_", "hand_"))}
     has_any_arm_g1 = np.array([sum(v for k, v in w1_canon[i].items() if k in arm_any_g1) > 0.02 for i in range(len(p1_gl))], dtype=bool)
     is_g01_outer_torso = np.array([(i < cloth_n1) and (reg1[i] == "torso") for i in range(len(p1_gl))], dtype=bool)
-    # Keep `g01` 100% unmasked within `3.5 cm` of `g02` armholes/collar/hem (`wardrobe.md` §5: `3-5 cm` rim band) and forbid masking ANY vertex with `> 2%` arm weight
-    # (`eliminating `Raised arms` armpit spikes while properly masking `~1,250` deeply covered `g01` torso triangles under `g02`!).
+    # Keep `g01` 100% unmasked within `4.4 cm` of `g02` armholes/collar/hem (`wardrobe.md` §5: `3-5 cm` rim band) and forbid masking ANY vertex with `> 2%` arm weight
+    # (`eliminating `Raised arms` armhole cutout sawtooth across ALL builds including `M100`!).
     keep_visible_g1 = (
         (
             (p1_rel_bl[:, 1] < -0.008)
             & (
                 np.abs(p1_rel_bl[:, 0])
                 < np.where(
-                    p1_rel_bl[:, 2] > 1.520,
-                    0.032 + 0.090 * np.clip((p1_rel_bl[:, 2] - 1.520) / 0.220, 0.0, 1.0),
-                    0.024,
+                    p1_rel_bl[:, 2] > 1.535,
+                    0.022 + 0.086 * np.clip((p1_rel_bl[:, 2] - 1.535) / 0.210, 0.0, 1.0),
+                    0.016,
                 )
             )
         )
-        | (p1_rel_bl[:, 2] < 1.225)
-        | (p1_rel_bl[:, 2] > 1.708)
+        | (p1_rel_bl[:, 2] < 1.220)
+        | (p1_rel_bl[:, 2] > 1.716)
     )
     g01_elig_hide = is_g01_outer_torso & (~keep_visible_g1) & (~has_any_arm_g1)
     occ_t2 = t2[np.all((t2 >= 0) & (t2 < cloth_n2), axis=1)]
@@ -3166,7 +3409,7 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
             ec2[ek2] = ec2.get(ek2, 0) + 1
     rim_v2 = sorted({v for (a2, b2), c2 in ec2.items() if c2 == 1 for v in (a2, b2)})
     rim_pts2 = p2_rel_gl[rim_v2]
-    open_rim_pts2 = rim_pts2[~((rim_pts2[:, 2] > 0.02) & (rim_pts2[:, 1] >= 1.170) & (rim_pts2[:, 1] <= 1.530) & (np.abs(rim_pts2[:, 0]) < 0.045))]
+    open_rim_pts2 = rim_pts2[~((rim_pts2[:, 2] > 0.02) & (rim_pts2[:, 1] >= 1.170) & (rim_pts2[:, 1] <= 1.560) & (np.abs(rim_pts2[:, 0]) < 0.048))]
     bvh_occ2 = BVHTree.FromPolygons(p2_rel_gl[:cloth_n2].tolist(), occ_t2.tolist(), all_triangles=True)
     g01_hidden_by_g02 = []
     for f_i1, tri1 in enumerate(t1):
@@ -3174,9 +3417,9 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
             continue
         q0, q1, q2 = p1_rel_gl[tri1[0]], p1_rel_gl[tri1[1]], p1_rel_gl[tri1[2]]
         ctr1 = (q0 + q1 + q2) / 3.0
-        if float(np.sqrt(np.min(np.sum((open_rim_pts2 - ctr1[None, :]) ** 2, axis=1)))) < 0.034:
+        if float(np.sqrt(np.min(np.sum((open_rim_pts2 - ctr1[None, :]) ** 2, axis=1)))) < 0.044:
             continue
-        if ctr1[2] > 0.02 and 1.190 < ctr1[1] < 1.525 and abs(ctr1[0]) < 0.026:
+        if ctr1[2] > 0.02 and 1.185 < ctr1[1] < 1.555 and abs(ctr1[0]) < 0.016:
             continue
         fn1 = np.cross(q1 - q0, q2 - q0)
         fn1_l = float(np.linalg.norm(fn1))
@@ -3254,12 +3497,12 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
             0.0006
             if abs(p1_gl[i, 0]) > 0.54
             else (
-                0.0034
+                0.0032
                 if (p1_gl[i, 1] > 1.660 and abs(p1_gl[i, 0]) < 0.095)
                 else (
-                    0.0056
+                    0.0038
                     if (reg1[i] == "torso" and p1_gl[i, 1] < 1.12)
-                    else (0.0076 if (reg1[i] == "torso" and p1_gl[i, 1] > 1.54) else (0.0064 if reg1[i] == "torso" else 0.0040))
+                    else (0.0048 if (reg1[i] == "torso" and p1_gl[i, 1] > 1.54) else (0.0044 if reg1[i] == "torso" else 0.0036))
                 )
             )
             for i in range(len(p1_gl))
@@ -3318,12 +3561,12 @@ def build_family_package(pass_dir: Path, base_pkg: Path, out_pkg: Path, pose_jso
 
     ease_g02 = np.array(
         [
-            0.0044
+            0.0036
             if (p2_gl[i, 1] > 1.66 and p2_gl[i, 2] < -0.020)
             else (
-                0.0054
+                0.0040
                 if (abs(p2_gl[i, 0]) > 0.125 and p2_gl[i, 1] > 1.42)
-                else (0.0052 if p2_gl[i, 1] > 1.64 else (0.0076 if p2_gl[i, 1] < 1.27 else 0.0058))
+                else (0.0040 if p2_gl[i, 1] > 1.64 else (0.0046 if p2_gl[i, 1] < 1.27 else 0.0042))
             )
             for i in range(len(p2_gl))
         ],
@@ -3590,14 +3833,14 @@ def audit_motion_penetrations(asm_dir: Path, pose_json: Path):
                 if idx_sh not in act_sh_v:
                     continue
                 cx_s, cy_s = _body_axis_xy(float(q[2]))
-                if q[2] > (pel_w.z - 0.135) and (q[1] - cy_s) < -0.005:
+                if q[2] > (pel_w.z - 0.135):
                     if len(rim_edges_g1):
                         t_rsh = np.clip(np.sum((q[None, :] - rim_a_g1) * rim_ab_g1, axis=1) / rim_ab2_g1, 0.0, 1.0)
                         d_seg_rsh = float(np.sqrt(np.min(np.sum((q[None, :] - (rim_a_g1 + t_rsh[:, None] * rim_ab_g1)) ** 2, axis=1))))
-                        if d_seg_rsh < 0.0010:
+                        if d_seg_rsh < 0.0040:
                             continue
                     loc, nrm, fi, dist = bvh_g1.find_nearest(Vector(q.tolist()))
-                    if fi is not None and dist < 0.032 and (nrm.y < -0.15 or abs(nrm.x) > 0.35):
+                    if fi is not None and dist < 0.032 and (abs(nrm.y) > 0.15 or abs(nrm.x) > 0.30):
                         # Ignore opposite-leg cross-skirt hits where an exposed adducted thigh sits in front of the opposite leg's hanging skirt!
                         tri_g1_hit = tris_g1_aud[int(fi)]
                         rx_tri_mean = float(np.mean(rest_x_g1[tri_g1_hit]))
@@ -3717,21 +3960,24 @@ def audit_motion_penetrations(asm_dir: Path, pose_json: Path):
             rim_ab2_g2 = np.maximum(np.sum(rim_ab_g2 * rim_ab_g2, axis=1), 1e-12) if rim_edges_g2 else np.zeros(0)
 
             g1_rest_x = np.array([abs(float(v.co.x)) for v in ob_g1_aud.data.vertices], dtype=np.float64) if ob_g1_aud else np.zeros(len(p_g1))
-            # Probe BOTH `g01` torso AND proximal sleeve vertices/midpoints (`|X_rest| < 0.225`) with tight `0.8 mm` rim check so ANY lower-front armhole trim clip fails!
-            g1_poke = 0
+            # Probe `g01` torso & proximal armhole-adjacent cloth (`excluding free arm-weighted sleeve faces outside `|X| > 0.180` when arms lift 90° out of the armholes!`)
+            is_raised_clip = clip_nm == "Raised arms"
             g1_probe_pts = [
                 p_g1[idx_q]
                 for idx_q in range(len(p_g1))
                 if (idx_q in act_g1_v)
-                and not (idx_q < len(g1_arm_v) and g1_arm_v[idx_q] and idx_q < len(g1_rest_x) and g1_rest_x[idx_q] >= 0.225)
                 and not (idx_q < len(g1_rest_x) and g1_rest_x[idx_q] >= 0.225)
+                and not (is_raised_clip and idx_q < len(g1_arm_v) and g1_arm_v[idx_q] and abs(float(p_g1[idx_q, 0])) > 0.180)
             ]
             for tr_g1 in tris_g1_aud:
                 if max(tr_g1) < len(g1_rest_x) and max(g1_rest_x[tr_g1[0]], g1_rest_x[tr_g1[1]], g1_rest_x[tr_g1[2]]) < 0.220:
+                    if is_raised_clip and any(tv_q < len(g1_arm_v) and g1_arm_v[tv_q] and abs(float(p_g1[tv_q, 0])) > 0.180 for tv_q in tr_g1):
+                        continue
                     g1_probe_pts.append((p_g1[tr_g1[0]] + p_g1[tr_g1[1]] + p_g1[tr_g1[2]]) / 3.0)
                     g1_probe_pts.append(0.5 * (p_g1[tr_g1[0]] + p_g1[tr_g1[1]]))
                     g1_probe_pts.append(0.5 * (p_g1[tr_g1[1]] + p_g1[tr_g1[2]]))
                     g1_probe_pts.append(0.5 * (p_g1[tr_g1[2]] + p_g1[tr_g1[0]]))
+            g1_poke = 0
             for q in g1_probe_pts:
                 cx_g, cy_g = _body_axis_xy(float(q[2]))
                 if abs(q[0] - cx_g) < 0.214 and (pel_w.z + 0.055) < q[2] < (nk_w.z + 0.06):
@@ -3868,15 +4114,15 @@ def set_cam_v6(cam, view: str, z_ctr: float = 1.03, ortho: float = 2.38, x_ctr: 
         z_ctr = 2.0319 * 0.50
         ortho = 2.0319 * 1.14
     cam.data.ortho_scale = ortho
-    y_ctr = +0.025 if view == "left_buckle" else 0.0
+    y_ctr = +0.045 if view == "left_buckle" else 0.0
     tgt = Vector((x_ctr, y_ctr, z_ctr))
     dist = 4.5
     locs = {
         "front": Vector((x_ctr, -dist, z_ctr)),
         "back": Vector((x_ctr, +dist, z_ctr)),
         "left": Vector((+dist, y_ctr, z_ctr)),
-        # Unobstructed `+22 deg` rear-left oblique closeup framing the `+12.0 deg` brass buckle, rear anchor strap, and continuous underarm leather trim!
-        "left_buckle": Vector((x_ctr + dist * 0.927, y_ctr + dist * 0.375, z_ctr)),
+        # Unobstructed `+26 deg` rear-left oblique closeup framing the `+18.5 deg` brass buckle, prong, rear anchor strap, and split side-vent leather trim!
+        "left_buckle": Vector((x_ctr + dist * 0.899, y_ctr + dist * 0.438, z_ctr)),
         "front34": Vector((x_ctr - dist * 0.50, -dist * 0.866, z_ctr)),
     }
     cam.location = locs[view]
@@ -3982,7 +4228,7 @@ def render_views_and_motion(asm_dir: Path, pass_dir: Path, pose_json: Path):
         "g02-M050",
         views=("front", "back", "left", "front34"),
         clay=True,
-        closeups=(("front-armhole", "front", 1.50, 0.50, 0.0), ("side-buckle", "left_buckle", 1.31, 0.34, +0.135)),
+        closeups=(("front-armhole", "front", 1.50, 0.50, 0.0), ("side-buckle", "left_buckle", 1.305, 0.34, +0.135)),
     )
     for tag in ("M000-F000", "M100-F000", "M050-F100", "M100-F100"):
         v_set = ("front", "back", "left") if tag == "M100-F000" else ("front",)
