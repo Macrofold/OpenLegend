@@ -75,7 +75,7 @@ Performance correctness includes starvation and uncontrolled retention, but inte
 
 The [documentation handbook](../../documentation-system.md) owns layout, filing units and indexes; the [bounded migration](06-documentation-system-design.md#bounded-adoption) defines this project’s adoption scope. This design package is optional context for later implementation tasks. The short documentation policy routes to the relevant section when creating, splitting, moving, or reconciling documents. A local wording correction does not load the entire system.
 
-Keep one short current-progress section in the existing task owner: unfinished scope, important decisions, next action, applicable evidence links, and resources or financial uncertainty needed for safe continuation. Replace stale content. Do not create a plan, progress file, and second tracker for the same work. Current contracts, TODOs, and historical measurements have separate owners and are linked rather than copied.
+Keep the [project resync](../../../.agents/rules/documentation.md#project-resync-during-development) in the project file used for the work. Link to current contracts, TODOs and historical measurements in their owners so the same work has one progress record.
 
 Root and topic indexes select the needed owner or dated record; they are not required reading lists. Load contracts for affected behavior, current work for the agreed task, and specific historical records only when their evidence matters. Completed project plans are filed away, while current feature/technical contracts remain discoverable without reading archives. Shared verification has one evidence owner even when several projects cite it.
 
