@@ -6,7 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { NetworkError } from '@open-legend/network';
-import type { ApiResult, GameView } from '@open-legend/protocol';
+import type { ApiResult, CommandInput, GameView } from '@open-legend/protocol';
 import type { WorldPoint } from '@open-legend/spatial';
 import {
   movementIntervalMs,
@@ -20,6 +20,7 @@ import {
   type SustainedMove,
   type SustainedPlayer,
   type SustainedPlayerResult,
+  type SustainedShot,
   type SustainedStart,
   type SustainedStreamClose,
   type SustainedStreamStats,
@@ -250,9 +251,12 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
   assert(heartbeat.status === 200 && heartbeat.result.ok, 'Presence refused: ' + player.actorId);
 
   const commands: SustainedMove[] = [];
+  const combat = index === 0 ? settings.combat : undefined;
+  const shots: SustainedShot[] = [];
   const presence: SustainedAttempt[] = [];
   const lateness: ScheduleObservation[] = [];
   let latest: GameView['player'] = controlled.result.player;
+  let contacts = combat ? controlled.result.entities : undefined;
   let streamObservedPositionChange = false;
   let measuredPatchFrames = 0;
   let playerSeen = false;
@@ -286,6 +290,7 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
         streamObservedPositionChange = true;
       playerSeen = true;
       latest = subject;
+      if (combat) contacts = view.entities;
       if (!movement || !phase || at >= Math.min(phase.end, stoppedAt ?? Infinity)) return;
       const { attempt } = movement;
       if (
@@ -359,6 +364,79 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
     return { slot, scheduledAt, at, completedAt: at, sent: false, ok: false };
   }
 
+  async function shoot(window: SustainedStart) {
+    if (!combat) return;
+    const target = () =>
+      contacts?.find(
+        (row) =>
+          row.appearance === combat.appearance &&
+          row.observation.kind === 'current' &&
+          row.bodyReference &&
+          distance(combat.position, row.position) < 0.08,
+      );
+    for (const [slot, offset] of combat.offsetsMs.entries()) {
+      const scheduledAt = window.start + offset;
+      const cutoff = Math.min(scheduledAt + 2_000, window.end);
+      await waitUntil(scheduledAt);
+      const shot: SustainedShot = { scheduledAt };
+      shots.push(shot);
+      if (stoppedAt !== undefined || now() >= cutoff) {
+        shot.problem = 'Shot schedule expired.';
+        continue;
+      }
+      const body = target();
+      const bow = latest.inventory.find((item) => item.name === 'Field bow');
+      const arrow = latest.inventory.find(
+        (item) => item.name === 'Field arrow' && (item.availableQuantity ?? item.quantity) > 0,
+      );
+      if (!body?.bodyReference || !bow || !arrow) {
+        shot.problem = 'The signed view lacks the selected target, bow or arrow.';
+        continue;
+      }
+      async function command(input: CommandInput) {
+        const attempt = { ...newAttempt(slot, scheduledAt), commandId: randomUUID() };
+        const result = await attemptRequest(
+          player,
+          '/api/command',
+          binding,
+          { commandId: attempt.commandId, commandEpoch: epoch, command: input },
+          attempt,
+          cutoff,
+        );
+        return { ...attempt, actionId: result?.actionId };
+      }
+      shot.aim = await command({
+        type: 'aim',
+        targetId: body.id,
+        bodyReference: body.bodyReference,
+        itemId: bow.id,
+        ammunitionId: arrow.id,
+        autoEquip: true,
+      });
+      if (!shot.aim.ok || !shot.aim.actionId) continue;
+      const aimId = shot.aim.actionId;
+      const ready = () =>
+        latest.action?.id === aimId &&
+        latest.action.controls?.some((row) => row.enabled && row.command.type === 'release-shot');
+      // Read the existing signed stream while aiming. Extra state requests
+      // would measure another round of server work for each release.
+      while (stoppedAt === undefined && now() < cutoff && !ready())
+        await waitUntil(Math.min(now() + 25, cutoff));
+      const live = target();
+      if (!ready() || !live?.bodyReference || live.id !== body.id) {
+        shot.problem = 'The signed view lost the ready aim or the selected target.';
+        continue;
+      }
+      shot.release = await command({
+        type: 'release-shot',
+        aimId,
+        targetId: live.id,
+        aimPoint: combat.point,
+        aimBasis: { bodyReference: live.bodyReference },
+      });
+    }
+  }
+
   return {
     epoch,
     run: (window: SustainedStart) =>
@@ -376,55 +454,58 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
           );
           return attempt;
         }),
-        offer(
-          window,
-          'movement',
-          movementIntervalMs,
-          movementOffsetMs(index),
-          async (slot, scheduledAt) => {
-            const target = player.destinations[slot % player.destinations.length];
-            assert(target, 'Each controlled player needs an authored route.');
-            const attempt: SustainedMove = {
-              ...newAttempt(slot, scheduledAt),
-              commandId: randomUUID(),
-              target,
-              before: latest.position,
-            };
-            commands.push(attempt);
-            const current: PendingMovement = { attempt, awaitingReply: true };
-            const response = await attemptRequest(
-              player,
-              '/api/command',
-              binding,
-              {
-                commandId: attempt.commandId,
-                commandEpoch: epoch,
-                command: { type: 'move', position: target },
-              },
-              attempt,
-              window.end,
-              () => {
-                // A request refused before dispatch cannot end the previous
-                // action's window for observing movement.
-                movement = current;
-                attempt.before = latest.position;
-                attempt.beforeActionId = latest.action?.id;
-              },
-            );
-            current.awaitingReply = false;
-            attempt.actionId = response?.actionId;
-            matchMovement(current);
-            // Any subsequent frame needs only the acknowledged action ID or destination.
-            current.positionsByAction = undefined;
-            return attempt;
-          },
-        ),
+        player.destinations.length > 0 &&
+          offer(
+            window,
+            'movement',
+            movementIntervalMs,
+            movementOffsetMs(index),
+            async (slot, scheduledAt) => {
+              const target = player.destinations[slot % player.destinations.length];
+              assert(target, 'Each controlled player needs an authored route.');
+              const attempt: SustainedMove = {
+                ...newAttempt(slot, scheduledAt),
+                commandId: randomUUID(),
+                target,
+                before: latest.position,
+              };
+              commands.push(attempt);
+              const current: PendingMovement = { attempt, awaitingReply: true };
+              const response = await attemptRequest(
+                player,
+                '/api/command',
+                binding,
+                {
+                  commandId: attempt.commandId,
+                  commandEpoch: epoch,
+                  command: { type: 'move', position: target },
+                },
+                attempt,
+                window.end,
+                () => {
+                  // A request refused before dispatch cannot end the previous
+                  // action's window for observing movement.
+                  movement = current;
+                  attempt.before = latest.position;
+                  attempt.beforeActionId = latest.action?.id;
+                },
+              );
+              current.awaitingReply = false;
+              attempt.actionId = response?.actionId;
+              matchMovement(current);
+              // Any subsequent frame needs only the acknowledged action ID or destination.
+              current.positionsByAction = undefined;
+              return attempt;
+            },
+          ),
+        shoot(window),
       ]),
     async close(): Promise<SustainedPlayerResult> {
       finishing = true;
       return {
         actorId: player.actorId,
         commands,
+        ...(combat ? { shots } : {}),
         presence,
         lateness,
         measuredPatchFrames,
