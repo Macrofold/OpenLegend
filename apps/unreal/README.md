@@ -12,6 +12,8 @@ Configure the trusted world origin and world ID in the external build staging co
 
 The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Use it with a fresh external destination. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures.
 
+Before running the packaging command, follow the [build reuse rule](../../.agents/rules/verification.md#reuse-the-working-build-and-setup).
+
 ```sh
 python3 apps/unreal/tools/package.py --engine /path/to/UnrealEngine \
   --output /path/to/new/build-directory \
