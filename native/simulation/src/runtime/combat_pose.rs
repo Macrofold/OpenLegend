@@ -19,7 +19,7 @@ pub(crate) struct CombatPoseAnchor {
     clock: CombatPoseClock,
     pub(crate) origin: Point,
     pub(crate) heading: f64,
-    at: f64,
+    pub(crate) at: f64,
     body_height: f64,
     guard: bool,
     ground_motion: Option<u64>,
@@ -68,6 +68,33 @@ impl CombatPoseAnchor {
             && earlier.body_height == self.body_height
             && earlier.guard == self.guard
     }
+
+    /// Keep one heading only when the maximum modeled surface displacement
+    /// from the old heading fits the installed spatial error allowance.
+    pub(crate) fn align_witnessed_start(
+        self,
+        mut earlier: Self,
+        fit: &ValidatedFit,
+        epsilon: f64,
+    ) -> Option<Self> {
+        let reach = fit.reach() * (self.body_height / fit.reference_height());
+        let angular_chord = 2.0 * ((self.heading - earlier.heading) * 0.5).sin().abs();
+        if angular_chord * reach > epsilon {
+            return None;
+        }
+        earlier.heading = self.heading;
+        (self.follows_motion(earlier) && fit.continuous_move_span(earlier.clock, self.clock))
+            .then_some(earlier)
+    }
+
+    /// Trim the clock and root of an already proved straight ground leg.
+    pub(crate) fn trim_witnessed_start(self, mut earlier: Self, at: f64, origin: Point) -> Self {
+        let fraction = (at - earlier.at) / (self.at - earlier.at);
+        earlier.clock.phase += (self.clock.phase - earlier.clock.phase) * fraction;
+        earlier.at = at;
+        earlier.origin = origin;
+        earlier
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -90,6 +117,8 @@ pub struct CombatPoseSample {
     pub intermediate: Vec<CombatPoseCenters>,
     pub shapes: Vec<CombatPoseSphere>,
     pub end_centers: Vec<Point>,
+    /// The endpoint itself requires the separately admitted motion proof.
+    pub requires_witnessed_motion: bool,
     _storage: ByteReservation,
 }
 
@@ -248,8 +277,9 @@ impl NativeWorldSession {
     }
 }
 
-/// Call only from a positive direct sight acquisition. Keep phase and guard
-/// with the same immutable fit, root and time. No per-observer joints are stored.
+/// Snapshot the fitted clock at a visual evidence boundary. Publish it only
+/// through a positive direct sight acquisition or an approved motion proof.
+/// No per-observer joints are stored.
 pub(crate) fn observe_combat_pose(
     state: &SimulationState,
     body: &Entity,
@@ -292,10 +322,14 @@ pub(crate) fn sample_combat_pose(
     state: &SimulationState,
     body_id: &str,
     appearance: &str,
-    anchors: CombatPoseAnchors,
+    direct: Option<CombatPoseAnchors>,
     witness: Option<&WitnessedContactMotion>,
     budget: &ByteBudget,
 ) -> Result<Option<CombatPoseSample>, RuntimeError> {
+    let witnessed = witness.and_then(WitnessedContactMotion::combat_pose);
+    let Some(anchors) = witnessed.or(direct) else {
+        return Ok(None);
+    };
     let anchor = anchors.current;
     let Some(body) = state.physical.entities.get(body_id).filter(|body| {
         body.physical_life() == Some(anchor.life)
@@ -326,20 +360,20 @@ pub(crate) fn sample_combat_pose(
         .clip_key(anchor.clock.clip)
         .ok_or_else(|| failure("fitted clip is missing"))?;
     let epsilon = state.installed.spatial.epsilon;
-    let earlier = anchors.previous.filter(|earlier| {
-        anchor.follows_motion(*earlier)
-            && fit.continuous_move_span(earlier.clock, anchor.clock)
-            && witness.is_some_and(|motion| {
-                motion.covers_linear_span(
-                    [earlier.at, anchor.at],
-                    [earlier.origin, anchor.origin],
-                    epsilon,
-                )
-            })
+    let earlier = anchors.previous.and_then(|earlier| {
+        if witnessed.is_some() {
+            return anchor.align_witnessed_start(earlier, fit, epsilon);
+        }
+        if !anchor.follows_motion(earlier) || !fit.continuous_move_span(earlier.clock, anchor.clock) {
+            return None;
+        }
+        witness?
+            .covers_linear_span([earlier.at, anchor.at], [earlier.origin, anchor.origin], epsilon)
+            .then_some(earlier)
     });
-    // Use the same clip-cell chords as the authoritative contact solver. A
-    // delayed view with too many cells can still publish its exact endpoint.
-    const MAX_INTERIOR_KEYS: usize = 6;
+    // The pilot's 16-cell, 44-game-second human run needs up to 22 keys across
+    // a 60-game-second sight interval. Longer spans can still publish an endpoint.
+    const MAX_INTERIOR_KEYS: usize = 24;
     let mut keys = [0.0; MAX_INTERIOR_KEYS];
     let mut key_count = 0;
     let mut earlier = earlier.filter(|earlier| {
@@ -359,9 +393,12 @@ pub(crate) fn sample_combat_pose(
             phase = next;
         }
     });
-    let bytes = fit
+    let active_shapes = fit
         .shapes()
-        .len()
+        .iter()
+        .filter(|shape| !shape.guard || anchor.guard)
+        .count();
+    let bytes = active_shapes
         .checked_mul(size_of::<CombatPoseSphere>())
         .and_then(|bytes| bytes.checked_add(size_of::<CombatPoseSample>()))
         .and_then(|bytes| bytes.checked_add(fit_id.len()))
@@ -369,7 +406,7 @@ pub(crate) fn sample_combat_pose(
         .ok_or_else(|| failure("capacity"))?;
     let mut storage = budget.reserve(bytes).map_err(failure)?;
     if earlier.is_some() {
-        let extra = (key_count + 1) * fit.shapes().len() * size_of::<Point>()
+        let extra = (key_count + 1) * active_shapes * size_of::<Point>()
             + key_count * size_of::<CombatPoseCenters>();
         if storage.resize(bytes.saturating_add(extra)).is_err() {
             earlier = None;
@@ -380,9 +417,8 @@ pub(crate) fn sample_combat_pose(
     }
     let from = earlier.unwrap_or(anchor);
     let mut scratch = BodyFitScratch::default();
-    let shapes = sample_relative_shapes(&mut scratch, fit, from, from.clock, budget, |frame| CombatPoseSphere {
-        center: frame.center,
-        radius: frame.radius,
+    let shapes = sample_relative_shapes(&mut scratch, fit, from, from.clock, active_shapes, budget, |frame| {
+        CombatPoseSphere { center: frame.center, radius: frame.radius }
     })?;
     let mut intermediate = Vec::new();
     intermediate.try_reserve_exact(key_count).map_err(failure)?;
@@ -390,11 +426,11 @@ pub(crate) fn sample_combat_pose(
         let fraction = (*phase - from.clock.phase) / (anchor.clock.phase - from.clock.phase);
         let at = from.at + (anchor.at - from.at) * fraction;
         let clock = fit.authorized_clock(clip, *phase).ok_or_else(|| failure("fitted clip is missing"))?;
-        let centers = sample_relative_shapes(&mut scratch, fit, anchor, clock, budget, |frame| frame.center)?;
+        let centers = sample_relative_shapes(&mut scratch, fit, anchor, clock, active_shapes, budget, |frame| frame.center)?;
         intermediate.push(CombatPoseCenters { at, centers });
     }
     let end_centers = if earlier.is_some() {
-        sample_relative_shapes(&mut scratch, fit, anchor, anchor.clock, budget, |frame| frame.center)?
+        sample_relative_shapes(&mut scratch, fit, anchor, anchor.clock, active_shapes, budget, |frame| frame.center)?
     } else {
         Vec::new()
     };
@@ -408,6 +444,7 @@ pub(crate) fn sample_combat_pose(
         shapes,
         intermediate,
         end_centers,
+        requires_witnessed_motion: witnessed.is_some(),
         _storage: storage,
     }))
 }
@@ -417,6 +454,7 @@ fn sample_relative_shapes<T>(
     fit: &ValidatedFit,
     anchor: CombatPoseAnchor,
     clock: CombatPoseClock,
+    active_shapes: usize,
     budget: &ByteBudget,
     project: impl Fn(SphereFrame) -> T,
 ) -> Result<Vec<T>, RuntimeError> {
@@ -425,7 +463,7 @@ fn sample_relative_shapes<T>(
         .sample(fit, anchor.body_height, root, Some(clock), budget)
         .map_err(failure)?;
     let mut result = Vec::new();
-    result.try_reserve_exact(fit.shapes().len()).map_err(failure)?;
+    result.try_reserve_exact(active_shapes).map_err(failure)?;
     for (index, shape) in fit.shapes().iter().enumerate() {
         if shape.guard && !anchor.guard {
             continue;

@@ -489,32 +489,34 @@ pub(crate) fn capture_actor_perception(
             }) else {
                 return Err(ExecutionError::Invariant);
             };
-            // Materialize only the same permitted root and heading. A current
-            // confirmation of stationary sight does not remeasure animation.
+            // Obtain fitted geometry from an exact direct sample or the same
+            // proved motion path sent to the player. A confirmation alone
+            // does not measure a newer pose.
             let witnessed_motion = witness.and_then(|paths| paths.current(state, actor_id, id));
             let combat_pose = fitted_player_view
-                .then(|| scope.combat_pose_anchor(id, body))
-                .flatten()
-                .and_then(|anchors| {
+                .then(|| {
                     let support = field.pose_support.as_ref()?;
                     if support.availability.is_some()
                         || support.role != crate::reception::FacetRole::Direct
-                        || visible.position != anchors.current.origin
-                        || visible.heading != anchors.current.heading
                     {
                         return None;
                     }
+                    let direct = scope.combat_pose_anchor(id, body).filter(|anchors| {
+                        visible.position == anchors.current.origin
+                            && visible.heading == anchors.current.heading
+                    });
                     crate::runtime::sample_combat_pose(
                         state,
                         id,
                         visible.appearance.as_unicode()?,
-                        anchors,
+                        direct,
                         witnessed_motion.as_deref(),
                         budget,
                     )
                     .ok()
                     .flatten()
-                });
+                })
+                .flatten();
             let subject = names.current_body_subject(id)?;
             let identity = subject
                 .as_ref()

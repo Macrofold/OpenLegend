@@ -62,8 +62,11 @@ impl PreparedContacts {
             let Some(row) = row else { continue };
             let Some(sample) = row.combat_pose else { continue };
             while motion.peek().is_some_and(|prepared| prepared.contact < index) { motion.next(); }
-            let mut has_span = sample.from.at < sample.until.at
-                && motion.peek().is_some_and(|prepared| prepared.contact == index);
+            let has_motion = motion.peek().is_some_and(|prepared| prepared.contact == index);
+            if sample.requires_witnessed_motion && !has_motion {
+                continue;
+            }
+            let mut has_span = sample.from.at < sample.until.at && has_motion;
             let interior_bytes = if has_span {
                 sample.intermediate.len() * (size_of::<CombatShapeKnot>() + size_of::<Point>() * sample.shapes.len())
             } else { 0 };
@@ -98,6 +101,7 @@ impl PreparedContacts {
                 fit_sha256: sample.fit_id.clone(),
                 body_height: sample.body_height,
                 guard: sample.guard,
+                requires_witnessed_motion: sample.requires_witnessed_motion,
                 animation: CombatAnimationView {
                     clip: sample.clip.clone(),
                     from_phase: from.phase,
@@ -166,7 +170,9 @@ impl PreparedContacts {
             }
             let contact = &mut self.entities[prepared.contact];
             if withdrawn.peek() == Some(&prepared.contact) {
-                if contact.combat_pose.as_ref().is_some_and(|pose| pose.from < pose.until) {
+                if contact.combat_pose.as_ref().is_some_and(|pose| {
+                    pose.requires_witnessed_motion || pose.from < pose.until
+                }) {
                     contact.combat_pose = None;
                 }
                 continue;
@@ -290,6 +296,8 @@ struct CombatPoseView {
     fit_sha256: String,
     body_height: f64,
     guard: bool,
+    #[serde(skip)]
+    requires_witnessed_motion: bool,
     animation: CombatAnimationView,
     shapes: Vec<CombatSphereView>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

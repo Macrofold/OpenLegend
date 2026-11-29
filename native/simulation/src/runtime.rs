@@ -28,7 +28,9 @@ mod gate;
 pub use gate::RuntimeGateOffer;
 mod control;
 mod combat_pose;
-pub(crate) use combat_pose::{CombatPoseAnchors, observe_combat_pose, own_combat_animation, sample_combat_pose};
+pub(crate) use combat_pose::{
+    CombatPoseAnchor, CombatPoseAnchors, observe_combat_pose, own_combat_animation, sample_combat_pose,
+};
 pub use combat_pose::{CombatAnimationCue, CombatPoseKnot, CombatPoseSample, CombatPoseSphere, StampedCombatPoint};
 pub use crate::commands::{PlayerTravelDestination, PlayerTravelIntent, RuntimeGuardFacing};
 pub use crate::contact::review::TimedReleaseReview;
