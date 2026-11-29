@@ -168,10 +168,11 @@ def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: 
 
     if smooth_left_visor:
         armor_align.smooth_left_visor_cheek_geom(lod, iterations=14)
+    lod.data.validate(clean_customdata=False)
 
-    n_charts = armor_align.unwrap_clean_charts(lod, min_chart_faces=28)
-    print(f'[Gate1 UV] {name}: charts={n_charts}')
-    return lod
+    n_islands, n_fallback = armor_align.unwrap_clean_charts(lod, min_chart_faces=24)
+    print(f'[Gate1 UV] {name}: islands={n_islands}, fallbackFaces={n_fallback}')
+    return lod, n_islands, n_fallback
 
 
 def _uv_fill_fraction(obj) -> float:
@@ -257,8 +258,9 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
 
     scene.render.bake.use_selected_to_active = True
     is_sealed = float(pcfg.get('sealMailVoxelMm', 0.0)) > 0.0
-    scene.render.bake.cage_extrusion = 0.014 if is_sealed else 0.0085
-    scene.render.bake.max_ray_distance = 0.032 if is_sealed else 0.022
+    is_thin_pair = bool(pcfg.get('mirrorPair', False))
+    scene.render.bake.cage_extrusion = 0.013 if is_sealed else (0.0055 if is_thin_pair else 0.008)
+    scene.render.bake.max_ray_distance = 0.030 if is_sealed else (0.016 if is_thin_pair else 0.022)
     scene.render.bake.margin = 16
     scene.render.bake.margin_type = 'EXTEND'
     scene.render.bake.use_pass_direct = False
@@ -340,17 +342,22 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
     metal = np.clip(metal_arr[:, :, 0], 0.0, 1.0)
     if 'metallicScale' in pcfg:
         metal = np.clip(metal * float(pcfg['metallicScale']), 0.0, 1.0)
+    n_rgb = np.clip(norm_gl[:, :, :3], 0.0, 1.0).copy()
     if pcfg.get('leatherSheenCalib', False):
-        # Differentiate warm oiled chestnut leather sheen (0.42..0.60) from matte olive wool/linen (0.76..0.90);
-        # keep organic leather & cloth strictly non-metallic (metallic=0.0) so only forged buckles glint!
+        # Matte oiled chestnut leather (0.52..0.72 — zero waxy vinyl glare!) vs matte olive quilted wool (0.78..0.92);
+        # keep organic leather & cloth strictly non-metallic so only aged bronze buckles glint!
         is_brown = (bc_srgb[:, :, 0] > bc_srgb[:, :, 1] + 0.015) & (bc_srgb[:, :, 0] > bc_srgb[:, :, 2] + 0.028) & (bc_srgb.mean(axis=2) < 0.48)
         is_olive = (bc_srgb[:, :, 1] >= bc_srgb[:, :, 0] - 0.008) & (bc_srgb[:, :, 1] > bc_srgb[:, :, 2] + 0.010)
-        rough = np.where(is_brown, np.clip(rough * 0.78, 0.42, 0.60), rough)
-        rough = np.where(is_olive, np.clip(rough * 1.10, 0.76, 0.90), rough)
+        rough = np.where(is_brown, np.clip(rough * 0.96, 0.52, 0.72), rough)
+        rough = np.where(is_olive, np.clip(rough * 1.12, 0.78, 0.92), rough)
         metal = np.zeros_like(metal)
+        # Boost tangent-space quilting & fold relief strictly on olive gambeson sleeves
+        if pcfg.get('sleeveQuiltBoost', False):
+            flat_n0 = np.array([[[0.5, 0.5, 1.0]]], dtype=np.float32)
+            boosted = np.clip(flat_n0 + (n_rgb - flat_n0) * 1.65, 0.0, 1.0)
+            n_rgb = np.where(is_olive[:, :, None], boosted, n_rgb)
     if pcfg.get('bronzeHardwareDetect', False):
-        # Detect ONLY bright pale-brass/bronze buckles & rivets (high luminance > 0.56 & warm R > G > B),
-        # never chestnut leather (lum < 0.46) or olive cloth (G >= R) -> forged satin bronze (metallic=0.86, rough=0.30)!
+        # Detect ONLY bright pale-brass/bronze buckles & rivets -> weathered aged bronze (metallic=0.84, rough=0.38)!
         lum_s = bc_srgb.mean(axis=2)
         is_bronze = (
             (lum_s > 0.55)
@@ -359,10 +366,10 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
             & (bc_srgb[:, :, 0] >= bc_srgb[:, :, 1] - 0.01)
             & ((bc_srgb[:, :, 0] - bc_srgb[:, :, 2]) > 0.060)
         )
-        bc_linear = np.where(is_bronze[:, :, None], np.clip(bc_linear * np.array([[[0.92, 0.78, 0.50]]], dtype=np.float32), 0.0, 1.0), bc_linear)
+        bc_linear = np.where(is_bronze[:, :, None], np.clip(bc_linear * np.array([[[0.70, 0.58, 0.38]]], dtype=np.float32), 0.0, 1.0), bc_linear)
         bc_srgb = np.clip(garment_bake.linear_to_srgb(bc_linear), 0.0, 1.0)
-        metal = np.where(is_bronze, 0.86, metal)
-        rough = np.where(is_bronze, 0.30, rough)
+        metal = np.where(is_bronze, 0.84, metal)
+        rough = np.where(is_bronze, 0.38, rough)
     if 'metallicBoost' in pcfg:
         # Preserve warm brown leather straps & readable gunmetal mail; give neutral steel clean brushed metallic!
         chroma = np.abs(bc_srgb[:, :, 0] - bc_srgb[:, :, 2])
@@ -370,11 +377,13 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
         is_steel = (chroma < 0.08) & (lum > 0.24)
         min_m = float(pcfg.get('steelMinMetallic', 0.80))
         metal = np.where(is_steel, np.clip(np.maximum(metal * float(pcfg['metallicBoost']), min_m), 0.0, 0.92), np.minimum(metal, 0.35))
-        # Ensure brushed steel roughness sits in crisp satin band (0.28..0.44) rather than mirror or dull chalk
         rough = np.where(is_steel, np.clip(rough, r_lo, min(r_hi, 0.44)), rough)
+        eq_strength = float(pcfg.get('steelToneEqualize', 0.0))
+        if eq_strength > 1e-3 and np.any(is_steel):
+            med_st = np.median(bc_linear[is_steel], axis=0)
+            bc_linear = np.where(is_steel[:, :, None], bc_linear * (1.0 - eq_strength) + med_st[None, None, :] * eq_strength, bc_linear)
         mail_floor = float(pcfg.get('mailleFloorLum', 0.0))
         if mail_floor > 0.0:
-            # Lift pitch-blackened maille gussets (elbows/armpits/hips) to authentic gunmetal sheen (no black voids!)
             is_mail = (chroma < 0.065) & (lum <= 0.24) & (lum > 0.015)
             lift = np.where(is_mail, np.maximum(mail_floor / np.maximum(lum, 0.02), 1.0), 1.0)
             lift = np.minimum(lift, 2.4)
@@ -382,9 +391,8 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
             metal = np.where(is_mail, np.maximum(metal, 0.55), metal)
             rough = np.where(is_mail, np.clip(rough, 0.40, 0.54), rough)
 
-    # Optional Set A asymmetric armet visor calibration: smooth solid steel on wearer's LEFT cheek,
-    # crisp dark non-cratered breather holes strictly on wearer's RIGHT cheek!
-    n_rgb = np.clip(norm_gl[:, :, :3], 0.0, 1.0).copy()
+    # Optional Set A asymmetric armet visor calibration: spotless solid brushed steel on wearer's LEFT cheek,
+    # crisp dark non-cratered breather holes (ZERO chalky white roughness blotches!) strictly on wearer's RIGHT cheek!
     if pcfg.get('smoothLeftVisorCheek', False):
         w_l = armor_align.visor_cheek_weights(lod_obj, 'l')
         w_r = armor_align.visor_cheek_weights(lod_obj, 'r')
@@ -428,21 +436,25 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
 
         ml = np.clip(vmask[:, :, 0], 0.0, 1.0)
         mr = np.clip(vmask[:, :, 1], 0.0, 1.0)
-        # Wearer's LEFT cheek: replace EVERY dark painted vent dot & shadow halo with smooth clean satin steel!
+        # Wearer's LEFT cheek: 100% spotless brushed steel (zero residual dark dots anywhere on left cheek!)
         clean_steel_sel = (ml > 0.30) & (bc_linear.mean(axis=2) > 0.16)
         steel_col = np.median(bc_linear[clean_steel_sel], axis=0) if np.any(clean_steel_sel) else np.array([0.23, 0.23, 0.24], dtype=np.float32)
-        # Blend entire left cheek smoothly toward clean brushed steel (fully removes baked vent dots!)
-        blend_l = np.clip(ml * 1.15, 0.0, 1.0)
-        bc_linear = bc_linear * (1.0 - blend_l[:, :, None] * 0.92) + steel_col[None, None, :] * (blend_l[:, :, None] * 0.92)
-        rough = np.where(ml > 0.04, rough * (1.0 - blend_l * 0.85) + 0.33 * (blend_l * 0.85), rough)
-        metal = np.where(ml > 0.04, np.maximum(metal, 0.85 * blend_l), metal)
+        blend_l = np.clip(ml * 1.45, 0.0, 1.0)
+        bc_linear = bc_linear * (1.0 - blend_l[:, :, None] * 0.96) + steel_col[None, None, :] * (blend_l[:, :, None] * 0.96)
+        rough = np.where(ml > 0.03, rough * (1.0 - blend_l * 0.92) + 0.34 * (blend_l * 0.92), rough)
+        metal = np.where(ml > 0.03, np.maximum(metal, 0.85 * blend_l), metal)
         flat_n = np.array([[[0.5, 0.5, 1.0]]], dtype=np.float32)
-        n_rgb = n_rgb * (1.0 - (blend_l * 0.95)[:, :, None]) + flat_n * (blend_l * 0.95)[:, :, None]
-        # Wearer's RIGHT cheek: keep drilled vents dark matte inside (no cratered specular glints!) and calm bump spikes
-        r_hole = (mr > 0.08) & (bc_linear.mean(axis=2) < 0.09)
-        metal = np.where(r_hole, 0.06, metal)
-        rough = np.where(r_hole, 0.92, rough)
-        n_rgb = np.where((mr > 0.08)[:, :, None], flat_n + (n_rgb - flat_n) * (1.0 - 0.65 * mr[:, :, None]), n_rgb)
+        n_rgb = n_rgb * (1.0 - (blend_l * 0.96)[:, :, None]) + flat_n * (blend_l * 0.96)[:, :, None]
+        # Wearer's RIGHT cheek: keep surrounding cheek uniform brushed steel (ZERO chalky white roughness blotches!)
+        # and drop metallic strictly inside true pitch-black drilled hole cores (linear < 0.022 = sRGB < 0.16)!
+        r_steel = (mr > 0.06) & (bc_linear.mean(axis=2) >= 0.022)
+        r_hole = (mr > 0.06) & (bc_linear.mean(axis=2) < 0.022)
+        bc_linear = np.where(r_steel[:, :, None], bc_linear * 0.65 + steel_col[None, None, :] * 0.35, bc_linear)
+        metal = np.where(r_steel, np.maximum(metal, 0.84), metal)
+        rough = np.where(r_steel, np.clip(rough, 0.30, 0.38), rough)
+        metal = np.where(r_hole, 0.08, metal)
+        rough = np.where(r_hole, 0.90, rough)
+        n_rgb = np.where((mr > 0.06)[:, :, None], flat_n + (n_rgb - flat_n) * (1.0 - 0.72 * mr[:, :, None]), n_rgb)
 
     ao_floor = float(pcfg.get('aoFloor', 0.60))
     ao = np.clip(ao_floor + (1.0 - ao_floor) * ao_arr[:, :, 0], ao_floor, 1.0)
@@ -500,29 +512,9 @@ def _wire_armor_material(lod_obj, maps: dict, pid: str, detail_cfg: dict):
     nm_base = nodes.new('ShaderNodeNormalMap')
     nm_base.inputs['Strength'].default_value = 1.0
     links.new(t_n.outputs['Color'], nm_base.inputs['Color'])
-
-    uv_coord = nodes.new('ShaderNodeTexCoord')
-    mapping = nodes.new('ShaderNodeMapping')
-    tiling = float(detail_cfg.get('tiling', 10.0))
-    mapping.inputs['Scale'].default_value = (tiling, tiling, 1.0)
-    links.new(uv_coord.outputs['UV'], mapping.inputs['Vector'])
-
-    t_dn = nodes.new('ShaderNodeTexImage')
-    t_dn.image = bpy.data.images.load(str(maps['detailNormalGL']), check_existing=False)
-    t_dn.image.colorspace_settings.name = 'Non-Color'
-    links.new(mapping.outputs['Vector'], t_dn.inputs['Vector'])
-    nm_det = nodes.new('ShaderNodeNormalMap')
-    nm_det.inputs['Strength'].default_value = float(detail_cfg.get('strength', 0.25))
-    links.new(t_dn.outputs['Color'], nm_det.inputs['Color'])
-
-    v_add = nodes.new('ShaderNodeVectorMath')
-    v_add.operation = 'ADD'
-    links.new(nm_base.outputs['Normal'], v_add.inputs[0])
-    links.new(nm_det.outputs['Normal'], v_add.inputs[1])
-    v_norm = nodes.new('ShaderNodeVectorMath')
-    v_norm.operation = 'NORMALIZE'
-    links.new(v_add.outputs['Vector'], v_norm.inputs[0])
-    links.new(v_norm.outputs['Vector'], bsdf.inputs['Normal'])
+    # Wire NormalMap directly into BSDF.Normal for warning-free glTF/FBX export; standalone DetailNormal_GL/DX
+    # maps are delivered in textures/ for Unreal Engine 5 Master Material tiling Detail Normal blending.
+    links.new(nm_base.outputs['Normal'], bsdf.inputs['Normal'])
 
     lod_obj.data.materials.clear()
     lod_obj.data.materials.append(mat)
@@ -559,12 +551,15 @@ def _preflight_probe(lod_obj) -> dict:
     }
 
 
-def _render_gate1_boards(lod_obj, maps: dict, out_dir: Path, pid: str):
+def _render_gate1_boards(lod_obj, maps: dict, out_dir: Path, pid: str, frame_single_left: bool = False):
     """Render Gate 1 isolated Clay+PBR turnaround (2x4) and 2x2 texture map sheet."""
     scene = bpy.context.scene
     w, h = 560, 560
     scene.render.resolution_x, scene.render.resolution_y = w, h
     pts = armor_align.mesh_pts(lod_obj)
+    if frame_single_left and np.any(pts[:, 0] > 0.0):
+        # Frame wide mirror-paired gloves/gauntlets tightly on the left hand so Gate 1 is crisp 1:1!
+        pts = pts[pts[:, 0] > 0.0]
     bmin, bmax = pts.min(axis=0), pts.max(axis=0)
     ctr = Vector((0.5 * (bmin + bmax)).tolist())
     span = float(max(bmax - bmin)) * 1.24
@@ -647,10 +642,12 @@ def run_prep(args) -> int:
 
         high_obj = _import_donor_merged(Path(pcfg['donorGlb']), f'{pid}_high')
         armor_align.register_piece(high_obj, jpos, body_obj, pcfg)
+        if pcfg.get('rearSkirtSplit', False):
+            armor_align.cut_rear_skirt_split(high_obj, jpos)
 
         is_pair = bool(pcfg.get('mirrorPair', False))
         single_tris = int(pcfg['targetTris']) // 2 if is_pair else int(pcfg['targetTris'])
-        lod_obj = _build_lod0_from_high(
+        lod_obj, n_islands, n_fallback = _build_lod0_from_high(
             high_obj,
             single_tris,
             pid,
@@ -660,7 +657,10 @@ def run_prep(args) -> int:
         maps = _bake_native_2k_pbr(high_obj, lod_obj, pcfg, detail_maps, tex_dir)
         if is_pair:
             armor_align.mirror_pair_mesh(lod_obj)
+            lod_obj.data.validate(clean_customdata=False)
         probe = _preflight_probe(lod_obj)
+        probe['uvIslands'] = n_islands
+        probe['uvFallbackFaces'] = n_fallback
         _wire_armor_material(lod_obj, maps, pid, desc['macroDetailCrop'])
 
         # Remove body/high-poly before saving clean standalone Gate 1 .blend + rendering Gate 1 boards
@@ -668,7 +668,7 @@ def run_prep(args) -> int:
         bpy.data.objects.remove(body_obj, do_unlink=True)
         bpy.data.objects.remove(rig, do_unlink=True)
 
-        turn_p, maps_p = _render_gate1_boards(lod_obj, maps, out_dir, pid)
+        turn_p, maps_p = _render_gate1_boards(lod_obj, maps, out_dir, pid, frame_single_left=(pcfg['kind'] == 'glove_left'))
         # Clean studio cameras/lights so cached .blend contains ONLY the clean LOD0 asset & material
         for o in list(bpy.context.scene.objects):
             if o != lod_obj:

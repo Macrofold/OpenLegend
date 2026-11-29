@@ -93,7 +93,7 @@ def _blur_weights_on_verts(obj, target_verts: set[int], iterations: int = 6):
         adj[b].append(a)
     w_map = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-6} for v in obj.data.vertices]
     for _ in range(iterations):
-        nxt = [dict(m) for m in w_map]
+        updates: dict[int, dict[int, float]] = {}
         for vi in target_verts:
             nbs = adj[vi]
             if not nbs:
@@ -107,8 +107,9 @@ def _blur_weights_on_verts(obj, target_verts: set[int], iterations: int = 6):
                     acc[g] = acc.get(g, 0.0) + val * inv_n
             tot = sum(acc.values())
             if tot > 1e-8:
-                nxt[vi] = {g: val / tot for g, val in acc.items() if val / tot > 1e-4}
-        w_map = nxt
+                updates[vi] = {g: val / tot for g, val in acc.items() if val / tot > 1e-4}
+        for vi, nw in updates.items():
+            w_map[vi] = nw
     for vg in obj.vertex_groups:
         vg.remove(list(target_verts))
     for vi in target_verts:
@@ -279,43 +280,28 @@ def apply_hidden_body_policy(body_objs: dict, rig_obj, jpos: dict[str, Vector], 
             sh.hide_viewport = True
             stats['maskedMeshes']['studioShorts'] = {'fullFaces': len(sh.data.polygons), 'visibleFaces': 0}
         bs = body_objs['bodySkin']
-        n1, n2, sp5 = jpos['neck_01'], jpos['neck_02'], jpos['spine_05']
-        # Keep ONLY the compact upper-throat / suprasternal skin plug of bodySkin behind the V-collar split
-        # (eliminates any pitch-black throat void during Walk/Run head turns or on lean M000-F000!).
-        throat_z_min = float(sp5.z) - 0.015
-        keep_bs = {
-            fi for fi, poly in enumerate(bs.data.polygons)
-            if float(poly.center.z) > throat_z_min
-            and math.hypot(float(poly.center.x - n1.x), float(poly.center.y - (n1.y - 0.014))) < 0.090
-            and float(poly.center.y) < float(n1.y) + 0.025
+        n1 = jpos['neck_01']
+        # bodySkin terminates at Z ~ 1.715..1.735 (strictly covered beneath chestplate/pauldrons), while headSkin
+        # owns the entire exposed neck & throat down to Z ~ 1.65; hiding 100% of bodySkin leaves zero collar voids.
+        bs.hide_render = True
+        bs.hide_viewport = True
+        stats['maskedMeshes']['bodySkin'] = {
+            'fullFaces': len(bs.data.polygons),
+            'visibleFaces': 0,
+            'hiddenFaces': len(bs.data.polygons),
         }
-        hide_bs = set(range(len(bs.data.polygons))) - keep_bs
-        if keep_bs:
-            masked_bs = garment_qa._delete_hidden_faces_copy(bs, hide_bs, 'bodySkin_masked', rig_obj)
-            bs.hide_render = True
-            bs.hide_viewport = True
-            stats['maskedMeshes']['bodySkin'] = {
-                'fullFaces': len(bs.data.polygons),
-                'visibleFaces': len(masked_bs.data.polygons),
-                'hiddenFaces': len(hide_bs),
-            }
-        else:
-            bs.hide_render = True
-            bs.hide_viewport = True
-            stats['maskedMeshes']['bodySkin'] = {
-                'fullFaces': len(bs.data.polygons),
-                'visibleFaces': 0,
-                'hiddenFaces': len(bs.data.polygons),
-            }
         hs = body_objs.get('headSkin')
         if hs is not None:
+            # Keep 100% of the canonical neck cylinder intact all the way down 4+ cm INSIDE the armor collar
+            # (NEVER cut above the rear collar rim -> zero back-of-neck sawtooth void & zero Walk/Run side gap!).
+            # Hide ONLY deeply covered lower clavicle/trapezius bust flare well below the collar opening!
             floor_z = float(n1.z) - float(policy.get('headNeckFloorBelowNeck01M', 0.048))
-            max_lat_x = float(policy.get('headNeckMaxHalfWidthM', 0.062))
+            max_lat_x = float(policy.get('headNeckMaxHalfWidthM', 0.066))
             hide_h = {
                 fi for fi, poly in enumerate(hs.data.polygons)
                 if float(poly.center.z) < floor_z
-                or (float(poly.center.z) < float(n2.z) + 0.008 and abs(float(poly.center.x - n1.x)) > max_lat_x)
-                or (float(poly.center.z) < float(n2.z) + 0.016 and float(poly.center.y) > float(n1.y) + 0.008)
+                or (float(poly.center.z) < float(n1.z) + 0.036 and abs(float(poly.center.x - n1.x)) > max_lat_x)
+                or (float(poly.center.z) < float(n1.z) + 0.006 and float(poly.center.y) > float(n1.y) + 0.054)
             }
             if hide_h:
                 masked_hs = garment_qa._delete_hidden_faces_copy(hs, hide_h, 'headSkin_masked', rig_obj)
@@ -327,8 +313,28 @@ def apply_hidden_body_policy(body_objs: dict, rig_obj, jpos: dict[str, Vector], 
                     'hiddenFaces': len(hide_h),
                 }
         return stats
-
     raise ValueError(f'Unknown hiddenBodyPolicy mode: {mode}')
+
+
+def clear_collar_over_neck(torso_obj, head_skin_obj, jpos: dict[str, Vector]):
+    """Wrap standing non-plate collar smoothly outside intact canonical headSkin (zero nape clip & zero void!)."""
+    if torso_obj is None or head_skin_obj is None:
+        return
+    sp5_z = float(jpos['spine_05'].z)
+    n1 = jpos['neck_01']
+    pts = np.array([tuple(v.co) for v in torso_obj.data.vertices], dtype=np.float64)
+    lock_non_collar = {
+        i for i in range(len(pts))
+        if pts[i, 2] < sp5_z + 0.080 or math.hypot(pts[i, 0] - n1.x, pts[i, 1] - n1.y) > 0.168
+    }
+    garment_body.smooth_outward_clearance(
+        torso_obj,
+        [head_skin_obj],
+        ease_m=0.0055,
+        lip_verts=lock_non_collar,
+        diff_iters=10,
+        final_guard_m=0.0032,
+    )
 
 
 def apply_overhead_raise_pose(rig_obj, joints: list[dict], rest_world: list[Matrix]):
@@ -439,6 +445,79 @@ def resize_piece_to_build(
                             pts[vi, 1] += (tgt_y - pts[vi, 1]) * (0.85 * w_hang)
                         pts[vi, 0] += (tgt_x - pts[vi, 0]) * (0.35 * w_hang)
 
+            # 1b. Rigid waist-buckle frame preservation on non-plate heavy builds (prevents 2x horizontal stretch!)
+            if (not is_plate) and fullness > 0.15:
+                bk_mask = (
+                    (np.abs(neutral_pts[:, 0] - pelv_n[0]) < 0.044)
+                    & (np.abs(neutral_pts[:, 2] - (pelv_n[2] + 0.042)) < 0.042)
+                    & (neutral_pts[:, 1] < pelv_n[1] - 0.04)
+                )
+                if np.any(bk_mask):
+                    d_bk = np.median(pts[bk_mask] - neutral_pts[bk_mask], axis=0)
+                    for vi in np.where((np.abs(neutral_pts[:, 0] - pelv_n[0]) < 0.075) & (np.abs(neutral_pts[:, 2] - (pelv_n[2] + 0.042)) < 0.065) & (neutral_pts[:, 1] < pelv_n[1] - 0.03))[0]:
+                        wx = max(1.0 - max(abs(neutral_pts[vi, 0] - pelv_n[0]) - 0.032, 0.0) / 0.043, 0.0)
+                        wz = max(1.0 - max(abs(neutral_pts[vi, 2] - (pelv_n[2] + 0.042)) - 0.028, 0.0) / 0.037, 0.0)
+                        wb = (wx * wz) ** 1.1
+                        rigid_pos = neutral_pts[vi] + d_bk
+                        pts[vi] = pts[vi] * (1.0 - wb) + rigid_pos * wb
+
+            # 1c. Rigid hinged front steel tassets on heavy full-plate builds (zero crushed/crumpled sheet metal!)
+            rigid_tasset_lock: set[int] = set()
+            if is_plate and fullness > 0.15 and legs_collider_obj is not None:
+                bvh_legs = _bvh_from_obj(legs_collider_obj)
+                hinge_z = pelv_n[2] + 0.015
+                for sign in (1.0, -1.0):
+                    h_band = (
+                        (neutral_pts[:, 0] * sign > 0.035)
+                        & (neutral_pts[:, 0] * sign < 0.24)
+                        & (neutral_pts[:, 1] < pelv_n[1] + 0.02)
+                        & (np.abs(neutral_pts[:, 2] - hinge_z) < 0.028)
+                    )
+                    t_ids = np.where(
+                        (neutral_pts[:, 0] * sign > 0.018)
+                        & (neutral_pts[:, 0] * sign < 0.26)
+                        & (neutral_pts[:, 1] < pelv_n[1] + 0.025)
+                        & (neutral_pts[:, 2] < hinge_z + 0.015)
+                    )[0]
+                    if not np.any(h_band) or len(t_ids) < 20:
+                        continue
+                    pivot_n = neutral_pts[h_band].mean(axis=0)
+                    d_hinge = np.median(pts[h_band] - neutral_pts[h_band], axis=0)
+                    pivot_t = pivot_n + d_hinge
+                    # Pick minimal outward hinge swing angle (0..26 deg) so flat steel plate clears F100 thigh!
+                    best_ang = math.radians(8.0)
+                    for deg in range(4, 28, 2):
+                        rad = math.radians(float(deg))
+                        ca, sa = math.cos(rad), math.sin(rad)
+                        rel = neutral_pts[t_ids] - pivot_n[None, :]
+                        # Rotate bottom of tasset forward (-Y) & slightly outward (sign * +X) around horizontal hinge!
+                        ny = rel[:, 1] * ca + rel[:, 2] * sa
+                        nz = -rel[:, 1] * sa + rel[:, 2] * ca
+                        nx = rel[:, 0] + sign * (-rel[:, 2]) * (0.28 * sa)
+                        cand = pivot_t[None, :] + np.column_stack([nx, ny, nz])
+                        # Check leg clearance on lower tasset sample
+                        min_signed = 1.0
+                        for pt_c in cand[::4]:
+                            loc, nrm, _, dist = bvh_legs.find_nearest(Vector(pt_c.tolist()))
+                            if loc is not None:
+                                sdist = float((Vector(pt_c.tolist()) - loc).dot(nrm))
+                                if sdist < min_signed:
+                                    min_signed = sdist
+                        best_ang = rad
+                        if min_signed >= 0.007:
+                            break
+                    ca, sa = math.cos(best_ang), math.sin(best_ang)
+                    for vi in t_ids:
+                        rel = neutral_pts[vi] - pivot_n
+                        ny = rel[1] * ca + rel[2] * sa
+                        nz = -rel[1] * sa + rel[2] * ca
+                        nx = rel[0] + sign * max(-rel[2], 0.0) * (0.28 * sa)
+                        rigid_p = pivot_t + np.array([nx, ny, nz], dtype=np.float64)
+                        wt = min(max((hinge_z + 0.015 - neutral_pts[vi, 2]) / 0.045, 0.0), 1.0)
+                        pts[vi] = pts[vi] * (1.0 - wt) + rigid_p * wt
+                        if wt > 0.45:
+                            rigid_tasset_lock.add(int(vi))
+
             # 2. Collar comfort clearance on non-plate armor (prevents jaw pinch & rear nape clipping on M100/F100)
             if not is_plate:
                 rad_pad = 0.007 * fullness + 0.006 * max(muscle - 0.5, 0.0)
@@ -458,12 +537,12 @@ def resize_piece_to_build(
             piece_obj.data.vertices.foreach_set('co', pts.astype(np.float32).reshape(-1))
             piece_obj.data.update()
 
-            # 3. C2-smooth outward clearance of lower skirt/tassets/culet over legs (zero M100 back-culet tear!)
+            # 3. C2-smooth outward clearance of rear culet/flank skirt over legs (leaving rigid hinged tassets flat!)
             if legs_collider_obj is not None:
                 upper_lock = {
                     i for i in range(len(neutral_pts))
                     if neutral_pts[i, 2] >= pelv_n[2] + 0.13 or abs(neutral_pts[i, 0] - pelv_n[0]) > 0.30
-                }
+                } | rigid_tasset_lock
                 garment_body.smooth_outward_clearance(
                     piece_obj,
                     [legs_collider_obj],

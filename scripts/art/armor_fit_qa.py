@@ -260,6 +260,9 @@ def run_armor_qa(args) -> int:
                     mod.object = rig
         armor_objs = [loaded_by_id[p['pieceId']] for p in desc['pieces']]
 
+        if not is_plate:
+            torso_obj = next((loaded_by_id[p['pieceId']] for p in desc['pieces'] if p['kind'] == 'torso_sleeves'), None)
+            armor_rig.clear_collar_over_neck(torso_obj, body_objs.get('headSkin'), jpos_t)
         hide_stats = armor_rig.apply_hidden_body_policy(body_objs, rig, jpos_t, desc['hiddenBodyPolicy'])
         summary['builds'][bname] = {'hiddenBody': hide_stats}
 

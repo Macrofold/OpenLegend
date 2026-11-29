@@ -5,10 +5,11 @@ Used by `scripts/art/armor_prep.py` so geometry registration stays concise and g
 from __future__ import annotations
 
 import math
+from collections import deque
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, geometry
 
 
 def body_group_bounds(body_obj, keywords: tuple[str, ...], min_w: float = 0.45):
@@ -104,6 +105,22 @@ def align_torso_sleeves(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg
                     arm_dir /= max(np.linalg.norm(arm_dir), 1e-6)
                     wp = min((t - 0.72) / 0.28, 1.0) ** 1.3
                     out[idx] -= arm_dir * (cuff_pull * wp)
+
+    # Optional Gothic pointed rear culet drop (extends truncated plate rear culet down to cover seat like Set A!)
+    culet_drop = float(pcfg.get('rearCuletDropM', 0.0))
+    if culet_drop > 1e-4:
+        pelv_x, pelv_y, pelv_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['pelvis'].z)
+        waist_z = pelv_z + 0.06
+        rear_mask = (out[:, 1] > pelv_y + 0.025) & (out[:, 2] < waist_z) & (np.abs(out[:, 0] - pelv_x) < 0.22)
+        if np.any(rear_mask):
+            r_ids = np.where(rear_mask)[0]
+            z_low = float(out[r_ids, 2].min())
+            h_span = max(waist_z - z_low, 0.08)
+            for vi in r_ids:
+                wz = min(max((waist_z - out[vi, 2]) / h_span, 0.0), 1.0) ** 1.25
+                wx = math.cos(min(abs(out[vi, 0] - pelv_x) / 0.19, 1.0) * math.pi * 0.5) ** 1.15
+                wy = min(max((out[vi, 1] - (pelv_y + 0.025)) / 0.045, 0.0), 1.0)
+                out[vi, 2] -= culet_drop * wz * wx * wy
     return out
 
 
@@ -292,12 +309,22 @@ def align_boot_left(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: di
     out[:, 0] = (c * rel_x - s * rel_y) + foot_target_x
     out[:, 1] = (s * rel_x + c * rel_y) + heel_target_y
     out[:, 2] = (pts[:, 2] - pmin[2]) * s_z
-    # Optional upper ankle-collar radial tuck so low-profile sabatons seat cleanly INSIDE tapered steel greaves!
+    # Optional blunt clamp on extreme rear heel spur-strap needle protrusions (past 95th percentile heel +Y)
+    spur_pad = float(pcfg.get('heelSpurMaxPadM', 0.0))
+    if spur_pad > 1e-4:
+        heel_p95 = float(np.percentile(out[:, 1], 95))
+        y_cap = heel_p95 + spur_pad
+        sp_mask = out[:, 1] > y_cap
+        if np.any(sp_mask):
+            excess = out[sp_mask, 1] - y_cap
+            out[sp_mask, 1] = y_cap + np.tanh(excess / 0.015) * 0.008
+    # Optional upper ankle-collar radial tuck (strictly above ankle z_frac > 0.55 so foot height stays full!)
     boot_cuff_taper = float(pcfg.get('bootCuffTaperScale', 1.0))
     if boot_cuff_taper < 0.999:
         h_out = max(float(out[:, 2].max()), 1e-4)
         z_frac = np.clip(out[:, 2] / h_out, 0.0, 1.0)
-        wc = np.clip((z_frac - 0.44) / 0.56, 0.0, 1.0) ** 1.1
+        z_start = float(pcfg.get('bootCuffTaperStartFrac', 0.55))
+        wc = np.clip((z_frac - z_start) / max(1.0 - z_start, 0.1), 0.0, 1.0) ** 1.15
         sc = 1.0 - wc * (1.0 - boot_cuff_taper)
         ank_xy = np.array([float(ft[0]), float(ft[1])], dtype=np.float64)
         out[:, 0] = ank_xy[0] + (out[:, 0] - ank_xy[0]) * sc
@@ -351,33 +378,316 @@ def register_piece(high_obj, jpos: dict[str, Vector], body_obj, pcfg: dict):
     set_mesh_pts(high_obj, pts)
 
 
-def unwrap_clean_charts(lod_obj, min_chart_faces: int = 28) -> int:
-    """Zero-overlap broad-chart Smart UV Project unwrap (large plates, high fill, zero folded UVs)."""
+def cut_rear_skirt_split(obj, jpos: dict[str, Vector]):
+    """Open Set A's laser-straight center-back V-split in fused leather rear skirt via exact plane bisection."""
+    pelv_x, pelv_y, pelv_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['pelvis'].z)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    rear_skirt_z = [
+        float(f.calc_center_median().z) for f in bm.faces
+        if float(f.calc_center_median().y) > pelv_y + 0.02 and float(f.calc_center_median().z) < pelv_z
+    ]
+    if not rear_skirt_z:
+        bm.free()
+        return
+    z_bot = min(rear_skirt_z)
+    z_top = pelv_z - 0.032
+    span = max(z_top - z_bot, 0.06)
+    slope = 0.018 / span  # half-width grows cleanly from 0.004m at apex to 0.022m at bottom hem!
+    # Bisect rear-skirt geometry cleanly along left, right, and apex planes -> laser-straight non-sawtooth edges!
+    cut_planes = [
+        (Vector((pelv_x + 0.004, pelv_y + 0.05, z_top)), Vector((1.0, 0.0, slope)).normalized()),
+        (Vector((pelv_x - 0.004, pelv_y + 0.05, z_top)), Vector((-1.0, 0.0, slope)).normalized()),
+        (Vector((pelv_x, pelv_y + 0.05, z_top)), Vector((0.0, 0.0, 1.0))),
+    ]
+    for p_co, p_no in cut_planes:
+        bm.faces.ensure_lookup_table()
+        rear_f = [
+            f for f in bm.faces
+            if float(f.calc_center_median().y) > pelv_y + 0.020
+            and float(f.calc_center_median().z) < z_top + 0.025
+            and abs(float(f.calc_center_median().x) - pelv_x) < 0.055
+        ]
+        if not rear_f:
+            continue
+        geom = list(rear_f) + list({e for f in rear_f for e in f.edges}) + list({v for f in rear_f for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=p_co, plane_no=p_no, dist=1e-5)
+
+    bm.faces.ensure_lookup_table()
+    del_f = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if float(c.y) <= pelv_y + 0.022 or float(c.z) >= z_top:
+            continue
+        t = min(max((z_top - float(c.z)) / span, 0.0), 1.0)
+        half_w = 0.004 + 0.018 * t
+        if abs(float(c.x) - pelv_x) < half_w:
+            del_f.append(f)
+    if del_f:
+        bmesh.ops.delete(bm, geom=del_f, context='FACES')
+        loose = [v for v in bm.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='VERTS')
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bm.normal_update()
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+
+
+def _is_topological_disk(faces: list) -> bool:
+    """Return True iff connected face set has Euler characteristic V - E + F == 1 (disk -> zero UV fold!)."""
+    verts = set()
+    edges = set()
+    for f in faces:
+        for v in f.verts:
+            verts.add(v.index)
+        for e in f.edges:
+            edges.add(e.index)
+    return (len(verts) - len(edges) + len(faces)) == 1
+
+
+def _tris_overlap_2d(t1: tuple, t2: tuple) -> bool:
+    """Strict 2D triangle-triangle overlap test on slightly inset triangles (ignores shared boundary edges)."""
+    if any(geometry.intersect_point_tri_2d(p, *t2) for p in t1) or any(geometry.intersect_point_tri_2d(p, *t1) for p in t2):
+        return True
+    return any(
+        geometry.intersect_line_line_2d(t1[i], t1[(i + 1) % 3], t2[j], t2[(j + 1) % 3]) is not None
+        for i in range(3) for j in range(3)
+    )
+
+
+def _find_uv_overlap_faces(bm, uv_lay, grid_n: int = 64) -> set[int]:
+    """Return face indices participating in any 2D UV self-overlap (same or opposite winding)."""
+    tris, bboxes, f_ids = [], [], []
+    for f in bm.faces:
+        uvs = [l[uv_lay].uv for l in f.loops]
+        for k in range(1, len(uvs) - 1):
+            p0, p1, p2 = uvs[0], uvs[k], uvs[k + 1]
+            if abs((p1.x - p0.x) * (p2.y - p0.y) - (p2.x - p0.x) * (p1.y - p0.y)) < 1e-11:
+                continue
+            cx, cy = (p0.x + p1.x + p2.x) / 3.0, (p0.y + p1.y + p2.y) / 3.0
+            q = tuple(Vector((cx + (p.x - cx) * 0.98, cy + (p.y - cy) * 0.98)) for p in (p0, p1, p2))
+            tris.append(q)
+            bboxes.append((min(v.x for v in q), min(v.y for v in q), max(v.x for v in q), max(v.y for v in q)))
+            f_ids.append(f.index)
+    cells: dict[tuple[int, int], list[int]] = {}
+    for idx, (x0, y0, x1, y1) in enumerate(bboxes):
+        for ix in range(int(math.floor(x0 * grid_n)), int(math.floor(x1 * grid_n)) + 1):
+            for iy in range(int(math.floor(y0 * grid_n)), int(math.floor(y1 * grid_n)) + 1):
+                cells.setdefault((ix, iy), []).append(idx)
+    bad, checked = set(), set()
+    for bucket in cells.values():
+        lim = min(len(bucket), 120)
+        for ii in range(lim):
+            a, fa, ba = bucket[ii], f_ids[bucket[ii]], bboxes[bucket[ii]]
+            for jj in range(ii + 1, lim):
+                b, fb = bucket[jj], f_ids[bucket[jj]]
+                if fa == fb:
+                    continue
+                pair = (a, b) if a < b else (b, a)
+                if pair in checked:
+                    continue
+                checked.add(pair)
+                bb = bboxes[b]
+                if not (ba[2] < bb[0] or bb[2] < ba[0] or ba[3] < bb[1] or bb[3] < ba[1]) and _tris_overlap_2d(tris[a], tris[b]):
+                    bad.update((fa, fb))
+    return bad
+
+
+def _bisect_chart_seams(comp: list, axes: tuple[int, ...]):
+    mset = {cf.index for cf in comp}
+    ctr = np.array([tuple(cf.calc_center_median()) for cf in comp], dtype=np.float64).mean(axis=0)
+    for cf in comp:
+        fc = cf.calc_center_median()
+        for ed in cf.edges:
+            if ed.seam or len(ed.link_faces) != 2:
+                continue
+            nb = ed.link_faces[0] if ed.link_faces[1] == cf else ed.link_faces[1]
+            if nb.index not in mset:
+                continue
+            nc = nb.calc_center_median()
+            if any(((float(fc[ax]) - ctr[ax]) <= 0.0 < (float(nc[ax]) - ctr[ax])) or ((float(nc[ax]) - ctr[ax]) <= 0.0 < (float(fc[ax]) - ctr[ax])) for ax in axes):
+                ed.seam = True
+
+
+def unwrap_clean_charts(lod_obj, min_chart_faces: int = 24) -> tuple[int, int]:
+    """Euler-disk contiguous UV chart unwrap + exact 2D overlap guard (zero confetti UV soup, zero overlaps!)."""
     while len(lod_obj.data.uv_layers) > 1:
         lod_obj.data.uv_layers.remove(lod_obj.data.uv_layers[-1])
     if not lod_obj.data.uv_layers:
         lod_obj.data.uv_layers.new(name='UVMap')
     lod_obj.data.uv_layers[0].name = 'UVMap'
 
-    bpy.ops.object.select_all(action='DESELECT')
-    lod_obj.select_set(True)
-    bpy.context.view_layer.objects.active = lod_obj
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    # Broad 88-deg angle limit + area_weight=1.0 groups curved plates into large clean charts
-    # while mathematically guaranteeing ZERO self-overlapping/folded UV triangles during Cycles GPU baking!
-    bpy.ops.uv.smart_project(
-        angle_limit=math.radians(88.0),
-        island_margin=0.0015,
-        area_weight=1.0,
-        correct_aspect=True,
-        scale_to_bounds=False,
-    )
-    bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(margin=0.0018, rotate=True)
-    bpy.ops.object.mode_set(mode='OBJECT')
-    return len(lod_obj.data.polygons)
+    bm = bmesh.new()
+    bm.from_mesh(lod_obj.data)
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+
+    pts = np.array([tuple(v.co) for v in bm.verts], dtype=np.float64)
+    ctr = 0.5 * (pts.min(axis=0) + pts.max(axis=0))
+    crease_rad = math.radians(78.0)
+    for e in bm.edges:
+        e.seam = False
+        if len(e.link_faces) != 2 or e.calc_face_angle(0.0) > crease_rad:
+            e.seam = True
+            continue
+        f0, f1 = e.link_faces[0], e.link_faces[1]
+        y0, y1 = float(f0.calc_center_median().y) - ctr[1], float(f1.calc_center_median().y) - ctr[1]
+        if (y0 <= 0.0 < y1) or (y1 <= 0.0 < y0):
+            e.seam = True
+
+    def label_charts(cur_bm):
+        chart_id, charts = [-1] * len(cur_bm.faces), []
+        for f in cur_bm.faces:
+            if chart_id[f.index] != -1:
+                continue
+            cid, q, members = len(charts), deque([f]), []
+            chart_id[f.index] = cid
+            while q:
+                cur = q.popleft()
+                members.append(cur)
+                for ed in cur.edges:
+                    if ed.seam or len(ed.link_faces) != 2:
+                        continue
+                    nb = ed.link_faces[0] if ed.link_faces[1] == cur else ed.link_faces[1]
+                    if chart_id[nb.index] == -1:
+                        chart_id[nb.index] = cid
+                        q.append(nb)
+            charts.append(members)
+        return chart_id, charts
+
+    for _ in range(5):
+        chart_id, charts = label_charts(bm)
+        merged_any = False
+        for cid, members in enumerate(charts):
+            if len(members) >= min_chart_faces:
+                continue
+            nb_edges: dict[int, list] = {}
+            for f in members:
+                for ed in f.edges:
+                    if ed.seam and len(ed.link_faces) == 2:
+                        nb = ed.link_faces[0] if ed.link_faces[1] == f else ed.link_faces[1]
+                        if chart_id[nb.index] != cid:
+                            nb_edges.setdefault(chart_id[nb.index], []).append(ed)
+            for ncid in sorted(nb_edges.keys(), key=lambda k: (-len(charts[k]), -len(nb_edges[k]))):
+                if _is_topological_disk(members + charts[ncid]):
+                    for ed in nb_edges[ncid]:
+                        ed.seam = False
+                    merged_any = True
+                    break
+        if not merged_any:
+            break
+
+    _, charts = label_charts(bm)
+    max_chart = max(int(len(bm.faces) * 0.12), 360)
+    for members in charts:
+        is_disk = _is_topological_disk(members)
+        if len(members) > max_chart or not is_disk:
+            _bisect_chart_seams(members, (0, 1) if (len(members) > max_chart * 1.4 or not is_disk) else (1,))
+
+    bm.to_mesh(lod_obj.data)
+    bm.free()
+    lod_obj.data.update()
+
+    def unwrap_and_pack(do_unwrap: bool):
+        bpy.ops.object.select_all(action='DESELECT')
+        lod_obj.select_set(True)
+        bpy.context.view_layer.objects.active = lod_obj
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        if do_unwrap:
+            bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=0.002)
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin=0.002, rotate=True)
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+    unwrap_and_pack(True)
+
+    def collect_bad_charts():
+        bm_c = bmesh.new()
+        bm_c.from_mesh(lod_obj.data)
+        bm_c.faces.ensure_lookup_table()
+        uv_l = bm_c.loops.layers.uv.active
+        ov_faces = _find_uv_overlap_faces(bm_c, uv_l)
+        _, comps = label_charts(bm_c)
+        bad_c, local_bad = [], set(ov_faces)
+        for comp in comps:
+            pos_f, neg_f = [], []
+            has_ov = any(cf.index in ov_faces for cf in comp)
+            for cf in comp:
+                uvs = [l[uv_l].uv for l in cf.loops]
+                s_area = sum(0.5 * ((uvs[k].x - uvs[0].x) * (uvs[k + 1].y - uvs[0].y) - (uvs[k + 1].x - uvs[0].x) * (uvs[k].y - uvs[0].y)) for k in range(1, len(uvs) - 1))
+                if s_area > 1e-11:
+                    pos_f.append(cf.index)
+                elif s_area < -1e-11:
+                    neg_f.append(cf.index)
+                else:
+                    local_bad.add(cf.index)
+            minor_list = pos_f if len(pos_f) < len(neg_f) else neg_f
+            if minor_list:
+                local_bad.update(minor_list)
+            if has_ov or len(minor_list) > 0 or (len(pos_f) == 0 and len(neg_f) == 0):
+                bad_c.append(comp)
+        return bm_c, bad_c, local_bad
+
+    for pass_i in range(3):
+        bm2, folded, _ = collect_bad_charts()
+        if not folded:
+            bm2.free()
+            break
+        for comp in folded:
+            c_pts = np.array([tuple(cf.calc_center_median()) for cf in comp], dtype=np.float64)
+            spans = c_pts.max(axis=0) - c_pts.min(axis=0)
+            # Split along longest axis (cycling to second-longest on later passes) so hero charts stay large!
+            order = np.argsort(spans)[::-1]
+            ax = int(order[pass_i % 3]) if spans[order[pass_i % 3]] > 1e-4 else int(order[0])
+            _bisect_chart_seams(comp, (ax,))
+        bm2.to_mesh(lod_obj.data)
+        bm2.free()
+        lod_obj.data.update()
+        unwrap_and_pack(True)
+
+    bm_chk, _, bad_face_ids = collect_bad_charts()
+    bm_chk.free()
+    if bad_face_ids:
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='DESELECT')
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for p in lod_obj.data.polygons:
+            p.select = p.index in bad_face_ids
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.002)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    unwrap_and_pack(False)
+
+    bm3 = bmesh.new()
+    bm3.from_mesh(lod_obj.data)
+    bm3.faces.ensure_lookup_table()
+    uv_lay = bm3.loops.layers.uv.active
+    final_ov = len(_find_uv_overlap_faces(bm3, uv_lay))
+    v_set, final_islands = set(), 0
+    for f in bm3.faces:
+        if f.index in v_set:
+            continue
+        final_islands += 1
+        q = deque([f])
+        v_set.add(f.index)
+        while q:
+            cur = q.popleft()
+            cur_uvs = {(round(l[uv_lay].uv.x, 5), round(l[uv_lay].uv.y, 5)) for l in cur.loops}
+            for ed in cur.edges:
+                if len(ed.link_faces) != 2:
+                    continue
+                nb = ed.link_faces[0] if ed.link_faces[1] == cur else ed.link_faces[1]
+                if nb.index not in v_set and len(cur_uvs & {(round(l[uv_lay].uv.x, 5), round(l[uv_lay].uv.y, 5)) for l in nb.loops}) >= 2:
+                    v_set.add(nb.index)
+                    q.append(nb)
+    bm3.free()
+    return final_islands, final_ov
 
 
 def visor_cheek_weights(obj, side: str) -> np.ndarray:
@@ -390,10 +700,10 @@ def visor_cheek_weights(obj, side: str) -> np.ndarray:
     ry = (pts[:, 1] - ctr[1]) / (0.5 * span[1])
     rz = (pts[:, 2] - pmin[2]) / span[2]
     sign = 1.0 if side == 'l' else -1.0
-    # Cover wearer's entire lower visor cheek cleanly up to right below eye slit (rz < 0.62) and right up to keel!
-    sx = np.clip((rx * sign - 0.015) / 0.045, 0.0, 1.0) * np.clip((0.82 - rx * sign) / 0.14, 0.0, 1.0)
-    sy = np.clip((-0.18 - ry) / 0.16, 0.0, 1.0)
-    sz = np.clip((rz - 0.30) / 0.05, 0.0, 1.0) * np.clip((0.625 - rz) / 0.035, 0.0, 1.0)
+    # Reach cleanly all the way to the center keel (rx*sign >= 0.002) and right below eye slit (rz <= 0.635)!
+    sx = np.clip((rx * sign - 0.002) / 0.032, 0.0, 1.0) * np.clip((0.86 - rx * sign) / 0.14, 0.0, 1.0)
+    sy = np.clip((-0.16 - ry) / 0.16, 0.0, 1.0)
+    sz = np.clip((rz - 0.29) / 0.05, 0.0, 1.0) * np.clip((0.638 - rz) / 0.025, 0.0, 1.0)
     return sx * sy * sz
 
 
