@@ -145,7 +145,7 @@ AOpenLegendScene::AOpenLegendScene()
             if (Binding.Split(TEXT("|"), &Appearance, &Assets))
                 Models.FindOrAdd(Appearance).Assets = MoveTemp(Assets);
         }
-        ReadGuardMounts(Section);
+        ReadCombatMounts(Section);
         Bindings.Reset();
         GConfig->GetArray(Section, TEXT("ModelYaw"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
@@ -340,7 +340,7 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
 {
     if (auto* SceneWorld = GetWorld(); SceneWorld && Art.IdleTimer.IsValid())
         SceneWorld->GetTimerManager().ClearTimer(Art.IdleTimer);
-    RefreshGuardMount(Art, false);
+    RefreshCombatMounts(Art, false);
     for (const auto& Part : Art.Parts)
         if (Part.IsValid()) Part->DestroyComponent();
     if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();

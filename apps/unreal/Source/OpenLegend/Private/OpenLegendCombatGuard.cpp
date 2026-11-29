@@ -8,54 +8,66 @@
 
 using namespace OpenLegend;
 
-void AOpenLegendScene::ReadGuardMounts(const TCHAR* Section)
+void AOpenLegendScene::ReadCombatMounts(const TCHAR* Section)
 {
     TArray<FString> Bindings;
-    GConfig->GetArray(Section, TEXT("GuardMount"), Bindings, GGameIni);
+    GConfig->GetArray(Section, TEXT("CombatMount"), Bindings, GGameIni);
     for (const auto& Binding : Bindings)
     {
         TArray<FString> Fields;
-        Binding.ParseIntoArray(Fields, TEXT("|"));
-        if (Fields.Num() != 11) continue;
+        Binding.ParseIntoArray(Fields, TEXT("|"), false);
+        if (Fields.Num() != 13) continue;
         auto* Body = Models.Find(Fields[0]);
-        const auto* Shield = Models.Find(Fields[1]);
-        if (!Body || !Shield || !Shield->Assets.StartsWith(TEXT("static|"))) continue;
+        const auto* Asset = Models.Find(Fields[3]);
+        if (!Body || !Asset || !Asset->Assets.StartsWith(TEXT("static|"))) continue;
+        auto* Slot = Fields[1] == TEXT("guard") && Fields[2].IsEmpty() ? &Body->GuardMount
+            : Fields[1] == TEXT("strike") && !Fields[2].IsEmpty() ? &Body->StrikeMount : nullptr;
+        if (!Slot) continue;
 
-        const FVector Location(FCString::Atod(*Fields[3]), FCString::Atod(*Fields[4]), FCString::Atod(*Fields[5]));
-        const FQuat Rotation(FCString::Atod(*Fields[6]), FCString::Atod(*Fields[7]),
-            FCString::Atod(*Fields[8]), FCString::Atod(*Fields[9]));
-        const double Scale = FCString::Atod(*Fields[10]);
+        const FVector Location(FCString::Atod(*Fields[5]), FCString::Atod(*Fields[6]), FCString::Atod(*Fields[7]));
+        const FQuat Rotation(FCString::Atod(*Fields[8]), FCString::Atod(*Fields[9]),
+            FCString::Atod(*Fields[10]), FCString::Atod(*Fields[11]));
+        const double Scale = FCString::Atod(*Fields[12]);
         if (Location.ContainsNaN() || !Rotation.IsNormalized() || !FMath::IsFinite(Scale) || Scale <= 0) continue;
-        if (auto* Mesh = LoadObject<UStaticMesh>(nullptr, *Shield->Assets.Mid(7)))
+        if (auto* Mesh = LoadObject<UStaticMesh>(nullptr, *Asset->Assets.Mid(7)))
         {
-            LoadedGuardMeshes.AddUnique(Mesh);
-            Body->GuardMount = FInstalledModel::FGuardMount{Mesh, FName(*Fields[2]),
-                FTransform(Rotation, Location, FVector(Scale))};
+            LoadedCombatMeshes.AddUnique(Mesh);
+            *Slot = FInstalledModel::FAttachmentMount{Mesh, FName(*Fields[4]),
+                FTransform(Rotation, Location, FVector(Scale)), MoveTemp(Fields[2])};
         }
     }
 }
 
-void AOpenLegendScene::RefreshGuardMount(FBodyArt& Art, bool bHeld)
+void AOpenLegendScene::RefreshCombatMounts(FBodyArt& Art, bool bGuard, const FString& StrikeAttachment)
 {
-    const auto* Mount = Art.Model && Art.Model->GuardMount ? &Art.Model->GuardMount.GetValue() : nullptr;
-    if (!bHeld || !Mount || !Mount->Mesh.IsValid())
+    const auto* Guard = bGuard && Art.Model && Art.Model->GuardMount ? &*Art.Model->GuardMount : nullptr;
+    const auto* Strike = Art.Model && Art.Model->StrikeMount
+        && SameWireText(Art.Model->StrikeMount->Item, StrikeAttachment) ? &*Art.Model->StrikeMount : nullptr;
+    RefreshCombatMount(Art, Guard, Art.HeldGuard);
+    RefreshCombatMount(Art, Strike, Art.HeldStrike);
+}
+
+void AOpenLegendScene::RefreshCombatMount(const FBodyArt& Art, const FInstalledModel::FAttachmentMount* Mount,
+    TWeakObjectPtr<UStaticMeshComponent>& Held)
+{
+    if (!Mount || !Mount->Mesh.IsValid())
     {
-        if (auto* Shield = Art.HeldGuard.Get()) Shield->DestroyComponent();
-        Art.HeldGuard.Reset();
+        if (auto* Attachment = Held.Get()) Attachment->DestroyComponent();
+        Held.Reset();
         return;
     }
-    if (Art.HeldGuard.IsValid()) return;
+    if (Held.IsValid()) return;
     for (const auto& Part : Art.Parts)
     {
         auto* Rig = Cast<USkeletalMeshComponent>(Part.Get());
         if (!Rig || Rig->GetBoneIndex(Mount->Bone) == INDEX_NONE) continue;
-        auto* Shield = NewObject<UStaticMeshComponent>(this);
-        Shield->SetStaticMesh(Mount->Mesh.Get());
-        Shield->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Shield->SetupAttachment(Rig, Mount->Bone);
-        Shield->SetRelativeTransform(Mount->Transform);
-        Shield->RegisterComponent();
-        Art.HeldGuard = Shield;
+        auto* Attachment = NewObject<UStaticMeshComponent>(this);
+        Attachment->SetStaticMesh(Mount->Mesh.Get());
+        Attachment->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Attachment->SetupAttachment(Rig, Mount->Bone);
+        Attachment->SetRelativeTransform(Mount->Transform);
+        Attachment->RegisterComponent();
+        Held = Attachment;
         return;
     }
 }
@@ -84,7 +96,7 @@ void AOpenLegendScene::UpdateOwnCombatAnimation(const FObject& Player)
             OwnCombatAnimation = FOwnCombatAnimation{Pose, Model, Clip, Phase, Rate, Until - At,
                 FPlatformTime::Seconds(), Binding->bLooping};
             TickOwnCombatAnimation();
-            RefreshGuardMount(OwnArt, Bool(Pose, TEXT("guard")));
+            RefreshCombatMounts(OwnArt, Bool(Pose, TEXT("guard")), String(Pose, TEXT("strikeAttachment")));
             return;
         }
     }
@@ -95,7 +107,7 @@ void AOpenLegendScene::UpdateOwnCombatAnimation(const FObject& Player)
         OwnArt.FittedClip.Reset();
         AnimateBody(OwnArt, OwnArt.bMoving, OwnArt.bGaitHeld, true);
     }
-    RefreshGuardMount(OwnArt, false);
+    RefreshCombatMounts(OwnArt, false);
 }
 
 void AOpenLegendScene::TickOwnCombatAnimation()

@@ -69,6 +69,7 @@ void AOpenLegendScene::UpdateCombatPose(const FString& Id, FContact& Contact, co
     }
     Pose.bLooping = Binding->bLooping;
     Pose.bGuard = Bool(Source, TEXT("guard"));
+    Pose.StrikeAttachment = String(Source, TEXT("strikeAttachment"));
 
     const auto& Rows = Array(Source, TEXT("shapes"));
     if (Rows.IsEmpty()) return;
@@ -152,7 +153,7 @@ void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
     auto* Clip = Selected ? Cast<UAnimSequenceBase>(Selected->Animation.Get()) : nullptr;
     if (!Clip)
     {
-        RefreshGuardMount(Art, false);
+        RefreshCombatMounts(Art, false);
         if (Art.FittedPhase)
         {
             auto* OrdinaryClip = Art.bMoving ? Art.Run.Get() : Art.Idle.Get();
@@ -187,7 +188,7 @@ void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
     }
     const double Phase = FMath::Lerp(Pose.FromPhase, Pose.UntilPhase, Alpha);
     ApplyFittedAnimation(Art, Clip, Pose.bLooping, Phase);
-    RefreshGuardMount(Art, Pose.bGuard);
+    RefreshCombatMounts(Art, Pose.bGuard, Pose.StrikeAttachment);
 }
 
 void AOpenLegendScene::ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase)

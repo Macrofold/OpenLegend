@@ -142,25 +142,36 @@ def export_combat_fit(fit, assets):
     def game_vector(vector):
         return {"x": -vector.y / 100, "y": vector.z / 100, "z": vector.x / 100}
 
+    def attachment_hand(attachment, key, phase):
+        _, clip, *_ = next(row for row in clips if row[0] == key)
+        held = pose_api.get_anim_pose_at_time(clip, phase * clip_api.get_sequence_length(clip), options)
+        bone = imported_bone(attachment["bone"])
+        if not pose_api.is_valid(held):
+            raise ValueError(f"Could not sample attachment on {bone} during {key}.")
+        return bone, pose_api.get_bone_pose(held, bone, unreal.AnimPoseSpaces.WORLD)
+
+    def mount_binding(attachment, bone, hand, offset, rotation):
+        scale = hand.scale3d
+        if (not math.isfinite(scale.x) or scale.x <= 0
+                or max(abs(scale.x - scale.y), abs(scale.x - scale.z)) > 1e-5):
+            raise ValueError(f"Expected uniform positive attachment scale on {bone}.")
+        inverse_scale = 1.0 / scale.x
+        local = offset * inverse_scale
+        return {"appearance": attachment["appearance"], "bone": bone,
+                "transform": [local.x, local.y, local.z, *rotation, inverse_scale]}
+
     spheres = [{**sphere, "bone": imported_bone(sphere["bone"])} for sphere in fit.get("spheres", [])]
     output = Path(fit["export"])
+    mounts = {}
     if guard := fit.get("guardAttachment"):
-        _, clip, *_ = next(row for row in clips if row[0] == fit["motion"]["guard"])
-        held = pose_api.get_anim_pose_at_time(clip, clip_api.get_sequence_length(clip), options)
-        bone = imported_bone(guard["bone"])
-        hand = pose_api.get_bone_pose(held, bone, unreal.AnimPoseSpaces.WORLD)
+        bone, hand = attachment_hand(guard, fit["motion"]["guard"], 1.0)
         origin = unreal.Vector(*guard["offsetCm"])
         radius = guard["sphereRadiusCm"]
         rotation = hand.rotation
-        inverse_scale = 1.0 / hand.scale3d.x
         # Both imports use the same component axes. Keep the plate upright in the
         # held pose, then let the released animation carry it with the off hand.
-        mount = rotation.unrotate_vector(origin) * inverse_scale
-        output.with_suffix(".mount.json").write_text(json.dumps({
-            "appearance": guard["appearance"], "bone": bone,
-            "transform": [mount.x, mount.y, mount.z, -rotation.x, -rotation.y, -rotation.z, rotation.w,
-                          inverse_scale],
-        }), encoding="utf-8")
+        mounts["guard"] = mount_binding(guard, bone, hand, rotation.unrotate_vector(origin),
+                                        (-rotation.x, -rotation.y, -rotation.z, rotation.w))
         for height, half_width in guard["faceRowsCm"]:
             intervals = math.ceil(half_width * 2 / (1.35 * radius))
             columns = (0,) if not intervals else (half_width * (2 * i / intervals - 1)
@@ -170,6 +181,21 @@ def export_combat_fit(fit, assets):
                 spheres.append({"key": f"guard-{len(spheres) + 1}", "region": "guard-surface", "bone": bone,
                                 "offset": game_vector(offset), "radius": radius / 100,
                                 "layer": 0, "guard": True})
+    strike_bone = None
+    if attachment := fit.get("strikeAttachment"):
+        strike_key = attachment["clip"]
+        equipment_strike = next(row[-1] for row in clips if row[0] == strike_key)
+        if (not equipment_strike or "surface" in equipment_strike
+                or not equipment_strike["beginPhase"] <= attachment["phase"] <= equipment_strike["endPhase"]):
+            raise ValueError("An equipment mount needs its own fitted strike window.")
+        strike_bone, hand = attachment_hand(attachment, strike_key, attachment["phase"])
+        # The selected model's blade and this rig's palm both point
+        # along local +Z. Subtract the asset grip once for the mount and tip.
+        offset = unreal.Vector(*attachment["handGripCm"]) - unreal.Vector(*attachment["assetGripCm"])
+        tip = offset + unreal.Vector(*attachment["tipCm"])
+        mounts["strike"] = mount_binding(attachment, strike_bone, hand, offset, (0.0, 0.0, 0.0, 1.0))
+        equipment_strike["equipment"] = {"itemId": attachment["itemId"], "offset": game_vector(tip),
+                                         "radius": attachment["sphereRadiusCm"] / 100}
     for region in fit.get("regions", []):
         name = region["region"]
         bone = imported_bone(region["bone"])
@@ -187,13 +213,17 @@ def export_combat_fit(fit, assets):
                             "radius": region["radius"], "layer": region.get("layer", 0),
                             **({"guard": True} if region.get("guard") else {})})
     parents = {}
-    for sphere in spheres:
-        bone = sphere["bone"]
+    fitted_bones = dict.fromkeys(sphere["bone"] for sphere in spheres)
+    if strike_bone:
+        fitted_bones[strike_bone] = None
+    for bone in fitted_bones:
         chain = list(reversed(clip_api.find_bone_path_to_root(clips[0][1], bone)))
         for index, name in enumerate(chain):
             parents[str(name)] = str(chain[index - 1]) if index else None
     names = list(parents)
     joint_ids = {name: index for index, name in enumerate(names)}
+    if strike_bone:
+        equipment_strike["equipment"]["joint"] = joint_ids[strike_bone]
     yaw = unreal.Rotator(yaw=fit["modelYawDegrees"]).quaternion()
     accumulated_scale = {}
     rest_scale = {}
@@ -254,6 +284,8 @@ def export_combat_fit(fit, assets):
     output.write_text(json.dumps({"referenceHeight": fit["referenceHeight"], "joints": joints,
                                   "spheres": spheres, "clips": fit_clips, **({"motion": motion} if motion else {})},
                                  allow_nan=False, separators=(",", ":")), encoding="utf-8")
+    if mounts:
+        output.with_suffix(".mounts.json").write_text(json.dumps(mounts, allow_nan=False), encoding="utf-8")
     output.with_suffix(".clips.json").write_text(json.dumps(clip_bindings), encoding="utf-8")
 
 

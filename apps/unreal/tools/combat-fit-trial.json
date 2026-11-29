@@ -25,6 +25,18 @@
         [78, 8]
       ]
     },
+    "strikeAttachment": {
+      "itemId": "knife",
+      "appearance": "study:knife-utility",
+      "sha256": "05e45e607c222128716d7a43f053e8978e3bf4dadff704bb28a5f80495a6141f",
+      "bone": "RightHand",
+      "clip": "knife",
+      "phase": 0.4,
+      "handGripCm": [0, -0.55, 9.5],
+      "assetGripCm": [0, 0, 8],
+      "tipCm": [0.4, 0, 32],
+      "sphereRadiusCm": 1.2
+    },
     "clips": {
       "idle": { "assetSuffix": "Idle", "looping": true, "samples": 8 },
       "run": { "assetSuffix": "Run", "looping": true, "samples": 16 },
@@ -34,9 +46,14 @@
         "assetSuffix": "Punch",
         "looping": false,
         "samples": 24,
-        "strike": { "surface": "right-hand-1", "beginPhase": 0.24, "endPhase": 0.34, "seconds": 30 }
+        "strike": { "surface": "right-hand-1", "form": "blunt", "beginPhase": 0.24, "endPhase": 0.34, "seconds": 30 }
       },
-      "attack": { "assetSuffix": "Attack", "looping": false, "samples": 16 }
+      "knife": {
+        "assetSuffix": "Attack",
+        "looping": false,
+        "samples": 24,
+        "strike": { "form": "cutting", "beginPhase": 0.30, "endPhase": 0.55, "seconds": 6, "approachRange": 0.30 }
+      }
     },
     "gestures": {
       "CombatGuard": {

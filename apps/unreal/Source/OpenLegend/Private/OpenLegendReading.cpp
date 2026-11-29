@@ -1158,11 +1158,14 @@ private:
     {
         CharacterFields.Reset();
         LastCharacterAttributes.Reset();
+        LastCharacterInjuries.Reset();
+        LastCharacterScars.Reset();
         CharacterStatRows.Reset();
         CharacterTitle.Reset();
         CharacterRows->ClearChildren();
         CharacterLeading.Reset();
         CharacterStats.Reset();
+        CharacterInjuries.Reset();
         CharacterSupplement.Reset();
     }
 
@@ -1205,6 +1208,7 @@ private:
         }
         CharacterRows->AddSlot().AutoHeight()[SAssignNew(CharacterLeading, SVerticalBox)];
         CharacterRows->AddSlot().AutoHeight()[SAssignNew(CharacterStats, SVerticalBox)];
+        CharacterRows->AddSlot().AutoHeight()[SAssignNew(CharacterInjuries, SVerticalBox)];
         CharacterRows->AddSlot().AutoHeight()[SAssignNew(CharacterSupplement, SVerticalBox)];
     }
 
@@ -1308,6 +1312,64 @@ private:
         }
     }
 
+    void AddCharacterAction(const TSharedRef<SVerticalBox>& Panel, const FObject& Option, bool bOffered)
+    {
+        const auto Command = Object(Option, TEXT("command"));
+        const FString Label = String(Option, TEXT("label"));
+        if (Label.IsEmpty() || (bOffered && !Command)) return;
+        const FString Reason = String(Option, TEXT("reason"));
+        const FString Detail = String(Option, TEXT("description"));
+        Panel->AddSlot().AutoHeight().Padding(0, 2)[
+            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
+                .Text(FText::FromString(Label))
+                .ToolTip(MakeJadeToolTip(FText::FromString(Reason.IsEmpty() ? Detail : Reason)))
+                .IsEnabled_Lambda([this, bOffered] { return bOffered && SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
+                .OnClicked_Lambda([this, Command, bOffered] {
+                    if (bOffered && Command && SubmitCommand && CanSubmitCommand && CanSubmitCommand())
+                        SubmitCommand(MakeShared<FJsonObject>(*Command));
+                    return FReply::Handled();
+                })];
+        if (!bOffered && !Reason.IsEmpty()) Panel->AddSlot().AutoHeight().Padding(0, 2)[SText(Reason)];
+    }
+
+    void UpdateCharacterInjuries(const FObject& Player)
+    {
+        const auto InjuryField = Player->TryGetField(TEXT("injuries"));
+        const auto ScarField = Player->TryGetField(TEXT("scars"));
+        if (InjuryField == LastCharacterInjuries.Pin() && ScarField == LastCharacterScars.Pin()) return;
+        LastCharacterInjuries = InjuryField;
+        LastCharacterScars = ScarField;
+        CharacterInjuries->ClearChildren();
+        const auto& Injuries = Array(Player, TEXT("injuries"));
+        const auto& Scars = Array(Player, TEXT("scars"));
+        if (!Injuries.IsEmpty() || !Scars.IsEmpty())
+        {
+            CharacterInjuries->AddSlot().AutoHeight().Padding(0, 8, 0, 4)[
+                SNew(STextBlock).Font(FMenuStyle::Get().Body(9)).ColorAndOpacity(FMenuStyle::Get().Muted)
+                    .Text(FText::FromString(TEXT("INJURIES")))];
+        }
+        for (const auto& Entry : Injuries)
+        {
+            const auto Injury = Record(Entry);
+            for (const TCHAR* Field : {TEXT("label"), TEXT("explanation")})
+            {
+                const FString Text = String(Injury, Field);
+                if (!Text.IsEmpty()) CharacterInjuries->AddSlot().AutoHeight().Padding(0, 2)[SText(Text)];
+            }
+            for (const auto& Value : Array(Injury, TEXT("actions")))
+            {
+                const auto Option = Record(Value);
+                AddCharacterAction(CharacterInjuries.ToSharedRef(), Option, Bool(Option, TEXT("enabled")));
+            }
+        }
+        if (!Scars.IsEmpty())
+        {
+            auto Icons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4));
+            for (const auto& Entry : Scars) Icons->AddSlot()[MakeOpenLegendInjuryIcon(Record(Entry))];
+            CharacterInjuries->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Icons];
+        }
+    }
+
     void RenderCharacter(const FObject& View)
     {
         const auto Player = Object(View, TEXT("player"));
@@ -1319,6 +1381,7 @@ private:
         const FString Title = String(Player, TEXT("name"));
         if (!SameWireText(Title, CharacterTitle->GetText().ToString())) CharacterTitle->SetText(FText::FromString(Title));
         if (CharacterSection != ECharacterSection::Mind) UpdateCharacterAttributes(Player);
+        if (CharacterSection == ECharacterSection::Condition) UpdateCharacterInjuries(Player);
 
         TArray<TSharedPtr<FJsonValue>, TInlineAllocator<10>> Fields;
         if (CharacterSection == ECharacterSection::Mind) Fields.Add(Player->TryGetField(TEXT("traits")));
@@ -1327,7 +1390,7 @@ private:
         else
         {
             for (const TCHAR* Field : {TEXT("alive"), TEXT("statusEffects"), TEXT("action"), TEXT("activity"),
-                    TEXT("hasWork"), TEXT("scars"), TEXT("outings"), TEXT("actionAttempts")})
+                    TEXT("hasWork"), TEXT("outings"), TEXT("actionAttempts")})
                 Fields.Add(Player->TryGetField(Field));
             if (const auto Persistence = Object(View, TEXT("persistence")))
                 Fields.Add(Persistence->TryGetField(TEXT("message")));
@@ -1373,16 +1436,6 @@ private:
             TextLine(String(Effect, TEXT("label")));
             TextLine(String(Effect, TEXT("explanation")));
         }
-        const auto& Injuries = Array(Player, TEXT("scars"));
-        if (!Injuries.IsEmpty())
-        {
-            CharacterSupplement->AddSlot().AutoHeight().Padding(0, 8, 0, 4)[
-                SNew(STextBlock).Font(FMenuStyle::Get().Body(9)).ColorAndOpacity(FMenuStyle::Get().Muted)
-                    .Text(FText::FromString(TEXT("INJURIES")))];
-            auto Icons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4));
-            for (const auto& Entry : Injuries) Icons->AddSlot()[MakeOpenLegendInjuryIcon(Record(Entry))];
-            CharacterSupplement->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[Icons];
-        }
         const auto Action = Object(Player, TEXT("action"));
         const auto Activity = Object(Player, TEXT("activity"));
         const bool bHasWork = Bool(Player, TEXT("hasWork"));
@@ -1404,18 +1457,7 @@ private:
             const auto Outing = Record(Entry);
             Contents->AddSlot().AutoHeight()[SText(String(Outing, TEXT("description")))];
             for (const auto& Value : Array(Outing, TEXT("choices")))
-            {
-                const auto Choice = Record(Value);
-                const auto Command = Object(Choice, TEXT("command"));
-                if (!Command) continue;
-                Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-                    .Text(FText::FromString(String(Choice, TEXT("label")))).ToolTip(MakeJadeToolTip(FText::FromString(String(Choice, TEXT("description")))))
-                    .IsEnabled_Lambda([this] { return SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
-                    .OnClicked_Lambda([this, Command] {
-                        if (SubmitCommand && CanSubmitCommand && CanSubmitCommand()) SubmitCommand(MakeShared<FJsonObject>(*Command));
-                        return FReply::Handled();
-                    })];
-            }
+                AddCharacterAction(Contents, Record(Value), true);
         }
         for (const auto& Value : Array(Player, TEXT("actionAttempts")))
         {
@@ -2273,9 +2315,9 @@ private:
     TWeakPtr<SBox> OpenInventoryDetail;
     ECharacterSection CharacterSection = ECharacterSection::Condition;
     TSharedPtr<STextBlock> CharacterTitle;
-    TSharedPtr<SVerticalBox> CharacterRows, CharacterLeading, CharacterStats, CharacterSupplement;
+    TSharedPtr<SVerticalBox> CharacterRows, CharacterLeading, CharacterStats, CharacterInjuries, CharacterSupplement;
     TArray<FCharacterStatRow> CharacterStatRows;
-    TWeakPtr<FJsonValue> LastCharacterAttributes;
+    TWeakPtr<FJsonValue> LastCharacterAttributes, LastCharacterInjuries, LastCharacterScars;
     TArray<TSharedPtr<FJsonValue>, TInlineAllocator<10>> CharacterFields;
     bool bHasDetail = false, bJournal = false, bShowCharacter = false, bUseCharacterSheet = false;
     bool bMounted = false;

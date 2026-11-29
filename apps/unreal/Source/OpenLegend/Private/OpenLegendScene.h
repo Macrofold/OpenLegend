@@ -87,13 +87,14 @@ private:
         FString Assets;
         double Yaw = 0;
         FString FitDigest;
-        struct FGuardMount
+        struct FAttachmentMount
         {
             TWeakObjectPtr<UStaticMesh> Mesh;
             FName Bone;
             FTransform Transform;
+            FString Item;
         };
-        TOptional<FGuardMount> GuardMount;
+        TOptional<FAttachmentMount> GuardMount, StrikeMount;
         struct FFittedClip
         {
             FString Asset;
@@ -108,7 +109,7 @@ private:
         TArray<TWeakObjectPtr<UMeshComponent>> Parts;
         TWeakObjectPtr<UBillboardComponent> Illustration;
         TWeakObjectPtr<UStaticMeshComponent> PictureMask;
-        TWeakObjectPtr<UStaticMeshComponent> HeldGuard;
+        TWeakObjectPtr<UStaticMeshComponent> HeldGuard, HeldStrike;
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         TWeakObjectPtr<UAnimationAsset> FittedClip;
         const FInstalledModel* Model = nullptr;
@@ -178,6 +179,7 @@ private:
             };
             FString Reference;
             FString FitDigest;
+            FString StrikeAttachment;
             double From = 0, Until = 0, At = 0;
             FVector FromRoot, UntilRoot;
             TArray<FCombatShape> Shapes;
@@ -302,7 +304,7 @@ private:
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;
     UPROPERTY(Transient)
-    TArray<TObjectPtr<UStaticMesh>> LoadedGuardMeshes;
+    TArray<TObjectPtr<UStaticMesh>> LoadedCombatMeshes;
     FBodyArt OwnArt;
     struct FOwnCombatAnimation
     {
@@ -346,8 +348,10 @@ private:
     bool UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const OpenLegend::FObject& Row,
         double Height);
     void ClearArt(FBodyArt& Art);
-    void ReadGuardMounts(const TCHAR* Section);
-    void RefreshGuardMount(FBodyArt& Art, bool bHeld);
+    void ReadCombatMounts(const TCHAR* Section);
+    void RefreshCombatMounts(FBodyArt& Art, bool bGuard, const FString& StrikeAttachment = {});
+    void RefreshCombatMount(const FBodyArt& Art, const FInstalledModel::FAttachmentMount* Mount,
+        TWeakObjectPtr<UStaticMeshComponent>& Held);
     void UpdateOwnCombatAnimation(const OpenLegend::FObject& Player);
     void TickOwnCombatAnimation();
     void UpdatePictureAnimation(FBodyArt& Art);
