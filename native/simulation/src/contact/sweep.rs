@@ -57,6 +57,7 @@ pub(crate) fn span(
     source: EntityHandle,
     entity: &Entity,
     action: &Action,
+    now: f64,
     horizon: f64,
     scratch: &mut BodyFitScratch,
     budget: &ByteBudget,
@@ -68,12 +69,21 @@ pub(crate) fn span(
     let index = fit.shapes().iter().position(|shape| shape.key == strike.surface)
         .ok_or(ExecutionError::Invariant)?;
     let elapsed = (strike.seconds - action.remaining_seconds).max(0.0);
-    let phase = strike.phase(elapsed);
+    let progress = strike.phase(elapsed);
+    let rate = (strike.end_phase - strike.begin_phase) / strike.seconds;
+    let clock_step = now.next_up() - now;
+    // Decrementing remaining time and converting it back to a clip phase
+    // can put an exact knot just below its authored value. Cross only the
+    // roundoff that the current world clock cannot represent as another step.
+    let phase_resolution = (clock_step * rate).max(8.0 * f64::EPSILON);
+    let phase = fit.clip_next_knot(clip, progress)
+        .filter(|knot| *knot < strike.end_phase && *knot - progress <= phase_resolution)
+        .unwrap_or(progress);
     let previous = fit.clip_previous_knot(clip, phase).unwrap_or(strike.begin_phase)
         .max(strike.begin_phase);
     let next = fit.clip_next_knot(clip, phase).unwrap_or(strike.end_phase)
         .min(strike.end_phase);
-    if next <= phase || next <= previous {
+    if next <= phase || next <= previous || action.remaining_seconds < clock_step {
         return Ok(None);
     }
     let root = JointTransform::heading(
@@ -91,9 +101,9 @@ pub(crate) fn span(
         budget,
     )?;
     let motion = prepared.shape(index).ok_or(ExecutionError::Invariant)?;
-    let seconds = ((next - phase) * strike.seconds / (strike.end_phase - strike.begin_phase))
-        .min(action.remaining_seconds).min(horizon);
-    let end_phase = strike.phase(elapsed + seconds).min(next);
+    let segment_end = if next == strike.end_phase { action.remaining_seconds } else { (next - phase) / rate };
+    let seconds = segment_end.min(action.remaining_seconds).min(horizon);
+    let end_phase = (phase + (next - phase) * (seconds / segment_end)).min(next);
     let frame = |point| motion.frame((point - previous) / (next - previous));
     Ok(Some(StrikeSpan {
         source,

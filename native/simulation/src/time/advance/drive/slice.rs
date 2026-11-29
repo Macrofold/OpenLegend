@@ -151,7 +151,13 @@ impl AdvanceCursor {
                 let prediction = self.projectile_prediction.take().ok_or_else(invalid)?;
                 self.projectile_steering = None;
                 if let Some(strikes) = prediction.strike_boundaries(0.0, budget)? {
-                    self.working = Some(SliceActions::at_strike_boundary(core, strikes, budget)?);
+                    // The same endpoint order as a positive interval. Exact
+                    // overlap at time zero still settles melee before flight.
+                    let work = SliceActions::at_strike_boundary(core, strikes, budget)?;
+                    self.endpoint = Some(EndpointCursor::new(
+                        core, self.roster.as_ref().ok_or_else(invalid)?, &[], 0.0, Some((work, 0.0)), binding, budget,
+                    )?);
+                    self.flush = Some(Phase::ProjectileSettle);
                 }
                 self.projectile_settlement = Some(prediction.into_settlement(0.0, budget)?);
                 self.projectile_before_move = true;
@@ -192,12 +198,6 @@ impl AdvanceCursor {
         if std::mem::take(&mut self.projectile_before_move) {
             self.discard_mechanics()?;
             self.phase = Phase::Predict;
-            if let Some(work) = self.working.take() {
-                self.endpoint = Some(EndpointCursor::new(
-                    core, self.roster.as_ref().ok_or_else(invalid)?, &[], 0.0, Some((work, 0.0)), binding, budget,
-                )?);
-                self.flush = Some(Phase::Predict);
-            }
         } else {
             self.phase = Phase::SenseEnd;
         }

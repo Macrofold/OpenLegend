@@ -14,6 +14,7 @@ use std::mem::size_of;
 
 pub(super) struct MeleePrediction {
     swings: Vec<PredictedStrike>,
+    clock_step: f64,
     _memory: ByteReservation,
 }
 
@@ -57,6 +58,7 @@ impl MeleePrediction {
     ) -> Result<Option<Self>, ExecutionError> {
         if !core.state.installed.manifest.has_strikes() { return Ok(None); }
         let physical = &core.state.physical;
+        let now = physical.header.sim_time;
         let active = roster.actors().iter().filter_map(|handle| {
             let entity = physical.entities.resolve(*handle)?;
             let action = entity.actor.as_ref()?.action.as_ref()?;
@@ -70,13 +72,14 @@ impl MeleePrediction {
         let mut swings = Vec::with_capacity(count);
         queries.solid_sphere_sweeps.try_reserve_exact(count).map_err(|_| ExecutionError::Capacity)?;
         for (handle, entity, action) in active {
-            if let Some(span) = sweep::span(&core.state.installed, handle, entity, action, horizon, &mut scratch, budget)? {
+            if let Some(span) = sweep::span(&core.state.installed, handle, entity, action,
+                now, horizon, &mut scratch, budget)? {
                 *bound = bound.min(span.seconds);
                 queries.solid_sphere_sweeps.push(span.sweep);
                 swings.push(PredictedStrike { span, hit: None });
             }
         }
-        Ok(Some(Self { swings, _memory: memory }))
+        Ok(Some(Self { swings, clock_step: now.next_up() - now, _memory: memory }))
     }
 
     pub(super) fn may_contact(&self, handle: EntityHandle, point: Point, reach: f64) -> bool {
@@ -86,7 +89,7 @@ impl MeleePrediction {
     pub(super) fn consider_solids(&mut self, answers: Vec<Option<SolidSphereHit>>, bound: &mut f64) {
         for (strike, hit) in self.swings.iter_mut().zip(answers) {
             if let Some(hit) = hit {
-                let seconds = strike.span.seconds * hit.fraction;
+                let seconds = at_clock_step(strike.span.seconds * hit.fraction, self.clock_step);
                 *bound = bound.min(seconds);
                 strike.hit = Some(StrikeBoundary { source: strike.span.source, seconds, interception: StrikeInterception::Solid });
             }
@@ -157,13 +160,13 @@ impl MeleePrediction {
                 {
                     hit = Some(resting);
                 }
-                if let Some((at, interception)) = hit
+                if let Some((at, interception)) = hit.map(|(at, hit)| (at_clock_step(at, self.clock_step), hit))
                     && strike.hit.is_none_or(|prior| at < prior.seconds)
                 {
                     strike.hit = Some(StrikeBoundary { source: span.source, seconds: at, interception });
                     *bound = bound.min(at);
                 }
-                *bound = bound.min(seconds);
+                if seconds >= self.clock_step { *bound = bound.min(seconds); }
             }
         }
         Ok(())
@@ -176,6 +179,10 @@ impl MeleePrediction {
         let memory = budget.reserve(count.checked_mul(size_of::<StrikeBoundary>()).ok_or(ExecutionError::Capacity)?)?;
         Ok(Some(StrikeBoundaries { hits: hits.collect(), _memory: memory }))
     }
+}
+
+fn at_clock_step(at: f64, clock_step: f64) -> f64 {
+    if at < clock_step { 0.0 } else { at }
 }
 
 fn nearby(sweep: SolidSphereSweep, point: Point, envelope: f64) -> bool {
