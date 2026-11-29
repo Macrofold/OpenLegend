@@ -317,10 +317,8 @@ impl MechanicalForecast {
             if !actor.alive || actor.incapacitated {
                 continue;
             }
-            if let Some(recovers_at) = crate::contact::regional::active(entity, now)
-                .map(|injury| injury.recovers_at).min_by(f64::total_cmp)
-            {
-                bound.at(recovers_at);
+            if let Some(deadline) = crate::contact::regional::next_deadline(entity) {
+                bound.at(deadline);
             }
             if entity.has_memory() {
                 bound.at(crate::conditions::next_condition_review(entity));
@@ -439,7 +437,7 @@ impl MechanicalForecast {
             if let Some(plan) = &actor.agency.plan {
                 crate::plans::require_supported_activity(plan)?;
             }
-            if installed
+            if !action.is_treating_injury() && installed
                 .capabilities
                 .capability_blocked(Some(entity), "locomotion")?
             {

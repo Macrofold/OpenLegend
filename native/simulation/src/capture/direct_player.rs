@@ -199,15 +199,58 @@ pub struct PlayerActivity<'a> {
     pub reason: Option<&'a JsText>,
 }
 
+pub struct RegionalCondition<'a> {
+    pub id: &'a str,
+    pub revision: u64,
+    pub region: &'a str,
+    pub label: &'a str,
+    pub explanation: &'a str,
+    pub stage: &'static str,
+    pub bleeding: bool,
+    pub choices: [Option<RegionalTreatmentChoice<'a>>; 2],
+}
+
+pub struct RegionalTreatmentChoice<'a> {
+    pub method: &'a str,
+    pub label: &'a str,
+    pub reason: Option<&'a str>,
+}
+
 impl<'a> PlayerSelfFacts<'a> {
     /// Regional harm is an own-body read. The status presentation can show
     /// recovery without disclosing any attacker's identity or wound geometry.
-    pub fn regional_conditions(&self) -> impl Iterator<Item = (&str, &str, &str, f64, f64)> {
+    pub fn regional_conditions(&self) -> impl Iterator<Item = RegionalCondition<'_>> {
+        use crate::contact::regional::{self, InjuryStage};
         let (world, actor) = self.movement;
-        let rules = crate::contact::regional::policy(world.body_policy.as_ref().map(|p| p.value()));
-        crate::contact::regional::active(actor, self.at).filter_map(move |injury| {
+        let body = world.body_policy.as_ref().map(|policy| policy.value());
+        let rules = regional::policy(body);
+        let care = regional::care(body);
+        regional::active(actor, self.at).filter_map(move |injury| {
             let rule = rules?.get(&injury.region)?;
-            Some((injury.region.as_str(), rule.name.as_str(), rule.description.as_str(), injury.at, injury.recovers_at))
+            let bleeding = injury.stage == InjuryStage::Fresh;
+            let stage = match injury.stage {
+                InjuryStage::Recovering => "recovering", InjuryStage::Fresh => "fresh",
+                InjuryStage::Stable => "stable", InjuryStage::Dressed => "dressed", InjuryStage::Resolved => return None,
+            };
+            let choices = care.map_or([None, None], |care| {
+                let blocked = !actor.actively_participates() || actor.world_support().is_none()
+                    || actor.spatial.local_pose.is_some() || self.actions_blocked || self.incapacitated;
+                [(&care.pressure, false), (&care.dressing, true)].map(|(method, dressing)| {
+                    if actor.actor.as_ref().and_then(|actor| actor.action.as_ref())
+                        .and_then(|action| action.injury_treatment.as_ref()).is_some_and(|binding|
+                            binding.injury == injury.id && binding.method == method.id) {
+                        return None;
+                    }
+                    injury.can_treat(care, dressing, self.at, method.seconds).then_some(RegionalTreatmentChoice {
+                        method: &method.id, label: &method.label,
+                        reason: if blocked { Some(care.unavailable.as_str()) }
+                        else if dressing && !self.own.treatment_stock { Some(care.missing_material.as_str()) }
+                        else { None },
+                    })
+                })
+            });
+            Some(RegionalCondition { id: &injury.id, revision: injury.revision, region: &injury.region,
+                label: &rule.name, explanation: &rule.description, stage, bleeding, choices })
         })
     }
 
@@ -267,12 +310,17 @@ impl<'a> PlayerSelfFacts<'a> {
             .checked_add(self.identity.appearance.map_or(0, JsText::storage_bytes))?;
         let mut bytes = 4096_usize.checked_add(names)?;
         if let Some(animation) = self.combat_animation {
-            bytes = bytes.checked_add(animation.fit_sha256.len())?.checked_add(animation.clip.len())?;
+            bytes = bytes.checked_add(animation.fit_sha256.len())?
+                .checked_add(animation.clip.len())?
+                .checked_add(animation.strike_attachment.map_or(0, str::len))?;
         }
-        for (region, label, explanation, ..) in self.regional_conditions() {
-            bytes = bytes.checked_add(2 * std::mem::size_of::<StatusEffectProjection>())?
-                .checked_add(region.len())?.checked_add(label.len())?
-                .checked_add(explanation.len())?.checked_add(72)?;
+        for injury in self.regional_conditions() {
+            bytes = bytes.checked_add(256 + injury.id.len() + injury.region.len()
+                + injury.label.len() + injury.explanation.len())?;
+            for choice in injury.choices.into_iter().flatten() {
+                bytes = bytes.checked_add(196 + injury.id.len() + choice.method.len() + choice.label.len()
+                    + choice.reason.map_or(0, str::len))?;
+            }
         }
         if let Some(source) = self.ranged_source {
             bytes = bytes

@@ -4,6 +4,21 @@ use super::*;
 use crate::item_holds::{ActionHoldKey, ClaimState, HeldRecord, prepare_hold};
 
 impl CoreMutation<'_> {
+    pub(crate) fn reserve_treatment_stock(&mut self, actor: &str) -> Result<(), ExecutionError> {
+        let physical = &self.state.physical;
+        let action = physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
+            .and_then(|body| body.action.as_ref()).ok_or(ExecutionError::MissingActor)?;
+        let Some(stock) = action.injury_treatment.as_ref().and_then(|work| work.stock.as_ref()) else { return Ok(()) };
+        let lot = physical.entities.get(&stock.item).and_then(|entity| entity.item.as_ref())
+            .filter(|lot| lot.definition_pin == stock.definition && lot.quantity > physical.holds.quantity(&stock.item))
+            .ok_or(ExecutionError::Invariant)?;
+        use crate::work::WorkUnit;
+        self.journal.meters.charge(&[(WorkUnit::Claims, 1), (WorkUnit::Effects, 1)])?;
+        let (id, record) = prepare_hold(actor, &action.id, ActionHoldKey::Treatment(0), (&stock.item, 1),
+            &stock.definition, lot.revision, physical.holds.coverage.next_ordinal, &self.journal.physical.budget)?;
+        self.physical().install_item_hold(id, record)
+    }
+
     pub(crate) fn reserve_projectile(&mut self, actor: &str) -> Result<(), ExecutionError> {
         let physical = &self.state.physical;
         let action = physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())

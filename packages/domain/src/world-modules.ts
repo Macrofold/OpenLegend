@@ -255,7 +255,7 @@ export interface CombatFitReference {
 /** Exact shield definition and world-authored response for its fitted face. */
 export interface FittedGuardBinding {
   item: DefinitionPin;
-  material: 'absorbing';
+  material: { glanceBelowCosine: number };
 }
 
 export interface WorldModuleManifest {
@@ -525,7 +525,9 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
         throw new Error('Invalid world combat fit reference.');
       if (fit.guard !== undefined) {
         object(fit.guard, ['item', 'material']);
-        if (!isDefinitionPin(fit.guard.item) || fit.guard.material !== 'absorbing')
+        object(fit.guard.material, ['glanceBelowCosine']);
+        const angle = fit.guard.material.glanceBelowCosine;
+        if (!isDefinitionPin(fit.guard.item) || !Number.isFinite(angle) || angle < 0 || angle > 1)
           throw new Error('Invalid fitted guard attachment.');
       }
       selected.add(fit.bodyProfile);

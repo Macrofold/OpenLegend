@@ -84,6 +84,7 @@ export const BASE_RANGED_TEXT = {
   releaseCompleted: 'One projectile was released; its outcome is not yet known.',
   contactHit: 'was contacted by a projectile.',
   contactStopped: 'stopped a projectile without injury.',
+  contactGlanced: 'deflected a projectile without injury.',
   contactSource: ' The projectile came from ',
   terminated: 'A committed projectile terminated.',
   observedHit: 'hit ',

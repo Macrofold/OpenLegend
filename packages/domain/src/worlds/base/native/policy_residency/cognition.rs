@@ -78,6 +78,7 @@ heap_record!(RangedOccurrenceRules {
     menu,
     contact_hit,
     contact_stopped,
+    contact_glanced,
     contact_source,
     terminated,
     observed_hit,

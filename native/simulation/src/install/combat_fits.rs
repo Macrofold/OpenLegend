@@ -95,7 +95,7 @@ impl CombatFits {
                 return Err(InstallError::DefinitionFamily("combat fit scale"));
             }
             if reference.guard.as_ref().is_some_and(|guard| {
-                !guard.item.is_valid() || !value.shapes().iter().any(|shape| shape.guard)
+                !guard.item.is_valid() || !guard.material.valid() || !value.shapes().iter().any(|shape| shape.guard)
             }) {
                 return Err(InstallError::DefinitionFamily("fitted guard attachment"));
             }
@@ -174,11 +174,18 @@ impl CombatFits {
         Some(entry)
     }
 
-    pub(super) fn validate_guards(&self, items: &IndexMap<String, super::ItemDefinitionRead>) -> Result<(), InstallError> {
+    pub(super) fn validate_equipment(&self, items: &IndexMap<String, super::ItemDefinitionRead>) -> Result<(), InstallError> {
         for binding in self.by_body.values().filter_map(|entry| entry.guard.as_ref()) {
             if !items.get(&binding.item.id).is_some_and(|definition| {
                 definition.pin == binding.item && definition.can_guard() && definition.contact_defense.is_some()
             }) {
+                return Err(InstallError::DefinitionPin);
+            }
+        }
+        for (item, approach) in self.by_body.values().flat_map(|entry| entry.value.equipped_strikes()) {
+            if !items.get(item).and_then(|definition| definition.melee_profile())
+                .is_some_and(|profile| approach.is_none_or(|distance| distance <= profile.range))
+            {
                 return Err(InstallError::DefinitionPin);
             }
         }

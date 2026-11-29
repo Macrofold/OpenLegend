@@ -461,6 +461,20 @@ impl<'a> PreparedBodyFit<'a> {
             scale: self.body_scale,
         })
     }
+
+    /// A held cutting or striking surface exists only in the authorized
+    /// stroke. It never appears in the body hit or picking shape list.
+    pub(crate) fn striking_shape(&self, strike: &StrikeFit) -> Option<SphereMotion> {
+        if let Some(gear) = &strike.equipment {
+            let frame = |pose: &[JointTransform]| {
+                Some(sphere_at_joint(*pose.get(gear.joint)?, gear.offset, gear.radius, self.body_scale))
+            };
+            Some(SphereMotion { from: frame(self.from)?, to: frame(self.to)?, scale: self.body_scale })
+        } else {
+            let key = strike.surface.as_deref()?;
+            self.shape(self.fit.shapes().iter().position(|shape| shape.key == key)?)
+        }
+    }
 }
 
 pub(crate) struct SphereMotion {
@@ -646,7 +660,12 @@ impl ValidatedFit {
             if clip.strike.as_ref().is_some_and(|strike| {
                 clip.looping
                     || !strike.valid()
-                    || !fit.spheres.iter().any(|shape| shape.key == strike.surface)
+                    || strike.surface.as_ref().is_some_and(|key| {
+                        !fit.spheres.iter().any(|shape| &shape.key == key && !shape.guard)
+                    })
+                    || strike.equipment.as_ref().is_some_and(|gear| {
+                        gear.item_id != clip.key || gear.joint >= fit.joints.len()
+                    })
             }) {
                 return Err(FitError::Clip(index));
             }
@@ -694,7 +713,12 @@ impl ValidatedFit {
             .iter()
             .map(|shape| chain_reach[shape.joint] + magnitude(shape.offset) + shape.radius)
             .fold(0.0_f64, f64::max);
-        if !reach.is_finite() {
+        let invalid_strike_reach = fit.clips.iter().filter_map(|clip| {
+            clip.strike.as_ref()?.equipment.as_ref()
+        }).any(|gear| {
+            !(chain_reach[gear.joint] + magnitude(gear.offset) + gear.radius).is_finite()
+        });
+        if !reach.is_finite() || invalid_strike_reach {
             return Err(FitError::Reach);
         }
         let mut motion_clips = [None; 4];
@@ -753,6 +777,13 @@ impl ValidatedFit {
     pub(crate) fn strike(&self, key: &str) -> Option<(usize, &StrikeFit)> {
         let index = self.clip_index(key)?;
         Some((index, self.fit.clips[index].strike.as_ref()?))
+    }
+
+    pub(crate) fn equipped_strikes(&self) -> impl Iterator<Item = (&str, Option<f64>)> {
+        self.fit.clips.iter().filter_map(|clip| {
+            let strike = clip.strike.as_ref()?;
+            Some((strike.equipment.as_ref()?.item_id.as_str(), strike.approach_range))
+        })
     }
 
     pub(crate) fn clip_next_knot(&self, clip: usize, phase: f64) -> Option<f64> {
@@ -1013,14 +1044,15 @@ impl ValidatedFit {
     ) -> Option<SphereFrame> {
         let shape = self.fit.spheres.get(index)?;
         let joint = pose.get(shape.joint)?;
-        Some(SphereFrame {
-            center: add(
-                joint.translation,
-                rotate(joint.rotation, scale(shape.offset, body_scale)),
-            ),
-            rotation: joint.rotation,
-            radius: shape.radius * body_scale,
-        })
+        Some(sphere_at_joint(*joint, shape.offset, shape.radius, body_scale))
+    }
+}
+
+fn sphere_at_joint(joint: JointTransform, offset: Point, radius: f64, body_scale: f64) -> SphereFrame {
+    SphereFrame {
+        center: add(joint.translation, rotate(joint.rotation, scale(offset, body_scale))),
+        rotation: joint.rotation,
+        radius: radius * body_scale,
     }
 }
 

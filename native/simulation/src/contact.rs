@@ -5,6 +5,7 @@ use crate::state::{Action, Entity, EntityStore};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
 pub(crate) mod guard;
+pub(crate) mod material;
 mod impact;
 mod injury;
 mod motion;
@@ -326,7 +327,7 @@ pub(crate) fn valid_action(
         }
         Some(Active) => {
             sweep::installed(installed, source, action)
-                .is_some_and(|(_, _, strike)| action.total_seconds == strike.seconds)
+                .is_some_and(|(_, _, strike)| action.total_seconds == strike.seconds && strike.matches(definition.kind))
                 && action.stage == "working"
                 && action.strike_outcome.is_none()
                 && action.strike_motion.is_none()

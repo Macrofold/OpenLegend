@@ -12,32 +12,65 @@ use crate::native_response::{LocomotionMode, NativeLocomotion, NativeResponsePro
 use crate::simulation::InstalledWorld;
 use crate::spatial::{Extent, body_surface_distance};
 use crate::state::{Action, BodyProfile, Entity, Placement, Point, SurfacePoint};
-use super::ContactRead;
+use super::{ContactKind, ContactRead};
 use crate::worlds::base_decision_offers::StrikePreparationRead;
 use serde::{Deserialize, Serialize};
 use std::mem::size_of;
 
-/// An installed clip's one damaging window and striking surface. The clip key
-/// binds the exact contact definition. Other clips remain presentation data.
+/// One damaging window from a clip keyed by the contact definition. A
+/// natural strike can use a body sphere; equipment owns a separate sphere.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StrikeFit {
-    pub surface: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equipment: Option<StrikeEquipmentFit>,
+    pub(crate) form: super::regional::ImpactForm,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approach_range: Option<f64>,
     pub begin_phase: f64,
     pub end_phase: f64,
     pub seconds: f64,
 }
 
-heap_record!(StrikeFit { surface });
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StrikeEquipmentFit {
+    pub item_id: String,
+    pub joint: usize,
+    pub offset: Point,
+    pub radius: f64,
+}
+
+heap_record!(StrikeEquipmentFit { item_id });
+heap_record!(StrikeFit { surface, equipment });
 
 impl StrikeFit {
     pub(crate) fn valid(&self) -> bool {
-        crate::values::is_safe_record_id(&self.surface)
+        (match (&self.surface, &self.equipment) {
+            (Some(surface), None) => crate::values::is_safe_record_id(surface),
+            (None, Some(gear)) => crate::values::is_safe_record_id(&gear.item_id)
+                && [gear.offset.x, gear.offset.y, gear.offset.z].into_iter().all(f64::is_finite)
+                && gear.radius.is_finite() && gear.radius > 0.0,
+            _ => false,
+        })
+            && self.approach_range.is_none_or(|range| {
+                self.equipment.is_some() && range.is_finite() && range > 0.0
+            })
             && self.begin_phase >= 0.0
             && self.begin_phase < self.end_phase
             && self.end_phase <= 1.0
             && self.seconds.is_finite()
             && self.seconds > 0.0
+    }
+
+    pub(crate) fn matches(&self, contact: ContactKind<'_>) -> bool {
+        match (contact, &self.equipment) {
+            (ContactKind::Natural(_), None) => true,
+            (ContactKind::Equipped { definition, .. }, Some(gear)) => definition.pin.id == gear.item_id,
+            _ => false,
+        }
     }
 
     pub(crate) fn phase(&self, elapsed: f64) -> f64 {

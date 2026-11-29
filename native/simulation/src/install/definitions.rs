@@ -123,8 +123,8 @@ impl AuthoredManifest {
         )
     }
 
-    pub(super) fn validate_fitted_guards(&self, items: &IndexMap<String, ItemDefinitionRead>) -> Result<(), InstallError> {
-        self.combat_fits.validate_guards(items)
+    pub(super) fn validate_fitted_equipment(&self, items: &IndexMap<String, ItemDefinitionRead>) -> Result<(), InstallError> {
+        self.combat_fits.validate_equipment(items)
     }
 
     pub(crate) fn maximum_fit_reach(&self, coarse_maximum: f64) -> f64 {
@@ -349,6 +349,9 @@ pub(crate) fn install_physical_meanings(
         (Some(value), Some(pin), Some(input)) if input.pin == pin => {
             if value.evasion.as_ref().is_some_and(|profile| !profile.valid())
                 || value.lethal_attack_review.as_ref().is_some_and(|review| !review.valid())
+                || crate::contact::regional::care(Some(&value)).is_some_and(|care| {
+                    crate::contact::regional::policy(Some(&value)).is_none() || !care.valid()
+                })
                 || crate::contact::regional::policy(Some(&value)).is_some_and(|regions| {
                     regions.is_empty() || regions.iter().any(|(key, rule)| {
                         !crate::values::is_safe_record_id(key) || !rule.valid()

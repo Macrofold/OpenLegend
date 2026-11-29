@@ -672,6 +672,8 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub scar_id: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) injury_treatment: Option<Box<crate::contact::regional::Treatment>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -881,6 +883,7 @@ impl Action {
             || self.is_manufacturing()
             || self.is_guard()
             || self.is_coaching()
+            || self.is_treating_injury()
             || self.kind == "status-effect"
     }
 
@@ -1098,6 +1101,18 @@ impl Action {
         action
     }
 
+    pub(crate) fn treat_injury(id: String, binding: crate::contact::regional::Treatment, seconds: f64) -> Self {
+        let mut action = Self::native_action(id, "treat-injury", "working");
+        action.injury_treatment = Some(Box::new(binding));
+        action.remaining_seconds = seconds;
+        action.total_seconds = seconds;
+        action
+    }
+
+    pub(crate) fn is_treating_injury(&self) -> bool {
+        self.kind == "treat-injury" && self.stage == "working" && self.injury_treatment.is_some()
+    }
+
     pub(crate) fn is_picking_up(&self) -> bool {
         self.kind == "pickup"
             && self.target_id.is_some()
@@ -1151,6 +1166,7 @@ impl Action {
             || (!self.is_natural_contact() && !self.is_ranged_attack()
                 && (self.requires_lethal_review.is_some() || self.lethal_permission.is_some()))
             || (self.kind == "treat-scar" || self.scar_id.is_some()) && !self.is_treating_scar()
+            || (self.kind == "treat-injury" || self.injury_treatment.is_some()) && !self.is_treating_injury()
             || self.recipe_pin.is_some() != self.is_manufacturing()
             || self.manufacture_tools.is_some() != self.is_manufacturing()
             || self
@@ -1197,6 +1213,7 @@ impl Action {
             requires_lethal_review: None,
             lethal_permission: None,
             scar_id: None,
+            injury_treatment: None,
             recipe_pin: None,
             manufacture_tools: None,
             food_preparation: None,
@@ -1516,7 +1533,7 @@ pub struct ActorState {
     )]
     pub scars: Option<IndexMap<String, f64>>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    pub(crate) injuries: Option<Vec<crate::contact::regional::Injury>>,
+    pub(crate) injuries: Option<crate::contact::regional::Injuries>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",

@@ -123,8 +123,10 @@ impl InstalledWorld {
     pub(crate) fn movement_speed_at(
         &self, entity: &crate::state::Entity, at: f64,
     ) -> Result<f64, crate::execution::ExecutionError> {
-        let policy = crate::contact::regional::policy(self.body_policy.as_ref().map(|p| p.value()));
-        let factor = crate::contact::regional::factor(policy, entity, at, |rule| rule.movement_factor);
+        use crate::contact::regional;
+        let body = self.body_policy.as_ref().map(|policy| policy.value());
+        let factor = regional::factor(regional::policy(body), entity, at,
+            regional::care(body).map(|rules| rules.maximum_movement_penalty), |rule| rule.movement_factor);
         Ok(self.movement_speed(entity)? * factor)
     }
     pub(crate) fn account_law(&self) -> crate::worlds::InstalledAccountLaw<'_> {

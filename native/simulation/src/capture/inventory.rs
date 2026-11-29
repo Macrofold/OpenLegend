@@ -18,6 +18,7 @@ pub(super) struct OwnInventory<'a> {
     pub(super) items: Vec<OwnedItem<'a>>,
     pub(super) held: Vec<(&'a str, f64)>,
     pub(super) craft_stock: IndexMap<&'a str, u64>,
+    pub(super) treatment_stock: bool,
     pub(super) equipped: Vec<OwnedItem<'a>>,
     pub(super) equipped_target: Option<(usize, OwnedItem<'a>)>,
     pub(super) ranged_source: Option<PlayerRangedSource<'a>>,
@@ -68,6 +69,7 @@ pub(super) fn capture<'a>(
         items: Vec::new(),
         held: Vec::new(),
         craft_stock: IndexMap::new(),
+        treatment_stock: false,
         equipped: Vec::new(),
         equipped_target: None,
         ranged_source,
@@ -79,6 +81,11 @@ pub(super) fn capture<'a>(
             .learned_capabilities
             .known_recipes(&actor.id)
             .is_empty();
+    let treatment_material = if !npc && crate::contact::regional::active(actor, state.physical.header.sim_time)
+        .any(|wound| wound.severity.is_some()) {
+        crate::contact::regional::care(installed.body_policy.as_ref().map(|policy| policy.value()))
+            .map(|rules| rules.material.as_str())
+    } else { None };
     state.inventory.visit_owned(
         &state.physical,
         &state.installed.retained,
@@ -87,6 +94,10 @@ pub(super) fn capture<'a>(
         &mut |item| {
             read.count += 1;
             if !npc {
+                if !read.treatment_stock && item.available_quantity > 0 && treatment_material == Some(item.definition_id) {
+                    read.treatment_stock = state.physical.entities.get(item.id)
+                        .is_some_and(|lot| crate::execution::can_debit_lot(state, lot, 1));
+                }
                 // Select from the same full, accessible inventory pass that
                 // funds the own view. The display page can omit this lot.
                 if let Some(source) = read.ranged_source.as_mut()

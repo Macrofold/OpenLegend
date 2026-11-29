@@ -100,7 +100,7 @@ impl SliceActions {
                     || action.kind == "status-effect"
                     || action.is_natural_contact()
                     || action.is_manufacturing()
-                    || action.is_guard() || action.is_coaching())
+                    || action.is_guard() || action.is_coaching() || action.is_treating_injury())
             {
                 reservation.resize(
                     reservation

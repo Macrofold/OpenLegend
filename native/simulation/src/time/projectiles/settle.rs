@@ -71,6 +71,7 @@ struct Terminal {
     body_life: Option<u64>,
     fitted: Option<FittedTerminal>,
     hit: bool,
+    guard_glanced: bool,
     seen: bool,
     saw_selected: bool,
     coach_saw_result:bool,
@@ -85,6 +86,7 @@ struct Terminal {
     loss: f64,
     raw_injury: f64,
     prevented_injury: f64,
+    penetration_depth: Option<f64>,
     expected: Option<String>,
     _storage: ByteReservation,
 }
@@ -92,6 +94,9 @@ struct Terminal {
 struct FittedTerminal {
     profile: String,
     hit: FittedContact,
+    root: JointTransform,
+    height: f64,
+    clock: Option<CombatPoseClock>,
 }
 
 struct EarlyReaction {
@@ -563,7 +568,7 @@ impl Terminal {
                     return match hit {
                         Ok(Some(hit)) => {
                             body = Some(candidate);
-                            fitted = Some((&candidate.ordinary_body_profile().id, hit));
+                            fitted = Some((&candidate.ordinary_body_profile().id, hit, root, height, clock));
                             false
                         }
                         Ok(None) => false,
@@ -598,7 +603,7 @@ impl Terminal {
                 size_of::<Terminal>()
                     + 2 * id.len()
                     + body.map_or(0, |entry| entry.id.len())
-                    + fitted.map_or(0, |(profile, _)| profile.len())
+                    + fitted.map_or(0, |(profile, ..)| profile.len())
                     + solid.map_or(0, |entry| entry.len()),
             )?;
             Some(Self {
@@ -606,8 +611,11 @@ impl Terminal {
                 body: body.map(|entry| entry.id.clone()),
                 solid: solid.map(str::to_owned),
                 body_life: body.and_then(Entity::physical_life),
-                fitted: fitted.map(|(profile, hit)| FittedTerminal { profile: profile.clone(), hit }),
+                fitted: fitted.map(|(profile, hit, root, height, clock)| FittedTerminal {
+                    profile: profile.clone(), hit, root, height, clock,
+                }),
                 hit: false,
+                guard_glanced: false,
                 seen: false,
                 saw_selected: false,
                 coach_saw_result:false,
@@ -622,6 +630,7 @@ impl Terminal {
                 loss: 0.0,
                 raw_injury: 0.0,
                 prevented_injury: 0.0,
+                penetration_depth: None,
                 expected: None,
                 _storage,
             })
@@ -875,9 +884,14 @@ impl Terminal {
                         let surface = fit.shapes().get(fitted.hit.surface)
                             .ok_or(ExecutionError::Invariant)?;
                         if surface.guard {
-                            let stopped = crate::contact::guard::apply_fitted_contact(core, &id, direction, injury)?;
+                            let stopped = crate::contact::guard::apply_fitted_contact(
+                                core, &id, direction, fitted.hit.geometry.normal, injury,
+                            )?;
                             self.raw_injury = injury;
-                            self.prevented_injury = stopped.map_or(0.0, |defense| defense.prevented);
+                            if let Some(defense) = stopped {
+                                self.prevented_injury = defense.prevented;
+                                self.guard_glanced = defense.glanced;
+                            }
                             self.before = Some(before);
                             self.after = before;
                             self.phase = Phase::Physical;
@@ -888,14 +902,24 @@ impl Terminal {
                             .filter(|definition| definition.pin == flight.ammunition)
                             .and_then(|definition| definition.ammunition.as_ref())
                             .ok_or(ExecutionError::Invariant)?;
-                        let penetration = ammunition.penetration_per_harm.map(|budget_per_harm| {
-                            crate::contact::regional::Penetration {
-                                frame: fitted.hit.frame,
-                                entry: fitted.hit.geometry.point,
-                                direction: travel,
-                                budget_per_harm,
-                            }
-                        });
+                        let penetration = if let Some((effect_per_harm, rules)) = ammunition.penetration_per_harm.zip(
+                            crate::contact::regional::policy(installed.body_policy.as_ref().map(|rule| rule.value())),
+                        ) {
+                            let bound = 2.0 * fit.reach() * (fitted.height / fit.reference_height());
+                            let mut scratch = BodyFitScratch::default();
+                            let (pose, frame) = scratch.sample(fit, fitted.height, fitted.root, fitted.clock, budget)?;
+                            let depth = crate::contact::material::penetration_depth(
+                                &pose, frame, fitted.hit, travel, flight.remaining_range.min(bound),
+                                injury * effect_per_harm, rules, budget, &mut core.journal.meters,
+                            )?;
+                            self.penetration_depth = Some(depth);
+                            Some(crate::contact::regional::Penetration {
+                                depth,
+                                entry_diameter: 2.0 * fitted.hit.frame.radius,
+                            })
+                        } else {
+                            None
+                        };
                         (Some(surface), penetration)
                     } else {
                         (None, None)
@@ -912,6 +936,11 @@ impl Terminal {
                                 region: &surface.region,
                                 point: fitted.hit.local_point,
                                 harm: defense.injury,
+                                form: if penetration.is_some() {
+                                    crate::contact::regional::ImpactForm::Penetrating
+                                } else {
+                                    crate::contact::regional::ImpactForm::Blunt
+                                },
                                 penetration,
                             },
                             budget,
@@ -927,7 +956,7 @@ impl Terminal {
                     if self.hit {
                         self.injury = Some(HealthChangeCursor::new(
                             core, &id, -delivered, &self.shot, None, None, budget,
-                        )?);
+                        )?.with_external_trauma());
                     } else {
                         self.phase = Phase::Physical;
                     }
@@ -955,6 +984,8 @@ impl Terminal {
             let direction = flight.direction;
             let result = if self.hit {
                 "hit"
+            } else if self.guard_glanced {
+                "glanced"
             } else if self.body.is_some() || self.solid.is_some() {
                 "stopped"
             } else {
@@ -1035,6 +1066,8 @@ impl Terminal {
                     }
                     let clause = if self.hit {
                         &words.contact_hit
+                    } else if self.guard_glanced {
+                        &words.contact_glanced
                     } else {
                         &words.contact_stopped
                     };
@@ -1116,6 +1149,9 @@ impl Terminal {
                             ("contactNormalY", number(contact.normal.y)),
                             ("contactNormalZ", number(contact.normal.z)),
                         ]));
+                        if let Some(depth) = self.penetration_depth {
+                            fields.insert("penetrationDepth".into(), number(depth));
+                        }
                     }
                     if let Some(before) = self.before {
                         fields.insert("healthBefore".into(), number(before));

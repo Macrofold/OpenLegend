@@ -15,9 +15,21 @@ pub(crate) struct FittedGuardBinding {
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum FittedGuardMaterial {
-    Absorbing,
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct FittedGuardMaterial {
+    glance_below_cosine: f64,
+}
+
+impl FittedGuardMaterial {
+    pub(crate) fn valid(self) -> bool {
+        (0.0..=1.0).contains(&self.glance_below_cosine)
+    }
+
+    fn glances(self, toward_source: Point, normal: Point) -> bool {
+        let length = toward_source.x.hypot(toward_source.y).hypot(toward_source.z);
+        let inward = toward_source.x * normal.x + toward_source.y * normal.y + toward_source.z * normal.z;
+        length > 0.0 && (inward / length).clamp(0.0, 1.0) < self.glance_below_cosine
+    }
 }
 
 heap_record!(FittedGuardBinding { item });
@@ -115,6 +127,11 @@ impl Guard {
 pub(crate) struct Defense {
     pub prevented: f64,
     pub injury: f64,
+}
+
+pub(crate) struct FittedDefense {
+    pub prevented: f64,
+    pub glanced: bool,
 }
 
 pub(crate) fn current_profile<'a>(
@@ -225,17 +242,21 @@ pub(crate) fn apply_fitted_contact(
     core: &mut CoreMutation<'_>,
     defender: &str,
     toward_source: Point,
+    normal: Point,
     raw_injury: f64,
-) -> Result<Option<Defense>, ExecutionError> {
+) -> Result<Option<FittedDefense>, ExecutionError> {
     let physical = &core.state.physical;
     let Some(material) = physical.entities.get(defender)
         .and_then(|body| fitted_binding(physical, &core.state.installed, body))
         .map(|attachment| attachment.material)
     else { return Ok(None); };
-    let remaining = match material { FittedGuardMaterial::Absorbing => 0.0 };
-    let mut defense = apply_contact(core, defender, toward_source, remaining)?;
-    defense.prevented += raw_injury - remaining;
-    Ok(Some(defense))
+    // The installed fitted shield is a fully stopping layer. An edge contact
+    // can glance away instead. Neither route delivers harm through this layer.
+    apply_contact(core, defender, toward_source, 0.0)?;
+    Ok(Some(FittedDefense {
+        prevented: raw_injury,
+        glanced: material.glances(toward_source, normal),
+    }))
 }
 
 heap_record!(DefenseProfile {

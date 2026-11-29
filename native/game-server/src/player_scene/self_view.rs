@@ -13,7 +13,7 @@ use openlegend_simulation::{
     reception::{AcousticPolicy, AttributeView},
     state::{CharacterTrait, Named, Point, action_phase_progress},
     text::JsText,
-    worlds::base_observed::{EffectTiming, ObservedActionAnimation, SpeechVolume, StatusEffectProjection, TimingClock},
+    worlds::base_observed::{ObservedActionAnimation, SpeechVolume, StatusEffectProjection},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -172,6 +172,7 @@ pub struct PlayerBodyView {
     attributes: Vec<AttributeView>,
     practice: Vec<PracticeView>,
     status_effects: Vec<StatusEffectProjection>,
+    injuries: Vec<InjuryView>,
     pub alive: bool,
     pub has_work: bool,
     life: u64,
@@ -204,6 +205,38 @@ pub struct PlayerBodyView {
     #[serde(skip_serializing_if = "Option::is_none")]
     activity: Option<ActivityStatus>,
     action_wording: PublicArt,
+}
+
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InjuryView {
+    id: String,
+    revision: u64,
+    region: String,
+    label: String,
+    explanation: String,
+    stage: &'static str,
+    bleeding: bool,
+    actions: Vec<InjuryAction>,
+}
+
+#[derive(PartialEq, Serialize)]
+struct InjuryAction {
+    label: String,
+    enabled: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
+    command: InjuryCommand,
+}
+
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InjuryCommand {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    method: String,
+    injury_id: String,
+    injury_revision: u64,
 }
 
 #[derive(PartialEq, Serialize)]
@@ -879,23 +912,17 @@ pub fn prepare_self(
                 .cloned()
                 .collect(),
             practice,
-            status_effects: facts.status_effects.iter().cloned().chain(
-                facts.regional_conditions().map(|(region, label, explanation, at, expires_at)| {
-                    StatusEffectProjection {
-                        id: format!("injury:{region}"),
-                        label: label.into(),
-                        pose: None,
-                        particle: None,
-                        explanation: Some(explanation.into()),
-                        icon: None,
-                        timing: Some(EffectTiming {
-                            expires_at,
-                            duration_seconds: expires_at - at,
-                            clock: TimingClock::SimulationSeconds,
-                        }),
-                    }
-                }),
-            ).collect(),
+            status_effects: facts.status_effects.to_vec(),
+            injuries: facts.regional_conditions().map(|wound| InjuryView {
+                id: wound.id.into(), revision: wound.revision, region: wound.region.into(), label: wound.label.into(),
+                explanation: wound.explanation.into(), stage: wound.stage, bleeding: wound.bleeding,
+                actions: wound.choices.into_iter().flatten().map(|choice| {
+                    let reason = choice.reason.or(paused.then_some("Resume the world to treat this wound."));
+                    InjuryAction { label: choice.label.into(), enabled: reason.is_none(), reason: reason.map(str::to_owned),
+                        command: InjuryCommand { kind: "treat-injury", method: choice.method.into(),
+                            injury_id: wound.id.into(), injury_revision: wound.revision } }
+                }).collect(),
+            }).collect(),
             alive: facts.alive,
             has_work: facts.has_work(),
             life: facts.physical_life.unwrap_or(0),
@@ -1016,7 +1043,7 @@ impl BodyFields<'_> {
         fields!(map,before,after; required {
           "id"=>id,"name"=>name.name,"position"=>position,"supportSurfaceId"=>support_surface_id,
           "heading"=>heading,"appearance"=>appearance,"knowledgeRevision"=>knowledge_revision,
-          "bodySize"=>body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,
+          "bodySize"=>body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,"injuries"=>injuries,
           "alive"=>alive,"hasWork"=>has_work,"life"=>life,"participation"=>participation,
           "death"=>death,"scars"=>scars,"action"=>action,"actionAnimation"=>action_animation,
           "inventory"=>inventory,"inventoryRevision"=>inventory_revision,"equipmentPorts"=>equipment_ports,

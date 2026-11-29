@@ -162,6 +162,10 @@ impl<'a> ContactRead<'a> {
             return None;
         }
         let id = definition.pin.id.as_str();
+        let approach_range = installed.manifest.fit_for_body(source)
+            .and_then(|fit| fit.strike(id))
+            .and_then(|(_, strike)| strike.approach_range)
+            .unwrap_or(profile.approach_range);
         let allowed_body = installed
             .occurrence_rules
             .value()
@@ -178,7 +182,7 @@ impl<'a> ContactRead<'a> {
             version: definition.pin.version,
             damage: profile.damage,
             range: profile.range,
-            approach_range: Some(profile.approach_range),
+            approach_range: Some(approach_range),
             work_seconds: profile.windup_seconds,
             recovery_seconds: Some(profile.recovery_seconds),
             accuracy: Some(profile.accuracy),

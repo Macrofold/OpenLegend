@@ -106,6 +106,7 @@ pub enum RuntimePlayerCommand<'a> {
     OperateGate(&'a crate::assembly::gate::GateIntent),
     PlaceHearth { definition: &'a DefinitionPin, site: &'a SurfacePoint },
     TreatScar { target: &'a str, scar: &'a str },
+    TreatInjury { method: &'a str, injury: &'a str, revision: u64 },
     Guard {
         item: &'a str,
         facing: RuntimeGuardFacing<'a>,
@@ -194,6 +195,7 @@ impl RuntimePlayerCommand<'_> {
             Self::OperateGate(intent) => intent.assembly_id.len() + intent.item_id.len() + intent.family_id.len() + intent.family_digest.len(),
             Self::PlaceHearth { definition, site } => definition.id.len() + definition.digest.len() + site.surface_id.len(),
             Self::TreatScar { target, scar } => target.len() + scar.len(),
+            Self::TreatInjury { method, injury, .. } => method.len() + injury.len(),
             Self::Guard { item, facing, .. } => item.len() + facing.text_bytes(),
             Self::RangedStart { target, weapon, ammunition, .. } =>
                 target.selected_text_bytes() + weapon.map_or(0, str::len) + ammunition.map_or(0, str::len),
@@ -298,6 +300,9 @@ impl RuntimePlayerCommand<'_> {
         }
         if let Self::TreatScar { target, scar } = self {
             return bind_scar_treatment(id, actor, target, scar);
+        }
+        if let Self::TreatInjury { method, injury, revision } = self {
+            return bind_injury_treatment(id, actor, method, injury, revision);
         }
         match self {
             Self::Guard { item, facing, auto_equip } => {
@@ -459,7 +464,7 @@ impl RuntimePlayerCommand<'_> {
             Self::Say { target, .. } => ("say", None, None, target.map(|(id, _)| id), None, None),
             Self::Cook { .. }
             | Self::Status { .. }
-            | Self::TreatScar { .. }
+            | Self::TreatScar { .. } | Self::TreatInjury { .. }
             | Self::Guard { .. }
             | Self::RangedStart { .. }
             | Self::RangedRelease { .. }
@@ -672,7 +677,7 @@ impl RuntimePlayerCommand<'_> {
             },
             Self::Cook { .. }
             | Self::Status { .. }
-            | Self::TreatScar { .. }
+            | Self::TreatScar { .. } | Self::TreatInjury { .. }
             | Self::Guard { .. }
             | Self::RangedStart { .. }
             | Self::RangedRelease { .. }
@@ -1534,6 +1539,36 @@ fn bind_scar_treatment(
         envelope: headers.envelope(encoding),
         target_id: target.into(),
         scar_id: scar.into(),
+    };
+    Ok((command, json_record(&input)?))
+}
+
+fn bind_injury_treatment(
+    id: &str, actor: &str, method: &str, injury: &str, revision: u64,
+) -> Result<(NativeCommand, String), serde_json::Error> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Input<'a> {
+        actor_id: &'a str,
+        human_initiated: bool,
+        id: &'a str,
+        injury_id: &'a str,
+        injury_revision: u64,
+        method: &'a str,
+        #[serde(rename = "type")]
+        kind: &'static str,
+    }
+    let headers = player_headers(id, actor);
+    if !headers.valid() || !crate::values::is_safe_record_id(method)
+        || !crate::values::is_safe_record_id(injury) || !(1..=crate::identity::MAX_SAFE_INTEGER).contains(&revision)
+    {
+        return Err(serde::de::Error::custom("Invalid injury treatment binding."));
+    }
+    let input = Input { actor_id: actor, human_initiated: true, id, injury_id: injury,
+        injury_revision: revision, method, kind: "treat-injury" };
+    let encoding = CommandEncoding::from_ordered(&input, 7)?;
+    let command = NativeCommand::TreatInjury {
+        envelope: headers.envelope(encoding), method: method.into(), injury_id: injury.into(), injury_revision: revision,
     };
     Ok((command, json_record(&input)?))
 }

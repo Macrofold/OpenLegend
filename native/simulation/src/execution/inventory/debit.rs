@@ -70,6 +70,17 @@ impl CoreMutation<'_> {
         actor: &str,
         amounts: &IndexMap<String, u64>,
     ) -> Result<Option<OwnedDebits>, ExecutionError> {
+        self.plan_owned_debits_with_hold(actor, amounts, None)
+    }
+
+    /// The caller has checked ownership of the exact hold it will consume in
+    /// the same transaction. Check the access path before making either write.
+    pub(crate) fn plan_owned_debits_with_hold(
+        &self,
+        actor: &str,
+        amounts: &IndexMap<String, u64>,
+        own_hold: Option<(&str, u64)>,
+    ) -> Result<Option<OwnedDebits>, ExecutionError> {
         let budget = self.journal.physical.budget.clone();
         let physical = &self.state.physical;
         let recipes = &self.state.installed.retained;
@@ -80,7 +91,10 @@ impl CoreMutation<'_> {
             let Some(entity) = physical.entities.get(id) else {
                 return Ok(None);
             };
-            if !can_debit_lot(self.state, entity, *quantity) {
+            let held = physical.holds.quantity(id);
+            let allowance = own_hold.filter(|(item, _)| *item == id).map_or(0, |(_, count)| count);
+            let still_held = held.checked_sub(allowance).ok_or(ExecutionError::Invariant)?;
+            if !can_debit_lot_after_hold(self.state, entity, *quantity, still_held) {
                 return Ok(None);
             }
             let Some(parent) = crate::install::inventory_parent(entity) else {

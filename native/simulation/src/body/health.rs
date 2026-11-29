@@ -25,6 +25,12 @@ pub(crate) struct HealthChangeCursor {
     reservation: ByteReservation,
 }
 impl HealthChangeCursor {
+    /// A new external injury can interrupt care. Existing symptoms such as
+    /// periodic blood loss still change health without canceling that work.
+    pub(crate) fn with_external_trauma(mut self) -> Self {
+        self.reconcile = self.reconcile.take().map(super::BodyReconcileCursor::with_external_trauma);
+        self
+    }
     pub(crate) fn new(
         core: &mut CoreMutation<'_>,
         actor: &str,

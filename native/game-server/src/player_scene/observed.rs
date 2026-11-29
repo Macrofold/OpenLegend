@@ -71,7 +71,8 @@ impl PreparedContacts {
                 sample.intermediate.len() * (size_of::<CombatShapeKnot>() + size_of::<Point>() * sample.shapes.len())
             } else { 0 };
             let bytes = crate::player_references::PRIVATE_CURSOR_BYTES + sample.fit_id.len()
-                + sample.clip.len() + size_of::<CombatSphereView>() * sample.shapes.len();
+                + sample.clip.len() + sample.strike_attachment.as_ref().map_or(0, String::len)
+                + size_of::<CombatSphereView>() * sample.shapes.len();
             let size = self.custody.bytes();
             let fixed = size.saturating_add(bytes);
             if self.custody.resize(fixed.saturating_add(interior_bytes)).is_err() {
@@ -101,6 +102,7 @@ impl PreparedContacts {
                 fit_sha256: sample.fit_id.clone(),
                 body_height: sample.body_height,
                 guard: sample.guard,
+                strike_attachment: sample.strike_attachment.clone(),
                 requires_witnessed_motion: sample.requires_witnessed_motion,
                 animation: CombatAnimationView {
                     clip: sample.clip.clone(),
@@ -296,6 +298,8 @@ struct CombatPoseView {
     fit_sha256: String,
     body_height: f64,
     guard: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    strike_attachment: Option<String>,
     #[serde(skip)]
     requires_witnessed_motion: bool,
     animation: CombatAnimationView,
@@ -315,6 +319,7 @@ impl PartialEq for CombatPoseView {
             && self.fit_sha256 == other.fit_sha256
             && self.body_height == other.body_height
             && self.guard == other.guard
+            && self.strike_attachment == other.strike_attachment
             && self.animation == other.animation
             && self.shapes == other.shapes
             && self.shape_knots == other.shape_knots

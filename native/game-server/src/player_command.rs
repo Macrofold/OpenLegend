@@ -101,6 +101,12 @@ struct CommandInput {
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     scar_id: Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    method: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    injury_id: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    injury_revision: Option<u64>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     distance: Option<f64>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     follow_until: Option<f64>,
@@ -408,6 +414,8 @@ enum CommandKind {
     TendFire,
     #[serde(rename = "treat-scar")]
     TreatScar,
+    #[serde(rename = "treat-injury")]
+    TreatInjury,
     #[serde(rename = "place-hearth")]
     PlaceHearth,
     #[serde(rename = "operate-gate")]
@@ -1523,6 +1531,8 @@ impl CommandRequest {
             })
             || (!matches!(command.kind, CommandKind::TendFire) && command.fire_operation.is_some())
             || (!matches!(command.kind, CommandKind::TreatScar) && command.scar_id.is_some())
+            || (!matches!(command.kind, CommandKind::TreatInjury)
+                && (command.method.is_some() || command.injury_id.is_some() || command.injury_revision.is_some()))
             || (matches!(command.kind, CommandKind::OperateGate) != command.gate_choice.is_some())
             || (!matches!(command.kind, CommandKind::PlaceHearth) && command.hearth_plan.is_some())
             || (!matches!(command.kind, CommandKind::Follow)
@@ -1830,6 +1840,13 @@ impl CommandRequest {
                     && command.target_id.as_deref().is_some_and(id)
                     && command.scar_id.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
                 => Ok(()),
+            CommandKind::TreatInjury
+                if command.position.is_none() && command.known_place.is_none() && command.expected_action_id.is_none()
+                    && command.gathering_mode.is_none() && command.item_id.is_none() && command.target_id.is_none()
+                    && command.method.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
+                    && command.injury_id.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
+                    && command.injury_revision.is_some_and(|revision|
+                        (1..=openlegend_simulation::identity::MAX_SAFE_INTEGER).contains(&revision)) => Ok(()),
             CommandKind::TendFire
                 if command.position.is_none() && command.known_place.is_none()
                     && command.expected_action_id.is_none() && command.gathering_mode.is_none()
@@ -2198,6 +2215,11 @@ impl PreparedRequest {
             CommandKind::TreatScar => Ok(RuntimePlayerCommand::TreatScar {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 scar: input.scar_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+            }),
+            CommandKind::TreatInjury => Ok(RuntimePlayerCommand::TreatInjury {
+                method: input.method.as_deref().ok_or(StoreError::InvalidRecord)?,
+                injury: input.injury_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+                revision: input.injury_revision.ok_or(StoreError::InvalidRecord)?,
             }),
             CommandKind::TendFire => Ok(RuntimePlayerCommand::TendFire {
                 target: target.ok_or(StoreError::InvalidRecord)?,

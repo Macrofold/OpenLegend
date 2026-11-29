@@ -283,6 +283,7 @@ pub(crate) enum NativeCommand {
         item_id: Option<String>,
     },
     TreatScar { envelope: CommandEnvelope, target_id: String, scar_id: String },
+    TreatInjury { envelope: CommandEnvelope, method: String, injury_id: String, injury_revision: u64 },
     Pickup {
         envelope: CommandEnvelope,
         target_id: String,
@@ -669,6 +670,33 @@ fn scar_treatment_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     })
 }
 
+fn injury_treatment_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        method: String,
+        injury_id: String,
+        #[serde(deserialize_with = "crate::values::deserialize_safe_integer")]
+        injury_revision: u64,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !is_safe_record_id(&input.injury_id)
+        || !is_safe_record_id(&input.method) || input.injury_revision == 0
+    {
+        return Err(serde::de::Error::custom("Invalid injury treatment binding."));
+    }
+    Ok(NativeCommand::TreatInjury {
+        envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
+        method: input.method,
+        injury_id: input.injury_id,
+        injury_revision: input.injury_revision,
+    })
+}
+
 fn gate_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -819,6 +847,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
         }
         if tag.kind == "treat-scar" {
             return scar_treatment_input(raw.get()).map_err(serde::de::Error::custom);
+        }
+        if tag.kind == "treat-injury" {
+            return injury_treatment_input(raw.get()).map_err(serde::de::Error::custom);
         }
         if tag.kind == "learn-record" {
             return record_learning_input(raw.get()).map_err(serde::de::Error::custom);
@@ -1255,7 +1286,7 @@ impl NativeCommand {
             | Self::Pickup { envelope, .. }
             | Self::Drop { envelope, .. }
             | Self::TendFire { envelope, .. }
-            | Self::TreatScar { envelope, .. }
+            | Self::TreatScar { envelope, .. } | Self::TreatInjury { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
             | Self::OperateGate { envelope, .. }
             | Self::Cook { envelope, .. }
@@ -1304,7 +1335,7 @@ impl NativeCommand {
             | Self::Pickup { envelope, .. }
             | Self::Drop { envelope, .. }
             | Self::TendFire { envelope, .. }
-            | Self::TreatScar { envelope, .. }
+            | Self::TreatScar { envelope, .. } | Self::TreatInjury { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
             | Self::OperateGate { envelope, .. }
             | Self::Cook { envelope, .. }
@@ -1348,6 +1379,7 @@ impl NativeCommand {
             Self::Drop { .. } => "drop",
             Self::TendFire { .. } => "tend-fire",
             Self::TreatScar { .. } => "treat-scar",
+            Self::TreatInjury { .. } => "treat-injury",
             Self::PlaceHearth { .. } => "place-hearth",
             Self::OperateGate { .. } => "operate-gate",
             Self::Cook { .. } => "cook",

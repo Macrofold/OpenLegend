@@ -1090,6 +1090,7 @@ pub(crate) fn with_actor_self<T>(
                 inventory: &inventory.items,
                 held_stock: &inventory.held,
                 craft_stock: &inventory.craft_stock,
+                treatment_stock: inventory.treatment_stock,
                 equipped: &inventory.equipped,
                 ranged_source: inventory.ranged_source,
                 melee_source: inventory.melee_source,

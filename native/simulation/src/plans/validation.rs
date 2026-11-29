@@ -207,7 +207,7 @@ pub(crate) fn valid_command(
         | NativeCommand::DescriptiveAct { .. }
         | NativeCommand::OperateGate { .. }
         | NativeCommand::PlaceHearth { .. }
-        | NativeCommand::TreatScar { .. }
+        | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. }
         | NativeCommand::Teach { .. }
         | NativeCommand::Respawn { .. } => false,
     }

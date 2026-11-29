@@ -70,3 +70,35 @@ export const BASE_REGIONAL_INJURIES: Rules = {
     ]),
   ),
 };
+
+/** Selected physical-contact care starts with the person puncture course. */
+export const BASE_REGIONAL_CARE: NonNullable<NonNullable<BodyPolicy['combat']>['regionalCare']> = {
+  bodyProfiles: ['person'],
+  material: 'prepared_fiber',
+  missingMaterial: 'You need one prepared fiber to dress this wound.',
+  unavailable: 'You need to be on steady ground and able to act.',
+  interrupted: 'Your treatment was interrupted by a new injury.',
+  bleedingLabel: 'bleeding',
+  pulseSeconds: 300,
+  maximumPulse: 3,
+  maximumMovementPenalty: 0.4,
+  maximumExertionPenalty: 1 / 3,
+  clotSeconds: [1_800, 3_600, 0],
+  stableSeconds: [5_400, 18_000, 43_200],
+  dressedSeconds: [1_800, 5_400, 10_800],
+  pulse: [1, 2, 3],
+  severityThresholds: [0.05, 0.15, 0.3],
+  woundChances: [0.35, 0.6, 1],
+  pressure: {
+    id: 'apply-pressure',
+    label: 'Apply pressure',
+    complete: 'The bleeding has stopped.',
+    seconds: 180,
+  },
+  dressing: {
+    id: 'dress-wounds',
+    label: 'Dress wound',
+    complete: 'You dressed the wound.',
+    seconds: 600,
+  },
+};

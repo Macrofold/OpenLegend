@@ -92,6 +92,26 @@ export interface BodyPolicy {
         surfaceHarmFactor: number;
       }
     >;
+    regionalCare?: {
+      bodyProfiles: string[];
+      material: string;
+      missingMaterial: string;
+      unavailable: string;
+      interrupted: string;
+      bleedingLabel: string;
+      pulseSeconds: number;
+      maximumPulse: number;
+      maximumMovementPenalty: number;
+      maximumExertionPenalty: number;
+      clotSeconds: [number, number, number];
+      stableSeconds: [number, number, number];
+      dressedSeconds: [number, number, number];
+      pulse: [number, number, number];
+      severityThresholds: [number, number, number];
+      woundChances: [number, number, number];
+      pressure: { id: string; label: string; complete: string; seconds: number };
+      dressing: { id: string; label: string; complete: string; seconds: number };
+    };
   };
   zeroHealth: {
     player: 'incapacitate' | 'die';
@@ -217,7 +237,7 @@ export function validateBodyPolicy(
         'impactAttention',
         'unavailableText',
       ],
-      ['regionalInjuries'],
+      ['regionalInjuries', 'regionalCare'],
     );
     const injuries = policy.combat.regionalInjuries;
     if (injuries !== undefined) {
@@ -253,6 +273,67 @@ export function validateBodyPolicy(
         text(rule.name);
         text(rule.description);
       }
+    }
+    const care = policy.combat.regionalCare;
+    if (care !== undefined) {
+      fields(care, [
+        'bodyProfiles',
+        'material',
+        'missingMaterial',
+        'unavailable',
+        'interrupted',
+        'bleedingLabel',
+        'pulseSeconds',
+        'maximumPulse',
+        'maximumMovementPenalty',
+        'maximumExertionPenalty',
+        'clotSeconds',
+        'stableSeconds',
+        'dressedSeconds',
+        'pulse',
+        'severityThresholds',
+        'woundChances',
+        'pressure',
+        'dressing',
+      ]);
+      const key = (value: string): boolean =>
+        typeof value === 'string' && /^[a-z0-9:_-]+$/u.test(value);
+      const tuple = (value: number[], min: number, max: number): boolean =>
+        Array.isArray(value) &&
+        value.length === 3 &&
+        value.every((n) => Number.isFinite(n) && n >= min && n <= max);
+      if (
+        !injuries ||
+        !Array.isArray(care.bodyProfiles) ||
+        !care.bodyProfiles.length ||
+        !care.bodyProfiles.every(key) ||
+        !key(care.material) ||
+        care.pressure.id === care.dressing.id ||
+        ![care.pulseSeconds, care.maximumPulse].every((n) => Number.isFinite(n) && n > 0) ||
+        ![care.maximumMovementPenalty, care.maximumExertionPenalty].every((n) => n >= 0 && n < 1) ||
+        !tuple(care.clotSeconds, 0, Infinity) ||
+        !tuple(care.stableSeconds, Number.MIN_VALUE, Infinity) ||
+        !tuple(care.dressedSeconds, Number.MIN_VALUE, Infinity) ||
+        !tuple(care.pulse, Number.MIN_VALUE, Infinity) ||
+        !tuple(care.severityThresholds, 0, 1) ||
+        !tuple(care.woundChances, 0, 1) ||
+        !(
+          care.severityThresholds[0] < care.severityThresholds[1] &&
+          care.severityThresholds[1] < care.severityThresholds[2]
+        )
+      )
+        throw new Error('Invalid installed regional care policy.');
+      for (const method of [care.pressure, care.dressing]) {
+        fields(method, ['id', 'label', 'complete', 'seconds']);
+        if (!key(method.id) || !Number.isFinite(method.seconds) || !(method.seconds > 0))
+          throw new Error('Invalid installed regional care method.');
+        text(method.label);
+        text(method.complete);
+      }
+      text(care.missingMaterial);
+      text(care.unavailable);
+      text(care.interrupted);
+      text(care.bleedingLabel);
     }
     if (!['injure-vulnerable-body', 'stop-only'].includes(policy.combat.projectileContact))
       throw new Error('Invalid installed projectile contact response.');

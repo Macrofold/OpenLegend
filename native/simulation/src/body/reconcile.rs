@@ -58,6 +58,7 @@ pub(crate) struct BodyReconcileCursor {
     phase: Phase,
     unavailable: bool,
     injury: bool,
+    external_trauma: bool,
     pending: Option<PendingActionFinish>,
     death_plan: Option<Box<PlanControlCursor>>,
     ending: Option<PendingStatusEnd>,
@@ -85,6 +86,7 @@ impl BodyReconcileCursor {
             phase: Phase::Start,
             unavailable: false,
             injury: false,
+            external_trauma: false,
             pending: None,
             death_plan: None,
             ending: None,
@@ -98,6 +100,11 @@ impl BodyReconcileCursor {
     }
     pub(super) fn after_injury(mut self, injury: bool) -> Self {
         self.injury = injury;
+        self
+    }
+
+    pub(super) fn with_external_trauma(mut self) -> Self {
+        self.external_trauma = true;
         self
     }
 
@@ -263,6 +270,7 @@ impl BodyReconcileCursor {
                         Phase::Finish
                     } else if self.injury && actor.action.as_ref().is_some_and(|action| {
                         action.is_treating_scar()
+                            || self.external_trauma && action.is_treating_injury()
                             || interruption(action).is_some()
                     }) {
                         Phase::InjuryFinish
@@ -303,6 +311,11 @@ impl BodyReconcileCursor {
                     let message = if let Some(text) = interruption(action) {
                         self.reserve(action.id.len() + text.storage_bytes())?;
                         text.clone()
+                    } else if action.is_treating_injury() {
+                        let policy = crate::contact::regional::care(installed.body_policy.as_ref().map(|policy| policy.value()))
+                            .ok_or(ExecutionError::Invariant)?;
+                        self.reserve(action.id.len() + policy.interrupted.len())?;
+                        policy.interrupted.as_str().into()
                     } else {
                         let policy = installed.body_policy.as_ref()
                             .and_then(|body| body.value().reincarnation.as_ref())

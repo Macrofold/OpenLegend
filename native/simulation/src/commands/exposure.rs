@@ -33,7 +33,7 @@ impl CommandExposure {
             | NativeCommand::Pickup { envelope, .. }
             | NativeCommand::Drop { envelope, .. }
             | NativeCommand::TendFire { envelope, .. }
-            | NativeCommand::TreatScar { envelope, .. }
+            | NativeCommand::TreatScar { envelope, .. } | NativeCommand::TreatInjury { envelope, .. }
             | NativeCommand::PracticeShot { envelope, .. }
             | NativeCommand::Guard { envelope, .. }
             | NativeCommand::Ranged { envelope, .. }

@@ -1,8 +1,8 @@
 # Injuries, recovery and care — DG21 / ND05 delivery
 
-**Status: selected detailed-injury and care design complete, October 25, 2026; runtime implementation and gameplay qualification remain open.** The [feature specification](../projects/recovery-and-care-feature-spec.md) and [technical design](../projects/recovery-and-care-tech-design.md) own the selected behavior and implementation contracts. The [base-world profile](../worlds/base/recovery-and-care.md) owns fictional injuries, treatments and tuning, and the [CARE limit inventory](../limits/recovery-and-care.md) records their scope, reasons and expansion triggers. This is the focused delivery owner for [DG21 / ND05](needs-design.md#dg21--injury-illness-and-useful-care), coordinating ACT04, BW14, actions, time, perception and persistence without replacing them.
+**Status: selected design complete. The fitted person puncture trial has a native implementation, with broader runtime delivery and gameplay qualification open.** The [feature specification](../projects/recovery-and-care-feature-spec.md) and [technical design](../projects/recovery-and-care-tech-design.md) own the selected behavior and implementation contracts. The [base-world profile](../worlds/base/recovery-and-care.md) owns fictional injuries, treatments and tuning, and the [CARE limit inventory](../limits/recovery-and-care.md) records their scope, reasons and expansion triggers. This is the focused delivery owner for [DG21 / ND05](needs-design.md#dg21--injury-illness-and-useful-care), coordinating ACT04, BW14, actions, time, perception and persistence without replacing them.
 
-Current runtime has health damage/healing, wetness, burning, death and separately treatable death scars. It has no aggregate injury meter, persistent individual injuries or ordinary health-recovery activity. Sleep restores energy and eating restores fullness. This project adds selected injury consequences and care; its design is not evidence that those activities run.
+Current runtime has health damage and healing, wetness, burning, death and separately treatable death scars. Sleep restores energy and eating restores fullness. The fitted contact trial stores independent active wounds and supports self-care for human punctures. Ordinary camp health recovery remains open.
 
 ## Selection and delivery applicability
 
@@ -92,9 +92,22 @@ Enable random sustained injuries in ordinary play only after their selected self
 
 The [fitted combat trial](combat-and-threat-responses.md#physical-combat-contact-delivery)
 records a wound from an actual fitted arrow or punch before applying health loss.
-Its regional penalties expire naturally and appear in the affected player's own
-Character view. CARE07–CARE08 still own treatment, form-specific injury
-selection and NPC use of personally received injury evidence.
+Active wounds have individual identities and appear in the affected player's
+Character view. The person puncture trial selects bleeding from actual fitted
+penetration and offers Apply pressure and Dress wound. A dressing holds one
+accessible prepared fiber and spends it only on successful completion. Its
+bleeding and course clocks stop during protected absence. Other fitted wounds
+still use the initial regional recovery and impairment profile.
+
+**Experiment:** Qualify the puncture lifecycle and treatment independently of
+new strike and material rules. Compare the same signed combat and rest scenario
+with and without the selected puncture profile, preserving equivalent input and
+reporting expected changes to saved randomness. Include repeated same-region
+hits, a clot during dressing, interruption, missing and reserved stock, protected
+absence, save/reopen, and a long wounded-actor run on the managed worker. Record
+actor endpoint and projection cost, exact resources, and continuity of permitted
+cognition evidence. Typed shared status storage, historical outcomes, the other
+care families, assistance, and resident decisions remain open below.
 
 - [ ] Feed actual post-protection harmful outcomes into the shared injury resolver once. Bind source occurrence, affected physical life, applied damage, supported attack/cause semantics and available contact-location precision before recording. Preview, misses, fully absorbed impacts, narration and repeated receipt recovery cannot create wounds. Include a stopped projectile that transmits blunt harm.
 - [ ] Select only compatible injuries/severities from the installed body's authored candidates using saved deterministic randomness where selected. Unknown/coarse location stays explicitly coarse; it cannot be relabeled an exact kidney strike. The independent coarse care delivery uses the existing aim controls.

@@ -22,6 +22,7 @@ pub(crate) struct CombatPoseAnchor {
     pub(crate) at: f64,
     body_height: f64,
     guard: bool,
+    weapon_strike: bool,
     ground_motion: Option<u64>,
     local_avoidance_ready_at: Option<f64>,
 }
@@ -67,6 +68,7 @@ impl CombatPoseAnchor {
             && earlier.heading == self.heading
             && earlier.body_height == self.body_height
             && earlier.guard == self.guard
+            && earlier.weapon_strike == self.weapon_strike
     }
 
     /// Keep one heading only when the maximum modeled surface displacement
@@ -110,6 +112,7 @@ pub struct CombatPoseSample {
     pub from: CombatPoseKnot,
     pub until: CombatPoseKnot,
     pub guard: bool,
+    pub strike_attachment: Option<String>,
     /// Ordinary body height drives rig scale even while a fitted duck lowers
     /// the inherited coarse movement envelope.
     pub body_height: f64,
@@ -153,10 +156,12 @@ pub struct CombatAnimationCue<Text> {
     pub until: f64,
     pub body_height: f64,
     pub guard: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strike_attachment: Option<Text>,
 }
 
 impl CombatAnimationCue<&str> {
-    /// Copy the two borrowed labels. The projection owner reserves them first.
+    /// Copy borrowed presentation labels. The projection owner reserves them first.
     pub fn into_owned(self) -> CombatAnimationCue<String> {
         CombatAnimationCue {
             fit_sha256: self.fit_sha256.into(),
@@ -167,6 +172,7 @@ impl CombatAnimationCue<&str> {
             until: self.until,
             body_height: self.body_height,
             guard: self.guard,
+            strike_attachment: self.strike_attachment.map(str::to_owned),
         }
     }
 }
@@ -184,14 +190,20 @@ pub(crate) fn own_combat_animation<'a>(
     }
     let manifest = &state.installed.manifest;
     let fit = active_fit(manifest, body)?;
-    let strike = active_strike.and_then(|action| fit.strike(action.definition_id.as_deref()?));
+    let strike = active_strike.and_then(|action| {
+        crate::contact::sweep::authorized(&state.installed, &state.physical.entities, body, action)
+    });
+    if active_strike.is_some() && strike.is_none() {
+        return None;
+    }
     let guard = fit.held_guard(&state.physical, &state.installed, body);
     if strike.is_none() && !guard && duck.is_none() {
         return None;
     }
     let at = state.physical.header.sim_time;
     let clock = fit.clock_for(body, at)?;
-    let end = strike.filter(|_| duck.is_none()).map_or(1.0, |(_, strike)| strike.end_phase);
+    let strike = strike.filter(|(_, clip, _)| *clip == clock.clip);
+    let end = strike.map_or(1.0, |(_, _, strike)| strike.end_phase);
     let rate = if clock.phase < end { clock.rate() } else { 0.0 };
     let until = if rate > 0.0 { at + (end - clock.phase) / rate } else { at };
     let until = duck.map_or(until, |pose| until.min(pose.restore_at.max(at)));
@@ -206,6 +218,9 @@ pub(crate) fn own_combat_animation<'a>(
         until,
         body_height: profile.height,
         guard,
+        strike_attachment: strike.and_then(|(_, _, strike)| {
+            strike.equipment.as_ref().map(|gear| gear.item_id.as_str())
+        }),
     })
 }
 
@@ -289,6 +304,18 @@ pub(crate) fn observe_combat_pose(
     }
     let fit = active_fit(&state.installed.manifest, body)?;
     let at = state.physical.header.sim_time;
+    let clock = fit.clock_for(body, at)?;
+    let active = body.actor.as_ref()
+        .and_then(|actor| actor.action.as_ref())
+        .filter(|action| action.strike_phase == Some(crate::contact::StrikePhase::Active));
+    let weapon_strike = if let Some(action) = active {
+        let (_, clip, strike) = crate::contact::sweep::authorized(
+            &state.installed, &state.physical.entities, body, action,
+        )?;
+        clip == clock.clip && strike.equipment.is_some()
+    } else {
+        false
+    };
     let ground_motion = body.actor.as_ref().and_then(|actor| actor.action.as_ref()).and_then(|action| {
         let Placement::World { motion_continuity_revision, .. } = body.placement.as_ref()? else {
             return None;
@@ -304,12 +331,13 @@ pub(crate) fn observe_combat_pose(
     Some(CombatPoseAnchor {
         fit: fit as *const _ as usize,
         life: body.physical_life()?,
-        clock: fit.clock_for(body, at)?,
+        clock,
         origin: body.world_position()?,
         heading: body.spatial.heading,
         at,
         body_height: body.ordinary_body_profile().height,
         guard: fit.held_guard(&state.physical, &state.installed, body),
+        weapon_strike,
         ground_motion,
         local_avoidance_ready_at: body.spatial.local_avoidance_ready_at,
     })
@@ -359,6 +387,13 @@ pub(crate) fn sample_combat_pose(
     let clip = fit
         .clip_key(anchor.clock.clip)
         .ok_or_else(|| failure("fitted clip is missing"))?;
+    let strike_attachment = if anchor.weapon_strike {
+        let item = fit.strike(clip).and_then(|(_, strike)| strike.equipment.as_ref())
+            .ok_or_else(|| failure("fitted striking attachment is missing"))?;
+        Some(item.item_id.as_str())
+    } else {
+        None
+    };
     let epsilon = state.installed.spatial.epsilon;
     let earlier = anchors.previous.and_then(|earlier| {
         if witnessed.is_some() {
@@ -403,6 +438,7 @@ pub(crate) fn sample_combat_pose(
         .and_then(|bytes| bytes.checked_add(size_of::<CombatPoseSample>()))
         .and_then(|bytes| bytes.checked_add(fit_id.len()))
         .and_then(|bytes| bytes.checked_add(clip.len()))
+        .and_then(|bytes| bytes.checked_add(strike_attachment.map_or(0, str::len)))
         .ok_or_else(|| failure("capacity"))?;
     let mut storage = budget.reserve(bytes).map_err(failure)?;
     if earlier.is_some() {
@@ -441,6 +477,7 @@ pub(crate) fn sample_combat_pose(
         until: anchor.knot(),
         body_height: anchor.body_height,
         guard: anchor.guard,
+        strike_attachment: strike_attachment.map(str::to_owned),
         shapes,
         intermediate,
         end_centers,

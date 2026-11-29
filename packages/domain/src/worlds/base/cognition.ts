@@ -46,6 +46,7 @@ const ranged = {
   },
   contactHit: BASE_RANGED_TEXT.contactHit,
   contactStopped: BASE_RANGED_TEXT.contactStopped,
+  contactGlanced: BASE_RANGED_TEXT.contactGlanced,
   contactSource: BASE_RANGED_TEXT.contactSource,
   terminated: BASE_RANGED_TEXT.terminated,
   observedHit: BASE_RANGED_TEXT.observedHit,

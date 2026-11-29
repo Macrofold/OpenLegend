@@ -156,6 +156,7 @@ export interface CommandInput {
     | 'recover'
     | 'respawn'
     | 'treat-scar'
+    | 'treat-injury'
     | 'learn-record'
     | 'teach';
   constructionPlan?: ConstructionPlan;
@@ -171,6 +172,9 @@ export interface CommandInput {
   activityFamilyId?: string;
   activityArguments?: Record<string, string | number | boolean>;
   methodId?: string;
+  method?: string;
+  injuryId?: string;
+  injuryRevision?: number;
   bindings?: Record<string, string | SurfacePoint>;
   resume?: boolean;
   historyAfter?: number;
@@ -598,6 +602,8 @@ export interface EntityView extends Named {
     fitSha256: string;
     bodyHeight: number;
     guard: boolean;
+    /** Definition of the equipped item confirmed by an active strike. */
+    strikeAttachment?: string;
     animation: {
       clip: string;
       fromPhase: number;
@@ -1324,6 +1330,21 @@ export interface GameView {
     participation?: 'active' | 'exiting' | 'inactive';
     participationRevision?: number;
     statusEffects?: StatusEffectView[];
+    injuries?: Array<{
+      id: string;
+      revision: number;
+      region: string;
+      label: string;
+      explanation: string;
+      stage: 'recovering' | 'fresh' | 'stable' | 'dressed';
+      bleeding: boolean;
+      actions: Array<{
+        label: string;
+        enabled: boolean;
+        reason?: string;
+        command: { type: 'treat-injury'; method: string; injuryId: string; injuryRevision: number };
+      }>;
+    }>;
     id: string;
     position: Position;
     supportSurfaceId: string | null;
@@ -1343,6 +1364,7 @@ export interface GameView {
       until: number;
       bodyHeight: number;
       guard: boolean;
+      strikeAttachment?: string;
     };
     /** World-selected held item for the explicit targeting gesture, without admission work. */
     equippedTargetItem?: { id: string; name: string };

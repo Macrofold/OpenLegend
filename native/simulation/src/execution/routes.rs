@@ -225,7 +225,7 @@ impl PhysicalMutation<'_> {
                 action.id == action_id
                     && (action.is_evading()
                         || action.stage == "working"
-                            && (action.has_ground_motion() || action.is_natural_contact() || action.is_manufacturing()))
+                            && (action.has_ground_motion() || action.is_natural_contact() || action.is_manufacturing() || action.is_treating_injury()))
             })
             .ok_or(ExecutionError::Invariant)?;
         let before = action.remaining_seconds;

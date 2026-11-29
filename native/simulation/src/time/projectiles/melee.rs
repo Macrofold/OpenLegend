@@ -3,7 +3,7 @@
 use super::{Candidate, first_motion, fitted_motion_pose};
 use crate::combat_pose::{BodyFitScratch, BodySweep, active_fit};
 use crate::contact::StrikePhase;
-use crate::contact::sweep::{self, StrikeBoundary, StrikeInterception, StrikeSpan, StruckBody};
+use crate::contact::sweep::{self, FittedStrikeContact, StrikeBoundary, StrikeInterception, StrikeSpan, StruckBody};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{GeometryQueries, SolidSphereHit, SolidSphereSweep};
 use crate::host::{ByteBudget, ByteReservation};
@@ -72,7 +72,7 @@ impl MeleePrediction {
         let mut swings = Vec::with_capacity(count);
         queries.solid_sphere_sweeps.try_reserve_exact(count).map_err(|_| ExecutionError::Capacity)?;
         for (handle, entity, action) in active {
-            if let Some(span) = sweep::span(&core.state.installed, handle, entity, action,
+            if let Some(span) = sweep::span(&core.state.installed, &physical.entities, handle, entity, action,
                 now, horizon, &mut scratch, budget)? {
                 *bound = bound.min(span.seconds);
                 queries.solid_sphere_sweeps.push(span.sweep);
@@ -148,7 +148,13 @@ impl MeleePrediction {
                             guard: fit.held_guard(physical, installed, body), seconds, starts, until,
                         }).striking_contact(fit, &mut scratch, budget, &mut core.journal.meters, span.sweep.radius)?
                         else { return Ok(None); };
-                        (at, Some(contact))
+                        (at, Some(FittedStrikeContact {
+                            predicted: contact,
+                            fit: fit as *const _ as usize,
+                            center: interpolate(sweep[0], sweep[1], at / seconds),
+                            radius: span.sweep.radius,
+                            moving,
+                        }))
                     } else {
                         core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
                         let Some(fraction) = coarse_contact(sweep, [root_from, root_to], candidate.extent,

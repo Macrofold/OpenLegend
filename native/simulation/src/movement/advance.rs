@@ -27,6 +27,7 @@ mod casting;
 mod preparing_food;
 mod fire;
 mod scar_treatment;
+mod injury_treatment;
 mod practice;
 mod coaching;
 mod ranged;
@@ -876,6 +877,19 @@ impl MoveAdvanceCursor {
                             continue;
                         }
                         return self.check_scar_treatment(core);
+                    }
+                    if action.is_treating_injury() {
+                        if entity.world_support().is_none() || installed.capabilities.capability_blocked(Some(entity), "actions")? {
+                            self.fail(&rules.not_applicable.message)?;
+                        } else if action.remaining_seconds > self.seconds + installed.time_epsilon {
+                            core.physical().advance_timed_work(&self.actor_id,
+                                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                                self.seconds, installed.time_epsilon)?;
+                            self.phase = Phase::Done;
+                        } else {
+                            self.finish_injury_treatment(core)?;
+                        }
+                        continue;
                     }
                     if (action.is_picking_up() || action.is_tending_fire()) && action.stage == "working" {
                         if action.remaining_seconds > self.seconds + installed.time_epsilon {

@@ -613,7 +613,7 @@ impl ImpactCursor {
                 Phase::Start => {
                     let (source, action) = self.source(&core.state.physical.entities)?;
                     if action.strike_phase == Some(StrikePhase::Active) {
-                        if ContactRead::action(&core.state.installed, &core.state.physical.entities, source, action).is_none() {
+                        if super::sweep::authorized(&core.state.installed, &core.state.physical.entities, source, action).is_none() {
                             return Ok(ContactStep::Invalidated);
                         }
                         if !self.advance_active(core)? { return Ok(ContactStep::AdvanceComplete); }
@@ -748,12 +748,13 @@ impl ImpactCursor {
                         .entities
                         .get(&self.target)
                         .ok_or(ExecutionError::Invariant)?;
-                    // A still-contracted body uses its current coarse reach.
-                    // The fitted strike and duck pose cannot play over each other.
-                    if source.spatial.local_pose.is_none()
-                        && let Some((_, _, strike)) = super::sweep::installed(&core.state.installed, source, action) {
-                        let seconds = strike.seconds;
-                        return self.begin_active(core, seconds);
+                    if let Some((_, _, strike)) =
+                        super::sweep::installed(&core.state.installed, source, action)
+                    {
+                        if source.spatial.local_pose.is_some() || !strike.matches(definition.kind) {
+                            return Ok(ContactStep::Invalidated);
+                        }
+                        return self.begin_active(core, strike.seconds);
                     }
                     if let Some(ray) = reach(
                         &core.state.installed,
@@ -1087,10 +1088,7 @@ impl ImpactCursor {
     fn advance_active(&mut self, core: &mut CoreMutation<'_>) -> Result<bool, ExecutionError> {
         let (source, action) = self.source(&core.state.physical.entities)?;
         let installed = &core.state.installed;
-        let legal = source.actively_participates()
-            && !installed.capabilities.capability_blocked(Some(source), "actions")?
-            && source.spatial.flight.is_none() && source.spatial.fall_velocity.is_none()
-            && support_parts(source).is_some();
+        let legal = super::sweep::active_stance(installed, source)?;
         let epsilon = installed.time_epsilon;
         let remaining = action.remaining_seconds;
         if !legal {
@@ -1099,36 +1097,59 @@ impl ImpactCursor {
             return Ok(true);
         }
         let done = core.physical().advance_timed_work(&self.source, &self.action, self.seconds, epsilon)?;
-        match self.interception.take() {
-            Some(StrikeInterception::Body(hit)) => self.apply_active_contact(core, hit)?,
-            Some(StrikeInterception::Solid) => {
-                self.hit_reason = Some("obstructed");
-                self.phase = Phase::Result;
+        if let Some(hit) = self.interception.take() {
+            match hit {
+                StrikeInterception::Body(hit) => {
+                    if self.apply_active_contact(core, hit)? {
+                        return Ok(true);
+                    }
+                }
+                StrikeInterception::Solid => {
+                    self.hit_reason = Some("obstructed");
+                    self.phase = Phase::Result;
+                    return Ok(true);
+                }
             }
-            None if done || remaining <= epsilon => {
-                self.hit_reason = Some("out-of-range");
-                self.phase = Phase::Result;
-            }
-            None => return Ok(false),
         }
-        Ok(true)
+        if done || remaining <= epsilon {
+            self.hit_reason = Some("out-of-range");
+            self.phase = Phase::Result;
+            return Ok(true);
+        }
+        Ok(false)
     }
 
-    fn apply_active_contact(&mut self, core: &mut CoreMutation<'_>, hit: StruckBody) -> Result<(), ExecutionError> {
+    fn apply_active_contact(&mut self, core: &mut CoreMutation<'_>, hit: StruckBody) -> Result<bool, ExecutionError> {
         use super::review::{self, Review};
-        self.hit_reason = Some("obstructed");
-        self.phase = Phase::Result;
         let (source, action) = self.source(&core.state.physical.entities)?;
         let physical = &core.state.physical;
         let installed = std::sync::Arc::clone(&core.state.installed);
-        let Some(target) = physical.entities.resolve(hit.handle) else { return Ok(()); };
-        if !may_target(&installed, source, target, hit.life)
+        let Some(target) = physical.entities.resolve(hit.handle) else { return Ok(false); };
+        if target.physical_life() != Some(hit.life)
             || target.world_position().is_none_or(|feet| crate::spatial::distance(feet, hit.root) > installed.spatial.epsilon)
         {
-            return Ok(());
+            return Ok(false);
+        }
+        let surface = if let Some(contact) = hit.fitted {
+            let Some(surface) = contact.recheck(
+                &installed, physical, target, &self.budget, &mut core.journal.meters,
+            )? else {
+                return Ok(false);
+            };
+            Some(surface)
+        } else {
+            None
+        };
+        self.hit_reason = Some("obstructed");
+        self.phase = Phase::Result;
+        if !may_target(&installed, source, target, hit.life) {
+            return Ok(true);
         }
         let definition = ContactRead::action(&installed, &physical.entities, source, action)
             .ok_or(ExecutionError::Invariant)?;
+        let (_, _, strike) = super::sweep::installed(&installed, source, action)
+            .ok_or(ExecutionError::Invariant)?;
+        let form = strike.form;
         let injury = super::ContactInjury::read(&installed, source, target)?;
         let timing = action.attack_execution.as_ref().and_then(|timing| timing.input.map(|input| (timing, input)));
         let timed_factor = timing.map_or(Ok(1.0), |(timing, input)| timing.assess(input).map(|assessment| assessment.injury_factor))?;
@@ -1144,14 +1165,8 @@ impl ImpactCursor {
                 } else {
                     review::strike_digest(definition, injury, &self.budget)
                 }
-            })?, Review::Allowed) { return Ok(()); }
+            })?, Review::Allowed) { return Ok(true); }
         }
-        let surface = hit.fitted.and_then(|contact| {
-            let fit = crate::combat_pose::active_fit(&installed.manifest, target)?;
-            let shape = fit.shapes().get(contact.surface)?;
-            (!shape.guard || fit.held_guard(physical, &installed, target)).then_some((shape, contact))
-        });
-        if hit.fitted.is_some() && surface.is_none() { return Ok(()); }
         let now = physical.header.sim_time;
         let raw = maximum * super::regional::exertion(&installed, source, now);
         let health = target.actor.as_ref().ok_or(ExecutionError::Invariant)?.health;
@@ -1160,13 +1175,15 @@ impl ImpactCursor {
         let toward_source = crate::state::Point { x: -hit.direction.x, y: -hit.direction.y, z: -hit.direction.z };
         let region = if let Some((surface, contact)) = surface {
             if surface.guard {
-                if let Some(defense) = super::guard::apply_fitted_contact(core, &target, toward_source, raw)? {
+                if let Some(defense) = super::guard::apply_fitted_contact(
+                    core, &target, toward_source, contact.geometry.normal, raw,
+                )? {
                     self.target = target;
-                    self.hit_reason = Some("blocked");
+                    self.hit_reason = Some(if defense.glanced { "glanced" } else { "blocked" });
                     self.raw_injury = raw;
                     self.prevented_injury = defense.prevented;
                 }
-                return Ok(());
+                return Ok(true);
             }
             Some((surface.region.as_str(), contact.local_point))
         } else { None };
@@ -1175,11 +1192,12 @@ impl ImpactCursor {
         } else { super::guard::Defense { prevented: 0.0, injury: raw } };
         let damage = if let Some((region, point)) = region {
             super::regional::resolve(core, &target, &self.action, super::regional::RegionalImpact {
-                region, point, harm: defense.injury, penetration: None,
+                region, point, harm: defense.injury, penetration: None, form,
             }, &self.budget)?
         } else { defense.injury };
         self.target = target;
-        self.record_damage(core, health, raw, defense.prevented, damage)
+        self.record_damage(core, health, raw, defense.prevented, damage)?;
+        Ok(true)
     }
 
     fn begin_impact(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
@@ -1253,7 +1271,7 @@ impl ImpactCursor {
             None,
             None,
             &self.budget,
-        )?);
+        )?.with_external_trauma());
         self.phase = Phase::Body;
         Ok(())
     }
@@ -1382,7 +1400,7 @@ impl ImpactCursor {
         let retained_input = action.attack_execution.as_ref().and_then(|timing| timing.contact_permission.as_ref().and(timing.input));
         let reason = self.hit_reason.ok_or(ExecutionError::Invariant)?;
         let hit = reason == "hit";
-        let blocked = reason == "blocked";
+        let blocked = matches!(reason, "blocked" | "glanced");
         let rules = &installed.ordinary_actions.value().natural_contact;
         let suffix = if hit {
             &rules.connected

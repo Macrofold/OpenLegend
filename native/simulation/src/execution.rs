@@ -1506,7 +1506,7 @@ enum Undo {
     },
     Injuries {
         entity: EntityHandle,
-        before: Option<Vec<crate::contact::regional::Injury>>,
+        before: Option<crate::contact::regional::Injuries>,
     },
     Contacts {
         entity: EntityHandle,

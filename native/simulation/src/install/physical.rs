@@ -952,12 +952,18 @@ fn validate_entity(
             let rules = crate::contact::regional::policy(installed.body_policy)
                 .ok_or(InstallError::CurrentFormat)?;
             let mut causes = std::collections::BTreeSet::new();
-            let mut regions = std::collections::BTreeSet::new();
-            if injuries.is_empty() || injuries.iter().any(|injury| {
-                !injury.valid(rules, now) || injury.life > actor.physical_life.unwrap_or(0)
+            let care = crate::contact::regional::care(installed.body_policy);
+            if injuries.active.is_empty() || injuries.active.iter().any(|injury| {
+                !injury.valid(rules, now) || !actor.alive || injury.life != actor.physical_life.unwrap_or(0)
                     || !causes.insert(&injury.cause)
-                    || !regions.insert(&injury.region)
-            }) {
+                    || (injury.severity.is_some() && care.is_none())
+                    || injury.stage == crate::contact::regional::InjuryStage::Resolved
+            }) || injuries.pulse_at.is_some_and(|at| !at.is_finite() || at < 0.0)
+                || injuries.suspended_at.is_some_and(|at| !(0.0..=now).contains(&at))
+                || injuries.suspended_at.is_some() != actor.participation.as_ref().is_some_and(|p| p.phase == "inactive")
+                || injuries.pulse_at.is_some() != injuries.active.iter().any(|injury|
+                    injury.stage == crate::contact::regional::InjuryStage::Fresh)
+            {
                 return Err(InstallError::CurrentFormat);
             }
         }
@@ -1249,6 +1255,7 @@ pub(super) fn validate_physical_item_references(
                 || action.is_treating_scar() && !crate::body::scar_treatment::valid_saved(
                     entity, action, installed.body_policy.as_ref().map(super::VerifiedDefinition::value),
                 )
+                || action.is_treating_injury() && !crate::contact::regional::valid_saved(state, installed, entity, action)
                 || action.is_practice_shot() && !crate::projectile::practice::valid_saved(state, installed, entity, action)
                 || action.is_ranged_attack() && !crate::projectile::loadout::valid_saved(state, installed, entity, action)
                 || action.is_evading() && !crate::movement::evasion::valid_saved(state, installed, entity, action)

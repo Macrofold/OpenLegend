@@ -160,5 +160,5 @@ export function installKnownShieldMethod(world: WorldState) {
  * transmitting harm. Ordinary shield variants keep their existing guard. */
 export function baseFittedShieldBinding(world: WorldState): FittedGuardBinding {
   const shield = installKnownShieldMethod(world).outputs[0]!.definition;
-  return { item: { ...shield }, material: 'absorbing' };
+  return { item: { ...shield }, material: { glanceBelowCosine: 0.22 } };
 }

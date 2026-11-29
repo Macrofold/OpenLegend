@@ -45,6 +45,7 @@ enum Phase {
     Rates,
     Actor,
     Body,
+    Wounds,
     Conditions,
     Work,
     TimedRelease,
@@ -60,6 +61,7 @@ pub(crate) struct EndpointCursor {
     actions: Option<(SliceActions, f64)>,
     rates: Option<StatusIntegrationCursor>,
     body: Option<BodyRateCursor>,
+    wound_pulse: Option<crate::body::HealthChangeCursor>,
     conditions: Option<ConditionReconcileCursor>,
     work: Option<MoveAdvanceCursor>,
     check_pending_release: bool,
@@ -224,6 +226,7 @@ impl EndpointCursor {
             actions,
             rates,
             body: None,
+            wound_pulse: None,
             conditions: None,
             work: None,
             check_pending_release: false,
@@ -256,10 +259,9 @@ impl EndpointCursor {
             ),
             Progress::Occurrence(event) => EndpointStep::Occurrence(event),
             Progress::Personal => EndpointStep::Personal(if self.phase == Phase::Body {
-                self.body
-                    .as_ref()
-                    .ok_or(ExecutionError::Invariant)?
-                    .personal()?
+                self.body.as_ref().ok_or(ExecutionError::Invariant)?.personal()?
+            } else if self.phase == Phase::Wounds {
+                self.wound_pulse.as_ref().ok_or(ExecutionError::Invariant)?.personal()?
             } else {
                 self.work
                     .as_ref()
@@ -346,17 +348,41 @@ impl EndpointCursor {
                         BodyStep::Occurrence(event) => return Ok(Progress::Occurrence(event)),
                         BodyStep::Personal(_) => return Ok(Progress::Personal),
                         BodyStep::Complete => {
-                            let entity = core
-                                .state
-                                .physical
-                                .entities
-                                .resolve(self.actors[self.next])
+                            let entity = core.state.physical.entities.resolve(self.actors[self.next])
                                 .ok_or(ExecutionError::MissingEntity)?;
-                            self.conditions =
-                                Some(ConditionReconcileCursor::new(&entity.id, &self.budget)?);
-                            self.phase = Phase::Conditions;
+                            if entity.actor.as_ref().is_some_and(|actor| actor.injuries.is_some()) {
+                                self.phase = Phase::Wounds;
+                            } else {
+                                self.conditions = Some(ConditionReconcileCursor::new(&entity.id, &self.budget)?);
+                                self.phase = Phase::Conditions;
+                            }
                         }
                     }
+                }
+                Phase::Wounds => {
+                    let id = &core.state.physical.entities.resolve(self.actors[self.next])
+                        .ok_or(ExecutionError::MissingEntity)?.id;
+                    if let Some(pulse) = &mut self.wound_pulse {
+                        let answer = answer.take().map(|answer| match answer {
+                            EndpointAnswer::Occurrence(done) => Ok(BodyAnswer::Occurrence(done)),
+                            EndpointAnswer::Personal(done) => Ok(BodyAnswer::Personal(done)),
+                            _ => Err(ExecutionError::UnfinishedOccurrence),
+                        }).transpose()?;
+                        match pulse.step(core, answer)? {
+                            BodyStep::Occurrence(event) => return Ok(Progress::Occurrence(event)),
+                            BodyStep::Personal(_) => return Ok(Progress::Personal),
+                            BodyStep::Complete => self.wound_pulse = None,
+                        }
+                        continue;
+                    }
+                    if answer.is_some() { return Err(ExecutionError::UnfinishedOccurrence); }
+                    let _scratch = self.budget.reserve(id.len())?;
+                    let id = id.clone();
+                    self.wound_pulse = crate::contact::regional::take_pulse(core, &id, &self.budget)?;
+                    if self.wound_pulse.is_some() { continue; }
+                    crate::contact::regional::advance_wounds(core, &id)?;
+                    self.conditions = Some(ConditionReconcileCursor::new(&id, &self.budget)?);
+                    self.phase = Phase::Conditions;
                 }
                 Phase::Conditions => match self
                     .conditions

@@ -43,7 +43,7 @@ heap_record!(CombatPolicy {
     encounters,
     impact_attention,
     unavailable_text,
-    regional_injuries
+    regional_injuries, regional_care
 });
 heap_record!(ControllerTargets {
     player,

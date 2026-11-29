@@ -337,6 +337,7 @@ pub(crate) enum ActionHoldKey {
     HearthInput(usize),
     ManufactureTool(usize),
     Projectile(usize),
+    Treatment(usize),
 }
 
 impl ActionHoldKey {
@@ -349,6 +350,9 @@ impl ActionHoldKey {
         if let Some(tools) = action.manufacture_tools.as_ref().filter(|tools| !tools.is_empty()) {
             return Some((tools.len(), Self::ManufactureTool));
         }
+        if action.injury_treatment.as_ref().is_some_and(|work| work.stock.is_some()) {
+            return Some((1, Self::Treatment));
+        }
         action.is_projectile_action().then_some((1, Self::Projectile))
     }
 
@@ -358,6 +362,7 @@ impl ActionHoldKey {
             Self::HearthInput(index) => hearth_hold_id(action, *index),
             Self::ManufactureTool(index) => manufacture_hold_id(action, *index),
             Self::Projectile(_) => crate::projectile::hold_id(action),
+            Self::Treatment(index) => format!("{action}:treatment:{index}"),
         }
     }
 }
@@ -531,6 +536,9 @@ pub(crate) fn install(
             action.ammo_item_id.as_deref() == Some(item_id.as_str())
                 && aim.ammunition == *definition && value.amount == 1.0
                 && value.id == aim.reservation_id && value.id == crate::projectile::hold_id(&action.id)
+        } else if let Some(stock) = action.injury_treatment.as_ref().and_then(|work| work.stock.as_ref()) {
+            stock.item == *item_id && stock.definition == *definition && value.amount == 1.0
+                && value.id == ActionHoldKey::Treatment(0).id(&action.id)
         } else {
             return Err(InstallError::UnsupportedFamily(
                 "active resource reservation",

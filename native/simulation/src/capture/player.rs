@@ -239,6 +239,8 @@ pub(super) struct OwnPlayerView<'a> {
     pub held_stock: &'a [(&'a str, f64)],
     #[serde(skip)]
     pub craft_stock: &'a indexmap::IndexMap<&'a str, u64>,
+    #[serde(skip)]
+    pub treatment_stock: bool,
     pub equipped: &'a [crate::install::OwnedItem<'a>],
     pub equipped_target: Option<crate::install::OwnedItem<'a>>,
     #[serde(skip)]

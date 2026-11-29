@@ -27,6 +27,7 @@ mod casting;
 mod preparing_food;
 mod fire;
 mod scar_treatment;
+mod injury_treatment;
 mod practice;
 mod ranged;
 mod attack_timing;
@@ -609,6 +610,10 @@ impl CommandCursor {
         }
         if matches!(self.command, NativeCommand::TreatScar { .. }) {
             self.prepare_scar_view(core)?;
+            return Ok(false);
+        }
+        if matches!(self.command, NativeCommand::TreatInjury { .. }) {
+            self.prepare_injury_view(core)?;
             return Ok(false);
         }
         if matches!(self.command, NativeCommand::Evade { .. }) {
@@ -1623,6 +1628,7 @@ impl CommandCursor {
                                 return Ok(Progress::Geometry);
                             }
                         }
+                        NativeCommand::TreatInjury { .. } => self.prepare_injury_treatment(core)?,
                         NativeCommand::TendFire { .. } => {
                             if self.prepare_fire(core)? { return Ok(Progress::Geometry); }
                         }
@@ -2163,6 +2169,7 @@ impl CommandCursor {
                     let operate_gate = action.is_operating_gate();
                     let projectile = action.is_projectile_action();
                     let manufacturing = action.is_manufacturing();
+                    let treating = action.is_treating_injury();
                     let guard_heading = action.guard.as_ref().map(|guard| guard.facing);
                     let evasion_repeat = action.evasion.as_ref().map(|evasion| evasion.repeat_at);
                     if action.is_cooking() && !self.admit_cook_record(core, &actor_id, &action)? {
@@ -2189,6 +2196,7 @@ impl CommandCursor {
                         continue;
                     }
                     if place_hearth { core.reserve_hearth_holds(&actor_id)?; }
+                    if treating { core.reserve_treatment_stock(&actor_id)?; }
                     if operate_gate { core.physical().claim_gate_edit(&actor_id)?; }
                     if projectile {
                         self.equip_ranged(core)?;
@@ -2287,6 +2295,10 @@ impl CommandCursor {
                         }
                         if matches!(self.command, NativeCommand::TreatScar { .. }) {
                             return self.scar_treatment_started(core, &actor_id);
+                        }
+                        if matches!(self.command, NativeCommand::TreatInjury { .. }) {
+                            self.phase = Phase::AfterDeparture;
+                            continue;
                         }
                         if matches!(self.command, NativeCommand::PracticeShot { .. }) {
                             return self.practice_started(core, &actor_id);

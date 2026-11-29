@@ -195,7 +195,7 @@ impl ActivityDisplayCursor {
                 | NativeCommand::Pickup { .. }
                 | NativeCommand::TendFire { .. }
                 | NativeCommand::Respawn { .. }
-                | NativeCommand::TreatScar { .. }
+                | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. }
                 | NativeCommand::OperateGate { .. }
                 | NativeCommand::PlaceHearth { .. }
                 | NativeCommand::Craft { .. }
@@ -534,7 +534,7 @@ impl ActivityDisplayCursor {
             | NativeCommand::TransferItem { .. }
             | NativeCommand::Respawn { .. }
             | NativeCommand::TendFire { .. }
-            | NativeCommand::TreatScar { .. }
+            | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. }
             | NativeCommand::OperateGate { .. }
             | NativeCommand::PlaceHearth { .. }
             | NativeCommand::Cook { .. }
