@@ -2,6 +2,8 @@
 
 [Collection index](../README.md) · Related: [Southeast Asia](09-southeast-asia.md)
 
+**Situated reading:** [Southern Song Hangzhou](../profiles/east-asia-and-oceania/01-hangzhou-southern-song.md) · [Hanseong and early Joseon](../profiles/east-asia-and-oceania/02-hanseong-and-early-joseon.md) · [Kyoto, Sakai, and Inland Sea towns](../profiles/east-asia-and-oceania/03-kyoto-sakai-and-inland-sea-towns.md). These profiles add markets, homes, family documents, specialist work, and performance to the regional comparison below.
+
 **Scope:** principally 960–1600 CE. These societies exchanged texts, religions, objects, and specialists, but did not share one government, language, costume, or technological timetable. Dates below identify examples rather than a single synchronized “East Asian medieval” setting. Images are historical references, not a selected Open Legend asset set.
 
 ## 1. Orienting the periods

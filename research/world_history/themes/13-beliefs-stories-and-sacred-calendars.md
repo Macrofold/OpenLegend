@@ -76,7 +76,7 @@ Confucian traditions connected ethical cultivation with family relations, learni
 
 Daoist traditions include reflection on the **Dao**, ritual lineages, divine beings, talismans, and practices associated with longevity or immortality. **Yin and yang** describe complementary, changing aspects of cosmic processes rather than a simple division of good and evil. Buddhist, Daoist, and Confucian traditions could interact within the same society, household, or patronage network; competition also mattered.[^26]
 
-For Japan, the [religion chapter](08-religion-myth-and-ritual.md#3-local-divine-presences-and-religious-exchange) explains **kami** and the medieval intertwining of their worship with Buddhism. The [Kyoto and Sakai profile](../profiles/east-asia-and-oceania/03-kyoto-and-sakai-muromachi.md) gives the setting of festivals, temples, performance, and urban patronage.
+For Japan, the [religion chapter](08-religion-myth-and-ritual.md#3-local-divine-presences-and-religious-exchange) explains **kami** and the medieval intertwining of their worship with Buddhism. The [Kyoto and Sakai profile](../profiles/east-asia-and-oceania/03-kyoto-sakai-and-inland-sea-towns.md) gives the setting of festivals, temples, performance, and urban patronage.
 
 ### Mongol Heaven and political legitimacy, thirteenth–fourteenth centuries
 

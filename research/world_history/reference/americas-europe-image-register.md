@@ -51,9 +51,7 @@ The links below were discovered on the named institutional pages and their image
 | Uvs Nuur shore and lake | Modern landscape photograph, uploaded 16 September 2010; exact capture date unspecified. Ecological comparison, not a reconstructed medieval view. | **Oschtan**, own work; [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Unmodified remote image. | [Commons record](https://commons.wikimedia.org/wiki/File:Uvs_nuur.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/d/de/Uvs_nuur.jpg) |
 | Spinifex at Uluṟu | Modern photograph of hummock grass and its environment; exact capture date not established. Botanical/material reference. | **Ellen Forsyth**, published by Parks Australia; [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), as stated on source page. Unmodified remote image. | [Park source](https://uluru.gov.au/discover/nature/plants/spinifex/) · [Image](https://uluru.gov.au/static/a29f7f9e009140c2e642c6e8cb98415f/d4ac0/uktnp-hero-image-spinifex-credit-ellen-forsyth-cc-h.jpg) |
 
-## Selection notes and limits
-
-### Profile — Iberian cities and frontiers
+## Profile — Iberian cities and frontiers
 
 | Reference | Date, place and evidential type | Credit and rights | Verified links |
 |---|---|---|---|
@@ -61,16 +59,21 @@ The links below were discovered on the named institutional pages and their image
 | Silk curtain | Fifteenth-century original; probably Spain, with North African attribution also discussed by museum. | Met **52.20.14**, Purchase, Joseph Pulitzer Bequest, 1952; **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/451094) · [Image](https://images.metmuseum.org/CRDImages/is/original/DP217912.jpg) |
 | Star-shaped luster tile | First half of fifteenth century, probably Málaga; original ceramic, not a modern reconstruction. | Met **41.165.41**, H. O. Havemeyer Collection, Gift of Horace Havemeyer, 1941; **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/450457) · [Image](https://images.metmuseum.org/CRDImages/is/original/DP212532.jpg) |
 
-### General notes
-
-### Profile — Florence and Venice
+## Profile — Florence and Venice
 
 | Reference | Date, place and evidential type | Credit and rights | Verified links |
 |---|---|---|---|
 | Florentine cassone | Mid-fifteenth-century decorated chest; top is a later replacement. | Met **15.119.4**, **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/193194) · [Image](https://images.metmuseum.org/CRDImages/es/original/DP269771.jpg) |
 | Procession in Piazza San Marco | Gentile Bellini, dated 1496, representing a miracle narrative set in 1444; original painting rather than a neutral view of every resident. | Gallerie dell'Accademia, Venice, catalogue **567**; reproduction rights **not established**. Institutional endpoint verified and image inspected. | [Museum record](https://www.gallerieaccademia.it/opera/processione-in-piazza-san-marco/) · [Image](https://www.gallerieaccademia.it/wp-content/uploads/2026/06/567_20Gentile_20Bellini_20Processione_20in_20Piazza_20San_20Marco-1024x534.jpg) |
 
-### General notes
+## Profile — Paris, Bruges, and Nuremberg
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Gruuthuse oratory | Late medieval architecture photographed 25 September 2019; conserved surviving structure. | **Rainer Halama**, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); unmodified reference. | [Record](https://commons.wikimedia.org/wiki/File:Br%C3%BCgge-Dijver_17A-C-Huis_van_de_Heren_van_Gruuthuse_DSC9604.jpg) · [Image](https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Br%C3%BCgge-Dijver_17A-C-Huis_van_de_Heren_van_Gruuthuse_DSC9604.jpg/1280px-Br%C3%BCgge-Dijver_17A-C-Huis_van_de_Heren_van_Gruuthuse_DSC9604.jpg) |
+| Leonhard the woodturner | c.1425, Nuremberg; anonymous commemorative manuscript painting, Amb.317.2°, fol.18v. | Stadtbibliothek Nürnberg; Commons record marks reproduction **Public Domain**. | [Record](https://commons.wikimedia.org/wiki/File:Mendel_I_018_v.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/7/79/Mendel_I_018_v.jpg) |
+
+## Selection notes and limits
 
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.
 - Some NMAI Mississippian object pages withheld imagery during this run pending further review. No older image URL was used to bypass that withholding; Cahokia's landscape and other publicly presented examples supply the illustrations instead.

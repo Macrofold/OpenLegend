@@ -224,3 +224,23 @@
 - **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Bou_inania_DSCF4610.jpg).
 - **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/2/2f/Bou_inania_DSCF4610.jpg>.
 - **Rights/credit:** Robert Prazeres, **CC BY-SA 4.0**, explicitly in file metadata; unmodified external reference.
+
+## Dated profile — Mamluk Cairo and Damascus
+
+### AA23 — Mamluk serving tray
+
+- **Used in:** [02-mamluk-cairo-and-damascus.md](../profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md).
+- **Object/date/place:** Tray, attributed to Egypt, first half of the 14th century; brass originally inlaid with silver. Met 91.1.532.
+- **Image type:** Modern museum photograph of original serving object; object record explains six recessed medallions as places for saucers.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/444533).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/444533/2104075/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA24 — Coste's view of Qaytbay's complex
+
+- **Used in:** [02-mamluk-cairo-and-damascus.md](../profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md).
+- **Object/date/place:** Pascal Coste's exterior view of Sultan Qaytbay's complex, Cairo, 1818–1826; monument dated 1474 in the separate heritage source.
+- **Image type:** Nineteenth-century illustration of medieval architecture; later people and setting must not be used as fifteenth-century evidence.
+- **Canonical source:** [MIT record](https://dome.mit.edu/handle/1721.3/65884); [Wikimedia Commons file metadata](https://commons.wikimedia.org/wiki/File:Pascale_Coste_Qaitbay_complex_Cairo_158284_sv.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/8/80/Pascale_Coste_Qaitbay_complex_Cairo_158284_sv.jpg>.
+- **Rights/credit:** Pascal Coste (died 1879); Commons explicitly marks **Public Domain** in the United States and countries with life-plus-70 terms; unmodified external reference.

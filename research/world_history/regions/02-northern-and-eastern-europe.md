@@ -4,6 +4,8 @@
 
 ## Many northern worlds
 
+The [Paris, Bruges, and Nuremberg profile](../profiles/europe-americas/03-paris-bruges-and-nuremberg.md) complements these routes with household-level evidence from northern commercial cities.
+
 The north was connected by coasts, rivers, islands, and seasonal travel. It also contained sharply different societies: Scandinavian farms and trading towns; Gaelic–Norse island communities; Sámi hunting, fishing, and mixed herding economies; Baltic commercial cities; Rus' principalities and towns; and the multiethnic Grand Duchy of Lithuania. These are not variants of a single fur-clad warrior culture.[^1][^2][^3][^4]
 
 | Place and period | Distinctive social/ecological setting | Useful material vocabulary |

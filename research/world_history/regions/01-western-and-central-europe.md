@@ -6,6 +6,8 @@
 
 ## A useful map of contrasts
 
+The [Paris, Bruges, and Nuremberg profile](../profiles/europe-americas/03-paris-bruges-and-nuremberg.md) adds named households, workshops, charitable institutions, urban songs, and different systems of civic membership.
+
 For a more situated comparison, read [Iberian cities and frontiers](../profiles/europe-americas/01-iberian-cities-and-frontiers.md): Granada's working palace city, Toledo's translators and synagogue, Catalan contracts and shipyards, and the Portuguese university.
 
 | Setting | What organized life | Particularly useful details |
