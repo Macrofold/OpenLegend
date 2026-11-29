@@ -116,8 +116,27 @@ impl AuthoredManifest {
         )
     }
 
+    pub(crate) fn fitted_guard_for_body(&self, body: &crate::state::Entity) -> Option<&crate::contact::guard::FittedGuardBinding> {
+        self.combat_fits.guard_for_body(
+            &body.ordinary_body_profile().id,
+            body.appearance.as_ref().and_then(crate::text::JsText::as_unicode),
+        )
+    }
+
+    pub(super) fn validate_fitted_guards(&self, items: &IndexMap<String, ItemDefinitionRead>) -> Result<(), InstallError> {
+        self.combat_fits.validate_guards(items)
+    }
+
     pub(crate) fn maximum_fit_reach(&self, coarse_maximum: f64) -> f64 {
         coarse_maximum * self.combat_fits.maximum_reach_ratio()
+    }
+
+    pub(crate) fn longest_duck(&self) -> f64 {
+        if self.ranged_policy.as_ref().and_then(|policy| policy.local_avoidance.as_ref()).is_some() {
+            self.combat_fits.longest_duck()
+        } else {
+            0.0
+        }
     }
 
     pub(crate) fn has_strikes(&self) -> bool {

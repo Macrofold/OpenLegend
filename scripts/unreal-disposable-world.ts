@@ -20,6 +20,7 @@ import {
 import { initializeCollisionRuntime } from '../packages/spatial/src/rapier.js';
 import { createWorld, NPC_ID, PLAYER_ID } from '../packages/domain/src/worlds/base/world.js';
 import { entityGet } from '../packages/domain/src/entity-collection.js';
+import { baseFittedShieldBinding } from '../packages/domain/src/worlds/base/shield-family.js';
 import { validateModuleManifest } from '../packages/domain/src/world-modules.js';
 import { createDisposableDatabase } from './disposable-postgres.mjs';
 import { writeRustGameServerStorage } from './rust-game-server-storage.js';
@@ -58,6 +59,7 @@ const fits = receipt
             z.object({
               bodyProfile: z.string().min(1),
               sha256: z.string().regex(/^[a-f0-9]{64}$/),
+              guardAttachment: z.literal(true).optional(),
             }),
           ),
         }),
@@ -89,11 +91,12 @@ try {
     if (!entityGet(world.entities, actor)?.actor)
       throw new Error('Choose a Main character to control in the trial.');
     world.moduleManifest.combatFits = Object.entries(fits).map(
-      ([appearance, { bodyProfile, sha256 }]) => ({
+      ([appearance, { bodyProfile, sha256, guardAttachment }]) => ({
         appearance,
         bodyProfile,
         sha256,
         assetPath: `combat-fits/${sha256}.json`,
+        ...(guardAttachment ? { guard: baseFittedShieldBinding(world) } : {}),
       }),
     );
     validateModuleManifest(world.moduleManifest);

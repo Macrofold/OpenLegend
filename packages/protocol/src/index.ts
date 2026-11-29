@@ -588,13 +588,16 @@ export interface EntityView extends Named {
   positionMeasuredAt?: number;
   /** Contiguous visible ground motion in increasing game time. */
   witnessedMotion?: { points: Array<Position & { at: number }> };
-  /** Fitted pose and picking geometry for the admitted body sample. */
+  /** Fitted picking geometry for the admitted sample or witnessed interval. */
   combatPose?: {
     reference: string;
     from: number;
     until: number;
+    fromRoot: Position;
+    untilRoot: Position;
     fitSha256: string;
     bodyHeight: number;
+    guard: boolean;
     animation: {
       clip: string;
       fromPhase: number;
@@ -603,6 +606,8 @@ export interface EntityView extends Named {
       untilHeading?: number;
     };
     shapes: Array<{ center: Position; radius: number; endCenter?: Position }>;
+    /** Interior clip boundaries with one body-relative center per shape. */
+    shapeKnots?: Array<{ at: number; centers: Position[] }>;
   };
   observedCarried?: {
     items: Array<{ itemKindAsObserved: string }>;
@@ -1329,6 +1334,16 @@ export interface GameView {
     attributes: AttributeView[];
     practice: PracticeProgressView[];
     actionAnimation?: ActionAnimation | null;
+    combatAnimation?: {
+      fitSha256: string;
+      clip: string;
+      phase: number;
+      at: number;
+      rate: number;
+      until: number;
+      bodyHeight: number;
+      guard: boolean;
+    };
     /** World-selected held item for the explicit targeting gesture, without admission work. */
     equippedTargetItem?: { id: string; name: string };
     alive: boolean;

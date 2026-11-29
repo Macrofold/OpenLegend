@@ -249,6 +249,13 @@ export interface CombatFitReference {
   appearance?: string;
   assetPath: string;
   sha256: string;
+  guard?: FittedGuardBinding;
+}
+
+/** Exact shield definition and world-authored response for its fitted face. */
+export interface FittedGuardBinding {
+  item: DefinitionPin;
+  material: 'absorbing';
 }
 
 export interface WorldModuleManifest {
@@ -400,7 +407,7 @@ export function createModuleManifest(
     activityHosts: activityHosts.map((pin) => ({ ...pin })),
     rangedPolicy: rangedPolicy && structuredClone(rangedPolicy),
     rangedPolicyPin: rangedPolicy && definitionPin(rangedPolicy),
-    ...(combatFits.length ? { combatFits: combatFits.map((fit) => ({ ...fit })) } : {}),
+    ...(combatFits.length ? { combatFits: combatFits.map((fit) => structuredClone(fit)) } : {}),
   };
   validateModuleManifest(manifest);
   return manifest;
@@ -505,7 +512,7 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     if (!Array.isArray(manifest.combatFits)) throw new Error('Invalid world combat fit selection.');
     const selected = new Set<string>();
     for (const fit of manifest.combatFits) {
-      object(fit, ['bodyProfile', 'appearance', 'assetPath', 'sha256']);
+      object(fit, ['bodyProfile', 'appearance', 'assetPath', 'sha256', 'guard']);
       if (
         typeof fit.bodyProfile !== 'string' ||
         fit.bodyProfile.length === 0 ||
@@ -516,6 +523,11 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
         !/^[0-9a-f]{64}$/.test(fit.sha256)
       )
         throw new Error('Invalid world combat fit reference.');
+      if (fit.guard !== undefined) {
+        object(fit.guard, ['item', 'material']);
+        if (!isDefinitionPin(fit.guard.item) || fit.guard.material !== 'absorbing')
+          throw new Error('Invalid fitted guard attachment.');
+      }
       selected.add(fit.bodyProfile);
     }
   }

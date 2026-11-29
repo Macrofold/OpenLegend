@@ -212,7 +212,7 @@ impl<'a> CurrentBodyReadScope<'a> {
         &self,
         id: &str,
         current: CurrentNativeFacet<'a>,
-    ) -> Option<crate::runtime::CombatPoseAnchor> {
+    ) -> Option<crate::runtime::CombatPoseAnchors> {
         self.owner
             .current
             .get(id)

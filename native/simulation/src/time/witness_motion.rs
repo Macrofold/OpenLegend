@@ -75,6 +75,27 @@ impl WitnessedContactMotion {
     pub fn is_playable(&self) -> bool {
         self.points.len() > 1
     }
+    /// A fitted pose span reuses a linear subrange of this observed root.
+    /// Intermediate witness knots must agree with the same time and line.
+    pub(crate) fn covers_linear_span(&self, times: [f64; 2], roots: [Point; 2], epsilon: f64) -> bool {
+        let [from, until] = times;
+        if from >= until || until > self.end_time() {
+            return false;
+        }
+        let matches_root = |at, root| {
+            self.points.windows(2).find(|pair| pair[0].at <= at && at <= pair[1].at).is_some_and(|pair| {
+                let position = crate::spatial::interpolate(pair[0].point, pair[1].point,
+                    (at - pair[0].at) / (pair[1].at - pair[0].at));
+                crate::spatial::distance(position, root) <= epsilon
+            })
+        };
+        matches_root(from, roots[0]) && matches_root(until, roots[1])
+            && self.points.iter().filter(|knot| from < knot.at && knot.at < until).all(|knot| {
+                let expected = crate::spatial::interpolate(roots[0], roots[1],
+                    (knot.at - from) / (until - from));
+                crate::spatial::distance(knot.point, expected) <= epsilon
+            })
+    }
     fn end(&self) -> WitnessedMotionPoint {
         *self.points.last().expect("proved path has an endpoint")
     }

@@ -8,7 +8,7 @@ use super::passage::{PassageHit, PassageHits};
 use crate::body::{
     BodyAnswer, BodyStep, HealthChangeCursor, ProjectileContact, ScarEffect, scar_factor,
 };
-use crate::combat_pose::FittedContact;
+use crate::combat_pose::{CombatPoseClock, FittedContact, ValidatedFit};
 use crate::events::{
     AudienceSelection, CompletedOccurrence, EmissionText, EventEmissionIntent, EventScope,
 };
@@ -36,9 +36,13 @@ pub(in super::super) struct ProjectileSettle {
     next: usize,
     started: bool,
     tracks: Option<PassageTracks>,
+    fitted_motion_starts: Vec<FittedMotionStart>,
     scan: Option<PassageScan>,
     passages: Option<PassageHits>,
     next_passage: usize,
+    approaches: Option<PassageHits>,
+    next_approach: usize,
+    early: Option<EarlyReaction>,
     expected_passage: Option<String>,
     exit: Option<ClearedCrossing>,
     terminal: Option<Terminal>,
@@ -90,12 +94,52 @@ struct FittedTerminal {
     hit: FittedContact,
 }
 
+struct EarlyReaction {
+    witness: PassageHit,
+    avoidance: Avoidance,
+}
+
+/// The pre-slice root for a nearby fitted candidate. Settlement checks the
+/// committed position and continuity, never the forecast's destination.
+pub(super) struct FittedMotionStart {
+    pub(super) handle: crate::state::EntityHandle,
+    pub(super) point: Point,
+    pub(super) revision: u64,
+}
+
+fn fit_clock(
+    starts: &[FittedMotionStart],
+    handle: crate::state::EntityHandle,
+    fit: &ValidatedFit,
+    body: &Entity,
+    at: f64,
+) -> Option<CombatPoseClock> {
+    let index = starts
+        .binary_search_by_key(&(handle.slot, handle.generation), |row| {
+            (row.handle.slot, row.handle.generation)
+        })
+        .ok();
+    if let Some(start) = index.and_then(|index| starts.get(index))
+        && let Some(crate::state::Placement::World {
+            position,
+            motion_continuity_revision,
+            ..
+        }) = &body.placement
+        && motion_continuity_revision.unwrap_or(0) == start.revision
+    {
+        return fit.clock_for_motion(body, at, *position != start.point);
+    }
+    fit.clock_for(body, at)
+}
+
 impl ProjectileSettle {
     pub(super) fn new(
         horizon: f64,
         seconds: f64,
         solids: Vec<Option<MovementRayHit>>,
         tracks: Option<PassageTracks>,
+        fitted_motion_starts: Vec<FittedMotionStart>,
+        approaches: Option<PassageHits>,
         reservation: ByteReservation,
     ) -> Self {
         let preexisting = solids.len();
@@ -109,9 +153,13 @@ impl ProjectileSettle {
             next: 0,
             started: false,
             tracks,
+            fitted_motion_starts,
             scan: None,
             passages: None,
             next_passage: 0,
+            approaches,
+            next_approach: 0,
+            early: None,
             expected_passage: None,
             exit: None,
             terminal: None,
@@ -120,12 +168,22 @@ impl ProjectileSettle {
     }
 
     pub(in crate::time) fn current(budget: &ByteBudget) -> Result<Self, ExecutionError> {
-        Ok(Self::new(0.0, 0.0, Vec::new(), None, budget.reserve(size_of::<Self>())?))
+        Ok(Self::new(
+            0.0,
+            0.0,
+            Vec::new(),
+            None,
+            Vec::new(),
+            None,
+            budget.reserve(size_of::<Self>())?,
+        ))
     }
 
     pub(in super::super) fn question(&self) -> Option<&GeometryQueries> {
         self.launched_solids.as_ref().or_else(|| self.scan.as_ref().and_then(PassageScan::request))
-            .or_else(|| self.exit.as_ref().and_then(ClearedCrossing::question)).or_else(|| {
+            .or_else(|| self.exit.as_ref().and_then(ClearedCrossing::question))
+            .or_else(|| self.early.as_ref().and_then(|reaction| reaction.avoidance.question()))
+            .or_else(|| {
             let terminal = self.terminal.as_ref()?;
             terminal.avoidance.as_ref().and_then(Avoidance::question)
                 .or_else(|| terminal.sight.as_ref().map(SightBatch::queries))
@@ -258,6 +316,7 @@ impl ProjectileSettle {
                 self.terminal = self.advance_flight(core, id, solid, elapsed, horizon, budget)?;
                 self.started = true;
                 self.next_passage = 0;
+                self.next_approach = 0;
             }
             if let Some(hits) = &self.passages {
                 let hits = hits.for_flight(*ordinal);
@@ -273,6 +332,78 @@ impl ProjectileSettle {
                     }
                 }
             }
+            if self.terminal.is_none() {
+                if let Some(reaction) = &mut self.early {
+                    let entity = core.state.physical.entities.resolve(reaction.witness.key.animal)
+                        .ok_or(ExecutionError::Invariant)?;
+                    let _name = budget.reserve(entity.id.len())?;
+                    let target = entity.id.clone();
+                    let answer = geometry.take().ok_or(ExecutionError::UnfinishedOccurrence)?;
+                    let result = reaction.avoidance.step(core, &target, id, binding, answer, budget)?;
+                    if matches!(result, AvoidanceStep::Geometry) {
+                        return Ok(ProjectileSettleStep::Geometry);
+                    }
+                    let reaction = self.early.take().ok_or(ExecutionError::Invariant)?;
+                    let _pose = budget.reserve(match &result {
+                        AvoidanceStep::Duck(staged) => staged.id.len(),
+                        _ => 0,
+                    })?;
+                    let pose = match &result {
+                        AvoidanceStep::Duck(staged) => Some(staged.id.clone()),
+                        _ => None,
+                    };
+                    if !matches!(result, AvoidanceStep::Contact) {
+                        let now = core.state.physical.header.sim_time;
+                        let until = reaction.witness.duck.ok_or(ExecutionError::Invariant)?.until;
+                        core.physical().projectile_crossing(id, CrossingChange::Open(
+                            crate::projectile::ProjectileCrossing {
+                                body_id: target,
+                                body_life: reaction.witness.key.life,
+                                entered_at: now,
+                                pose_occurrence_id: pose,
+                                approach_until: Some(until),
+                            },
+                        ))?;
+                    }
+                    if let AvoidanceStep::Duck(staged) = result {
+                        self._reservation.resize(self._reservation.bytes().checked_add(staged.id.len())
+                            .ok_or(ExecutionError::Capacity)?)?;
+                        self.expected_passage = Some(staged.id.clone());
+                        return Ok(ProjectileSettleStep::Event(staged));
+                    }
+                }
+                if let Some(hits) = &self.approaches {
+                    let hits = hits.for_flight(*ordinal);
+                    while let Some(&witness) = hits.get(self.next_approach) {
+                        self.next_approach += 1;
+                        let Some(duck) = witness.duck.filter(|_| witness.at <= self.seconds) else {
+                            continue;
+                        };
+                        let physical = &core.state.physical;
+                        let flight = &physical.projectiles.flights.get(id).ok_or(ExecutionError::Invariant)?.flight;
+                        let now = physical.header.sim_time;
+                        let epsilon = core.state.installed.spatial.epsilon;
+                        let Some(body) = physical.entities.resolve(witness.key.animal).filter(|body| {
+                            body.physical_life() == Some(witness.key.life)
+                                && !early_duck::already_observed(flight, body)
+                                && body.world_position().is_some_and(|foot| distance(foot, duck.foot) <= epsilon)
+                        }) else {
+                            continue;
+                        };
+                        if duck.until < now || distance(flight.position, witness.origin) > epsilon {
+                            continue;
+                        }
+                        let _name = budget.reserve(body.id.len())?;
+                        let target = body.id.clone();
+                        let point = flight.position;
+                        let Some(avoidance) = Avoidance::prepare(core, &target, point, true, binding, budget)? else {
+                            continue;
+                        };
+                        self.early = Some(EarlyReaction { witness, avoidance });
+                        return Ok(ProjectileSettleStep::Geometry);
+                    }
+                }
+            }
             if let Some(terminal) = &mut self.terminal {
                 if let Some(next) =
                     terminal.step(core, binding, geometry.take(), event.take(), budget)?
@@ -283,7 +414,12 @@ impl ProjectileSettle {
                     let prior = self.terminal.take().ok_or(ExecutionError::Invariant)?;
                     // The projectile has already travelled to this boundary. Reuse
                     // its reached solid candidate and test the actual new bodies.
-                    self.terminal = Terminal::prepare_at(core, id, prior.solid.as_deref(), budget)?;
+                    let starts = if *ordinal < self.preexisting {
+                        self.fitted_motion_starts.as_slice()
+                    } else {
+                        &[]
+                    };
+                    self.terminal = Terminal::prepare_at(core, id, prior.solid.as_deref(), starts, budget)?;
                     continue;
                 }
                 self.terminal = None;
@@ -316,6 +452,11 @@ impl ProjectileSettle {
         let time_epsilon = core.state.installed.time_epsilon;
         let space_epsilon = core.state.installed.spatial.epsilon;
         let (point, travel) = flight.travel(elapsed);
+        let starts = if elapsed > 0.0 {
+            self.fitted_motion_starts.as_slice()
+        } else {
+            &[]
+        };
         let solid = solid.and_then(|hit| {
             let hit_at = hit.fraction * horizon.min(flight.remaining_range / flight.speed);
             (hit_at <= elapsed + time_epsilon)
@@ -341,8 +482,9 @@ impl ProjectileSettle {
                 ) {
                     let root = JointTransform::heading(origin, source.spatial.heading);
                     let mut scratch = BodyFitScratch::default();
+                    let handle = state.entities.handle(&source.id).ok_or(ExecutionError::Invariant)?;
                     let (prepared, frame) = scratch.sample(
-                        fit, height, root, fit.clock_for(source, at), budget,
+                        fit, height, root, fit_clock(starts, handle, fit, source, at), budget,
                     )?;
                     source_exited = prepared.with_guard(fit.held_guard(state, installed, source))
                         .first_contact_at(frame, [point, point], 0.0..=0.0, &mut core.journal.meters)?
@@ -359,7 +501,7 @@ impl ProjectileSettle {
                 source_exited,
             },
         )?;
-        Terminal::prepare_at(core, id, solid.as_deref(), budget)
+        Terminal::prepare_at(core, id, solid.as_deref(), starts, budget)
     }
 }
 
@@ -368,6 +510,7 @@ impl Terminal {
         core: &mut CoreMutation<'_>,
         id: &str,
         solid: Option<&str>,
+        starts: &[FittedMotionStart],
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         let state = &core.state.physical;
@@ -411,7 +554,7 @@ impl Terminal {
                         return false;
                     }
                     let root = JointTransform::heading(origin, candidate.spatial.heading);
-                    let clock = fit.clock_for(candidate, state.header.sim_time);
+                    let clock = fit_clock(starts, handle, fit, candidate, state.header.sim_time);
                     let hit = scratch.sample(fit, height, root, clock, budget)
                         .and_then(|(prepared, frame)| {
                             prepared.with_guard(fit.held_guard(state, installed, candidate))
@@ -512,7 +655,8 @@ impl Terminal {
                     crate::projectile::ProjectileCrossing {
                         body_id: body.into(),
                         body_life: self.body_life.ok_or(ExecutionError::Invariant)?,
-                        pose_occurrence_id: expected,
+                        pose_occurrence_id: Some(expected),
+                        approach_until: None,
                         entered_at,
                     },
                 ))?;
@@ -528,6 +672,7 @@ impl Terminal {
                     match avoidance.step(core, body, &self.shot, binding, answer, budget)? {
                         AvoidanceStep::Geometry => return Ok(Some(ProjectileSettleStep::Geometry)),
                         AvoidanceStep::Contact => {}
+                        AvoidanceStep::SeenWithoutDuck => return Err(ExecutionError::Invariant),
                         AvoidanceStep::Duck(staged) => {
                             self.avoidance = None;
                             self.phase = Phase::DuckSettled;
@@ -540,7 +685,7 @@ impl Terminal {
                 } else {
                     let point = core.state.physical.projectiles.flights.get(&self.shot)
                         .ok_or(ExecutionError::Invariant)?.flight.position;
-                    self.avoidance = Avoidance::prepare(core, body, point, binding, budget)?;
+                    self.avoidance = Avoidance::prepare(core, body, point, false, binding, budget)?;
                     if self.avoidance.is_some() {
                         return Ok(Some(ProjectileSettleStep::Geometry));
                     }
@@ -724,11 +869,21 @@ impl Terminal {
                     let travel = flight.direction;
                     let direction = Point { x: -travel.x, y: -travel.y, z: -travel.z };
                     let installed = core.state.installed.clone();
-                    let (surface, penetration, guard_eligible) = if let Some(fitted) = &self.fitted {
+                    let (surface, penetration) = if let Some(fitted) = &self.fitted {
                         let fit = installed.manifest.fit_for(&fitted.profile)
                             .ok_or(ExecutionError::Invariant)?;
                         let surface = fit.shapes().get(fitted.hit.surface)
                             .ok_or(ExecutionError::Invariant)?;
+                        if surface.guard {
+                            let stopped = crate::contact::guard::apply_fitted_contact(core, &id, direction, injury)?;
+                            self.raw_injury = injury;
+                            self.prevented_injury = stopped.map_or(0.0, |defense| defense.prevented);
+                            self.before = Some(before);
+                            self.after = before;
+                            self.phase = Phase::Physical;
+                            drop(storage);
+                            continue;
+                        }
                         let ammunition = installed.retained.items.get(&flight.ammunition.id)
                             .filter(|definition| definition.pin == flight.ammunition)
                             .and_then(|definition| definition.ammunition.as_ref())
@@ -741,11 +896,11 @@ impl Terminal {
                                 budget_per_harm,
                             }
                         });
-                        (Some(surface), penetration, surface.guard)
+                        (Some(surface), penetration)
                     } else {
-                        (None, None, true)
+                        (None, None)
                     };
-                    let defense = if guard_eligible {
+                    let defense = if surface.is_none() {
                         crate::contact::guard::apply_contact(core, &id, direction, injury)?
                     } else {
                         crate::contact::guard::Defense { prevented: 0.0, injury }

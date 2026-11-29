@@ -57,23 +57,32 @@ impl PreparedContacts {
         references: &PlayerReferences<'_>,
     ) {
         let Some(first) = self.first_combat_pose.take() else { return };
+        let mut motion = self.motion.iter().peekable();
         for (index, row) in read.bodies().enumerate().skip(first) {
             let Some(row) = row else { continue };
             let Some(sample) = row.combat_pose else { continue };
-            let at = sample.at;
+            while motion.peek().is_some_and(|prepared| prepared.contact < index) { motion.next(); }
+            let mut has_span = sample.from.at < sample.until.at
+                && motion.peek().is_some_and(|prepared| prepared.contact == index);
+            let interior_bytes = if has_span {
+                sample.intermediate.len() * (size_of::<CombatShapeKnot>() + size_of::<Point>() * sample.shapes.len())
+            } else { 0 };
             let bytes = crate::player_references::PRIVATE_CURSOR_BYTES + sample.fit_id.len()
-                + sample.clip.len() + std::mem::size_of::<CombatSphereView>() * sample.shapes.len();
+                + sample.clip.len() + size_of::<CombatSphereView>() * sample.shapes.len();
             let size = self.custody.bytes();
-            if self.custody.resize(size.saturating_add(bytes)).is_err() { break; }
+            let fixed = size.saturating_add(bytes);
+            if self.custody.resize(fixed.saturating_add(interior_bytes)).is_err() {
+                if !has_span || self.custody.resize(fixed).is_err() { break; }
+                has_span = false;
+            }
+            let from = if has_span { sample.from } else { sample.until };
             let contact = &mut self.entities[index];
             let Some(reference) = references.seal_combat_pose(&CombatPoseStamp {
                 contact: contact.id.as_str(),
-                at,
                 fit: &sample.fit_id,
                 clip: &sample.clip,
-                phase: sample.phase,
-                origin: contact.position,
-                heading: contact.heading,
+                from,
+                until: sample.until,
                 body_height: sample.body_height,
                 guard: sample.guard,
             }) else {
@@ -82,21 +91,30 @@ impl PreparedContacts {
             };
             contact.combat_pose = Some(CombatPoseView {
                 reference,
-                from: at,
-                until: at,
+                from: from.at,
+                until: sample.until.at,
+                from_root: from.origin,
+                until_root: sample.until.origin,
                 fit_sha256: sample.fit_id.clone(),
                 body_height: sample.body_height,
+                guard: sample.guard,
                 animation: CombatAnimationView {
                     clip: sample.clip.clone(),
-                    from_phase: sample.phase,
-                    until_phase: sample.phase,
-                    from_heading: contact.heading,
-                    until_heading: contact.heading,
+                    from_phase: from.phase,
+                    until_phase: sample.until.phase,
+                    from_heading: from.heading,
+                    until_heading: sample.until.heading,
                 },
-                shapes: sample.shapes.iter().map(|shape| CombatSphereView {
-                    center: shape.center,
+                shapes: sample.shapes.iter().enumerate().map(|(index, shape)| CombatSphereView {
+                    center: if has_span { shape.center } else { sample.end_centers.get(index).copied().unwrap_or(shape.center) },
+                    end_center: if has_span { sample.end_centers.get(index).copied() } else { None },
                     radius: shape.radius,
                 }).collect(),
+                shape_knots: if has_span {
+                    sample.intermediate.iter().map(|knot| CombatShapeKnot {
+                        at: knot.at, centers: knot.centers.clone(),
+                    }).collect()
+                } else { Vec::new() },
             });
         }
     }
@@ -146,13 +164,16 @@ impl PreparedContacts {
             while withdrawn.peek().is_some_and(|index| *index < prepared.contact) {
                 withdrawn.next();
             }
+            let contact = &mut self.entities[prepared.contact];
             if withdrawn.peek() == Some(&prepared.contact) {
+                if contact.combat_pose.as_ref().is_some_and(|pose| pose.from < pose.until) {
+                    contact.combat_pose = None;
+                }
                 continue;
             }
-            let contact = &mut self.entities[prepared.contact];
             if contact.combat_pose.as_ref().is_some_and(|pose| {
-                pose.from != prepared.motion.end_time()
-                    || contact.position != prepared.motion.end_position()
+                pose.from == pose.until && (pose.until != prepared.motion.end_time()
+                    || pose.until_root != prepared.motion.end_position())
             }) {
                 contact.combat_pose = None;
             }
@@ -234,9 +255,18 @@ struct StorageHint {
 }
 
 #[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct CombatSphereView {
     center: Point,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end_center: Option<Point>,
     radius: f64,
+}
+
+#[derive(PartialEq, Serialize)]
+struct CombatShapeKnot {
+    at: f64,
+    centers: Vec<Point>,
 }
 
 #[derive(PartialEq, Serialize)]
@@ -255,10 +285,15 @@ struct CombatPoseView {
     reference: String,
     from: f64,
     until: f64,
+    from_root: Point,
+    until_root: Point,
     fit_sha256: String,
     body_height: f64,
+    guard: bool,
     animation: CombatAnimationView,
     shapes: Vec<CombatSphereView>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    shape_knots: Vec<CombatShapeKnot>,
 }
 
 impl PartialEq for CombatPoseView {
@@ -267,10 +302,14 @@ impl PartialEq for CombatPoseView {
         // reference remains usable for that same sample on this contact.
         self.from == other.from
             && self.until == other.until
+            && self.from_root == other.from_root
+            && self.until_root == other.until_root
             && self.fit_sha256 == other.fit_sha256
             && self.body_height == other.body_height
+            && self.guard == other.guard
             && self.animation == other.animation
             && self.shapes == other.shapes
+            && self.shape_knots == other.shape_knots
     }
 }
 

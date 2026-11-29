@@ -360,7 +360,9 @@ impl ProjectileState {
         for row in self.flights.values() {
             let flight = &row.flight;
             for entry in flight.encounters.iter().flat_map(|entries| entries.values()) {
-                if let Ok(record) = history.original(&entry.pose_occurrence_id) {
+                if let Some(pose) = &entry.pose_occurrence_id
+                    && let Ok(record) = history.original(pose)
+                {
                     let event = record.event();
                     if event.event_type != "body-ducked"
                         || event.at != entry.entered_at

@@ -2,11 +2,14 @@
 //! Current sight owns the compact anchor and its lease.
 
 use super::{NativeWorldSession, RuntimeError, failure};
-use crate::combat_pose::{BodyFitScratch, CombatPoseClock, JointTransform, active_fit};
+use crate::combat_pose::{
+    BodyFitScratch, CombatPoseClock, JointTransform, SphereFrame, ValidatedFit, active_fit,
+};
 use crate::host::retained_size::heap_record;
 use crate::host::{ByteBudget, ByteReservation};
 use crate::simulation::SimulationState;
-use crate::state::{Entity, Point};
+use crate::state::{Entity, Placement, Point};
+use crate::time::witness_motion::WitnessedContactMotion;
 use std::mem::size_of;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,9 +22,53 @@ pub(crate) struct CombatPoseAnchor {
     at: f64,
     body_height: f64,
     guard: bool,
+    ground_motion: Option<u64>,
+    local_avoidance_ready_at: Option<f64>,
 }
 
 heap_record!(CombatPoseAnchor {});
+
+/// Exact endpoints retained within one direct sight lease.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct CombatPoseAnchors {
+    pub(crate) current: CombatPoseAnchor,
+    pub(crate) previous: Option<CombatPoseAnchor>,
+}
+
+heap_record!(CombatPoseAnchors {});
+
+#[derive(Clone, Copy, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CombatPoseKnot {
+    pub at: f64,
+    pub phase: f64,
+    pub origin: Point,
+    pub heading: f64,
+}
+
+impl CombatPoseAnchor {
+    fn knot(self) -> CombatPoseKnot {
+        CombatPoseKnot {
+            at: self.at,
+            phase: self.clock.phase,
+            origin: self.origin,
+            heading: self.heading,
+        }
+    }
+
+    pub(crate) fn follows_motion(self, earlier: Self) -> bool {
+        earlier.at < self.at
+            && earlier.life == self.life
+            && earlier.fit == self.fit
+            && earlier.ground_motion.is_some()
+            && earlier.ground_motion == self.ground_motion
+            && earlier.local_avoidance_ready_at == self.local_avoidance_ready_at
+            && earlier.origin != self.origin
+            && earlier.heading == self.heading
+            && earlier.body_height == self.body_height
+            && earlier.guard == self.guard
+    }
+}
 
 #[derive(Clone, Copy)]
 pub struct CombatPoseSphere {
@@ -33,14 +80,22 @@ pub struct CombatPoseSphere {
 pub struct CombatPoseSample {
     pub fit_id: String,
     pub clip: String,
-    pub phase: f64,
-    pub at: f64,
+    pub from: CombatPoseKnot,
+    pub until: CombatPoseKnot,
     pub guard: bool,
     /// Ordinary body height drives rig scale even while a fitted duck lowers
     /// the inherited coarse movement envelope.
     pub body_height: f64,
+    /// One center per shape at each interior fitted clip boundary.
+    pub intermediate: Vec<CombatPoseCenters>,
     pub shapes: Vec<CombatPoseSphere>,
+    pub end_centers: Vec<Point>,
     _storage: ByteReservation,
+}
+
+pub struct CombatPoseCenters {
+    pub at: f64,
+    pub centers: Vec<Point>,
 }
 
 pub struct StampedCombatPoint<'a> {
@@ -48,12 +103,81 @@ pub struct StampedCombatPoint<'a> {
     pub physical_life: u64,
     pub fit_id: &'a str,
     pub clip: &'a str,
-    pub phase: f64,
+    pub from: CombatPoseKnot,
+    pub until: CombatPoseKnot,
+    pub displayed_at: f64,
     pub guard: bool,
     pub body_height: f64,
-    pub origin: Point,
-    pub heading: f64,
     pub point: Point,
+}
+
+/// A player's own published pose. It authorizes presentation within the
+/// current pose interval, and carries no hit shapes or public aiming stamp.
+#[derive(Clone, Copy, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CombatAnimationCue<Text> {
+    pub fit_sha256: Text,
+    pub clip: Text,
+    pub phase: f64,
+    pub at: f64,
+    pub rate: f64,
+    pub until: f64,
+    pub body_height: f64,
+    pub guard: bool,
+}
+
+impl CombatAnimationCue<&str> {
+    /// Copy the two borrowed labels. The projection owner reserves them first.
+    pub fn into_owned(self) -> CombatAnimationCue<String> {
+        CombatAnimationCue {
+            fit_sha256: self.fit_sha256.into(),
+            clip: self.clip.into(),
+            phase: self.phase,
+            at: self.at,
+            rate: self.rate,
+            until: self.until,
+            body_height: self.body_height,
+            guard: self.guard,
+        }
+    }
+}
+
+pub(crate) fn own_combat_animation<'a>(
+    state: &'a SimulationState,
+    body: &Entity,
+) -> Option<CombatAnimationCue<&'a str>> {
+    let actor = body.actor.as_ref().filter(|actor| actor.alive && !actor.incapacitated)?;
+    let duck = body.spatial.local_pose.as_ref();
+    let action = actor.action.as_ref();
+    let active_strike = action.filter(|action| action.strike_phase == Some(crate::contact::StrikePhase::Active));
+    if active_strike.is_none() && !action.is_some_and(|action| action.guard.is_some()) && duck.is_none() {
+        return None;
+    }
+    let manifest = &state.installed.manifest;
+    let fit = active_fit(manifest, body)?;
+    let strike = active_strike.and_then(|action| fit.strike(action.definition_id.as_deref()?));
+    let guard = fit.held_guard(&state.physical, &state.installed, body);
+    if strike.is_none() && !guard && duck.is_none() {
+        return None;
+    }
+    let at = state.physical.header.sim_time;
+    let clock = fit.clock_for(body, at)?;
+    let end = strike.filter(|_| duck.is_none()).map_or(1.0, |(_, strike)| strike.end_phase);
+    let rate = if clock.phase < end { clock.rate() } else { 0.0 };
+    let until = if rate > 0.0 { at + (end - clock.phase) / rate } else { at };
+    let until = duck.map_or(until, |pose| until.min(pose.restore_at.max(at)));
+    let rate = if until > at { rate } else { 0.0 };
+    let profile = body.ordinary_body_profile();
+    Some(CombatAnimationCue {
+        fit_sha256: manifest.fit_digest(&profile.id)?,
+        clip: fit.clip_key(clock.clip)?,
+        phase: clock.phase,
+        at,
+        rate,
+        until,
+        body_height: profile.height,
+        guard,
+    })
 }
 
 impl NativeWorldSession {
@@ -64,6 +188,9 @@ impl NativeWorldSession {
         &self,
         intent: StampedCombatPoint<'_>,
     ) -> Result<bool, RuntimeError> {
+        if !(intent.from.at..=intent.until.at).contains(&intent.displayed_at) {
+            return Ok(false);
+        }
         self.require_active()?;
         let simulation = self.session.accepted().map_err(failure)?;
         let state = &simulation.state;
@@ -83,7 +210,15 @@ impl NativeWorldSession {
         }) else {
             return Ok(false);
         };
-        let Some(clock) = fit.authorized_clock(intent.clip, intent.phase) else {
+        let span = intent.until.at - intent.from.at;
+        let fraction = if span == 0.0 {
+            0.0
+        } else {
+            (intent.displayed_at - intent.from.at) / span
+        };
+        let phase = intent.from.phase + (intent.until.phase - intent.from.phase) * fraction;
+        let origin = crate::spatial::interpolate(intent.from.origin, intent.until.origin, fraction);
+        let Some(clock) = fit.authorized_clock(intent.clip, phase) else {
             return Ok(false);
         };
         let mut scratch = BodyFitScratch::default();
@@ -91,7 +226,7 @@ impl NativeWorldSession {
             .sample(
                 fit,
                 intent.body_height,
-                JointTransform::heading(intent.origin, intent.heading),
+                JointTransform::heading(origin, intent.from.heading),
                 Some(clock),
                 &self.budget,
             )
@@ -124,6 +259,18 @@ pub(crate) fn observe_combat_pose(
     }
     let fit = active_fit(&state.installed.manifest, body)?;
     let at = state.physical.header.sim_time;
+    let ground_motion = body.actor.as_ref().and_then(|actor| actor.action.as_ref()).and_then(|action| {
+        let Placement::World { motion_continuity_revision, .. } = body.placement.as_ref()? else {
+            return None;
+        };
+        (body.spatial.flight.is_none()
+            && body.spatial.local_pose.is_none()
+            && action.stage == "approaching"
+            && action.has_ground_motion()
+            && action.guard.is_none()
+            && action.strike_motion.is_none())
+            .then_some(motion_continuity_revision.unwrap_or(0))
+    });
     Some(CombatPoseAnchor {
         fit: fit as *const _ as usize,
         life: body.physical_life()?,
@@ -133,18 +280,23 @@ pub(crate) fn observe_combat_pose(
         at,
         body_height: body.ordinary_body_profile().height,
         guard: fit.held_guard(&state.physical, &state.installed, body),
+        ground_motion,
+        local_avoidance_ready_at: body.spatial.local_avoidance_ready_at,
     })
 }
 
-/// Convert a still-admitted sight anchor into body-relative spheres for
-/// presentation. The caller checks the exact current sight lease and root.
+/// Sample body-relative spheres at an exact sight anchor or across the
+/// admitted linear root's bounded clip cells. The view owns this storage
+/// until it releases the captured body. The caller verifies the sight lease.
 pub(crate) fn sample_combat_pose(
     state: &SimulationState,
     body_id: &str,
     appearance: &str,
-    anchor: CombatPoseAnchor,
+    anchors: CombatPoseAnchors,
+    witness: Option<&WitnessedContactMotion>,
     budget: &ByteBudget,
 ) -> Result<Option<CombatPoseSample>, RuntimeError> {
+    let anchor = anchors.current;
     let Some(body) = state.physical.entities.get(body_id).filter(|body| {
         body.physical_life() == Some(anchor.life)
             && body.actively_participates()
@@ -165,15 +317,48 @@ pub(crate) fn sample_combat_pose(
     else {
         return Ok(None);
     };
-    let clock = anchor.clock;
     let fit_id = state
         .installed
         .manifest
         .fit_digest(&body.ordinary_body_profile().id)
         .ok_or_else(|| failure("fitted combat definition is missing"))?;
     let clip = fit
-        .clip_key(clock.clip)
+        .clip_key(anchor.clock.clip)
         .ok_or_else(|| failure("fitted clip is missing"))?;
+    let epsilon = state.installed.spatial.epsilon;
+    let earlier = anchors.previous.filter(|earlier| {
+        anchor.follows_motion(*earlier)
+            && fit.continuous_move_span(earlier.clock, anchor.clock)
+            && witness.is_some_and(|motion| {
+                motion.covers_linear_span(
+                    [earlier.at, anchor.at],
+                    [earlier.origin, anchor.origin],
+                    epsilon,
+                )
+            })
+    });
+    // Use the same clip-cell chords as the authoritative contact solver. A
+    // delayed view with too many cells can still publish its exact endpoint.
+    const MAX_INTERIOR_KEYS: usize = 6;
+    let mut keys = [0.0; MAX_INTERIOR_KEYS];
+    let mut key_count = 0;
+    let mut earlier = earlier.filter(|earlier| {
+        let mut phase = earlier.clock.phase;
+        loop {
+            let after = phase.next_up();
+            let cycle = after.floor();
+            let next = cycle + fit.clip_next_knot(anchor.clock.clip, after - cycle).unwrap_or(1.0);
+            if next >= anchor.clock.phase {
+                return true;
+            }
+            if next <= phase || key_count == keys.len() {
+                return false;
+            }
+            keys[key_count] = next;
+            key_count += 1;
+            phase = next;
+        }
+    });
     let bytes = fit
         .shapes()
         .len()
@@ -182,44 +367,71 @@ pub(crate) fn sample_combat_pose(
         .and_then(|bytes| bytes.checked_add(fit_id.len()))
         .and_then(|bytes| bytes.checked_add(clip.len()))
         .ok_or_else(|| failure("capacity"))?;
-    let storage = budget.reserve(bytes).map_err(failure)?;
-    let root = JointTransform::heading(
-        Point {
-            x: 0.0,
-            y: 0.0,
-            z: 0.0,
-        },
-        anchor.heading,
-    );
+    let mut storage = budget.reserve(bytes).map_err(failure)?;
+    if earlier.is_some() {
+        let extra = (key_count + 1) * fit.shapes().len() * size_of::<Point>()
+            + key_count * size_of::<CombatPoseCenters>();
+        if storage.resize(bytes.saturating_add(extra)).is_err() {
+            earlier = None;
+        }
+    }
+    if earlier.is_none() {
+        key_count = 0;
+    }
+    let from = earlier.unwrap_or(anchor);
     let mut scratch = BodyFitScratch::default();
+    let shapes = sample_relative_shapes(&mut scratch, fit, from, from.clock, budget, |frame| CombatPoseSphere {
+        center: frame.center,
+        radius: frame.radius,
+    })?;
+    let mut intermediate = Vec::new();
+    intermediate.try_reserve_exact(key_count).map_err(failure)?;
+    for phase in &keys[..key_count] {
+        let fraction = (*phase - from.clock.phase) / (anchor.clock.phase - from.clock.phase);
+        let at = from.at + (anchor.at - from.at) * fraction;
+        let clock = fit.authorized_clock(clip, *phase).ok_or_else(|| failure("fitted clip is missing"))?;
+        let centers = sample_relative_shapes(&mut scratch, fit, anchor, clock, budget, |frame| frame.center)?;
+        intermediate.push(CombatPoseCenters { at, centers });
+    }
+    let end_centers = if earlier.is_some() {
+        sample_relative_shapes(&mut scratch, fit, anchor, anchor.clock, budget, |frame| frame.center)?
+    } else {
+        Vec::new()
+    };
+    Ok(Some(CombatPoseSample {
+        fit_id: fit_id.to_owned(),
+        clip: clip.to_owned(),
+        from: from.knot(),
+        until: anchor.knot(),
+        body_height: anchor.body_height,
+        guard: anchor.guard,
+        shapes,
+        intermediate,
+        end_centers,
+        _storage: storage,
+    }))
+}
+
+fn sample_relative_shapes<T>(
+    scratch: &mut BodyFitScratch,
+    fit: &ValidatedFit,
+    anchor: CombatPoseAnchor,
+    clock: CombatPoseClock,
+    budget: &ByteBudget,
+    project: impl Fn(SphereFrame) -> T,
+) -> Result<Vec<T>, RuntimeError> {
+    let root = JointTransform::heading(Point { x: 0.0, y: 0.0, z: 0.0 }, anchor.heading);
     let (prepared, phase) = scratch
         .sample(fit, anchor.body_height, root, Some(clock), budget)
         .map_err(failure)?;
-    let mut shapes = Vec::new();
-    shapes
-        .try_reserve_exact(fit.shapes().len())
-        .map_err(failure)?;
+    let mut result = Vec::new();
+    result.try_reserve_exact(fit.shapes().len()).map_err(failure)?;
     for (index, shape) in fit.shapes().iter().enumerate() {
         if shape.guard && !anchor.guard {
             continue;
         }
-        let frame = prepared
-            .shape(index)
-            .ok_or_else(|| failure("fitted surface is missing"))?
-            .frame(phase);
-        shapes.push(CombatPoseSphere {
-            center: frame.center,
-            radius: frame.radius,
-        });
+        let frame = prepared.shape(index).ok_or_else(|| failure("fitted surface is missing"))?.frame(phase);
+        result.push(project(frame));
     }
-    Ok(Some(CombatPoseSample {
-        fit_id: fit_id.to_owned(),
-        clip: clip.to_owned(),
-        phase: clock.phase,
-        at: anchor.at,
-        body_height: anchor.body_height,
-        guard: anchor.guard,
-        shapes,
-        _storage: storage,
-    }))
+    Ok(result)
 }

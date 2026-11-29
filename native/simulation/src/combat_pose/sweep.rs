@@ -33,6 +33,24 @@ impl CombatPoseClock {
     }
 }
 
+impl ValidatedFit {
+    /// A shared moving clip and monotonically advancing clock. Callers still
+    /// split its shape path at the authored sample knots.
+    pub(crate) fn continuous_move_span(
+        &self,
+        from: CombatPoseClock,
+        until: CombatPoseClock,
+    ) -> bool {
+        self.motion_clips[1] == Some(from.clip)
+            && from.clip == until.clip
+            && from.rate == until.rate
+            && from.rate > 0.0
+            && from.phase.is_finite()
+            && until.phase.is_finite()
+            && from.phase < until.phase
+    }
+}
+
 impl BodyFitScratch {
     /// Prepare the common instantaneous frame for current contact, release
     /// review and observer projection. The returned fraction chooses the
@@ -81,6 +99,7 @@ pub(crate) struct BodySweep {
     pub clock: Option<CombatPoseClock>,
     pub guard: bool,
     pub seconds: f64,
+    pub starts: f64,
     pub until: f64,
 }
 
@@ -122,8 +141,11 @@ impl BodySweep {
             return Ok(prepared.with_guard(self.guard).first_contact_at(fraction, self.flight, 0.0..=0.0, meters)?
                 .map(|contact| (0.0, contact)));
         }
-        let mut starts = 0.0;
-        let mut phase = self.clock.map(|clock| clock.phase);
+        if self.starts > self.until {
+            return Ok(None);
+        }
+        let mut starts = self.starts;
+        let mut phase = self.clock.map(|clock| clock.phase + starts * clock.rate);
         loop {
             let cell = self.clock.zip(phase).and_then(|(clock, phase)| clock.clip_cell(fit, phase));
             let layers: [PoseLayer<'static>; 2];

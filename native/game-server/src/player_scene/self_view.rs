@@ -192,6 +192,8 @@ pub struct PlayerBodyView {
     pub action: Option<OwnAction>,
     action_animation: Option<ObservedActionAnimation>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    combat_animation: Option<openlegend_simulation::runtime::CombatAnimationCue<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     traits: Option<Vec<CharacterTrait>>,
     inventory: Vec<ItemBinding>,
     inventory_revision: u64,
@@ -918,6 +920,7 @@ pub fn prepare_self(
             attack_mode_notice: facts.attack_mode_notice.cloned(),
             action: display,
             action_animation: facts.action_animation.cloned(),
+            combat_animation: facts.combat_animation.map(|animation| animation.into_owned()),
             traits: facts.identity.traits.map(<[_]>::to_vec),
             inventory,
             inventory_revision: facts.inventory_revision,
@@ -1004,7 +1007,7 @@ impl BodyFields<'_> {
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
           "departureNotice"=>departure_notice,"bodyState"=>body_state,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
-          "equippedTargetItem"=>equipped_target_item,
+          "equippedTargetItem"=>equipped_target_item,"combatAnimation"=>combat_animation,
         )
     }
     pub(crate) fn entries<S: serde::ser::SerializeMap>(&self, map: &mut S) -> Result<(), S::Error> {
@@ -1022,7 +1025,7 @@ impl BodyFields<'_> {
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
           "departureNotice"=>departure_notice,"bodyState"=>body_state,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
-          "equippedTargetItem"=>equipped_target_item,
+          "equippedTargetItem"=>equipped_target_item,"combatAnimation"=>combat_animation,
         });
         Ok(())
     }

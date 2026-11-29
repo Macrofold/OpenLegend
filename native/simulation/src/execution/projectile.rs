@@ -7,6 +7,7 @@ use crate::projectile::{FlightPosition, ProjectileCrossing, ProjectileFlight};
 
 pub(crate) enum CrossingChange<'a> {
     Open(ProjectileCrossing),
+    Reach(&'a str),
     Close(&'a str),
 }
 
@@ -60,6 +61,10 @@ impl PhysicalMutation<'_> {
                 }
                 next.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
                 next.insert(key, entry);
+            }
+            CrossingChange::Reach(key) => {
+                let row = next.get_mut(key).ok_or(ExecutionError::Invariant)?;
+                row.approach_until.take().ok_or(ExecutionError::Invariant)?;
             }
             CrossingChange::Close(key) => {
                 next.shift_remove(key).ok_or(ExecutionError::Invariant)?;

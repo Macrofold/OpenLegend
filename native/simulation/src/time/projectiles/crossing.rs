@@ -23,6 +23,12 @@ pub(super) enum CloseStep {
     Event(StagedOccurrence),
 }
 
+enum Change {
+    Enter,
+    Close,
+    Cleared(Point),
+}
+
 impl ClearedCrossing {
     pub(super) fn next(
         core: &mut CoreMutation<'_>,
@@ -39,7 +45,7 @@ impl ClearedCrossing {
                     .iter()
                     .find_map(|(key, entry)| {
                         if !entry.still_bound(&state.entities) {
-                            return Some((shot.as_str(), key.as_str(), entry, None));
+                            return Some((shot.as_str(), key.as_str(), entry, Change::Close));
                         }
                         if entry.entered_at == at {
                             return None;
@@ -48,38 +54,54 @@ impl ClearedCrossing {
                         let foot = body.world_position()?;
                         let point = row.flight.position;
                         tested += 1;
-                        moving_point_contact(
+                        let inside = moving_point_contact(
                             point,
                             point,
                             foot,
                             foot,
                             body.ordinary_body_profile().into(),
                         )
-                        .is_none()
-                        .then_some((
-                            shot.as_str(),
-                            key.as_str(),
-                            entry,
-                            Some(point),
-                        ))
+                        .is_some();
+                        let change = if let Some(until) = entry.approach_until {
+                            if inside {
+                                Change::Enter
+                            } else if at >= until {
+                                Change::Close
+                            } else {
+                                return None;
+                            }
+                        } else if inside {
+                            return None;
+                        } else if entry.pose_occurrence_id.is_some() {
+                            Change::Cleared(point)
+                        } else {
+                            Change::Close
+                        };
+                        Some((shot.as_str(), key.as_str(), entry, change))
                     })
             });
             core.journal.meters.charge(&[(WorkUnit::Tests, tested)])?;
-            let Some((shot, key, entry, point)) = cleared else {
+            let Some((shot, key, entry, change)) = cleared else {
                 return Ok(None);
             };
             let room = size_of::<Self>()
                 + shot.len()
                 + key.len()
                 + entry.body_id.len()
-                + entry.pose_occurrence_id.len();
+                + entry.pose_occurrence_id.as_ref().map_or(0, String::len);
             let mut reservation = budget.reserve(room)?;
             let shot = shot.to_owned();
             let key = key.to_owned();
-            let Some(point) = point else {
-                core.physical()
-                    .projectile_crossing(&shot, CrossingChange::Close(&key))?;
-                continue;
+            let point = match change {
+                Change::Cleared(point) => point,
+                Change::Enter => {
+                    core.physical().projectile_crossing(&shot, CrossingChange::Reach(&key))?;
+                    continue;
+                }
+                Change::Close => {
+                    core.physical().projectile_crossing(&shot, CrossingChange::Close(&key))?;
+                    continue;
+                }
             };
             let entry = entry.clone();
             let radius = core
@@ -181,11 +203,12 @@ impl ClearedCrossing {
             .as_ref()
             .and_then(|policy| policy.local_avoidance.as_ref())
             .ok_or(ExecutionError::Invariant)?;
+        let pose = self.entry.pose_occurrence_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let _room = budget.reserve(
             3072 + 8
                 * (self.shot.len()
                     + self.entry.body_id.len()
-                    + self.entry.pose_occurrence_id.len()
+                    + pose.len()
                     + wording.cleared_text.len()),
         )?;
         core.physical()
@@ -211,7 +234,7 @@ impl ClearedCrossing {
                     ),
                     (
                         "poseOccurrenceId".into(),
-                        EventScalar::Text(self.entry.pose_occurrence_id.as_str().into()),
+                        EventScalar::Text(pose.into()),
                     ),
                 ]
                 .into_iter()

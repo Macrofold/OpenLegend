@@ -9,6 +9,21 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct FittedGuardBinding {
+    pub item: DefinitionPin,
+    pub material: FittedGuardMaterial,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum FittedGuardMaterial {
+    Absorbing,
+}
+
+heap_record!(FittedGuardBinding { item });
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct DefenseProfile {
     pub reduction: f64,
     pub(crate) coverage_degrees: f64,
@@ -129,29 +144,24 @@ pub(crate) fn current_profile<'a>(
         .and_then(|definition| definition.contact_defense.as_ref())
 }
 
+/// A fitted surface belongs to the exact attached shield named by this guard
+/// action. Material contact may occur before or after the ready window.
+pub(crate) fn fitted_binding<'a>(
+    physical: &PhysicalState,
+    installed: &'a InstalledWorld,
+    defender: &Entity,
+) -> Option<&'a FittedGuardBinding> {
+    let binding = installed.manifest.fitted_guard_for_body(defender)?;
+    let action = defender.actor.as_ref()?.action.as_ref()?;
+    let guard = action.guard.as_ref()?;
+    (guard.profile == binding.item && current_profile(physical, installed, defender, action).is_some())
+        .then_some(binding)
+}
+
 pub(crate) fn apply_contact(
     core: &mut CoreMutation<'_>,
     defender: &str,
     toward_source: Point,
-    raw_injury: f64,
-) -> Result<Defense, ExecutionError> {
-    apply_interception(core, defender, Some(toward_source), raw_injury)
-}
-
-/// Use the same guard consequence after its fitted surface physically caught
-/// the stroke. The shape has already selected the protected direction.
-pub(crate) fn apply_fitted_contact(
-    core: &mut CoreMutation<'_>,
-    defender: &str,
-    raw_injury: f64,
-) -> Result<Defense, ExecutionError> {
-    apply_interception(core, defender, None, raw_injury)
-}
-
-fn apply_interception(
-    core: &mut CoreMutation<'_>,
-    defender: &str,
-    toward_source: Option<Point>,
     raw_injury: f64,
 ) -> Result<Defense, ExecutionError> {
     let ordinary = Defense {
@@ -187,7 +197,7 @@ fn apply_interception(
         || guard.phase == GuardPhase::Recovery
         || now < guard.ready_at
         || now >= guard.expires_at
-        || toward_source.is_some_and(|direction| !profile.covers(guard.facing, direction))
+        || !profile.covers(guard.facing, toward_source)
     {
         return Ok(ordinary);
     }
@@ -205,6 +215,27 @@ fn apply_interception(
     )?;
         crate::combat_encounters::recovery::arm(core,defender,false)?;
     Ok(after)
+}
+
+/// Resolve a real fitted equipment interception independently of readiness.
+/// The absorbing trial surface leaves no body contact or transmitted injury.
+/// A qualifying ready guard still spends its one interception through the
+/// same fictional timing and direction law used for ordinary body shapes.
+pub(crate) fn apply_fitted_contact(
+    core: &mut CoreMutation<'_>,
+    defender: &str,
+    toward_source: Point,
+    raw_injury: f64,
+) -> Result<Option<Defense>, ExecutionError> {
+    let physical = &core.state.physical;
+    let Some(material) = physical.entities.get(defender)
+        .and_then(|body| fitted_binding(physical, &core.state.installed, body))
+        .map(|attachment| attachment.material)
+    else { return Ok(None); };
+    let remaining = match material { FittedGuardMaterial::Absorbing => 0.0 };
+    let mut defense = apply_contact(core, defender, toward_source, remaining)?;
+    defense.prevented += raw_injury - remaining;
+    Ok(Some(defense))
 }
 
 heap_record!(DefenseProfile {

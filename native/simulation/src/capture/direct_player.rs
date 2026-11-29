@@ -134,6 +134,7 @@ pub struct PlayerSelfFacts<'a> {
     pub attack_mode_notice: Option<&'a crate::state::AttackModeNotice>,
     pub natural_strike_ids: Option<&'a [String]>,
     pub action_animation: Option<&'a ObservedActionAnimation>,
+    pub combat_animation: Option<crate::runtime::CombatAnimationCue<&'a str>>,
     pub senses_enabled: bool,
     pub perception_blocked: bool,
     pub vision_radius: f64,
@@ -265,6 +266,9 @@ impl<'a> PlayerSelfFacts<'a> {
             .heap_bytes()?
             .checked_add(self.identity.appearance.map_or(0, JsText::storage_bytes))?;
         let mut bytes = 4096_usize.checked_add(names)?;
+        if let Some(animation) = self.combat_animation {
+            bytes = bytes.checked_add(animation.fit_sha256.len())?.checked_add(animation.clip.len())?;
+        }
         for (region, label, explanation, ..) in self.regional_conditions() {
             bytes = bytes.checked_add(2 * std::mem::size_of::<StatusEffectProjection>())?
                 .checked_add(region.len())?.checked_add(label.len())?
@@ -456,6 +460,7 @@ impl OwnActorProduct<'_> {
             attack_mode_notice: player.attack_mode_notice,
             natural_strike_ids: player.natural_strike_ids,
             action_animation: player.action_animation.as_ref(),
+            combat_animation: player.combat_animation,
             senses_enabled: player.senses.enabled,
             perception_blocked: player.senses.perception_blocked,
             vision_radius: player.senses.radius,

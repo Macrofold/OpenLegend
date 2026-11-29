@@ -357,6 +357,10 @@ pub(crate) struct CombatPoseClock {
 }
 
 impl CombatPoseClock {
+    pub(crate) fn rate(self) -> f64 {
+        self.rate
+    }
+
     pub(crate) fn layer(self, seconds: f64) -> PoseLayer<'static> {
         PoseLayer {
             clip: self.clip,
@@ -800,6 +804,24 @@ impl ValidatedFit {
     }
 
     pub(crate) fn clock_for(&self, body: &Entity, at: f64) -> Option<CombatPoseClock> {
+        let moving = body.spatial.flight.is_some()
+            || body
+                .actor
+                .as_ref()
+                .and_then(|actor| actor.action.as_ref())
+                .is_some_and(|action| action.stage == "approaching" && action.has_ground_motion());
+        self.clock_for_motion(body, at, moving)
+    }
+
+    /// Use a selected travel leg when the motion owner has one. An action
+    /// can request travel while blocked, and steering can move without one.
+    /// Local posture, strike and guard take precedence over locomotion.
+    pub(crate) fn clock_for_motion(
+        &self,
+        body: &Entity,
+        at: f64,
+        moving: bool,
+    ) -> Option<CombatPoseClock> {
         if let (Some(local), Some(binding), Some(clip)) = (
             body.spatial.local_pose.as_ref(),
             self.fit.motion.duck.as_ref(),
@@ -839,9 +861,7 @@ impl ValidatedFit {
                 rate: 1.0 / binding.duration,
             });
         }
-        if (body.spatial.flight.is_some()
-            || action
-                .is_some_and(|action| action.stage == "approaching" && action.has_ground_motion()))
+        if moving
             && actor.alive
             && !actor.incapacitated
             && let (Some(binding), Some(clip)) = (&self.fit.motion.moving, self.motion_clips[1])
@@ -866,6 +886,10 @@ impl ValidatedFit {
 
     pub fn reference_height(&self) -> f64 {
         self.fit.reference_height
+    }
+
+    pub(crate) fn duck_seconds(&self) -> Option<f64> {
+        self.fit.motion.duck.as_ref().map(|motion| motion.duration)
     }
 
     /// Cheap root-envelope sweep used before sampling this fit's joints.
@@ -897,14 +921,7 @@ impl ValidatedFit {
         body: &Entity,
     ) -> bool {
         self.has_guard
-            && body
-                .actor
-                .as_ref()
-                .and_then(|actor| actor.action.as_ref())
-                .is_some_and(|action| {
-                    crate::contact::guard::current_profile(physical, installed, body, action)
-                        .is_some()
-                })
+            && crate::contact::guard::fitted_binding(physical, installed, body).is_some()
     }
 
     /// Evaluate installed layers in caller-funded scratch. A local result can

@@ -491,15 +491,16 @@ pub(crate) fn capture_actor_perception(
             };
             // Materialize only the same permitted root and heading. A current
             // confirmation of stationary sight does not remeasure animation.
+            let witnessed_motion = witness.and_then(|paths| paths.current(state, actor_id, id));
             let combat_pose = fitted_player_view
                 .then(|| scope.combat_pose_anchor(id, body))
                 .flatten()
-                .and_then(|anchor| {
+                .and_then(|anchors| {
                     let support = field.pose_support.as_ref()?;
                     if support.availability.is_some()
                         || support.role != crate::reception::FacetRole::Direct
-                        || visible.position != anchor.origin
-                        || visible.heading != anchor.heading
+                        || visible.position != anchors.current.origin
+                        || visible.heading != anchors.current.heading
                     {
                         return None;
                     }
@@ -507,7 +508,8 @@ pub(crate) fn capture_actor_perception(
                         state,
                         id,
                         visible.appearance.as_unicode()?,
-                        anchor,
+                        anchors,
+                        witnessed_motion.as_deref(),
                         budget,
                     )
                     .ok()
@@ -557,7 +559,7 @@ pub(crate) fn capture_actor_perception(
                     && entity.is_some_and(crate::time::witness_motion::ground_playback_target),
                 player: player_body,
                 _player_reservation: player_reservation,
-                witnessed_motion: witness.and_then(|paths| paths.current(state, actor_id, id)),
+                witnessed_motion,
                 combat_pose,
                 first,
                 count: current.len() - first,
@@ -1112,6 +1114,7 @@ pub(crate) fn with_actor_self<T>(
                 attack_mode_notice: actor.attack_mode_notice.as_ref(),
                 natural_strike_ids: actor.natural_strike_ids.as_deref(),
                 action_animation,
+                combat_animation: crate::runtime::own_combat_animation(state, entity),
                 senses: &player_metadata
                     .as_ref()
                     .ok_or(ExecutionError::Invariant)?

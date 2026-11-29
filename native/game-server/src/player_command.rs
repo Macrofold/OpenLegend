@@ -1170,17 +1170,17 @@ impl PlayerCommands {
                                 let pose = begin_references.open_combat_pose(reference);
                                 let verified = if let Some((pose, (id, life))) = pose.zip(indicated_life)
                                     && Some(pose.contact.as_str()) == raw.target_id.as_deref()
-                                    && Some(pose.at) == basis.displayed_at
-                                    && pose.at <= world.accepted_progress()?.at
+                                    && let Some(displayed_at) = basis.displayed_at
+                                    && pose.until.at <= world.accepted_progress()?.at
                                 {
                                     world.matches_stamped_combat_point(openlegend_simulation::runtime::StampedCombatPoint {
                                         body_id: id,
                                         physical_life: life,
                                         fit_id: &pose.fit,
                                         clip: &pose.clip,
-                                        phase: pose.phase,
-                                        origin: pose.origin,
-                                        heading: pose.heading,
+                                        from: pose.from,
+                                        until: pose.until,
+                                        displayed_at,
                                         body_height: pose.body_height,
                                         guard: pose.guard,
                                         point,

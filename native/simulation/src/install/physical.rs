@@ -23,6 +23,7 @@ use imported::{install_entities, take_window, take_work};
 /// Borrowed immutable meanings needed by physical admission, before root
 /// content and geometry join the final InstalledWorld allocation.
 pub(crate) struct PhysicalDefinitions<'a> {
+    pub manifest: &'a super::definitions::AuthoredManifest,
     pub prepared_response_pin: Option<&'a crate::values::DefinitionPin>,
     pub fire_out: Option<&'a crate::worlds::base_cognition::FireOutRule>,
     pub senses: &'a IndexMap<String, super::VerifiedDefinition<crate::reception::SenseDefinition>>,
@@ -1035,6 +1036,11 @@ fn validate_local_pose(
         .contracted_height(&entity.spatial.body, installed.epsilon)
         .ok_or(InstallError::CurrentFormat)?;
     let cooldown = pose.started_at + rules.cooldown_seconds;
+    let lowering = installed
+        .manifest
+        .fit_for_body(entity)
+        .and_then(crate::combat_pose::ValidatedFit::duck_seconds)
+        .unwrap_or(0.0);
     if &pose.profile != pin
         || !entity.actively_participates()
         || !entity.actor.as_ref().is_some_and(|actor| actor.alive)
@@ -1047,7 +1053,7 @@ fn validate_local_pose(
         || pose.started_at < 0.0
         || pose.started_at > now
         || !pose.restore_at.is_finite()
-        || pose.restore_at != pose.started_at + rules.hold_seconds
+        || pose.restore_at != (pose.started_at + lowering) + rules.hold_seconds
         || !cooldown.is_finite()
         || entity.spatial.local_avoidance_ready_at != Some(cooldown)
         || match pose.phase {

@@ -1157,16 +1157,20 @@ impl ImpactCursor {
         let health = target.actor.as_ref().ok_or(ExecutionError::Invariant)?.health;
         self.reserve(target.id.len())?;
         let target = target.id.clone();
+        let toward_source = crate::state::Point { x: -hit.direction.x, y: -hit.direction.y, z: -hit.direction.z };
         let region = if let Some((surface, contact)) = surface {
             if surface.guard {
-                super::guard::apply_fitted_contact(core, &target, raw)?;
-                self.hit_reason = Some("blocked");
+                if let Some(defense) = super::guard::apply_fitted_contact(core, &target, toward_source, raw)? {
+                    self.target = target;
+                    self.hit_reason = Some("blocked");
+                    self.raw_injury = raw;
+                    self.prevented_injury = defense.prevented;
+                }
                 return Ok(());
             }
             Some((surface.region.as_str(), contact.local_point))
         } else { None };
         let defense = if region.is_none() {
-            let toward_source = crate::state::Point { x: -hit.direction.x, y: -hit.direction.y, z: -hit.direction.z };
             super::guard::apply_contact(core, &target, toward_source, raw)?
         } else { super::guard::Defense { prevented: 0.0, injury: raw } };
         let damage = if let Some((region, point)) = region {
@@ -1378,6 +1382,7 @@ impl ImpactCursor {
         let retained_input = action.attack_execution.as_ref().and_then(|timing| timing.contact_permission.as_ref().and(timing.input));
         let reason = self.hit_reason.ok_or(ExecutionError::Invariant)?;
         let hit = reason == "hit";
+        let blocked = reason == "blocked";
         let rules = &installed.ordinary_actions.value().natural_contact;
         let suffix = if hit {
             &rules.connected
@@ -1436,8 +1441,6 @@ impl ImpactCursor {
                 );
             }
             data.insert("contactInjury".into(), EventScalar::Boolean(true));
-            data.insert("preventedInjury".into(), EventScalar::Number(self.prevented_injury));
-            data.insert("rawInjury".into(), EventScalar::Number(self.raw_injury));
             data.insert(
                 "healthBefore".into(),
                 EventScalar::Number(self.health_before),
@@ -1446,6 +1449,10 @@ impl ImpactCursor {
                 "healthAfter".into(),
                 EventScalar::Number(self.health_after(core)?),
             );
+        }
+        if hit || blocked {
+            data.insert("preventedInjury".into(), EventScalar::Number(self.prevented_injury));
+            data.insert("rawInjury".into(), EventScalar::Number(self.raw_injury));
         }
         let verb = if hit {
             match definition.kind {

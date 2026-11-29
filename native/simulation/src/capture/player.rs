@@ -267,6 +267,8 @@ pub(super) struct OwnPlayerView<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub natural_strike_ids: Option<&'a [String]>,
     pub action_animation: Option<crate::worlds::base_observed::ObservedActionAnimation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub combat_animation: Option<crate::runtime::CombatAnimationCue<&'a str>>,
     pub senses: &'a super::metadata::OwnSenses,
     pub map_markers: &'a [super::metadata::OwnMarker<'a>],
     pub communication_subjects: &'a [crate::worlds::CommunicationSubject<'a>],

@@ -42,12 +42,10 @@ const COMBAT_POSE: &[u8] = b"openlegend-private-combat-pose";
 #[serde(deny_unknown_fields)]
 pub(crate) struct CombatPoseStamp<Text> {
     pub contact: Text,
-    pub at: f64,
     pub fit: Text,
     pub clip: Text,
-    pub phase: f64,
-    pub origin: Point,
-    pub heading: f64,
+    pub from: openlegend_simulation::runtime::CombatPoseKnot,
+    pub until: openlegend_simulation::runtime::CombatPoseKnot,
     pub body_height: f64,
     pub guard: bool,
 }

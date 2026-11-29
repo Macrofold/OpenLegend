@@ -3516,15 +3516,9 @@ impl PhysicalMutation<'_> {
         else {
             return Err(ExecutionError::InvalidPosition);
         };
-        let dx = point.x - before.x;
-        let dz = point.z - before.z;
-        let heading = movement.and_then(|m| m.heading).unwrap_or_else(|| {
-            if dx.hypot(dz) > 1e-8 {
-                crate::spatial::atan2(dx, dz)
-            } else {
-                entity.spatial.heading
-            }
-        });
+        let heading = movement
+            .and_then(|m| m.heading)
+            .unwrap_or_else(|| crate::movement::travel_heading(*before, point, entity.spatial.heading));
         let steps = movement.map_or(1, |m| m.steps);
         let next_revision = revision
             .checked_add(steps)

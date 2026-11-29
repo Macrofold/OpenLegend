@@ -1,6 +1,6 @@
 //! Active melee shares the projectile interval so a swing cannot skip over a
 //! moving target or installed obstruction between two elapsed calls.
-use super::{Candidate, first_motion};
+use super::{Candidate, first_motion, fitted_motion_pose};
 use crate::combat_pose::{BodyFitScratch, BodySweep, active_fit};
 use crate::contact::StrikePhase;
 use crate::contact::sweep::{self, StrikeBoundary, StrikeInterception, StrikeSpan, StruckBody};
@@ -128,11 +128,24 @@ impl MeleePrediction {
                     });
                     if !nearby(span.sweep, root_from, envelope + relative_reach) { return Ok(None); }
                     let (at, fitted) = if let Some(fit) = fit {
+                        let (heading, moving, turn_after) =
+                            fitted_motion_pose(body, root_from, root_to, seconds, until / seconds);
+                        let now = physical.header.sim_time;
+                        let current_clock = fit.clock_for(body, now);
+                        let clock = if until > 0.0 {
+                            fit.clock_for_motion(body, now, moving)
+                        } else {
+                            current_clock
+                        };
+                        let starts = if heading != body.spatial.heading || clock != current_clock {
+                            turn_after.max(self.clock_step)
+                        } else {
+                            0.0
+                        };
                         let Some((at, contact)) = (BodySweep {
                             roots: [root_from, root_to], flight: sweep,
-                            heading: body.spatial.heading,
-                            height, clock: fit.clock_for(body, physical.header.sim_time),
-                            guard: fit.held_guard(physical, installed, body), seconds, until,
+                            heading, height, clock,
+                            guard: fit.held_guard(physical, installed, body), seconds, starts, until,
                         }).striking_contact(fit, &mut scratch, budget, &mut core.journal.meters, span.sweep.radius)?
                         else { return Ok(None); };
                         (at, Some(contact))
