@@ -144,3 +144,43 @@
 - An illustration of al-Jazari's elephant clock, [Met 57.51.23](https://www.metmuseum.org/art/collection/search/451402), was considered for region 04. Its image fetch failed during this pass, so it was **not embedded**. The text uses the object record only where relevant.
 - Direct image requests worked during research; remote hosting can change, and these links do not guarantee permanent offline access. Canonical records are provided so an image can be located again.
 - The collection emphasizes surviving elite and religious objects because their dates, locations, and image rights are verifiable. Their survival does not imply that ordinary homes and clothes looked equally elaborate.
+
+## Theme 08 — Religion, myth, and ritual
+
+### AA15 — Canterbury pilgrim's badge
+
+- **Used in:** [08-religion-myth-and-ritual.md](../themes/08-religion-myth-and-ritual.md).
+- **Object/date/place:** Pilgrim's Badge of the Shrine of St. Thomas Becket, Canterbury, England, 1350–1400; cast tin-lead alloy. Met 2001.310.
+- **Image type:** Modern museum image of original portable badge. It depicts the shrine dedicated in 1220, destroyed in 1538; the badge and represented monument have separate dates.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/473470).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/473470/931222/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA16 — Female kami sculpture
+
+- **Used in:** [08-religion-myth-and-ritual.md](../themes/08-religion-myth-and-ritual.md).
+- **Object/date/place:** Female Shinto Deity, Japan, mid-11th–mid-12th century; Japanese bigleaf magnolia with traces of colour. Met 2023.641.
+- **Image type:** Modern museum photograph of original sacred sculpture; courtly dress and Buddhist conventions inform the representation.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/76086).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/76086/2060931/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+## Theme 09 — Art, music, games, and festivals
+
+### AA17 — Late-Ming pipa
+
+- **Used in:** [09-art-music-games-and-festivals.md](../themes/09-art-music-games-and-festivals.md).
+- **Object/date/place:** Pipa, China, late 16th–early 17th century; wood, ivory, bone, and silk. Met 50.145.74.
+- **Image type:** Modern museum image of original instrument; a costly later example. The source's linked 2016 performance on a modern pipa is separate evidence.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/503651).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/503651/1332338/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA18 — Nishapur-attributed chess set
+
+- **Used in:** [09-art-music-games-and-festivals.md](../themes/09-art-music-games-and-festivals.md).
+- **Object/date/place:** Chess Set, attributed to Nishapur, Iran, 12th century; moulded and glazed stonepaste. Met 1971.193a–ff.
+- **Image type:** Modern museum arrangement and photograph of original pieces; not an excavated game in progress.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/452204).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/452204/898291/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
