@@ -1318,11 +1318,11 @@ private:
         const FString Label = String(Option, TEXT("label"));
         if (Label.IsEmpty() || (bOffered && !Command)) return;
         const FString Reason = String(Option, TEXT("reason"));
-        const FString Detail = String(Option, TEXT("description"));
+        const FString Description = String(Option, TEXT("description"));
         Panel->AddSlot().AutoHeight().Padding(0, 2)[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                 .Text(FText::FromString(Label))
-                .ToolTip(MakeJadeToolTip(FText::FromString(Reason.IsEmpty() ? Detail : Reason)))
+                .ToolTip(MakeJadeToolTip(FText::FromString(Reason.IsEmpty() ? Description : Reason)))
                 .IsEnabled_Lambda([this, bOffered] { return bOffered && SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
                 .OnClicked_Lambda([this, Command, bOffered] {
                     if (bOffered && Command && SubmitCommand && CanSubmitCommand && CanSubmitCommand())
