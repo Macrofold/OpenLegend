@@ -55,7 +55,7 @@ Do not combine a twelfth-century tunic, a fifteenth-century Burgundian gown, and
 
 In fifteenth-century French and Flemish elite imagery, high foreheads, elaborate headdresses, veils, and fitted gowns communicate fashion and status. Mantles offered outer coverage and warmth. Costly portrait clothing should not become the standard dress of every woman in a town.[^12]
 
-![Fifteenth-century manuscript detail of a woman in a green gown and pointed headdress](https://media.getty.edu/iiif/image/86d62f61-cb8b-4720-a1a3-630e334d03ed/full/1000,/0/default.jpg)
+![Fifteenth-century manuscript detail of a figure in a green gown and pointed headdress](https://media.getty.edu/iiif/image/86d62f61-cb8b-4720-a1a3-630e334d03ed/full/1000,/0/default.jpg)
 
 *Detail from **Bagoas/Bagoe Pleads on Behalf of Nabarzanes**, c. 1470–75, Master of the Jardin de vertueuse consolation, Getty Ms. Ludwig XV 8, fol. 133v. The historical story is rendered through a late medieval artist's visual language. Useful for elite fabric volume and headwear; not evidence that ancient Persians wore Burgundian fashion. [Source](https://www.getty.edu/news/what-was-life-like-for-women-in-the-middle-ages/). Reuse rights not independently assessed.*
 

@@ -18,7 +18,7 @@ Medieval European writers distinguished loud and soft instrumental groups. A sha
 
 Instrument families crossed borders with people. The lute's relationship to the ‘ud and the pipa's Central Asian connections are useful examples of adaptation: a transmitted instrument can acquire local technique, repertoire, materials, and meanings. The histories are richer than a single “invented here, copied everywhere” event.[^3][^4]
 
-![Late Ming pipa with its decorated back and ivory panels](https://collectionapi.metmuseum.org/api/collection/v1/iiif/503651/1332338/main-image)
+![Late Ming pipa preserved in the Metropolitan Museum of Art](https://collectionapi.metmuseum.org/api/collection/v1/iiif/503651/1332338/main-image)
 
 *China, late sixteenth–early seventeenth century: original pipa with wood, ivory, bone, and silk. Its unusually elaborate back includes Buddhist, Daoist, and Confucian figures and auspicious motifs; much of that decoration faces the player during performance. [The Met, 50.145.74](https://www.metmuseum.org/art/collection/search/503651), image marked Public Domain. This is a later luxury example, not standard medieval equipment.*
 
