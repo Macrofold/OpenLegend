@@ -1219,14 +1219,23 @@ void AOpenLegendScene::Apply(const FObject& View)
             auto& Contact = Entry.Value;
             Contact.WitnessedPath.Reset();
             Contact.SnapshotStep.Reset();
-            if (bDisclosureChanged) Contact.FootMeasuredAt.Reset();
-            if (!MovingContacts.Contains(Entry.Key) && !Contact.Art.bMoving) continue;
-            Contact.bArtOnlyTurn = false;
-            Contact.ShownFoot = Contact.Foot;
-            Contact.ShownYaw = ToSceneYaw(Contact.Heading);
-            if (auto* Mesh = Contact.Mesh.Get())
-                PlaceBody(*Mesh,Contact.Art,Contact.Foot,Contact.Height,Contact.ShownYaw);
-            AnimateBody(Contact.Art,false);
+            Contact.PreviousCombatPose.Reset();
+            if (bDisclosureChanged)
+            {
+                Contact.FootMeasuredAt.Reset();
+                Contact.CombatPose.Reset();
+                FittedContacts.Remove(Entry.Key);
+            }
+            if (MovingContacts.Contains(Entry.Key) || Contact.Art.bMoving)
+            {
+                Contact.bArtOnlyTurn = false;
+                Contact.ShownFoot = Contact.Foot;
+                Contact.ShownYaw = ToSceneYaw(Contact.Heading);
+                if (auto* Mesh = Contact.Mesh.Get())
+                    PlaceBody(*Mesh,Contact.Art,Contact.Foot,Contact.Height,Contact.ShownYaw);
+                AnimateBody(Contact.Art,false);
+            }
+            ApplyCombatAnimation(Contact);
         }
         MovingContacts.Reset();
         SetActorTickEnabled(false);
