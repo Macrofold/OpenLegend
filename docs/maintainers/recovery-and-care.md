@@ -101,7 +101,9 @@ still use the initial regional recovery and impairment profile.
 
 Pressure and dressing completed on the same fitted head wound after a Rust-only
 restart. A new matching request reused the pending dressing action, which spent
-one prepared fiber at completion. [Signed treatment evidence](../verification/combat-and-threat-responses.md#november-29--fitted-knife-and-puncture-treatment)
+one prepared fiber at completion. Packaged Character also completed both
+actions with Tab and Enter. Remote pointer attempts sent no requests, so
+hands-on pointer activation remains open. [Treatment evidence](../verification/combat-and-threat-responses.md#november-29--fitted-knife-and-puncture-treatment)
 
 **Experiment:** Qualify the puncture lifecycle and treatment independently of
 new strike and material rules. Compare the same signed combat and rest scenario
