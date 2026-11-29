@@ -24,7 +24,7 @@ Instrument families crossed borders with people. The lute's relationship to the 
 
 ### The violin is a clear, manageable later borrowing
 
-The familiar violin family belongs to the sixteenth-century end of this collection's range. The [technology chapter](01-technology-and-chronology.md) illustrates an Andrea Amati violin dated c. 1560. Its surviving body carries later fittings and internal alterations, so the modern photograph is not an untouched 1560 setup. An old instrument playing a modern recording also does not establish how it sounded in its first owner's hands.[^7]
+The [technology chapter](01-technology-and-chronology.md) illustrates an Andrea Amati violin dated c. 1560, near the end of this collection’s main range. Later fittings and internal alterations mean its present appearance and sound are not an untouched 1560 setup.[^7]
 
 ## 2. Theatre, stories, dance, and festival crowds
 
@@ -64,9 +64,9 @@ For sound references, distinguish **an original instrument**, **a modern reconst
 
 > **Open Legend possibilities — interpretation, not adopted design.** Music can identify a workshop district, civic procession, shrine, or private gathering through volume and ensemble rather than one soundtrack per culture. Games create conversation and rivalry with modest props. A festival becomes distinctive through who pays, who performs, what route it follows, and what participants disagree about. Violins fit the stated flexible chronology well; give them credible makers, repair needs, and performers.
 
-## Sources and further research
+## Sources and evidence limits
 
-Consulted 2026-11-29. Further passes should examine particular song genres, children's games, dance steps, improvised verse, African and Oceanian musical histories, and professional performers' earnings. Familiar modern instruments and festival costumes require individual dating.
+Consulted 2026-11-29. Dated local profiles add street entertainment in Hangzhou, Korean court performance, Kyoto festival organization, Bruges song culture, and Kongo instruments. Exact melodies, choreographies, reconstructed game rules, and performers’ wages require evidence for the chosen locality; an instrument’s survival alone cannot establish its whole repertory.
 
 [^1]: Ross W. Duffin, Case Western Reserve University, [Early Music Instrument Database: Introduction](https://caslabs.case.edu/medren/introduction/). Medieval evidence and the later Praetorius comparison.
 [^2]: Duffin, [Shawm](https://caslabs.case.edu/medren/medieval-instruments/shawm/). Ensemble and civic contexts; modern recordings are demonstrations.

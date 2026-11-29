@@ -80,6 +80,13 @@ The links below were discovered on the named institutional pages and their image
 | Kiva courtyard, Spruce Tree House | Modern photograph of thirteenth-century Mesa Verde architecture, with reconstructed kiva roof and ladder; not an intact medieval interior. | NPS publication; photographer and reproduction license **not established** on page. Endpoint opened and image visually inspected. | [Context](https://www.nps.gov/meve/learn/education/artifactgallery_courtyardkiva.htm) · [Image](https://www.nps.gov/meve/learn/education/images/kiva_courtyards_jwfrank_960px.jpg?maxwidth=1300&maxheight=1300&autorotate=false&format=webp) |
 | Ekionkiestha’ National Longhouse | Modern timber-and-bark structure at Wendake, inaugurated 2013 with Indigenous participants and archaeological input. | Musée Huron-Wendat publication; reuse rights **not established**. Endpoint opened and image visually inspected. | [Context](https://museehuronwendat.ca/le-musee/planifiez-votre-visite/nos-lieux/) · [Image](https://museehuronwendat.ca/gestion/wp-content/uploads/2020/05/hd_tourisme_wendake_audetphoto-3-486x354.jpg) |
 
+## Profile — Households under Aztec and Inka rule
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Temple of Ehécatl, Calixtlahuaca | Modern south-view photograph, 23 October 2010; a conserved/restored monument with multiple construction phases. | **Gumr51**, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified reference. Canonical file metadata checked and direct endpoint opened through web retrieval. | [Record](https://commons.wikimedia.org/wiki/File:Templo_de_Eh%C3%A9catl_-_Calixtlahuaca.JPG) · [Image](https://upload.wikimedia.org/wikipedia/commons/f/f3/Templo_de_Eh%C3%A9catl_-_Calixtlahuaca.JPG) |
+| Huánuco Pampa doorway | Modern photograph published in 2021; surviving/conserved Inka masonry. | **Ministerio de Cultura del Perú, Qhapaq Ñan Sede Nacional**, [CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/), unmodified reference. Canonical file metadata checked and direct endpoint opened through web retrieval. | [Record](https://commons.wikimedia.org/wiki/File:Hu%C3%A1nuco_Pampa,_Peru.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/f/f7/Hu%C3%A1nuco_Pampa%2C_Peru.jpg) |
+
 ## Selection notes and limits
 
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.

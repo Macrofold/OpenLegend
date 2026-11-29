@@ -13,8 +13,9 @@ The main comparison window is **approximately 800–1600 CE**. Earlier foundatio
 ## How to read
 
 - **Regional surveys** put objects and customs back into places, periods and social settings. Start here for the feel of a particular world.
+- **Local profiles** bring dated cities, towns, villages, and households into focus. They give specific settings for food, work, buildings, status, family, and leisure.
 - **Thematic chapters** compare technology, households, dress, food, movement, belief and artistic life. Start here when inventing a town, occupation or interaction.
-- **Reference material** tracks the chronology, sources, image provenance, coverage and remaining research questions.
+- **Reference material** tracks the chronology, sources, image provenance, coverage and evidence limits.
 - **Open Legend notes** are explicitly marked interpretations or optional ideas. Historical information elsewhere is not automatically a recommendation.
 
 Sources favor museum collections, universities, archaeological research, heritage authorities and Indigenous cultural institutions. Footnotes accompany factual clusters. Material remains, contemporary texts, later accounts and modern reconstructions answer different questions; uncertain and contested claims are marked. A surviving royal garment does not describe what most people wore. A modern reconstructed house is not an untouched medieval building.
@@ -30,6 +31,8 @@ Cultures are neither costume boxes nor isolated civilizations. Trade, migration,
 The [base-world documents](../../docs/worlds/base/README.md) own existing game content; the [creative brief](../../art-direction/final-board/creative-brief.md) supplies project context. This research follows Mike's 29 November 2026 world brief and does not rewrite those owners.
 
 ## Start here
+
+To look up a country, city, or historical society, use the [geographic and cultural finder](reference/geographic-and-cultural-finder.md). Modern country names there are navigation aids, not medieval political boundaries.
 
 For a first browse, read [technology and chronology](themes/01-technology-and-chronology.md), [cultural exchange](themes/10-trade-travel-and-cultural-exchange.md), and two contrasting regional surveys. Then use [parallel chronology and reading routes](reference/chronology-and-reading-routes.md) to move through a port, household, festival, traveling group, or landscape.
 
@@ -52,6 +55,32 @@ For practical invention, [clothing and appearance](themes/03-clothing-appearance
 - [North America: cities, longhouses, desert towns, and northern sea hunters](regions/11-north-america.md)
 - [Mesoamerica, the Andes, the Caribbean, and Amazonia](regions/12-mesoamerica-and-andes.md)
 
+### Local profiles
+
+These entries connect multiple parts of life within a named setting. Dates and the limits of surviving evidence appear at the start of each profile.
+
+#### Europe and the Americas
+
+- [Iberian cities and frontiers: Granada, Toledo, Barcelona, and Portugal](profiles/europe-americas/01-iberian-cities-and-frontiers.md)
+- [Florence and Venice: households inside commercial republics](profiles/europe-americas/02-florence-and-venice.md)
+- [Paris, Bruges, and Nuremberg: three northern urban worlds](profiles/europe-americas/03-paris-bruges-and-nuremberg.md)
+- [Pueblo and Wendat households: three situated American worlds](profiles/europe-americas/04-pueblo-and-wendat-households.md)
+
+#### Africa, West Asia, and South Asia
+
+- [Maghreb cities and countryside: Fez, Tlemcen, and Tunis](profiles/africa-west-and-south-asia/01-maghreb-cities-and-countryside.md)
+- [Mamluk Cairo and Damascus: markets, households, and public life](profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md)
+- [Craft cities and roads of Iran and Anatolia, c. 1100–1350](profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md)
+- [Great Lakes communities and the Kongo kingdom](profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md)
+- [Himalayan towns, monasteries, and routes, c. 1100–1550](profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md)
+
+#### East Asia, Southeast Asia, and Oceania
+
+- [Hangzhou under the Southern Song: a capital of shops, boats, gardens, and work](profiles/east-asia-and-oceania/01-hangzhou-southern-song.md)
+- [Hanseong and early Joseon: streets, households, and learned work, 1394–1600](profiles/east-asia-and-oceania/02-hanseong-and-early-joseon.md)
+- [Kyoto, Sakai, and Inland Sea towns: workshops and urban society, c. 1450–1600](profiles/east-asia-and-oceania/03-kyoto-sakai-and-inland-sea-towns.md)
+- [Melaka and Ayutthaya: two connected cities, c. 1400–1600](profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md)
+
 ### Comparative themes
 
 - [Technology: what existed, who could use it, and what it changed](themes/01-technology-and-chronology.md)
@@ -65,9 +94,13 @@ For practical invention, [clothing and appearance](themes/03-clothing-appearance
 - [Art, music, games, and festivals](themes/09-art-music-games-and-festivals.md)
 - [Trade, travel, and cultural exchange](themes/10-trade-travel-and-cultural-exchange.md)
 - [Landscapes, wildlife, and seasons](themes/11-landscapes-wildlife-and-seasons.md)
+- [Dress and adornment atlas: dated regional examples](themes/12-dress-and-adornment-atlas.md)
+- [Beliefs, stories, and sacred calendars](themes/13-beliefs-stories-and-sacred-calendars.md)
+- [Languages, writing, and learning](themes/14-languages-writing-and-learning.md)
 
 ### Coverage and source records
 
+- [Geographic and cultural finder](reference/geographic-and-cultural-finder.md)
 - [Image register: Africa, West/Central Asia, and South Asia](reference/africa-asia-image-register.md)
 - [Image register: western/northern Europe and the Americas](reference/americas-europe-image-register.md)
 - [Parallel chronology and reading routes](reference/chronology-and-reading-routes.md)
@@ -81,4 +114,4 @@ Historical comparisons are raw material for design. Optional comments discuss wh
 
 The strongest reading method is to compare complete settings: food, weather, work, housing, clothing, authority, family, belief, and leisure. Then follow the documented contacts that explain movement between them. This preserves the distinctiveness of each source while making cultural mixture understandable.
 
-This is a broad first edition, not an exhaustive world history. The [research register](reference/research-register.md) identifies what has been covered, the limits of the evidence, and concrete next research targets. Source notes and captions remain the detailed audit trail.
+The [research register](reference/research-register.md) records the collection’s coverage, review, and evidence limits. Source notes and captions preserve the detailed trail back to the research. Questions about a chosen production asset, exact local price series, or spoken dialogue can build on this reference when those design choices are made.

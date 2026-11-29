@@ -16,6 +16,8 @@
 
 The table is an orientation to the cases documented below. “Mesoamerican” names a region of interacting traditions; “Inka” names a particular state and ruling tradition. Neither term includes all Indigenous societies in the Americas.
 
+**Situated household companion:** [Calixtlahuaca, Xauxa communities and Huánuco Pampa](../profiles/europe-americas/05-households-under-aztec-and-inka-rule.md) follows small houses, terraces, local meals, textile work, patio groups and state feasts. It distinguishes the histories of subject communities from those of the Mexica and Inka rulers.
+
 ## 2. Maya worlds: households, courts and written histories
 
 ### Everyday settlement and monumental architecture

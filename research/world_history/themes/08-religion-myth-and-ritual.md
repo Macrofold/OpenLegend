@@ -1,6 +1,6 @@
 # Religion, myth, and ritual
 
-[Collection index](../README.md) · Related: [Art, music, games, and festivals](09-art-music-games-and-festivals.md)
+[Collection index](../README.md) · Related: [Art, music, games, and festivals](09-art-music-games-and-festivals.md) · [Beliefs, stories, and sacred calendars](13-beliefs-stories-and-sacred-calendars.md)
 
 **Scope:** selected comparisons, principally c. 800–1600 CE. Religion shaped time, family obligations, property, travel, learning, government, and the treatment of places and objects. This entry describes historical beliefs and institutions; supernatural claims remain claims held within particular traditions.
 
@@ -60,9 +60,9 @@ Participation also depended on resources. A pilgrim's inexpensive badge, an impe
 
 > **Open Legend possibilities — interpretation, not adopted design.** Make belief visible through calendars, cared-for graves, offerings, songs, pilgrim traffic, repair, and disagreements among neighbours. A sacred spring can matter because families remember it and maintain it. Uncertain protection becomes more persuasive when ordinary people invest work and affection in it. Borrow the relationship between practice and community while retaining the historical names and contexts in research notes.
 
-## Sources and next research
+## Sources and evidence limits
 
-Consulted 2026-11-29. This is an institutional and material introduction. It does not summarize the theology of every tradition. Useful next subjects include local marriage and burial rites, fasting calendars, religious law, divination, healing specialists, conversion, and conflicts over sacred land.
+Consulted 2026-11-29. This chapter concentrates on institutions, sacred places, and material practice. Its companion, [beliefs, stories, and sacred calendars](13-beliefs-stories-and-sacred-calendars.md), introduces doctrines, narrative traditions, divination, and sacred time. The regional surveys and local profiles place these practices within particular communities; they do not presume that every member believed or participated in the same way.
 
 [^1]: Birgitta Augustin, The Met, [Daoism and Daoist Art](https://www.metmuseum.org/essays/daoism-and-daoist-art). Particular historical interactions, not an assertion of universal harmony.
 [^2]: Jean Sorabella, The Met, [Pilgrimage in Medieval Europe](https://www.metmuseum.org/essays/pilgrimage-in-medieval-europe).
