@@ -36,6 +36,8 @@ To look up a country, city, or historical society, use the [geographic and cultu
 
 For a first browse, read [technology and chronology](themes/01-technology-and-chronology.md), [cultural exchange](themes/10-trade-travel-and-cultural-exchange.md), and two contrasting regional surveys. Then use [parallel chronology and reading routes](reference/chronology-and-reading-routes.md) to move through a port, household, festival, traveling group, or landscape.
 
+For local immersion, try [Hangzhou](profiles/east-asia-and-oceania/01-hangzhou-southern-song.md), [Cairo and Damascus](profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md), [Pueblo and Wendat households](profiles/europe-americas/04-pueblo-and-wendat-households.md), or [Budj Bim, Mabuyag, and Kuk](profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md). Each connects material things with people, work, and institutions.
+
 For practical invention, [clothing and appearance](themes/03-clothing-appearance-and-materials.md), [buildings and interiors](themes/04-buildings-interiors-and-settlements.md), and [food and farming](themes/07-food-farming-nature-and-climate.md) provide useful comparative vocabulary. The [family, education, and health chapter](themes/06-family-romance-education-and-health.md) and [work and government](themes/05-work-class-law-and-government.md) explain people and institutions around the objects.
 
 ## Collection map
@@ -65,6 +67,7 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Florence and Venice: households inside commercial republics](profiles/europe-americas/02-florence-and-venice.md)
 - [Paris, Bruges, and Nuremberg: three northern urban worlds](profiles/europe-americas/03-paris-bruges-and-nuremberg.md)
 - [Pueblo and Wendat households: three situated American worlds](profiles/europe-americas/04-pueblo-and-wendat-households.md)
+- [Households under Aztec and Inka rule](profiles/europe-americas/05-households-under-aztec-and-inka-rule.md)
 
 #### Africa, West Asia, and South Asia
 
@@ -73,6 +76,7 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Craft cities and roads of Iran and Anatolia, c. 1100–1350](profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md)
 - [Great Lakes communities and the Kongo kingdom](profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md)
 - [Himalayan towns, monasteries, and routes, c. 1100–1550](profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md)
+- [Bengal, Odisha, and Sri Lanka: river towns, temple service, and ocean routes](profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md)
 
 #### East Asia, Southeast Asia, and Oceania
 
@@ -80,6 +84,8 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Hanseong and early Joseon: streets, households, and learned work, 1394–1600](profiles/east-asia-and-oceania/02-hanseong-and-early-joseon.md)
 - [Kyoto, Sakai, and Inland Sea towns: workshops and urban society, c. 1450–1600](profiles/east-asia-and-oceania/03-kyoto-sakai-and-inland-sea-towns.md)
 - [Melaka and Ayutthaya: two connected cities, c. 1400–1600](profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md)
+- [Pacific centers and early Aotearoa: built islands, chiefly landscapes, and voyaging communities](profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md)
+- [Worked waters: Budj Bim, Mabuyag, and Kuk](profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md)
 
 ### Comparative themes
 

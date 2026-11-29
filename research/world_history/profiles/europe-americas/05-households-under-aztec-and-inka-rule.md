@@ -1,5 +1,7 @@
 # Households under Aztec and Inka rule
 
+[Collection index](../../README.md) · [Mesoamerican, Andean, Caribbean and Amazonian survey](../../regions/12-mesoamerica-and-andes.md)
+
 **Places and dates:** Calixtlahuaca in the Toluca Valley, Mexico, c.1100–1530, with Aztec conquest in the 1470s; Xauxa communities in the Mantaro region, Peru, especially c.1350–1532; Huánuco Pampa, Peru, later fifteenth to early sixteenth centuries. **Companion:** [Mesoamerica and the Andes](../../regions/12-mesoamerica-and-andes.md).
 
 These cases follow households and provincial work rather than describing only imperial capitals. Calixtlahuaca's Matlatzinca inhabitants were not simply Mexica living outside Tenochtitlan. Xauxa communities likewise had their own settlements and political histories before incorporation into the Inka state. Imperial influence reached people through food, textiles, obligations, travel and public occasions as well as conquest.

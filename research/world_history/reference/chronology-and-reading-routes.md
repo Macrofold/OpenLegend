@@ -43,7 +43,7 @@ For a material anchor, compare the dated **868 Diamond Sutra** in [technology](.
 | [South Asia](../regions/07-south-asia.md) | The Delhi Sultanate begins in 1206; its boundaries and dynasties change. Regional kingdoms, towns, and religious communities remain essential to the picture. |
 | [East Asia](../regions/08-china-korea-and-japan.md) | The Yuan is proclaimed in 1271; the conquest of the Song is completed in 1279. Kamakura Japan and Goryeo Korea have their own institutions and conflicts. |
 | [Southeast Asia](../regions/09-southeast-asia.md) | Sukhothai's thirteenth–fifteenth-century history and Majapahit's foundation in 1293 offer distinct mainland and island contexts. |
-| [Pacific](../regions/10-oceania-and-australia.md) | Nan Madol's major monuments date to 1200–1500. Aotearoa New Zealand is settled around 1250–1300, initiating substantial changes in human and ecological history. |
+| [Pacific](../regions/10-oceania-and-australia.md) | Nan Madol’s monumental phases extend across the tenth–fifteenth centuries in recent coral-dating research; the [local profile](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) distinguishes construction dates from inferred political changes. Aotearoa New Zealand is settled around 1250–1300. |
 
 ## 4. Around 1350–1450: changing dynasties and established alternatives
 
@@ -80,15 +80,15 @@ The **c. 1560 violin is inside this collection's broad range**, but later than a
 
 ### A trading port
 
-Start with [Temasek and Melaka](../regions/09-southeast-asia.md#temasek-and-melaka-the-port-as-a-multicultural-neighborhood), then the [Swahili coast](../regions/05-african-kingdoms-and-coasts.md#the-swahili-coast-houses-meals-and-maritime-connections) and [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md). Finish with [trade and travel](../themes/10-trade-travel-and-cultural-exchange.md). Compare warehouses, food provisioning, visiting merchants, languages, religious institutions, and the people who move cargo.
+Start with the [Melaka and Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) and [Temasek and Melaka](../regions/09-southeast-asia.md#temasek-and-melaka-the-port-as-a-multicultural-neighborhood), then the [Swahili coast](../regions/05-african-kingdoms-and-coasts.md#the-swahili-coast-houses-meals-and-maritime-connections) and [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md). Finish with [trade and travel](../themes/10-trade-travel-and-cultural-exchange.md). Compare warehouses, food provisioning, visiting merchants, languages, religious institutions, and the people who move cargo.
 
 ### A lived-in household
 
-Read [buildings and interiors](../themes/04-buildings-interiors-and-settlements.md), then select a [European village](../regions/01-western-and-central-europe.md#landscapes-houses-and-interiors), [Goryeo household](../regions/08-china-korea-and-japan.md#food-warmth-and-dress), or [Northeastern longhouse](../regions/11-north-america.md#3-northeastern-longhouse-societies). Pair these with [food and farming](../themes/07-food-farming-nature-and-climate.md) and [family](../themes/06-family-romance-education-and-health.md). Ask where work, storage, sleep, privacy, and hospitality fit.
+Read [buildings and interiors](../themes/04-buildings-interiors-and-settlements.md), then select a [European village](../regions/01-western-and-central-europe.md#landscapes-houses-and-interiors), [Goryeo household](../regions/08-china-korea-and-japan.md#food-warmth-and-dress), or [Northeastern longhouse](../regions/11-north-america.md#3-northeastern-longhouse-societies). Pair these with [food and farming](../themes/07-food-farming-nature-and-climate.md) and [family](../themes/06-family-romance-education-and-health.md). Then move into the detailed [Pueblo and Wendat households](../profiles/europe-americas/04-pueblo-and-wendat-households.md) or [Hanseong](../profiles/east-asia-and-oceania/02-hanseong-and-early-joseon.md) profiles. Ask where work, storage, sleep, privacy, and hospitality fit.
 
 ### A festive city
 
-Combine [art, music, games, and festivals](../themes/09-art-music-games-and-festivals.md) with [South Asia](../regions/07-south-asia.md), [Southeast Asia](../regions/09-southeast-asia.md), or [East Asia](../regions/08-china-korea-and-japan.md). Follow performers, worshippers, craft workers, vendors, and spectators, then check who paid for the occasion and who could participate.
+Combine [art, music, games, and festivals](../themes/09-art-music-games-and-festivals.md) with [South Asia](../regions/07-south-asia.md), [Southeast Asia](../regions/09-southeast-asia.md), or [East Asia](../regions/08-china-korea-and-japan.md). The [Kyoto and Sakai profile](../profiles/east-asia-and-oceania/03-kyoto-sakai-and-inland-sea-towns.md) and [Bengal–Odisha–Sri Lanka profile](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md) add dated settings. Follow performers, worshippers, craft workers, vendors, and spectators, then check who paid for the occasion and who could participate.
 
 ### A traveling warband
 
@@ -96,10 +96,10 @@ Pair [weapons and war](../themes/02-weapons-armor-and-war.md) with [Central Asia
 
 ### A maker or scholar
 
-Begin with [technology](../themes/01-technology-and-chronology.md), then [work and social position](../themes/05-work-class-law-and-government.md). Compare a Song printing world, South Asian manuscript culture, and West Asian institutions of learning. Consider materials, training, patronage, copying, and audiences before assuming that access to a technique meant access for everyone.
+Begin with [technology](../themes/01-technology-and-chronology.md), then [work and social position](../themes/05-work-class-law-and-government.md). Compare [Iranian and Anatolian workshops](../profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md), [Himalayan patrons and traveling artists](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md), and the [language and learning atlas](../themes/14-languages-writing-and-learning.md). Consider materials, training, patronage, copying, and audiences before assuming that access to a technique meant access for everyone.
 
 ### A landscape through the seasons
 
-Read [Oceania and Australia](../regions/10-oceania-and-australia.md), [North America](../regions/11-north-america.md), and [food, nature, and climate](../themes/07-food-farming-nature-and-climate.md). Follow named communities and specific environments: fishing structures, gardens, woodland foods, storage, movement, and customary obligations. Avoid merging different ecological calendars into one generic seasonal cycle.
+Read [Oceania and Australia](../regions/10-oceania-and-australia.md), [North America](../regions/11-north-america.md), and [food, nature, and climate](../themes/07-food-farming-nature-and-climate.md). Follow named communities and specific environments: fishing structures, gardens, woodland foods, storage, movement, and customary obligations. Add [Great Lakes salt, cattle, and gardens](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md) or [Budj Bim, Mabuyag, and Kuk](../profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md). Avoid merging different ecological calendars into one generic seasonal cycle.
 
 > **Optional Open Legend note:** choose a few dated, regional anchors for each settlement, then identify the trade, migration, patronage, or practical demand that brings additional elements together. This permits variety while giving clothes, foods, buildings, and technologies an intelligible place in everyday life. These are research comparisons, not decisions about game canon.

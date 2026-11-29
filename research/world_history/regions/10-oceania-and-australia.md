@@ -2,7 +2,7 @@
 
 > **Scope:** selected histories relevant to c. 800–1600 CE, with much older foundations and clearly marked later comparisons. European “medieval” period labels do not describe these societies' own histories. Archaeology, oral traditions, living community knowledge, and later observations offer different evidence; this chapter does not assume that a practice recorded in 1850 existed unchanged in 1200.
 
-[Collection index](../README.md) · [Situated Pacific profile](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) · Related: [Southeast Asia](09-southeast-asia.md) · [China, Korea, and Japan](08-china-korea-and-japan.md)
+[Collection index](../README.md) · [Pacific centers and Aotearoa](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) · [Budj Bim, Mabuyag, and Kuk](../profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md) · Related: [Southeast Asia](09-southeast-asia.md) · [China, Korea, and Japan](08-china-korea-and-japan.md)
 
 ## 1. Many worlds, connected in different ways
 
@@ -140,9 +140,9 @@ The survey's broad lesson is comparative: durable stone monuments are only one f
 - **Build social variety beyond monarchies:** authority tied to genealogy, expertise, place, or obligation offers distinct communities without inventing one universal “tribal” culture.
 - **Borrow principles before sacred specifics:** fictional landscape obligations, heirloom histories, and named instruments can inspire subtle mystery. Public museum access does not itself make every living community's sacred design an unrestricted game asset.
 
-## Evidence limits and next research
+## Evidence limits and routes for further reading
 
-This first pass leaves major gaps: Tasmania, northern and desert Australian communities, Fiji's detailed history, Palau and Yap, Kiribati, the Solomons, New Caledonia, and many smaller archipelagos. Village layouts, play, childhood, medicine, detailed marriage practices, and seasonal menus need local follow-up. Many accessible museum objects were collected during colonial periods; their dates and community provenance must remain attached to them.
+Two situated profiles extend this overview: [Nan Madol, Tongatapu, early Aotearoa, and a working canoe](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) add dated settlement, households, sport, adornment, and voyaging evidence; [Budj Bim, Mabuyag, and Kuk](../profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md) add basket technology, village deposits, community histories, and cultivated fields. These selected examples do not represent every Australian nation or Pacific archipelago. Tasmania, northern Australia, Fiji, Palau, Yap, Kiribati, the Solomons, and New Caledonia remain useful subjects for separate local studies. Precise pre-1600 marriage rules, childhood routines, dress ensembles, and seasonal menus are unevenly documented. Colonial-period museum collections and living knowledge retain their dates and community provenance throughout this survey.
 
 ## Sources
 

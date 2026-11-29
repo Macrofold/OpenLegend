@@ -1,5 +1,7 @@
 # Pueblo and Wendat households: three situated American worlds
 
+[Collection index](../../README.md) · [North American regional survey](../../regions/11-north-america.md)
+
 **Places and dates:** Mesa Verde region, especially the thirteenth century; Pecos Pueblo, New Mexico, c.1400–1540; the ancestral Wendat Jean-Baptiste Lainé site, Ontario, approximately 1600, with explicitly identified early seventeenth-century comparisons. **Companion:** [North American regional survey](../../regions/11-north-america.md).
 
 Stone apartments in an arid upland and bark longhouses beside Great Lakes farmland supported different forms of collective life. Neither was a provisional stage on the way to a European town. Archaeological rooms, hearths, plant remains and tools reveal some activities directly; kinship and political arrangements often require comparison with later records and the knowledge of descendant peoples.
