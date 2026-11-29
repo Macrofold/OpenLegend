@@ -1,0 +1,34 @@
+# World history for Open Legend
+
+An illustrated, comparative reference for a human, romanticized medieval world with extensive cultural exchange. This collection teaches historical possibilities; it does not establish game canon or implementation requirements.
+
+**Research status:** in progress, begun 29 November 2026. The [research register](reference/research-register.md) records coverage, evidence limits and where to resume.
+
+## The creative question
+
+How can a world feel materially believable, culturally varied and enjoyable to inhabit without being confined to one European century? The working brief allows selected later technologies, such as violins, while favoring recognizable handcraft, human labor, regional landscapes and subtle religious mystery. Dragons, fantasy species and overt spellcasting are outside this brief. Historical religious beliefs are described as beliefs, not evidence of supernatural events.
+
+The main comparison window is **approximately 800–1600 CE**. Earlier foundations and later survivals appear when they clarify an object or practice and are labeled. This is a browsing window, not a claim that every society had a European-style Middle Ages. Dates are CE unless marked BCE; approximate dates use “c.”
+
+## How to read
+
+- **Regional surveys** put objects and customs back into places, periods and social settings. Start here for the feel of a particular world.
+- **Thematic chapters** compare technology, households, dress, food, movement, belief and artistic life. Start here when inventing a town, occupation or interaction.
+- **Reference material** tracks the chronology, sources, image provenance, coverage and remaining research questions.
+- **Open Legend notes** are explicitly marked interpretations or optional ideas. Historical information elsewhere is not automatically a recommendation.
+
+Sources favor museum collections, universities, archaeological research, heritage authorities and Indigenous cultural institutions. Footnotes accompany factual clusters. Material remains, contemporary texts, later accounts and modern reconstructions answer different questions; uncertain and contested claims are marked. A surviving royal garment does not describe what most people wore. A modern reconstructed house is not an untouched medieval building.
+
+Images are credited historical references. Captions distinguish an object's creation date, a later representation and a modern photograph or reconstruction. Image ownership and production-game reuse rights are separate; the collection grants no art license. Reference images remain at their credited external hosts, with source and rights information in the image registers.
+
+## Scope and cautions
+
+“Lower, middle, upper and elite” are useful browsing prompts, not universal historical categories. Surveys instead identify cultivators, laborers, traders, craft households, religious specialists, officials, aristocrats, rulers, dependents and enslaved people where the evidence supports them. Wealth, legal freedom, lineage, gender, profession and religious status can rank the same person differently.
+
+Cultures are neither costume boxes nor isolated civilizations. Trade, migration, pilgrimage, intermarriage, war, translation and imitation moved people and ideas. Local communities nevertheless retained differences, and access to imported objects depended on money, networks and institutions. Clothing is evidence of a person's choices and circumstances, not a biological nationality. Physical appearance is discussed through variation, grooming, dress and the limits of surviving evidence.
+
+The [base-world documents](../../docs/worlds/base/README.md) own existing game content; the [creative brief](../../art-direction/final-board/creative-brief.md) supplies project context. This research follows Mike's 29 November 2026 world brief and does not rewrite those owners.
+
+## Collection map
+
+Regional and thematic links will be added as the researched chapters are saved. See the live [research register](reference/research-register.md) for the current scope and next work.
