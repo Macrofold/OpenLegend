@@ -197,7 +197,9 @@ def measure(path, profile, expect_height, *, nanite=False):
         ('clips', len(clips), BUDGETS['clips'], 'A3D06'),
         ('bytes', path.stat().st_size, BUDGETS['bytes'], 'A3D02'),
     ])
-    missing = [c for c in REQUIRED_CLIPS.get(profile, []) if c not in {x['name'] for x in clips}]
+    # Strip Blender's FBX import `<Armature>|<Action>` take prefix when matching required clip names.
+    clip_basenames = {x['name'].split('|')[-1] for x in clips}
+    missing = [c for c in REQUIRED_CLIPS.get(profile, []) if c not in clip_basenames]
     return {
         'file': path.name,
         'format': model_format(path).lstrip('.'),

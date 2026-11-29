@@ -1,0 +1,101 @@
+{
+  "garmentId": "g02_scout_vest",
+  "slot": "outer_torso",
+  "layerOrder": 2,
+  "donorMesh": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/donors/g02-meshy/model.glb",
+  "retopoMesh": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/ue5-v1/gate1/g02_scout_vest/g02_scout_vest-retopo.glb",
+  "fitClass": "surface",
+  "deformMethod": "surface_deform",
+  "sleeveless": true,
+  "excludedBonePrefixes": [
+    "upperarm",
+    "lowerarm",
+    "hand",
+    "clavicle",
+    "FACIAL_",
+    "neck_02",
+    "head",
+    "thigh_",
+    "calf_",
+    "foot_",
+    "ball_"
+  ],
+  "clearanceMm": 3.8,
+  "hiddenRegions": [
+    {
+      "meshId": "g01_linen_tunic",
+      "regions": [
+        "g02_covered_torso"
+      ]
+    }
+  ],
+  "bodyCompression": [
+    {
+      "meshId": "bodySkin",
+      "target": "compress_chest_corset",
+      "weight": 0.65,
+      "scaleByControl": "fullness",
+      "minScale": 0.0
+    }
+  ],
+  "hardwareLandmarks": {
+    "frontPlacketLacing": {
+      "kind": "front_placket_lacing",
+      "eyeletPairs": 6,
+      "eyeletOuterRadiusMm": 4.8,
+      "eyeletInnerRadiusMm": 2.2,
+      "laceRadiusMm": 1.6,
+      "waistTieToSideBuckles": true,
+      "eyeletMaterial": "antique_brass",
+      "laceMaterial": "oiled_walnut_leather"
+    },
+    "sideWaistBuckles": {
+      "kind": "bilateral_side_buckles",
+      "strapWidthMm": 18.0,
+      "strapLengthMm": 95.0,
+      "strapThicknessMm": 2.6,
+      "buckleWidthMm": 24.0,
+      "buckleHeightMm": 22.0,
+      "standoffMm": 1.8,
+      "strapMaterial": "oiled_walnut_leather",
+      "buckleMaterial": "antique_brass"
+    }
+  },
+  "lipReturn": {
+    "openingGroups": [
+      "rim_neck_front_hem",
+      "rim_armhole_l",
+      "rim_armhole_r"
+    ],
+    "depthMm": 2.2,
+    "tuckMm": 14.0
+  },
+  "materialSet": {
+    "masterMaterial": "M_OL_Cloth_QuiltedWoolLeather",
+    "shadingModel": "Cloth",
+    "resolution": 2048,
+    "setAReference": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/refs/g02-setA/g02-setA-front.png",
+    "setBMacro": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/refs/g02-setB/g02-setB-macro.png",
+    "targetSwatchesSrgb": {
+      "primaryCloth": [0.235, 0.202, 0.148],
+      "leatherTrim": [0.245, 0.145, 0.088]
+    },
+    "roughnessBase": 0.85,
+    "leatherRoughness": 0.56,
+    "metallicBase": 0.0,
+    "detailTileTiling": 16.0,
+    "detailNormalStrength": 0.36
+  },
+  "unreal": {
+    "lod0TargetTris": 13800,
+    "lod0MaxTris": 15000,
+    "maxBoneInfluences": 8,
+    "normalPolarity": "DirectX",
+    "textureCompression": {
+      "baseColor": "BC7",
+      "orm": "BC7",
+      "normal": "BC5"
+    },
+    "exportFormats": ["fbx", "glb"]
+  }
+}

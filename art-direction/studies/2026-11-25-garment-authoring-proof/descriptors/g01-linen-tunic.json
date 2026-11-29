@@ -1,0 +1,78 @@
+{
+  "garmentId": "g01_linen_tunic",
+  "slot": "inner_torso",
+  "layerOrder": 1,
+  "donorMesh": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/donors/g01-meshy/model.glb",
+  "retopoMesh": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/ue5-v1/gate1/g01_linen_tunic/g01_linen_tunic-retopo.glb",
+  "fitClass": "surface",
+  "deformMethod": "surface_deform",
+  "sleeveless": false,
+  "excludedBonePrefixes": [
+    "FACIAL_",
+    "neck_02",
+    "head",
+    "calf_",
+    "foot_",
+    "ball_"
+  ],
+  "clearanceMm": 2.4,
+  "hiddenRegions": [
+    {
+      "meshId": "bodySkin",
+      "regions": [
+        "g01_covered_torso",
+        "g01_covered_arms"
+      ]
+    }
+  ],
+  "bodyCompression": [],
+  "hardwareLandmarks": {
+    "vNeckLacing": {
+      "kind": "front_v_lacing",
+      "eyeletPairs": 3,
+      "eyeletOuterRadiusMm": 4.0,
+      "eyeletInnerRadiusMm": 1.8,
+      "laceRadiusMm": 1.5,
+      "hangingEnds": true,
+      "hangingLengthMm": 105.0,
+      "eyeletMaterial": "antique_bronze",
+      "laceMaterial": "waxed_leather_cord"
+    }
+  },
+  "lipReturn": {
+    "openingGroups": [
+      "rim_collar",
+      "rim_cuff_l",
+      "rim_cuff_r",
+      "rim_hem"
+    ],
+    "depthMm": 2.0,
+    "tuckMm": 12.0
+  },
+  "materialSet": {
+    "masterMaterial": "M_OL_Cloth_Linen",
+    "shadingModel": "Cloth",
+    "resolution": 2048,
+    "setAReference": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/refs/g01-setA/g01-setA-front.png",
+    "setBMacro": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/refs/g01-setB/g01-setB-macro.png",
+    "targetSwatchesSrgb": {
+      "primaryCloth": [0.655, 0.588, 0.505]
+    },
+    "roughnessBase": 0.88,
+    "metallicBase": 0.0,
+    "detailTileTiling": 24.0,
+    "detailNormalStrength": 0.44
+  },
+  "unreal": {
+    "lod0TargetTris": 13200,
+    "lod0MaxTris": 15000,
+    "maxBoneInfluences": 8,
+    "normalPolarity": "DirectX",
+    "textureCompression": {
+      "baseColor": "BC7",
+      "orm": "BC7",
+      "normal": "BC5"
+    },
+    "exportFormats": ["fbx", "glb"]
+  }
+}

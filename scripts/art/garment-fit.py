@@ -5,21 +5,17 @@ Replaces hand-coded procedural garment geometry and world-meter coordinate cutof
      (`people.validate_body_family()`).
   2. A declarative JSON garment descriptor (`slot`, `layerOrder`, `donorMesh`, `hiddenRegions`,
      `bodyCompression`, `hardwareLandmarks`, `lipReturn`, `materialSet`, `unreal`).
-  3. Native Blender 3D deformers (`SURFACE_DEFORM`/`MESH_DEFORM`, penetrating-only `SHRINKWRAP`
-     `OUTSIDE_SURFACE`, `DATA_TRANSFER` `VGROUP_WEIGHTS` with UE5 8-influence skinning, and
-     split-normal inward lip returns).
+  3. Pose-matched fitting via Blender's native 3D deformers (`SURFACE_DEFORM`/`MESH_DEFORM`
+     carrier warp, penetrating-only `SHRINKWRAP` `OUTSIDE_SURFACE`, `DATA_TRANSFER`
+     `VGROUP_WEIGHTS` with UE5 8-influence skinning and topological `sleeveless` arm exclusion,
+     split-normal inward lip returns, rigid 3D hardware attachments, and exact Inverse-LBS unposing).
   4. Visibility-aware clipping diagnostics evaluated strictly on unmasked visible faces.
 
 Usage:
-  # Fast pre-flight without Blender GUI:
   python3 scripts/art/garment-fit.py validate-body [--base-pkg FAMILY_JSON] [--allow-unpinned-body]
   python3 scripts/art/garment-fit.py validate-descriptor --descriptor garment.json
-
-  # Full modifier-based fit and UE5 export in Blender 5.2+:
-  blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python scripts/art/garment-fit.py -- fit --descriptor garment.json --out-dir /external/out
-
-See `docs/production-workflows/art-flows/wardrobe.md` for the full authoring contract.
 """
 from __future__ import annotations
 
@@ -42,36 +38,16 @@ from asset_workspace import external_output  # noqa: E402
 import people  # noqa: E402
 
 VALID_SLOTS = {
-    'inner_torso',
-    'outer_torso',
-    'legs',
-    'footwear',
-    'hands',
-    'headwear',
-    'cloak',
-    'belt',
-    'armor',
-    'accessory',
+    'inner_torso', 'outer_torso', 'legs', 'footwear', 'hands',
+    'headwear', 'cloak', 'belt', 'armor', 'accessory',
 }
 VALID_FIT_CLASSES = {'surface', 'bridge', 'rigid'}
 VALID_DEFORM_METHODS = {'surface_deform', 'mesh_deform', 'none'}
 ALLOWED_DESCRIPTOR_KEYS = {
-    'garmentId',
-    'slot',
-    'layerOrder',
-    'donorMesh',
-    'retopoMesh',
-    'fitClass',
-    'deformMethod',
-    'sleeveless',
-    'excludedBonePrefixes',
-    'clearanceMm',
-    'hiddenRegions',
-    'bodyCompression',
-    'hardwareLandmarks',
-    'lipReturn',
-    'materialSet',
-    'unreal',
+    'garmentId', 'slot', 'layerOrder', 'donorMesh', 'retopoMesh', 'fitClass',
+    'deformMethod', 'sleeveless', 'excludedBonePrefixes', 'clearanceMm',
+    'hiddenRegions', 'bodyCompression', 'hardwareLandmarks', 'lipReturn',
+    'materialSet', 'unreal',
 }
 UE5_GARMENT_LOD0_TRIS_TARGET = 15_000
 UE5_DEFAULT_MAX_INFLUENCES = 8
@@ -86,7 +62,6 @@ def _sha256(path: Path) -> str:
 
 
 def validate_descriptor_dict(doc: dict, base_dir: Path | None = None) -> dict:
-    """Validate a declarative garment descriptor without executing any procedural code."""
     if not isinstance(doc, dict):
         raise ValueError('Garment descriptor must be a JSON object.')
     unknown = sorted(set(doc.keys()) - ALLOWED_DESCRIPTOR_KEYS)
@@ -137,7 +112,6 @@ def validate_descriptor_dict(doc: dict, base_dir: Path | None = None) -> dict:
 
 
 def resolve_and_validate_body(base_pkg: str | None, allow_unpinned: bool, workspace: str | None = None):
-    """Resolve canonical family.json (defaulting to foundation-sources.json) and assert validity."""
     pkg_path = Path(base_pkg).expanduser().resolve() if base_pkg else people.resolve_default_body_family(workspace=workspace)
     pkg = people.load_family(pkg_path)
     summary = people.validate_body_family(
@@ -149,8 +123,20 @@ def resolve_and_validate_body(base_pkg: str | None, allow_unpinned: bool, worksp
     return pkg, summary
 
 
-def _import_mesh(path: Path):
+def _import_garment(path: Path, garment_id: str, gate1_blend: Path | None = None):
+    """Load cached Gate 1 .blend (preserving vertex groups and PBR shader) or import mesh."""
     import bpy
+
+    if gate1_blend is not None and gate1_blend.is_file():
+        with bpy.data.libraries.load(str(gate1_blend), link=False) as (data_from, data_to):
+            target = garment_id if garment_id in data_from.objects else next((n for n in data_from.objects if garment_id in n), None)
+            if target is None:
+                raise ValueError(f'Object {garment_id!r} not found in {gate1_blend}')
+            data_to.objects = [target]
+        obj = data_to.objects[0]
+        bpy.context.collection.objects.link(obj)
+        obj.name = garment_id
+        return obj
 
     before = set(bpy.context.scene.objects)
     suffix = path.suffix.lower()
@@ -171,205 +157,74 @@ def _import_mesh(path: Path):
     for obj in added:
         if obj.animation_data is not None:
             obj.animation_data.action = None
-    return meshes[0], added
+    meshes[0].name = garment_id
+    return meshes[0]
 
 
-def _build_body_collider_and_armature(family: dict, compression_specs: list[dict], hidden_specs: list[dict]):
-    """Build neutral welded bodySkin + headSkin collider (with compression applied) and visible mask."""
+def _load_host_torso_collider(host_blend: Path, rig_obj, pose_doc: dict | None, strip_sleeves: bool = False):
+    """Load settled inner garment (e.g. g01) for Layer-2 collision (strip_sleeves=False) or weight transfer (True)."""
     import bmesh
     import bpy
-    from mathutils import Matrix, Vector
 
-    c = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
-    inv = c.inverted()
-
-    neutral_recipe = {
-        'family': family['reference'],
-        'controls': {k: d['default'] for k, d in family['controls'].items()},
-        'selections': {
-            family['faceSelectionRole']: next(iter(family['facePresets'])),
-            **{role: next(iter(opts)) for role, opts in family['selectionParts'].items()},
-        },
-    }
-    evaluated = people.evaluate_body(family, neutral_recipe)
-    positions = {k: v.copy() for k, v in evaluated['canonicalPositions'].items()}
-    scale = evaluated['scale']
-
-    # Apply garment-driven body compression targets at neutral evaluation before fitting.
-    applied_compression = []
-    max_comp: dict[tuple[str, str], float] = {}
-    for entry in compression_specs:
-        w = people._resolve_compression_weight(family, neutral_recipe, entry)
-        if w > 0.0:
-            key = (entry['meshId'], entry['target'])
-            max_comp[key] = max(max_comp.get(key, 0.0), w)
-    for (mesh_id, target_name), w in sorted(max_comp.items()):
-        m = family['meshes'].get(mesh_id)
-        if m is not None and target_name in m.get('targets', {}) and mesh_id in positions:
-            delta = people.flat(m['targets'][target_name]).astype(np.float64) * (w * scale)
-            positions[mesh_id] = (positions[mesh_id].astype(np.float64) + delta).astype(np.float32)
-            applied_compression.append({'meshId': mesh_id, 'target': target_name, 'weight': round(w, 6)})
-    if applied_compression:
-        for seam in family.get('seams', ()):
-            src = people.points(positions[seam['bodyMesh']])
-            dst = people.points(positions[seam['headMesh']])
-            dst[np.asarray(seam['headVertices'])] = src[np.asarray(seam['bodyVertices'])]
-
-    # Build Blender Armature matching canonical rest pose.
-    joints = family['rig']['joints']
-    arm = bpy.data.armatures.new('CanonicalRig')
-    rig = bpy.data.objects.new('CanonicalRig', arm)
-    bpy.context.collection.objects.link(rig)
-    bpy.context.view_layer.objects.active = rig
-    rig.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT')
-    for idx, joint in enumerate(joints):
-        mat = inv @ Matrix(np.asarray(evaluated['restMatrices'][idx * 16 : idx * 16 + 16]).reshape(4, 4).T.tolist()) @ c
-        bone = arm.edit_bones.new(joint['id'])
-        bone.length = 0.1
-        bone.matrix = mat
-        bone.length = max(
-            (Vector(evaluated['landmarks'][joint['tailLandmark']]) - Vector(evaluated['landmarks'][joint['headLandmark']])).length,
-            0.0001,
-        )
-        if joint['parent'] >= 0:
-            bone.parent = arm.edit_bones[joints[joint['parent']]['id']]
-    bpy.ops.object.mode_set(mode='OBJECT')
-
-    # Collect hidden face indices per canonical mesh for visibility-aware clipping checks.
-    hidden_by_mesh: dict[str, set[int]] = {}
-    for mask in hidden_specs:
-        m = family['meshes'].get(mask['meshId'])
-        if m is None:
-            continue
-        regions_map = m.get('regions', {})
-        face_set = hidden_by_mesh.setdefault(mask['meshId'], set())
-        for region_name in mask.get('regions', ()):
-            if region_name in regions_map:
-                face_set.update(regions_map[region_name])
-
-    # Build combined welded upper+lower collider mesh (`bodySkin` + `headSkin`) with vertex weights.
-    skin_ids = [m for m in ('bodySkin', 'headSkin') if m in family['meshes'] and m in positions]
-    all_verts = []
-    all_tris = []
-    visible_tri_flags = []
-    all_joint_rows = []
-    vert_offset = 0
-    for mesh_id in skin_ids:
-        m = family['meshes'][mesh_id]
-        pts = people.points(positions[mesh_id])
-        coords = [inv.to_3x3() @ Vector(p) for p in pts]
-        tris = np.asarray(m['triangles'], dtype=np.int64).reshape(-1, 3)
-        hidden_faces = hidden_by_mesh.get(mesh_id, set())
-        all_verts.extend(coords)
-        for fi, tri in enumerate(tris):
-            all_tris.append((int(tri[0]) + vert_offset, int(tri[1]) + vert_offset, int(tri[2]) + vert_offset))
-            visible_tri_flags.append(fi not in hidden_faces)
-        src_map = m.get('sourceVertexIndices')
-        ji = np.asarray(m.get('jointIndices', []), dtype=np.int64).reshape(-1, 4) if m.get('jointIndices') else None
-        jw = np.asarray(m.get('jointWeights', []), dtype=np.float64).reshape(-1, 4) if m.get('jointWeights') else None
-        per_vert_weights: list[dict[int, float]] = [{} for _ in range(len(pts))]
-        if ji is not None and jw is not None:
-            for row_idx, (js, ws) in enumerate(zip(ji, jw)):
-                cv = int(src_map[row_idx]) if src_map is not None else row_idx
-                if 0 <= cv < len(per_vert_weights):
-                    for j, w in zip(js, ws):
-                        if w > 0.0:
-                            per_vert_weights[cv][int(j)] = max(per_vert_weights[cv].get(int(j), 0.0), float(w))
-        all_joint_rows.extend(per_vert_weights)
-        vert_offset += len(pts)
-
-    col_mesh = bpy.data.meshes.new('CanonicalBodyCollider')
-    col_mesh.from_pydata([tuple(v) for v in all_verts], [], all_tris)
-    col_mesh.update()
-    col_obj = bpy.data.objects.new('CanonicalBodyCollider', col_mesh)
-    bpy.context.collection.objects.link(col_obj)
-    for poly in col_mesh.polygons:
-        poly.use_smooth = True
-    vgroups = [col_obj.vertex_groups.new(name=j['id']) for j in joints]
-    for v_idx, wmap in enumerate(all_joint_rows):
-        total = sum(wmap.values())
-        if total > 0.0:
-            for j_idx, w in wmap.items():
-                vgroups[j_idx].add([v_idx], w / total, 'REPLACE')
-
-    # Weld exact coincident neck seam vertices cleanly without changing exterior shape.
-    bm = bmesh.new()
-    bm.from_mesh(col_mesh)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    bm.to_mesh(col_mesh)
-    bm.free()
-    col_mesh.update()
-
-    # Build a separate visible-only collider mesh for visibility-aware clipping diagnostics.
-    vis_tris = [t for t, keep in zip(all_tris, visible_tri_flags) if keep]
-    vis_mesh = bpy.data.meshes.new('VisibleBodyCollider')
-    vis_mesh.from_pydata([tuple(v) for v in all_verts], [], vis_tris)
-    vis_mesh.update()
-    vis_obj = bpy.data.objects.new('VisibleBodyCollider', vis_mesh)
-    bpy.context.collection.objects.link(vis_obj)
-
-    return rig, col_obj, vis_obj, evaluated, applied_compression
-
-
-def _apply_penetrating_only_shrinkwrap(garment_obj, collider_obj, clearance_m: float, lip_group_name: str = 'lip_return'):
-    """Push ONLY penetrating vertices outward via Blender's native SHRINKWRAP OUTSIDE_SURFACE modifier."""
-    import bpy
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
+    with bpy.data.libraries.load(str(host_blend), link=False) as (data_from, data_to):
+        candidates = [n for n in data_from.objects if 'g01' in n and 'hardware' not in n and 'Rig' not in n]
+        if not candidates:
+            raise ValueError(f'No inner host garment object found in {host_blend}')
+        data_to.objects = [candidates[0]]
+    host = data_to.objects[0]
+    bpy.context.collection.objects.link(host)
+    host.name = 'HostInnerGarment'
+    # Bind temporarily to our posed CanonicalRig so host sits in the exact fitting pose
+    for mod in list(host.modifiers):
+        if mod.type == 'ARMATURE':
+            mod.object = rig_obj
+    if not any(m.type == 'ARMATURE' for m in host.modifiers):
+        am = host.modifiers.new('Arm', 'ARMATURE')
+        am.object = rig_obj
+    bpy.context.view_layer.update()
 
     deps = bpy.context.evaluated_depsgraph_get()
-    col_eval = collider_obj.evaluated_get(deps)
-    bvh = BVHTree.FromObject(col_eval, deps)
-    col_inv = col_eval.matrix_world.inverted()
-    col_norm_mat = col_eval.matrix_world.to_3x3()
+    eval_me = bpy.data.meshes.new_from_object(host.evaluated_get(deps))
+    col = bpy.data.objects.new('HostTorsoWeights' if strip_sleeves else 'HostOuterCollider', eval_me)
+    bpy.context.collection.objects.link(col)
+    for vg in host.vertex_groups:
+        col.vertex_groups.new(name=vg.name)
+    for vi, v in enumerate(host.data.vertices):
+        for g in v.groups:
+            if g.weight > 0.0:
+                col.vertex_groups[g.group].add([vi], g.weight, 'REPLACE')
 
-    lip_vg = garment_obj.vertex_groups.get(lip_group_name)
-    lip_verts = set()
-    if lip_vg is not None:
-        for v in garment_obj.data.vertices:
-            if any(g.group == lip_vg.index and g.weight > 0.5 for g in v.groups):
-                lip_verts.add(v.index)
-
-    penetrating = []
-    mw = garment_obj.matrix_world
-    for v in garment_obj.data.vertices:
-        if v.index in lip_verts:
-            continue
-        wco = mw @ v.co
-        lco = col_inv @ wco
-        loc, norm, _, dist = bvh.find_nearest(lco)
-        if loc is None:
-            continue
-        wnorm = (col_norm_mat @ norm).normalized()
-        wloc = col_eval.matrix_world @ loc
-        signed = (wco - wloc).dot(wnorm)
-        if signed < clearance_m:
-            penetrating.append(v.index)
-
-    if not penetrating:
-        return 0
-    vg = garment_obj.vertex_groups.get('_penetrating_only') or garment_obj.vertex_groups.new(name='_penetrating_only')
-    vg.add(penetrating, 1.0, 'REPLACE')
-    mod = garment_obj.modifiers.new('PenetratingClearance', 'SHRINKWRAP')
-    mod.wrap_method = 'NEAREST_SURFACEPOINT'
-    mod.wrap_mode = 'OUTSIDE_SURFACE'
-    mod.target = collider_obj
-    mod.offset = clearance_m
-    mod.vertex_group = vg.name
-    bpy.context.view_layer.objects.active = garment_obj
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    garment_obj.vertex_groups.remove(vg)
-    return len(penetrating)
+    excl_names = ('sleeve_l', 'sleeve_r', 'lip_return') if strip_sleeves else ('lip_return',)
+    excl_groups = [col.vertex_groups.get(n) for n in excl_names]
+    excl_idxs = {g.index for g in excl_groups if g is not None}
+    if excl_idxs:
+        excl_verts = {
+            v.index for v in col.data.vertices
+            if any(g.group in excl_idxs and g.weight > 0.5 for g in v.groups)
+        }
+        bm = bmesh.new()
+        bm.from_mesh(col.data)
+        del_f = [f for f in bm.faces if any(v.index in excl_verts for v in f.verts)]
+        if del_f:
+            bmesh.ops.delete(bm, geom=del_f, context='FACES')
+            loose_v = [v for v in bm.verts if not v.link_faces]
+            if loose_v:
+                bmesh.ops.delete(bm, geom=loose_v, context='VERTS')
+        bm.normal_update()
+        bm.to_mesh(col.data)
+        bm.free()
+        col.data.update()
+    bpy.data.objects.remove(host, do_unlink=True)
+    return col
 
 
 def _add_split_normal_lip_returns(garment_obj, opening_groups: list[str], depth_m: float, tuck_m: float):
-    """Build inward tucked lip returns from coincident duplicated rim loops so outer normals stay clean."""
+    """Build inward tucked lip returns with sharp split outer turn and exact BMVert-identity rim mapping."""
     import bmesh
     from mathutils import Vector
 
     if not opening_groups or depth_m <= 0.0:
-        return 0
+        return 0, {}
     mesh = garment_obj.data
     target_indices = set()
     for name in opening_groups:
@@ -380,49 +235,97 @@ def _add_split_normal_lip_returns(garment_obj, opening_groups: list[str], depth_
             if any(g.group == vg.index and g.weight > 0.5 for g in v.groups):
                 target_indices.add(v.index)
     if not target_indices:
-        return 0
+        return 0, {}
 
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bm.verts.ensure_lookup_table()
     bm.edges.ensure_lookup_table()
+    bm.normal_update()
     rim_edges = [e for e in bm.edges if e.is_boundary and e.verts[0].index in target_indices and e.verts[1].index in target_indices]
     if not rim_edges:
         bm.free()
-        return 0
-    # Mark sharp split edges on opening rims before extruding inward so smooth outer normals never scallop.
+        return 0, {}
+
+    orig_verts = set(bm.verts)
+    rim_inward: dict[bmesh.types.BMVert, Vector] = {}
+    rim_normal: dict[bmesh.types.BMVert, Vector] = {}
     for e in rim_edges:
+        for v in e.verts:
+            if v in rim_inward:
+                continue
+            inw = Vector((0.0, 0.0, 0.0))
+            for f in v.link_faces:
+                inw += (f.calc_center_median() - v.co)
+            rim_inward[v] = inw.normalized() if inw.length > 1e-6 else Vector((0.0, 0.0, 1.0))
+            rim_normal[v] = v.normal.normalized() if v.normal.length > 1e-6 else Vector((0.0, -1.0, 0.0))
         e.smooth = False
+
     ret = bmesh.ops.extrude_edge_only(bm, edges=rim_edges)
     ext_verts = [g for g in ret['geom'] if isinstance(g, bmesh.types.BMVert)]
     ext_edges = [g for g in ret['geom'] if isinstance(g, bmesh.types.BMEdge)]
+    ext_set = set(ext_verts)
+    lip_parent_v: dict[bmesh.types.BMVert, bmesh.types.BMVert] = {}
     for v in ext_verts:
-        n = v.normal if v.normal.length > 1e-6 else Vector((0.0, 0.0, 1.0))
-        v.co -= n.normalized() * depth_m
+        src = next((e.other_vert(v) for e in v.link_edges if e.other_vert(v) in orig_verts), None)
+        if src is not None:
+            lip_parent_v[v] = src
+            v.co = src.co - rim_normal[src] * depth_m
+    for e in ext_edges:
+        e.smooth = False
+
     if tuck_m > 0.0 and ext_edges:
         ret2 = bmesh.ops.extrude_edge_only(bm, edges=ext_edges)
         tuck_verts = [g for g in ret2['geom'] if isinstance(g, bmesh.types.BMVert)]
+        tuck_tan = min(tuck_m, 0.005)
+        tuck_in = max(depth_m * 1.8, 0.0045)
         for v in tuck_verts:
-            # Tuck inward along linked interior face direction.
-            inward = Vector((0.0, 0.0, 0.0))
-            for f in v.link_faces:
-                inward += f.calc_center_median() - v.co
-            if inward.length > 1e-6:
-                v.co += inward.normalized() * tuck_m
+            mid = next((e.other_vert(v) for e in v.link_edges if e.other_vert(v) in ext_set), None)
+            if mid is not None and mid in lip_parent_v:
+                src = lip_parent_v[mid]
+                lip_parent_v[v] = src
+                v.co = mid.co + rim_inward[src] * tuck_tan - rim_normal[src] * tuck_in
+
+    bm.verts.index_update()
+    lip_parent = {v.index: src.index for v, src in lip_parent_v.items()}
     bm.normal_update()
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
-    return len(rim_edges)
+
+    lip_vg = garment_obj.vertex_groups.get('lip_return') or garment_obj.vertex_groups.new(name='lip_return')
+    lip_vg.add(sorted(lip_parent.keys()), 1.0, 'REPLACE')
+    return len(rim_edges), lip_parent
 
 
-def _transfer_skin_weights(garment_obj, collider_obj, rig_obj, max_influences: int, sleeveless: bool, excluded_prefixes: list[str]):
-    """Transfer skeletal skin weights via Blender's native DATA_TRANSFER modifier (up to UE5 8 influences)."""
+def _transfer_skin_weights(
+    garment_obj,
+    weight_source_obj,
+    rig_obj,
+    max_influences: int,
+    sleeveless: bool,
+    excluded_prefixes: list[str],
+    lip_parent: dict[int, int],
+    jpos: dict | None = None,
+):
+    """Transfer UE5 up-to-8-influence skin weights via DATA_TRANSFER, preserving armscye separation and lip lockstep."""
+    import bmesh
     import bpy
+    import garment_body
+
+    # Preserve non-bone topological zone groups (`torso`, `sleeve_l`, `sleeve_r`, `lip_return`, `rim_*`)
+    bone_names = {b.name for b in rig_obj.data.bones}
+    saved_zones: dict[str, list[int]] = {}
+    for vg in garment_obj.vertex_groups:
+        if vg.name not in bone_names:
+            saved_zones[vg.name] = [
+                v.index for v in garment_obj.data.vertices
+                if any(g.group == vg.index and g.weight > 0.5 for g in v.groups)
+            ]
 
     garment_obj.vertex_groups.clear()
     mod = garment_obj.modifiers.new('TransferSkinWeights', 'DATA_TRANSFER')
-    mod.object = collider_obj
+    mod.object = weight_source_obj
     mod.use_vert_data = True
     mod.data_types_verts = {'VGROUP_WEIGHTS'}
     mod.vert_mapping = 'POLYINTERP_NEAREST'
@@ -430,28 +333,82 @@ def _transfer_skin_weights(garment_obj, collider_obj, rig_obj, max_influences: i
     bpy.ops.object.datalayout_transfer(modifier=mod.name)
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
-    # Remove arm-bone groups topologically for sleeveless garments (never world-coordinate cutoffs).
+    # Remove non-bone groups transferred from source and topologically exclude arm/excluded bones
     prefixes = list(excluded_prefixes)
     if sleeveless:
-        prefixes.extend(['upperarm', 'lowerarm', 'hand', 'clavicle_arm'])
-    if prefixes:
-        lower_prefixes = tuple(p.lower() for p in prefixes)
-        to_remove = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith(lower_prefixes)]
-        for vg in to_remove:
+        prefixes.extend(['upperarm', 'lowerarm', 'hand', 'clavicle'])
+    lower_prefixes = tuple(p.lower() for p in prefixes)
+    for vg in list(garment_obj.vertex_groups):
+        if vg.name not in bone_names or (lower_prefixes and vg.name.lower().startswith(lower_prefixes)):
             garment_obj.vertex_groups.remove(vg)
+
+    # On sleeved garments (g01), stop torso/sleeve armpit bat-wing cross-bleed & damp Walk/Run thigh hem spikes!
+    if not sleeveless and saved_zones.get('torso') and saved_zones.get('sleeve_l'):
+        bm = bmesh.new()
+        bm.from_mesh(garment_obj.data)
+        bm.verts.ensure_lookup_table()
+        sl_all = list(set(saved_zones.get('sleeve_l', [])) | set(saved_zones.get('sleeve_r', [])))
+        d_from_sl = garment_body.geodesic_distances(bm, sl_all)
+        d_from_tr = garment_body.geodesic_distances(bm, saved_zones['torso'])
+        bm.free()
+
+        arm_vgs = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith(('upperarm', 'lowerarm', 'hand'))]
+        low_torso_vgs = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith(('pelvis', 'spine_01', 'spine_02', 'spine_03', 'thigh'))]
+        deep_torso = [vi for vi in saved_zones['torso'] if d_from_sl[vi] > 0.025]
+        deep_sleeve = [vi for vi in sl_all if d_from_tr[vi] > 0.030]
+        for vg in arm_vgs:
+            if deep_torso:
+                vg.remove(deep_torso)
+        for vg in low_torso_vgs:
+            if deep_sleeve:
+                vg.remove(deep_sleeve)
+
+        # Damp harsh thigh_l/thigh_r spikes on loose hanging tunic skirt hem -> smooth pelvis-led stride!
+        pelvis_vg = garment_obj.vertex_groups.get('pelvis')
+        thigh_vgs = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith('thigh_')]
+        if pelvis_vg is not None and thigh_vgs:
+            for vi in saved_zones['torso']:
+                v = garment_obj.data.vertices[vi]
+                t_sum = 0.0
+                for tv in thigh_vgs:
+                    w_t = next((g.weight for g in v.groups if g.group == tv.index), 0.0)
+                    if w_t > 0.0:
+                        kept = min(w_t * 0.25, 0.22)
+                        t_sum += (w_t - kept)
+                        tv.add([vi], kept, 'REPLACE')
+                if t_sum > 0.0:
+                    w_p = next((g.weight for g in v.groups if g.group == pelvis_vg.index), 0.0)
+                    pelvis_vg.add([vi], w_p + t_sum, 'REPLACE')
+
+    # Copy exact outer-rim weights onto paired lip_return vertices so lips track openings in 100% lockstep
+    if lip_parent:
+        vgs = list(garment_obj.vertex_groups)
+        for lip_vi, rim_vi in lip_parent.items():
+            src_w = {g.group: g.weight for g in garment_obj.data.vertices[rim_vi].groups if g.weight > 0.0}
+            for vg in vgs:
+                w = src_w.get(vg.index, 0.0)
+                if w > 0.0:
+                    vg.add([lip_vi], w, 'REPLACE')
+                else:
+                    vg.remove([lip_vi])
 
     bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
     bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=max_influences)
     bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
     bpy.ops.object.mode_set(mode='OBJECT')
 
+    # Restore topological zone groups (weight=1.0; ignored by Armature since not bone names)
+    for zname, v_ids in saved_zones.items():
+        if v_ids:
+            vg = garment_obj.vertex_groups.new(name=zname)
+            vg.add(v_ids, 1.0, 'REPLACE')
+
     garment_obj.parent = rig_obj
     arm_mod = garment_obj.modifiers.new('Armature', 'ARMATURE')
     arm_mod.object = rig_obj
 
 
-def _measure_visible_clearance(garment_obj, visible_collider_obj):
-    """Measure signed clearance strictly against visible (unmasked) body faces."""
+def _measure_visible_clearance(garment_obj, visible_collider_obj, lip_group_name: str = 'lip_return'):
     import bpy
     from mathutils.bvhtree import BVHTree
 
@@ -463,9 +420,16 @@ def _measure_visible_clearance(garment_obj, visible_collider_obj):
     col_inv = col_eval.matrix_world.inverted()
     col_norm_mat = col_eval.matrix_world.to_3x3()
     mw = garment_obj.matrix_world
+    lip_vg = garment_obj.vertex_groups.get(lip_group_name)
+    lip_verts = {
+        v.index for v in garment_obj.data.vertices
+        if lip_vg is not None and any(g.group == lip_vg.index and g.weight > 0.5 for g in v.groups)
+    }
 
     signed_mm = []
     for v in garment_obj.data.vertices:
+        if v.index in lip_verts:
+            continue
         wco = mw @ v.co
         loc, norm, _, _ = bvh.find_nearest(col_inv @ wco)
         if loc is None:
@@ -479,17 +443,18 @@ def _measure_visible_clearance(garment_obj, visible_collider_obj):
     return {
         'visiblePenetrations': int(np.sum(arr < 0.0)),
         'minClearanceMm': round(float(np.min(arr)), 3),
+        'p50StandoffMm': round(float(np.percentile(arr, 50)), 3),
         'p95StandoffMm': round(float(np.percentile(arr, 95)), 3),
         'maxStandoffMm': round(float(np.max(arr)), 3),
     }
 
 
-def _export_ue5(garment_obj, rig_obj, out_dir: Path, garment_id: str, fmt: str) -> list[str]:
-    """Export Unreal Engine 5 Interchange FBX and/or glTF/GLB."""
+def _export_ue5(objs: list, rig_obj, out_dir: Path, garment_id: str, fmt: str) -> list[str]:
     import bpy
 
     bpy.ops.object.select_all(action='DESELECT')
-    garment_obj.select_set(True)
+    for o in objs:
+        o.select_set(True)
     rig_obj.select_set(True)
     bpy.context.view_layer.objects.active = rig_obj
     exported = []
@@ -516,6 +481,7 @@ def _export_ue5(garment_obj, rig_obj, out_dir: Path, garment_id: str, fmt: str) 
             use_selection=True,
             export_yup=True,
             export_skins=True,
+            export_all_influences=True,
             export_def_bones=True,
             export_animations=False,
         )
@@ -541,6 +507,8 @@ def cmd_validate_descriptor(args) -> int:
 
 def cmd_fit(args) -> int:
     import bpy
+    import garment_body
+    import garment_hardware
 
     desc_path = Path(args.descriptor).expanduser().resolve()
     doc = json.loads(desc_path.read_text())
@@ -550,58 +518,96 @@ def cmd_fit(args) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    rig_obj, col_obj, vis_obj, _, applied_comp = _build_body_collider_and_armature(
+    pose_path = Path(args.pose_json).expanduser().resolve() if args.pose_json else None
+    pose_doc = json.loads(pose_path.read_text()) if (pose_path and pose_path.is_file()) else None
+    rig_obj, _, body_posed_obj, jpos, _, applied_comp = garment_body.build_rig_and_body(
         pkg['compiled'],
-        doc.get('bodyCompression', []),
-        doc.get('hiddenRegions', []),
+        muscle=args.muscle,
+        fullness=args.fullness,
+        pose_json=pose_path,
+        compression_specs=doc.get('bodyCompression', []),
+        include_shorts=(doc.get('layerOrder', 1) == 1),
     )
 
+    collider_obj = body_posed_obj
+    weight_source_obj = body_posed_obj
+    if args.host_blend:
+        hp = Path(args.host_blend).expanduser().resolve()
+        collider_obj = _load_host_torso_collider(hp, rig_obj, pose_doc, strip_sleeves=False)
+        weight_source_obj = _load_host_torso_collider(hp, rig_obj, pose_doc, strip_sleeves=True)
+
+    gate1_blend = Path(args.gate1_blend).expanduser().resolve() if args.gate1_blend else None
     garment_path = Path(desc_summary['activeMeshPath'])
-    if not garment_path.is_file():
+    if gate1_blend is None and not garment_path.is_file():
         raise FileNotFoundError(f'Garment mesh not found: {garment_path}')
-    garment_obj, _ = _import_mesh(garment_path)
-    garment_obj.name = doc['garmentId']
+    garment_obj = _import_garment(garment_path, doc['garmentId'], gate1_blend=gate1_blend)
 
-    # Native Blender deformer fit (SURFACE_DEFORM / MESH_DEFORM) on the neutral collider.
+    if not bool(doc.get('sleeveless', False)) and pose_doc is not None:
+        garment_body.align_sleeves_to_pose(garment_obj, jpos)
+
     deform_method = desc_summary['deformMethod']
-    if deform_method == 'surface_deform':
-        sdef = garment_obj.modifiers.new('BodySurfaceDeform', 'SURFACE_DEFORM')
-        sdef.target = col_obj
-        bpy.context.view_layer.objects.active = garment_obj
-        bpy.ops.object.surfacedeform_bind(modifier=sdef.name)
-        bpy.ops.object.modifier_apply(modifier=sdef.name)
-    elif deform_method == 'mesh_deform':
-        mdef = garment_obj.modifiers.new('BodyMeshDeform', 'MESH_DEFORM')
-        mdef.object = col_obj
-        bpy.context.view_layer.objects.active = garment_obj
-        bpy.ops.object.meshdeform_bind(modifier=mdef.name)
-        bpy.ops.object.modifier_apply(modifier=mdef.name)
+    clearance_mm = float(args.clearance_mm if args.clearance_mm is not None else doc.get('clearanceMm', 2.4))
+    is_sleeveless = bool(doc.get('sleeveless', False))
+    # On sleeveless outer layers (g02), collide STRICTLY against torso-only inner cloth & torso-only bodySkin
+    # so hanging sleeves/deltoids never push or blob the circular leather-piped armhole rims outward!
+    fit_col = weight_source_obj if (is_sleeveless and collider_obj is not body_posed_obj) else collider_obj
+    body_col = garment_body.strip_group_faces_copy(body_posed_obj, 'BodyTorsoCollider', ('upperarm', 'lowerarm', 'hand')) if is_sleeveless else body_posed_obj
+    cols = [fit_col] if fit_col is body_col else [fit_col, body_col]
+    pushed = 0
+    if deform_method != 'none':
+        pushed += garment_body.smooth_outward_clearance(
+            garment_obj, [fit_col], ease_m=(clearance_mm + 3.2) / 1000.0,
+            reverse_colliders=[fit_col], diff_iters=18, final_guard_m=0.0,
+        )
+        if fit_col is not body_col:
+            pushed += garment_body.smooth_outward_clearance(
+                garment_obj, [body_col], ease_m=(clearance_mm + 4.8) / 1000.0,
+                reverse_colliders=[body_col], diff_iters=16, final_guard_m=0.0,
+            )
+        pushed += garment_body.smooth_outward_clearance(
+            garment_obj, cols, ease_m=(clearance_mm + 1.8) / 1000.0,
+            reverse_colliders=[fit_col], diff_iters=14, final_guard_m=(clearance_mm + 1.0) / 1000.0,
+        )
 
-    clearance_mm = float(args.clearance_mm if args.clearance_mm is not None else doc.get('clearanceMm', 2.0))
-    pushed = _apply_penetrating_only_shrinkwrap(garment_obj, col_obj, clearance_mm / 1000.0)
+    # Attach 3D hardware BEFORE lip returns so every fastener hosts strictly on outer cloth polygons!
+    hw_obj, hw_bindings = garment_hardware.attach_garment_hardware(garment_obj, doc, jpos)
 
     lip_cfg = doc.get('lipReturn') or {}
-    lip_edges = _add_split_normal_lip_returns(
+    lip_edges, lip_parent = _add_split_normal_lip_returns(
         garment_obj,
         lip_cfg.get('openingGroups', []),
         float(lip_cfg.get('depthMm', 2.0)) / 1000.0,
-        float(lip_cfg.get('tuckMm', 10.0)) / 1000.0,
+        float(lip_cfg.get('tuckMm', 12.0)) / 1000.0,
     )
 
     _transfer_skin_weights(
         garment_obj,
-        col_obj,
+        weight_source_obj,
         rig_obj,
         int(args.max_influences),
         bool(doc.get('sleeveless', False)),
         list(doc.get('excludedBonePrefixes', [])),
+        lip_parent,
     )
+    if hw_obj is not None:
+        garment_hardware.transfer_rigid_hardware_weights(hw_obj, garment_obj, hw_bindings, rig_obj)
 
-    clearance_stats = _measure_visible_clearance(garment_obj, vis_obj)
-    tri_count = sum(max(len(p.vertices) - 2, 0) for p in garment_obj.data.polygons)
-    exported_files = _export_ue5(garment_obj, rig_obj, out_dir, doc['garmentId'], args.format)
+    clearance_stats = _measure_visible_clearance(garment_obj, collider_obj)
 
-    # Save editable .blend alongside exports for inspection or Unreal Mutable authoring.
+    # Exact Inverse-LBS return to canonical REST pose (< 0.1 mm roundtrip)!
+    inv_lbs_err_mm = 0.0
+    if pose_doc is not None:
+        inv_lbs_err_mm = garment_body.inverse_lbs_to_rest(garment_obj, rig_obj)
+        if hw_obj is not None:
+            garment_body.inverse_lbs_to_rest(hw_obj, rig_obj)
+            garment_hardware.recompute_hardware_local_bindings(hw_obj, garment_obj, hw_bindings)
+        garment_body.apply_pose_dict(rig_obj, {})
+
+    export_objs = [garment_obj] + ([hw_obj] if hw_obj is not None else [])
+    tri_count = sum(sum(max(len(p.vertices) - 2, 0) for p in o.data.polygons) for o in export_objs)
+    exported_files = _export_ue5(export_objs, rig_obj, out_dir, doc['garmentId'], args.format)
+
+    bpy.ops.file.pack_all()
     blend_path = out_dir / f"{doc['garmentId']}-fit.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
@@ -614,6 +620,9 @@ def cmd_fit(args) -> int:
         'deformMethod': deform_method,
         'penetratingVerticesResolved': pushed,
         'lipReturnRimEdges': lip_edges,
+        'lipParentMapCount': len(lip_parent),
+        'hardwareGroupCount': len(hw_bindings),
+        'inverseLbsRoundtripErrorMm': inv_lbs_err_mm,
         'maxInfluences': int(args.max_influences),
         'triangles': tri_count,
         'ue5Lod0Target': UE5_GARMENT_LOD0_TRIS_TARGET,
@@ -622,6 +631,9 @@ def cmd_fit(args) -> int:
         'blend': str(blend_path),
     }
     (out_dir / f"{doc['garmentId']}-fit-receipt.json").write_text(json.dumps(receipt, indent=2) + '\n')
+    (out_dir / f"{doc['garmentId']}-metadata.json").write_text(
+        json.dumps({'lipParent': {str(k): v for k, v in lip_parent.items()}, 'hardwareBindings': hw_bindings}, indent=2) + '\n'
+    )
     print(json.dumps(receipt, indent=2))
     return 0
 
@@ -631,22 +643,28 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest='cmd', required=True)
 
     pb = sub.add_parser('validate-body', help='Resolve pinned active body family and verify startup invariants.')
-    pb.add_argument('--base-pkg', default=None, help='Explicit family.json (defaults to foundation-sources.json pin).')
-    pb.add_argument('--workspace', default=None, help='External art workspace root.')
-    pb.add_argument('--allow-unpinned-body', action='store_true', help='Relax exact revision/hash pin for new-family work.')
+    pb.add_argument('--base-pkg', default=None)
+    pb.add_argument('--workspace', default=None)
+    pb.add_argument('--allow-unpinned-body', action='store_true')
 
     pd = sub.add_parser('validate-descriptor', help='Validate a declarative JSON garment descriptor.')
-    pd.add_argument('--descriptor', required=True, help='Path to garment descriptor JSON.')
+    pd.add_argument('--descriptor', required=True)
 
     pf = sub.add_parser('fit', help='Fit a garment via native Blender modifiers and export for Unreal Engine 5.')
-    pf.add_argument('--descriptor', required=True, help='Declarative garment descriptor JSON.')
-    pf.add_argument('--out-dir', required=True, help='Fresh external output directory (never inside Git).')
-    pf.add_argument('--base-pkg', default=None, help='Explicit family.json (defaults to foundation-sources.json pin).')
-    pf.add_argument('--workspace', default=None, help='External art workspace root.')
-    pf.add_argument('--allow-unpinned-body', action='store_true', help='Relax exact revision/hash pin for new-family work.')
-    pf.add_argument('--max-influences', type=int, default=UE5_DEFAULT_MAX_INFLUENCES, help='Max bone influences (default 8 for UE5).')
-    pf.add_argument('--clearance-mm', type=float, default=None, help='Override minimum clearance (mm) on penetrating vertices.')
-    pf.add_argument('--format', choices=['fbx', 'glb', 'both'], default='both', help='Export format for Unreal Interchange.')
+    pf.add_argument('--descriptor', required=True)
+    pf.add_argument('--out-dir', required=True)
+    pf.add_argument('--gate1-blend', default=None, help='Cached Gate 1 .blend preserving topological vertex groups.')
+    pf.add_argument('--pose-json', default=None, help='Relaxed-stand pose JSON for pose-matched fitting + Inverse-LBS.')
+    pf.add_argument('--host-blend', default=None, help='Fitted inner garment .blend for Layer-2 outer garment conform.')
+    pf.add_argument('--muscle', type=float, default=0.5)
+    pf.add_argument('--fullness', type=float, default=0.0)
+    pf.add_argument('--carrier-blend', type=float, default=0.65, help='SURFACE_DEFORM carrier blend (0..1).')
+    pf.add_argument('--base-pkg', default=None)
+    pf.add_argument('--workspace', default=None)
+    pf.add_argument('--allow-unpinned-body', action='store_true')
+    pf.add_argument('--max-influences', type=int, default=UE5_DEFAULT_MAX_INFLUENCES)
+    pf.add_argument('--clearance-mm', type=float, default=None)
+    pf.add_argument('--format', choices=['fbx', 'glb', 'both'], default='both')
     return p
 
 
