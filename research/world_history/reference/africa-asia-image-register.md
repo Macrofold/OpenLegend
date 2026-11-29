@@ -244,3 +244,32 @@
 - **Canonical source:** [MIT record](https://dome.mit.edu/handle/1721.3/65884); [Wikimedia Commons file metadata](https://commons.wikimedia.org/wiki/File:Pascale_Coste_Qaitbay_complex_Cairo_158284_sv.jpg).
 - **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/8/80/Pascale_Coste_Qaitbay_complex_Cairo_158284_sv.jpg>.
 - **Rights/credit:** Pascal Coste (died 1879); Commons explicitly marks **Public Domain** in the United States and countries with life-plus-70 terms; unmodified external reference.
+
+## Dated profile — Iran and Anatolian craft cities
+
+### AA25 — Kashan polychrome bowl
+
+- **Used in:** [03-iran-and-anatolian-craft-cities.md](../profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md).
+- **Object/date/place:** Bowl, Kashan, Iran, dated 1187/Muharram 583 AH; fritware with inglaze and overglaze painting, LACMA M.45.3.116.
+- **Image type:** Museum photograph of a historical vessel; courtly figural painting, with more than one scholarly interpretation of its narrative.
+- **Canonical source:** [LACMA object record](https://collections.lacma.org/object/10810).
+- **Rendering URL:** <https://collections-images.lacma.org/images/10810/10810-1-primary.webp>.
+- **Rights/credit:** Gift of Mr. and Mrs. Allan C. Balch; **photo © Museum Associates/LACMA** as stated on the record. Reference embed only; no open reuse license verified.
+
+### AA26 — Sultan Han portal
+
+- **Used in:** [03-iran-and-anatolian-craft-cities.md](../profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md).
+- **Place/date:** Sultan Han, Aksaray, Türkiye, founded 1229; photograph July 2008.
+- **Image type:** Modern photograph of surviving/restored caravanserai entrance.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Sultanhan%C4%B1_Kervansaray._Sultanhan%C4%B1.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/b/b3/Sultanhan%C4%B1_Kervansaray._Sultanhan%C4%B1.jpg>.
+- **Rights/credit:** José Luis Filpo Cabana, **CC BY 3.0** (one of the file's offered licenses); unmodified external reference.
+
+### AA27 — Divriği stone vault
+
+- **Used in:** [03-iran-and-anatolian-craft-cities.md](../profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md).
+- **Place/date:** Eastern vault of the Great Mosque of Divriği, Türkiye, complex founded 1228–1229; photograph 9 June 2014.
+- **Image type:** Modern photograph of surviving architecture. The source monument record distinguishes original and later rebuilt vaults; this photograph does not document original floor furnishings.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Divrigi_Mosque_interior_DSCF2613.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/9/9f/Divrigi_Mosque_interior_DSCF2613.jpg>.
+- **Rights/credit:** R Prazeres, **CC BY-SA 4.0**, explicitly in file metadata; unmodified external reference.
