@@ -2,6 +2,8 @@
 
 **Scope:** principally c. 800–1600 CE; the Maghreb, Egypt, Syria–Iraq, Iran, Anatolia, and Arabia. These were connected societies, not one uniform “Arabian” culture. Dates below identify useful historical settings rather than a single synchronized aesthetic. [Collection index](../README.md).
 
+For fuller local settings, continue to [Maghreb cities and countryside](../profiles/africa-west-and-south-asia/01-maghreb-cities-and-countryside.md), [Mamluk Cairo and Damascus](../profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md), and [Iranian and Anatolian craft cities](../profiles/africa-west-and-south-asia/03-iran-and-anatolian-craft-cities.md).
+
 ## Orienting worlds and turning points
 
 | Place and period | What makes it distinctive | Useful historical anchor |
@@ -24,6 +26,14 @@ Iranian **qanats** carry groundwater through gently sloping underground channels
 At **Kairouan**, ninth-century communicating reservoirs supplied a town whose monumental mosque, narrow streets, and courtyard houses developed around different needs. Small exterior openings and larger inward-facing openings distinguish privacy and shade from the public street. Surviving buildings have been repaired; present appearance should not be treated as a sealed ninth-century snapshot.[^9]
 
 **Shibam in Yemen** supplies a different silhouette: tall mud-brick houses in a compact walled settlement. Much of its famous surviving urban form dates from the sixteenth century and later, including rebuilding after a major sixteenth-century flood. It is an excellent deliberate later borrowing, but not evidence that every medieval Arabian town had seven-storey towers.[^10]
+
+### Rasulid Yemen and Aden, thirteenth–fifteenth centuries
+
+Yemeni farming combined irrigated wadis with rain-fed cultivation and the collection of runoff. The Rasulid court's interests included agriculture, astronomy, botany, and animal medicine. The future sultan al-Ashraf ‘Umar compiled an agricultural almanac around **1271**, recording planting times and rain seasons. Other treatises discussed soils, fertilizer, pruning, grafting, cereals, legumes, vegetables, fruit, and aromatic plants. These texts make southern Arabia a setting of seasonal rural expertise as well as maritime commerce; their surviving manuscripts sometimes date much later than their composition.[^25]
+
+At **Aden**, monsoon sailing seasons concentrated the movements of ships and cargo. Late-thirteenth- and early-fourteenth-century tax records connect the port with India and China, Egypt and East Africa. Exports included horses and Yemeni agricultural products. The port linked the Indian Ocean to the Red Sea and onward to Mediterranean markets, while rulers drew revenue from goods moving through it.[^26]
+
+Customs clearance required controlled space and routine work. A fifteenth-century account says the gatekeeper fetched the customs-house and gate keys from the governor's home every morning and returned them after closing. This small administrative procedure makes visible the connection between government, storage, security, and commercial time. The Rasulids' taxation depended on keeping important seaports under direct control.[^27]
 
 ## Work, wealth, and power
 
@@ -124,3 +134,6 @@ All sources consulted 2026-11-29. Museum objects strongly favor durable and pres
 [^22]: The Met, [Mosque Lamp for Aydakin, 17.190.985](https://www.metmuseum.org/art/collection/search/447000).
 [^23]: Yasmine Al-Saleh, The Met, [Amulets and Talismans from the Islamic World](https://www.metmuseum.org/essays/amulets-and-talismans-from-the-islamic-world). Its examples cover many periods; belief should not be confused with demonstrated efficacy.
 [^24]: Gábor Ágoston, [“Firearms and Military Adaptation: The Ottomans and the European Military Revolution, 1450–1800”](https://www.academia.edu/7869585/Firearms_and_Military_Adaptation_The_Ottomans_and_the_European_Military_Revolution_1450_1800), *Journal of World History* 25 (2014), 85–124, [DOI](https://doi.org/10.1353/jwh.2014.0005). Author-posted text consulted for the combined military system; does not explain success by guns alone.
+[^25]: Daniel Martin Varisco, [“Medieval Agricultural Texts from Rasulid Yemen”](https://www.filaha.org/medieval_agricultural.html), *Manuscripts of the Middle East* 4 (1989), 150–54, updated 2011 for the Filāḥa Texts Project. Researcher's annotated survey of manuscripts, including almanacs, agricultural treatises, and fiscal records.
+[^26]: Daniel Varisco, University of Hamburg, [“Trade to and from the Yemeni Port of Aden During the Early Rasulid Era”](https://www.islamic-empire.uni-hamburg.de/news-and-events/lecture-series/lecture-varisco.html), 2019 research lecture summary, based on two Rasulid tax documents.
+[^27]: Yasuyuki Kuriyama, [“Aden Port Customs in Rasūlid Yemen: With a Focus on Import and Export Customs Clearance”](https://www.cdmy.org/cmy/cmy21.pdf), *Chroniques du manuscrit au Yémen* 21 (January 2016), 112–25, especially 113–14. Uses Rasulid records and the fifteenth-century account of al-Hasan ibn ‘Ali al-Husayni.

@@ -29,7 +29,7 @@ Water infrastructure served several purposes: holding and moving water, managing
 
 ### A market and a house, c. 1296–1297
 
-The Chinese visitor Zhou Daguan describes women selling goods from mats, with payments varying by transaction size: grain, cloth, and precious metals. He distinguishes officials' large residences from ordinary thatched houses and reports restrictions on roof tiles. He also records everyday writing in pale markings on darkened animal skin. These are unusually vivid observations, but they come through an outsider's interests and later textual transmission. They should not become universal rules for every Khmer village or century.[^zhou]
+The Chinese visitor Zhou Daguan describes women selling goods from mats, with payments varying by transaction size: grain, cloth, and precious metals. He distinguishes officials' large residences from ordinary thatched houses and reports restrictions on roof tiles. He also records everyday writing in pale markings on darkened animal skin. These observations reflect a visiting outsider's perspective and later textual transmission.[^zhou]
 
 ![Market scene carved on the Bayon’s outer gallery](https://upload.wikimedia.org/wikipedia/commons/a/ab/Bayonmarket01.JPG)
 

@@ -20,7 +20,7 @@ Kyoto's **Ōnin War of 1467–1477** disrupted these institutions and displaced 
 
 The **Gion festival** was interrupted in 1467 and revived in 1500. Restoring it required political protection and negotiation among ritual specialists as well as townspeople's effort. Research by Mark Teeuwen identifies a particularly revealing dispute: a group of **miko**, female ritual specialists, held a ceremonial horse-head needed for a procession, and its return had to be negotiated. Objects of religious importance could carry income, rights, and bargaining power.[^5]
 
-The festival joined processional shrines, temporary resting places for deities, neighborhood participation, and display. Its familiar origin in an epidemic rite of 869 is an evolving foundation story, not secure proof that its present organization or floats existed then. For a historical city, the productive questions are who pays, who carries, who performs, who controls a shrine, and who gets to pass first.[^5]
+The festival joined processional shrines, temporary resting places for deities, neighborhood participation, and display. Its familiar origin in an epidemic rite of 869 is an evolving foundation story, not secure proof that its present organization or floats existed then.[^5]
 
 Buddhist communities also acted politically. After devastating attacks in 1536, Kyoto's Nichiren institutions recovered and coordinated through a **Council of Head Temples**. Dan Sherer's research shows that collective organization helped them negotiate with warrior rulers and sometimes influence policy. Religious houses were not simply passive scenery beneath samurai power; their resources, followers, and internal disputes mattered.[^6]
 

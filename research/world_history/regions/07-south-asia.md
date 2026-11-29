@@ -2,6 +2,8 @@
 
 [Collection index](../README.md) · **Main window:** c. 800–1600 CE, with later comparisons clearly marked. **Scope:** selected settings in the Indian subcontinent, Sri Lanka, the Maldives, Nepal, Kashmir, and Tibet. South Asia was never one costume, climate, religion, or political system.
 
+Continue to the dated profiles of [Himalayan towns and monasteries](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md) and [Bengal, Odisha, and Sri Lanka](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md) for more detailed households, workplaces, images, and local institutions.
+
 ## 1. Regions and periods to distinguish
 
 | Setting | Period emphasized | What makes it distinctive |
@@ -17,6 +19,18 @@
 | Kathmandu Valley and Himalayan routes | 12th–16th centuries | Buddhist and Hindu patronage, Newar metalwork and painting, carved timber and brick architecture, mountain connections.[^11] |
 
 These settings overlap chronologically. A court's religion does not identify every inhabitant's religion, and a dynasty's name does not describe a self-contained ethnic population.
+
+### Five additional local contrasts
+
+**Kollam, Kerala, 849 and later.** A copper-plate charter issued by the local ruler Ayyan Atikal granted land and commercial privileges to Maruvan Sapir Iso, an East Syriac Christian merchant. Its Old Malayalam text and West Asian signatures connect a local legal transaction with overseas networks. The merchant associations *anjuvannam* and *manigramam* received a share of revenue from land transactions; the community included local artisans and tenant cultivators. Cultural mixture therefore involved property, labour, and authority as well as visiting merchants. Ophira Gamliel's comparison with later Genizah letters traces connections between the local terms used for commercial leaders and the vocabulary of Arabic-speaking traders.[^38]
+
+**Thatta and Makli, Sindh, fourteenth–sixteenth centuries, with later monuments.** Near the head of the Indus delta, successive dynasties made Thatta a political and Islamic cultural centre. Its neighbouring necropolis contains burials of rulers, governors, saints, scholars, and other people. The tomb of Jam Nizamuddin II, who ruled **1461–1509**, belongs to the early part of this monumental landscape. Stone carving, brickwork, and glazed decoration combined local and imported architectural traditions, including Gujarati forms. Many celebrated mausolea are seventeenth-century: the whole surviving cemetery should not be used as one fifteenth-century streetscape.[^39]
+
+**Punjab and the first Sikh community, c. 1500–1539.** Guru Nanak (**1469–1539**), born at Talwandi near Lahore, worked in the Lodi administration before his religious travels. He later farmed and lived with his family at Kartarpur, where disciples gathered for work and worship. His hymns taught devotion to one God and human equality. Sikh tradition remembers the Muslim musician Mardana as his companion. The early community connects agriculture, household life, poetic song, and a teacher's following; later stories of Nanak's miraculous experiences belong to devotional tradition rather than independently verified events.[^40]
+
+**Assam and Tai-Ahom royal landscapes, from the thirteenth century.** Tai-Ahom migrants led by Siu-kha-pha established themselves in the Brahmaputra region and made Charaideo an early capital and royal burial centre. There, *moidams* placed royal remains and grave goods within chambers beneath earth mounds. Sacred trees, water bodies, shrines, and enclosure walls shaped an ancestral landscape. Construction and funerary practice changed across the thirteenth–nineteenth centuries; later brick or stone chambers do not date every mound. Royal chronicles, the *buranjis*, preserve accounts of ritual, building materials, and labour. This is a distinctive northeastern court tradition, not a variant of a Bengali mosque city.[^41]
+
+**Kashmir under Zayn al-Abidin, 1420–1470.** Persian scholarship flourished at court, supported by locally made paper and connections with Iranian scholars. Hindu Pandits as well as Muslim scholars participated in Persian learning and literary production. Persian versions of the *Mahabharata* and Kalhana's *Rajatarangini* are attributed to the court poet Mulla Ahmad. These translations show a multilingual intellectual environment; the prestige of a court language does not mean every village household spoke it.[^42]
 
 ## 2. Land, water, settlements, and food production
 
@@ -121,9 +135,9 @@ This painting places planetary deities, Buddhas, worship, performance, and famil
 
 **Tibetan martial culture.** Lamellar armour, swords, shields, riding equipment, and decorated leatherwork complicate a picture of Tibet as exclusively monastic and pacific. Some old weapons survived as religious offerings in guardian chapels. Many museum examples have broad or later dates; the arms used in the nineteenth century cannot all be silently transferred to the thirteenth.[^37]
 
-### Evidence limits and next research
+### Scope and evidence limits
 
-This survey gives selected documented settings, not an equal history of every region. Sindh, the Punjab, Kashmir under its later sultanates, Odisha, Assam and northeastern hill communities, Kerala's local households, Sri Lankan rural life, and specific legal traditions deserve further entries. Food origins and familiar modern garment names need individual chronology checks. Everyday marriage practices require more local evidence than a royal chronicle or a devotional poem can provide.
+The overview and linked profiles provide contrasting settings rather than equal coverage of every dynasty or community. Inscriptions often foreground property holders and donors; religious paintings idealize bodies; travellers select what surprises them. Household arrangements, access to land, and marriage practices therefore need a named place and period when used for a specific scene. The [dress atlas](../themes/12-dress-and-adornment-atlas.md), [food and farming survey](../themes/07-food-farming-nature-and-climate.md), and [language and learning chapter](../themes/14-languages-writing-and-learning.md) supply complementary comparisons without assuming that familiar modern practices are unchanged medieval survivals.
 
 > **Open Legend possibilities — interpretation, not adopted design.** Water architecture can anchor a lively settlement: a shaded stepwell, canal sluice, temple tank, or busy island well creates work and meeting places. Printed cotton offers colourful ordinary clothing without requiring universal aristocratic wealth. A shared workshop, port, or festival can explain mixed styles through people and labour. For subtle old-god atmosphere, religious objects are most convincing when surrounded by ordinary acts of care, repair, procession, music, and family remembrance.
 
@@ -166,3 +180,8 @@ This survey gives selected documented settings, not an equal history of every re
 [^35]: Met, [Mandala of Chandra, 1981.465](https://www.metmuseum.org/art/collection/search/38344).
 [^36]: John Guy, Met, [Arts of the Greater Himalayas: Kashmir, Tibet, and Nepal](https://www.metmuseum.org/essays/arts-of-the-greater-himalayas). Regional exchange and preservation; location details and claims of uniqueness are not repeated indiscriminately.
 [^37]: Donald J. La Rocca, Met, [Tibetan Arms and Armor](https://www.metmuseum.org/essays/tibetan-arms-and-armor). Object dates and attribution uncertainties matter, especially for later ceremonial survivals.
+[^38]: Ophira Gamliel, [“Who Was the Fadiyār? Integrating Textual Evidence in Judeo-Arabic and Old Malayalam”](https://files.ybz.org.il/periodicals/GinzeKedem/14/GK14.9.pdf), *Ginzei Qedem* 14 (2018), 9*–41*, especially 10*–12* and 18*–21*. The proposed linguistic derivation is an argument, while the grant and its fiscal provisions are inscriptional evidence.
+[^39]: UNESCO, [Historical Monuments at Makli, Thatta](https://whc.unesco.org/en/list/143/). The ensemble spans the fourteenth–eighteenth centuries; individual dates matter.
+[^40]: Harvard University's Pluralism Project, [Guru Nanak](https://pluralism.org/guru-nanak). Distinguishes the teacher's life and teachings from later *janam sakhi* narratives and explicitly traditional episodes.
+[^41]: UNESCO, [Moidams — the Mound-Burial System of the Ahom Dynasty](https://whc.unesco.org/en/list/1711/), historical synthesis and statement of significance. Its architecture spans six centuries; the paragraph does not date every surviving construction to the medieval period.
+[^42]: Siegfried Weber, [“Kashmir i. Introduction”](https://www.iranicaonline.org/articles/kashmir-i-introduction/), *Encyclopaedia Iranica* XVI/1 (2012), 50–51. Used for Zayn al-Abidin's patronage, paper, and translations, not for the entry's problematic starting date of the Shah Miri dynasty.

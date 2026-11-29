@@ -20,15 +20,13 @@ Construction did not happen in one campaign. A **2024 study of coral building ma
 
 The heritage documentation, drawing on archaeology and local traditions, associates particular islets with canoe and sail manufacture, coconut-oil preparation, food storage, healing, and specialized ritual activities. Residential spaces are attributed to chiefs, priests, guards, and workers. The distinction matters: a monumental center required people repairing boats, preparing provisions, handling building materials, and maintaining routes as well as performing ceremonies. These traditional identifications are not equivalent to discovering a dated employment record for every inhabitant.[^icomos]
 
-William Ayres's archaeological research identifies differences in artifacts, food refuse, and architecture between islets, including concentrations associated with higher status. Finds include shell tools and ornaments and stone implements. Earlier deposits also contain pottery, whereas the early- and mid-second-millennium monumental setting cannot automatically be furnished with the same ceramic repertoire. Objects and building phases must be associated stratigraphically before combining them into one scene.[^ayres]
+William Ayres's archaeological research identifies differences in artifacts, food refuse, and architecture between islets, including concentrations associated with higher status. Finds include shell tools and ornaments and stone implements. Earlier deposits also contain pottery; the assemblages changed across the site's successive building phases.[^ayres]
 
 ### Food beyond the monumental precinct
 
 The center depended on a wider inhabited and productive island. Research on Temwen has identified channels, berms, and wet cultivable areas, a potential intensive agricultural system on a scale previously underestimated. Its exact relation to the Saudeleur period remains to be established through direct dating. This qualification is consequential: an impressive landscape pattern is not by itself a calendar date.[^temwen]
 
-The same research situates Pohnpeian subsistence around breadfruit, yams, bananas, taro, and reef resources, with fermentation pits among the landscape features investigated. Different foods, harvest cycles, preservation techniques, and ceremonial values could sustain exchanges between households and chiefly centers. Cultivation and food distribution therefore belong beside basalt walls in an account of political power. Their seasonal and social organization requires local evidence, rather than importing a European grain-tax system.[^temwen]
-
-**What this setting establishes:** deliberately built land, substantial transport and construction expertise, spatial differentiation of status, and dependence on a much larger food-producing landscape. It does not establish a complete 13th-century costume, marriage code, or catalogue of everyday songs.
+The same research situates Pohnpeian subsistence around breadfruit, yams, bananas, taro, and reef resources, with fermentation pits among the landscape features investigated. Different foods, harvest cycles, preservation techniques, and ceremonial values could sustain exchanges between households and chiefly centers. Cultivation and food distribution therefore belong beside basalt walls in an account of political power.[^temwen]
 
 ## 2. Heketa and Lapaha: monument, household, and sport on Tongatapu
 
@@ -52,15 +50,13 @@ A 2024 analysis interprets this as **low-density urbanization**, with settlement
 
 By about **1400**, the chiefly landscape included **sia heu lupe**, large, flat-topped mounds associated with pigeon snaring. Some had central depressions, access ramps, and stone retaining walls. The sport targeted Pacific imperial pigeons, fruit-eating birds moving between wooded areas and islands. Later descriptions explain competitors using long poles with snares from concealed positions on the mound. Those descriptions clarify function without dating every detail of their equipment to the earliest platforms. Archaeological researchers interpret the sport's monumental settings as a form of chiefly competition and political display.[^pigeons]
 
-This offers an unusually concrete relationship among environment, recreation, status, and construction. A prestigious activity required birds and suitable habitat, practiced skill, equipment, spectators or fellow competitors, and maintained places. Wealth and power could be expressed through controlling participation and hosting events, rather than through coin expenditure alone.
-
 ## 3. Te Pokohiwi-o-Kupe: an early Aotearoa community
 
 ### A settlement at a river mouth, c. 1300
 
 **Te Pokohiwi-o-Kupe, or Wairau Bar**, lies at the mouth of the Wairau River in the northeastern South Island. Its late-13th- and early-14th-century occupation belongs to Aotearoa's early settlement period. For **Rangitāne o Wairau**, it is an ancestral and sacred place, not simply an abandoned archaeological site. The assemblage includes stone tools and ornaments with affinities to tropical East Polynesian forms, alongside intensive use of local materials.[^wairau-museum]
 
-Excavations in 2009 specifically investigated village activities rather than focusing only on burials. Structural remains, widespread tool manufacture, cooking areas, animal remains, and a large stone-lined oven demonstrate a substantial occupied settlement. Its people processed resources and made things at a meaningful scale. The oven is material evidence for cooking technology and labor; it does not preserve a complete menu or prove that each meal was a communal feast.[^otago]
+Excavations in 2009 investigated village activities, including structural remains, widespread tool manufacture, cooking areas, animal remains, and a large stone-lined oven. These findings document food processing and craft production within a substantial occupied settlement.[^otago]
 
 ### Tools, food, and movement
 
@@ -72,7 +68,7 @@ Isotopic research finds variation in diet and childhood residence among the peop
 
 ### Adornment that survives when clothing does not
 
-A Te Papa **serpentine reel pendant from Hawke's Bay**, catalogued broadly to 1200–1500, shows one early adornment technology: shaped stone, notched ridges, and a bored channel for suspension. It is a comparison from another locality, not a Wairau Bar find. Related reel forms occur in bone, teeth, shell, and stone. A pendant could travel, survive its maker, and acquire an heirloom history. Its durable material preserves only one part of an outfit whose cord, cloak, and other plant or skin components may have disappeared.[^pendant]
+A Te Papa **serpentine reel pendant from Hawke's Bay**, catalogued broadly to 1200–1500, shows one early adornment technology: shaped stone, notched ridges, and a bored channel for suspension. It is a comparison from another locality, not a Wairau Bar find. Related reel forms occur in bone, teeth, shell, and stone.[^pendant]
 
 ## 4. Anaweka: a working canoe around 1400
 
