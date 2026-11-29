@@ -363,22 +363,36 @@ def _transfer_skin_weights(
             if deep_sleeve:
                 vg.remove(deep_sleeve)
 
-        # Damp harsh thigh_l/thigh_r spikes on loose hanging tunic skirt hem -> smooth pelvis-led stride!
-        pelvis_vg = garment_obj.vertex_groups.get('pelvis')
-        thigh_vgs = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith('thigh_')]
-        if pelvis_vg is not None and thigh_vgs:
-            for vi in saved_zones['torso']:
-                v = garment_obj.data.vertices[vi]
-                t_sum = 0.0
-                for tv in thigh_vgs:
-                    w_t = next((g.weight for g in v.groups if g.group == tv.index), 0.0)
-                    if w_t > 0.0:
-                        kept = min(w_t * 0.25, 0.22)
-                        t_sum += (w_t - kept)
-                        tv.add([vi], kept, 'REPLACE')
-                if t_sum > 0.0:
-                    w_p = next((g.weight for g in v.groups if g.group == pelvis_vg.index), 0.0)
-                    pelvis_vg.add([vi], w_p + t_sum, 'REPLACE')
+        # Smooth bone weights across 4 rings on torso skirt & 2 rings across armscye for crisp stride & raised-arms!
+        # Keep natural thigh_l/thigh_r weights on split-vent skirt flaps so lifting thighs clear Walk/Run without shorts clipping!
+        bm_s = bmesh.new()
+        bm_s.from_mesh(garment_obj.data)
+        bm_s.verts.ensure_lookup_table()
+        vgs_all = list(garment_obj.vertex_groups)
+        armscye_band = {vi for vi in range(len(bm_s.verts)) if d_from_sl[vi] <= 0.045 and d_from_tr[vi] <= 0.045}
+        skirt_band = {vi for vi in saved_zones['torso'] if d_from_sl[vi] > 0.05}
+        for target_band, n_it in ((armscye_band, 3), (skirt_band, 4)):
+            if not target_band:
+                continue
+            for _ in range(n_it):
+                w_snap = [{g.group: g.weight for g in garment_obj.data.vertices[vi].groups if g.weight > 0.0} for vi in range(len(bm_s.verts))]
+                for vi in target_band:
+                    nbs = [e.other_vert(bm_s.verts[vi]).index for e in bm_s.verts[vi].link_edges]
+                    if not nbs:
+                        continue
+                    acc: dict[int, float] = {}
+                    for gi, wv in w_snap[vi].items():
+                        acc[gi] = acc.get(gi, 0.0) + wv * 0.45
+                    for ni in nbs:
+                        for gi, wv in w_snap[ni].items():
+                            acc[gi] = acc.get(gi, 0.0) + wv * (0.55 / len(nbs))
+                    for vg in vgs_all:
+                        nv = acc.get(vg.index, 0.0)
+                        if nv > 1e-4:
+                            vg.add([vi], nv, 'REPLACE')
+                        else:
+                            vg.remove([vi])
+        bm_s.free()
 
     # Copy exact outer-rim weights onto paired lip_return vertices so lips track openings in 100% lockstep
     if lip_parent:
@@ -543,7 +557,12 @@ def cmd_fit(args) -> int:
     garment_obj = _import_garment(garment_path, doc['garmentId'], gate1_blend=gate1_blend)
 
     if not bool(doc.get('sleeveless', False)) and pose_doc is not None:
-        garment_body.align_sleeves_to_pose(garment_obj, jpos)
+        # Only re-bend sleeves if donor sleeves are unposed (> 6 cm off posed wrist); skip for posed quad sleeves!
+        vg_cl = garment_obj.vertex_groups.get('rim_cuff_l')
+        c_pts = [v.co for v in garment_obj.data.vertices if vg_cl and any(g.group == vg_cl.index and g.weight > 0.5 for g in v.groups)]
+        wrist_l = jpos['lowerarm_l'] + (jpos['hand_l'] - jpos['lowerarm_l']) * 0.87
+        if c_pts and ((sum(c_pts, wrist_l * 0.0) / len(c_pts)) - wrist_l).length > 0.06:
+            garment_body.align_sleeves_to_pose(garment_obj, jpos)
 
     deform_method = desc_summary['deformMethod']
     clearance_mm = float(args.clearance_mm if args.clearance_mm is not None else doc.get('clearanceMm', 2.4))

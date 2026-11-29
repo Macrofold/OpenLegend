@@ -31,11 +31,12 @@ def _make_pbr_mat(name: str, rgba: tuple[float, float, float, float], roughness:
     return mat
 
 
+# Blender Principled BSDF Base Color inputs require LINEAR RGB (converted cleanly from Set A/B sRGB swatches!)
 MATERIAL_PRESETS = {
-    'antique_bronze': ((0.29, 0.21, 0.12, 1.0), 0.36, 0.88),
-    'antique_brass': ((0.46, 0.34, 0.16, 1.0), 0.34, 0.90),
-    'waxed_leather_cord': ((0.14, 0.08, 0.05, 1.0), 0.56, 0.0),
-    'oiled_walnut_leather': ((0.20, 0.11, 0.075, 1.0), 0.50, 0.0),
+    'antique_bronze': ((0.185, 0.102, 0.038, 1.0), 0.36, 0.88),
+    'antique_brass': ((0.340, 0.195, 0.052, 1.0), 0.34, 0.90),
+    'waxed_leather_cord': ((0.024, 0.009, 0.004, 1.0), 0.58, 0.0),
+    'oiled_walnut_leather': ((0.048, 0.017, 0.007, 1.0), 0.50, 0.0),
 }
 
 
@@ -401,23 +402,29 @@ def attach_garment_hardware(garment_obj, desc: dict, jpos: dict[str, Vector]):
 
         elif kind == 'bilateral_side_buckles':
             z_waist = float(jpos['pelvis'].z + torso_len * 0.170)
+            y_buck = float(mid_y + 0.055)  # Lateral-rear waist behind hanging forearm (matches g02-setA-left/back!)
             hw_strap = float(cfg.get('strapWidthMm', 18.0)) / 2000.0
-            strap_len = float(cfg.get('strapLengthMm', 105.0)) / 1000.0
-            strap_th = float(cfg.get('strapThicknessMm', 2.4)) / 1000.0
-            standoff = float(cfg.get('standoffMm', 2.0)) / 1000.0
-            b_w = float(cfg.get('buckleWidthMm', 24.0)) / 1000.0
-            b_h = float(cfg.get('buckleHeightMm', 22.0)) / 1000.0
+            strap_len = float(cfg.get('strapLengthMm', 118.0)) / 1000.0
+            strap_th = float(cfg.get('strapThicknessMm', 2.8)) / 1000.0
+            standoff = float(cfg.get('standoffMm', 1.6)) / 1000.0
+            b_w = float(cfg.get('buckleWidthMm', 26.0)) / 1000.0
+            b_h = float(cfg.get('buckleHeightMm', 24.0)) / 1000.0
             m_strap = mat_slot(cfg.get('strapMaterial', 'oiled_walnut_leather'))
             m_buck = mat_slot(cfg.get('buckleMaterial', 'antique_brass'))
 
             for sgn, sname in ((1.0, 'l'), (-1.0, 'r')):
-                loc_s, norm_s, f_s, _ = bvh.ray_cast(Vector((mid_x + sgn * 0.60, mid_y, z_waist)), Vector((-sgn, 0.0, 0.0)), 0.8)
+                loc_s, norm_s, f_s, _ = bvh.ray_cast(Vector((mid_x + sgn * 0.60, y_buck, z_waist)), Vector((-sgn, 0.0, 0.0)), 0.8)
                 if loc_s is None:
-                    loc_s, norm_s, f_s, _ = bvh.find_nearest(Vector((mid_x + sgn * 0.22, mid_y, z_waist)))
-                # Sample 9 points along Y centered on the side seam so strap conforms strictly flush
-                strap_pts = [Vector((loc_s.x, loc_s.y + (k / 8.0 - 0.5) * strap_len, z_waist)) for k in range(9)]
+                    loc_s, norm_s, f_s, _ = bvh.find_nearest(Vector((mid_x + sgn * 0.22, y_buck, z_waist)))
+                # Wrap 11 points smoothly around the lateral waist contour (visible cleanly in Side, Back, 3/4 & Front!)
+                strap_pts = []
+                for k in range(11):
+                    t = (k / 10.0 - 0.55) * strap_len
+                    probe = Vector((loc_s.x + sgn * 0.15, loc_s.y + t, z_waist))
+                    hit, _, _, _ = bvh.ray_cast(probe, Vector((-sgn, -t * 1.8, 0.0)).normalized(), 0.35)
+                    strap_pts.append(hit if hit is not None else Vector((loc_s.x, loc_s.y + t, z_waist)))
                 vs = _add_surface_strap(bm, bvh, strap_pts, hw_strap, strap_th, standoff, m_strap)
-                vb = _add_upright_buckle(bm, loc_s + norm_s.normalized() * (standoff + strap_th * 0.5), norm_s, b_w, b_h, 0.0018, m_buck)
+                vb = _add_upright_buckle(bm, loc_s + norm_s.normalized() * (standoff + strap_th * 0.5), norm_s, b_w, b_h, 0.0022, m_buck)
                 rigid_groups.append({'name': f'{key}_strap_{sname}', 'hostPoly': int(f_s), 'verts': vs})
                 rigid_groups.append({'name': f'{key}_buckle_{sname}', 'hostPoly': int(f_s), 'verts': vb})
 

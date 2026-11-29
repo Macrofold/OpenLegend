@@ -208,10 +208,12 @@ def render_closeups_board(scene, garment_objs: list, jpos: dict[str, Vector], ou
     hand_l = jpos['hand_l']
 
     if is_layered:
+        torso_len = float(neck.z - pelvis.z)
         crops = [
             ('vneck_lacing', Vector((0.0, -0.05, 0.5 * (neck.z + sternum.z) - 0.05)), Vector((0.0, -2.0, 0.0)), 0.42),
             ('armhole_shoulder', Vector((ua_l.x * 0.9, ua_l.y, ua_l.z - 0.05)), Vector((1.6, -1.2, 0.2)), 0.44),
-            ('side_buckle', Vector((ua_l.x * 0.92, pelvis.y, pelvis.z + 0.11)), Vector((2.0, -0.35, 0.0)), 0.34),
+            # Side-rear 3/4 focused squarely on the lateral-rear leather waist strap & upright antique-brass buckle!
+            ('side_buckle', Vector((ua_l.x * 0.78, pelvis.y + 0.045, pelvis.z + torso_len * 0.170)), Vector((2.15, 1.30, 0.0)), 0.34),
             ('back_quilt_shoulders', Vector((0.0, 0.08, sternum.z - 0.06)), Vector((0.0, 2.0, 0.0)), 0.54),
         ]
     else:

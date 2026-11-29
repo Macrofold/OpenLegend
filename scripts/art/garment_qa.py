@@ -107,7 +107,7 @@ def _smooth_dress_form_support(pts: np.ndarray, tris: np.ndarray, iterations: in
     return cur
 
 
-def _build_body_support_dict(family: dict, muscle: float, fullness: float, comp_specs: list[dict], include_shorts: bool = True) -> tuple[dict, dict, dict]:
+def _build_body_support_dict(family: dict, muscle: float, fullness: float, comp_specs: list[dict], include_shorts: bool = True, torso_only: bool = False) -> tuple[dict, dict, dict]:
     """Evaluate welded bodySkin+headSkin(+studioShorts) convex dress-form support for people.bind_surface."""
     rec = garment_body.make_build_recipe(family, muscle=muscle, fullness=fullness)
     ev = people.evaluate_body(family, rec)
@@ -116,18 +116,24 @@ def _build_body_support_dict(family: dict, muscle: float, fullness: float, comp_
     applied_comp = garment_body.apply_body_compression(family, rec, ev, comp_specs)
     rot = np.array(garment_body.GLTF_TO_BLENDER.to_3x3(), dtype=np.float64)
 
+    arm_j = {i for i, j in enumerate(family['rig']['joints']) if any(p in j['id'].lower() for p in ('upperarm', 'lowerarm', 'hand'))}
     mesh_ids = ['bodySkin', 'headSkin']
     if include_shorts and 'studioShorts' in ev['canonicalPositions']:
         mesh_ids.append('studioShorts')
-    all_pts = []
-    all_tris = []
+    all_pts, all_tris = [], []
     off = 0
     for mid in mesh_ids:
         m = family['meshes'][mid]
         p_b = people.points(ev['canonicalPositions'][mid]).astype(np.float64) @ rot.T
         all_pts.append(p_b)
-        t = np.asarray(m['triangles'], dtype=np.int64).reshape(-1, 3) + off
-        all_tris.append(t)
+        t = np.asarray(m['triangles'], dtype=np.int64).reshape(-1, 3)
+        if torso_only and mid == 'bodySkin' and 'skinJoints' in m and 'skinWeights' in m:
+            sj = np.asarray(m['skinJoints'], dtype=np.int32).reshape(len(p_b), -1)
+            sw = np.asarray(m['skinWeights'], dtype=np.float32).reshape(len(p_b), -1)
+            arm_w = np.sum(np.where(np.isin(sj, list(arm_j)), sw, 0.0), axis=1)
+            keep = np.all(arm_w[t] < 0.35, axis=1)
+            t = t[keep]
+        all_tris.append(t + off)
         off += len(p_b)
     pts = np.vstack(all_pts)
     tris = np.vstack(all_tris)
@@ -135,7 +141,7 @@ def _build_body_support_dict(family: dict, muscle: float, fullness: float, comp_
     support = {
         'positions': smooth_pts.astype(np.float32).reshape(-1),
         'triangles': tris.reshape(-1),
-        'topology': 'welded_body_head_shorts_dressform_v2',
+        'topology': f"welded_body_dressform_{'torso' if torso_only else 'full'}_v2",
     }
     return support, ev, {'appliedCompression': applied_comp, 'rawBodyPts': pts, 'rawBodyTris': tris}
 
@@ -161,29 +167,6 @@ def _outer_and_lip_indices(obj, lip_parent: dict[int, int]):
     return outer_ids, lip_set
 
 
-def _make_torso_support_from_cloth(cloth_obj, lip_parent: dict[int, int]) -> tuple[dict, list[int]]:
-    """Build sleeve-excluded, lip-excluded outer torso support dict from g01 for inner-to-outer g02 binding."""
-    excl_names = {'sleeve_l', 'sleeve_r', 'lip_return'}
-    excl_g = {vg.index for vg in cloth_obj.vertex_groups if vg.name in excl_names}
-    excl_v = set(lip_parent.keys())
-    for v in cloth_obj.data.vertices:
-        if any(g.group in excl_g and g.weight > 0.5 for g in v.groups):
-            excl_v.add(v.index)
-
-    cloth_obj.data.calc_loop_triangles()
-    tris = []
-    for lt in cloth_obj.data.loop_triangles:
-        vs = tuple(lt.vertices)
-        if not any(vi in excl_v for vi in vs):
-            tris.append(vs)
-    pts = np.array([tuple(v.co) for v in cloth_obj.data.vertices], dtype=np.float32)
-    return {
-        'positions': pts.reshape(-1),
-        'triangles': np.asarray(tris, dtype=np.int64).reshape(-1),
-        'topology': f'{cloth_obj.name}_torso_outer_v1',
-    }, sorted(excl_v)
-
-
 def _apply_bound_build_positions(
     cloth_obj,
     neutral_pts: np.ndarray,
@@ -194,6 +177,7 @@ def _apply_bound_build_positions(
     collider_obj=None,
     clearance_m: float = 0.0022,
     extra_collider_obj=None,
+    lock_hem_drop: bool = False,
 ):
     """Evaluate surface-bound garment with C2 delta-preserving fairing, lip lockstep, and outward-only clearance."""
     new_outer = people.points(
@@ -224,6 +208,14 @@ def _apply_bound_build_positions(
             if nbs:
                 nxt[i] = 0.40 * delta[i] + 0.60 * delta[nbs].mean(axis=0)
         delta = nxt
+    if lock_hem_drop:
+        # Prevent full-belly expansion from lifting tunic lower-hem upward off the lower belly/pelvis!
+        z_min_n = float(neutral_pts[outer_ids, 2].min())
+        for oi in outer_ids:
+            h_above = float(neutral_pts[oi, 2] - z_min_n)
+            if h_above < 0.14 and delta[oi, 2] > 0.0:
+                w_h = 1.0 - h_above / 0.14
+                delta[oi, 2] *= (1.0 - w_h)
     pts = neutral_pts + delta
     for lip_vi, rim_vi in lip_parent.items():
         pts[lip_vi] = neutral_pts[lip_vi] + delta[rim_vi]
@@ -255,10 +247,13 @@ def _compute_hidden_face_indices(
     rim_group_names: list[str],
     inset_margin_m: float,
     lip_group_name: str = 'lip_return',
+    exclude_vgs: tuple[str, ...] = (),
 ) -> set[int]:
     """Compute canonical hiddenRegions face indices strictly covered beneath covering_obj with safe rim margin."""
     deps = bpy.context.evaluated_depsgraph_get()
     cov_eval = covering_obj.evaluated_get(deps)
+    excl_g = {vg.index for vg in target_obj.vertex_groups if any(k in vg.name.lower() for k in exclude_vgs)}
+    excl_v = {v.index for v in target_obj.data.vertices if any(g.group in excl_g and g.weight > 0.20 for g in v.groups)} if excl_g else set()
     # Build BVH strictly on covering outer faces (exclude inward lip_return faces!)
     lip_vg = covering_obj.vertex_groups.get(lip_group_name)
     lip_verts = {
@@ -290,6 +285,8 @@ def _compute_hidden_face_indices(
     hidden = set()
     t_mesh = target_obj.data
     for fi, poly in enumerate(t_mesh.polygons):
+        if excl_v and any(vi in excl_v for vi in poly.vertices):
+            continue
         c = poly.center
         if c.z < cov_z_min + inset_margin_m:
             continue
@@ -309,9 +306,10 @@ def _compute_hidden_face_indices(
     return hidden
 
 
-def _measure_edge_stretch(mesh, neutral_edge_lens: np.ndarray) -> float:
+def _measure_edge_stretch(mesh, neutral_edge_lens: np.ndarray, lip_verts: set[int] = ()) -> float:
     lens = np.array([(mesh.vertices[e.vertices[0]].co - mesh.vertices[e.vertices[1]].co).length for e in mesh.edges], dtype=np.float64)
-    valid = neutral_edge_lens > 1e-3
+    is_outer = np.array([(e.vertices[0] not in lip_verts) and (e.vertices[1] not in lip_verts) for e in mesh.edges], dtype=bool)
+    valid = (neutral_edge_lens > 2e-3) & is_outer
     if not np.any(valid):
         return 1.0
     ratios = lens[valid] / neutral_edge_lens[valid]
@@ -488,10 +486,11 @@ def run_qa(args) -> int:
     g01_outer_ids, g01_lip_set = _outer_and_lip_indices(g01_cloth, g01_lip)
     g02_outer_ids, g02_lip_set = _outer_and_lip_indices(g02_cloth, g02_lip)
 
-    # Compute neutral M050-F000 smooth dress-form support & people.bind_surface bindings (guaranteed non-degenerate!)
-    neutral_body_sup, _, _ = _build_body_support_dict(family, 0.5, 0.0, [])
+    # Compute neutral M050-F000 smooth dress-form support (full for g01 sleeves; strictly torso-only for sleeveless g02!)
+    neutral_body_sup, _, _ = _build_body_support_dict(family, 0.5, 0.0, [], torso_only=False)
+    neutral_torso_sup, _, _ = _build_body_support_dict(family, 0.5, 0.0, [], torso_only=True)
     g01_binding = people.bind_surface(neutral_body_sup, 'body_dressform', g01_neutral_pts[g01_outer_ids])
-    g02_binding = people.bind_surface(neutral_body_sup, 'body_dressform_outer', g02_neutral_pts[g02_outer_ids])
+    g02_binding = people.bind_surface(neutral_torso_sup, 'body_dressform_torso', g02_neutral_pts[g02_outer_ids])
 
     g02_arm_leak = _measure_arm_weight_leak(g02_cloth)
     summary_report = {
@@ -526,6 +525,16 @@ def run_qa(args) -> int:
             rig = people.build_scene(family, ev, mats, [], art_helpers)
             rig.location.z = 0.0
             body_objs = {o.name: o for o in bpy.context.scene.objects if o.type == 'MESH'}
+            # Match studioShorts visual tone to Set A's neutral warm off-white linen shorts for direct A/B comparison
+            if 'studioShorts' in body_objs and body_objs['studioShorts'].data.materials:
+                sh_mat = body_objs['studioShorts'].data.materials[0]
+                if sh_mat and sh_mat.use_nodes:
+                    bs = sh_mat.node_tree.nodes.get('Principled BSDF')
+                    if bs is not None:
+                        for lk in list(bs.inputs['Base Color'].links):
+                            sh_mat.node_tree.links.remove(lk)
+                        bs.inputs['Base Color'].default_value = (0.58, 0.55, 0.50, 1.0)
+                        bs.inputs['Roughness'].default_value = 0.86
             joints = family['rig']['joints']
             c = garment_body.BLENDER_TO_GLTF
             inv = garment_body.GLTF_TO_BLENDER
@@ -535,10 +544,11 @@ def run_qa(args) -> int:
             c1, h1, _, _ = _load_fitted_garment(Path(args.g01_blend), Path(args.g01_meta), d1['garmentId'])
             is_neutral_uncompressed = (bname == 'M050-F000' and not applied_comp)
             if not is_neutral_uncompressed:
-                b_sup, _, _ = _build_body_support_dict(family, muscle, fullness, comp_specs)
+                b_sup, _, _ = _build_body_support_dict(family, muscle, fullness, comp_specs, torso_only=False)
                 _apply_bound_build_positions(
                     c1, g01_neutral_pts, g01_outer_ids, g01_lip, g01_binding, b_sup,
-                    body_objs['bodySkin'], 0.0052, extra_collider_obj=body_objs.get('studioShorts')
+                    body_objs['bodySkin'], 0.0052, extra_collider_obj=body_objs.get('studioShorts'),
+                    lock_hem_drop=(fullness > 0.2),
                 )
             c1.parent = rig
             for m in c1.modifiers:
@@ -557,10 +567,11 @@ def run_qa(args) -> int:
             if is_layered:
                 c2, h2, _, _ = _load_fitted_garment(Path(args.g02_blend), Path(args.g02_meta), d2['garmentId'])
                 if not is_neutral_uncompressed:
+                    b_torso_sup, _, _ = _build_body_support_dict(family, muscle, fullness, comp_specs, torso_only=True)
                     c1_torso = garment_body.strip_group_faces_copy(c1, '_c1_torso_tmp', ('sleeve_l', 'sleeve_r', 'lip_return'))
                     body_torso = garment_body.strip_group_faces_copy(body_objs['bodySkin'], '_body_torso_tmp', ('upperarm', 'lowerarm', 'hand'))
                     _apply_bound_build_positions(
-                        c2, g02_neutral_pts, g02_outer_ids, g02_lip, g02_binding, b_sup,
+                        c2, g02_neutral_pts, g02_outer_ids, g02_lip, g02_binding, b_torso_sup,
                         c1_torso, 0.0040, extra_collider_obj=body_torso
                     )
                     bpy.data.objects.remove(c1_torso, do_unlink=True)
@@ -578,19 +589,25 @@ def run_qa(args) -> int:
                             m.object = rig
                 active_garments.extend([c2] + ([h2] if h2 else []))
 
-            # Compute canonical hiddenRegions once on M050-F000 (keep studioShorts 100% unmasked -> zero crotch/hem voids!)
+            # Compute canonical hiddenRegions once on M050-F000 (NEVER mask hands/neck/sleeves -> zero wrist/armhole voids!)
             if bname == 'M050-F000':
                 if not is_layered and 'bodySkin_by_g01' not in hidden_cache:
                     hidden_cache['bodySkin_by_g01'] = _compute_hidden_face_indices(
-                        body_objs['bodySkin'], c1, d1['lipReturn']['openingGroups'], inset_margin_m=0.055
+                        body_objs['bodySkin'], c1, d1['lipReturn']['openingGroups'], inset_margin_m=0.055,
+                        exclude_vgs=('hand', 'neck', 'head', 'thigh', 'calf', 'foot'),
                     )
                 elif is_layered and 'g01_by_g02' not in hidden_cache:
                     hidden_cache['g01_by_g02'] = _compute_hidden_face_indices(
-                        c1, c2, d2['lipReturn']['openingGroups'], inset_margin_m=0.068
+                        c1, c2, d2['lipReturn']['openingGroups'], inset_margin_m=0.032,
+                        exclude_vgs=('sleeve_l', 'sleeve_r', 'trim_collar', 'trim_placket', 'trim_cuff', 'trim_hem'),
                     )
 
             # STEP 2: Unmasked stretch & clearance check across RelaxedStand + 4 motion poses
-            stretch = _measure_edge_stretch(c2.data if is_layered else c1.data, g02_neutral_elens if is_layered else g01_neutral_elens)
+            stretch = _measure_edge_stretch(
+                c2.data if is_layered else c1.data,
+                g02_neutral_elens if is_layered else g01_neutral_elens,
+                g02_lip_set if is_layered else g01_lip_set,
+            )
             garment_body.apply_pose_dict(rig, pose_doc)
             unmasked_rel = _measure_pose_clearance(c2 if is_layered else c1, c1 if is_layered else body_objs['bodySkin'], set(), g02_lip_set if is_layered else g01_lip_set)
 

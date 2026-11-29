@@ -28,6 +28,7 @@ for _p in (str(SCRIPTS_DIR), str(ART_DIR)):
 from asset_workspace import external_output  # noqa: E402
 import garment_bake  # noqa: E402
 import garment_body  # noqa: E402
+import garment_quad  # noqa: E402
 import people  # noqa: E402
 
 
@@ -586,60 +587,63 @@ def run_prep(args) -> int:
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pose_path = Path(args.pose_json).expanduser().resolve() if args.pose_json else None
-    _, _, posed_body, jpos, _, _ = garment_body.build_rig_and_body(
-        pkg['compiled'], muscle=args.muscle, fullness=args.fullness, pose_json=pose_path
+    rig_obj, _, posed_body, jpos, _, _ = garment_body.build_rig_and_body(
+        pkg['compiled'],
+        muscle=args.muscle,
+        fullness=args.fullness,
+        pose_json=pose_path,
+        include_shorts=(not sleeveless),
     )
 
-    donor_path = Path(desc['donorMesh']).expanduser().resolve()
-    before = set(bpy.context.scene.objects)
-    bpy.ops.import_scene.gltf(filepath=str(donor_path))
-    donor_obj = next(o for o in bpy.context.scene.objects if o not in before and o.type == 'MESH')
-    bpy.ops.object.select_all(action='DESELECT')
-    donor_obj.select_set(True)
-    bpy.context.view_layer.objects.active = donor_obj
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    _align_donor_to_skeleton(donor_obj, posed_body, jpos, sleeveless)
-
-    bm_d = bmesh.new()
-    bm_d.from_mesh(donor_obj.data)
-    bmesh.ops.remove_doubles(bm_d, verts=bm_d.verts, dist=2e-4)
-    bm_d.normal_update()
-    bm_d.to_mesh(donor_obj.data)
-    bm_d.free()
-    donor_obj.data.update()
-    for p in donor_obj.data.polygons:
-        p.use_smooth = True
-
-    outer_obj = _extract_outer_shell(donor_obj, posed_body, jpos, sleeveless)
-
-    # Strip interior cavity faces from high-res donor using outer_obj proximity so AO/NORMAL bakes have zero inner-wall bleed!
-    outer_bvh = BVHTree.FromObject(outer_obj, bpy.context.evaluated_depsgraph_get())
-    bm_hi = bmesh.new()
-    bm_hi.from_mesh(donor_obj.data)
-    bm_hi.normal_update()
-    hi_inner = []
-    for f in bm_hi.faces:
-        loc, norm, _, dist = outer_bvh.find_nearest(f.calc_center_median())
-        if loc is None or dist > 0.016 or float(f.normal.dot(norm)) < -0.15:
-            hi_inner.append(f)
-    if hi_inner and len(hi_inner) < len(bm_hi.faces) * 0.9:
-        bmesh.ops.delete(bm_hi, geom=hi_inner, context='FACES')
-    # Also flatten phantom back-waist belt on high-res donor BEFORE baking so Normal/AO have zero ghost belt!
-    _relax_phantom_cords(bm_hi, jpos, sleeveless)
-    bm_hi.normal_update()
-    bm_hi.to_mesh(donor_obj.data)
-    bm_hi.free()
-    donor_obj.data.update()
-
-    base_target = int(desc.get('unreal', {}).get('lod0TargetTris', 13500)) - 3000
-    retopo_obj = _retopologize_outer_shell(outer_obj, max(base_target, 9600), jpos, sleeveless)
-    retopo_obj.name = gid
-
-    garment_bake.unwrap_tailoring_panels(retopo_obj, jpos, sleeveless)
-    maps = garment_bake.bake_native_2k_maps(retopo_obj, donor_obj, desc, out_dir)
     if sleeveless:
-        garment_bake.apply_donor_normal_relief(retopo_obj, maps['normalGL'], amp_m=0.0020)
+        if not args.host_blend:
+            raise ValueError('Sleeveless Layer-2 quad tailoring requires --host-blend pointing to fitted g01 .blend')
+        hp = Path(args.host_blend).expanduser().resolve()
+        with bpy.data.libraries.load(str(hp), link=False) as (df, dt):
+            cand = next(n for n in df.objects if 'g01' in n and 'hardware' not in n and 'Rig' not in n)
+            dt.objects = [cand]
+        host_g01 = dt.objects[0]
+        bpy.context.collection.objects.link(host_g01)
+        for mod in list(host_g01.modifiers):
+            if mod.type == 'ARMATURE':
+                mod.object = rig_obj
+        if not any(m.type == 'ARMATURE' for m in host_g01.modifiers):
+            am = host_g01.modifiers.new('Arm', 'ARMATURE')
+            am.object = rig_obj
+        bpy.context.view_layer.update()
+        deps = bpy.context.evaluated_depsgraph_get()
+        eval_me = bpy.data.meshes.new_from_object(host_g01.evaluated_get(deps))
+        host_posed = bpy.data.objects.new('HostG01Posed', eval_me)
+        bpy.context.collection.objects.link(host_posed)
+        for vg in host_g01.vertex_groups:
+            host_posed.vertex_groups.new(name=vg.name)
+        for vi, v in enumerate(host_g01.data.vertices):
+            for g in v.groups:
+                if g.weight > 0.0:
+                    host_posed.vertex_groups[g.group].add([vi], g.weight, 'REPLACE')
+        bpy.data.objects.remove(host_g01, do_unlink=True)
+        retopo_obj = garment_quad.build_g02_quad_vest(host_posed, posed_body, jpos)
+        bpy.data.objects.remove(host_posed, do_unlink=True)
+    else:
+        donor_path = Path(desc['donorMesh']).expanduser().resolve()
+        before = set(bpy.context.scene.objects)
+        bpy.ops.import_scene.gltf(filepath=str(donor_path))
+        donor_obj = next(o for o in bpy.context.scene.objects if o not in before and o.type == 'MESH')
+        bpy.ops.object.select_all(action='DESELECT')
+        donor_obj.select_set(True)
+        bpy.context.view_layer.objects.active = donor_obj
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        _align_donor_to_skeleton(donor_obj, posed_body, jpos, sleeveless)
+        outer_obj = _extract_outer_shell(donor_obj, posed_body, jpos, sleeveless)
+        donor_bvh = BVHTree.FromObject(outer_obj, bpy.context.evaluated_depsgraph_get())
+        retopo_obj = garment_quad.build_g01_quad_tunic(posed_body, jpos, donor_bvh=donor_bvh)
+        bpy.data.objects.remove(outer_obj, do_unlink=True)
+        bpy.data.objects.remove(donor_obj, do_unlink=True)
+
+    retopo_obj.name = gid
+    garment_quad.pack_clean_panel_uvs(retopo_obj, jpos, sleeveless)
+    maps = garment_bake.bake_clean_quad_2k_maps(retopo_obj, desc, out_dir)
     pbr_mat = garment_bake.wire_pbr_material(retopo_obj, maps, desc)
 
     bpy.ops.object.select_all(action='DESELECT')
@@ -649,7 +653,6 @@ def run_prep(args) -> int:
     bpy.ops.export_scene.gltf(filepath=str(retopo_glb), export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
     board_p, closeups_p, maps_p = garment_bake.render_gate1_boards(retopo_obj, pbr_mat, maps, out_dir, sleeveless)
 
-    bpy.data.objects.remove(donor_obj, do_unlink=True)
     retopo_obj.data.materials.clear()
     retopo_obj.data.materials.append(pbr_mat)
     bpy.ops.file.pack_all()
@@ -685,6 +688,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--descriptor', required=True, help='Path to declarative JSON garment descriptor.')
     p.add_argument('--out-dir', required=True, help='External output folder for cached Gate 1 artifacts.')
     p.add_argument('--pose-json', default=None, help='Optional relaxed-stand pose JSON matching Set A/B.')
+    p.add_argument('--host-blend', default=None, help='Fitted inner garment .blend for Layer-2 quad tailoring.')
     p.add_argument('--base-pkg', default=None, help='Explicit family.json (defaults to pinned activeBodyFamily).')
     p.add_argument('--workspace', default=None, help='External art workspace root.')
     p.add_argument('--muscle', type=float, default=0.5, help='Target body muscleMass control (default 0.5).')

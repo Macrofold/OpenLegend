@@ -292,18 +292,28 @@ def smooth_outward_clearance(
     bvhs = [BVHTree.FromObject(ce, deps) for ce in col_evals]
     base_pts = np.array([tuple(v.co) for v in mesh.vertices], dtype=np.float64)
 
+    # Identify boundary rim vertices (+ 1 ring) so reverse_colliders NEVER mistakes exposed neck/hands/arms outside openings for pokes!
+    bm_b = bmesh.new()
+    bm_b.from_mesh(mesh)
+    bm_b.verts.ensure_lookup_table()
+    b_ring0 = {v.index for v in bm_b.verts if v.is_boundary}
+    rim_guard = b_ring0 | {e.other_vert(v).index for v in bm_b.verts if v.index in b_ring0 for e in v.link_edges}
+    bm_b.free()
+
     raw_disp = np.zeros((n_v, 3), dtype=np.float64)
     for bvh in bvhs:
         for i, v in enumerate(mesh.vertices):
             if i in lip_set:
                 continue
             loc, norm, _, dist = bvh.find_nearest(v.co)
-            if loc is None or dist > 0.070:
+            if loc is None or dist > 0.060:
                 continue
             nn = norm.normalized()
+            if float(v.normal.dot(nn)) < 0.20:
+                continue
             signed = float((v.co - loc).dot(nn))
             if signed < ease_m:
-                push = min(ease_m - signed, 0.048)
+                push = min(ease_m - signed, 0.036)
                 cand = np.array([nn.x * push, nn.y * push, nn.z * push], dtype=np.float64)
                 if np.linalg.norm(cand) > np.linalg.norm(raw_disp[i]):
                     raw_disp[i] = cand
@@ -313,13 +323,17 @@ def smooth_outward_clearance(
     for ce in rev_list:
         for cv in ce.data.vertices:
             loc, gn, fi, dist = g_bvh.find_nearest(cv.co)
-            if loc is None or fi is None or fi >= len(mesh.polygons) or dist > 0.048:
+            if loc is None or fi is None or fi >= len(mesh.polygons) or dist > 0.040:
+                continue
+            f_verts = mesh.polygons[fi].vertices
+            # Never blast open collar/cuff/armhole/hem boundary rims when exposed body skin sits outside the opening!
+            if any(vi in rim_guard for vi in f_verts):
                 continue
             gnn = gn.normalized()
             poke = float((cv.co - loc).dot(gnn))
-            if 0.0 < poke < 0.045 and dist <= poke + 0.004 and float(cv.normal.dot(gnn)) > 0.25:
+            if 0.0 < poke < 0.038 and dist <= poke + 0.004 and float(cv.normal.dot(gnn)) > 0.30:
                 vec = np.array([gnn.x * (poke + ease_m), gnn.y * (poke + ease_m), gnn.z * (poke + ease_m)], dtype=np.float64)
-                for vi in mesh.polygons[fi].vertices:
+                for vi in f_verts:
                     if vi not in lip_set and np.linalg.norm(vec) > np.linalg.norm(raw_disp[vi]):
                         raw_disp[vi] = vec
 
@@ -356,9 +370,9 @@ def smooth_outward_clearance(
                 if i in lip_set:
                     continue
                 loc, norm, _, dist = bvh.find_nearest(v.co)
-                if loc is not None and dist < 0.070:
+                if loc is not None and dist < 0.055:
                     nn = norm.normalized()
-                    if float((v.co - loc).dot(nn)) < guard:
+                    if float(v.normal.dot(nn)) > 0.20 and float((v.co - loc).dot(nn)) < guard:
                         v.co = loc + nn * guard
                         pushed += 1
         if pushed:
