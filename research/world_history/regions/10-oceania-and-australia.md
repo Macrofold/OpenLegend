@@ -2,7 +2,7 @@
 
 > **Scope:** selected histories relevant to c. 800–1600 CE, with much older foundations and clearly marked later comparisons. European “medieval” period labels do not describe these societies' own histories. Archaeology, oral traditions, living community knowledge, and later observations offer different evidence; this chapter does not assume that a practice recorded in 1850 existed unchanged in 1200.
 
-[Collection index](../README.md) · Related: [Southeast Asia](09-southeast-asia.md) · [China, Korea, and Japan](08-china-korea-and-japan.md)
+[Collection index](../README.md) · [Situated Pacific profile](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) · Related: [Southeast Asia](09-southeast-asia.md) · [China, Korea, and Japan](08-china-korea-and-japan.md)
 
 ## 1. Many worlds, connected in different ways
 
@@ -13,7 +13,7 @@ Melanesia, Micronesia, and Polynesia are broad geographic groupings, not three u
 | Gunditjmara Country, southwest Australia | Aquaculture with foundations thousands of years before 800 CE | Deliberately managed wetlands, stone structures, and seasonal harvests. |
 | Torres Strait | Archaeological horticulture before 800; later maritime connections | Island gardens and sea resources together, with links toward New Guinea. |
 | New Guinea highlands | Independent agricultural development long before 800 | Cultivation and drainage in a mountainous environment, not simply coastal fishing. |
-| Pohnpei, Micronesia | Nan Madol's major monuments, 1200–1500 | Artificial islets, basalt architecture, chiefly and ritual authority. |
+| Pohnpei, Micronesia | Nan Madol construction, especially 10th–15th centuries; chronology under revision | Artificial islets, basalt architecture, chiefly and ritual authority. |
 | Tonga and Samoa | Growing monumental landscapes in the second millennium | Inter-island exchange, chiefly centers, earthworks and stone construction. |
 | Aotearoa New Zealand | Settlement approximately 1250–1300 | Adaptation of tropical Pacific technologies to a cooler, unfamiliar environment. |
 
@@ -75,11 +75,13 @@ As a **later comparison around 1600**, Chief Roi Mata's Domain in Vanuatu links 
 
 ## 5. Micronesia: stone cities and navigational expertise
 
-Nan Madol, off Pohnpei, comprises more than a hundred constructed islets. Major remains dated to 1200–1500 include basalt-and-coral walls, tombs, ritual areas, elite residences, and other residential spaces. Large columnar stones were transported and laid in patterned courses. Its scale reflects organized labor and unequal political authority; it was not a city built by a lost non-Pacific civilization.[^nanmadol]
+Nan Madol, off Pohnpei, comprises more than a hundred constructed islets, with basalt-and-coral walls, tombs, ritual areas, elite residences, and other residential spaces. Large columnar stones were transported and laid in patterned courses. Its scale reflects organized labor and unequal political authority.[^nanmadol]
+
+Recent coral dating places major construction phases across the 10th–15th centuries, extending earlier than the 1200–1500 emphasis in many heritage accounts. The 2024 researchers also propose earlier political reorganization; dating a building phase and identifying a dynastic transition remain different questions. The [situated profile](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) explains the distinction.[^nanmadol-new]
 
 ![Basalt walls at Nan Madol](https://upload.wikimedia.org/wikipedia/commons/3/39/Nan_Madol_1.jpg)
 
-*Nan Madol, Pohnpei; monument complex mainly 1200–1500, photographed 2001. CT Snow, [source](https://commons.wikimedia.org/wiki/File:Nan_Madol_1.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), unmodified. The modern ruin does not preserve every original roof or occupied space.*
+*Nan Madol, Pohnpei; monument complex developed over centuries, photographed 2001. CT Snow, [source](https://commons.wikimedia.org/wiki/File:Nan_Madol_1.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), unmodified. The modern ruin does not preserve every original roof or occupied space.*
 
 Elsewhere in Micronesia, navigational learning had different material expressions. Marshallese stick charts encode relationships involving islands and ocean swells. Surviving museum examples are generally 19th- or early-20th-century, and some were instructional models rather than charts carried and consulted like a modern nautical atlas. They are useful later evidence for sophisticated teaching, not dated proof of a particular chart type in 1000.[^stick-charts]
 
@@ -167,6 +169,7 @@ This first pass leaves major gaps: Tasmania, northern and desert Australian comm
 [^new-guinea-languages]: William A. Foley, [“The Languages of New Guinea”](https://www.annualreviews.org/content/journals/10.1146/annurev.anthro.29.1.357), *Annual Review of Anthropology* 29 (2000). Classification continues to develop; precise language totals omitted.
 [^lapita]: National Museum of Australia, [“Ocean Crossings: The material traces of voyaging”](https://www.nma.gov.au/audio/vaka-moana-series/transcripts/ocean-crossings-the-material-traces-of-voyaging-seminar). Archaeological specialist discussion; the Lapita horizon substantially predates the central survey period.
 [^roimata]: UNESCO World Heritage Centre, [“Chief Roi Mata's Domain”](https://whc.unesco.org/en/list/1280/). Early-17th-century comparison, oral traditions, and continuing restrictions.
+[^nanmadol-new]: Chuan-Chou Shen et al., [“Links between climatic histories and the rise and fall of a Pacific chiefdom”](https://pmc.ncbi.nlm.nih.gov/articles/PMC11443547/), *PNAS Nexus* 3.10 (2024), DOI: 10.1093/pnasnexus/pgae399. Construction dates and an explicitly argued political-environmental interpretation.
 [^nanmadol]: UNESCO World Heritage Centre, [“Nan Madol”](https://whc.unesco.org/en/list/1503/). Monument dating, materials, and political context.
 [^stick-charts]: British Museum, [“Navigation Chart, Marshall Islands”](https://smarthistory.org/chart-marshall/), published by Smarthistory. Object dates and differing instructional/chart functions.
 [^navigation]: Polynesian Voyaging Society, [“Polynesian Wayfinding”](https://hokulea.com/polynesian-wayfinding/). Explicitly describes modern methods, revival, and Micronesian teaching alongside traditional knowledge.

@@ -64,6 +64,37 @@ England's Exchequer employed tallies over centuries; some represented claims tha
 
 Ming China issued paper money from 1375. A surviving type pictured a string of coins and expressed value in coin units; paper, coin, and weighed silver did not become interchangeable simply because an official inscription said so. The British Museum's account notes counterfeiting and monetary difficulties alongside the growth of silver use. A state's monetary system was a policy problem, not a static inventory item.[^12]
 
+## What a payment or price actually meant
+
+### English farm wages: cash and grain in particular accounts
+
+A 2025 study of English estate accounts reconstructs weekly remuneration across occupations. Four examples show why one “medieval wage” is misleading. Here **d** denotes pence; the grain's estimated cash value is the researchers' comparison, not an additional cash payment.[^13]
+
+| Place and date | Recorded work | Weekly remuneration reported in the study |
+| --- | --- | --- |
+| Ditton Valence, 1301 | Stacking grain during harvest | 5d cash plus a bushel of barley/rye mixture; together valued at about 11d |
+| Sedgeford, 1409–1410 | Harvest mowing | 17d cash |
+| Bewley, 1302–1303 | A boy guarding cows and geese | A quarter-bushel of wheat, valued at about 2d |
+| Carthorpe, 1396–1397 | A boy assisting a shepherd | A third-bushel of rye/wheat mixture, valued at about 1.5d |
+
+These are different workers and places, not a controlled century-long price comparison. The study finds that increases after the Black Death were uneven: some occupational groups gained much more than others. Cash pay, food allowances, length of employment and household earnings need separate treatment.[^13]
+
+### Fustat-Cairo: bread, wages, and assistance
+
+Mark Cohen's research on the Cairo Geniza reports low-paid workers earning roughly **1.5–3 dirhams per day** in eleventh–twelfth-century evidence. Ten communal alms lists around **1107** suggest that, in normal conditions, one dirham bought slightly more than five loaves. The same records preserve people asking for food and clothing; a loaf count is useful only when its size and other household resources are considered. These are findings from a particular Jewish documentary community, not fixed prices for the entire Islamic world.[^14]
+
+Long-run comparisons introduce another difficulty: a coin name need not retain the same metal content or purchasing power. Pamuk and Shatzmiller's study of Egypt and Iraq explains why it converts observations into gold equivalents and then compares wages with food or consumption baskets. Silver-dirham content is often uncertain, and later Egyptian accounts increasingly use gold and copper denominations. A rising nominal payment can therefore accompany rising living costs.[^15]
+
+For a household scene, the useful distinction is between **the payment**, **what it buys**, and **how regularly work is available**. For more lived context, compare [Cairo and Damascus](../profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md), [Florence and Venice](../profiles/europe-americas/02-florence-and-venice.md), and the differing obligations in [households under Aztec and Inka rule](../profiles/europe-americas/05-households-under-aztec-and-inka-rule.md).
+
+### Production time: a sail is accumulated labor
+
+The Swedish History Museum gives a **modern estimate**, not a surviving Viking payroll: a wool sail of about 100 square metres could require wool from roughly 225 long-haired sheep and about 1,250 twelve-hour person-days merely to prepare and spin the yarn. Weaving, finishing and assembly add further work. Such estimates expose the scale of the task; sharing it among workers changes elapsed time without making the labor disappear.[^16]
+
+The Viking Ship Museum's experimental work likewise distinguishes actual reconstruction methods from historical ones. Its large *Ottar* sail used wheel-spun yarn and a horizontal loom, alongside separate trials with drop spindles and a warp-weighted loom. The researchers estimated that five people could spin and weave its cloth in a year. These trials are conditional estimates tied to materials, tools, experience and the particular sail—not universal crafting times.[^17]
+
+> **Open Legend observation — optional.** A valuable object can embody months of distributed work while its individual maker remains poor. Repairs, secondhand markets, household contributions, loans, and institutional stores can make an economy feel lived in. Exact historical prices need not become game prices; preserve the relationships that make possessions and work meaningful.
+
 ## Beyond one model of kingship
 
 The collection includes several substantially different political arrangements:
@@ -96,3 +127,9 @@ These links are comparisons, not interchangeable labels. “Feudalism,” “tri
 [^10]: London Museum, [Tally stick](https://www.londonmuseum.org.uk/collections/v/object-37216/tally-stick/).
 [^11]: Science Museum Group, [Medieval Exchequer Tally Sticks](https://collection.sciencemuseumgroup.org.uk/objects/co60506/medieval-exchequer-tally-sticks-exchequer-tallies); Christine Desan, [The high politics of medieval money](https://academic.oup.com/book/10464/chapter-abstract/158335974), chapter abstract.
 [^12]: British Museum, [Chinese Ming banknote](https://artsandculture.google.com/asset/chinese-ming-banknote/7QEZmpS7JvAuUA?hl=en), museum-authored object interpretation.
+
+[^13]: Jordan Claridge, Vincent Delabastita, and Spike Gibbs, [The Commercialization of Labour Markets: Evidence from Wage Inequality in the Middle Ages](https://www.lse.ac.uk/asset-library/wp-375.pdf), LSE Economic History Working Paper 375, revised September 2025, especially printed p. 12 and the cited estate accounts. These are weekly rates and examples of variation, not universal earnings.
+[^14]: Mark R. Cohen, [“Feeding the Poor and Clothing the Naked: The Cairo Geniza”](https://www.academia.edu/37423084/Mark_R_Cohen_Feeding_the_Poor_and_Clothing_the_Naked_The_Cairo_Geniza_Journal_of_Interdisciplinary_History_vol_35_no_3_Winter_2005_407_421), *Journal of Interdisciplinary History* 35.3 (2005), 407–421, especially 412–413; author's paper text. Its modern caloric analogies are not needed for the price observations used here.
+[^15]: Şevket Pamuk and Maya Shatzmiller, [“Plagues, Wages, and Economic Change in the Islamic Middle East, 700–1500”](https://www.cambridge.org/core/journals/journal-of-economic-history/article/plagues-wages-and-economic-change-in-the-islamic-middle-east-7001500/3A99790607F69D1D7802907D21455A54), *Journal of Economic History* 74.1 (2014). Monetary conversions and constructed consumption baskets carry the authors' assumptions.
+[^16]: Swedish History Museum, [Time-consuming sail making](https://vikingar.historiska.se/objects.php?e=&l=en&showcase=d03663d1-ae73-43e4-87e7-6e1daaff8094). Modern labor/material estimate, explicitly distinguished from a medieval account.
+[^17]: Viking Ship Museum, [Wool sailcloth from Viking age to present time](https://www.vikingeskibsmuseet.dk/en/professions/boatyard/experimental-archaeological-research/maritime-crafts/maritime-technology/wool-sailcloth). Experimental methods, comparative loom trials and conditional estimates.

@@ -25,6 +25,8 @@ The main comparison window is approximately **800–1600 CE**. Each linked chapt
 | Rus' lands; present-day parts of Ukraine, Belarus, and Russia | River networks, Novgorod, literacy and birchbark, princely and sacred institutions | [Northern/Eastern Europe](../regions/02-northern-and-eastern-europe.md); [languages and writing](../themes/14-languages-writing-and-learning.md) |
 | Ireland | Medieval Irish manuscripts and the *Táin* narrative tradition | [Beliefs and stories](../themes/13-beliefs-stories-and-sacred-calendars.md); [languages and writing](../themes/14-languages-writing-and-learning.md) |
 | Greece, the eastern Mediterranean, and Constantinople/Istanbul | Eastern Roman identity, imperial administration, households, dress, faith, chant and trade | [Byzantium and the connected Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md) |
+| Croatia / Ragusa-Dubrovnik; Balkan hinterlands | Adriatic commerce, quarantine, silver/lead, salt and grain; changing routes under Ottoman rule | [Balkan connections](../regions/03-byzantium-and-the-connected-mediterranean.md#balkan-connections-beyond-the-imperial-capital) |
+| Kosovo / Novo Brdo; Bosnia and Herzegovina, Montenegro, and Serbia | Mining expertise and urban law; stećci grave markers across Christian communities | [Balkan connections](../regions/03-byzantium-and-the-connected-mediterranean.md#balkan-connections-beyond-the-imperial-capital) |
 
 ## North Africa, West Asia, and the Caucasus
 

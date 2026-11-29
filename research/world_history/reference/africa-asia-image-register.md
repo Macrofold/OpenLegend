@@ -302,3 +302,32 @@
 - **Canonical source:** [Shengnan Dong, Rubin Museum essay](https://rubinmuseum.org/projecthimalayanart/essays/gyantse-kumbum/), figure 1.
 - **Rendering URL:** <https://rubinmuseum.org/projecthimalayanart/wp-content/uploads/sites/2/2022/12/Object-055_Fig-01-2048x1366.jpg>.
 - **Rights/credit:** Photograph by **Shengnan Dong, 2021**, as credited by Rubin. No open reuse license verified; external reference only.
+
+## Dated profile — Bengal, Odisha, and Sri Lanka
+
+### AA31 — Eklakhi Mausoleum
+
+- **Used in:** [06-bengal-odisha-and-sri-lanka.md](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md).
+- **Place/date:** Eklakhi Mausoleum, Pandua, West Bengal, fifteenth century; photograph 18 February 2022.
+- **Image type:** Modern photograph of a surviving and maintained monument; not an untouched medieval scene.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Eklakhi_Mausoleum_1.jpg).
+- **Rendering URL:** <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Eklakhi_Mausoleum_1.jpg/960px-Eklakhi_Mausoleum_1.jpg>.
+- **Rights/credit:** Rangan Datta Wiki, **CC BY-SA 4.0**, explicitly in file record; unmodified external reference. Thumbnail selected because the original is 11.79 MB.
+
+### AA32 — Konark musician relief
+
+- **Used in:** [06-bengal-odisha-and-sri-lanka.md](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md).
+- **Object/date/place:** Dance-hall pillar relief with musician and mythical creature, Sun Temple, Konark, Odisha, thirteenth century; photograph 2005.
+- **Image type:** Modern photograph of historical sculpture; religious imagery is not biological or zoological documentation.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Konark_ei2-07.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/3/33/Konark_ei2-07.jpg>.
+- **Rights/credit:** G41rn8, **CC BY-SA 4.0**, explicitly in file record; unmodified external reference.
+
+### AA33 — Sri Lankan ivory casket
+
+- **Used in:** [06-bengal-odisha-and-sri-lanka.md](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md).
+- **Object/date/place:** Casket, Sri Lanka, probably Kandy, second half of the sixteenth century; ivory, brass, and silver; Met 2024.482a, b.
+- **Image type:** Museum photograph of elite craft object; the probable place attribution is retained.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/910069).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/910069/2313204/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not named. Purchase, Harris Brisbane Dick Fund and funds from various donors, 2024.

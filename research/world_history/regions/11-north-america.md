@@ -120,7 +120,7 @@ Winter houses could combine stone, turf, wood and whale bone, partly set into th
 
 Clothing and appearance should be built from local materials and dated evidence: cotton and feather textiles in the Southwest, bark and hide technologies in other regions, or highly tailored Arctic skin garments. The survival of textiles is uneven. Modern regalia, photographs from the nineteenth century and excavated ornaments are different kinds of evidence. None is a universal costume sheet for the continent.
 
-Political rank likewise does not form one lower–middle–upper–royal ladder. Cahokian monumental authority, Northwest Coast hereditary privileges, Haudenosaunee clan offices and dispersed hunting households organized power differently. Rich objects demonstrate wealth or special roles more readily than they reveal ordinary courtship. Marriage ceremonies, hairstyles and intimate family expectations need community-specific follow-up before detailed fictional borrowing.
+Political rank likewise does not form one lower–middle–upper–royal ladder. Cahokian monumental authority, Northwest Coast hereditary privileges, Haudenosaunee clan offices and dispersed hunting households organized power differently. Rich objects demonstrate wealth or special roles more readily than they reveal ordinary courtship. Use named communities and periods for marriage practices, hairstyles and family expectations; the [Pueblo and Wendat companion](../profiles/europe-americas/04-pueblo-and-wendat-households.md) supplies situated examples without making them continental rules.
 
 ## Open Legend suggestions — interpretation, not historical claims
 

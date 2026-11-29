@@ -34,7 +34,7 @@ Fashionable ensembles could begin with a linen shirt and drawers, followed by a 
 
 ### Egypt, 660–870: a decorated wool tunic
 
-A surviving Egyptian tunic has bold red ornament, vegetal forms, and schematized figures, with separately woven patterned bands attached at the hem and cuffs. Its radiocarbon range crosses the transition from Byzantine to Islamic rule. The cloth demonstrates continuity in garment forms and decorative repertoires across political and religious change. Decoration need not be restricted to a modern-looking collar or printed surface: it can be woven into, or attached to, a large cloth structure.[^5]
+A surviving Egyptian tunic has bold red ornament, vegetal forms, and schematized figures, with separately woven patterned bands attached at the hem and cuffs. Its radiocarbon range places it after the Islamic conquest of Egypt. The garment and its decoration preserve traditions developed in late-antique Egypt; political change did not instantly replace the local textile repertoire. Decoration need not be restricted to a modern-looking collar or printed surface: it can be woven into, or attached to, a large cloth structure.[^5]
 
 ![Broad wool tunic with vivid red decorative bands and figures](https://images.metmuseum.org/CRDImages/is/original/TP278.jpg)
 

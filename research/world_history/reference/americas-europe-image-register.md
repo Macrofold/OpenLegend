@@ -1,6 +1,6 @@
 # Image register: western/northern Europe and the Americas
 
-**Checked:** 29 November 2026. **Documents:** regional surveys 01, 02, 11 and 12. All images are externally hosted research references. No image payloads were added to the repository, and none is adopted as an Open Legend production asset.
+**Checked:** 29 November 2026. **Documents:** regional surveys 01, 02, 11 and 12; themes 06 and 11; and the Europe/Americas situated profiles. All images are externally hosted research references. No image payloads were added to the repository, and none is adopted as an Open Legend production asset.
 
 The links below were discovered on the named institutional pages and their image endpoints opened during this research run. “Public Domain” records the museum's displayed designation. “Not established” means no reusable license was verified; the visible credit is preserved without inferring permission. Original objects, manuscript representations, modern photographs and reconstructions are explicitly differentiated.
 
@@ -37,6 +37,7 @@ The links below were discovered on the named institutional pages and their image
 | Chancay weaving basket | Peru, twelfth–fourteenth centuries; original basket and associated implements, photographed as a museum assemblage. | Met 1979.206.950.1–.71, Michael C. Rockefeller Memorial Collection, Bequest of Nelson A. Rockefeller, 1979. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/313148) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/313148/677926/main-image) |
 | Checkerboard Inka tunic | 1400–1535 CE; precise origin within Argentina/Bolivia/Chile/Peru uncertain. Original camelid-fiber tapestry garment, associated with restricted or honored status. | Met 2017.674, Purchase, Fletcher Fund, Claudia Quentin Gift, and Harris Brisbane Dick Fund, 2017. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/751901) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/751901/1741040/main-image) |
 | Taíno bowl | Dominican Republic, thirteenth–fifteenth centuries; original ceramic container. | Met 1982.48.3; museum acquisition credit given in object record. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/314509) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/314509/1913960/main-image) |
+| Caguana ceremonial park | Modern photograph of conserved/restored stone-lined courts, uploaded 2006; the file's capture-year fields differ, so an exact capture year is not claimed. | **Alessandro Cai / OliverZena**, photographer's **Public Domain** dedication. Canonical metadata and direct image endpoint checked. | [Record](https://commons.wikimedia.org/wiki/File:Parco_Cerimoniale_Indigeno_di_Caguana.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/8/82/Parco_Cerimoniale_Indigeno_di_Caguana.jpg) |
 
 ## Theme 06 — Family, romance, education, and care
 

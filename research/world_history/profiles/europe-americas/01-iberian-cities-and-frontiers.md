@@ -72,7 +72,7 @@ For music and storytelling, the **Cantigas de Santa Maria**, produced under Alfo
 
 ## Portugal: a distinct kingdom and a mobile university
 
-Portuguese monarchy had its own institutional history: Afonso Henriques used the royal title by **1143**, and papal recognition followed in **1179**. In **1290**, King Dinis founded a general study in Lisbon, with arts, canon law, civil law, and medicine. The university repeatedly moved between Lisbon and Coimbra before settling permanently in Coimbra in **1537**, just beyond this profile's main window. Education, patronage, and elite careers could be geographically mobile even when teaching belonged to a durable institution.[^portugal]
+Portuguese monarchy had its own institutional history: Afonso Henriques used the royal title by **1143**, and papal recognition followed in **1179**.[^kingdom] In **1290**, King Dinis founded a general study in Lisbon, with arts, canon law, civil law, and medicine. The university repeatedly moved between Lisbon and Coimbra before settling permanently in Coimbra in **1537**, just beyond this profile's main window. Education, patronage, and elite careers could be geographically mobile even when teaching belonged to a durable institution.[^portugal]
 
 ## Open Legend notes — interpretation, not historical claims
 
@@ -103,3 +103,4 @@ Portuguese monarchy had its own institutional history: Afonso Henriques used the
 [^flanders]: Ronda Kasl, [The Making of Hispano-Flemish Style: Art, Commerce, and Politics in Fifteenth-Century Castile](https://www.rijksmuseum.nl/en/collection/publication/The-making-of-Hispano-Flemish-style-art-commerce-and-politics-in-fifteenth-century-Castile--ad79d8047c0f15471b2c9e12c3b1b540), Rijksmuseum publication record and summary.
 [^cantigas]: University of Oxford, Centre for the Study of the Cantigas de Santa Maria, [Introduction](https://csm.mml.ox.ac.uk/?p=intro).
 [^portugal]: University of Coimbra, [Séculos XIII a XVI](https://www.uc.pt/sobrenos/historia/xiii-a-xvi/), institutional chronology.
+[^kingdom]: Arquivo Municipal Alfredo Pimenta, [Afonso Henriques, the county and the kingdom](https://www.amap.pt/p/hist-afonso-henriques-dux-que-se-fez-rei-2), documentary exhibition including the 1143 *Claves Regni* and the 1179 *Manifestis probatum*.

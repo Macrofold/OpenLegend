@@ -93,6 +93,26 @@ Byzantine military equipment included spears, swords, bows, shields and several 
 
 The Mediterranean also contained specialized glassworking, textile production and metalworking. Glass mosaics circulated beyond Byzantine political borders: archaeological finds connect techniques and tastes to Sasanian and later Islamic sites. Skilled workers and imported materials are as significant as the finished pattern.[^21]
 
+## Balkan connections beyond the imperial capital
+
+### Ragusa/Dubrovnik: a port facing a productive hinterland
+
+Dubrovnik's late-medieval commerce connected the Adriatic with inland Balkan production. Research on the fifteenth and early sixteenth centuries follows its merchants in silver and lead extraction and trade, salt, grain, and other rural goods. Ottoman conquest disrupted particular businesses and routes, but merchants also reorganized supply and continued commerce with Bosnian and Serbian hinterlands. A political frontier could alter a trading system without making all exchange cease.[^22]
+
+The city's government also managed the conflict between movement and disease. Its **27 July 1377 ordinance** required arrivals from plague-affected places to spend a month in isolation before entering; unauthorized visits or food deliveries to the isolated could bring fines and isolation themselves. This was a changing administrative practice, not an understanding of modern microbiology. It reveals work for officials, carers and suppliers, as well as constraints on travelers. Later quarantine institutions and the familiar forty-day term should not all be assigned to this first ordinance.[^23]
+
+### Novo Brdo: specialists, mining law, and urban authority
+
+Novo Brdo, in present-day Kosovo and associated here with the medieval Serbian state, supplies an inland comparison. The mining and town laws attributed to **Stefan Lazarević** distinguish technical expertise from simple hereditary rank. A study of their “good men” identifies mining experts arbitrating disputes between shafts, prominent townspeople participating in minor civil cases, and officials supervising trade. Priests, merchants and specialists could belong to this influential stratum.[^24]
+
+The code is conventionally associated with **1412**, but its dating and textual layers are debated. The surviving Cyrillic and Latin manuscripts are later copies. One legal-historical analysis argues for acts around 1398 and 1420 instead. The safe conclusion for this broad comparison is that late-fourteenth/early-fifteenth-century mining communities possessed developed institutions for technical disputes, markets and property; the precise legislative chronology is not settled by the copy's heading alone.[^25]
+
+### Shared stonework across different Christian communities
+
+The **stećci** cemeteries of present-day Bosnia and Herzegovina, Croatia, Montenegro and Serbia contain distinctive large stone grave markers. They were made from the later twelfth through sixteenth centuries, most intensively in the fourteenth and fifteenth. Their inscriptions and decorative imagery belong to regional funerary traditions used by Catholic, Orthodox and Bosnian Church communities. A shared material form did not require one uniform religious affiliation, nor does every surviving marker securely identify its owner's doctrine.[^26]
+
+These cases broaden the setting beyond a single eastern/western divide: coastal commerce, inland industrial expertise, and local commemorative traditions intersected with different states and religious institutions.
+
 ## Events that change the setting
 
 | Date or period | Why it matters |
@@ -137,3 +157,9 @@ The chapter draws on material culture and institutional summaries more heavily t
 [^19]: Exploring Byzantium, [Travelling](https://exploringbyzantium.gr/EKBMM/Page?id=41&lang=en&level=3&name=ypomeleti&sub=536). Useful for travel arrangements; absolute statements that pleasure travel was unknown are not adopted.
 [^20]: Exploring Byzantium, [Weapons](https://exploringbyzantium.gr/EKBMM/Page?id=29&lang=en&level=3&name=ypomeleti&sub=497). Used for broad equipment categories; precise performance claims require separate evidence.
 [^21]: The Met, [Glass Ornaments in Late Antiquity and Early Islam (ca. 500–1000)](https://www.metmuseum.org/essays/glass-ornaments-in-late-antiquity-and-early-islam-ca-500-1000).
+
+[^22]: Piotr Wróbel, [“Selected aspects of the economic activity of the inhabitants of Dubrovnik in the lands occupied by the Turks in the second half of the 15th and the beginning of the 16th century”](https://pressto.amu.edu.pl/index.php/bp/article/view/31728), *Balcanica Posnaniensia* 29 (2022), 117–130; accessible research abstract. Its broad evaluative language about conquest is not adopted as a description of every local experience.
+[^23]: Gordan Ravančić, [“Dubrovnik's Invention of the Quarantine and the Transfer of Knowledge about the Spread of Epidemics”](https://hrcak.srce.hr/en/file/398280), *Radovi Zavoda za hrvatsku povijest* 53 (2021), especially 82–84, quoting the *Liber viridis* ordinance. Used for the dated rule and its provisions, not a universal claim about the first isolation practice in human history.
+[^24]: Miloš Ivanović, [“Boni Homines” of Despot Stefan Lazarević's Novo Brdo Legal Codes](https://www.ceeol.com/search/article-detail?id=421091), *Istorijski časopis* 64 (2015), 159–187; accessible research abstract.
+[^25]: Andreja Katančević, [Dating of the Mining Law of Despot Stefan and Contents of Its Cyrillic Manuscript](https://www.ceeol.com/search/article-detail?id=544160), *Srpska politička misao* 1 (2016), 221–237; accessible abstract. Its proposed revision is attributed rather than presented as settled consensus.
+[^26]: UNESCO, [Stećci Medieval Tombstone Graveyards](https://whc.unesco.org/en/list/1504/), chronology, distribution and inter-confessional use.
