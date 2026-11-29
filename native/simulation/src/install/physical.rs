@@ -81,6 +81,8 @@ impl CanonicalInput {
 pub(crate) struct NativeDefinitionInputs {
     pub person_creation: Option<Box<crate::runtime::PersonCreationTemplate>>,
     pub manifest: CanonicalInput,
+    #[serde(default)]
+    pub combat_fits: Vec<super::combat_fits::CombatFitInput>,
     pub retained: super::RetainedDefinitionInputs,
     pub attributes: Vec<DefinitionInput>,
     pub senses: Vec<DefinitionInput>,
@@ -798,6 +800,21 @@ fn validate_entity(
         }
     }
     if let Some(actor) = &entity.actor {
+        if actor.practice.as_ref().is_some_and(|progress| {
+            progress.iter().any(|(id, support)| {
+                installed
+                    .attributes
+                    .get(id)
+                    .and_then(|definition| definition.value().practice.as_ref())
+                    .is_none_or(|profile| {
+                        support.starting > 1
+                            || support.releases.len() as u64 > profile.independent_releases
+                            || (support.coaching.is_some() && profile.coaching.is_none())
+                    })
+            })
+        }) {
+            return Err(InstallError::CurrentFormat);
+        }
         if actor.evasion_ready_at.is_some_and(|at| !at.is_finite() || at < 0.0) {
             return Err(InstallError::CurrentFormat);
         }

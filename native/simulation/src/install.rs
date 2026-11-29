@@ -48,6 +48,7 @@ pub(crate) use retained::{
 mod social;
 pub(crate) use social::{SocialSettings, install_social};
 mod definitions;
+mod combat_fits;
 pub(crate) use content::{InstalledContent, TimePolicy, WorldProfile};
 pub(crate) use definitions::{
     AuthoredManifest, ExpressionTarget, PhysicalDefinitionInputs, PhysicalMeanings, install_physical_meanings,

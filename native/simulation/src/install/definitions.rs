@@ -74,6 +74,8 @@ struct Manifest {
     ranged_policy: Option<crate::projectile::RangedPolicy>,
     #[serde(deserialize_with = "deserialize_nullable")]
     ranged_policy_pin: Option<DefinitionPin>,
+    #[serde(default)]
+    combat_fits: Vec<combat_fits::CombatFitReference>,
     activity_hosts: Vec<DefinitionPin>,
     recipe_families: Vec<DefinitionPin>,
 }
@@ -88,9 +90,24 @@ pub(crate) struct AuthoredManifest {
     pub expressions:Vec<ExpressionDefinition>,
     pub ranged_policy: Option<crate::projectile::RangedPolicy>,
     pub ranged_policy_pin: Option<DefinitionPin>,
+    combat_fits: combat_fits::CombatFits,
     pub activity_hosts: Vec<DefinitionPin>,
     pub recipe_families: Vec<DefinitionPin>,
     _storage: ResidentReservation,
+}
+
+impl AuthoredManifest {
+    pub(crate) fn fit_for(&self, body_profile: &str) -> Option<&crate::combat_pose::ValidatedFit> {
+        self.combat_fits.fit_for(body_profile)
+    }
+
+    pub(crate) fn fit_digest(&self, body_profile: &str) -> Option<&str> {
+        self.combat_fits.fit_digest(body_profile)
+    }
+
+    pub(crate) fn maximum_fit_reach(&self, coarse_maximum: f64) -> f64 {
+        coarse_maximum * self.combat_fits.maximum_reach_ratio()
+    }
 }
 
 pub(crate) struct PhysicalMeanings {
@@ -119,6 +136,7 @@ pub(crate) struct PhysicalDefinitionInputs {
     pub response_profiles: Vec<DefinitionInput>,
     pub status_policy: CanonicalInput,
     pub work_policy: CanonicalInput,
+    pub combat_fits: Vec<combat_fits::CombatFitInput>,
 }
 
 pub(crate) fn install_physical_meanings(
@@ -168,6 +186,7 @@ pub(crate) fn install_physical_meanings(
         size_of::<AttributeDefinition>(),
         size_of::<SenseDefinition>(),
         size_of::<DefinitionPin>(),
+        size_of::<combat_fits::CombatFitReference>(),
         <crate::body::BodyPolicy as DefinitionAllocation>::array_item_bytes(),
         size_of::<Value>(),
     ]
@@ -201,6 +220,7 @@ pub(crate) fn install_physical_meanings(
     {
         return Err(InstallError::DefinitionBody);
     }
+    let combat_fits = combat_fits::CombatFits::new(manifest.combat_fits, input.combat_fits, budget)?;
     let map_keys = input
         .attributes
         .iter()
@@ -247,6 +267,11 @@ pub(crate) fn install_physical_meanings(
     {
         if input.pin != pin {
             return Err(InstallError::DefinitionPin);
+        }
+        if let Some(profile) = &definition.practice
+            && !profile.valid()
+        {
+            return Err(InstallError::DefinitionBody);
         }
         let definition = input.verify(definition, &mut construction, budget)?;
         if attributes
@@ -440,6 +465,7 @@ pub(crate) fn install_physical_meanings(
             experiment_guides:manifest.experiment_guides, expressions:manifest.expressions,
             ranged_policy: manifest.ranged_policy,
             ranged_policy_pin: manifest.ranged_policy_pin,
+            combat_fits,
             activity_hosts: manifest.activity_hosts,
             recipe_families: manifest.recipe_families,
         },

@@ -21,6 +21,7 @@ class UPostProcessComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UStaticMesh;
+struct FCollisionQueryParams;
 enum class EOpenLegendOpeningFrame : uint8 { Preparing, Ready, Unavailable };
 UCLASS()
 class AOpenLegendScene final : public AActor
@@ -45,6 +46,18 @@ public:
     FString ContactAt(const FHitResult& Hit) const;
     // Context menus may hit the player's body. Camera, movement and attack traces ignore it.
     bool HitsOwnBody(const FVector& Start, const FVector& End) const;
+    FVector DisplayedAttackOrigin() const;
+    bool HasFittedCombat() const { return !FittedContacts.IsEmpty(); }
+    struct FCombatPick
+    {
+        FVector Position;
+        FString Contact, PoseReference;
+        double At, Distance;
+    };
+    // Collect current fitted hits at the displayed world time and exclude only
+    // those bodies' coarse proxies from the subsequent cover trace.
+    TOptional<FCombatPick> PickFittedCombat(const FVector& Start, const FVector& Direction,
+        double Range, FCollisionQueryParams& Cover) const;
     OpenLegend::FObject CurrentContact(const FString& PublicId) const;
     bool HasBodyHealthBars() const { return OwnHealth.IsSet() || !ContactHealth.IsEmpty(); }
     // Paint only known injury or recent recovery at the bodies' rendered head positions.
@@ -72,6 +85,14 @@ private:
     {
         FString Assets;
         double Yaw = 0;
+        FString FitDigest;
+        struct FFittedClip
+        {
+            FString Asset;
+            bool bLooping;
+            mutable TWeakObjectPtr<UAnimationAsset> Loaded;
+        };
+        OpenLegend::TWireStringMap<FFittedClip> FittedClips;
     };
 
     struct FBodyArt
@@ -80,6 +101,9 @@ private:
         TWeakObjectPtr<UBillboardComponent> Illustration;
         TWeakObjectPtr<UStaticMeshComponent> PictureMask;
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
+        TWeakObjectPtr<UAnimationAsset> FittedClip;
+        const FInstalledModel* Model = nullptr;
+        TOptional<double> FittedPhase;
         FTimerHandle IdleTimer;
         bool bMoving = false;
         bool bGaitHeld = false;
@@ -131,6 +155,23 @@ private:
         TOptional<FWitnessedPath> WitnessedPath;
         TOptional<FSnapshotStep> SnapshotStep;
         OpenLegend::FObject Projection;
+        struct FCombatShape
+        {
+            FVector Center, EndCenter;
+            double Radius;
+        };
+        struct FCombatPose
+        {
+            FString Reference;
+            double From = 0, Until = 0, At = 0;
+            TArray<FCombatShape> Shapes;
+            TWeakObjectPtr<UAnimationAsset> Animation;
+            double FromPhase = 0, UntilPhase = 0;
+            TOptional<double> FromHeading, UntilHeading;
+            double Reach = 0;
+            bool bLooping = false;
+        };
+        TOptional<FCombatPose> CombatPose;
         FBodyArt Art;
     };
 
@@ -222,6 +263,7 @@ private:
     void DrawHearingGuide();
 
     TMap<FString, FContact> Contacts;
+    TSet<FString> FittedContacts;
     TSet<FString> MovingContacts;
     TMap<FString, FVector> VisibleFires;
     TMap<FString, TWeakObjectPtr<UPointLightComponent>> FireLights;
@@ -258,6 +300,9 @@ private:
     void RefreshScenery();
     void AddSurroundingGround();
     void ClearActors();
+    void UpdateCombatPose(const FString& Id, FContact& Contact, const OpenLegend::FObject& Row);
+    static TOptional<double> DisplayedCombatTime(const FContact& Contact);
+    void ApplyCombatAnimation(FContact& Contact);
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     void UpdateWaterDaylight(float Daylight);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
@@ -271,7 +316,7 @@ private:
         double Height);
     void ClearArt(FBodyArt& Art);
     void UpdatePictureAnimation(FBodyArt& Art);
-    static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false);
+    static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false, bool bForce = false);
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
         double Heading, double Width, double Height);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,

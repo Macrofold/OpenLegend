@@ -58,8 +58,10 @@ pub struct PracticeView {
     starting: bool,
     releases: usize,
     independent_required: u64,
-    coached_required: u64,
-    coached: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coached_required: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coached: Option<bool>,
     scope: String,
     effect: String,
     rank_label: String,
@@ -177,12 +179,12 @@ pub(super) fn project_practice(
             starting,
             releases,
             independent_required: profile.independent_releases,
-            coached_required: profile.coached_releases,
-            coached,
+            coached_required: profile.coaching.as_ref().map(|rule| rule.coached_releases),
+            coached: profile.coaching.as_ref().map(|_| coached),
             scope: profile.scope.clone(),
             effect: view.effect.replace(
                 "{missReductionPercent}",
-                &json_record(&(profile.miss_reduction * 100.0))?,
+                &json_record(&(profile.miss_reduction.unwrap_or(0.0) * 100.0))?,
             ),
             rank_label: view.ranks[usize::from(value)].clone(),
             progress_text: view

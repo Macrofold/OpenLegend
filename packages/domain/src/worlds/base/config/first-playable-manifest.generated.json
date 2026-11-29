@@ -5,6 +5,12 @@
     "installer": "ordinary-scenario",
     "position": { "x": 15, "y": 0, "z": 16, "surfaceId": "terrain" }
   },
+  "bow-practice-target": {
+    "id": "bow-practice-target",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "position": { "x": 13, "y": 0, "z": 19, "surfaceId": "terrain" }
+  },
   "entity-0001": {
     "id": "entity-0001",
     "change": "retained",

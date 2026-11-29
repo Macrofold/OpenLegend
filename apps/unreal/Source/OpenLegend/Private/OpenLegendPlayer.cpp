@@ -10,6 +10,7 @@
 #include "Algo/Find.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "CollisionQueryParams.h"
 #include "Components/LineBatchComponent.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Engine/GameViewportClient.h"
@@ -449,6 +450,8 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
         ? EMouseCursor::Crosshairs : EMouseCursor::Default;
     UpdateOrbit();
     UpdateWorldHover();
+    if (bAttackPointerHeld && bWorldPointer && LastWorldAimCursor) CheckHeldAimCursor(*LastWorldAimCursor);
+    UpdateAttackGuide();
 #if UE_BUILD_DEVELOPMENT
     if (PointerCheck && PointerCheck->bLoaded && !PointerCheck->bDisplayed && ContextPopup.IsValid())
         if (const auto Panel=ContextContent.Pin(); Panel && Panel->GetCachedGeometry().GetLocalSize().X>0)
@@ -741,7 +744,8 @@ void AOpenLegendPlayer::BeginPick()
     if (Modifier == EPrimaryClickModifier::None && Attack && Attack->IsAttackMode())
     {
         bAttackPointerHeld = true;
-        Attack->Begin(SampleAttackAim());
+        LastHeldAimCursor.Reset();
+        Attack->Begin(SampleAttackAim(EOpenLegendAimInput::Begin, false));
         return;
     }
     FVector2D Cursor, ScreenPosition;
@@ -798,15 +802,23 @@ void AOpenLegendPlayer::CancelPointerGesture()
     CancelPick();
     if (bAttackPointerHeld && Attack) Attack->CancelPointer();
     bAttackPointerHeld = false;
+    LastHeldAimCursor.Reset();
 }
 
-TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(const FVector2D& Screen) const
+TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceSelection(const FVector2D& Screen,
+    FCollisionQueryParams* Cover) const
 {
     if (!Scene) return {};
+    const auto Trace = [&](bool bComplex, FHitResult& Hit)
+    {
+        if (!Cover) return GetHitResultAtScreenPosition(Screen, ECC_Visibility, bComplex, Hit);
+        Cover->bTraceComplex = bComplex;
+        return GetHitResultAtScreenPosition(Screen, ECC_Visibility, *Cover, Hit);
+    };
     FHitResult Surface, Visible;
-    const bool bHit = GetHitResultAtScreenPosition(Screen, ECC_Visibility, false, Surface);
+    const bool bHit = Trace(false, Surface);
     // Prefer the visible contact only when it is in front of the public cover.
-    if (GetHitResultAtScreenPosition(Screen, ECC_Visibility, true, Visible)
+    if (Trace(true, Visible)
         && (!bHit || Visible.GetComponent() == Surface.GetComponent() || Visible.Distance <= Surface.Distance))
     {
         FString Contact = Scene->ContactAt(Visible);
@@ -859,9 +871,9 @@ void AOpenLegendPlayer::ShowWalkMarker(const FSelectionHit& Hit)
     WalkMarker->MarkRenderStateDirty();
 }
 
-TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(bool bUseLastWorldCursor)
+TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(EOpenLegendAimInput Input, bool bUseLastWorldCursor)
 {
-    if (!CanPick()) return {};
+    if (!Attack || !CanPick()) return {};
     const auto* ViewportClient = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
     const auto* Viewport = ViewportClient ? ViewportClient->Viewport : nullptr;
     if (!Viewport) return {};
@@ -875,16 +887,47 @@ TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(bool bUseLastWorldC
     const FIntPoint Size = Viewport->GetSizeXY();
     if (Screen.X < 0 || Screen.Y < 0 || Screen.X >= Size.X || Screen.Y >= Size.Y) return {};
     if (!bUseLastWorldCursor) LastWorldAimCursor = Screen;
+    if (Input == EOpenLegendAimInput::Begin && !bUseLastWorldCursor) LastHeldAimCursor = Screen;
     // The world may have moved while the pointer was over a button. Re-pick the
     // last world position against today's visible scene instead of keeping its old target.
-    const auto Hit = TraceSelection(Screen);
-    if (!Hit) return {};
     FOpenLegendAim Aim;
-    Aim.Position = Hit->Position;
-    Aim.Contact = Hit->Contact;
-    Aim.Surface = Hit->Surface;
-    Aim.Shape = Hit->Blocker;
-    if (const auto Body = Scene->CurrentContact(Hit->Contact))
+    Aim.bDeliberate = Attack->UsesDeliberateAim(Input);
+    const bool bFittedPick = Aim.bDeliberate && Attack->HasFittedAim() && Scene->HasFittedCombat();
+    const double Range = Aim.bDeliberate || Input == EOpenLegendAimInput::Begin ? Attack->FreeAimRange() : 0;
+    FVector Start, Direction;
+    const bool bHasRay = (bFittedPick || Range > 0)
+        && DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction);
+    FCollisionQueryParams Cover;
+    const auto Fitted = bHasRay && bFittedPick
+        ? Scene->PickFittedCombat(Start, Direction, HitResultTraceDistance, Cover)
+        : TOptional<AOpenLegendScene::FCombatPick>();
+    const auto Hit = TraceSelection(Screen, bHasRay && bFittedPick ? &Cover : nullptr);
+    if (Fitted && (!Hit || FMath::Square(Fitted->Distance) < FVector::DistSquared(Start, ToScene(Hit->Position))))
+    {
+        Aim.Position = Fitted->Position;
+        Aim.Contact = Fitted->Contact;
+        Aim.PoseReference = Fitted->PoseReference;
+        Aim.DisplayedAt = Fitted->At;
+    }
+    else if (Hit)
+    {
+        Aim.Position = Hit->Position;
+        Aim.Contact = Hit->Contact;
+        Aim.Surface = Hit->Surface;
+        Aim.Shape = Hit->Blocker;
+    }
+    else if (bHasRay && Range > 0)
+    {
+        const FVector Offset = ToScene(Scene->DisplayedAttackOrigin()) - Start;
+        const double Along = FVector::DotProduct(Offset, Direction);
+        const double Clearance = FMath::Square(Range * 100.0) - (Offset - Direction * Along).SizeSquared();
+        if (Clearance < 0) return {};
+        const double Distance = Along + FMath::Sqrt(Clearance);
+        if (Distance <= 0) return {};
+        Aim.bEmptySpace = true;
+        Aim.Position = ToWorld(Start + Distance * Direction);
+    }
+    if (const auto Body = Scene->CurrentContact(Aim.Contact))
     {
         Aim.BodyReference = String(Body, TEXT("bodyReference"));
         const auto State = Body->TryGetField(TEXT("bodyState"));
@@ -894,8 +937,77 @@ TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(bool bUseLastWorldC
             && (!State || State->IsNull());
         Aim.bAnimal = bAnimal && Aim.bLiving;
     }
-    if (Aim.Contact.IsEmpty() && Aim.Surface.IsEmpty() && Aim.Shape.IsEmpty()) return {};
+    if (Aim.Contact.IsEmpty() && Aim.Surface.IsEmpty() && Aim.Shape.IsEmpty() && !Aim.bEmptySpace) return {};
     return Aim;
+}
+
+void AOpenLegendPlayer::CheckHeldAimCursor(const FVector2D& Cursor)
+{
+    if (!LastHeldAimCursor || *LastHeldAimCursor == Cursor) return;
+    const auto Previous = *LastHeldAimCursor;
+    LastHeldAimCursor = Cursor;
+    const auto HitsSelf = [&](const FVector2D& Screen)
+    {
+        FVector Start, Direction;
+        return DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction)
+            && Scene->HitsOwnBody(Start, Start + Direction * HitResultTraceDistance);
+    };
+    if (HitsSelf(Cursor) && !HitsSelf(Previous)) CancelPointerGesture();
+}
+
+void AOpenLegendPlayer::UpdateAttackGuide()
+{
+    TOptional<FAimGuideCircle> Next;
+    if (Attack && CanPick())
+    {
+        if (const auto Guide = Attack->SpreadGuide())
+        {
+            auto Point = Guide->FrozenPoint;
+            if (!Point && bWorldPointer)
+                if (const auto Aim = SampleAttackAim(EOpenLegendAimInput::DeliberateRelease, true)) Point = Aim->Position;
+            if (Point)
+            {
+                const FVector Target = ToScene(*Point);
+                const FVector Direction = Target - ToScene(Guide->Origin.Get(Scene->DisplayedAttackOrigin()));
+                const double Length = Direction.Size();
+                if (Length > UE_DOUBLE_KINDA_SMALL_NUMBER)
+                    Next = FAimGuideCircle{Target, Direction / Length,
+                        Length * FMath::Tan(FMath::DegreesToRadians(Guide->RadiusDegrees))};
+            }
+        }
+    }
+    if (Next == AimCircle) return;
+    AimCircle = Next;
+    if (!AimCircle)
+    {
+        if (AimGuide) AimGuide->Flush();
+        return;
+    }
+    if (!AimGuide)
+    {
+        AimGuide = NewObject<ULineBatchComponent>(Scene);
+        AimGuide->SetupAttachment(Scene->GetRootComponent());
+        AimGuide->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        AimGuide->RegisterComponent();
+        AimGuide->SetComponentTickEnabled(false);
+    }
+    constexpr int32 Edges = 32;
+    FVector X, Y;
+    AimCircle->Forward.FindBestAxisVectors(X, Y);
+    X *= AimCircle->Radius;
+    Y *= AimCircle->Radius;
+    FVector Previous = AimCircle->Center + X;
+    auto& Lines = AimGuide->BatchedLines;
+    Lines.Reset(Edges);
+    for (int32 Edge = 1; Edge <= Edges; ++Edge)
+    {
+        const double Angle = UE_DOUBLE_TWO_PI * Edge / Edges;
+        const FVector Part = AimCircle->Center + X * FMath::Cos(Angle) + Y * FMath::Sin(Angle);
+        Lines.Emplace(Previous, Part, FLinearColor(FColor(207, 223, 182)), -1.f, 1.4f, SDPG_World);
+        Previous = Part;
+    }
+    AimGuide->UpdateBounds();
+    AimGuide->MarkRenderStateDirty();
 }
 
 void AOpenLegendPlayer::EndPick()
@@ -907,8 +1019,14 @@ void AOpenLegendPlayer::EndPick()
             CancelPointerGesture();
             return;
         }
-        bAttackPointerHeld = false;
-        Attack->Release(SampleAttackAim());
+        FVector2D Cursor;
+        if (GetMousePosition(Cursor.X, Cursor.Y)) CheckHeldAimCursor(Cursor);
+        if (bAttackPointerHeld)
+        {
+            bAttackPointerHeld = false;
+            LastHeldAimCursor.Reset();
+            Attack->Release(SampleAttackAim(EOpenLegendAimInput::PointerRelease, false));
+        }
         return;
     }
     FVector2D Cursor;

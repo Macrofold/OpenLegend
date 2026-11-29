@@ -22,6 +22,7 @@ class SWidget;
 class UInputAction;
 class UInputMappingContext;
 class ULineBatchComponent;
+struct FCollisionQueryParams;
 struct FInputActionInstance;
 namespace OpenLegend { class SMenuReadRegion; }
 
@@ -50,6 +51,8 @@ private:
     TObjectPtr<AOpenLegendScene> Scene;
     UPROPERTY(Transient)
     TObjectPtr<ULineBatchComponent> WalkMarker;
+    UPROPERTY(Transient)
+    TObjectPtr<ULineBatchComponent> AimGuide;
     UPROPERTY()
     TObjectPtr<UInputMappingContext> Mapping;
     UPROPERTY()
@@ -154,6 +157,14 @@ private:
     TSharedPtr<class SConstraintCanvas> HoverCanvas;
     FVector2D WorldPointer = FVector2D::ZeroVector;
     TOptional<FVector2D> LastWorldAimCursor;
+    TOptional<FVector2D> LastHeldAimCursor;
+    struct FAimGuideCircle
+    {
+        FVector Center, Forward;
+        double Radius;
+        bool operator==(const FAimGuideCircle&) const = default;
+    };
+    TOptional<FAimGuideCircle> AimCircle;
     bool bWorldPointer = false, bPreviewPainted = false;
     double HoverSince = 0, NextHover = 0;
     bool bHoverShortcut = false, bLastHoverModifier = false, bShortcutPressed = false, bContextViaPrimary = false;
@@ -238,8 +249,11 @@ private:
         FVector Normal = FVector::UpVector;
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
-    TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen) const;
-    TOptional<FOpenLegendAim> SampleAttackAim(bool bUseLastWorldCursor = false);
+    TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen,
+        FCollisionQueryParams* Cover = nullptr) const;
+    TOptional<FOpenLegendAim> SampleAttackAim(EOpenLegendAimInput Input, bool bUseLastWorldCursor);
+    void CheckHeldAimCursor(const FVector2D& Cursor);
+    void UpdateAttackGuide();
     bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
 #if UE_BUILD_DEVELOPMENT

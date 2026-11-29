@@ -283,10 +283,10 @@ void AOpenLegendPlayer::BuildHud()
     {
         if (const auto Owner = WeakAttack.Pin()) Owner->AcceptRenewal(Sent, Result);
     };
-    const auto AttackPanel = MakeOpenLegendAttackPanel(Attack.ToSharedRef(), [Weak]
+    const auto AttackPanel = MakeOpenLegendAttackPanel(Attack.ToSharedRef(), [Weak](EOpenLegendAimInput Input)
     {
         auto* Player = Weak.Get();
-        return Player ? Player->SampleAttackAim(true) : TOptional<FOpenLegendAim>{};
+        return Player ? Player->SampleAttackAim(Input, true) : TOptional<FOpenLegendAim>{};
     });
     FString SealPath;
     if (GConfig->GetString(TEXT("OpenLegend.Art"), TEXT("MenuSeal"), SealPath, GGameIni))

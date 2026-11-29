@@ -2169,7 +2169,7 @@ function prepareNativeOperation(
       if (problem) return problem;
       if (command.operation === 'feedback') {
         const definition = practiceDefinition(world, command.attributeId)!;
-        action = temporary('coaching', definition.practice!.feedbackSeconds);
+        action = temporary('coaching', definition.practice!.coaching!.feedbackSeconds);
         action.targetId = command.targetId;
         action.coachingEpisodeId = command.episodeId;
         action.competencePin = definitionPin(definition);
@@ -6081,6 +6081,7 @@ function advanceAction(
   if (action.remainingSeconds <= TIME_EPSILON) action.remainingSeconds = 0;
   if (action.ranged?.manual && action.remainingSeconds === 0) {
     action.ranged.ready = true;
+    action.ranged.readyAt ??= world.simTime;
     if (action.attackExecution) action.attackExecution.ready = true;
     if (admitPendingRelease(world, actor, action, playerInputs)) {
       completeAction(world, actor, action, events, constructionBatch);

@@ -79,11 +79,13 @@ impl CommandCursor {
             reservation_id: hold_id(&envelope.id),
             manual: false,
             ready: false,
+            ready_at: None,
             aim_target: Some(AimedLife {
                 id: target_id.clone(),
                 life: 0,
             }),
             aim_point: None,
+            open_space: false,
             aim_point_subject: None,
             observed_motion: None,
         };

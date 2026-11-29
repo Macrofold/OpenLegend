@@ -48,6 +48,12 @@ pub(crate) struct RangedAim {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
+    pub ready_at: Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub aim_target: Option<AimedLife>,
     #[serde(
         default,
@@ -55,6 +61,8 @@ pub(crate) struct RangedAim {
         skip_serializing_if = "Option::is_none"
     )]
     pub aim_point: Option<Point>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_space: bool,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -76,6 +84,7 @@ impl RangedAim {
         }
         Some(RuntimeRangedTarget::Point {
             point: self.aim_point?,
+            open_space: self.open_space,
             subject: self.aim_point_subject.as_ref().map(|body| (body.id.as_str(), body.life)),
         })
     }
@@ -117,6 +126,7 @@ pub enum RuntimeRangedTarget<'a> {
     Point {
         point: Point,
         subject: Option<(&'a str, u64)>,
+        open_space: bool,
     },
 }
 
@@ -145,6 +155,8 @@ pub(crate) enum RangedTarget {
             skip_serializing_if = "Option::is_none"
         )]
         subject: Option<AimedLife>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        open_space: bool,
     },
 }
 
@@ -152,8 +164,9 @@ impl RangedTarget {
     pub(crate) fn selected(&self) -> RuntimeRangedTarget<'_> {
         match self {
             Self::Subject { id, life } => RuntimeRangedTarget::Subject { id, life: *life },
-            Self::Point { point, subject } => RuntimeRangedTarget::Point {
+            Self::Point { point, subject, open_space } => RuntimeRangedTarget::Point {
                 point: *point,
+                open_space: *open_space,
                 subject: subject.as_ref().map(|body| (body.id.as_str(), body.life)),
             },
         }
@@ -165,8 +178,9 @@ impl RangedTarget {
                 id: id.into(),
                 life,
             },
-            RuntimeRangedTarget::Point { point, subject } => Self::Point {
+            RuntimeRangedTarget::Point { point, subject, open_space } => Self::Point {
                 point,
+                open_space,
                 subject: subject.map(|(id, life)| AimedLife {
                     id: id.into(),
                     life,
@@ -181,8 +195,9 @@ impl RangedTarget {
         };
         match self {
             Self::Subject { id, life } => valid_life(id, *life),
-            Self::Point { point, subject } => {
-                [point.x, point.y, point.z].into_iter().all(f64::is_finite)
+            Self::Point { point, subject, open_space } => {
+                (!*open_space || subject.is_none())
+                    && [point.x, point.y, point.z].into_iter().all(f64::is_finite)
                     && subject
                         .as_ref()
                         .is_none_or(|body| valid_life(&body.id, body.life))

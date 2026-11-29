@@ -56,6 +56,8 @@ pub struct PlayerActionFacts<'a> {
     pub guard_label: Option<&'a str>,
     #[serde(skip)]
     pub execution: Option<crate::attack_execution::AttackExecutionView<'a>>,
+    #[serde(skip)]
+    pub spread: Option<crate::AimSpread>,
 }
 
 /// Self-only facts loaned inside the accepted-read lane. Detached application
@@ -67,8 +69,10 @@ pub struct PlayerRangedSource<'a> {
     pub ammunition: Option<&'a str>,
     pub label: &'a JsText,
     pub point_fire: bool,
+    pub free_aim_range: Option<f64>,
     pub target_rule: &'static str,
     pub profile: Option<&'a crate::attack_execution::TimedReleaseProfile>,
+    pub spread: Option<crate::AimSpread>,
 }
 
 #[derive(Clone, Copy)]

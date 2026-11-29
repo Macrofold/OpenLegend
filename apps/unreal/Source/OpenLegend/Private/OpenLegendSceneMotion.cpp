@@ -231,7 +231,7 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
             {
                 AnimateBody(Body.Art, false);
                 Step.Reset();
-                It.RemoveCurrent();
+                if (!Body.CombatPose) It.RemoveCurrent();
             }
             continue;
         }
@@ -273,9 +273,14 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
             Body.ShownYaw = FMath::Lerp(Body.TurnStart, Body.TurnTarget, Fraction);
             Body.bArtOnlyTurn = Fraction < 1.0;
         }
+        auto& Pose = Body.CombatPose;
+        const bool bPlaysPose = Pose && !Body.WitnessedPath && !Body.bObservedMoving
+            && !bPictureAnimationPaused && ContactClockRate > 0;
+        if (bPlaysPose) Pose->At = FMath::Min(Pose->Until, Pose->At + DeltaSeconds * ContactClockRate);
         PlaceBodyArt(Body.Art, ToScene(Body.ShownFoot), Body.ShownYaw);
+        ApplyCombatAnimation(Body);
         // Let the final moving frame keep its gait before processing a stop.
-        if (!Body.bArtOnlyTurn && !bHasTravel && !bMoved) It.RemoveCurrent();
+        if (!Body.bArtOnlyTurn && !bHasTravel && !bMoved && !(bPlaysPose && Pose->At < Pose->Until)) It.RemoveCurrent();
     }
     if (MovingContacts.IsEmpty()) SetActorTickEnabled(false);
 }

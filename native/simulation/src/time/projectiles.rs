@@ -3,6 +3,7 @@
 
 use super::input::{PreparedSteering, can_steer};
 use super::{NativeParticipants, flight, travel};
+use crate::combat_pose::{BodyFitScratch, PoseEndpoint, resting_fit};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{
     GeometryAnswers, GeometryBinding, GeometryQueries, MovementRayHit, SightRay,
@@ -51,15 +52,19 @@ pub(super) enum PredictionStep {
     Done(f64),
 }
 
+fn initial_source(flight: &ProjectileFlight, entity: &Entity) -> bool {
+    !flight.source_exited
+        && flight.source_id == entity.id
+        && entity.physical_life().unwrap_or(0) == flight.source_life
+}
+
 pub(super) fn launch_overlap(
     flight: &ProjectileFlight,
     entity: &Entity,
     position: Point,
     extent: Extent,
 ) -> bool {
-    !flight.source_exited
-        && flight.source_id == entity.id
-        && entity.physical_life().unwrap_or(0) == flight.source_life
+    initial_source(flight, entity)
         && moving_point_contact(flight.position, flight.position, position, position, extent)
             .is_some()
 }
@@ -139,7 +144,9 @@ impl ProjectilePrediction {
             } else {
                 extent.height
             };
-            let envelope = height + extent.radius + travel + installed.spatial.epsilon;
+            let fit_reach = resting_fit(&installed.manifest, entity)
+                .map_or(0.0, |fit| fit.reach() * (height / fit.reference_height()));
+            let envelope = (height + extent.radius).max(fit_reach) + travel + installed.spatial.epsilon;
             let passage = PassageObserver::prepare(installed, entity, budget)?.filter(|observer| {
                 intersects_a_flight(
                     flights.values()
@@ -363,7 +370,7 @@ impl ProjectilePrediction {
             }
             self.next += 1;
         }
-        self.bound = self.body_boundary(core)?;
+        self.bound = self.body_boundary(core, budget)?;
         if self.bound > 0.0 && self.candidates.iter().any(|body| body.passage.is_some()) {
             let mut sweep = PassageSight::new(binding, budget)?;
             let installed = &core.state.installed;
@@ -424,9 +431,11 @@ impl ProjectilePrediction {
         Ok(ProjectileSettle::new(self.horizon, seconds, self.solid_hits, tracks, self._reservation))
     }
 
-    fn body_boundary(&self, core: &mut CoreMutation<'_>) -> Result<f64, ExecutionError> {
+    fn body_boundary(&self, core: &mut CoreMutation<'_>, budget: &ByteBudget) -> Result<f64, ExecutionError> {
         let physical = &core.state.physical;
+        let installed = &core.state.installed;
         let mut bound = self.bound;
+        let mut fitted_scratch = BodyFitScratch::default();
         for row in physical.projectiles.flights.values() {
             let flight = &row.flight;
             for candidate in &self.candidates {
@@ -434,7 +443,10 @@ impl ProjectilePrediction {
                     .entities
                     .resolve(candidate.handle)
                     .ok_or(ExecutionError::Invariant)?;
-                if launch_overlap(flight, entity, candidate.point, candidate.extent) {
+                let fitted = resting_fit(&installed.manifest, entity);
+                if launch_overlap(flight, entity, candidate.point, candidate.extent)
+                    || fitted.is_some() && initial_source(flight, entity)
+                {
                     continue;
                 }
                 let first_motion = candidate
@@ -454,11 +466,49 @@ impl ProjectilePrediction {
                     .map_or(candidate.point, |(_, pose)| {
                         interpolate(candidate.point, pose, until / first_turn)
                     });
-                core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
-                if let Some(contact) =
-                    moving_point_contact(flight.position, to, candidate.point, at, candidate.extent)
-                {
-                    bound = bound.min(until * contact.enter);
+                let mut find_contact = |stays: bool, meters: &mut crate::work::WorkMeters| {
+                    if let Some(fit) = fitted {
+                        let seconds = first_turn.min(self.horizon).min(flight.remaining_range / flight.speed);
+                        let prefix = if seconds > 0.0 { (until / seconds).min(1.0) } else { 0.0 };
+                        let root_to = first_motion
+                            .filter(|(length, _)| !stays && *length > 0.0)
+                            .map_or(candidate.point, |(length, pose)| {
+                                interpolate(candidate.point, pose, seconds / length)
+                            });
+                        let ray = [flight.position, flight.travel(seconds).0];
+                        let height = entity.actual_height();
+                        meters.charge(&[(WorkUnit::Tests, 1)])?;
+                        if !fit.may_contact(
+                            height,
+                            [candidate.point, root_to],
+                            ray,
+                            0.0..=prefix,
+                            installed.spatial.epsilon,
+                        ) {
+                            return Ok(None);
+                        }
+                        let heading = contact_heading(candidate.point, root_to, entity.spatial.heading);
+                        let shape = fitted_scratch.prepare(
+                            fit,
+                            height,
+                            PoseEndpoint::at_rest(candidate.point, heading),
+                            PoseEndpoint::at_rest(root_to, heading),
+                            budget,
+                        )?;
+                        return Ok::<_, ExecutionError>(shape.first_contact(
+                            ray,
+                            0.0,
+                            0.0..=prefix,
+                            meters,
+                        )?.map(|contact| seconds * contact.geometry.enter));
+                    }
+                    meters.charge(&[(WorkUnit::Tests, 1)])?;
+                    let endpoint = if stays { candidate.point } else { at };
+                    Ok(moving_point_contact(flight.position, to, candidate.point, endpoint, candidate.extent)
+                        .map(|contact| until * contact.enter))
+                };
+                if let Some(contact) = find_contact(false, &mut core.journal.meters)? {
+                    bound = bound.min(contact);
                 }
                 if until > 0.0 && flight.encounters.as_ref().is_some_and(|crossings| {
                     crossings.values().any(|crossing| crossing.body_id == entity.id
@@ -478,20 +528,23 @@ impl ProjectilePrediction {
                 // The actual flight owner can decline a blocked or unsafe
                 // leg. Bound either possibility, then test the actual body.
                 if candidate.air.as_ref().is_some_and(|motion| motion.can_stay) {
-                    core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
-                    if let Some(contact) = moving_point_contact(
-                        flight.position,
-                        to,
-                        candidate.point,
-                        candidate.point,
-                        candidate.extent,
-                    ) {
-                        bound = bound.min(until * contact.enter);
+                    if let Some(contact) = find_contact(true, &mut core.journal.meters)? {
+                        bound = bound.min(contact);
                     }
                 }
                 bound = bound.min(first_turn);
             }
         }
         Ok(bound)
+    }
+}
+
+fn contact_heading(from: Point, to: Point, held_heading: f64) -> f64 {
+    let dx = to.x - from.x;
+    let dz = to.z - from.z;
+    if dx.hypot(dz) > 1e-8 {
+        crate::spatial::atan2(dx, dz)
+    } else {
+        held_heading
     }
 }

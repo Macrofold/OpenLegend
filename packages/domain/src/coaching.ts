@@ -19,8 +19,8 @@ import {
   creditCoaching,
   practiceDefinition,
   validReleaseSupport,
-  practiceText,
-  type PracticeProfile,
+  coachingText,
+  type PracticeCoaching,
   type ReleaseSupport,
 } from './practical-competence.js';
 import type { AttributeDefinition, DefinitionPin } from './world-modules.js';
@@ -49,14 +49,14 @@ const allocation = { live: 1, retainedBytes: 2048, subscriptions: 2 };
 const available = (
   world: WorldState,
   entity: Entity | undefined,
-  profile: PracticeProfile,
+  profile: PracticeCoaching,
 ): entity is Entity =>
   !!entity?.actor?.alive &&
   !entity.actor.incapacitated &&
   !entity.retirement &&
   activelyParticipates(entity) &&
-  (!profile.coachingEligibility.manualWork || supportsManualWork(entity)) &&
-  (profile.coachingEligibility.communication !== 'spoken' || canSpeak(entity)) &&
+  (!profile.eligibility.manualWork || supportsManualWork(entity)) &&
+  (profile.eligibility.communication !== 'spoken' || canSpeak(entity)) &&
   worldSupport(entity) !== null &&
   !capabilityBlocked(world, entity, 'actions') &&
   !capabilityBlocked(world, entity, 'speech');
@@ -90,17 +90,19 @@ function parties(
 }
 function episodeValid(world: WorldState, episode: CoachingEpisode): boolean {
   const [learner, coach] = parties(world, episode),
-    definition = practiceDefinition(world, episode.pin.id);
+    definition = practiceDefinition(world, episode.pin.id),
+    coaching = definition?.practice?.coaching;
   if (
     !definition ||
+    !coaching ||
     !sameDefinitionPin(definitionPin(definition), episode.pin) ||
-    !available(world, learner, definition.practice!) ||
-    !available(world, coach, definition.practice!) ||
+    !available(world, learner, coaching) ||
+    !available(world, coach, coaching) ||
     competenceValue(learner.actor!, definition) === undefined ||
     !seesEntity(world, coach, learner) ||
     !seesEntity(world, learner, coach) ||
     (episode.phase === 'feedback' &&
-      !canReachEntity(world, learner, coach, definition.practice!.communicationRange))
+      !canReachEntity(world, learner, coach, coaching.communicationRange))
   )
     return false;
   if (episode.phase !== 'requested' && competenceValue(coach.actor!, definition) !== 1)
@@ -127,11 +129,12 @@ export function coachingProblem(
   command: CoachingCommand,
 ): Outcome | null {
   const definition = practiceDefinition(world, command.attributeId);
+  const coaching = definition?.practice?.coaching;
   const rejected = () =>
     outcome(
       false,
       'coaching-unavailable',
-      definition?.practice?.presentation.unavailable ?? 'This selected activity is unavailable.',
+      coaching?.presentation.unavailable ?? 'This selected activity is unavailable.',
     );
   const other = entityGet(world.entities, command.targetId);
   const episode = coachingFor(world, actor.id);
@@ -150,11 +153,12 @@ export function coachingProblem(
       : rejected();
   if (
     !definition ||
-    !available(world, actor, definition.practice!) ||
-    !available(world, other, definition.practice!) ||
+    !coaching ||
+    !available(world, actor, coaching) ||
+    !available(world, other, coaching) ||
     actor.id === other.id ||
     !seesEntity(world, actor, other) ||
-    !canReachEntity(world, actor, other, definition.practice!.communicationRange)
+    !canReachEntity(world, actor, other, coaching.communicationRange)
   )
     return rejected();
   if (command.operation === 'request') {
@@ -181,7 +185,7 @@ export function coachingProblem(
       return outcome(
         false,
         'observation-required',
-        definition.practice!.presentation.observationRequired,
+        definition.practice!.coaching!.presentation.observationRequired,
       );
     if (actor.actor?.action)
       return outcome(
@@ -198,7 +202,7 @@ export function coachingChoiceOutcome(
   definition: AttributeDefinition,
   operation: Exclude<CoachingCommand['operation'], 'feedback'>,
 ): Outcome {
-  const presentation = definition.practice!.presentation;
+  const presentation = definition.practice!.coaching!.presentation;
   if (operation === 'request')
     return outcome(true, 'coaching-requested', presentation.requestResult);
   if (operation === 'accept') return outcome(true, 'coaching-accepted', presentation.acceptResult);
@@ -240,7 +244,7 @@ export function applyCoaching(
       subjectNarration(actor, [
         'asked ',
         person(command.targetId, 'object'),
-        practiceText(definition.practice!, 'requestEventSuffix', {
+        coachingText(definition.practice!.coaching!, 'requestEventSuffix', {
           skill: definition.name.toLowerCase(),
         }),
       ]),
@@ -260,7 +264,7 @@ export function applyCoaching(
       subjectNarration(actor, [
         'agreed to observe ',
         person(episode.learnerId, 'object'),
-        definition.practice!.presentation.acceptEventSuffix,
+        definition.practice!.coaching!.presentation.acceptEventSuffix,
       ]),
       actor,
       episode.learnerId,
@@ -308,7 +312,8 @@ export function observeCoachedRelease(
     return;
   const actual = occurrenceFor(world, learner.id, String(event.data?.['actionId']))?.release;
   const profile = practiceDefinition(world, episode.pin.id)?.practice;
-  if (!actual?.family || !profile || !sameDefinitionPin(actual.family, profile.family)) return;
+  if (!actual?.family || !profile?.coaching || !sameDefinitionPin(actual.family, profile.family))
+    return;
   const coach = entityGet(world.entities, episode.coachId)!,
     target = entityGet(world.entities, event.targetId ?? '');
   if (
@@ -325,7 +330,7 @@ export function observeCoachedRelease(
     world,
     events,
     'coaching-observed',
-    profile.presentation.observedEvent,
+    profile.coaching.presentation.observedEvent,
     learner,
     coach.id,
     { episodeId: episode.id, semanticTrigger: true },
@@ -353,7 +358,9 @@ export function completeFeedback(
     return;
   }
   const definition = practiceDefinition(world, episode.pin.id)!;
-  if (world.simTime - episode.startedAt + 1e-7 < definition.practice!.feedbackSeconds) return;
+  const profile = definition.practice!;
+  const coaching = profile.coaching!;
+  if (world.simTime - episode.startedAt + 1e-7 < coaching.feedbackSeconds) return;
   const [learner, coach] = parties(world, episode);
   const learnerOccurrence = occurrenceFor(world, learner!.id, episode.actions[learner!.id]!);
   const coachOccurrence = occurrenceFor(world, coach!.id, episode.actions[coach!.id]!);
@@ -396,9 +403,9 @@ export function completeFeedback(
   const result = outcome(
     true,
     'coaching-completed',
-    practiceText(definition.practice!, 'completeResult', {
-      guidance: definition.practice!.guidance,
-      remaining: Math.max(0, definition.practice!.coachedReleases - progress.releases.length),
+    coachingText(coaching, 'completeResult', {
+      guidance: profile.guidance,
+      remaining: Math.max(0, coaching.coachedReleases - progress.releases.length),
     }),
   );
   for (const participant of [learner!, coach!]) {
@@ -425,7 +432,7 @@ export function closeCoaching(
   reason: string,
   source?: Entity,
 ): void {
-  const profile = practiceDefinition(world, episode.pin.id)?.practice;
+  const profile = practiceDefinition(world, episode.pin.id)?.practice?.coaching;
   for (const id of [episode.learnerId, episode.coachId]) {
     const participant = entityGet(world.entities, id),
       action = participant?.actor?.action;
@@ -447,7 +454,7 @@ export function closeCoaching(
     world,
     events,
     'coaching-ended',
-    profile ? practiceText(profile, 'endedEvent', { reason }) : 'The selected activity ended.',
+    profile ? coachingText(profile, 'endedEvent', { reason }) : 'The selected activity ended.',
     source ?? entityGet(world.entities, episode.learnerId),
     undefined,
     { episodeId: episode.id, semanticTrigger: true },
@@ -490,7 +497,7 @@ export function validateCoaching(world: WorldState): void {
       id !== episode.id ||
       ![episode.id, episode.learnerId, episode.coachId].every(isSafeRecordId) ||
       episode.learnerId === episode.coachId ||
-      !definition ||
+      !definition?.practice?.coaching ||
       !sameDefinitionPin(definitionPin(definition), episode.pin) ||
       !['requested', 'observing', 'feedback'].includes(episode.phase) ||
       !world.workState?.invocations[episode.id] ||

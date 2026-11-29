@@ -273,7 +273,11 @@ enum AttackSource {
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<Arc<str>>,
         point_fire: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        free_aim_range: Option<f64>,
         target_rule: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        spread: Option<openlegend_simulation::AimSpread>,
         command: RangedPointerCommand,
     },
 }
@@ -322,6 +326,8 @@ pub struct OwnAction {
     detail: Option<Arc<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     execution: Option<OwnAttackExecution>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spread: Option<openlegend_simulation::AimSpread>,
     #[serde(skip_serializing_if = "Option::is_none")]
     controls: Option<[AimControl; 2]>,
 }
@@ -732,6 +738,7 @@ pub fn prepare_self(
                 && execution.as_ref().is_none_or(|execution| !execution.ready),
             detail,
             execution,
+            spread: action.spread,
             controls,
         })
     }).transpose()?;
@@ -760,7 +767,9 @@ pub fn prepare_self(
             enabled: reason.is_none(),
             reason,
             point_fire: source.point_fire,
+            free_aim_range: source.free_aim_range.filter(|_| source.spread.is_some()),
             target_rule: source.target_rule,
+            spread: source.spread,
             command: RangedPointerCommand {
                 kind: if source.profile.is_some() { "aim" } else { "shoot-once" },
                 item_id: source.weapon.to_owned(),

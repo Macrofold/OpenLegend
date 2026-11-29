@@ -54,8 +54,10 @@ pub(super) fn capture<'a>(
                     ammunition: None,
                     label: &definition.named.name,
                     point_fire: policy.point_fire,
+                    free_aim_range: policy.point_fire.then_some(weapon.range),
                     target_rule: policy.target_rule(),
                     profile: definition.execution.as_ref().map(|timing| &timing.profile),
+                    spread: crate::projectile::spread::for_weapon(state, actor, &definition.pin),
                 },
                 weapon.ammunition_kind.as_str(),
             ))

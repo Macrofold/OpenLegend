@@ -8,6 +8,7 @@ use super::passage::{PassageHit, PassageHits};
 use crate::body::{
     BodyAnswer, BodyStep, HealthChangeCursor, ProjectileContact, ScarEffect, scar_factor,
 };
+use crate::combat_pose::FittedContact;
 use crate::events::{
     AudienceSelection, CompletedOccurrence, EmissionText, EventEmissionIntent, EventScope,
 };
@@ -64,6 +65,7 @@ struct Terminal {
     body: Option<String>,
     solid: Option<String>,
     body_life: Option<u64>,
+    fitted: Option<FittedTerminal>,
     hit: bool,
     seen: bool,
     saw_selected: bool,
@@ -81,6 +83,11 @@ struct Terminal {
     prevented_injury: f64,
     expected: Option<String>,
     _storage: ByteReservation,
+}
+
+struct FittedTerminal {
+    profile: String,
+    hit: FittedContact,
 }
 
 impl ProjectileSettle {
@@ -318,12 +325,25 @@ impl ProjectileSettle {
         let _solid_storage = budget.reserve(solid.map_or(0, String::len))?;
         let solid = solid.cloned();
         let after = flight.remaining_range - travel;
-        let source_exited = flight.source_exited || !state.entities.get(&flight.source_id)
+        let mut source_exited = true;
+        if let Some((source, origin)) = state.entities.get(&flight.source_id)
+            .filter(|source| initial_source(flight, source))
             .and_then(|source| Some((source, source.world_position()?)))
-            .is_some_and(|(source, origin)| {
-                source.physical_life() == Some(flight.source_life)
-                    && moving_point_contact(point, point, origin, origin, source.actual_extent()).is_some()
-            });
+        {
+            let extent = source.actual_extent();
+            source_exited = moving_point_contact(point, point, origin, origin, extent).is_none();
+            if source_exited {
+                let manifest = &core.state.installed.manifest;
+                if let Some(fit) = resting_fit(manifest, source).filter(|fit|
+                    distance(origin, point) <= fit.reach() * (extent.height / fit.reference_height()) + space_epsilon
+                ) {
+                    let root = PoseEndpoint::at_rest(origin, source.spatial.heading);
+                    source_exited = BodyFitScratch::default().prepare(fit, extent.height, root, root, budget)?
+                        .first_contact([point, point], 0.0, 0.0..=0.0, &mut core.journal.meters)?
+                        .is_none();
+                }
+            }
+        }
         core.physical().set_projectile_progress(
             id,
             crate::projectile::FlightPosition {
@@ -348,11 +368,15 @@ impl Terminal {
         let flight = &state.projectiles.flights.get(id).ok_or(ExecutionError::Invariant)?.flight;
         let point = flight.position;
         let space_epsilon = core.state.installed.spatial.epsilon;
+        let manifest = &core.state.installed.manifest;
         let mut body = None;
+        let mut fitted = None;
+        let mut scratch = BodyFitScratch::default();
+        let mut failure = None;
         let mut tested = 0;
         state
             .bodies
-            .any_body(point, state.bodies.maximum_extent() + space_epsilon, |handle| {
+            .any_body(point, manifest.maximum_fit_reach(state.bodies.maximum_extent()) + space_epsilon, |handle| {
                 let Some(candidate) = state.entities.resolve(handle).filter(|entry| {
                     entry.actively_participates()
                         && (entry.actor.is_some() || entry.practice_target.is_some())
@@ -363,8 +387,38 @@ impl Terminal {
                     return false;
                 };
                 let extent = candidate.actual_extent();
-                if launch_overlap(flight, candidate, origin, extent) {
+                let fit = resting_fit(manifest, candidate);
+                if launch_overlap(flight, candidate, origin, extent)
+                    || fit.is_some() && initial_source(flight, candidate)
+                {
                     return false;
+                }
+                if solid.is_some_and(|other| candidate.id.as_str() >= other)
+                    || body.is_some_and(|prior: &Entity| candidate.id >= prior.id)
+                {
+                    return false;
+                }
+                if let Some(fit) = fit {
+                    if distance(origin, point) > fit.reach() * (extent.height / fit.reference_height()) + space_epsilon {
+                        return false;
+                    }
+                    let root = PoseEndpoint::at_rest(origin, candidate.spatial.heading);
+                    let hit = scratch.prepare(fit, extent.height, root, root, budget)
+                        .and_then(|prepared| prepared.first_contact(
+                            [point, point], 0.0, 0.0..=0.0, &mut core.journal.meters,
+                        ));
+                    return match hit {
+                        Ok(Some(hit)) => {
+                            body = Some(candidate);
+                            fitted = Some((&candidate.ordinary_body_profile().id, hit));
+                            false
+                        }
+                        Ok(None) => false,
+                        Err(error) => {
+                            failure = Some(error);
+                            true
+                        }
+                    };
                 }
                 let low = Point {
                     y: origin.y - space_epsilon,
@@ -375,21 +429,23 @@ impl Terminal {
                     height: extent.height + space_epsilon * 2.0,
                 };
                 tested += 1;
-                if moving_point_contact(point, point, low, low, expanded).is_some()
-                    && solid.is_none_or(|other| candidate.id.as_str() < other)
-                    && body.is_none_or(|prior: &Entity| candidate.id < prior.id)
-                {
+                if moving_point_contact(point, point, low, low, expanded).is_some() {
                     body = Some(candidate);
+                    fitted = None;
                 }
                 // Stable ties require the whole admitted local candidate set.
                 false
             });
+        if let Some(error) = failure {
+            return Err(error);
+        }
         core.journal.meters.charge(&[(WorkUnit::Tests, tested)])?;
         let terminal = if body.is_some() || solid.is_some() || flight.remaining_range <= space_epsilon {
             let _storage = budget.reserve(
                 size_of::<Terminal>()
                     + 2 * id.len()
                     + body.map_or(0, |entry| entry.id.len())
+                    + fitted.map_or(0, |(profile, _)| profile.len())
                     + solid.map_or(0, |entry| entry.len()),
             )?;
             Some(Self {
@@ -397,6 +453,7 @@ impl Terminal {
                 body: body.map(|entry| entry.id.clone()),
                 solid: solid.map(str::to_owned),
                 body_life: body.and_then(Entity::physical_life),
+                fitted: fitted.map(|(profile, hit)| FittedTerminal { profile: profile.clone(), hit }),
                 hit: false,
                 seen: false,
                 saw_selected: false,
@@ -692,13 +749,25 @@ impl Terminal {
             } else {
                 "missed"
             };
+            let fitted = if let (Phase::System, Some(fitted)) = (self.phase, &self.fitted) {
+                let fit = installed.manifest.fit_for(&fitted.profile)
+                    .ok_or(ExecutionError::Invariant)?;
+                let surface = fit.shapes().get(fitted.hit.surface)
+                    .ok_or(ExecutionError::Invariant)?;
+                let digest = installed.manifest.fit_digest(&fitted.profile)
+                    .ok_or(ExecutionError::Invariant)?;
+                Some((surface, digest, fitted.hit))
+            } else {
+                None
+            };
             let _work = budget.reserve(
                 4096 + 6
                     * (self.shot.len()
                         + flight.action_id.len()
                         + flight.source_id.len()
                         + self.body.as_ref().map_or(0, String::len)
-                        + self.solid.as_ref().map_or(0, String::len)),
+                        + self.solid.as_ref().map_or(0, String::len)
+                        + fitted.map_or(0, |(surface, digest, _)| surface.key.len() + surface.region.len() + digest.len())),
             )?;
             let data = |fields: &[(&str, EventScalar)]| -> IndexMap<String, EventScalar> {
                 fields
@@ -818,6 +887,24 @@ impl Terminal {
                     }
                     if let Some(life) = self.body_life {
                         fields.insert("contactLife".into(), number(life as f64));
+                    }
+                    if let Some((surface, digest, hit)) = fitted {
+                        let local = hit.local_point;
+                        let contact = hit.geometry;
+                        fields.extend(data(&[
+                            ("combatFit", string(digest)),
+                            ("contactSurface", string(&surface.key)),
+                            ("contactRegion", string(&surface.region)),
+                            ("contactX", number(contact.point.x)),
+                            ("contactY", number(contact.point.y)),
+                            ("contactZ", number(contact.point.z)),
+                            ("contactLocalX", number(local.x)),
+                            ("contactLocalY", number(local.y)),
+                            ("contactLocalZ", number(local.z)),
+                            ("contactNormalX", number(contact.normal.x)),
+                            ("contactNormalY", number(contact.normal.y)),
+                            ("contactNormalZ", number(contact.normal.z)),
+                        ]));
                     }
                     if let Some(before) = self.before {
                         fields.insert("healthBefore".into(), number(before));

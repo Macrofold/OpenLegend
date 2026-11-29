@@ -26,9 +26,10 @@ impl MoveAdvanceCursor {
             .practice
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
+        let coaching = profile.coaching.as_ref().ok_or(ExecutionError::Invariant)?;
         let result = match settled {
             Settlement::Interrupted => {
-                outcome(false, "cancelled", &profile.presentation.cancel_result)
+                outcome(false, "cancelled", &coaching.presentation.cancel_result)
             }
             Settlement::Completed => {
                 let progress = core
@@ -38,10 +39,10 @@ impl MoveAdvanceCursor {
                     .get(&lesson.learner_id)
                     .and_then(|e| e.actor.as_ref()?.practice.as_ref()?.get(&lesson.pin.id))
                     .ok_or(ExecutionError::Invariant)?;
-                let remaining = profile
+                let remaining = coaching
                     .coached_releases
                     .saturating_sub(progress.releases.len() as u64);
-                let text = profile
+                let text = coaching
                     .presentation
                     .complete_result
                     .replace("{guidance}", &profile.guidance)
@@ -78,7 +79,7 @@ impl MoveAdvanceCursor {
             .installed
             .attributes
             .get(&lesson.pin.id)
-            .and_then(|d| d.value().practice.as_ref())
+            .and_then(|d| d.value().coaching())
             .ok_or(ExecutionError::Invariant)?;
         if core.state.physical.header.sim_time + core.state.installed.time_epsilon
             < start + profile.feedback_seconds

@@ -165,6 +165,7 @@ pub(crate) fn valid_saved(
                 && action.target_id.as_deref() == Some(body.id.as_str())
                 && action.target_life == Some(body.life)
                 && aim.aim_point_subject.is_none()
+                && !aim.open_space
         }
         (None, Some(point)) => {
             policy.point_fire
@@ -174,6 +175,7 @@ pub(crate) fn valid_saved(
                 && action.target_life.is_none()
                 && [point.x, point.y, point.z].into_iter().all(f64::is_finite)
                 && aim.aim_point_subject.as_ref().is_none_or(valid_body)
+                && (!aim.open_space || aim.aim_point_subject.is_none())
         }
         _ => false,
     };
@@ -184,6 +186,8 @@ pub(crate) fn valid_saved(
         })
         && aim.manual == (action.kind == "aim")
         && aim.ready == (aim.manual && action.remaining_seconds == 0.0)
+        && aim.ready == aim.ready_at.is_some()
+        && aim.ready_at.is_none_or(|at| (0.0..=state.header.sim_time).contains(&at))
         && (!aim.ready || action.stage == "working")
         && matches!(action.stage.as_str(), "approaching" | "working")
         && action.destination.is_none()

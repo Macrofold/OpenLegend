@@ -11,13 +11,14 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum TimedReleaseInput {
     Ordinary,
+    Deliberate,
     TimedRelease { phase: f64 },
 }
 
 impl TimedReleaseInput {
     pub fn valid(self) -> bool {
         match self {
-            Self::Ordinary => true,
+            Self::Ordinary | Self::Deliberate => true,
             Self::TimedRelease { phase } => phase.is_finite() && (0.0..1.0).contains(&phase),
         }
     }
@@ -443,6 +444,12 @@ pub(crate) struct AssessedRelease {
     pub(crate) injury_factor: f64,
 }
 
+impl AssessedRelease {
+    pub(crate) fn score(&self) -> f64 {
+        self.assessment.score
+    }
+}
+
 /// Exact saved intention. A host must still admit this action's finite
 /// release window before it can be consumed automatically.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -461,6 +468,8 @@ pub(crate) struct PendingRelease {
         skip_serializing_if = "Option::is_none"
     )]
     pub aim_point: Option<crate::state::Point>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_space: bool,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -528,14 +537,14 @@ impl PendingRelease {
             id: id.to_owned(),
             life,
         };
-        let (aim_target, aim_point, aim_point_subject) = match target {
+        let (aim_target, aim_point, aim_point_subject, open_space) = match target {
             Some(RuntimeRangedTarget::Subject { id, life }) => {
-                (Some(owned((id, life))), None, None)
+                (Some(owned((id, life))), None, None, false)
             }
-            Some(RuntimeRangedTarget::Point { point, subject }) => {
-                (None, Some(point), subject.map(owned))
+            Some(RuntimeRangedTarget::Point { point, subject, open_space }) => {
+                (None, Some(point), subject.map(owned), open_space)
             }
-            None => (None, None, None),
+            None => (None, None, None, false),
         };
         Ok((
             Box::new(Self {
@@ -543,6 +552,7 @@ impl PendingRelease {
                 aim_target,
                 aim_point,
                 aim_point_subject,
+                open_space,
                 lethal_permission: permission.cloned(),
                 requires_lethal_review: Some(true),
             }),
@@ -553,7 +563,7 @@ impl PendingRelease {
     pub(crate) fn selection(&self) -> Option<crate::projectile::RuntimeRangedTarget<'_>> {
         use crate::projectile::RuntimeRangedTarget;
         match (&self.aim_target, self.aim_point) {
-            (Some(body), None) if self.aim_point_subject.is_none() => {
+            (Some(body), None) if self.aim_point_subject.is_none() && !self.open_space => {
                 Some(RuntimeRangedTarget::Subject {
                     id: &body.id,
                     life: body.life,
@@ -561,6 +571,7 @@ impl PendingRelease {
             }
             (None, Some(point)) => Some(RuntimeRangedTarget::Point {
                 point,
+                open_space: self.open_space,
                 subject: self
                     .aim_point_subject
                     .as_ref()
@@ -584,8 +595,9 @@ impl PendingRelease {
             && if ranged {
                 match self.selection() {
                     Some(RuntimeRangedTarget::Subject { id, life }) => identity(id, life),
-                    Some(RuntimeRangedTarget::Point { point, subject }) => {
-                        [point.x, point.y, point.z].into_iter().all(f64::is_finite)
+                    Some(RuntimeRangedTarget::Point { point, subject, open_space }) => {
+                        (!open_space || subject.is_none())
+                            && [point.x, point.y, point.z].into_iter().all(f64::is_finite)
                             && subject.is_none_or(|(id, life)| identity(id, life))
                     }
                     None => false,
@@ -594,6 +606,7 @@ impl PendingRelease {
                 self.aim_target.is_none()
                     && self.aim_point.is_none()
                     && self.aim_point_subject.is_none()
+                    && !self.open_space
             }
     }
 }

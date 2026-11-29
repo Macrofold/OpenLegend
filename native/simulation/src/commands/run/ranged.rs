@@ -85,6 +85,7 @@ impl CommandCursor {
             RangedTarget::Point {
                 point: selected,
                 subject,
+                ..
             } => {
                 if !policy.point_fire || *mode == RuntimeRangedMode::Hunt {
                     self.discovery_result(false, "invalid-target", &policy.invalid_target_text)?;
@@ -122,6 +123,13 @@ impl CommandCursor {
             .ranged_weapon
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
+        if matches!(target, RangedTarget::Point { open_space: true, .. }) {
+            point = point.and_then(|chosen| crate::projectile::range_reference(source, chosen, weapon.range));
+            if point.is_none() {
+                self.refuse(&ordinary.out_of_reach);
+                return Ok(false);
+            }
+        }
         let Some((stock, stock_type)) = loadout::ammunition(
             state,
             source,
@@ -169,8 +177,10 @@ impl CommandCursor {
             reservation_id: hold_id(&envelope.id),
             manual: *mode == RuntimeRangedMode::Aim,
             ready: false,
+            ready_at: None,
             aim_target: None,
             aim_point: None,
+            open_space: false,
             aim_point_subject: None,
             observed_motion: None,
         };
@@ -181,8 +191,9 @@ impl CommandCursor {
                     life: *life,
                 })
             }
-            RangedTarget::Point { point, subject } => {
+            RangedTarget::Point { point, subject, open_space } => {
                 aim.aim_point = Some(*point);
+                aim.open_space = *open_space;
                 aim.aim_point_subject = subject.clone();
             }
         }
@@ -295,7 +306,7 @@ impl CommandCursor {
         };
         let permitted = match target {
             RangedTarget::Subject { id, .. } => observed.seen(id) == Some(true),
-            RangedTarget::Point { point, subject } => {
+            RangedTarget::Point { point, subject, .. } => {
                 observed.point_seen() == Some(true)
                     || match subject
                         .as_ref()
@@ -332,12 +343,13 @@ impl CommandCursor {
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
         let looked_at = selected.and_then(|id| state.physical.entities.get(id));
-        let mut origin = source
-            .world_position()
-            .ok_or(ExecutionError::InvalidPosition)?;
-        origin.y += source.ordinary_body_profile().interaction_height;
+        let origin = crate::projectile::launch_origin(source).ok_or(ExecutionError::InvalidPosition)?;
         let destination = if let Some(point) = aim.aim_point {
-            point
+            if aim.open_space {
+                crate::projectile::range_reference(source, point, weapon.range).ok_or(ExecutionError::InvalidPosition)?
+            } else {
+                point
+            }
         } else {
             crate::projectile::firing_line(source, looked_at.ok_or(ExecutionError::Invariant)?)
                 .ok_or(ExecutionError::InvalidPosition)?
@@ -356,7 +368,7 @@ impl CommandCursor {
         } else {
             Phase::Prepared
         };
-        let aim_point = aim.aim_point;
+        let aim_point = aim.aim_point.map(|_| destination);
         if let Some((subject, target)) = looked_at.zip(aim.aim_target.as_ref()) {
             if (*mode != RuntimeRangedMode::Aim || self.timed_begin())
                 && let Some(ChosenContact::Player(value)) = &self.chosen_contact
@@ -581,7 +593,7 @@ impl CommandCursor {
                     && action.stage=="working"
                     && action.ranged.as_ref().is_some_and(|aim| aim.manual)
                     && action.attack_execution.as_ref().is_some_and(|execution| execution.pending_release.is_none()))
-                && (input == crate::attack_execution::TimedReleaseInput::Ordinary
+                && (!matches!(input, crate::attack_execution::TimedReleaseInput::TimedRelease { .. })
                     || action.attack_execution.is_some()))
         else {
             self.refuse(&ordinary.not_applicable);

@@ -230,6 +230,7 @@ impl PhysicalMutation<'_> {
             .ok_or(ExecutionError::Invariant)?;
         let before = action.remaining_seconds;
         let ready = action.ranged.as_ref().filter(|aim| aim.manual).map(|aim| aim.ready);
+        let ready_at = action.ranged.as_ref().and_then(|aim| aim.ready_at);
         let after = if let Some(evasion) = &action.evasion {
             (evasion.ends_at - self.state.header.sim_time).max(0.0)
         } else if let Some(motion) = &action.strike_motion {
@@ -254,6 +255,7 @@ impl PhysicalMutation<'_> {
                     action_id: action_id.into(),
                     before,
                     ready,
+                    ready_at,
                 },
             )?;
         }
@@ -267,6 +269,7 @@ impl PhysicalMutation<'_> {
         action.remaining_seconds = after;
         if let Some(aim) = action.ranged.as_mut().filter(|aim| aim.manual) {
             aim.ready = after == 0.0;
+            aim.ready_at = aim.ready.then_some(ready_at.unwrap_or(self.state.header.sim_time));
         }
         Ok(after == 0.0)
     }

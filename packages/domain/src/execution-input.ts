@@ -13,7 +13,10 @@ export interface TimedReleaseProfile {
   ordinaryWidth: number;
   labels?: { instruction: string; poor: string; ordinary: string; excellent: string };
 }
-export type TimedReleaseInput = { kind: 'ordinary' } | { kind: 'timed-release'; phase: number };
+export type TimedReleaseInput =
+  | { kind: 'ordinary' }
+  | { kind: 'deliberate' }
+  | { kind: 'timed-release'; phase: number };
 export interface ExecutionAssessment {
   score: number;
   quality: 'poor' | 'ordinary' | 'excellent';
@@ -75,7 +78,7 @@ export function timedReleaseLandmarks(profile: TimedReleaseProfile) {
 export function validTimedReleaseInput(value: unknown): value is TimedReleaseInput {
   if (!record(value)) return false;
   const keys = Object.keys(value);
-  if (value.kind === 'ordinary') return keys.length === 1;
+  if (value.kind === 'ordinary' || value.kind === 'deliberate') return keys.length === 1;
   return (
     value.kind === 'timed-release' &&
     keys.length === 2 &&
@@ -135,7 +138,7 @@ export function evaluateTimedRelease(
   input: TimedReleaseInput,
 ): ExecutionAssessment | undefined {
   if (!validTimedReleaseProfile(profile)) return undefined;
-  if (input.kind === 'ordinary') return assessment(0, 'ordinary');
+  if (input.kind === 'ordinary' || input.kind === 'deliberate') return assessment(0, 'ordinary');
   if (input.kind !== 'timed-release' || !finite(input.phase) || input.phase < 0 || input.phase >= 1)
     return undefined;
   const points = timedReleaseLandmarks(profile);

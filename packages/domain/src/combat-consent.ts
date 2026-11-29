@@ -72,6 +72,7 @@ export interface LethalPermission {
   targetId: string;
   targetLife: number;
   attackDigest: string;
+  aimedSeconds?: number;
   additionalTargets?: Array<Omit<LethalPermission, 'additionalTargets'>>;
 }
 export function validLethalPermission(value: unknown): value is LethalPermission {
@@ -79,7 +80,7 @@ export function validLethalPermission(value: unknown): value is LethalPermission
     !hasRecordFields(
       value,
       ['actorId', 'sourceLife', 'targetId', 'targetLife', 'attackDigest'],
-      ['additionalTargets'],
+      ['additionalTargets', 'aimedSeconds'],
     )
   )
     return false;
@@ -90,7 +91,9 @@ export function validLethalPermission(value: unknown): value is LethalPermission
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) ||
     typeof permission.attackDigest !== 'string' ||
-    !permission.attackDigest
+    !permission.attackDigest ||
+    (permission.aimedSeconds !== undefined &&
+      (!Number.isFinite(permission.aimedSeconds) || permission.aimedSeconds < 0))
   )
     return false;
   return (

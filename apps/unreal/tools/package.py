@@ -252,7 +252,7 @@ def selected_static_contacts(revision, files):
     return contacts, notices
 
 
-def prepare_current_art(work, project, editor, revision, env, log):
+def prepare_current_art(work, project, editor, revision, env, log, combat_fit_plan=None):
     try:
         from fontTools.ttLib import TTFont
         from fontTools.varLib.instancer import instantiateVariableFont
@@ -375,6 +375,23 @@ def prepare_current_art(work, project, editor, revision, env, log):
                             cwd=REPO, text=True, stdout=subprocess.PIPE, env=env, check=True)
     mercenary_height = float(result.stdout)
     models["mercenary-model"] = str(assembled)
+    heights = {key: mercenary_height if key == "mercenary-model" else neutral_model_height(
+        revision, source, inputs[source]) for key, source in recipe["models"].items()}
+    combat_fits = {}
+    if combat_fit_plan:
+        specifications = json.loads(combat_fit_plan.read_text(encoding="utf-8"))
+        if not specifications or specifications.keys() - models.keys():
+            raise ValueError("Combat fit plans must reference selected imported appearances.")
+        for number, (appearance, specification) in enumerate(specifications.items()):
+            profile = specification["bodyProfile"]
+            if not isinstance(profile, str) or not re.fullmatch(r"[a-zA-Z0-9_.:-]+", profile):
+                raise ValueError(f"Invalid body profile in combat fit for {appearance}.")
+            combat_fits[appearance] = {
+                **specification,
+                "referenceHeight": heights[appearance],
+                "modelYawDegrees": model_yaw.get(recipe["models"][appearance], 0),
+                "export": str(work / f"combat-fit-{number}.json"),
+            }
 
     # A module-free editor project imports content before the game module is
     # compiled. Both projects use the same logical /Game/CurrentArt root.
@@ -418,6 +435,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "scenery": scenery,
         "groundPaint": {kind: str(work / f"painted-{kind}.png") for kind in ("grass", "earth")},
         "models": models,
+        "combatFits": combat_fits,
         "readerArt": {source: str(workspace / source) for source in reader_art},
         "illustrations": illustrations,
         "map": str(workspace / map_source),
@@ -451,8 +469,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         for path in pictures.values()
     ):
         raise ValueError("The Unreal importer did not return each released illustration.")
-    for key, source in recipe["models"].items():
-        height = mercenary_height if key == "mercenary-model" else neutral_model_height(revision, source, inputs[source])
+    for key, height in heights.items():
         bindings[key].insert(0, str(height))
     bindings.update({key: [path] for key, path in pictures.items()})
     # Preserve the game's 1.65 m drawing canvas, including its transparent sky above the fire.
@@ -569,6 +586,27 @@ def prepare_current_art(work, project, editor, revision, env, log):
         f"+ModelYaw={json.dumps(f'{key}|{model_yaw[source]}')}"
         for key, source in recipe["models"].items() if source in model_yaw
     )
+    fit_receipts = {}
+    if combat_fits:
+        published_fits = log.parent / "combat-fits"
+        published_fits.mkdir()
+        for appearance, specification in combat_fits.items():
+            if "|" in appearance:
+                raise ValueError("A fitted appearance cannot contain the config separator.")
+            source = Path(specification["export"])
+            sha256 = digest(source)
+            file = published_fits / f"{sha256}.json"
+            shutil.copyfile(source, file)
+            fit_receipts[appearance] = {"bodyProfile": specification["bodyProfile"], "sha256": sha256,
+                                       "path": file.relative_to(log.parent).as_posix()}
+            settings.append(f"+CombatFit={json.dumps(f'{appearance}|{sha256}')}")
+            clips = json.loads(source.with_suffix(".clips.json").read_text(encoding="utf-8"))
+            for key, clip in clips.items():
+                if not re.fullmatch(r"[a-zA-Z0-9_.:-]+", key) or not re.fullmatch(
+                        r"/Game/CurrentArt/Model[0-9]+/[\w./·-]+", clip["path"]):
+                    raise ValueError(f"Invalid cooked combat clip for {appearance}.")
+                binding = "|".join((appearance, key, "1" if clip["looping"] else "0", clip["path"]))
+                settings.append(f"+CombatClip={json.dumps(binding, ensure_ascii=False)}")
     if imported["scenery"].keys() != scenery.keys():
         raise ValueError("Unreal did not import all released scenery shapes.")
     for key, path in imported["scenery"].items():
@@ -591,6 +629,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "illustrations": {source: inputs[source] for source in recipe["illustrations"].values()},
         "map": {"path": map_source, **inputs[map_source]},
         "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
+        **({"combatFits": fit_receipts, "combatFitPlanSha256": digest(combat_fit_plan)} if fit_receipts else {}),
         "characterPanels": {source: entry for source, entry in inputs.items() if source.startswith(panel_root + "/")},
         "menuArtwork": {source: inputs[source] for source in
                        [kit_source, filigree, *crest.values(), *menu_icons.values(), *menu_fonts.values(),
@@ -631,6 +670,8 @@ def game_executable(package, target, config, env):
 def build(options):
     target, arch, launcher, editor_path = native_target()
     config = "Development" if options.development else "Shipping"
+    if options.without_art and options.combat_fit_plan:
+        raise ValueError("Combat fit export requires the selected artwork.")
     engine = options.engine.expanduser().resolve(strict=True) / "Engine"
     version_file = engine / "Build" / "Build.version"
     version = json.loads(version_file.read_text(encoding="utf-8-sig"))
@@ -676,7 +717,7 @@ def build(options):
             if not options.without_art:
                 receipt["art"], notices = prepare_current_art(
                     work, project, platform_directory / editor_path, receipt["sourceCommit"],
-                    env, output / "art-import.log",
+                    env, output / "art-import.log", options.combat_fit_plan,
                 )
             receipt["projectFiles"] = files(project)
             package = work / "archive"
@@ -721,6 +762,7 @@ def main():
     parser.add_argument("--origin", required=True, help="Trusted Rust server origin")
     parser.add_argument("--world", required=True, help="Expected world served by that origin")
     parser.add_argument("--without-art", action="store_true", help="Build with geometry placeholders for local debugging.")
+    parser.add_argument("--combat-fit-plan", type=Path, help="Authored fit plan for selected imported appearances.")
     parser.add_argument("--development", action="store_true", help="Cook a Development build that can reach explicit local play")
     parser.add_argument("--revision", default="HEAD", help="Commit containing the Unreal project")
     try:

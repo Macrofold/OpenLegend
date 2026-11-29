@@ -8,12 +8,15 @@
 class SWidget;
 struct FSlateColor;
 
+enum class EOpenLegendAimInput : uint8 { Begin, PointerRelease, DeliberateRelease, Ordinary };
+
 /** One permitted pick in wire coordinates (metres, vertical y). */
 struct FOpenLegendAim
 {
-    FVector Position;
-    FString Contact, BodyReference, Surface, Shape;
-    bool bLiving = false, bAnimal = false;
+    FVector Position = FVector::ZeroVector;
+    FString Contact, BodyReference, Surface, Shape, PoseReference;
+    double DisplayedAt = 0;
+    bool bLiving = false, bAnimal = false, bDeliberate = false, bEmptySpace = false;
 };
 
 /** Owns local attack input, presentation, and the exact transient release renewal.
@@ -47,6 +50,17 @@ public:
     bool ShowsControls() const;
     void ConfirmReview();
 
+    bool UsesDeliberateAim(EOpenLegendAimInput Input) const;
+    bool HasFittedAim() const;
+    double FreeAimRange() const;
+    struct FSpreadGuide
+    {
+        double RadiusDegrees;
+        TOptional<FVector> Origin;
+        TOptional<FVector> FrozenPoint;
+    };
+    TOptional<FSpreadGuide> SpreadGuide() const;
+
     OpenLegend::FObject PendingRelease() const { return Renewal; }
     /** Clear the exact release after its renewal owner reports local expiry or replaced input authority. */
     void AcceptRenewal(const OpenLegend::FObject& SentRelease, const OpenLegend::FObject& Result);
@@ -76,6 +90,7 @@ private:
         uint64 Sequence = 0;
         double DownAt = 0, Origin = 0;
         TOptional<FOpenLegendAim> FrozenAim;
+        TOptional<FSpreadGuide> FrozenSpread;
         OpenLegend::FObject FrozenInput;
         bool bBeginUnconfirmed = false;
         bool bCancelRequested = false;
@@ -93,9 +108,10 @@ private:
     bool CanAct(bool bWhilePaused = false) const;
     bool CurrentAim(const FOpenLegendAim& Aim) const;
     bool ReviewTargetIsCurrent(const OpenLegend::FObject& Command) const;
+    TOptional<FOpenLegendAim> OrdinaryAim(const TOptional<FOpenLegendAim>& Aim, bool bUseOriginal) const;
     void ReleaseInternal(const TOptional<FOpenLegendAim>& Aim, bool bOrdinary);
     void SubmitRelease();
-    void SubmitRecovered(const FOpenLegendAim& Aim, const FString& ActionId);
+    void SubmitRecovered(const FOpenLegendAim& Aim, const FString& ActionId, bool bOrdinary);
     bool CancelAction(const FString& ActionId, const FString& ReviewId = {});
     void OfferReview(const OpenLegend::FObject& Display, const OpenLegend::FObject& Command,
         const FString& Action, bool bTimed, bool bPublished);
@@ -104,6 +120,7 @@ private:
     TSharedPtr<FJsonObject> Execution(const TCHAR* Operation, uint64 Sequence) const;
     OpenLegend::FObject Player() const;
     OpenLegend::FObject OwnAction() const;
+    OpenLegend::FObject AimSource() const;
     OpenLegend::FObject OfferedRelease() const;
     void ResetAttempt();
 
@@ -118,9 +135,10 @@ private:
     TOptional<FString> PointerReleaseAction;
     FString ReviewedInStream, Message;
     uint64 Sequence = 0, Notice = 0;
+    double ClockReceivedAt = 0;
     bool bMode = false;
 };
 
 /** Consumes the player’s on-demand permitted scene pick for the explicit attack buttons. */
 TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Attack,
-    TFunction<TOptional<FOpenLegendAim>()> SampleAim);
+    TFunction<TOptional<FOpenLegendAim>(EOpenLegendAimInput)> SampleAim);

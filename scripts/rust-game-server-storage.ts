@@ -6,7 +6,7 @@ import {
 import { STOCK_TRANSFER_LIMITS } from '../packages/domain/src/stock-transfer.js';
 import type { AssetIndex } from '@open-legend/assets';
 import { createHash } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -42,6 +42,8 @@ import { receivedCurrentOwnerTables } from '../apps/server/src/received-record-r
 import { receivedOwnershipAuditSql } from '../apps/server/src/received-value-ownership.js';
 import { retainedEvidenceRowSql } from '../apps/server/src/retained-evidence-selection.js';
 import { readAssetConfiguration, readAssetIndex } from '../apps/server/src/asset-configuration.js';
+import { createAssetResolver } from '../apps/server/src/asset-runtime.js';
+import type { CombatFitReference } from '../packages/domain/src/world-modules.js';
 import { RESTORED_HISTORY_POSITION_TABLES } from '../apps/server/src/history-residency.js';
 import {
   AUTOSAVE_DEFAULTS,
@@ -293,6 +295,7 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
       if (!selected) throw new Error('The selected opening is empty.');
       const world = selected.state.world;
       return {
+        combatFitReferences: world.moduleManifest.combatFits ?? [],
         navigation: includeNavigation
           ? {
               map: spatialMap(world),
@@ -305,7 +308,10 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
           settings: nativeSetupSettings,
           storage: nativeStorageSettings,
           layouts: nativeRecordLayouts(),
-          definitions: { ...nativeDefinitionInputs(world), personCreation: personCreationTemplate(world) },
+          definitions: {
+            ...nativeDefinitionInputs(world),
+            personCreation: personCreationTemplate(world),
+          },
         },
         view: rustGameServerViewPolicy(world),
         cognition: rustGameServerDecisionPolicy(world),
@@ -314,6 +320,31 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
   } finally {
     await database.close();
   }
+}
+
+async function prepareCombatFits(references: readonly CombatFitReference[], index: AssetIndex) {
+  if (references.length === 0) return [];
+  const resolver = await createAssetResolver({ index, publicOnly: true });
+  const combatFits: { sha256: string; source: string }[] = [];
+  try {
+    for (const fit of references) {
+      const reference = resolver.reference(fit.assetPath);
+      if (reference.boundary !== 'runtime' || reference.sha256 !== fit.sha256)
+        throw new Error(`Missing selected combat fit for ${fit.bodyProfile}: ${fit.assetPath}`);
+      const asset = await resolver(fit.assetPath);
+      try {
+        const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+          await readFile(asset.path),
+        );
+        combatFits.push({ sha256: fit.sha256, source });
+      } finally {
+        await asset.release();
+      }
+    }
+  } finally {
+    await resolver.close();
+  }
+  return combatFits;
 }
 
 /** Export the exact current schema, or a complete release from one prepared read-only cut.
@@ -331,7 +362,11 @@ export async function writeRustGameServerStorage(
       typeof browserAssetIndex === 'object' ? browserAssetIndex : readAssetIndex(browserAssetIndex),
       readAssetConfiguration(),
     ]);
-    const definitions = JSON.stringify(artifacts.definitions);
+    const combatFits = await prepareCombatFits(artifacts.combatFitReferences, assetIndex);
+    const definitions = JSON.stringify({
+      ...artifacts.definitions,
+      definitions: { ...artifacts.definitions.definitions, combatFits },
+    });
     const view = JSON.stringify(artifacts.view);
     const cognition = JSON.stringify(artifacts.cognition);
     const assets = JSON.stringify(assetIndex);

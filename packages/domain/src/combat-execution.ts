@@ -54,6 +54,7 @@ export interface AttackExecutionState extends AttackExecutionProfile {
     input: TimedReleaseInput;
     aimTarget?: AimPointSubject;
     aimPoint?: import('@open-legend/spatial').WorldPoint;
+    openSpace?: true;
     aimPointSubject?: AimPointSubject;
     lethalPermission?: import('./combat-consent.js').LethalPermission;
     requiresLethalReview?: boolean;
@@ -195,7 +196,14 @@ export function validateAttackExecutions(world: WorldState): void {
       (!hasRecordFields(
         pending,
         ['input'],
-        ['aimTarget', 'aimPoint', 'aimPointSubject', 'lethalPermission', 'requiresLethalReview'],
+        [
+          'aimTarget',
+          'aimPoint',
+          'aimPointSubject',
+          'openSpace',
+          'lethalPermission',
+          'requiresLethalReview',
+        ],
       ) ||
         state.input !== undefined ||
         (action.type === 'strike' && action.strikePhase !== 'windup') ||
@@ -207,6 +215,8 @@ export function validateAttackExecutions(world: WorldState): void {
             !validAimPointSubject(pending.aimTarget))) ||
         (pending.aimPoint !== undefined &&
           (action.type !== 'aim' || !finitePoint(pending.aimPoint))) ||
+        (pending.openSpace !== undefined &&
+          (pending.openSpace !== true || !pending.aimPoint || !!pending.aimPointSubject)) ||
         (pending.aimPointSubject !== undefined &&
           (!pending.aimPoint || !validAimPointSubject(pending.aimPointSubject))) ||
         (pending.lethalPermission !== undefined &&

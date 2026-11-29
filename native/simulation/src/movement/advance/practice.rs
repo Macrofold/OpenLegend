@@ -319,7 +319,10 @@ impl MoveAdvanceCursor {
         let injury = (weapon.damage + ammunition.damage_bonus) * outgoing;
         // Keep the prepared launch inputs immutable while the original action
         // and its claim settle. All writes share the same candidate inverse.
-        let flight = ProjectileFlight::from_action(
+        let spread = offer.profile.spread.as_ref().map(|spread| {
+            crate::AimSpread::for_rank(spread, handling.rank).radius(spread, 0.0, 0.0)
+        });
+        let mut flight = ProjectileFlight::from_action(
             actor,
             action,
             None,
@@ -332,6 +335,9 @@ impl MoveAdvanceCursor {
             injury,
             handling.accuracy,
         )?;
+        if let Some(radius) = spread {
+            crate::projectile::spread::apply(core, &mut flight, radius);
+        }
         let projectile =
             self.commit_projectile(core, &hold, ammo_id, recovery, flight, flight_storage)?;
         let event = crate::native_controller::feeding::stage(

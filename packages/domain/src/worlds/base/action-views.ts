@@ -237,7 +237,7 @@ function activityView(
       target?.practiceTarget?.attributeId ?? '',
     )?.practice?.practiceLabel;
   if (command.type === 'coaching')
-    names.coaching = practiceDefinition(world, command.attributeId)?.practice?.coachingLabel;
+    names.coaching = practiceDefinition(world, command.attributeId)?.practice?.coaching?.label;
   const reservoir =
     command.type === 'replenish'
       ? attributeDefinition(world, command.attributeId)?.reservoir

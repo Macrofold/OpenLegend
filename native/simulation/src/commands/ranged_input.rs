@@ -306,9 +306,9 @@ pub(crate) fn check_launch_review(
         }
     }
     let aim = action.ranged.as_ref().ok_or(ExecutionError::Invariant)?;
-    let (point, direct) = match selection {
-        RuntimeRangedTarget::Point { point, subject } => (Some(point), subject),
-        RuntimeRangedTarget::Subject { id, life } => (None, Some((id, life))),
+    let (point, direct, open_space) = match selection {
+        RuntimeRangedTarget::Point { point, subject, open_space } => (Some(point), subject, open_space),
+        RuntimeRangedTarget::Subject { id, life } => (None, Some((id, life)), false),
     };
     let bindings = (
         existing_action,
@@ -318,6 +318,7 @@ pub(crate) fn check_launch_review(
         action.ammo_item_id.as_deref(),
         point,
         direct,
+        open_space,
         facts,
         timing,
     );

@@ -75,7 +75,7 @@ import { DEFAULT_SENSES } from '../../perception.js';
 import { BASE_BODY_POLICY } from './body-policy.js';
 import { baseCognitionPolicy } from './cognition.js';
 import { initializeAttributes, createModuleManifest } from '../../world-modules.js';
-import { SLING_TARGET, SLING_HANDLING } from './practical-competence.js';
+import { BOW_TARGET, BOW_HANDLING, SLING_TARGET, SLING_HANDLING } from './practical-competence.js';
 import { setStartingPractice } from '../../practical-competence.js';
 import { activityHostPin, STOCK_ACTIVITY_HOST } from '../../activity-hosts.js';
 import { BASE_FIRE_ACTIVITY_HOST } from './fire-activity.js';
@@ -304,7 +304,12 @@ export function createFreshBaseWorld(
     },
     inventionPolicy: initialInventionPolicy(),
     moduleManifest: createModuleManifest(
-      [...DEFAULT_ATTRIBUTES, ...CANOPY_ATTRIBUTES, ...boundary.attributes],
+      [
+        ...DEFAULT_ATTRIBUTES,
+        ...(prepared ? [BOW_HANDLING] : []),
+        ...CANOPY_ATTRIBUTES,
+        ...boundary.attributes,
+      ],
       DEFAULT_SENSES,
       prepared
         ? {
@@ -468,6 +473,12 @@ export function createFreshBaseWorld(
       ? [
           ...baseResourceReservations(prepared.opening, prepared.sources),
           ...baseEcologyReservations(prepared.ecology),
+          {
+            minX: BOW_TARGET.position.x - 0.5,
+            maxX: BOW_TARGET.position.x + 0.5,
+            minZ: BOW_TARGET.position.z - 0.5,
+            maxZ: BOW_TARGET.position.z + 0.5,
+          },
         ]
       : [],
   );
@@ -570,15 +581,19 @@ function buildBaseWorld(
   world.memories = { [playerId]: [], [residentId]: [], [MERCENARY_ID]: [] };
   world.knowledge = { [playerId]: [], [residentId]: [], [MERCENARY_ID]: [] };
   const entities: Entity[] = [
-    {
-      id: SLING_TARGET.id,
-      name: SLING_TARGET.name,
-      description: SLING_TARGET.description,
-      kind: 'practice-target',
-      spatial: baseSpatial('object'),
-      placement: worldPlacement(SLING_TARGET.position, 'terrain'),
-      practiceTarget: { attributeId: SLING_TARGET.attributeId },
-    },
+    ...(prepared ? [SLING_TARGET, BOW_TARGET] : [SLING_TARGET]).map((target): Entity => {
+      const { x, z } = target.position;
+      const point = starterGroundAt(world.map.spatial!, x, z);
+      return {
+        id: target.id,
+        name: target.name,
+        description: target.description,
+        kind: 'practice-target',
+        spatial: baseSpatial('object'),
+        placement: worldPlacement(point, point.surfaceId),
+        practiceTarget: { attributeId: target.attributeId },
+      };
+    }),
     {
       spatial: baseSpatial('person'),
       id: playerId,

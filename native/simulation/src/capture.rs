@@ -965,6 +965,12 @@ pub(crate) fn with_actor_self<T>(
                     .map(|profile| profile.phase_label(guard.phase))
             }),
             execution: action.attack_execution.as_deref().map(|execution| execution.player_view()),
+            spread: action.ranged.as_ref().filter(|aim| aim.manual).and_then(|aim| {
+                let mut spread = crate::projectile::spread::for_weapon(state, entity, &aim.tool)?;
+                spread.ready_at = aim.ready_at;
+                spread.origin = crate::projectile::launch_origin(entity);
+                Some(spread)
+            }),
             ranged_ready: action.ranged.as_ref()
                 .filter(|aim| action.is_ranged_attack() && aim.manual)
                 .map(|aim| aim.ready),

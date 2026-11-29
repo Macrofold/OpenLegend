@@ -107,7 +107,7 @@ impl CoachingEpisode {
             && defs
                 .attributes
                 .get(&self.pin.id)
-                .is_some_and(|d| d.pin() == &self.pin && d.value().practice.is_some())
+                .is_some_and(|d| d.pin() == &self.pin && d.value().coaching().is_some())
             && work.invocation(&self.id).is_some_and(|w| {
                 w.actor_id == self.learner_id
                     && w.module_id == self.pin.id

@@ -853,7 +853,9 @@ const coaching: Form = {
         attributeId: choiceField(
           'Practiced skill',
           actor
-            ? practiceStatus(subject!.world, actor).map((skill) => ({ value: skill.id, label: skill.name }))
+            ? practiceStatus(subject!.world, actor)
+                .filter((skill) => skill.coachedRequired !== undefined)
+                .map((skill) => ({ value: skill.id, label: skill.name }))
             : [],
         ),
         targetId: entityField('Person'),

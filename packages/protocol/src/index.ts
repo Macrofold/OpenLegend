@@ -61,6 +61,13 @@ export type {
 } from './inventory.js';
 export type Position = Readonly<WorldPoint>;
 export type { SurfacePoint, SpatialLayout };
+export interface AimSpreadView {
+  quickRadius: number;
+  settledRadius: number;
+  settleSeconds: number;
+  readyAt?: number;
+  origin?: Position;
+}
 export interface PrimaryActionSelection {
   targetId: string;
   actionId: string;
@@ -85,7 +92,7 @@ export interface PlayerInteractionAvailability {
 export interface CommandInput {
   execution?: AttackExecutionControl;
   aimPoint?: Position;
-  aimBasis?: { bodyReference?: string; surfaceId?: string; shapeId?: string };
+  aimBasis?: { bodyReference?: string; surfaceId?: string; shapeId?: string; emptySpace?: true };
   bodyReference?: string;
   /** A contextual shortcut must still select this exact offer at command admission.
    * Omitted for an explicitly chosen menu action. Not native command authority. */
@@ -1259,7 +1266,13 @@ export interface GameView {
       command: CommandInput;
       profile?: TimedReleaseProfile;
     } & (
-      | { kind: 'ranged'; pointFire: boolean; targetRule?: 'living-actor' | 'living-animal' }
+      | {
+          kind: 'ranged';
+          pointFire: boolean;
+          freeAimRange?: number;
+          targetRule?: 'living-actor' | 'living-animal';
+          spread?: AimSpreadView;
+        }
       | { kind: 'melee' }
     );
     knowledgeRevision: number;
@@ -1307,6 +1320,7 @@ export interface GameView {
       elapsedSeconds: number;
       advancing: boolean;
       execution?: AttackExecutionView;
+      spread?: AimSpreadView;
       controls?: ActionOption[];
       detail?: string;
     } | null;
@@ -2149,8 +2163,8 @@ export interface PracticeProgressView {
   starting: boolean;
   releases: number;
   independentRequired: number;
-  coachedRequired: number;
-  coached: boolean;
+  coachedRequired?: number;
+  coached?: boolean;
   scope: string;
   effect: string;
   evidence: { occurrenceId: string; eventId: string; description: string }[];

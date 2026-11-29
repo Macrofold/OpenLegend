@@ -155,6 +155,7 @@ fn assemble_selected_core(
     let host_settings = crate::administration::read_host_settings(&mut import, budget)?;
     let NativeDefinitionInputs {
         manifest,
+        combat_fits,
         retained,
         attributes,
         mut person_creation,
@@ -223,6 +224,7 @@ fn assemble_selected_core(
         profiles_present,
         PhysicalDefinitionInputs {
             manifest,
+            combat_fits,
             attributes,
             senses,
             acoustics,

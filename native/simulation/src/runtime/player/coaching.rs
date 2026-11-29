@@ -46,18 +46,23 @@ pub(super) fn visit(
         else {
             continue;
         };
-        let Some(profile) = def.value().practice.as_ref() else {
+        let Some((profile, coaching)) = def
+            .value()
+            .practice
+            .as_ref()
+            .and_then(|profile| Some((profile, profile.coaching.as_ref()?)))
+        else {
             continue;
         };
         // An active participant can still end a lesson. A new request uses the
         // same installed body and communication requirements as the command.
         if lesson.is_none()
-            && (!state.coaching_party_available(source, profile).map_err(failure)?
-                || !state.coaching_party_available(target, profile).map_err(failure)?)
+            && (!state.coaching_party_available(source, coaching).map_err(failure)?
+                || !state.coaching_party_available(target, coaching).map_err(failure)?)
         {
             continue;
         }
-        let p = &profile.presentation;
+        let p = &coaching.presentation;
         let _fields = budget.reserve(
             def.value()
                 .name
@@ -66,7 +71,7 @@ pub(super) fn visit(
                 .and_then(|n| n.checked_add(64))
                 .ok_or(CapacityError)?,
         )?;
-        let seconds = profile.feedback_seconds.to_string();
+        let seconds = coaching.feedback_seconds.to_string();
         let skill = def.value().name.to_lowercase();
         let fields = [
             ("target", TextRef::from(name)),
@@ -99,7 +104,7 @@ pub(super) fn visit(
             if e.observed.is_some() && !e.actions.contains_key(&source.id) {
                 offer(
                     Op::Feedback,
-                    &profile.coaching_label,
+                    &coaching.label,
                     &p.feedback_description,
                 )?;
             }

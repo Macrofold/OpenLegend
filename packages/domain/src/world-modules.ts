@@ -1,3 +1,4 @@
+import { isRepositoryAssetPath } from '@open-legend/assets';
 import { validateAppearanceState } from './appearance-state.js';
 import { validateExpressions, type ExpressionDefinition } from './expression-definitions.js';
 import { supportsCommitmentCompletion } from './commitments.js';
@@ -240,6 +241,14 @@ export interface WorldExperimentGuide {
   observe: string;
   prerequisites: string[];
 }
+/** Exact external combat geometry selected by the world for a body profile.
+ * The release owns the sampled payload. The world record retains only its pin. */
+export interface CombatFitReference {
+  bodyProfile: string;
+  assetPath: string;
+  sha256: string;
+}
+
 export interface WorldModuleManifest {
   expressions?: ExpressionDefinition[];
   experimentGuides?: WorldExperimentGuide[];
@@ -257,6 +266,7 @@ export interface WorldModuleManifest {
   acousticsPin: DefinitionPin;
   rangedPolicy: RangedPolicy | null;
   rangedPolicyPin: DefinitionPin | null;
+  combatFits?: CombatFitReference[];
   activityHosts: DefinitionPin[];
   recipeFamilies: DefinitionPin[];
 }
@@ -367,6 +377,7 @@ export function createModuleManifest(
   rangedPolicy: RangedPolicy | null = null,
   experimentGuides: readonly WorldExperimentGuide[] = [],
   expressions: readonly ExpressionDefinition[] = [],
+  combatFits: readonly CombatFitReference[] = [],
 ): WorldModuleManifest {
   const manifest: WorldModuleManifest = {
     expressions: structuredClone([...expressions]),
@@ -387,6 +398,7 @@ export function createModuleManifest(
     activityHosts: activityHosts.map((pin) => ({ ...pin })),
     rangedPolicy: rangedPolicy && structuredClone(rangedPolicy),
     rangedPolicyPin: rangedPolicy && definitionPin(rangedPolicy),
+    ...(combatFits.length ? { combatFits: combatFits.map((fit) => ({ ...fit })) } : {}),
   };
   validateModuleManifest(manifest);
   return manifest;
@@ -485,7 +497,25 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     'recipeFamilies',
     'rangedPolicy',
     'rangedPolicyPin',
+    'combatFits',
   ]);
+  if (manifest.combatFits !== undefined) {
+    if (!Array.isArray(manifest.combatFits)) throw new Error('Invalid world combat fit selection.');
+    const selected = new Set<string>();
+    for (const fit of manifest.combatFits) {
+      object(fit, ['bodyProfile', 'assetPath', 'sha256']);
+      if (
+        typeof fit.bodyProfile !== 'string' ||
+        fit.bodyProfile.length === 0 ||
+        selected.has(fit.bodyProfile) ||
+        !isRepositoryAssetPath(fit.assetPath) ||
+        typeof fit.sha256 !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(fit.sha256)
+      )
+        throw new Error('Invalid world combat fit reference.');
+      selected.add(fit.bodyProfile);
+    }
+  }
   if (manifest.expressions !== undefined) validateExpressions(manifest.expressions);
   if (manifest.experimentGuides !== undefined) {
     if (!Array.isArray(manifest.experimentGuides))
@@ -1281,24 +1311,24 @@ export function bodyContext(
     (v) => {
       const definition = attributeDefinition(world, v.id)!;
       const value = v.value;
-        if (typeof value !== 'number' || options.exactNumbers) return String(value);
-        const formatted = formatDisplayNumber(value);
-        const rounded = Number(formatted);
-        // Approximate prose must not disguise a nonzero value or a different
-        // native condition. Stored values and execution always remain exact.
-        // docs/technical/situation-aware-cognition-context.md#186-faithful-presentation-across-routes
-        const boundaries = [v.min, v.max].filter((n): n is number => n !== undefined);
-        const changesMeaning =
-          Math.sign(value) !== Math.sign(rounded) ||
-          boundaries.some((bound) => Math.sign(value - bound) !== Math.sign(rounded - bound)) ||
-          (definition.condition &&
-            conditionSeverity(definition.condition, value) !==
-              conditionSeverity(definition.condition, rounded)) ||
-          attributeConcernActive(entity, definition, value) !==
-            attributeConcernActive(entity, definition, rounded) ||
-          attributeCritical(entity, definition, value, definition.critical) !==
-            attributeCritical(entity, definition, rounded, definition.critical);
-        return changesMeaning || rounded === value ? String(value) : `approximately ${formatted}`;
+      if (typeof value !== 'number' || options.exactNumbers) return String(value);
+      const formatted = formatDisplayNumber(value);
+      const rounded = Number(formatted);
+      // Approximate prose must not disguise a nonzero value or a different
+      // native condition. Stored values and execution always remain exact.
+      // docs/technical/situation-aware-cognition-context.md#186-faithful-presentation-across-routes
+      const boundaries = [v.min, v.max].filter((n): n is number => n !== undefined);
+      const changesMeaning =
+        Math.sign(value) !== Math.sign(rounded) ||
+        boundaries.some((bound) => Math.sign(value - bound) !== Math.sign(rounded - bound)) ||
+        (definition.condition &&
+          conditionSeverity(definition.condition, value) !==
+            conditionSeverity(definition.condition, rounded)) ||
+        attributeConcernActive(entity, definition, value) !==
+          attributeConcernActive(entity, definition, rounded) ||
+        attributeCritical(entity, definition, value, definition.critical) !==
+          attributeCritical(entity, definition, rounded, definition.critical);
+      return changesMeaning || rounded === value ? String(value) : `approximately ${formatted}`;
     },
   );
 }

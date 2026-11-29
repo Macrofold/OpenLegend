@@ -143,7 +143,7 @@ AOpenLegendScene::AOpenLegendScene()
         {
             FString Appearance, Assets;
             if (Binding.Split(TEXT("|"), &Appearance, &Assets))
-                Models.Add(MoveTemp(Appearance), FInstalledModel{ MoveTemp(Assets) });
+                Models.FindOrAdd(Appearance).Assets = MoveTemp(Assets);
         }
         Bindings.Reset();
         GConfig->GetArray(Section, TEXT("ModelYaw"), Bindings, GGameIni);
@@ -153,6 +153,24 @@ AOpenLegendScene::AOpenLegendScene()
             if (!Binding.Split(TEXT("|"), &Appearance, &Degrees)) continue;
             const double Yaw = FCString::Atod(*Degrees);
             if (auto* Model = Models.Find(Appearance); Model && FMath::IsFinite(Yaw)) Model->Yaw = Yaw;
+        }
+        Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("CombatFit"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            FString Appearance, Digest;
+            if (Binding.Split(TEXT("|"), &Appearance, &Digest))
+                if (auto* Model = Models.Find(Appearance)) Model->FitDigest = MoveTemp(Digest);
+        }
+        Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("CombatClip"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            TArray<FString> Fields;
+            Binding.ParseIntoArray(Fields, TEXT("|"));
+            if (Fields.Num() != 4) continue;
+            if (auto* Model = Models.Find(Fields[0]))
+                Model->FittedClips.Add(Fields[1], FInstalledModel::FFittedClip{Fields[3], Fields[2] == TEXT("1"), {}});
         }
         FString MaterialPath;
         if (GConfig->GetString(Section, TEXT("TerrainMaterial"), MaterialPath, GGameIni))
@@ -370,7 +388,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     const double ModelYaw = Model ? Model->Yaw : 0;
     const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
     const bool bLying = bAnimalRemains && !Path.IsEmpty();
-    if (Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height
+    if (Model == Art.Model && Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height
         && ModelYaw == Art.ModelYaw && bLying == Art.bLying) return false;
     int32 LoopFrames = 0;
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
@@ -452,6 +470,7 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         Body.SetVisibility(bDrawBody);
         Body.SetCastShadow(bDrawBody);
     }
+    Art.Model = Model;
     Art.Height = Height;
     Art.ModelYaw = ModelYaw;
     if (auto* Picture = Art.Illustration.Get())
@@ -517,12 +536,13 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     return true;
 }
 
-void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait)
+void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait, bool bForce)
 {
-    if (Art.bLying || (Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
-    const bool bChangedClip = Art.bMoving != bMoving;
+    if (Art.bLying || (!bForce && Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
+    const bool bChangedClip = bForce || Art.bMoving != bMoving;
     Art.bMoving = bMoving;
     Art.bGaitHeld = bHoldGait;
+    if (Art.FittedPhase) return;
     auto* Clip = bMoving ? Art.Run.Get() : Art.Idle.Get();
     if (!Clip) return;
     for (const auto& Part : Art.Parts)
@@ -564,6 +584,7 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
 
 void AOpenLegendScene::ClearActors()
 {
+    FittedContacts.Reset();
     EntityRows.Reset();
     ContactHealth.Reset();
     OwnHealth.Reset();
@@ -1310,6 +1331,14 @@ void AOpenLegendScene::Apply(const FObject& View)
         Contact.Heading = Heading;
         Contact.Width = Width;
         Contact.Height = Height;
+        UpdateCombatPose(Id, Contact, Source);
+        ApplyCombatAnimation(Contact);
+        if (const auto& Pose = Contact.CombatPose; Pose && !bPicturePaused && Rate > 0
+            && !Contact.WitnessedPath && !Contact.bObservedMoving && Pose->At < Pose->Until)
+        {
+            MovingContacts.Add(Id);
+            SetActorTickEnabled(true);
+        }
         if (!Contact.Projection || Contact.Projection->TryGetField(TEXT("attributes")) != Source->TryGetField(TEXT("attributes")))
         {
             if (const auto Health = BodyHealth(Source, ContactHealth.Find(Id))) ContactHealth.Add(Id, *Health);
@@ -1322,6 +1351,7 @@ void AOpenLegendScene::Apply(const FObject& View)
     {
         if (Visible.Contains(It.Key())) continue;
         MovingContacts.Remove(It.Key());
+        FittedContacts.Remove(It.Key());
         ContactHealth.Remove(It.Key());
         if (VisibleFires.Remove(It.Key())) bFiresChanged = true;
         ClearArt(It.Value().Art);

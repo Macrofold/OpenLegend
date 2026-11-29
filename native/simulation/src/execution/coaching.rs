@@ -179,7 +179,7 @@ impl SimulationState {
     pub(crate) fn coaching_party_available(
         &self,
         entity: &crate::state::Entity,
-        profile: &crate::status::PracticeProfile,
+        coaching: &crate::status::PracticeCoaching,
     ) -> Result<bool, ExecutionError> {
         let installed = &self.installed;
         let Some(actor) = entity.actor.as_ref() else {
@@ -190,7 +190,7 @@ impl SimulationState {
             && entity.actively_participates()
             && entity.retirement.is_none()
             && entity.supported_position().is_some()
-            && (!profile.coaching_eligibility.manual_work
+            && (!coaching.eligibility.manual_work
                 || actor.body.as_ref().is_some_and(|body| {
                     installed
                         .occurrence_rules
@@ -200,7 +200,7 @@ impl SimulationState {
                         .manual_work_body_plans
                         .contains(&body.plan)
                 }))
-            && (profile.coaching_eligibility.communication != "spoken"
+            && (coaching.eligibility.communication != "spoken"
                 || crate::worlds::InstalledSpeechAction::allows_speaker(entity))
             && !installed
                 .capabilities
@@ -227,6 +227,9 @@ impl CoreMutation<'_> {
         let Some(profile) = def.value().practice.as_ref() else {
             return Ok(false);
         };
+        let Some(coaching) = profile.coaching.as_ref() else {
+            return Ok(false);
+        };
         let parties = [&l.learner_id, &l.coach_id];
         for id in parties {
             let Some(e) = self.state.physical.entities.get(id) else {
@@ -235,7 +238,7 @@ impl CoreMutation<'_> {
             let Some(a) = e.actor.as_ref() else {
                 return Ok(false);
             };
-            if !self.state.coaching_party_available(e, profile)? {
+            if !self.state.coaching_party_available(e, coaching)? {
                 return Ok(false);
             }
             let rank = a
@@ -296,7 +299,7 @@ impl CoreMutation<'_> {
             if crate::geometry::interaction_reach(
                 a,
                 b,
-                profile.communication_range,
+                coaching.communication_range,
                 &self.journal.physical.budget,
             )?
             .is_none()
@@ -472,7 +475,7 @@ impl CoreMutation<'_> {
                 .installed
                 .attributes
                 .get(&l.pin.id)
-                .and_then(|d| d.value().practice.as_ref())
+                .and_then(|d| d.value().coaching())
                 .ok_or(ExecutionError::Invariant)?;
             let e = crate::events::EventEmissionIntent {
                 event_type: "coaching-observed".into(),

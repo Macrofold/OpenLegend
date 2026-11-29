@@ -63,11 +63,13 @@ pub(super) fn offer<T>(
     } else {
         words.missing_tool.as_str().into()
     };
-    let chance = if let Some(handling) = choice.handling {
+    let chance = if let Some((handling, target_chance)) =
+        choice.handling.zip(words.target_chance.as_deref())
+    {
         let percent = crate::encoding::json_record(&(100.0 * handling.accuracy)).map_err(failure)?;
         let fields = [("accuracyPercent", TextRef::from(percent.as_str()))];
-        enlarge(substituted_fields_bound(&words.target_chance, &fields))?;
-        substitute_fields(&words.target_chance, &fields)
+        enlarge(substituted_fields_bound(target_chance, &fields))?;
+        substitute_fields(target_chance, &fields)
     } else {
         JsText::from("")
     };

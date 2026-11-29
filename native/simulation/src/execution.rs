@@ -1527,6 +1527,7 @@ enum Undo {
         action_id: String,
         before: f64,
         ready: Option<bool>,
+        ready_at: Option<f64>,
     },
     CombatReady {
         entity: EntityHandle,
@@ -2406,6 +2407,7 @@ impl PhysicalJournal {
                     action_id,
                     before,
                     ready,
+                    ready_at,
                 } => {
                     let action = state
                         .entities
@@ -2416,7 +2418,9 @@ impl PhysicalJournal {
                         .ok_or(ExecutionError::Invariant)?;
                     action.remaining_seconds = before;
                     if let Some(ready) = ready {
-                        action.ranged.as_mut().ok_or(ExecutionError::Invariant)?.ready = ready;
+                        let aim = action.ranged.as_mut().ok_or(ExecutionError::Invariant)?;
+                        aim.ready = ready;
+                        aim.ready_at = ready_at;
                     }
                 }
                 Undo::CombatReady { entity, before } => {

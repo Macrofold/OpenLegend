@@ -1163,7 +1163,11 @@ impl PlayerCommands {
                                 .and_then(|contact| Some((contact.id.as_str(), contact.life?)))
                                 .or_else(||remedy.as_ref().map(|(id,life,_)|(id.as_str(),*life)));
                             let ranged_target = match (raw.aim_point, indicated_life) {
-                                (Some(point), subject) => Some(RuntimeRangedTarget::Point { point, subject }),
+                                (Some(point), subject) => Some(RuntimeRangedTarget::Point {
+                                    point,
+                                    subject,
+                                    open_space: raw.aim_basis.as_ref().is_some_and(|basis| basis.empty_space),
+                                }),
                                 (None, Some((id, life))) => Some(RuntimeRangedTarget::Subject { id, life }),
                                 (None, None) => None,
                             };
@@ -1325,6 +1329,8 @@ impl PlayerCommands {
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct AimBasis {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    empty_space: bool,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -1386,12 +1392,13 @@ impl CommandRequest {
             (Some(_), Some(basis)) if matches!(command.kind, CommandKind::Aim | CommandKind::ShootOnce | CommandKind::ReleaseShot)
                 && command.body_reference.is_none() =>
             {
-                match (&basis.body_reference, &basis.surface_id, &basis.shape_id) {
-                    (Some(body), None, None) => valid_body_reference(body)
+                match (&basis.body_reference, &basis.surface_id, &basis.shape_id, basis.empty_space) {
+                    (Some(body), None, None, false) => valid_body_reference(body)
                         && command.target_id.as_deref().is_some_and(id),
-                    (None, Some(static_id), None) | (None, None, Some(static_id)) => {
+                    (None, Some(static_id), None, false) | (None, None, Some(static_id), false) => {
                         id(static_id) && command.target_id.is_none()
                     }
+                    (None, None, None, true) => command.target_id.is_none(),
                     _ => false,
                 }
             }
@@ -2080,7 +2087,11 @@ impl PreparedRequest {
                 action: input.aim_id.as_deref().ok_or(StoreError::InvalidRecord)?,
                 target: ranged_target,
                 permission: strike_permission,
-                input: sample,
+                input: if timing.is_none() && input.aim_point.is_some() {
+                    TimedReleaseInput::Deliberate
+                } else {
+                    sample
+                },
                 may_wait,
             }),
             CommandKind::PracticeShot => Ok(RuntimePlayerCommand::PracticeShot {

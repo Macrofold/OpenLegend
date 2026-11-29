@@ -8,12 +8,12 @@ use crate::host::{ByteBudget, ByteReservation};
 use crate::simulation::InstalledWorld;
 use crate::state::Entity;
 use crate::text::{JsText, TextRef};
-use crate::values::{deserialize_safe_integer, is_safe_record_id};
+use crate::values::{deserialize_present_option, deserialize_safe_integer, is_safe_record_id};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
 use std::mem::size_of;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StrikePermission {
     actor_id: String,
@@ -23,6 +23,8 @@ pub struct StrikePermission {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     target_life: u64,
     attack_digest: String,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    aimed_seconds: Option<f64>,
 }
 
 heap_record!(StrikePermission {
@@ -54,6 +56,14 @@ impl StrikePermission {
         self.target_life
     }
 
+    pub(crate) fn freeze_aim(&mut self, seconds: f64) {
+        self.aimed_seconds = Some(seconds);
+    }
+
+    pub(crate) fn aimed_seconds(&self) -> Option<f64> {
+        self.aimed_seconds
+    }
+
     pub(crate) fn valid_for_source(&self, actor: &Entity) -> bool {
         actor
             .physical_life()
@@ -65,6 +75,7 @@ impl StrikePermission {
             && self.source_life == life
             && is_safe_record_id(&self.target_id)
             && self.target_life <= crate::identity::MAX_SAFE_INTEGER
+            && self.aimed_seconds.is_none_or(|seconds| seconds.is_finite() && seconds >= 0.0)
             && self.attack_digest == digest
             && digest.len() == 64
             && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
@@ -76,6 +87,7 @@ impl StrikePermission {
             && self.target_id == target
             && self.target_life == life
             && is_safe_record_id(target)
+            && self.aimed_seconds.is_none_or(|seconds| seconds.is_finite() && seconds >= 0.0)
             && self.attack_digest.len() == 64
             && self
                 .attack_digest
@@ -162,6 +174,7 @@ pub(crate) fn prepare_digest(
             target_id: target.id.clone(),
             target_life: target.physical_life().ok_or(ExecutionError::MissingActor)?,
             attack_digest: attack_digest.into(),
+            aimed_seconds: None,
         },
         storage,
     ))

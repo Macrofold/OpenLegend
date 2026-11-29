@@ -55,16 +55,19 @@ function withAim(
   command: CommandInput,
   aim: PhysicalAimPoint,
   source: RangedAttackSource,
+  input?: TimedReleaseInput,
 ): CommandInput {
   const next = { ...command };
   delete next.aimPoint;
   delete next.aimBasis;
   delete next.targetId;
   delete next.bodyReference;
-  if (leadTarget(aim, source)) {
+  const quick = !!source.spread && input?.kind === 'ordinary';
+  const precise = !!source.spread && source.pointFire && !!input && input.kind !== 'ordinary';
+  if (leadTarget(aim, source) && !precise) {
     next.targetId = aim.targetId;
     next.bodyReference = aim.bodyReference;
-  } else if (source.pointFire) {
+  } else if (source.pointFire && !quick) {
     next.aimPoint = aim.position;
     next.aimBasis = aimBasis(aim);
     // Identifiable scenery can supply an entity basis without a map shape ID.
@@ -79,6 +82,7 @@ interface Attempt {
   sequence: number;
   source: NonNullable<GameView['player']['attackSource']>;
   command: CommandInput;
+  initialAim: PhysicalAimPoint;
   downAt: number;
   profile?: TimedReleaseProfile;
   phaseOrigin?: number;
@@ -379,7 +383,12 @@ export function useActionExecution({
     value.frozen = undefined;
     const native: CommandInput = {
       ...(value.source.kind === 'ranged'
-        ? withAim({ type: 'release-shot', aimId: value.actionId }, frozen.aim, value.source)
+        ? withAim(
+            { type: 'release-shot', aimId: value.actionId },
+            frozen.aim,
+            value.source,
+            frozen.input,
+          )
         : { type: 'release-strike', expectedActionId: value.actionId }),
       execution: {
         operation: 'release',
@@ -447,6 +456,10 @@ export function useActionExecution({
       setMessage(source.reason ?? 'This attack is unavailable.');
       return;
     }
+    if (normal && source.kind === 'ranged' && source.spread && (!aim || !leadTarget(aim, source))) {
+      setMessage('Choose an opponent in view.');
+      return;
+    }
     if (
       !aim ||
       aim.targetId === latest.view.player.id ||
@@ -474,12 +487,13 @@ export function useActionExecution({
       sequence: ++sequence.current,
       source,
       command: native,
+      initialAim: aim,
       downAt: performance.now(),
     };
     attempt.current = value;
     setHasLiveAttempt(true);
     if (!source.profile) {
-      if (normal) release(aim, screen, true);
+      if (normal) release(aim, screen, 'ordinary');
       return;
     }
     publish(value, 'pending');
@@ -529,11 +543,31 @@ export function useActionExecution({
       if (value.frozen) void commitRelease(value);
       else showChallenge(value);
     });
-    if (normal) release(aim, screen, true);
+    if (normal) release(aim, screen, 'ordinary');
   }
-  function release(aim: PhysicalAimPoint | null, screen: ScreenPoint, ordinary = false) {
+  function release(
+    aim: PhysicalAimPoint | null,
+    screen: ScreenPoint,
+    inputMode: 'pointer' | 'ordinary' | 'deliberate' = 'pointer',
+  ) {
     const value = attempt.current;
     if (!value || value.cancelled) return;
+    const held =
+      inputMode === 'deliberate' ||
+      (inputMode === 'pointer' && performance.now() - value.downAt >= ATTACK_HOLD_MS);
+    if (!held && value.source.kind === 'ranged' && value.source.spread) {
+      if (
+        inputMode === 'ordinary' &&
+        (!aim || !leadTarget(aim, value.source)) &&
+        leadTarget(value.initialAim, value.source)
+      )
+        aim = value.initialAim;
+      if (!aim || !leadTarget(aim, value.source)) {
+        cancel();
+        setMessage('Choose an opponent in view.');
+        return;
+      }
+    }
     if (!aim || aim.targetId === current.current.view?.player.id) {
       cancel();
       setMessage('No visible aim point.');
@@ -565,7 +599,7 @@ export function useActionExecution({
           enabled: true,
           command:
             value.source.kind === 'ranged'
-              ? withAim(value.command, aim, value.source)
+              ? withAim(value.command, aim, value.source, { kind: 'ordinary' })
               : value.command,
         },
         undefined,
@@ -573,18 +607,19 @@ export function useActionExecution({
       );
       return;
     }
-    const timed =
-      !ordinary &&
-      value.phaseOrigin !== undefined &&
-      value.profile !== undefined &&
-      performance.now() - value.downAt >= ATTACK_HOLD_MS;
+    const timed = held && value.phaseOrigin !== undefined && value.profile !== undefined;
     const input: TimedReleaseInput =
       timed && value.profile
         ? {
             kind: 'timed-release',
             phase: timingPhase(value.phaseOrigin!, performance.now(), value.profile.periodSeconds),
           }
-        : { kind: 'ordinary' };
+        : {
+            kind:
+              held && value.source.kind === 'ranged' && value.source.spread
+                ? 'deliberate'
+                : 'ordinary',
+          };
     value.frozen = { aim, input };
     if (value.actionId) void commitRelease(value);
   }
@@ -867,27 +902,27 @@ export function useActionExecution({
     point.current = sampled;
     return sampled;
   }
-  function recoveredRelease() {
+  function recoveredRelease(ordinary = false) {
     const latest = current.current,
       action = latest.view?.player.action,
       p = aimAtCursor();
-    if (!action?.execution || receiptRef.current.pending || !p) return;
+    const source = latest.view?.player.attackSource;
+    const assisted = ordinary && source?.kind === 'ranged' && !!source.spread;
+    if (!action?.execution || receiptRef.current.pending || (!p && !assisted)) return;
     const release = action.controls?.find((choice) =>
       ['release-shot', 'release-strike'].includes(choice.command.type),
     );
     if (!release) return;
-    const aim = p.aim;
-    if (release.command.type === 'release-shot' && !aim) {
+    const aim = p?.aim;
+    if (release.command.type === 'release-shot' && !aim && !assisted) {
       setMessage('Choose a visible place to aim.');
       return;
     }
     void receiptRef.current.dispatch({
       ...release,
       command:
-        release.command.type === 'release-shot' &&
-        aim &&
-        latest.view?.player.attackSource?.kind === 'ranged'
-          ? withAim(release.command, aim, latest.view.player.attackSource)
+        release.command.type === 'release-shot' && aim && source?.kind === 'ranged'
+          ? withAim(release.command, aim, source, { kind: ordinary ? 'ordinary' : 'deliberate' })
           : release.command,
     });
   }
@@ -924,20 +959,20 @@ export function useActionExecution({
     },
     attackNormally() {
       if (!attempt.current && current.current.view?.player.action?.execution) {
-        recoveredRelease();
+        recoveredRelease(true);
         return;
       }
       const p = aimAtCursor();
       if (!p) return;
       const aim = p.aim;
-      if (attempt.current) release(aim, p.screen, true);
+      if (attempt.current) release(aim, p.screen, 'ordinary');
       else begin(aim, p.screen, true);
     },
     release() {
       if (!attempt.current) recoveredRelease();
       else {
         const p = aimAtCursor();
-        if (p) release(p.aim, p.screen);
+        if (p) release(p.aim, p.screen, 'deliberate');
       }
     },
     cancelReview(reviewId: string, expectedActionId?: string) {

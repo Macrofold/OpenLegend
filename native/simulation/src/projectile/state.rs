@@ -95,6 +95,8 @@ pub(crate) struct ProjectileFlight {
     pub remaining_range: f64,
     pub injury: f64,
     pub handling: f64,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub spread_radius: Option<f64>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -185,6 +187,7 @@ impl ProjectileFlight {
             remaining_range: weapon.range,
             injury,
             handling,
+            spread_radius: None,
             execution: None,
             near_pass_observed_lives: None,
             encounters: None,
@@ -243,6 +246,7 @@ impl ProjectileFlight {
             || self.speed <= 0.0
             || self.injury < 0.0
             || !(0.0..=1.0).contains(&self.handling)
+            || self.spread_radius.is_some_and(|radius| !(0.0 < radius && radius < 90.0))
         {
             return Err(InstallError::CurrentFormat);
         }
@@ -273,7 +277,11 @@ impl ProjectileFlight {
     }
 
     pub(crate) fn contact_factor(&self) -> f64 {
-        self.execution.as_ref().map_or(1.0, |score| score.contact_factor())
+        if self.spread_radius.is_some() {
+            1.0
+        } else {
+            self.execution.as_ref().map_or(1.0, |score| score.contact_factor())
+        }
     }
 
     pub(crate) fn injury_factor(&self) -> f64 {

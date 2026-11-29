@@ -1,0 +1,133 @@
+//! Resolve an opening's exact selected fit assets once during installation.
+//! The canonical world manifest retains the pins, while decoded geometry
+//! lives in a single immutable owner shared by its participating bodies.
+
+use super::{DefinitionAllocation, InstallError, reserve_typed_parse};
+use crate::combat_pose::{CombatFit, FitError, ValidatedFit};
+use crate::host::retained_size::{HeapBytes, map_storage};
+use crate::host::{ByteBudget, ResidentReservation};
+use indexmap::IndexMap;
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct CombatFitReference {
+    body_profile: String,
+    asset_path: String,
+    sha256: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct CombatFitInput {
+    sha256: String,
+    /// Exact UTF-8 bytes prepared by the asset owner, outside the saved rows.
+    source: String,
+}
+
+struct InstalledFit {
+    sha256: String,
+    value: ValidatedFit,
+    _storage: ResidentReservation,
+}
+
+pub(super) struct CombatFits {
+    by_body: IndexMap<String, InstalledFit>,
+    maximum_reach_ratio: f64,
+    _storage: ResidentReservation,
+}
+
+impl CombatFits {
+    pub(super) fn new(
+        references: Vec<CombatFitReference>,
+        inputs: Vec<CombatFitInput>,
+        budget: &ByteBudget,
+    ) -> Result<Self, InstallError> {
+        if references.len() != inputs.len() {
+            return Err(InstallError::DefinitionPin);
+        }
+        let bytes =
+            map_storage::<String, InstalledFit>(references.len()).ok_or(InstallError::Capacity)?;
+        let table = budget.reserve(bytes).map_err(|_| InstallError::Capacity)?;
+        let mut by_body = IndexMap::new();
+        let mut maximum_reach_ratio = 1.0_f64;
+        by_body
+            .try_reserve(references.len())
+            .map_err(|_| InstallError::Capacity)?;
+        for (reference, input) in references.into_iter().zip(inputs) {
+            if reference.body_profile.is_empty()
+                || reference.asset_path.is_empty()
+                || by_body.contains_key(&reference.body_profile)
+                || reference.sha256 != input.sha256
+                || reference.sha256 != crate::encoding::sha256_hex(input.source.as_bytes())
+            {
+                return Err(InstallError::DefinitionPin);
+            }
+            let mut funding = reserve_typed_parse::<CombatFit>(
+                &input.source,
+                CombatFit::array_item_bytes(),
+                CombatFit::map_entry_bytes(),
+                budget,
+            )?;
+            let raw: CombatFit = serde_json::from_str(&input.source)
+                .map_err(|_| InstallError::DefinitionFamily("combat fit"))?;
+            let validation = budget
+                .reserve(ValidatedFit::validation_bytes(&raw).ok_or(InstallError::Capacity)?)
+                .map_err(|_| InstallError::Capacity)?;
+            let value = ValidatedFit::new(raw).map_err(|error| match error {
+                FitError::Capacity => InstallError::Capacity,
+                _ => InstallError::DefinitionFamily("combat fit"),
+            })?;
+            let ratio = value.reach() / value.reference_height();
+            if !ratio.is_finite() {
+                return Err(InstallError::DefinitionFamily("combat fit scale"));
+            }
+            maximum_reach_ratio = maximum_reach_ratio.max(ratio);
+            drop(validation);
+            let bytes = value
+                .heap_bytes()
+                .and_then(|bytes| bytes.checked_add(reference.body_profile.capacity()))
+                .and_then(|bytes| bytes.checked_add(input.sha256.capacity()))
+                .ok_or(InstallError::Capacity)?;
+            if funding.bytes() < bytes {
+                funding.resize(bytes).map_err(|_| InstallError::Capacity)?;
+            }
+            let storage = budget
+                .adopt_record(
+                    funding
+                        .split_off(bytes)
+                        .map_err(|_| InstallError::Capacity)?,
+                )
+                .map_err(|_| InstallError::Capacity)?;
+            by_body.insert(
+                reference.body_profile,
+                InstalledFit {
+                    value,
+                    sha256: input.sha256,
+                    _storage: storage,
+                },
+            );
+        }
+        Ok(Self {
+            by_body,
+            maximum_reach_ratio,
+            _storage: budget
+                .adopt_record(table)
+                .map_err(|_| InstallError::Capacity)?,
+        })
+    }
+
+    pub(super) fn fit_for(&self, body_profile: &str) -> Option<&ValidatedFit> {
+        self.by_body.get(body_profile).map(|entry| &entry.value)
+    }
+
+    pub(super) fn fit_digest(&self, body_profile: &str) -> Option<&str> {
+        self.by_body
+            .get(body_profile)
+            .map(|entry| entry.sha256.as_str())
+    }
+
+    pub(super) fn maximum_reach_ratio(&self) -> f64 {
+        self.maximum_reach_ratio
+    }
+}

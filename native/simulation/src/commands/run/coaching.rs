@@ -30,7 +30,7 @@ impl CommandCursor {
         let Some(def) = installed
             .attributes
             .get(&pick.attribute_id)
-            .filter(|d| d.value().practice.is_some())
+            .filter(|d| d.value().coaching().is_some())
         else {
             self.coaching_refuse(
                 "coaching-unavailable",
@@ -43,6 +43,7 @@ impl CommandCursor {
             .practice
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
+        let coaching = profile.coaching.as_ref().ok_or(ExecutionError::Invariant)?;
         let actor = core
             .state
             .physical
@@ -66,7 +67,7 @@ impl CommandCursor {
             || pick.operation != Choice::Request && matching.is_none()
             || pick.target_id == actor.id
         {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+            self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
             return self.drive(core, None);
         }
         if pick.operation.ends() {
@@ -74,16 +75,16 @@ impl CommandCursor {
                 && matching
                     .is_none_or(|l| l.phase != LessonPhase::Requested || l.coach_id != actor.id)
             {
-                self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+                self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
                 return self.drive(core, None);
             }
             return self.apply_coaching(core);
         }
         let other = other.ok_or(ExecutionError::MissingActor)?;
-        if !core.state.coaching_party_available(actor, profile)?
-            || !core.state.coaching_party_available(other, profile)?
+        if !core.state.coaching_party_available(actor, coaching)?
+            || !core.state.coaching_party_available(other, coaching)?
         {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+            self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
             return self.drive(core, None);
         }
         let rank = |e: &crate::state::Entity| {
@@ -125,7 +126,7 @@ impl CommandCursor {
                 }) {
                     self.coaching_refuse(
                         "observation-required",
-                        &profile.presentation.observation_required,
+                        &coaching.presentation.observation_required,
                     )?;
                     return self.drive(core, None);
                 }
@@ -142,7 +143,7 @@ impl CommandCursor {
             _ => false,
         };
         if !applicable {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+            self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
             return self.drive(core, None);
         }
         self.ask_coaching_sight(core, false)
@@ -200,7 +201,7 @@ impl CommandCursor {
         let profile = installed
             .attributes
             .get(&pick.attribute_id)
-            .and_then(|d| d.value().practice.as_ref())
+            .and_then(|d| d.value().coaching())
             .ok_or(ExecutionError::Invariant)?;
         if seen.seen(if back {
             self.actor_id()
@@ -246,7 +247,7 @@ impl CommandCursor {
             let d = i
                 .attributes
                 .get(&self.coaching_selection()?.attribute_id)
-                .and_then(|d| d.value().practice.as_ref())
+                .and_then(|d| d.value().coaching())
                 .ok_or(ExecutionError::Invariant)?;
             self.coaching_refuse("coaching-unavailable", &d.presentation.unavailable)?;
             return self.drive(core, None);
@@ -304,7 +305,7 @@ impl CommandCursor {
             .installed
             .attributes
             .get(&lesson.pin.id)
-            .and_then(|a| a.value().practice.as_ref())
+            .and_then(|a| a.value().coaching())
             .ok_or(ExecutionError::Invariant)?;
         let result = outcome(false, "cancelled", &p.presentation.cancel_result);
         match core.begin_finish_action(&actor, &action, result)? {
@@ -327,8 +328,7 @@ impl CommandCursor {
             .ok_or(ExecutionError::Invariant)?;
         let p = &def
             .value()
-            .practice
-            .as_ref()
+            .coaching()
             .ok_or(ExecutionError::Invariant)?
             .presentation;
         let own = self.actor_id().to_owned();
@@ -408,8 +408,7 @@ impl CommandCursor {
                 Choice::Feedback => {
                     let contract = def
                         .value()
-                        .practice
-                        .as_ref()
+                        .coaching()
                         .ok_or(ExecutionError::Invariant)?;
                     let action = Action::coaching(
                         String::new(),
