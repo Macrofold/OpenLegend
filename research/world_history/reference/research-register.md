@@ -1,8 +1,8 @@
 # Research register
 
-**Current state:** broad survey completed and reviewed, 29 November 2026. This is the single current coverage record, not a claim to have covered all human history. Root branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` remote `main` commit `5f7faa6f3eae28d886bb175b373830211028c471`.
+**Current state:** extended coverage research and review in progress, 29 November 2026. This is the single current coverage record, not a claim to have covered all human history. Root branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` remote `main` commit `5f7faa6f3eae28d886bb175b373830211028c471`.
 
-## Coverage completed
+## Regional overview coverage
 
 | Area | Coverage | Status |
 | --- | --- | --- |
@@ -42,11 +42,11 @@ The main window is approximately 800–1600 CE. Earlier foundations and later co
 - **Images:** captions and four image registers record sources, dates, rendering URLs, and rights where established. Uncertain rights remain explicitly uncertain. External references are not imported production-game assets.
 - **Review:** drafts were checked across contributors for source fit, chronological mistakes, shared-source concentration, and unsupported generalization. Collection checks cover footnotes, relative links, section anchors, image responses, and the restriction to research documentation and navigation changes.
 
-**Collection verification snapshot:** 30 Markdown files in this collection, 12 regional surveys, 11 comparative chapters, 553 numbered source notes, and 66 image placements using 63 distinct rendering URLs. All 63 image endpoints returned valid image data during the final check. No unresolved footnotes, missing relative-link targets, or missing explicit section anchors were found. External hosts and source pages can change after this review.
+**First-edition verification snapshot:** 30 Markdown files in this collection, 12 regional surveys, 11 comparative chapters, 553 numbered source notes, and 66 image placements using 63 distinct rendering URLs. All 63 image endpoints returned valid image data during the final check. No unresolved footnotes, missing relative-link targets, or missing explicit section anchors were found. External hosts and source pages can change after this review.
 
-## Specific next research targets
+## Coverage work in progress
 
-The broad survey is complete for this pass. A later pass should deepen selected cases rather than repeat the entire geographic sweep.
+The first overview did not yet provide enough situated detail in several areas. This continuation fills substantive gaps within the original brief. Deeper production-specific research is distinct from these current obligations.
 
 1. **Complete settlement profiles:** choose a few dated towns or villages and reconstruct weather, food, work, housing, water, government, family, belief, and leisure together.
 2. **Ordinary interiors and dress:** prioritize excavated houses, inventories, repaired garments, and modest objects. Museum collections already supply abundant luxury references.
@@ -62,3 +62,12 @@ The broad survey is complete for this pass. A later pass should deepen selected 
 ## Resume point
 
 Read this register, the [collection index](../README.md), and the relevant chapter's sources and remaining questions. Start from an explicit question and a named place, period, social setting, or object. Add verified findings to the existing owner where they fit; create a new chapter only for a distinct subject. Update the coverage and remaining questions here. Preserve source links, date ranges, image provenance, and the separation between evidence and optional Open Legend ideas.
+
+## Completion criteria for the broad reference
+
+- Each requested geographic area has distinct named historical settings and dates, with enough concrete facts to understand local life rather than only a list of monuments or dynasties.
+- The requested subjects are covered across the collection, including ordinary, prosperous, privileged, and ruling households where the evidence permits; no mechanical requirement makes every community fit an identical template.
+- Thin local coverage is addressed through linked profiles. Clothing, beliefs and stories, language, and technical development receive practical comparative references where the original thematic chapters were too abstract.
+- Facts have traceable supporting sources; major uncertainties, later comparisons, and limited source access are stated without burying the encyclopedia text in repeated methodological warnings.
+- Useful images have accurate captions and source records. Navigation includes a geographic/cultural finder and clear reading routes.
+- An independent final review finds no remaining material omission from the agreed broad scope, unsupported central claim, or unresolved documentation defect. Specialist research for later production choices remains possible without constituting unfinished broad research.

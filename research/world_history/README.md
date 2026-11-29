@@ -2,7 +2,7 @@
 
 An illustrated, comparative reference for a human, romanticized medieval world with extensive cultural exchange. This collection teaches historical possibilities; it does not establish game canon or implementation requirements.
 
-**Research status:** broad survey completed and reviewed on 29 November 2026. The [research register](reference/research-register.md) records coverage, evidence limits and where to resume.
+**Research status:** regional overview complete; substantive local profiles and thematic gaps are being researched and reviewed. Updated 29 November 2026. The [research register](reference/research-register.md) records coverage, evidence limits and where to resume.
 
 ## The creative question
 
