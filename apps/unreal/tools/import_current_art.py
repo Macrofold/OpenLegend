@@ -143,6 +143,33 @@ def export_combat_fit(fit, assets):
         return {"x": -vector.y / 100, "y": vector.z / 100, "z": vector.x / 100}
 
     spheres = [{**sphere, "bone": imported_bone(sphere["bone"])} for sphere in fit.get("spheres", [])]
+    output = Path(fit["export"])
+    if guard := fit.get("guardAttachment"):
+        _, clip, *_ = next(row for row in clips if row[0] == fit["motion"]["guard"])
+        held = pose_api.get_anim_pose_at_time(clip, clip_api.get_sequence_length(clip), options)
+        bone = imported_bone(guard["bone"])
+        hand = pose_api.get_bone_pose(held, bone, unreal.AnimPoseSpaces.WORLD)
+        origin = unreal.Vector(*guard["offsetCm"])
+        radius = guard["sphereRadiusCm"]
+        rotation = hand.rotation
+        inverse_scale = 1.0 / hand.scale3d.x
+        # Both imports use the same component axes. Keep the plate upright in the
+        # held pose, then let the released animation carry it with the off hand.
+        mount = rotation.unrotate_vector(origin) * inverse_scale
+        output.with_suffix(".mount.json").write_text(json.dumps({
+            "appearance": guard["appearance"], "bone": bone,
+            "transform": [mount.x, mount.y, mount.z, -rotation.x, -rotation.y, -rotation.z, rotation.w,
+                          inverse_scale],
+        }), encoding="utf-8")
+        for height, half_width in guard["faceRowsCm"]:
+            intervals = math.ceil(half_width * 2 / (1.35 * radius))
+            columns = (0,) if not intervals else (half_width * (2 * i / intervals - 1)
+                                                    for i in range(intervals + 1))
+            for lateral in columns:
+                offset = rotation.unrotate_vector(origin + unreal.Vector(lateral, 0, height))
+                spheres.append({"key": f"guard-{len(spheres) + 1}", "region": "guard-surface", "bone": bone,
+                                "offset": game_vector(offset), "radius": radius / 100,
+                                "layer": 0, "guard": True})
     for region in fit.get("regions", []):
         name = region["region"]
         bone = imported_bone(region["bone"])
@@ -224,7 +251,6 @@ def export_combat_fit(fit, assets):
         sphere["joint"] = joint_ids[sphere.pop("bone")]
     motion = {slot: {"clip": clip, "duration": lengths[clip] * fit["gameSecondsPerClipSecond"]}
               for slot, clip in fit.get("motion", {}).items()}
-    output = Path(fit["export"])
     output.write_text(json.dumps({"referenceHeight": fit["referenceHeight"], "joints": joints,
                                   "spheres": spheres, "clips": fit_clips, **({"motion": motion} if motion else {})},
                                  allow_nan=False, separators=(",", ":")), encoding="utf-8")

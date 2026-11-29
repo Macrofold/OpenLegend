@@ -34,21 +34,28 @@ void AOpenLegendScene::UpdateCombatPose(const FString& Id, FContact& Contact, co
 {
     const auto Source = Object(Row, TEXT("combatPose"));
     const auto* Model = Contact.Art.Model;
-    const bool bMatchedFit = Source && Model && !Model->FitDigest.IsEmpty()
-        && SameWireText(String(Source, TEXT("fitSha256")), Model->FitDigest);
+    const FString FitDigest = String(Source, TEXT("fitSha256"));
+    const bool bMatchedFit = Source && Model && !FitDigest.IsEmpty() && SameWireText(FitDigest, Model->FitDigest);
     const bool bSameBody = Contact.Projection
         && SameWireText(String(Row, TEXT("bodyReference")), String(Contact.Projection, TEXT("bodyReference")));
     if (bMatchedFit && Contact.CombatPose && bSameBody
         && Source == Object(Contact.Projection, TEXT("combatPose"))) return;
-    const auto PreviousAt = bSameBody ? DisplayedCombatTime(Contact) : TOptional<double>();
+    double PreviousAt = 0;
+    const bool bHasPreviousAt = bSameBody && DisplayedCombatPose(Contact, PreviousAt);
+    auto Old = MoveTemp(Contact.CombatPose);
     Contact.CombatPose.Reset();
+    auto History = MoveTemp(Contact.PreviousCombatPose);
+    Contact.PreviousCombatPose.Reset();
     FittedContacts.Remove(Id);
     if (!bMatchedFit || String(Row, TEXT("bodyReference")).IsEmpty()) return;
 
     FContact::FCombatPose Pose;
+    Pose.FitDigest = FitDigest;
     Pose.Reference = String(Source, TEXT("reference"));
     if (Pose.Reference.IsEmpty() || !Number(Source, TEXT("from"), Pose.From)
-        || !Number(Source, TEXT("until"), Pose.Until) || Pose.Until < Pose.From) return;
+        || !Number(Source, TEXT("until"), Pose.Until) || Pose.Until < Pose.From
+        || !Point(Object(Source, TEXT("fromRoot")), Pose.FromRoot)
+        || !Point(Object(Source, TEXT("untilRoot")), Pose.UntilRoot)) return;
     const auto Animation = Object(Source, TEXT("animation"));
     const auto* Binding = Model->FittedClips.Find(String(Animation, TEXT("clip")));
     if (!Binding || !Number(Animation, TEXT("fromPhase"), Pose.FromPhase)
@@ -61,6 +68,7 @@ void AOpenLegendScene::UpdateCombatPose(const FString& Id, FContact& Contact, co
         Pose.UntilHeading = UntilHeading;
     }
     Pose.bLooping = Binding->bLooping;
+    Pose.bGuard = Bool(Source, TEXT("guard"));
 
     const auto& Rows = Array(Source, TEXT("shapes"));
     if (Rows.IsEmpty()) return;
@@ -72,8 +80,26 @@ void AOpenLegendScene::UpdateCombatPose(const FString& Id, FContact& Contact, co
         if (!Point(Object(Shape, TEXT("center")), Sphere.Center)
             || !Number(Shape, TEXT("radius"), Sphere.Radius) || Sphere.Radius <= 0) return;
         Sphere.EndCenter = Sphere.Center;
-        if (const auto End = Object(Shape, TEXT("endCenter")); End && !Point(End, Sphere.EndCenter)) return;
+        if (Pose.From < Pose.Until && !Point(Object(Shape, TEXT("endCenter")), Sphere.EndCenter)) return;
         Pose.Reach = FMath::Max(Pose.Reach, FMath::Max(Sphere.Center.Size(), Sphere.EndCenter.Size()) + Sphere.Radius);
+    }
+    double PreviousKnot = Pose.From;
+    for (const auto& Value : Array(Source, TEXT("shapeKnots")))
+    {
+        const auto KnotRow = Record(Value);
+        auto& Knot = Pose.ShapeKnots.AddDefaulted_GetRef();
+        if (!Number(KnotRow, TEXT("at"), Knot.At) || Knot.At <= PreviousKnot || Knot.At >= Pose.Until) return;
+        PreviousKnot = Knot.At;
+        const auto& Centers = Array(KnotRow, TEXT("centers"));
+        if (Centers.Num() != Pose.Shapes.Num()) return;
+        Knot.Centers.Reserve(Centers.Num());
+        for (int32 Index = 0; Index < Centers.Num(); ++Index)
+        {
+            FVector Center;
+            if (!Point(Record(Centers[Index]), Center)) return;
+            Knot.Centers.Add(Center);
+            Pose.Reach = FMath::Max(Pose.Reach, Center.Size() + Pose.Shapes[Index].Radius);
+        }
     }
     if (!Binding->Loaded.IsValid())
     {
@@ -83,40 +109,70 @@ void AOpenLegendScene::UpdateCombatPose(const FString& Id, FContact& Contact, co
         Binding->Loaded = Clip;
     }
     Pose.Animation = Binding->Loaded;
-    Pose.At = FMath::Clamp(PreviousAt.Get(Pose.From), Pose.From, Pose.Until);
+    Pose.At = bHasPreviousAt ? FMath::Clamp(PreviousAt, Pose.From, Pose.Until) : Pose.From;
+    // A scene update can arrive while the displayed root is still consuming
+    // a previously disclosed part of the same run. Keep at most that tail.
+    if (bSameBody && Contact.WitnessedPath)
+    {
+        const double PathAt = Contact.WitnessedPath->At;
+        const auto Needed = [&](const TOptional<FContact::FCombatPose>& Candidate)
+        {
+            return Candidate && Candidate->From < Candidate->Until && Candidate->Until >= PathAt
+                && Candidate->From < Pose.From && SameWireText(Candidate->FitDigest, FitDigest);
+        };
+        if (Needed(Old) && (!Needed(History) || PathAt >= Old->From)) Contact.PreviousCombatPose = MoveTemp(Old);
+        else if (Needed(History)) Contact.PreviousCombatPose = MoveTemp(History);
+    }
     Contact.CombatPose = MoveTemp(Pose);
     FittedContacts.Add(Id);
 }
 
-TOptional<double> AOpenLegendScene::DisplayedCombatTime(const FContact& Contact)
+const AOpenLegendScene::FContact::FCombatPose* AOpenLegendScene::DisplayedCombatPose(const FContact& Contact, double& At)
 {
-    if (!Contact.CombatPose || Contact.SnapshotStep || Contact.Art.bLying) return {};
-    const auto& Pose = *Contact.CombatPose;
-    // A proved root path has a single clock even while its on-screen motion
-    // buffers. A stationary row may carry a newer pose on the same root.
-    const double At = Contact.WitnessedPath ? Contact.WitnessedPath->At
-        : Contact.bObservedMoving ? Contact.FootMeasuredAt.Get(Contact.SampleTime) : Pose.At;
-    if (At < Pose.From || At > Pose.Until) return {};
-    return At;
+    if (!Contact.CombatPose || Contact.SnapshotStep || Contact.Art.bLying) return nullptr;
+    const auto AtRoot = [&](const FContact::FCombatPose& Candidate)
+    {
+        if (At < Candidate.From || At > Candidate.Until) return false;
+        const double Alpha = Candidate.From == Candidate.Until ? 0.0 : (At - Candidate.From) / (Candidate.Until - Candidate.From);
+        return Contact.ShownFoot.Equals(FMath::Lerp(Candidate.FromRoot, Candidate.UntilRoot, Alpha), UE_DOUBLE_KINDA_SMALL_NUMBER);
+    };
+    At = Contact.WitnessedPath ? Contact.WitnessedPath->At
+        : Contact.bObservedMoving ? Contact.FootMeasuredAt.Get(Contact.SampleTime) : Contact.CombatPose->At;
+    if (AtRoot(*Contact.CombatPose)) return &*Contact.CombatPose;
+    if (Contact.WitnessedPath && Contact.PreviousCombatPose && AtRoot(*Contact.PreviousCombatPose))
+        return &*Contact.PreviousCombatPose;
+    return nullptr;
 }
 
 void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
 {
     auto& Art = Contact.Art;
-    const auto At = DisplayedCombatTime(Contact);
-    auto* Clip = At ? Cast<UAnimSequenceBase>(Contact.CombatPose->Animation.Get()) : nullptr;
+    double At;
+    const auto* Selected = DisplayedCombatPose(Contact, At);
+    auto* Clip = Selected ? Cast<UAnimSequenceBase>(Selected->Animation.Get()) : nullptr;
     if (!Clip)
     {
+        RefreshGuardMount(Art, false);
         if (Art.FittedPhase)
         {
+            auto* OrdinaryClip = Art.bMoving ? Art.Run.Get() : Art.Idle.Get();
+            const bool bSameClip = OrdinaryClip && OrdinaryClip == Art.FittedClip.Get();
             Art.FittedPhase.Reset();
             Art.FittedClip.Reset();
-            AnimateBody(Art, Art.bMoving, Art.bGaitHeld, true);
+            if (bSameClip)
+            {
+                // The missing proof ends exact picking immediately. The
+                // existing gait can keep playing from its displayed phase.
+                for (const auto& Part : Art.Parts)
+                    if (auto* Mesh = Cast<USkeletalMeshComponent>(Part.Get()))
+                        if (auto* Node = Mesh->GetSingleNodeInstance()) Node->SetPlaying(!Art.bGaitHeld);
+            }
+            else AnimateBody(Art, Art.bMoving, Art.bGaitHeld, true);
         }
         return;
     }
-    const auto& Pose = *Contact.CombatPose;
-    const double Alpha = Pose.From == Pose.Until ? 0.0 : (*At - Pose.From) / (Pose.Until - Pose.From);
+    const auto& Pose = *Selected;
+    const double Alpha = Pose.From == Pose.Until ? 0.0 : (At - Pose.From) / (Pose.Until - Pose.From);
     if (Pose.FromHeading && Pose.UntilHeading)
     {
         const double Start = ToSceneYaw(*Pose.FromHeading);
@@ -130,15 +186,21 @@ void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
         }
     }
     const double Phase = FMath::Lerp(Pose.FromPhase, Pose.UntilPhase, Alpha);
+    ApplyFittedAnimation(Art, Clip, Pose.bLooping, Phase);
+    RefreshGuardMount(Art, Pose.bGuard);
+}
+
+void AOpenLegendScene::ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase)
+{
     const bool bNewClip = Art.FittedClip.Get() != Clip;
     if (!bNewClip && Art.FittedPhase && *Art.FittedPhase == Phase) return;
-    const double Normalized = Pose.bLooping ? Phase - FMath::FloorToDouble(Phase) : FMath::Clamp(Phase, 0.0, 1.0);
+    const double Normalized = bLooping ? Phase - FMath::FloorToDouble(Phase) : FMath::Clamp(Phase, 0.0, 1.0);
     bool bDriven = false;
     for (const auto& Part : Art.Parts)
     {
         if (auto* Mesh = Cast<USkeletalMeshComponent>(Part.Get()))
         {
-            if (bNewClip) Mesh->PlayAnimation(Clip, Pose.bLooping);
+            if (bNewClip) Mesh->PlayAnimation(Clip, bLooping);
             if (auto* Node = Mesh->GetSingleNodeInstance())
             {
                 Node->SetPlaying(false);
@@ -163,21 +225,34 @@ TOptional<AOpenLegendScene::FCombatPick> AOpenLegendScene::PickFittedCombat(cons
     {
         const auto* Contact = Contacts.Find(Id);
         if (!Contact || !Contact->Art.FittedPhase || !Contact->Mesh.IsValid()) continue;
-        const auto At = DisplayedCombatTime(*Contact);
-        if (!At) continue;
-        const auto& Pose = *Contact->CombatPose;
+        double At;
+        const auto* Selected = DisplayedCombatPose(*Contact, At);
+        if (!Selected) continue;
+        const auto& Pose = *Selected;
         Cover.AddIgnoredComponent(Contact->Mesh.Get());
         const double Limit = Best ? Best->Distance : Range;
         if (!SphereEntry(Start, Direction, Limit, ToScene(Contact->ShownFoot), Pose.Reach * 100.0)) continue;
-        const double Alpha = Pose.From == Pose.Until ? 0.0 : (*At - Pose.From) / (Pose.Until - Pose.From);
-        for (const auto& Shape : Pose.Shapes)
+        const FContact::FCombatPose::FShapeKnot* Lower = nullptr;
+        const FContact::FCombatPose::FShapeKnot* Upper = nullptr;
+        for (const auto& Knot : Pose.ShapeKnots)
         {
-            const FVector Center = ToScene(Contact->ShownFoot + FMath::Lerp(Shape.Center, Shape.EndCenter, Alpha));
+            if (At <= Knot.At) { Upper = &Knot; break; }
+            Lower = &Knot;
+        }
+        const double From = Lower ? Lower->At : Pose.From;
+        const double Until = Upper ? Upper->At : Pose.Until;
+        const double Alpha = From == Until ? 0.0 : (At - From) / (Until - From);
+        for (int32 Index = 0; Index < Pose.Shapes.Num(); ++Index)
+        {
+            const auto& Shape = Pose.Shapes[Index];
+            const FVector& First = Lower ? Lower->Centers[Index] : Shape.Center;
+            const FVector& Last = Upper ? Upper->Centers[Index] : Shape.EndCenter;
+            const FVector Center = ToScene(Contact->ShownFoot + FMath::Lerp(First, Last, Alpha));
             const auto Distance = SphereEntry(Start, Direction, Best ? Best->Distance : Range,
                 Center, Shape.Radius * 100.0, true);
             if (!Distance || (Best && *Distance == Best->Distance
                 && Id.Compare(Best->Contact, ESearchCase::CaseSensitive) >= 0)) continue;
-            Best = FCombatPick{ToWorld(Start + Direction * *Distance), Id, Pose.Reference, *At, *Distance};
+            Best = FCombatPick{ToWorld(Start + Direction * *Distance), Id, Pose.Reference, At, *Distance};
         }
     }
     return Best;

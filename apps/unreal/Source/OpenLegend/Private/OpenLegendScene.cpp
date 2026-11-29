@@ -145,6 +145,7 @@ AOpenLegendScene::AOpenLegendScene()
             if (Binding.Split(TEXT("|"), &Appearance, &Assets))
                 Models.FindOrAdd(Appearance).Assets = MoveTemp(Assets);
         }
+        ReadGuardMounts(Section);
         Bindings.Reset();
         GConfig->GetArray(Section, TEXT("ModelYaw"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
@@ -339,6 +340,7 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
 {
     if (auto* SceneWorld = GetWorld(); SceneWorld && Art.IdleTimer.IsValid())
         SceneWorld->GetTimerManager().ClearTimer(Art.IdleTimer);
+    RefreshGuardMount(Art, false);
     for (const auto& Part : Art.Parts)
         if (Part.IsValid()) Part->DestroyComponent();
     if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();
@@ -386,10 +388,13 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     }
     if (Model && !Model->FitDigest.IsEmpty())
     {
-        const auto Pose = Object(Row, TEXT("combatPose"));
+        const auto Observed = Object(Row, TEXT("combatPose"));
+        const auto Pose = Observed ? Observed : Object(Row, TEXT("combatAnimation"));
+        const FString Clip = Observed ? String(Object(Pose, TEXT("animation")), TEXT("clip"))
+            : String(Pose, TEXT("clip"));
         double FittedHeight;
         if (SameWireText(String(Pose, TEXT("fitSha256")), Model->FitDigest)
-            && Model->FittedClips.Contains(String(Object(Pose, TEXT("animation")), TEXT("clip")))
+            && Model->FittedClips.Contains(Clip)
             && Number(Pose, TEXT("bodyHeight"), FittedHeight) && FittedHeight > 0)
             Height = FittedHeight; // The fitted clip already supplies the animated crouch.
     }
@@ -587,13 +592,16 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
             : FRotator(0, Yaw + Art.ModelYaw, 0).Quaternion();
         const FVector Origin = At + VisualRotation.RotateVector(Art.Offset);
         for (const auto& Part : Art.Parts)
-            if (Part.IsValid()) Part->SetWorldLocationAndRotation(Origin, VisualRotation);
+            if (Part.IsValid() && (Part->GetComponentLocation() != Origin
+                || !Part->GetComponentQuat().Equals(VisualRotation)))
+                Part->SetWorldLocationAndRotation(Origin, VisualRotation);
     }
 }
 
 void AOpenLegendScene::ClearActors()
 {
     FittedContacts.Reset();
+    OwnCombatAnimation.Reset();
     EntityRows.Reset();
     ContactHealth.Reset();
     OwnHealth.Reset();
@@ -1186,7 +1194,11 @@ void AOpenLegendScene::Apply(const FObject& View)
             OwnWidth = Width;
             OwnHeight = Height;
         }
-        if (OwnBody) UpdateArt(OwnArt, *OwnBody, Player, Height);
+        if (OwnBody)
+        {
+            UpdateArt(OwnArt, *OwnBody, Player, Height);
+            UpdateOwnCombatAnimation(Player);
+        }
         const auto Attributes = Player->TryGetField(TEXT("attributes"));
         const double Life = NumberOr(Player, TEXT("life"), -1);
         if (Life != OwnHealthLife) OwnHealth.Reset();
@@ -1426,14 +1438,9 @@ void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
     if (bMoved || !OwnBody->GetComponentRotation().Equals(Rotation))
         PlaceBody(*OwnBody, OwnArt, Foot, OwnHeight, Yaw);
     else if (!OwnArt.Parts.IsEmpty())
-    {
-        const FVector At = ToScene(Foot) + Rotation.RotateVector(OwnArt.Offset);
-        for (const auto& Part : OwnArt.Parts)
-            if (Part.IsValid() &&
-                (Part->GetComponentLocation() != At || !Part->GetComponentRotation().Equals(Rotation)))
-                Part->SetWorldLocationAndRotation(At, Rotation);
-    }
+        PlaceBodyArt(OwnArt, ToScene(Foot), Yaw);
     AnimateBody(OwnArt, bMoved);
+    TickOwnCombatAnimation();
 }
 
 TOptional<AOpenLegendScene::FHealthBar> AOpenLegendScene::BodyHealth(const FObject& Source, const FHealthBar* Previous)

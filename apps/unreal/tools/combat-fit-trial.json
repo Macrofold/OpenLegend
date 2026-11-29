@@ -3,6 +3,28 @@
     "bodyProfile": "person",
     "gameSecondsPerClipSecond": 60,
     "motion": { "idle": "idle", "moving": "run", "guard": "guard", "duck": "duck" },
+    "guardAttachment": {
+      "appearance": "study:shield-round-boards",
+      "sha256": "67d6af34e9f07c4551e78a4e8dd586f1b58408d3d3686555a496fbe9cc8b073c",
+      "bone": "LeftHand",
+      "offsetCm": [0, 7, -52],
+      "sphereRadiusCm": 4.5,
+      "faceRowsCm": [
+        [6, 0],
+        [12, 4],
+        [18, 6],
+        [24, 7],
+        [30, 8],
+        [36, 8],
+        [42, 9],
+        [48, 9],
+        [54, 10],
+        [60, 10],
+        [66, 11],
+        [72, 11],
+        [78, 8]
+      ]
+    },
     "clips": {
       "idle": { "assetSuffix": "Idle", "looping": true, "samples": 8 },
       "run": { "assetSuffix": "Run", "looping": true, "samples": 16 },

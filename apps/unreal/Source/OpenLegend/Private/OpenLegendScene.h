@@ -7,6 +7,7 @@
 #include "OpenLegendScene.generated.h"
 
 class UAnimationAsset;
+class UAnimSequenceBase;
 class UBillboardComponent;
 class UBoxComponent;
 class UDirectionalLightComponent;
@@ -86,6 +87,13 @@ private:
         FString Assets;
         double Yaw = 0;
         FString FitDigest;
+        struct FGuardMount
+        {
+            TWeakObjectPtr<UStaticMesh> Mesh;
+            FName Bone;
+            FTransform Transform;
+        };
+        TOptional<FGuardMount> GuardMount;
         struct FFittedClip
         {
             FString Asset;
@@ -100,6 +108,7 @@ private:
         TArray<TWeakObjectPtr<UMeshComponent>> Parts;
         TWeakObjectPtr<UBillboardComponent> Illustration;
         TWeakObjectPtr<UStaticMeshComponent> PictureMask;
+        TWeakObjectPtr<UStaticMeshComponent> HeldGuard;
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         TWeakObjectPtr<UAnimationAsset> FittedClip;
         const FInstalledModel* Model = nullptr;
@@ -162,16 +171,26 @@ private:
         };
         struct FCombatPose
         {
+            struct FShapeKnot
+            {
+                double At = 0;
+                TArray<FVector> Centers;
+            };
             FString Reference;
+            FString FitDigest;
             double From = 0, Until = 0, At = 0;
+            FVector FromRoot, UntilRoot;
             TArray<FCombatShape> Shapes;
+            TArray<FShapeKnot> ShapeKnots;
             TWeakObjectPtr<UAnimationAsset> Animation;
             double FromPhase = 0, UntilPhase = 0;
             TOptional<double> FromHeading, UntilHeading;
             double Reach = 0;
             bool bLooping = false;
+            bool bGuard = false;
         };
         TOptional<FCombatPose> CombatPose;
+        TOptional<FCombatPose> PreviousCombatPose;
         FBodyArt Art;
     };
 
@@ -282,7 +301,16 @@ private:
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMesh>> LoadedGuardMeshes;
     FBodyArt OwnArt;
+    struct FOwnCombatAnimation
+    {
+        TWeakObjectPtr<UAnimSequenceBase> Clip;
+        double Phase, Rate, Remaining, Received;
+        bool bLooping;
+    };
+    TOptional<FOwnCombatAnimation> OwnCombatAnimation;
     bool bUseArt = false;
     TSharedPtr<const FJsonValue> EntityRows;
     uint64 GeometryRevision = 0;
@@ -301,8 +329,9 @@ private:
     void AddSurroundingGround();
     void ClearActors();
     void UpdateCombatPose(const FString& Id, FContact& Contact, const OpenLegend::FObject& Row);
-    static TOptional<double> DisplayedCombatTime(const FContact& Contact);
+    static const FContact::FCombatPose* DisplayedCombatPose(const FContact& Contact, double& At);
     void ApplyCombatAnimation(FContact& Contact);
+    static void ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase);
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     void UpdateWaterDaylight(float Daylight);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
@@ -315,6 +344,10 @@ private:
     bool UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const OpenLegend::FObject& Row,
         double Height);
     void ClearArt(FBodyArt& Art);
+    void ReadGuardMounts(const TCHAR* Section);
+    void RefreshGuardMount(FBodyArt& Art, bool bHeld);
+    void UpdateOwnCombatAnimation(const OpenLegend::FObject& Player);
+    void TickOwnCombatAnimation();
     void UpdatePictureAnimation(FBodyArt& Art);
     static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false, bool bForce = false);
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,

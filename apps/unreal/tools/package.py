@@ -388,6 +388,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
             profile = specification["bodyProfile"]
             if not isinstance(profile, str) or not re.fullmatch(r"[a-zA-Z0-9_.:-]+", profile):
                 raise ValueError(f"Invalid body profile in combat fit for {appearance}.")
+            if guard := specification.get("guardAttachment"):
+                source, *_ = contacts[guard["appearance"]]
+                if inputs[source]["sha256"] != guard["sha256"]:
+                    raise ValueError(f"Refit the guard for the selected attachment on {appearance}.")
             combat_fits[appearance] = {
                 **specification,
                 "referenceHeight": heights[appearance],
@@ -611,6 +615,15 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
             if appearance in prepared_combat_models:
                 fit_receipts[appearance]["preparedMeshSha256"] = prepared_combat_models[appearance]
             settings.append(f"+CombatFit={json.dumps(f'{appearance}|{sha256}')}")
+            if specification.get("guardAttachment"):
+                mount = json.loads(source.with_suffix(".mount.json").read_text(encoding="utf-8"))
+                values = mount["transform"]
+                if (len(values) != 8 or any(not math.isfinite(number) for number in values)
+                        or not re.fullmatch(r"[a-zA-Z0-9_.:-]+", mount["bone"])):
+                    raise ValueError(f"Invalid fitted guard transform for {appearance}.")
+                settings.append("+GuardMount=" + json.dumps("|".join((appearance, mount["appearance"],
+                    mount["bone"], *map(str, values)))))
+                fit_receipts[appearance]["guardAttachment"] = True
             clips = json.loads(source.with_suffix(".clips.json").read_text(encoding="utf-8"))
             for key, clip in clips.items():
                 if not re.fullmatch(r"[a-zA-Z0-9_.:-]+", key) or not re.fullmatch(
