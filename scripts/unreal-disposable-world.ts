@@ -5,8 +5,13 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { readAssetIndex } from '../apps/server/src/asset-configuration.js';
+import { AssetRepository } from '../apps/server/src/asset-repository.js';
 import { AuthorityRepository } from '../apps/server/src/authority.js';
-import { prepareWorldForStartup } from '../apps/server/src/initial-world-preparation.js';
+import {
+  initialWorldArtwork,
+  prepareWorldForStartup,
+} from '../apps/server/src/initial-world-preparation.js';
 import { PostgresDatabase } from '../apps/server/src/postgres.js';
 import {
   BASE_NATIVE_PROOF,
@@ -76,6 +81,7 @@ process.on('SIGTERM', shutdown);
 try {
   await initializeCollisionRuntime();
   const accounts = { creatorAccountIds: [account], playerAccountId: account };
+  const artwork = fits ? await readAssetIndex() : undefined;
   const world = fits
     ? createWorld(undefined, accounts, { worldId, playerId: PLAYER_ID, residentId: NPC_ID })
     : createBaseNativeProofWorld(accounts, worldId);
@@ -93,7 +99,12 @@ try {
     validateModuleManifest(world.moduleManifest);
   }
   const opening = prepareWorldForStartup(
-    { world, speed: 1, manuallyPaused: !fits },
+    {
+      world,
+      speed: 1,
+      manuallyPaused: !fits,
+      ...(artwork ? initialWorldArtwork(artwork.release) : {}),
+    },
     new Map([[actor, account]]),
     [],
     false,
@@ -115,16 +126,33 @@ try {
   await writeRustGameServerStorage(
     release,
     database.url,
-    undefined,
+    artwork,
     true,
     receipt ? join(dirname(receipt), 'combat-fits') : undefined,
   );
   await cp(language, join(release, 'language'), { recursive: true });
   await cp(browser, join(release, 'browser'), { recursive: true });
   console.log(`Prepared world ${worldId} in database ${database.details.database}.`);
+  if (artwork)
+    console.log('Load the matching asset authority records and enter bind-artwork before serving.');
   console.log('Serve the release from a second terminal. Stop Rust before entering q here.');
   for await (const command of commands) {
-    if (command.trim() === 'q') break;
+    const name = command.trim();
+    if (name === 'q') break;
+    if (name === 'bind-artwork' && artwork) {
+      const db = new PostgresDatabase(database.url);
+      try {
+        await new AssetRepository(db).bindWorld({ accountId: account }, worldId, artwork.release);
+        console.log(`Bound the selected artwork to ${worldId}.`);
+      } catch (error) {
+        console.error(
+          'Could not bind the preview artwork. Check the asset authority records and retry.',
+          error,
+        );
+      } finally {
+        await db.close();
+      }
+    }
   }
 } finally {
   process.off('SIGINT', shutdown);

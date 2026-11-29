@@ -12,6 +12,7 @@
     "study:tavin-work-vest": "apps/client/src/props/art-study/source-tavin/tavin-work-vest-motion.glb"
   },
   "modelYawDegrees": {
+    "apps/client/src/props/art-study/source-sheet-people/ada-sheet-model.glb": -90,
     "apps/client/src/props/art-study/source-woodland-doe/woodland-doe-quiet-motion.glb": -90,
     "apps/client/src/props/art-study/source-woodland-stag/woodland-stag-quiet-motion.glb": -90
   },
