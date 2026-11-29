@@ -6,6 +6,8 @@
 
 ## A useful map of contrasts
 
+For a more situated comparison, read [Iberian cities and frontiers](../profiles/europe-americas/01-iberian-cities-and-frontiers.md): Granada's working palace city, Toledo's translators and synagogue, Catalan contracts and shipyards, and the Portuguese university.
+
 | Setting | What organized life | Particularly useful details |
 |---|---|---|
 | English agrarian village, twelfth–fourteenth centuries | Household holdings, lordship, parish, shared fields and grazing | Separate house plots and garden strips; unequal landholdings; manor, church, barns, and mills |

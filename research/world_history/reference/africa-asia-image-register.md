@@ -184,3 +184,23 @@
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/452204).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/452204/898291/main-image>.
 - **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+## Dated profile — Great Lakes communities and Kongo
+
+### AA19 — Kibiro salt-working landscape
+
+- **Used in:** [04-great-lakes-and-kongo.md](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md).
+- **Place/date:** Kibiro hot springs and salt mines, Uganda; photographed 28 September 2023.
+- **Image type:** Modern landscape photograph; not a medieval reconstruction. Medieval salt production is documented independently in the profile's archaeological sources.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Kibiro_hotsprings_and_salt_mines.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/8/85/Kibiro_hotsprings_and_salt_mines.jpg>.
+- **Rights/credit:** Micheal Kaluba, **CC BY-SA 4.0**, explicitly in file metadata; unmodified external reference.
+
+### AA20 — Kongo brass crucifix
+
+- **Used in:** [04-great-lakes-and-kongo.md](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md).
+- **Object/date/place:** Crucifix, Kongo artist, 16th–17th century; solid-cast brass, 27.3 cm high. Met 1999.295.7.
+- **Image type:** Modern museum photograph of original object; the museum's broad dating is retained.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/318323).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/318323/1355339/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.

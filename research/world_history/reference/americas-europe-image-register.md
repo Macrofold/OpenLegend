@@ -53,6 +53,16 @@ The links below were discovered on the named institutional pages and their image
 
 ## Selection notes and limits
 
+### Profile — Iberian cities and frontiers
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Court of the Lions, Alhambra | Nasrid palace architecture in a modern photograph, 5 March 2018; later conservation and restoration are not a medieval snapshot. | **Mervat**, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); unmodified reference. | [Commons record](https://commons.wikimedia.org/wiki/File:Alhambra_-_Court_of_the_Lions.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/3/35/Alhambra_-_Court_of_the_Lions.jpg) |
+| Silk curtain | Fifteenth-century original; probably Spain, with North African attribution also discussed by museum. | Met **52.20.14**, Purchase, Joseph Pulitzer Bequest, 1952; **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/451094) · [Image](https://images.metmuseum.org/CRDImages/is/original/DP217912.jpg) |
+| Star-shaped luster tile | First half of fifteenth century, probably Málaga; original ceramic, not a modern reconstruction. | Met **41.165.41**, H. O. Havemeyer Collection, Gift of Horace Havemeyer, 1941; **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/450457) · [Image](https://images.metmuseum.org/CRDImages/is/original/DP212532.jpg) |
+
+### General notes
+
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.
 - Some NMAI Mississippian object pages withheld imagery during this run pending further review. No older image URL was used to bypass that withholding; Cahokia's landscape and other publicly presented examples supply the illustrations instead.
 - The Library of Congress Taíno duho photograph was identified but its image endpoint returned a rate-limit error. It was not embedded; the verified Met bowl is used instead.

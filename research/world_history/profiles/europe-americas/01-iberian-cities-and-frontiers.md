@@ -1,0 +1,105 @@
+# Iberian cities and frontiers: Granada, Toledo, Barcelona, and Portugal
+
+[Collection index](../../README.md) · [Western Europe overview](../../regions/01-western-and-central-europe.md) · [Mediterranean overview](../../regions/03-byzantium-and-the-connected-mediterranean.md)
+
+**Window:** principally 1100–1500 CE. These examples connect Islamic Granada, Christian-ruled Toledo, the Crown of Aragon, and the independent Portuguese kingdom. They describe successive, overlapping worlds: Alfonso X's thirteenth-century court and fifteenth-century Nasrid households were not one society.
+
+## Crowns, cities, and unequal representation
+
+Iberian government was more varied than a single king ruling a culturally uniform territory. The **1188 assembly at León** included representatives of towns alongside the king, churchmen, and nobles. Its surviving decrees are unusually early evidence for urban participation in royal government. Representation did not make the population politically equal: the people empowered to speak for a town were not necessarily its laborers or dependents.[^leon]
+
+In **Catalonia**, the Corts developed three estates: clergy, nobility, and representatives of royal towns. The 1283 Barcelona assembly established a particularly consequential requirement for agreement between ruler and estates in legislation. Peasants and ordinary artisans lacked direct representation. The Crown of Aragon's institutions therefore offer a useful distinction between a ruler's sovereignty, the privileges of corporate bodies, and the political exclusion of much of the population.[^corts]
+
+The **Nasrid dynasty, 1232–1492**, ruled the last major Muslim kingdom in Iberia. Its Granada court supported luxury production and the Alhambra's palace complex. The dynastic union associated with Isabella of Castile and Ferdinand of Aragon in the later fifteenth century joined crowns while preserving distinct institutions; it should not be pictured as an instant merger into a centralized modern nation-state. Portugal remained a separate monarchy.[^nasrid][^crowns]
+
+## Granada: a palace city with industrial neighbors
+
+The Alhambra contained considerably more than ceremonial courtyards. Its **Alcazaba** housed guards and their families, with residences, baths, and a cistern. The court's administrative and residential quarters stood beside a supporting town containing shops, a mosque, baths, servants' and officials' houses, and workshops. Glass and ceramic furnaces, leatherworking, waterwheels, and a mint belonged to this urban system. Palace consumption depended on specialist work close at hand.[^urban]
+
+Water connected the monumental and productive landscapes. The Sultan's Canal brought water from the Darro River toward the Generalife and Alhambra. At the Generalife, a subterranean gallery, well, waterwheel, and storage pool helped raise water to higher cultivation areas. Vegetable gardens and agricultural spaces formed part of the royal estate. The current complex also contains twentieth-century additions, so a photograph is evidence for surviving architecture, not an unchanged medieval system.[^water]
+
+![Court of the Lions at the Alhambra, showing columns, arcades, and fountain](https://upload.wikimedia.org/wikipedia/commons/3/35/Alhambra_-_Court_of_the_Lions.jpg)
+
+*The Alhambra's Court of the Lions, Granada; modern photograph by **Mervat**, 5 March 2018. Surviving Nasrid palace architecture, maintained and restored over subsequent centuries. [Image record](https://commons.wikimedia.org/wiki/File:Alhambra_-_Court_of_the_Lions.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified reference.*
+
+### Houses and possessions
+
+Nasrid household archaeology and surviving furnishings show wooden doors, latticework, textiles, oil lamps, braziers, storage vessels, and differentiated kitchen and table ceramics. Cooking could take place in a courtyard or porch rather than a purpose-built kitchen. Wealthier tables could carry carefully decorated blue, white, and lustrous pottery; wooden spoons were more accessible than metal ones. Loom weights, spindle whorls, needles, and thimbles connect household appearance to the repeated labor of making and maintaining cloth.[^house]
+
+The **Partal houses**, probably dating to the early fourteenth century, are a corrective to an overly rigid “Islamic courtyard house” template: these small two-story residences did **not** have courtyards. Their surviving paintings depict hunting, a military return to camp, and festivities. They preserve unusual evidence for courtly clothing and activities. The landscaped gardens surrounding them today are largely a twentieth-century arrangement.[^partal]
+
+![Long red silk curtain with bands of script and geometric and vegetal panels](https://images.metmuseum.org/CRDImages/is/original/DP217912.jpg)
+
+*Silk curtain, fifteenth century, probably Spain; attribution between Spain and North Africa remains uncertain. Metropolitan Museum of Art, **52.20.14**, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/451094). Luxury silk hangings furnished wealthy households; this is an original textile, not a reconstructed room.*
+
+### Food, farming, and cost
+
+Nasrid foodways included cereal breads, semolina preparations and couscous; legumes and vegetables; olive oil; fruit and nuts; fish; and different meats. Expensive imported spices belonged unevenly to the diet. Honey, almonds, and fried dough were important in sweets. A list of available dishes is not a daily menu for every household: costly ingredients and elaborate preparations depended on purchasing power and occasion.[^food]
+
+Granada's **vega**, the fertile plain outside the city, depended on a network of channels and devices for dividing and redirecting water. Arabic documents, later land-distribution records, and archaeology together reveal the system. Farmers needed maintained channels and negotiated access as well as suitable soil. This gives an inhabited landscape of irrigated plots, villages, maintenance work, and contested resources around the more familiar palace gardens.[^irrigation]
+
+## Toledo: learning, worship, and changing security
+
+Twelfth-century Toledo became an important center for translating Arabic scholarship into Latin. **Gerard of Cremona** and **Dominicus Gundissalinus** pursued different bodies of work; their activity should not automatically be imagined as a single formal university or centrally organized “school.” Translation involved selecting texts and creating usable technical vocabulary, not merely substituting one alphabet for another.[^translation]
+
+The mid-fourteenth-century synagogue associated with **Samuel ha-Levi**, a high official of Pedro I of Castile, survives as El Tránsito. Its rectangular prayer hall combines elaborate plasterwork, a wooden roof, masonry and brick, and upper windows. The building demonstrates that shared techniques and artistic vocabularies could cross religious boundaries under Christian rule. Following the 1492 expulsion, the synagogue passed to the Order of Calatrava and was adapted to Christian uses.[^synagogue]
+
+These architectural exchanges coexisted with profound insecurity. Toledo's Jewish community suffered attacks in **1391**; the **1492 expulsion decree** forced Jews in the Spanish crowns to leave or convert. Monumental patronage and individual success at court cannot stand in for the legal and physical security of an entire religious community. Neither continuous harmony nor uninterrupted warfare adequately describes the peninsula.[^toledo]
+
+## Barcelona and Catalan towns: contracts, ships, and family economies
+
+The **Royal Shipyards of Barcelona** originated in the thirteenth century as a fortified coastal facility for building and maintaining the Aragonese monarchy's galleys. Their later history included enlargement and rebuilding; much of the appearance of the present halls reflects subsequent work. The site is evidence for organized maritime infrastructure, supplies, skilled labor, and royal naval ambitions—not just isolated boatbuilders on a beach.[^shipyard]
+
+Notarial contracts make Barcelona, Girona, and Vic unusually useful for understanding work below royal level. Research on **1250–1350** draws on thousands of transactions alongside Christian and Jewish legal writings. Women's work and property dealings varied by wealth, marriage, religion, and locality. A household could be a productive and commercial unit in which spouses' resources overlapped without becoming legally identical.[^work]
+
+Specific records preserve this complexity. In **1285**, Dura, widow of Samuel Cap of Barcelona, sold a vineyard outside the city. Scholarship on Jewish women's landholding finds transactions with Christian neighbors and procedures shaped by surrounding notarial practice. In **1318**, Judea, wife of Fabib Maimó, sold raw silk from her separate, extra-dotal property. Such cases reveal women as participants in property and commodity exchange; they do not establish equal access for women without assets or credit.[^land][^marriage]
+
+Marriage also connected cities. Jewish families arranging marriages between Vic and Barcelona weighed alliances, inheritance, and economic opportunity. Moving to a new city could alter a woman's commercial networks as well as her household. The same marriage could meet family ambitions while limiting particular opportunities for the bride. Romance and marital affection are difficult to recover from contracts, whose purpose was to formalize obligations and property.[^marriage]
+
+## Craft, dress, architecture, and performance across borders
+
+**Mudéjar architecture in Aragon**, especially from the twelfth century onward, used brick, glazed ceramic ornament, carved plaster, and decorated timber in buildings commissioned within Christian society. Towers and church interiors could combine these techniques with Gothic structural forms. Teruel Cathedral's painted wooden roof includes human figures, trades, heraldry, and animals, extending the visual vocabulary well beyond abstract ornament.[^mudejar]
+
+Lusterware production linked Nasrid centers including Málaga with **Manises near Valencia**, a major fifteenth-century producer serving customers across religious and political boundaries. Luxury ceramics and textiles traveled farther than many makers. Export does not require all consumers to share the maker's religion, language, or preferred clothing.[^nasrid]
+
+![Eight-pointed star-shaped tile with brown and gold vegetal ornament](https://images.metmuseum.org/CRDImages/is/original/DP212532.jpg)
+
+*Luster-painted earthenware tile, first half of the fifteenth century, probably Málaga; Metropolitan Museum of Art, **41.165.41**, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/450457). The grapevine and radiating plant decoration belong to a particular production tradition; the metallic-looking surface is ceramic luster, not solid gold.*
+
+Fifteenth-century **Castile also looked north**. Burgos merchants helped import Netherlandish paintings, sculpture, and tapestries, while immigrant artists worked for local patrons. Iberian taste was therefore not a closed choice between “Christian Gothic” and “Islamic ornament”: northern European objects and workshop practices entered the same environment.[^flanders]
+
+For music and storytelling, the **Cantigas de Santa Maria**, produced under Alfonso X, who reigned in 1252–1284, are unusually rich. The corpus contains 420 compositions in medieval Galician, including Marian miracle stories, praise songs, and material tied to worship; most preserve music, and some manuscripts have extensive narrative illustrations. These are court-sponsored devotional works, not a representative recording of every village's songs. Their stories nevertheless connect sacred intercession with sickness, danger, travel, and other recognizable human situations.[^cantigas]
+
+## Portugal: a distinct kingdom and a mobile university
+
+Portuguese monarchy had its own institutional history: Afonso Henriques used the royal title by **1143**, and papal recognition followed in **1179**. In **1290**, King Dinis founded a general study in Lisbon, with arts, canon law, civil law, and medicine. The university repeatedly moved between Lisbon and Coimbra before settling permanently in Coimbra in **1537**, just beyond this profile's main window. Education, patronage, and elite careers could be geographically mobile even when teaching belonged to a durable institution.[^portugal]
+
+## Open Legend notes — interpretation, not historical claims
+
+- Granada supplies a particularly useful city structure: guards' families, furnaces, gardens, water engineers, and palace officials share one fortified landscape. Give those connections visible routes and workplaces.
+- Catalan contracts suggest stories built around a marriage, a consignment of silk, a widow's vineyard, or competing town privileges. Social adventure can emerge from ordinary assets and relationships.
+- Shared craft traditions can support a convincing cultural mixture. A household's faith, a potter's workshop tradition, its owner's clothing, and the origin of a hanging need not all match.
+
+## Sources
+
+[^leon]: UNESCO, [The Decreta of León of 1188](https://www.unesco.org/en/memory-world/decreta-leon-1188-oldest-documentary-manifestation-european-parliamentary-system). The institutional evidence is more useful here than competitive claims about Europe's “first parliament.”
+[^corts]: Parliament of Catalonia, [Corts Generals de Catalunya](https://www.parlament.cat/pcat/parlament/historia-del-parlament/corts-generals-de-catalunya/), especially the 1283 agreement, three estates, and exclusions.
+[^nasrid]: Metropolitan Museum of Art, [The Art of the Nasrid Period, 1232–1492](https://www.metmuseum.org/essays/the-art-of-the-nasrid-period-1232-1492).
+[^crowns]: Spanish Official State Gazette, scholarly collection [Estudios de Historia del Derecho](https://www.boe.es/biblioteca_juridica/abrir_pdf.php?id=PUB-DH-2016-35), discussion of the personal union of Castile and Aragon and their retained institutions.
+[^urban]: Patronato de la Alhambra y Generalife, [Urban Structure](https://www.alhambra-patronato.es/en/edificios-lugares/estructura-urbana).
+[^water]: Patronato de la Alhambra y Generalife, [Water Ponds](https://www.alhambra-patronato.es/en/edificios-lugares/water-ponds).
+[^house]: Purificación Marinetto Sánchez, Patronato de la Alhambra y Generalife, [Household Items in the Nasrid Era](https://www.alhambra-patronato.es/en/disfrutar/household-items-in-the-nasrid-era).
+[^partal]: Patronato de la Alhambra y Generalife, [The Houses of the Partal](https://www.alhambra-patronato.es/en/elemento-del-mes/the-houses-of-the-partal).
+[^food]: Patronato de la Alhambra y Generalife, [La cocina nazarí](https://www.alhambra-patronato.es/la-cocina-nazari), 2015.
+[^irrigation]: Patronato de la Alhambra y Generalife, [Irrigation Systems in the City and the Vega of Granada](https://www.alhambra-patronato.es/en/disfrutar/irrigation-systems-in-the-city-and-the-vega-of-granada).
+[^translation]: Charles Burnett, [The Coherence of the Arabic-Latin Translation Program in Toledo in the Twelfth Century](https://www.cambridge.org/core/journals/science-in-context/article/abs/coherence-of-the-arabiclatin-translation-program-in-toledo-in-the-twelfth-century/E898FAE696E4D7EA152616BEB6D92345), *Science in Context* 14.
+[^synagogue]: Spanish Ministry of Culture, [Museo Sefardí: architectural history](https://www.cultura.gob.es/cultura/areas/museos/mc/arquitectura-museos/mapa-museos/museostoledo1/14-museo-sefardi0.html).
+[^toledo]: Castilla-La Mancha heritage service, [Judería de Toledo](https://www.turismocastillalamancha.es/es/cultura-y-patrimonio/monumentos/toledo/juderia-de-toledo).
+[^shipyard]: Museu Marítim de Barcelona, [Royal Shipyards of Barcelona](https://www.mmb.cat/en/visit/discover/shipyards-barcelona/).
+[^work]: Sarah Ifft Decker, [The Fruit of Her Hands: Jewish and Christian Women's Work in Medieval Catalan Cities](https://www.psupress.org/books/titles/978-0-271-09330-7.html), Penn State University Press, 2022.
+[^land]: Sarah Ifft Decker, [Minding the Manors: Gender, Acculturation, and Jewish Women's Landholding in Medieval Catalonia](https://jstudies.huji.ac.il/sites/default/files/jstudies/files/hispania_judaica_-_14_-_archive_-_e_02_-_dacker.pdf), *Hispania Judaica* 14.
+[^marriage]: Sarah Ifft Decker, [Between Two Cities: Jewish Women and Exogamous Marriage in Medieval Catalonia](https://www.academia.edu/87837220/Between_two_cities_Jewish_women_and_exogamous_marriage_in_medieval_Catalonia), author-posted version; *Journal of Medieval History* 45, 2019, DOI [10.1080/03044181.2019.1626270](https://doi.org/10.1080/03044181.2019.1626270).
+[^mudejar]: UNESCO World Heritage Centre, [Mudéjar Architecture of Aragon](https://whc.unesco.org/en/list/378/).
+[^flanders]: Ronda Kasl, [The Making of Hispano-Flemish Style: Art, Commerce, and Politics in Fifteenth-Century Castile](https://www.rijksmuseum.nl/en/collection/publication/The-making-of-Hispano-Flemish-style-art-commerce-and-politics-in-fifteenth-century-Castile--ad79d8047c0f15471b2c9e12c3b1b540), Rijksmuseum publication record and summary.
+[^cantigas]: University of Oxford, Centre for the Study of the Cantigas de Santa Maria, [Introduction](https://csm.mml.ox.ac.uk/?p=intro).
+[^portugal]: University of Coimbra, [Séculos XIII a XVI](https://www.uc.pt/sobrenos/historia/xiii-a-xvi/), institutional chronology.
