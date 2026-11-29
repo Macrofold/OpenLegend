@@ -16,6 +16,8 @@
 
 These contrasts are developed in the regional sources below. “Technology level” is especially misleading here: irrigation engineering, complex textiles, ocean hunting, botanical knowledge and monumental urban planning did not require the same package of draft animals, iron tools and wheeled carts found in Eurasia.
 
+**Situated household companion:** [Mesa Verde, Pecos and an ancestral Wendat village](../profiles/europe-americas/04-pueblo-and-wendat-households.md) follows courtyards, roof entrances, woven footwear, frost management, longhouse kinship and everyday tools. It explicitly distinguishes thirteenth-century Pueblo evidence from Wendat evidence around 1600.
+
 ## 2. Cahokia and the Mississippian world
 
 ### City and countryside

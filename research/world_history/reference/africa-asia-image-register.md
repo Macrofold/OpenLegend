@@ -273,3 +273,32 @@
 - **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Divrigi_Mosque_interior_DSCF2613.jpg).
 - **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/9/9f/Divrigi_Mosque_interior_DSCF2613.jpg>.
 - **Rights/credit:** R Prazeres, **CC BY-SA 4.0**, explicitly in file metadata; unmodified external reference.
+
+## Dated profile — Himalayan towns and monasteries
+
+### AA28 — Nepalese mandala with human donors
+
+- **Used in:** [05-himalayan-towns-and-monasteries.md](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md).
+- **Object/date/place:** Chakrasamvara Mandala, Nepal, c. 1100; painting on cloth, Met 1995.233.
+- **Image type:** Museum photograph of original ritual painting, including human donor figures. Divine bodily forms are iconography, not a physical depiction of a population.
+- **Canonical source:** [Met object record](https://www.metmuseum.org/art/collection/search/38021).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/38021/1839964/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; Rubin's reproduction also identifies CC0. Rogers Fund, 1995.
+
+### AA29 — Landscape around Lo Manthang
+
+- **Used in:** [05-himalayan-towns-and-monasteries.md](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md).
+- **Place/date:** Lo Manthang landscape, Mustang, Nepal; March 2014. File description says 20 March; camera metadata says 21 March, so caption uses the month.
+- **Image type:** Modern landscape photograph; illustrates dry slopes and irrigated patches, not medieval road alignments or an intact medieval town.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Lomanthang.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/6/6f/Lomanthang.jpg>.
+- **Rights/credit:** AjayKumarShrestha, **CC BY-SA 3.0** (one of the offered licenses); unmodified external reference.
+
+### AA30 — Gyantse Kumbum
+
+- **Used in:** [05-himalayan-towns-and-monasteries.md](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md).
+- **Place/date:** Gyantse Kumbum, Tsang, central Tibet, c. 1427–1442; photograph 2021.
+- **Image type:** Modern photograph of surviving religious monument, with subsequent repair and restoration.
+- **Canonical source:** [Shengnan Dong, Rubin Museum essay](https://rubinmuseum.org/projecthimalayanart/essays/gyantse-kumbum/), figure 1.
+- **Rendering URL:** <https://rubinmuseum.org/projecthimalayanart/wp-content/uploads/sites/2/2022/12/Object-055_Fig-01-2048x1366.jpg>.
+- **Rights/credit:** Photograph by **Shengnan Dong, 2021**, as credited by Rubin. No open reuse license verified; external reference only.

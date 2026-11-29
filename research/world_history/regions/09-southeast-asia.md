@@ -2,7 +2,7 @@
 
 > **Scope:** chiefly c. 800–1600 CE, with earlier foundations and later comparisons identified. “Southeast Asia” is a useful geographic grouping, not a single civilization. Mainland river valleys, mountain communities, maritime cities, and small islands had different institutions and material lives. This survey emphasizes selected places with strong accessible evidence; it is not a complete history of every present-day country.
 
-[Collection index](../README.md) · Related: [China, Korea, and Japan](08-china-korea-and-japan.md) · [Oceania and Australia](10-oceania-and-australia.md)
+[Collection index](../README.md) · [Situated profile: Melaka and Ayutthaya](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) · Related: [China, Korea, and Japan](08-china-korea-and-japan.md) · [Oceania and Australia](10-oceania-and-australia.md)
 
 ## 1. A map of environments and historical settings
 
@@ -126,7 +126,7 @@ The *kris* combines weapon, craft object, heirloom, and spiritual significance i
 
 ## Evidence limits and next research
 
-This is a broad first pass. Laos, upland communities, Borneo, Sulawesi, the Malay Peninsula outside major ports, and everyday Vietnamese life need dedicated follow-up. Cuisine, childbirth, medical practice, village law, and instruments deserve more local primary evidence. Most household textiles and buildings have perished; monuments and imported luxuries are disproportionately visible. Later ethnography helps formulate questions but cannot by itself date a practice to 1200.
+The [Melaka–Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) adds locally dated household, craft, legal, and commercial detail. Further deepening could prioritize Laos, upland communities, Borneo, Sulawesi, and everyday Vietnamese life. Cuisine, childbirth, medical practice, village law, and instruments deserve more local primary evidence. Most household textiles and buildings have perished; monuments and imported luxuries are disproportionately visible. Later ethnography helps formulate questions but cannot by itself date a practice to 1200.
 
 ## Sources
 
@@ -148,7 +148,7 @@ This is a broad first pass. Laos, upland communities, Borneo, Sulawesi, the Mala
 [^boar]: Metropolitan Museum of Art, [“Standing Boar”](https://www.metmuseum.org/art/collection/search/39060), 1987.142.259. Used for object uncertainty and comparison with slotted terracottas; the record's unsupported suggestion of Western derivation is not adopted.
 [^temasek]: John N. Miksic, [“Between Two Mandalas: Singapore, Siam, and Java”](https://ari.nus.edu.sg/publications/wps-51-between-two-mandalas-singapore-siam-and-java-the-benjamin-batson-memorial-lecture-2005/), Asia Research Institute, National University of Singapore (2005). Archaeological and textual synthesis; abstract and institutional summary consulted.
 [^melaka]: UNESCO World Heritage Centre, [“Melaka and George Town, Historic Cities of the Straits of Malacca”](https://whc.unesco.org/en/list/1223/). The site's two cities have different chronologies; George Town's later foundation is not used as medieval evidence.
-[^melaka-trade]: [“Foreign documents and the descriptions of Melaka between A.D. 1505–1511”](https://en.unesco.org/silkroad/sites/default/files/knowledge-bank-article/foreign_documents_and_the_descriptions_of_melaka_between_a.d._1505-1511_0.pdf), scholarly paper hosted by UNESCO's Silk Roads programme. Foreign accounts and seasonal entrepôt trade.
+[^melaka-trade]: Kenneth R. Hall, [“Commodity Flows, Diaspora Networking, and Contested Agency in the Eastern Indian Ocean c. 1000–1500”](https://www.cambridge.org/core/journals/trans-trans-regional-and-national-studies-of-southeast-asia/article/commodity-flows-diaspora-networking-and-contested-agency-in-the-eastern-indian-ocean-c-10001500/0D6BC7604A0D8F0459BF1565177483CB), *TRaNS* 4 (2016), DOI: 10.1017/trn.2016.21. Seasonal commerce and resident intermediaries; replaces a formerly accessible UNESCO-hosted PDF whose URL now redirects.
 [^malay-print]: National Library Board Singapore, [“Early Malay Printing”](https://biblioasia.nlb.gov.sg/all-sections/vol-13-issue-3-oct-dec-2017-early-malay-printing/). Used for pre-print linguistic and script background; printing itself belongs to later contexts.
 [^annals]: Library of Congress, [“Malay Annals”](https://www.loc.gov/item/2021668040/). Manuscript tradition and early-17th-century compilation; the digitized edition is later.
 [^butuan]: National Museum of the Philippines, [“Butuan”](https://www.nationalmuseum.gov.ph/our-museums/regional-area-and-site-museums/butuan/). Excavated boats and museum context.
