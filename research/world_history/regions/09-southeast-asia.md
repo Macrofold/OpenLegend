@@ -1,0 +1,167 @@
+# Southeast Asia: river kingdoms, island ports, and connected households
+
+> **Scope:** chiefly c. 800–1600 CE, with earlier foundations and later comparisons identified. “Southeast Asia” is a useful geographic grouping, not a single civilization. Mainland river valleys, mountain communities, maritime cities, and small islands had different institutions and material lives. This survey emphasizes selected places with strong accessible evidence; it is not a complete history of every present-day country.
+
+## 1. A map of environments and historical settings
+
+The region connected the Indian Ocean and South China Sea. Trade brought people and goods through it, while local courts, workshops, farmers, and sailors actively shaped those exchanges. Its artworks combine local choices with Hindu, Buddhist, and later Islamic traditions; describing this only as passive “Indianization” misses that agency. Tropical conditions also make the archaeological record uneven: stone, fired clay, and bronze survive more readily than textiles, timber, or manuscripts.[^smithsonian]
+
+| Setting | Useful period | Distinctive features |
+|---|---|---|
+| Angkor, present-day Cambodia | Mainly 9th–15th centuries | Khmer courts; monumental religious foundations embedded in an extensive engineered landscape. |
+| Bagan, present-day Myanmar | Mainly 11th–13th centuries | Ayeyarwady dry-zone capital; Buddhist donation, brick temples, painted interiors, agriculture and river access. |
+| Sukhothai and associated towns | 13th–15th centuries | Siamese courts, Buddhist monasteries, water management, and export ceramics. |
+| Đại Việt and Champa | Especially 11th–15th centuries | Distinct northern Red River and central-coastal political and religious settings; neither is an adequate label for all present-day Vietnam. |
+| Java and the Malay maritime world | Especially 13th–16th centuries | Majapahit, commercial ports, coastal Islamic polities, and inland agrarian landscapes. |
+| Butuan and other Philippine communities | Late first millennium onward | Boatbuilding, goldworking, imported ceramics, and connections across island seas. |
+
+The dates describe selected concentrations of evidence, not simultaneous beginnings or endings.[^angkor][^bagan][^sukhothai][^thanglong][^myson][^timeline][^butuan]
+
+## 2. Angkor: engineering, ritual, and ordinary commerce
+
+### Landscape and royal authority
+
+Angkor was more than a group of temples. Reservoirs, embankments, canals, roads, settlements, and agricultural land linked sacred centers to inhabited countryside. Kings monumentalized their authority through religious foundations; successive rulers could change the religious emphasis. Angkor Wat was associated with Vishnu, while Jayavarman VII's late-12th- and early-13th-century building program included the Buddhist Bayon and Angkor Thom. Religious change did not mean every household instantly adopted one uniform practice.[^angkor][^timeline]
+
+Water infrastructure served several purposes: holding and moving water, managing seasonal flooding, connecting places, and framing sacred space. Maintenance required continued labor and technical knowledge. Tree-ring research identifies severe 14th- and 15th-century droughts interspersed with strong monsoons; this is evidence for environmental stress interacting with political and infrastructural problems, not proof of one simple “climate destroyed the empire” explanation.[^water][^climate]
+
+### A market and a house, c. 1296–1297
+
+The Chinese visitor Zhou Daguan describes women selling goods from mats, with payments varying by transaction size: grain, cloth, and precious metals. He distinguishes officials' large residences from ordinary thatched houses and reports restrictions on roof tiles. He also records everyday writing in pale markings on darkened animal skin. These are unusually vivid observations, but they come through an outsider's interests and later textual transmission. They should not become universal rules for every Khmer village or century.[^zhou]
+
+![Market scene carved on the Bayon’s outer gallery](https://upload.wikimedia.org/wikipedia/commons/a/ab/Bayonmarket01.JPG)
+
+*Bayon market relief, Angkor, broadly late 12th–early 13th century; modern photograph uploaded 2005. Carved depictions are valuable for bodies, containers, gestures, and activity, but are composed images rather than unmediated snapshots. Photograph: Markalexander100, [source](https://commons.wikimedia.org/wiki/File:Bayonmarket01.JPG), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), unmodified.*[^bayon-image]
+
+Ceramic evidence adds a different view. Angkorian potters made local earthenware and glazed stoneware, including storage and serving vessels. Smithsonian research stresses that much Angkorian production was locally consumed; finding prestigious Chinese ceramics does not imply every local bowl was imported. Attribution also changes: some jars once called Cambodian have been reassigned to Vietnamese production.[^khmer-ceramics]
+
+**Social range:** the contrast is between royal and official households with privileged building materials, ordinary households differentiated by wealth, vendors, agricultural workers, and specialist producers. “Commoner” is not a synonym for destitute. Nor does female commercial visibility establish equal access to political or religious power.[^zhou][^reid]
+
+## 3. Other mainland worlds
+
+### Bagan: a landscape built through donations
+
+Bagan's large concentration of stupas, temples, monasteries, inscriptions, and paintings belongs especially to the 11th–13th centuries. Royal and other donors supported Buddhist merit-making through buildings, land, and labor. Its river setting and agricultural hinterland matter as much as its skyline: masonry monuments depended on people producing food, transporting materials, making bricks, decorating interiors, and sustaining religious establishments.[^bagan]
+
+![Temples and cultivated land in the Bagan plain](https://upload.wikimedia.org/wikipedia/commons/c/cb/Bagan_Central_Valley_%28226784699%29.jpeg)
+
+*Bagan's central plain, photographed 2013 by Francisco Anzola. This is a modern landscape containing medieval monuments and later conservation work; the vegetation and fields should not be treated as a precise reconstruction of the 1200s. [Source](https://commons.wikimedia.org/wiki/File:Bagan_Central_Valley_(226784699).jpeg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), unmodified.*
+
+### Siamese towns: ceramics, monasteries, and water
+
+Sukhothai, Si Satchanalai, and Kamphaeng Phet formed related urban centers with different emphases: administration, religious establishments and ceramics, and frontier defense. Reservoirs, ponds, canals, moats, and roads connected practical needs with royal authority. Brick and stucco religious buildings contrast with the more perishable architecture of much ordinary life. Inscriptions preserve early Thai writing and evidence about patronage and government; royal claims should be read as claims, not neutral descriptions of universal prosperity.[^sukhothai]
+
+Founded in 1350, Ayutthaya occupied a river island and developed into an international commercial capital. Its history extends well beyond this survey: the elaborate foreign contacts and surviving remains of the 17th–18th centuries must not all be transferred into 1350. River transport, customs revenue, foreign merchant communities, and court diplomacy nevertheless provide a powerful model of a capital connected to distant worlds.[^ayutthaya]
+
+### Đại Việt and Champa: neighboring but distinct
+
+Thăng Long, established as the Lý capital in the 11th century, expresses the northern Red River region's combination of Chinese political influences and local developments. Archaeological layers matter because many visible buildings are later. Farther south, Mỹ Sơn's brick towers formed a Cham religious landscape associated especially with Shiva; mountains and sacred geography shaped the complex. Champa was historically a shifting collection of centers and relationships, not simply a modern nation-state occupying fixed borders.[^thanglong][^myson]
+
+## 4. Island and coastal networks
+
+### Java: a capital made of more than stone shrines
+
+Majapahit arose in 1293. At Trowulan, remains include brick gates, religious structures, water installations, and abundant terracotta objects. These traces allow a city of drainage, household vessels, craft activity, and compounds to emerge beside the more familiar court imagery. The Indonesian government's UNESCO submission is a **Tentative List nomination**, not proof that Trowulan has been inscribed as a World Heritage property.[^timeline][^trowulan]
+
+![Javanese bronze vessel with an ornate upper section and small spout](https://collectionapi.metmuseum.org/api/collection/v1/iiif/37711/154552/main-image)
+
+*Holy-water vessel, Java, 11th–12th century, bronze. A surviving ritual object, not a representative container from every home. Metropolitan Museum of Art, 1987.142.193; [collection record](https://www.metmuseum.org/art/collection/search/37711), Public Domain.*
+
+Bronze casting served ritual equipment as well as sculpture. Javanese terracotta animal-shaped coin containers show that small objects can illuminate economic behavior. A superficially similar bronze boar in the Met has no slot and an uncertain function: a plausible interpretation of one object should not silently become an established use for another.[^vessel][^boar]
+
+### Temasek and Melaka: the port as a multicultural neighborhood
+
+Fourteenth-century Singapore, known as Temasek, had substantial trade connections. Excavated Chinese ceramics, glass, coins, and other materials connect it with China and several Southeast Asian and Indian Ocean sources. Archaeology complements Chinese accounts and the much later *Malay Annals*; those forms of evidence do different jobs.[^temasek]
+
+Melaka became a major 15th-century sultanate and entrepôt. Seasonal winds helped organize arrival and departure, so ships could make commercial cities into temporary or permanent homes for foreigners. Portuguese conquest in 1511 altered this setting. Present-day heritage architecture in Melaka also reflects subsequent Portuguese, Dutch, and other periods; modern photographs are not transparent views of the sultanate.[^melaka][^melaka-trade]
+
+Malay became an important language of maritime exchange, and Arabic-derived Jawi writing grew with Islamic literary traditions. The *Malay Annals*, associated with early-17th-century compilation, preserves royal genealogy, stories, and remembered history. Its famous narratives are evidence of political memory and literature, with particular factual episodes requiring corroboration.[^malay-print][^annals]
+
+### Butuan and the Philippine archipelago
+
+Excavated Butuan boats, dated by the National Museum to the 8th–10th centuries, demonstrate sophisticated plank-built maritime technology. Lashed-lug construction used shaped internal projections and cordage; the museum identifies sugar-palm fiber as one material used for boat rope. This is a technical solution with its own strengths and craft knowledge, not an incomplete attempt at a nailed European hull.[^butuan][^boat-rope]
+
+![Excavated wooden planks from a Butuan boat on museum display](https://upload.wikimedia.org/wikipedia/commons/e/ee/Planks_of_a_Butuan_balangay_in_the_Butuan_National_Museum.jpg)
+
+*Butuan boat remains, photographed at the Balangay Shrine Museum in 2015. The caption identifies the assemblage, not an independently verified date for each plank shown. Photograph: Lee / stones in my shoes; [source](https://commons.wikimedia.org/wiki/File:Planks_of_a_Butuan_balangay_in_the_Butuan_National_Museum.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), unmodified.*
+
+Philippine archaeological ornaments include shell, stone, glass, gold, and bronze. Precious-metal adornment could mark status during life and in burial; the material range also reveals people exchanging both local and imported substances. These islands contained many societies rather than one precolonial Philippine kingdom. The 900 CE Laguna Copperplate Inscription records a debt release and uses a writing tradition connected to wider maritime Asia, a reminder that legal documentation existed before Spanish conquest.[^ornaments][^copperplate]
+
+## 5. Bodies, clothing, households, and unequal power
+
+**Dress and appearance:** textiles, ornaments, hairstyles, tattooing, and bodily presentation distinguish contexts more usefully than a single imagined “Southeast Asian look.” Pigafetta's account of a ruler encountered in 1521 describes shoulder-length hair, conspicuous gold ornaments, and decorated teeth. This is a particular elite man seen by a European visitor, not a regional population template. Surviving goldwork provides material evidence alongside the written description.[^gold]
+
+Island textile traditions include backstrap looms and *ikat*, in which threads are resist-dyed before weaving. Cloth can signal identity and mediate marriage exchanges. Most complete museum textiles are much later than 1600, so a 19th-century Timorese skirt or Iban cloth is evidence for that object's period, not automatic proof of a medieval costume. Fiber technology may be old while a particular motif, cut, imported dye, or meaning is newer.[^textiles]
+
+**Households and romance:** historical research emphasizes women's substantial participation in trade and property relations in many Southeast Asian settings, especially in the 16th–17th-century evidence. Marriage could create commercial and kinship connections, including with incoming merchants. This varied across religion, location, and status; it does not justify a universal story of either complete female equality or universal seclusion.[^reid][^intimate]
+
+**Rank and labor:** kings, court households, officials, religious specialists, merchants, artisans, cultivators, dependents, and enslaved people occupied overlapping economic and legal positions. Debt and warfare could lead to bondage; different forms of dependency should not be collapsed into one institution or described as benign because they differed from Atlantic plantation slavery. A wealthy trader, a politically powerful courtier, and a landholding religious institution possessed different kinds of power.[^debt]
+
+Historians sometimes use *mandala* to describe political centers whose influence diminished with distance and whose clients could have overlapping allegiances. It is an analytical model, not a single constitution shared by every state. Control over followers, tribute, routes, and labor could matter more than a sharply surveyed territorial frontier.[^mandala]
+
+## 6. Food, ecology, belief, and performance
+
+### Local resources and distant luxuries
+
+Rice appears in Angkor's markets as food and a medium of payment. Botanical diversity meant that “spice” was never one interchangeable resource: commercial nutmeg (*Myristica fragrans*) is native to the Banda Islands, and mace is the covering around its seed. Archaeological residues show nutmeg use on Pulau Ay roughly 3,500 years ago, an **earlier antecedent**, not the date when a worldwide trade system suddenly appeared. Such narrow origins help explain the importance of particular island routes.[^zhou][^nutmeg][^nutmeg-archaeology]
+
+Forests supplied much more than picturesque scenery. Palm fibers could become maritime cordage, while woods, resins, and animal products entered exchange networks. Settlements near rivers, coasts, and volcanic slopes faced distinct combinations of transport opportunities, water access, fertile soils, flooding, and other hazards. Resources and seasonal mobility should be understood locally, rather than assuming a uniformly wet jungle.[^boat-rope][^smithsonian]
+
+### Religious plurality and popular storytelling
+
+Hindu and Buddhist traditions were adapted through local ritual, landscape, and patronage. Islamic communities and courts expanded in the maritime world during the later part of the survey. Adoption was neither simultaneous nor necessarily a clean replacement of all older practices.[^timeline][^late-timeline]
+
+Javanese *wayang* makes this visible in performance. Written references to shadow puppetry reach the 9th century, with especially substantial development during c. 800–1500. Leather figures, a skilled narrator, music, and a screen could transform epic material into local entertainment and ritual. Jester figures and ancestral associations complicate the idea that these performances merely reproduced Indian stories. Later forms continue to evolve, so contemporary performances should not be treated as unchanged medieval recordings.[^wayang]
+
+The *kris* combines weapon, craft object, heirloom, and spiritual significance in Indonesian traditions. Individual blades have differing dates and shapes; not every kris is wavy. Royal elephant combat also appears in mainland military history, but elephants required handlers, supplies, training, and suitable terrain. Neither ceremonial weapons nor royal duels alone describe how an entire army fought.[^kris][^elephants]
+
+## 7. Open Legend possibilities — interpretation, not historical claims
+
+- **Make a port multicultural through its daily systems:** seasonal lodgings, translators, mixed cargoes, warehouse courts, visiting musicians, and marriage ties offer more texture than a random assortment of costumes.
+- **Treat infrastructure as adventure material:** a breached canal, disputed water allocation, a boatbuilder's scarce cordage, or an approaching monsoon can create meaningful local stakes.
+- **Let materials communicate status:** roof tiles, fine cloth, a metal vessel, or a particular imported bowl can distinguish households without making every prosperous person a noble.
+- **Keep religious mystery intimate:** a family heirloom, a feared grove, or a puppeteer's protective performance can support subtle old-god atmosphere without visible spellcasting.
+
+## Evidence limits and next research
+
+This is a broad first pass. Laos, upland communities, Borneo, Sulawesi, the Malay Peninsula outside major ports, and everyday Vietnamese life need dedicated follow-up. Cuisine, childbirth, medical practice, village law, and instruments deserve more local primary evidence. Most household textiles and buildings have perished; monuments and imported luxuries are disproportionately visible. Later ethnography helps formulate questions but cannot by itself date a practice to 1200.
+
+## Sources
+
+[^smithsonian]: Smithsonian National Museum of Asian Art, [“Southeast Asian Art”](https://asia.si.edu/explore-art-culture/collections/collections-areas/southeast-asian/). Curatorial overview of materials, environments, and exchange.
+[^angkor]: UNESCO World Heritage Centre, [“Angkor”](https://whc.unesco.org/en/list/668/). Site history and archaeological landscape; current conservation descriptions are not medieval observations.
+[^bagan]: UNESCO World Heritage Centre, [“Bagan”](https://whc.unesco.org/en/list/1588/). Main monument period, donation, settlement, and landscape.
+[^sukhothai]: UNESCO World Heritage Centre, [“Historic Town of Sukhothai and Associated Historic Towns”](https://whc.unesco.org/en/list/574/). Buildings, water, ceramics, and inscriptions; celebratory national language is not adopted as a social finding here.
+[^thanglong]: UNESCO World Heritage Centre, [“Central Sector of the Imperial Citadel of Thang Long – Hanoi”](https://whc.unesco.org/en/list/1328/). Chronology, archaeological layers, and cultural connections.
+[^myson]: UNESCO World Heritage Centre, [“My Son Sanctuary”](https://whc.unesco.org/en/list/949/). Cham religious architecture and landscape; a sanctuary cannot stand for every household.
+[^timeline]: Metropolitan Museum of Art, [“Southeast Asia, 1000–1400 A.D.”](https://www.metmuseum.org/es/toah/ht/07/sse). Chronological orientation and major court transitions.
+[^water]: UNESCO, [“Angkor: a water crisis”](https://www.unesco.org/en/articles/angkor-water-crisis-0). Hydraulic structures and their multiple functions.
+[^climate]: Brendan M. Buckley et al., [“Climate as a contributing factor in the demise of Angkor, Cambodia”](https://pmc.ncbi.nlm.nih.gov/articles/PMC2872380/), *PNAS* 107 (2010), DOI: 10.1073/pnas.0910827107. Primary tree-ring and environmental research; causal contribution, not a complete political explanation.
+[^zhou]: National Library of Australia, [“The way of life in the Khmer Empire”](https://www.library.gov.au/learn/digital-classroom/angkorkhmer-empire-802-1431/way-life-khmer-empire). Selected translated passages from Zhou Daguan, whose visit was 1296–1297; classroom framing and translation cautions. For a fuller critical edition, see Peter Harris, *A Record of Cambodia*, [University of Washington Press listing](https://uwapress.uw.edu/book/9789749511244/a-record-of-cambodia/); full book not consulted in this pass.
+[^bayon-image]: Wikimedia Commons, [“Bayonmarket01.JPG”](https://commons.wikimedia.org/wiki/File:Bayonmarket01.JPG). Photographer, location, and license metadata; historical dating follows the Bayon's building context, not the upload date.
+[^khmer-ceramics]: Smithsonian, [Southeast Asian Ceramics: Angkor](https://publications.asia.si.edu/seaceramics/place/location.php?group=27&key=102). Production, circulation, and revised attributions.
+[^ayutthaya]: UNESCO World Heritage Centre, [“Historic City of Ayutthaya”](https://whc.unesco.org/en/list/576/). Foundation, river setting, and long chronology.
+[^trowulan]: Indonesian Ministry of Culture and Tourism, [“Trowulan – Former Capital City of Majapahit Kingdom”](https://whc.unesco.org/en/tentativelists/5466/.htm), UNESCO Tentative List submission (2009). State-submitted site account, not an inscription decision.
+[^vessel]: Metropolitan Museum of Art, [“Holy-Water Vessel”](https://www.metmuseum.org/art/collection/search/37711), 1987.142.193. Object date, medium, and image rights.
+[^boar]: Metropolitan Museum of Art, [“Standing Boar”](https://www.metmuseum.org/art/collection/search/39060), 1987.142.259. Used for object uncertainty and comparison with slotted terracottas; the record's unsupported suggestion of Western derivation is not adopted.
+[^temasek]: John N. Miksic, [“Between Two Mandalas: Singapore, Siam, and Java”](https://ari.nus.edu.sg/publications/wps-51-between-two-mandalas-singapore-siam-and-java-the-benjamin-batson-memorial-lecture-2005/), Asia Research Institute, National University of Singapore (2005). Archaeological and textual synthesis; abstract and institutional summary consulted.
+[^melaka]: UNESCO World Heritage Centre, [“Melaka and George Town, Historic Cities of the Straits of Malacca”](https://whc.unesco.org/en/list/1223/). The site's two cities have different chronologies; George Town's later foundation is not used as medieval evidence.
+[^melaka-trade]: [“Foreign documents and the descriptions of Melaka between A.D. 1505–1511”](https://en.unesco.org/silkroad/sites/default/files/knowledge-bank-article/foreign_documents_and_the_descriptions_of_melaka_between_a.d._1505-1511_0.pdf), scholarly paper hosted by UNESCO's Silk Roads programme. Foreign accounts and seasonal entrepôt trade.
+[^malay-print]: National Library Board Singapore, [“Early Malay Printing”](https://biblioasia.nlb.gov.sg/all-sections/vol-13-issue-3-oct-dec-2017-early-malay-printing/). Used for pre-print linguistic and script background; printing itself belongs to later contexts.
+[^annals]: Library of Congress, [“Malay Annals”](https://www.loc.gov/item/2021668040/). Manuscript tradition and early-17th-century compilation; the digitized edition is later.
+[^butuan]: National Museum of the Philippines, [“Butuan”](https://www.nationalmuseum.gov.ph/our-museums/regional-area-and-site-museums/butuan/). Excavated boats and museum context.
+[^boat-rope]: National Museum of the Philippines, [“Preserving Our Heritage Towards the Future of our Museums”](https://www.nationalmuseum.gov.ph/2022/10/24/preserving-our-heritage-towards-the-future-of-our-museums/) (2022). Lashed-lug technology and sugar-palm cordage.
+[^ornaments]: National Museum of the Philippines, [“Ornaments”](https://www.nationalmuseum.gov.ph/our-collections/archaeology/ornaments/). Collection spans many periods; only the stated broad material and status evidence is used here.
+[^copperplate]: UNESCO Memory of the World Committee for Asia and the Pacific, [2026 regional-register nominations](https://www.mowcapunesco.org/announcement-of-2026-mowcap-regional-register-nominations/), Laguna Copperplate entry; National Museum of the Philippines, [“Baybayin: Ancient and Traditional Scripts”](https://www.nationalmuseum.gov.ph/2022/10/21/baybayin-ancient-and-traditional-scripts-of-the-philippines-gallery/). A nomination is not a registration; used for inscription context, not a UNESCO status claim.
+[^gold]: National Quincentennial Committee of the Philippines, [“Gold of Our Ancestors”](https://www.nqc.gov.ph/en/resources/gold-of-our-ancestors/) (2021). Pigafetta's 1521 description read alongside surviving objects; elite and outsider evidence.
+[^textiles]: Sylvia Cockburn, [“Textiles in Island Southeast Asia”](https://www.metmuseum.org/pt/essays/textiles-island-southeast-asia), Metropolitan Museum of Art (2026). Technique and social functions; most illustrated objects are 18th–20th century.
+[^reid]: Anthony Reid, [“Female Roles in Pre-Colonial Southeast Asia”](https://www.cambridge.org/core/journals/modern-asian-studies/article/abs/female-roles-in-precolonial-southeast-asia/40B3A687D3D5548FE8C35A6875B5605E), *Modern Asian Studies* 22 (1988). Regional comparison with particularly rich early-modern evidence, not a claim that every society shared one gender system.
+[^intimate]: [“Gender, Intimate Networks, and Global Commerce in the Early Modern Period”](https://www.cambridge.org/core/journals/itinerario/article/forum-introduction-gender-intimate-networks-and-global-commerce-in-the-early-modern-period/E4343E9CBD388B317C3D2FA4A04AD2C4), *Itinerario*. Comparative framing of marriage, commerce, and unequal power; later evidence is not projected unchanged backward.
+[^debt]: Peter Boomgaard, [“‘Following the Debt’: Credit and Debt in Southeast Asian Legal Theory and Practice, 1400–1800”](https://www.cambridge.org/core/books/abs/credit-and-debt-in-indonesia-8601930/following-the-debt-credit-and-debt-in-southeast-asian-legal-theory-and-practice-14001800/4B66415CB01DD030DFB780A181DD28D5), in *Credit and Debt in Indonesia, 860–1930*. Published summary consulted; institutional variation remains important.
+[^mandala]: Min Shu, [“Balancing in a Hierarchical System: Pre-Colonial Southeast Asia and the Tribute System”](https://waseda.repo.nii.ac.jp/record/25179/files/WasedaGlobalForum_8_Shu.pdf), *Waseda Global Forum* 8. Analytical model of political relationships, not a universal native category.
+[^nutmeg]: Royal Botanic Gardens, Kew, [*Myristica fragrans*](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:586076-1/general-information), Plants of the World Online; [“Christmas spice makes all things nice”](https://www.kew.org/read-and-watch/christmas-spices). Botanical origin and parts used.
+[^nutmeg-archaeology]: University of Washington, [“Archaeologists find earliest use of nutmeg as a food”](https://www.washington.edu/news/2018/10/03/3500-year-old-pumpkin-spice-archaeologists-find-earliest-use-of-nutmeg-as-a-food/) (2018). Research team's report of Pulau Ay residue evidence.
+[^late-timeline]: Metropolitan Museum of Art, [“Southeast Asia, 1400–1600 A.D.”](https://www.metmuseum.org/de/toah/ht/08/sse). Later regional chronology and maritime Islam.
+[^wayang]: Asian Art Museum, [“The History of Indonesian Puppet Theater (Wayang)”](https://education.asianart.org/resources/the-history-of-indonesian-puppet-theater-wayang/). Historical references, local reinterpretation, and later continuity with change.
+[^kris]: UNESCO Intangible Cultural Heritage, [“Indonesian kris”](https://ich.unesco.org/en/RL/the-indonesian-kris-00112). Living craft and cultural significance; exact origin dates are debated and not asserted here.
+[^elephants]: Sunait Chutintaranond, [“The Rite of the Elephant Duel in Thai-Burmese Military History”](https://digital.car.chula.ac.th/manusya/vol7/iss2/4/), *Manusya* 7 (2004). Royal martial practice and historical interpretation.

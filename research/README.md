@@ -2,6 +2,10 @@
 
 Maintained research index, updated November 17, 2026 (UTC). This index links server economics, engine/platform studies and persistent MMORPG foundation research; the browser-first milestone remains the selected next delivery.
 
+## World history and cultural inspiration
+
+[World history for Open Legend](world_history/README.md) is an illustrated comparative reference to societies, material life, technologies, environments and beliefs across the globe, mainly c. 800–1600. Historical evidence is separated from optional game ideas; its [research register](world_history/reference/research-register.md) tracks coverage and remaining questions.
+
 ## Server economics
 
 [Server costs and player demand](financials/server_costs.md) is the maintained owner of subscriber/concurrency research, relevant Open Legend performance evidence, capacity assumptions and conditional hosting-cost scenarios. It distinguishes compute per subscriber-month from continuous-player cost, and ideal elastic fleets from fleets retained at peak size. Its calculations do not establish production capacity or authorize deployment.
@@ -33,3 +37,4 @@ The [game-engine research collection](game-engines/README.md) compares browser a
 Start with the [Open Legend recommendation](game-engines/open-legend-assessment.md), then use the [comparison matrices](game-engines/comparison-matrices.md) and individual dossiers. The [Godot community and AI-development review](game-engines/godot-community-and-ai-2026.md) adds adoption evidence, concrete integrations, community perspectives and research results. The [benchmark plan](game-engines/benchmark-plan.md) describes a conditional comparison, not an already selected migration.
 
 The [first-player milestone](../docs/maintainers/first-player-milestone.md) owns the immediate delivery sequence: complete and observe a worthwhile browser session and measure its performance/cost. Research does not authorize runtime work, paid tools or a new platform. Current behavior and accepted policy remain in the [architecture](../docs/architecture.md), [performance](../docs/performance.md), [gameplay priorities](../docs/repertoires/gameplay-priorities.md) and [licensing](../LICENSING.md) owners.
+

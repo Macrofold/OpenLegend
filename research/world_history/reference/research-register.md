@@ -6,19 +6,19 @@
 
 | Area | Intended coverage | Status |
 | --- | --- | --- |
-| Western and central Europe | Rural and urban life, courts, crafts, dress, belief, changing technology | Researching |
-| Northern and eastern Europe | Norse and Baltic worlds, Slavic lands, trade and frontier societies | Researching |
-| Mediterranean and Byzantium | Connected cities, imperial institutions, movement across religious boundaries | Researching |
-| North Africa and West Asia | Maghreb, Egypt, Levant, Anatolia, Iran and connected Arabian routes | Researching |
-| Africa beyond the Sahara | Sahel, forest kingdoms, Ethiopia, Swahili coast and southern Africa | Researching |
-| Central Asia and the steppe | Pastoral and urban systems, Mongol-era connections, Iranian/Turkic exchange | Researching |
+| Western and central Europe | Rural and urban life, courts, crafts, dress, belief, changing technology | Draft saved; review pending |
+| Northern and eastern Europe | Norse and Baltic worlds, Slavic lands, trade and frontier societies | Draft saved; review pending |
+| Mediterranean and Byzantium | Connected cities, imperial institutions, movement across religious boundaries | Draft saved; review pending |
+| North Africa and West Asia | Maghreb, Egypt, Levant, Anatolia, Iran and connected Arabian routes | Draft saved; review pending |
+| Africa beyond the Sahara | Sahel, forest kingdoms, Ethiopia, Swahili coast and southern Africa | Draft saved; review pending |
+| Central Asia and the steppe | Pastoral and urban systems, Mongol-era connections, Iranian/Turkic exchange | Draft saved; review pending |
 | South Asia | Multiple political and ecological worlds, craft, textiles and Indian Ocean exchange | Researching |
-| East Asia | China, Korea and Japan with period distinctions | Researching |
-| Southeast Asia | Mainland and maritime networks, wet and dry landscapes | Researching |
+| East Asia | China, Korea and Japan with period distinctions | Draft saved; review pending |
+| Southeast Asia | Mainland and maritime networks, wet and dry landscapes | Draft saved; review pending |
 | Oceania and Australia | Polynesia, Micronesia, Melanesia, Torres Strait and named Australian examples | Researching |
-| North America | Regional Indigenous communities, ecology, cities and trade before colonization | Researching |
+| North America | Regional Indigenous communities, ecology, cities and trade before colonization | Draft saved; review pending |
 | Mesoamerica and the Andes | Distinct Maya, central Mexican and Andean systems, with earlier foundations | Researching |
-| Technology and chronology | Materials, energy, water, transport, communication and selective anachronisms | Researching |
+| Technology and chronology | Materials, energy, water, transport, communication and selective anachronisms | Draft saved; review pending |
 | Material and social life | Clothing, interiors, food, jobs, family, education and legal/social status | Researching |
 | Belief, art and entertainment | Religion, mythology, ritual, music, festivals and everyday pleasures | Researching |
 | Geography and exchange | Climate, plants, animals, routes, multilingual communities and ecological constraints | Researching |

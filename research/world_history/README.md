@@ -31,4 +31,25 @@ The [base-world documents](../../docs/worlds/base/README.md) own existing game c
 
 ## Collection map
 
-Regional and thematic links will be added as the researched chapters are saved. See the live [research register](reference/research-register.md) for the current scope and next work.
+### Regional surveys
+
+- [Western and Central Europe: farms, towns, courts, and workshops](regions/01-western-and-central-europe.md)
+- [Northern and Eastern Europe: sea roads, forest economies, and borderlands](regions/02-northern-and-eastern-europe.md)
+- [Byzantium and the connected Mediterranean](regions/03-byzantium-and-the-connected-mediterranean.md)
+- [North Africa, West Asia, and Anatolia](regions/04-north-africa-and-west-asia.md)
+- [African kingdoms, towns, highlands, and coasts](regions/05-african-kingdoms-and-coasts.md)
+- [Central Asia and the Eurasian steppe](regions/06-central-asia-and-steppe.md)
+- [China, Korea, and Japan: cities, courts, workshops, and country households](regions/08-china-korea-and-japan.md)
+- [Southeast Asia: river kingdoms, island ports, and connected households](regions/09-southeast-asia.md)
+- [North America: cities, longhouses, desert towns, and northern sea hunters](regions/11-north-america.md)
+
+### Comparative themes
+
+- [Technology: what existed, who could use it, and what it changed](themes/01-technology-and-chronology.md)
+- [Weapons, armor and the work around warfare](themes/02-weapons-armor-and-war.md)
+
+### Coverage and source records
+
+- [Research register and resume point](reference/research-register.md)
+
+Chapters are being researched and reviewed; the register records remaining scope.

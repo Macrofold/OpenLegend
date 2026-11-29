@@ -2,6 +2,7 @@
 
 Research informs decisions; it grants no implementation or spending authority. Current contracts live in [feature](../features/README.md) and [technical](../technical/README.md) owners. Active questions use the topic entries below; settled investigations use dated topic archives.
 
+- [World history and cultural inspiration](../../research/world_history/README.md): illustrated regional and thematic reference for a culturally mixed, grounded medieval world; historical facts and optional Open Legend ideas remain distinct.
 - [Music and sound sourcing](audio/README.md): original score direction, AI and library licensing, studio practice, sound production, budgets and a bounded audition plan.
 - [Development-agent workflows](agent-workflows/README.md): sources, adoption rationale and unverified efficiency claims.
 - [Art-creation lessons needing design](art-production/lessons-needs-design.md): concept fidelity, mesh transfer, adjustable anatomy, garment fit, complete visual review and preservation; input to existing workflows, not automatic adoption.
@@ -16,3 +17,4 @@ Research informs decisions; it grants no implementation or spending authority. C
 - [Existing source research](../../archive/02-research/): historical sources indexed in place, read only for a relevant question.
 
 [Open decision owners](../maintainers/decisions/README.md) · [Verification](../verification.md) · [Benchmarks](../benchmarks/README.md)
+
