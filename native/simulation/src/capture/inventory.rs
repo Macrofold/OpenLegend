@@ -94,9 +94,9 @@ pub(super) fn capture<'a>(
         &mut |item| {
             read.count += 1;
             if !npc {
-                if !read.treatment_stock && item.available_quantity > 0 && treatment_material == Some(item.definition_id) {
+                if let Some(material) = treatment_material.filter(|material| !read.treatment_stock && *material == item.definition_id) {
                     read.treatment_stock = state.physical.entities.get(item.id)
-                        .is_some_and(|lot| crate::execution::can_debit_lot(state, lot, 1));
+                        .and_then(|lot| crate::contact::regional::treatment_material(state, lot, material)).is_some();
                 }
                 // Select from the same full, accessible inventory pass that
                 // funds the own view. The display page can omit this lot.

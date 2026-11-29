@@ -880,6 +880,8 @@ impl Inventory {
 
     /// Visit affected stock in original order, without reading the rest once
     /// the caller has completed its bounded exact selection.
+    /// The flag tells the visitor whether it can access the item's contents.
+    /// The item itself has already passed the enclosing bags' access checks.
     pub(crate) fn visit_owned_until<'a>(
         &'a self,
         entities: &'a EntityStore,

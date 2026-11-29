@@ -99,6 +99,10 @@ accessible prepared fiber and spends it only on successful completion. Its
 bleeding and course clocks stop during protected absence. Other fitted wounds
 still use the initial regional recovery and impairment profile.
 
+Pressure and dressing completed on the same fitted head wound after a Rust-only
+restart. A new matching request reused the pending dressing action, which spent
+one prepared fiber at completion. [Signed treatment evidence](../verification/combat-and-threat-responses.md#november-29--fitted-knife-and-puncture-treatment)
+
 **Experiment:** Qualify the puncture lifecycle and treatment independently of
 new strike and material rules. Compare the same signed combat and rest scenario
 with and without the selected puncture profile, preserving equivalent input and

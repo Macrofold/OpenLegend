@@ -383,13 +383,21 @@ impl Injury {
 
 pub(crate) fn select_stock(state: &crate::simulation::SimulationState, actor: &str, rule: &CarePolicy) -> Result<Option<Stock>, ExecutionError> {
     let mut result = None;
-    state.inventory.visit_owned_until(&state.physical.entities, actor, actor, &mut |entity, accessible| {
-        let Some(lot) = entity.item.as_ref().filter(|lot| accessible && lot.definition_pin.id == rule.material
-            && crate::execution::can_debit_lot(state, entity, 1)) else { return Ok(false) };
+    state.inventory.visit_owned_until(&state.physical.entities, actor, actor, &mut |entity, _| {
+        let Some(lot) = treatment_material(state, entity, &rule.material) else { return Ok(false) };
         result = Some(Stock { item: entity.id.clone(), definition: lot.definition_pin.clone() });
         Ok(true)
     })?;
     Ok(result)
+}
+
+/// Evaluate a lot reached by the owner's inventory traversal. Both the view
+/// and command use this check after that traversal has enforced bag access.
+pub(crate) fn treatment_material<'a>(state: &crate::simulation::SimulationState, entity: &'a Entity,
+    material: &str,
+) -> Option<&'a crate::state::ItemLot> {
+    entity.item.as_ref().filter(|lot| lot.definition_pin.id == material
+        && crate::execution::can_debit_lot(state, entity, 1))
 }
 
 pub(crate) fn apply_treatment(core: &mut CoreMutation<'_>, id: &str, binding: &Treatment) -> Result<(), ExecutionError> {
