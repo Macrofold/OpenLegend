@@ -29,3 +29,7 @@ These are externally hosted scholarly reference images. No image payload is stor
 | Nan Madol basalt walls | Photograph 2001-11-05; major complex dated 1200–1500, preserved ruin not complete historic interior | CT Snow. [Commons/Flickr provenance](https://commons.wikimedia.org/wiki/File:Nan_Madol_1.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); unmodified | [Image](https://upload.wikimedia.org/wikipedia/commons/3/39/Nan_Madol_1.jpg) |
 | Tongan canoes engraving | Published 1777 after Cook-voyage observations 1773–1774; later comparison, not a medieval ship reconstruction | William Watts after William Hodges; Alexander Turnbull Library B-054-047. [Commons record](https://commons.wikimedia.org/wiki/File:TonganCanoes.jpg), marked Public Domain | [Image](https://upload.wikimedia.org/wikipedia/commons/4/4d/TonganCanoes.jpg) |
 | Māori kaitaka aronui | Mid-nineteenth century; harakeke and introduced wool, explicitly later comparative garment | The Met, 2020.66, Gift of Mark Blackburn, 2020. [Record](https://www.metmuseum.org/art/collection/search/839896), marked Public Domain | [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/839896/2106492/main-image) |
+
+## Reuse in comparative chapters
+
+[Food, farming, nature, and climate](../themes/07-food-farming-nature-and-climate.md) reuses the Shigaraki jar and Bayon market relief above, with attribution and historical limits repeated in their captions. These are two additional placements, not two additional unique images.

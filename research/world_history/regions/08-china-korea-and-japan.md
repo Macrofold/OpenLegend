@@ -9,7 +9,7 @@
 | Region and period | What changes | Useful distinction |
 | --- | --- | --- |
 | China: Northern Song, 960–1127; Southern Song, 1127–1279 | Commercial towns, examination culture, sophisticated craft industries; the court relocates south after losing the northern capital | This is an urban and bureaucratic reference as well as an agricultural one. |
-| China: Yuan, proclaimed 1271, conquest completed 1279–1368 | Mongol imperial rule connects China to wider Eurasian networks | Political rule, migration, and artistic exchange do not erase local differences. |
+| China: Yuan, proclaimed 1271; Song conquest completed 1279; rule to 1368 | Mongol imperial rule connects China to wider Eurasian networks | Political rule, migration, and artistic exchange do not erase local differences. |
 | China: Ming, 1368–1644 | New dynasty; strong court patronage, expanding porcelain production and trade | Sixteenth-century objects provide a later extension to a medieval palette. |
 | Korea: Goryeo, 918–1392; Joseon, 1392–1910 | A Buddhist courtly culture gives way to a state organized increasingly around Neo-Confucian ideals | Early Joseon is not interchangeable with nineteenth-century Korean life. |
 | Japan: late Heian; Kamakura, conventionally 1185–1333; Muromachi and Sengoku, fourteenth–sixteenth centuries | Court, military governments, temples, local lords, and commercial communities share or contest power | Period boundaries vary by historian; the Met's Muromachi art chronology begins in 1392, whereas political chronologies often begin in 1336. |

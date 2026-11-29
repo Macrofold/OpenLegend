@@ -46,6 +46,8 @@ Likewise, a seventeenth- or eighteenth-century Japanese suit may preserve older 
 
 *Sling, Peru, 1450–1532, Inca attribution uncertain; camelid hair. The Met, 1994.35.103, Public Domain. The question mark belongs to the museum's attribution and is retained here.*[^13]
 
+**Polearms and shields.** A Swiss halberd of c. 1400 combines cutting and thrusting elements on a long shaft; its surviving wooden handle and early mounting show that the head alone is not the whole weapon.[^18] Shields also varied by use and construction. London Museum's late-fourteenth-century buckler is a small wood-and-iron hand shield used with a sword.[^19] A Saxon pavise of c. 1450–1475 combines wood, leather, gesso, silver foil and paint. Its devotional imagery and heraldry join protection with belief and political identity.[^20]
+
 **Guns.** Early firearms overlap with elaborate armor, bows and pole weapons. See the dated examples in [Technology](01-technology-and-chronology.md). A late-medieval atmosphere can include them; a fictional exclusion is a creative choice that needs no invented historical justification.
 
 ## Status, cost and the supporting professions
@@ -87,3 +89,7 @@ The wider supply burden also mattered. English Heritage records requisitioned pr
 [^15]: The Met, [Armor of Mail, Indian, sixteenth–seventeenth century](https://www.metmuseum.org/art/collection/search/894684), a later-edge comparative example.
 [^16]: English Heritage, [The Siege of Kenilworth Castle](https://www.english-heritage.org.uk/visit/places/kenilworth-castle/history-and-stories/siege-kenilworth-castle).
 [^17]: English Heritage, [10 Things You Probably Didn't Know About Sieges](https://production.english-heritage.org.uk/visit/inspire-me/10-things-sieges/). Only the specifically dated Kenilworth supply case is used.
+
+[^18]: The Met, [Halberd, Swiss, c. 1400](https://www.metmuseum.org/art/collection/search/845840), 2020.251. Original shaft and transitional head construction; the record's broad claim about “democratization of warfare” is not necessary to interpret the object.
+[^19]: London Museum, [Shield, buckler, late fourteenth century](https://www.londonmuseum.org.uk/collections/v/object-329496/shield-buckler/), BWB83[287]<129>. Materials, dating, and one-handed use with a sword.
+[^20]: The Met, [Shield (Pavise), Saxony, c. 1450–1475](https://www.metmuseum.org/art/collection/search/23334), 29.158.596. Materials, St. George imagery, and Saxon heraldry.

@@ -38,6 +38,12 @@ The links below were discovered on the named institutional pages and their image
 | Checkerboard Inka tunic | 1400–1535 CE; precise origin within Argentina/Bolivia/Chile/Peru uncertain. Original camelid-fiber tapestry garment, associated with restricted or honored status. | Met 2017.674, Purchase, Fletcher Fund, Claudia Quentin Gift, and Harris Brisbane Dick Fund, 2017. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/751901) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/751901/1741040/main-image) |
 | Taíno bowl | Dominican Republic, thirteenth–fifteenth centuries; original ceramic container. | Met 1982.48.3; museum acquisition credit given in object record. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/314509) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/314509/1913960/main-image) |
 
+## Theme 06 — Family, romance, education, and care
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Gillion's sons in a mock joust | 1464 manuscript illustration; boys enact a tournament on barrels. A literary scene, not a direct observation of an ordinary household. | Lieven van Lathem and David Aubert; Getty Museum, Ms. 111 (2013.46), fol. 60v. Reuse rights **not established** on the consulted article. Image endpoint returned HTTP 200 and `image/jpeg` on 29 November 2026. | [Getty article and caption](https://www.getty.edu/news/what-was-life-like-for-kids-in-the-middle-ages/) · [Image](https://media.getty.edu/iiif/image/8a08def0-f8eb-46ee-a149-fbdb003a5591/full/1000,/0/default.jpg) |
+
 ## Selection notes and limits
 
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.
