@@ -306,8 +306,10 @@ private:
     FBodyArt OwnArt;
     struct FOwnCombatAnimation
     {
+        OpenLegend::FObject Source;
+        const FInstalledModel* Model;
         TWeakObjectPtr<UAnimSequenceBase> Clip;
-        double Phase, Rate, Remaining, Received;
+        double Phase, Rate, Remaining, LastTick;
         bool bLooping;
     };
     TOptional<FOwnCombatAnimation> OwnCombatAnimation;

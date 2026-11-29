@@ -64,45 +64,51 @@ void AOpenLegendScene::UpdateOwnCombatAnimation(const FObject& Player)
 {
     const auto Pose = Object(Player, TEXT("combatAnimation"));
     const auto* Model = OwnArt.Model;
+    if (OwnCombatAnimation && OwnCombatAnimation->Source == Pose && OwnCombatAnimation->Model == Model) return;
     const auto* Binding = Pose && Model && SameWireText(String(Pose, TEXT("fitSha256")), Model->FitDigest)
         ? Model->FittedClips.Find(String(Pose, TEXT("clip"))) : nullptr;
     double Phase, Rate, At, Until;
-    if (!Binding || !Number(Pose, TEXT("phase"), Phase) || !Number(Pose, TEXT("rate"), Rate) || Rate < 0
-        || !Number(Pose, TEXT("at"), At) || !Number(Pose, TEXT("until"), Until) || Until < At)
+    if (Binding && Number(Pose, TEXT("phase"), Phase) && Number(Pose, TEXT("rate"), Rate) && Rate >= 0
+        && Number(Pose, TEXT("at"), At) && Number(Pose, TEXT("until"), Until) && Until >= At)
     {
-        OwnCombatAnimation.Reset();
-        if (OwnArt.FittedPhase)
+        if (!Binding->Loaded.IsValid())
         {
-            OwnArt.FittedPhase.Reset();
-            OwnArt.FittedClip.Reset();
-            AnimateBody(OwnArt, OwnArt.bMoving, OwnArt.bGaitHeld, true);
+            if (auto* Clip = LoadObject<UAnimSequenceBase>(nullptr, *Binding->Asset))
+            {
+                LoadedClips.AddUnique(Clip);
+                Binding->Loaded = Clip;
+            }
         }
-        RefreshGuardMount(OwnArt, false);
-        return;
+        if (auto* Clip = Cast<UAnimSequenceBase>(Binding->Loaded.Get()))
+        {
+            OwnCombatAnimation = FOwnCombatAnimation{Pose, Model, Clip, Phase, Rate, Until - At,
+                FPlatformTime::Seconds(), Binding->bLooping};
+            TickOwnCombatAnimation();
+            RefreshGuardMount(OwnArt, Bool(Pose, TEXT("guard")));
+            return;
+        }
     }
-    if (!Binding->Loaded.IsValid())
+    OwnCombatAnimation.Reset();
+    if (OwnArt.FittedPhase)
     {
-        auto* Clip = LoadObject<UAnimSequenceBase>(nullptr, *Binding->Asset);
-        if (!Clip) return;
-        LoadedClips.AddUnique(Clip);
-        Binding->Loaded = Clip;
+        OwnArt.FittedPhase.Reset();
+        OwnArt.FittedClip.Reset();
+        AnimateBody(OwnArt, OwnArt.bMoving, OwnArt.bGaitHeld, true);
     }
-    if (auto* Clip = Cast<UAnimSequenceBase>(Binding->Loaded.Get()))
-    {
-        OwnCombatAnimation = FOwnCombatAnimation{Clip, Phase, Rate, Until - At,
-            FPlatformTime::Seconds(), Binding->bLooping};
-        TickOwnCombatAnimation();
-        RefreshGuardMount(OwnArt, Bool(Pose, TEXT("guard")));
-    }
+    RefreshGuardMount(OwnArt, false);
 }
 
 void AOpenLegendScene::TickOwnCombatAnimation()
 {
     if (!OwnCombatAnimation) return;
-    const auto& Pose = OwnCombatAnimation.GetValue();
+    auto& Pose = OwnCombatAnimation.GetValue();
     auto* Clip = Pose.Clip.Get();
     if (!Clip) return;
+    const double Now = FPlatformTime::Seconds();
     const double Elapsed = bPictureAnimationPaused ? 0.0 : FMath::Clamp(
-        (FPlatformTime::Seconds() - Pose.Received) * ContactClockRate, 0.0, Pose.Remaining);
-    ApplyFittedAnimation(OwnArt, Clip, Pose.bLooping, Pose.Phase + Elapsed * Pose.Rate);
+        (Now - Pose.LastTick) * ContactClockRate, 0.0, Pose.Remaining);
+    Pose.LastTick = Now;
+    Pose.Remaining -= Elapsed;
+    Pose.Phase += Elapsed * Pose.Rate;
+    ApplyFittedAnimation(OwnArt, Clip, Pose.bLooping, Pose.Phase);
 }
