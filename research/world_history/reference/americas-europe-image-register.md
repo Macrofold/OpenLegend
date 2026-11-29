@@ -44,6 +44,13 @@ The links below were discovered on the named institutional pages and their image
 |---|---|---|---|
 | Gillion's sons in a mock joust | 1464 manuscript illustration; boys enact a tournament on barrels. A literary scene, not a direct observation of an ordinary household. | Lieven van Lathem and David Aubert; Getty Museum, Ms. 111 (2013.46), fol. 60v. Reuse rights **not established** on the consulted article. Image endpoint returned HTTP 200 and `image/jpeg` on 29 November 2026. | [Getty article and caption](https://www.getty.edu/news/what-was-life-like-for-kids-in-the-middle-ages/) · [Image](https://media.getty.edu/iiif/image/8a08def0-f8eb-46ee-a149-fbdb003a5591/full/1000,/0/default.jpg) |
 
+## Theme 11 — Landscapes, wildlife, and seasons
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Uvs Nuur shore and lake | Modern landscape photograph, uploaded 16 September 2010; exact capture date unspecified. Ecological comparison, not a reconstructed medieval view. | **Oschtan**, own work; [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Unmodified remote image. | [Commons record](https://commons.wikimedia.org/wiki/File:Uvs_nuur.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/d/de/Uvs_nuur.jpg) |
+| Spinifex at Uluṟu | Modern photograph of hummock grass and its environment; exact capture date not established. Botanical/material reference. | **Ellen Forsyth**, published by Parks Australia; [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), as stated on source page. Unmodified remote image. | [Park source](https://uluru.gov.au/discover/nature/plants/spinifex/) · [Image](https://uluru.gov.au/static/a29f7f9e009140c2e642c6e8cb98415f/d4ac0/uktnp-hero-image-spinifex-credit-ellen-forsyth-cc-h.jpg) |
+
 ## Selection notes and limits
 
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.

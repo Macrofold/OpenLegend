@@ -1,6 +1,6 @@
 # Research
 
-Maintained research index, updated November 17, 2026 (UTC). This index links server economics, engine/platform studies and persistent MMORPG foundation research; the browser-first milestone remains the selected next delivery.
+Maintained research index, updated November 29, 2026 (UTC). This index links server economics, engine/platform studies and persistent MMORPG foundation research; the browser-first milestone remains the selected next delivery.
 
 ## World history and cultural inspiration
 

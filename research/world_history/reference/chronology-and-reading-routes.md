@@ -1,0 +1,105 @@
+# Parallel chronology and reading routes
+
+**Purpose:** a navigation map for this collection, centered on c. 800–1600 CE. Follow each linked chapter for its evidence, images, qualifications, and bibliography. Entries below summarize already documented material; they are selected points of comparison, not a complete chronology of every society.
+
+“Medieval” is a useful label within some European histories, not a universal developmental stage. A society with sophisticated maritime navigation did not need to follow the same institutional or material sequence as a society with wheeled transport, monumental masonry, or commercial printing. Nor does sharing a date establish contact. These tables put different histories alongside one another without making them parts of a single ladder.
+
+## 1. Around 800–1000: distinct centers and older foundations
+
+| Region and chapter | Selected orientation |
+|---|---|
+| [Northern Europe](../regions/02-northern-and-eastern-europe.md) | Scandinavian farms, maritime exchange, and emerging towns belong alongside raiding. Iceland's Alþingi is conventionally dated to c. 930. |
+| [Eastern Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md) | The Middle Byzantine frame begins in 843. Roman imperial institutions, Christian sacred art, villages, and exchange coexist. |
+| [North Africa and West Asia](../regions/04-north-africa-and-west-asia.md) | Ninth-century Baghdad supports translation and book culture. The Fatimid dynasty begins in 909; Cairo is founded in 969. |
+| [South Asia](../regions/07-south-asia.md) | The Chola period begins in the ninth century. Bengal's Buddhist institutions and river landscapes offer another, distinct regional setting. |
+| [China and Korea](../regions/08-china-korea-and-japan.md) | Goryeo begins in 918 and Song in 960. Their later histories develop through diplomacy, warfare, commerce, and religious institutions. |
+| [Southeast Asia](../regions/09-southeast-asia.md) | Butuan boat evidence includes the eighth–tenth centuries; the Laguna Copperplate Inscription is dated 900. Boats and a debt document reveal different kinds of connections. |
+| [Mesoamerica](../regions/12-mesoamerica-and-andes.md) | Late Classic Maya histories, conventionally c. 600–900, overlap the opening of this survey. Later Maya societies continue; no single disappearance explains the region. |
+| [North America](../regions/11-north-america.md) | The Southwest chapter's c. 850–1450 frame includes changing Pueblo and neighboring histories. Chaco is one particular setting within that diversity. |
+
+For a material anchor, compare the dated **868 Diamond Sutra** in [technology](../themes/01-technology-and-chronology.md). A surviving dated printed book is evidence of an established practice, not proof that printing began that year.
+
+## 2. Around 1000–1200: cities, religious landscapes, and regional systems
+
+| Region and chapter | Selected orientation |
+|---|---|
+| [Western and central Europe](../regions/01-western-and-central-europe.md) | English village evidence, aristocratic households, and expanding towns introduce different scales of everyday life. Their later surviving buildings require individual dates. |
+| [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md) | Norman Sicily, especially 1130–1194, brings Arabic, Greek, and Latin cultural traditions into a particular royal setting. |
+| [Africa](../regions/05-african-kingdoms-and-coasts.md) | Great Zimbabwe's principal development spans the eleventh–fifteenth centuries. Ife sculpture offers a different urban and artistic history, especially from the twelfth century onward. |
+| [Central Asia](../regions/06-central-asia-and-steppe.md) | Bukhara's ninth–twelfth-century setting provides an urban counterpoint to steppe households: learning, trade, buildings, and irrigated landscapes. |
+| [South Asia](../regions/07-south-asia.md) | Eleventh-century Rani-ki-Vav and twelfth-century Sri Lankan reservoir patronage show different relationships between architecture, water, authority, and devotion. |
+| [Southeast Asia](../regions/09-southeast-asia.md) | Bagan's eleventh–thirteenth-century monuments and Angkor's longer history connect settlements, cultivated land, religious patronage, and political power. |
+| [North America](../regions/11-north-america.md) | Cahokia flourishes around 1050–1200, with mounds, plazas, farming, crafts, and distant connections. Its institutions should not be inferred from its silhouette alone. |
+| [Pacific](../regions/10-oceania-and-australia.md) | Early phases of Samoa's Pulemelei fall broadly within the eleventh–fourteenth centuries. Monumental building has local histories across different archipelagoes. |
+
+## 3. Around 1200–1350: imperial connections and different political scales
+
+| Region and chapter | Selected orientation |
+|---|---|
+| [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md) | The capture of Constantinople in 1204 disrupts the eastern Roman political landscape. |
+| [West Asia](../regions/04-north-africa-and-west-asia.md) | Mamluk rule begins in 1250. Egypt and Syria belong to networks of military power, commerce, religious patronage, and urban work. |
+| [Africa](../regions/05-african-kingdoms-and-coasts.md) | Mansa Musa's pilgrimage of 1324–1325 is a useful dated anchor for Mali's wider connections. It is not a complete account of ordinary Sahelian life. |
+| [Central Asia](../regions/06-central-asia-and-steppe.md) | Chinggis Khan's unification in 1206 and westward conquests from 1219 transform Eurasian politics. Karakorum serves as an imperial capital in 1235–1260. |
+| [South Asia](../regions/07-south-asia.md) | The Delhi Sultanate begins in 1206; its boundaries and dynasties change. Regional kingdoms, towns, and religious communities remain essential to the picture. |
+| [East Asia](../regions/08-china-korea-and-japan.md) | The Yuan is proclaimed in 1271; the conquest of the Song is completed in 1279. Kamakura Japan and Goryeo Korea have their own institutions and conflicts. |
+| [Southeast Asia](../regions/09-southeast-asia.md) | Sukhothai's thirteenth–fifteenth-century history and Majapahit's foundation in 1293 offer distinct mainland and island contexts. |
+| [Pacific](../regions/10-oceania-and-australia.md) | Nan Madol's major monuments date to 1200–1500. Aotearoa New Zealand is settled around 1250–1300, initiating substantial changes in human and ecological history. |
+
+## 4. Around 1350–1450: changing dynasties and established alternatives
+
+| Region and chapter | Selected orientation |
+|---|---|
+| [Northern and eastern Europe](../regions/02-northern-and-eastern-europe.md) | Baltic merchant networks, Novgorod's written everyday transactions, and Poland–Lithuania's plural societies offer different routes into later medieval life. |
+| [Central Asia](../regions/06-central-asia-and-steppe.md) | The Timurid frame begins in 1370, with Samarkand and later Herat important to its architectural and artistic histories. |
+| [China and Korea](../regions/08-china-korea-and-japan.md) | Ming rule begins in 1368; Joseon in 1392. The Korean *Jikji* is printed with movable metal type in 1377. Hangul is created in 1443 and promulgated in 1446. |
+| [Southeast Asia](../regions/09-southeast-asia.md) | Ayutthaya is founded in 1350; Temasek provides a fourteenth-century maritime trading context. |
+| [South Asia](../regions/07-south-asia.md) | Vijayanagara and the Deccan's fourteenth–sixteenth-century courts belong beside Gujarat's textile and mercantile worlds. |
+| [North America](../regions/11-north-america.md) | The Northeast's c. 1400–1600 longhouse societies supply household, agricultural, and political comparisons without requiring European institutions as their template. |
+| [Andes and Amazonia](../regions/12-mesoamerica-and-andes.md) | Chimú history extends toward c. 1470. Casarabe settlement evidence in southwestern Amazonia spans c. 500–1400: different environments supported different built landscapes. |
+
+## 5. Around 1450–1600: a useful later boundary
+
+| Region and chapter | Selected orientation |
+|---|---|
+| [Mediterranean and West Asia](../regions/04-north-africa-and-west-asia.md) | Constantinople falls to the Ottomans in 1453; Ottoman conquest ends Mamluk rule in 1517. Cultural traditions do not end on these dates. |
+| [Europe](../themes/01-technology-and-chronology.md) | Gutenberg's Bible, c. 1455, and an Amati violin, c. 1560, are dated objects within different production histories. Neither is a universal measure of social development. |
+| [Japan](../regions/08-china-korea-and-japan.md) | The Ōnin War runs 1467–1477; the conventional firearm-introduction date is 1543. |
+| [Southeast Asia](../regions/09-southeast-asia.md) | Melaka's fifteenth-century trading world and Portuguese conquest in 1511 illustrate both regional connections and political disruption. |
+| [Americas](../regions/12-mesoamerica-and-andes.md) | Fifteenth-century Inka expansion and Tenochtitlan's documented appearance in 1519 belong to distinct political and ecological systems. Spanish intervention in the Andes begins in 1532. |
+| [Pacific](../regions/10-oceania-and-australia.md) | Māori pā become prominent around 1500. New Guinea's major sweet-potato transformations are largely later developments; precise arrival and spread remain debated. |
+
+## Earlier foundations and later comparisons
+
+Some useful references sit outside these windows. [Sogdian material](../regions/06-central-asia-and-steppe.md) is chiefly an earlier comparison here; seventh-century [Joya de Cerén](../regions/12-mesoamerica-and-andes.md) preserves unusually informative domestic evidence. [Budj Bim and Kuk](../regions/10-oceania-and-australia.md) have much older histories. An early date for a landscape's use does not date every visible wall or technique within it.
+
+Conversely, the Oceania chapter's **1777 canoe engraving**, **nineteenth-century cloak**, and later navigation records are explicitly later evidence. A modern reconstruction is another category again. Consult captions before using an image to reconstruct a particular century.
+
+The **c. 1560 violin is inside this collection's broad range**, but later than an atmosphere chiefly modeled on 1100–1400. [Technology and chronology](../themes/01-technology-and-chronology.md) explains this distinction. The same check applies to a late furniture form, garment cut, firearm, or crop: date the specific item and its regional availability, not just its broad category.
+
+## Suggested reading routes
+
+### A trading port
+
+Start with [Temasek and Melaka](../regions/09-southeast-asia.md#temasek-and-melaka-the-port-as-a-multicultural-neighborhood), then the [Swahili coast](../regions/05-african-kingdoms-and-coasts.md#the-swahili-coast-houses-meals-and-maritime-connections) and [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md). Finish with [trade and travel](../themes/10-trade-travel-and-cultural-exchange.md). Compare warehouses, food provisioning, visiting merchants, languages, religious institutions, and the people who move cargo.
+
+### A lived-in household
+
+Read [buildings and interiors](../themes/04-buildings-interiors-and-settlements.md), then select a [European village](../regions/01-western-and-central-europe.md#landscapes-houses-and-interiors), [Goryeo household](../regions/08-china-korea-and-japan.md#food-warmth-and-dress), or [Northeastern longhouse](../regions/11-north-america.md#3-northeastern-longhouse-societies). Pair these with [food and farming](../themes/07-food-farming-nature-and-climate.md) and [family](../themes/06-family-romance-education-and-health.md). Ask where work, storage, sleep, privacy, and hospitality fit.
+
+### A festive city
+
+Combine [art, music, games, and festivals](../themes/09-art-music-games-and-festivals.md) with [South Asia](../regions/07-south-asia.md), [Southeast Asia](../regions/09-southeast-asia.md), or [East Asia](../regions/08-china-korea-and-japan.md). Follow performers, worshippers, craft workers, vendors, and spectators, then check who paid for the occasion and who could participate.
+
+### A traveling warband
+
+Pair [weapons and war](../themes/02-weapons-armor-and-war.md) with [Central Asia](../regions/06-central-asia-and-steppe.md) and [northern Europe](../regions/02-northern-and-eastern-europe.md). Read the food and transport sections as carefully as the weapons. Compare recruitment, animal care, repair, weather, authority, and the households accompanying or supporting armed people.
+
+### A maker or scholar
+
+Begin with [technology](../themes/01-technology-and-chronology.md), then [work and social position](../themes/05-work-class-law-and-government.md). Compare a Song printing world, South Asian manuscript culture, and West Asian institutions of learning. Consider materials, training, patronage, copying, and audiences before assuming that access to a technique meant access for everyone.
+
+### A landscape through the seasons
+
+Read [Oceania and Australia](../regions/10-oceania-and-australia.md), [North America](../regions/11-north-america.md), and [food, nature, and climate](../themes/07-food-farming-nature-and-climate.md). Follow named communities and specific environments: fishing structures, gardens, woodland foods, storage, movement, and customary obligations. Avoid merging different ecological calendars into one generic seasonal cycle.
+
+> **Optional Open Legend note:** choose a few dated, regional anchors for each settlement, then identify the trade, migration, patronage, or practical demand that brings additional elements together. This permits variety while giving clothes, foods, buildings, and technologies an intelligible place in everyday life. These are research comparisons, not decisions about game canon.
