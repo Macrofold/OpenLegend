@@ -124,9 +124,9 @@ The *kris* combines weapon, craft object, heirloom, and spiritual significance i
 - **Let materials communicate status:** roof tiles, fine cloth, a metal vessel, or a particular imported bowl can distinguish households without making every prosperous person a noble.
 - **Keep religious mystery intimate:** a family heirloom, a feared grove, or a puppeteer's protective performance can support subtle old-god atmosphere without visible spellcasting.
 
-## Evidence limits and next research
+## Scope and evidence limits
 
-The [Melaka–Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) adds locally dated household, craft, legal, and commercial detail. Further deepening could prioritize Laos, upland communities, Borneo, Sulawesi, and everyday Vietnamese life. Cuisine, childbirth, medical practice, village law, and instruments deserve more local primary evidence. Most household textiles and buildings have perished; monuments and imported luxuries are disproportionately visible. Later ethnography helps formulate questions but cannot by itself date a practice to 1200.
+The [Melaka–Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) adds locally dated household, craft, legal, and commercial detail. The named courts, ports, and settlements in this survey are situated examples; they do not stand for every community in mainland or island Southeast Asia. Most household textiles and buildings have perished, so monuments and imported luxuries are disproportionately visible. Later ethnography helps formulate questions but cannot by itself date a practice to 1200.
 
 ## Sources
 

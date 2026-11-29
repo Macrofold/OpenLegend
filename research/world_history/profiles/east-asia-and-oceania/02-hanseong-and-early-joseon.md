@@ -50,7 +50,7 @@ This widow's letter is an unusually direct record of affection. Pregnant and alr
 
 ## Learning outside the capital
 
-Near Andong, **Dosan Seowon** grew around the teaching place of the scholar **Yi Hwang** (1501–1570). Students established the academy after his death in 1574; it received a royal nameboard in 1575. Its buildings organized intellectual and social life: a lecture hall, student lodgings, a shrine to the teacher, and facilities for books and printing blocks. The comparatively plain structures associated with Yi's own teaching contrasted with later commemorative buildings.[^13]
+Near Andong, **Dosan Seowon** grew around the teaching place of the scholar **Yi Hwang** (1501–1570). In 1574, students established the academy after his death; it received a royal nameboard in 1575. Its buildings organized intellectual and social life: a lecture hall, student lodgings, a shrine to the teacher, and facilities for books and printing blocks. The comparatively plain structures associated with Yi's own teaching contrasted with later commemorative buildings.[^13]
 
 A **seowon** was simultaneously a place of study, a memorial institution, and a local elite meeting point. Reading classical Chinese, discussing ethical conduct, maintaining ritual, and cultivating scholarly relationships belonged together. This is one reason to separate literacy from a modern idea of universal schooling: a scholar's library and a market worker's practical numeracy served different purposes, and access to elite education carried social advantages.[^13]
 

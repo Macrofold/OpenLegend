@@ -97,7 +97,7 @@ Goryeo storage vessels and shipwreck cargo labels document grains, legumes, wate
 
 Excavated sixteenth-century women's clothing shows broad, relatively long **jeogori** jackets and **chima** skirts tied around the waist. Dankook University's Seok Juseon Memorial Museum documents padded winter garments, patterned silk, and decorated ceremonial pieces. These excavated garments often come from prosperous households and tomb contexts; some were made specifically for burial. They differ from the shorter jackets and altered silhouettes of later Joseon fashions.[^37]
 
-**Coverage limit:** ordinary people's seasonal menus, hairstyles, music, and inexpensive clothing still need more local evidence. Nineteenth-century photographs are not interchangeable with Goryeo evidence.
+**Local evidence:** the [Hanseong and early Joseon profile](../profiles/east-asia-and-oceania/02-hanseong-and-early-joseon.md) adds excavated streets and households, food, clothing, music, education, and personal correspondence. The survival of objects and records remains uneven across social positions. Nineteenth-century photographs are not interchangeable with Goryeo evidence.
 
 ## 4. Japan: overlapping authorities and changing warrior life
 

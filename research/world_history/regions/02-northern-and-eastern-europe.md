@@ -113,7 +113,7 @@ By the later Middle Ages, royal courts, mining districts and routes crossing pol
 
 ## Sources
 
-Consulted 2026-11-29. Archaeological reconstructions, later texts, museum interpretations, and original objects are distinguished above. This survey is strongest on Scandinavia/Baltic/Rus'; the Balkans, the Carpathian region and individual Sámi language communities warrant more focused studies if selected for detailed worldbuilding.
+Consulted 2026-11-29. Archaeological reconstructions, later texts, museum interpretations, and original objects are distinguished above. This survey concentrates on Scandinavia, the Baltic, and Rus'. The [Mediterranean survey's Balkan section](03-byzantium-and-the-connected-mediterranean.md#balkan-connections-beyond-the-imperial-capital) adds Adriatic commerce, mining law, and regional funerary traditions. Carpathian settings and individual Sámi language communities should retain their own local dates and evidence when a specific production reference is chosen.
 
 [^1]: National Museum of Denmark, [Trade in the Viking period](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/).
 [^2]: National Museums Scotland, [The story of the Lewis chess pieces](https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces).

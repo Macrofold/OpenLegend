@@ -1,6 +1,6 @@
 # Research register
 
-**Current state:** final verification and integration, 29 November 2026. All planned research chapters and local profiles are written; the remaining checks concern source accuracy, consistency, and navigation. Branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` main commit `5f7faa6f3eae28d886bb175b373830211028c471`.
+**Current state:** complete and ready to read against the broad research brief, reviewed 29 November 2026. Regional research, local profiles, comparative chapters, source review, illustration checks, and navigation are complete. Branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` main commit `5f7faa6f3eae28d886bb175b373830211028c471`.
 
 This is the current coverage record for the broad research brief. It records what the collection contains and how to build on it; it is not an activity diary or a claim to exhaust all human history.
 
@@ -49,7 +49,14 @@ Sources include historical objects and documents, archaeological reports, resear
 
 Reviews distinguish an object's manufacture, depicted event, later alteration, modern photograph and reconstruction. They check for unsupported generalization, chronological mistakes, concentrated dependence on one source, and gaps against the requested broad scope. The resulting reference does not pretend that surviving evidence has the same depth for every community.
 
-**Verification record:** final collection counts and checks are recorded here after integration. The collection contains 12 regional surveys, 14 comparative chapters and 17 local profiles, with a geographic finder, parallel chronology, reading routes and four image registers.
+## Verification record
+
+The completed collection contains **51 Markdown files**: 12 regional surveys, 14 comparative chapters, 17 local profiles, seven reference documents, and the collection index. The reference documents include a geographic finder, parallel chronology and reading routes, this register, and four image registers. The collection has **965 footnotes** and **123 image placements using 118 distinct images**.
+
+- **Coverage:** an independent review compared the collection with the requested subjects and geographic blocks. No material gap remained in the broad research brief; the 17 profiles supply dated local detail alongside the surveys.
+- **Content:** independent readers reviewed the regional and local chapters, with additional checks on sensitive chronology, object dates, source support, generalization, and the separation of historical evidence from design commentary. Identified factual and editorial issues were corrected.
+- **Navigation and citations:** every chapter is indexed. All relative file links, checked local heading anchors, and footnote references resolve; no missing, duplicate, or unused footnote definitions remain.
+- **Illustrations:** every embedded image has a provenance-register entry. All 118 distinct image URLs returned valid image data during verification on 29 November 2026. Captions and registers distinguish historical objects, modern photographs, later representations, and reconstructions.
 
 The image registers retain source records, rendering URLs, dates, authors and rights where established. Uncertain rights remain explicit. Reference links are not production-game art licenses; no binary assets are added to the repository. External hosts can change after verification.
 
