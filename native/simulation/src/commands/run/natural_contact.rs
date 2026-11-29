@@ -1,5 +1,5 @@
 use super::*;
-use crate::contact::{ContactKind, ContactRead, StrikeMotion, StrikeRoute, StrikeRouteStep, may_target, profile, reach};
+use crate::contact::{ContactKind, ContactRead, StrikeMotion, StrikeRoute, StrikeRouteStep, StrikeStance, may_target, profile, reach};
 
 impl CommandCursor {
     pub(super) fn prepare_contact_route(
@@ -37,7 +37,7 @@ impl CommandCursor {
         self.binding.serial = core.journal.next_provider_serial()?;
         self.contact_route = Some(StrikeRoute::prepare(
             installed,
-            definition,
+            StrikeStance::Moving(definition.stand_off_range),
             actor,
             target,
             &[],
@@ -192,7 +192,7 @@ impl CommandCursor {
     pub(super) fn install_chosen_contact(
         &mut self,
         core: &CoreMutation<'_>,
-        route: Option<RoutePlan>,
+        route: Option<crate::geometry::GuardedRoutePlan>,
     ) -> Result<(), ExecutionError> {
         let NativeCommand::Strike {
             envelope,
@@ -315,9 +315,7 @@ impl CommandCursor {
             action.attack_execution = Some(execution);
             storage.merge(capacity)?;
         }
-        if let Some(route) = route {
-            let crate::geometry::GuardedRoutePlan(plan, guard) =
-                crate::geometry::route_plan(route, &self.budget)?;
+        if let Some(crate::geometry::GuardedRoutePlan(plan, guard)) = route {
             storage.merge(guard)?;
             action.stage = "approaching".into();
             action.replans = Some(0);

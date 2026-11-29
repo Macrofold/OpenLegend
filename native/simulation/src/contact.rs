@@ -15,7 +15,7 @@ pub(crate) mod review;
 pub(crate) mod regional;
 pub(crate) use impact::{ContactAnswer, ContactStep, ImpactCursor};
 pub(crate) use injury::ContactInjury;
-pub(crate) use motion::{StrikeMotion, StrikeRoute, StrikeRouteStep, reach};
+pub(crate) use motion::{StrikeMotion, StrikeRoute, StrikeRouteStep, StrikeStance, reach};
 pub use motion::StrikeFit;
 pub(crate) use read::{ContactKind, ContactRead};
 pub use review::{StrikePermission, StrikeReviewOffer};

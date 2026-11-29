@@ -131,6 +131,19 @@ fn bound<'a>(
     action: &str,
     life: u64,
 ) -> Result<(&'a Entity, &'a Action), ExecutionError> {
+    let (entity, action) = bound_action(core, actor, action, life)?;
+    if !action.owns_ground_route() && !action.is_manufacturing() {
+        return Err(ExecutionError::Invariant);
+    }
+    Ok((entity, action))
+}
+
+fn bound_action<'a>(
+    core: &'a CoreMutation<'_>,
+    actor: &str,
+    action: &str,
+    life: u64,
+) -> Result<(&'a Entity, &'a Action), ExecutionError> {
     let entity = core
         .state
         .physical
@@ -142,7 +155,7 @@ fn bound<'a>(
         .actor
         .as_ref()
         .and_then(|actor| actor.action.as_ref())
-        .filter(|value| value.id == action && (value.owns_ground_route() || value.is_manufacturing()))
+        .filter(|value| value.id == action)
         .ok_or(ExecutionError::Invariant)?;
     Ok((entity, action))
 }

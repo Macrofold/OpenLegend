@@ -2,7 +2,8 @@
 //! selected installation. It shares the real command/record/display boundary;
 //! no action, identity, receipt, status or SQL row is installed here.
 use super::*;
-use crate::geometry::SightRay;
+use crate::contact::{StrikeRoute, StrikeRouteStep, StrikeStance};
+use crate::geometry::{GuardedRoutePlan, SightRay};
 use crate::state::Point;
 
 impl CommandCursor {
@@ -279,6 +280,22 @@ impl CommandCursor {
                     .entities
                     .get(target_id)
                     .ok_or(ExecutionError::MissingEntity)?;
+                if let Some(gap) = strike.fitted_equipment_gap {
+                    let stance = StrikeStance::FittedEquipment(gap);
+                    let from = actor.world_position().ok_or(ExecutionError::InvalidPosition)?;
+                    if clear && strike.approach_ray(&installed, actor, target, from, &self.budget)?.is_some() {
+                        return self.discovery_ready(core, None);
+                    }
+                    if target.supported_position().is_none() {
+                        return self.discovery_refuse(&rules.availability.strike_range);
+                    }
+                    self.binding.serial = core.journal.next_provider_serial()?;
+                    self.contact_route = Some(StrikeRoute::prepare(
+                        &installed, stance, actor, target, &[], self.binding, &self.budget,
+                    )?);
+                    self.phase = Phase::DiscoveryRoute;
+                    return Ok(());
+                }
                 let actor_profile = crate::status::effective_body_profile(actor, &self.budget)?;
                 let target_profile = crate::status::effective_body_profile(target, &self.budget)?;
                 let position = target
@@ -323,6 +340,19 @@ impl CommandCursor {
                     .push(route);
             }
             Phase::DiscoveryRoute => {
+                if let Some(route) = self.contact_route.as_mut() {
+                    let step = route.step(answer, || core.journal.next_provider_serial(), &self.budget)?;
+                    if matches!(&step, StrikeRouteStep::Geometry) {
+                        return Ok(());
+                    }
+                    self.contact_route = None;
+                    return match step {
+                        StrikeRouteStep::AtStance => self.discovery_ready(core, None),
+                        StrikeRouteStep::Route(plan) => self.install_discovery_route(core, plan),
+                        StrikeRouteStep::Unavailable => self.discovery_refuse(&installed.ordinary_actions.value().no_route),
+                        _ => Err(ExecutionError::Invariant),
+                    };
+                }
                 self.queries
                     .as_ref()
                     .ok_or(ExecutionError::Invariant)?
@@ -330,33 +360,39 @@ impl CommandCursor {
                     .map_err(|_| ExecutionError::Invariant)?;
                 let route = answer.routes.pop().ok_or(ExecutionError::Invariant)?;
                 self.queries = None;
-                match route {
-                    selected @ (RoutePlan::Reached { .. } | RoutePlan::Pending { .. }) => {
-                        self.discovery_approaching = true;
-                        self.discovery_ready(core, Some(selected))?;
-                    }
-                    other => {
-                            let code = match other {
-                                RoutePlan::BudgetExceeded { .. } => "budget-exceeded",
-                                RoutePlan::InvalidEndpoint { .. } => "invalid-endpoint",
-                                _ => "no-route",
-                            };
-                            self.discovery_result(
-                                false,
-                                code,
-                                &installed.ordinary_actions.value().no_route.message,
-                            )?;
-                    }
-                }
+                let guarded = crate::geometry::route_plan(route, &self.budget)?;
+                self.install_discovery_route(core, guarded)?;
             }
             _ => return Err(ExecutionError::InvalidCheckpoint),
         }
         Ok(())
     }
+    fn install_discovery_route(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        plan: GuardedRoutePlan,
+    ) -> Result<(), ExecutionError> {
+        match &plan.0 {
+            RoutePlan::Reached { .. } | RoutePlan::Pending { .. } => {
+                self.discovery_approaching = true;
+                self.discovery_ready(core, Some(plan))
+            }
+            other => {
+                let code = match other {
+                    RoutePlan::BudgetExceeded { .. } => "budget-exceeded",
+                    RoutePlan::InvalidEndpoint { .. } => "invalid-endpoint",
+                    _ => "no-route",
+                };
+                self.discovery_result(false, code,
+                    &core.state.installed.ordinary_actions.value().no_route.message)
+            }
+        }
+    }
+
     fn discovery_ready(
         &mut self,
         core: &CoreMutation<'_>,
-        path: Option<RoutePlan>,
+        path: Option<GuardedRoutePlan>,
     ) -> Result<(), ExecutionError> {
         let installed = core.state.installed.clone();
         if let Some(definition) = core

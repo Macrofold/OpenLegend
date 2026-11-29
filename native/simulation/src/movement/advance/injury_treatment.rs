@@ -9,7 +9,10 @@ impl MoveAdvanceCursor {
         let installed = core.state.installed.clone();
         let refusal = &installed.ordinary_actions.value().not_applicable.message;
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
-        let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
+        let (actor, action) = bound_action(core, &self.actor_id, id, self.physical_life)?;
+        if !action.is_treating_injury() {
+            return Err(ExecutionError::Invariant);
+        }
         let binding = action.injury_treatment.as_ref().ok_or(ExecutionError::Invariant)?;
         let Some(policy) = installed.body_policy.as_ref().filter(|policy| policy.pin() == &binding.policy) else {
             self.fail(refusal)?;

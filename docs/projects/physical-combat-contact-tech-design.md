@@ -1,8 +1,8 @@
 # Technical design for physical combat contact
 
-| Status      | Current progress                                                                              | Last updated |
-| ----------- | --------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Bow inputs and practice are in development. Fitted play, regional harm and melee remain open. | 2026-11-28   |
+| Status      | Current progress                                                                                        | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The opt-in trial includes fitted arrows, regional wounds and weapon sweeps, with qualification ongoing. | 2026-11-29   |
 
 The [feature specification](../features/physical-combat/README.md) owns attack controls, physical outcomes and injury behavior. Follow the [implementation sequence](#implementation-sequence) in order. Rust owns what happens in the world, including encounters with no player watching. Unreal needs the same pose to show players what they can aim at.
 

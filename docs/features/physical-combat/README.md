@@ -1,8 +1,8 @@
 # Physical combat contact and injuries
 
-| Status      | Current progress                                                                              | Last updated |
-| ----------- | --------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Bow controls and practice are in development. Fitted play, injuries and melee await delivery. | 2026-11-28   |
+| Status      | Current progress                                                                                        | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The opt-in trial includes fitted arrows, regional wounds and weapon sweeps, with qualification ongoing. | 2026-11-29   |
 
 A hunter watches a deer turn, takes time to steady a shot, then releases. The deer can step clear while the arrow is in the air. A hit to its moving foreleg can affect the chase. In a fight, a raised forearm can intercept a blow headed toward the chest. A character who hurts their hand can retreat, use their other hand or seek help. Position, timing, equipment and the choices after contact give these encounters their meaning.
 

@@ -2,10 +2,11 @@
 
 use crate::commands::NativeCommand;
 use crate::execution::{ExecutionError, equipment_can_equip};
+use crate::geometry::SightRay;
 use crate::host::ByteBudget;
 use crate::install::{ItemDefinitionRead, MeleeProfile, equipped_melee};
 use crate::simulation::{InstalledWorld, SimulationState};
-use crate::state::{Action, Entity, EntityStore};
+use crate::state::{Action, Entity, EntityStore, Point};
 use crate::worlds::base_decision_offers::{NativeStrikeRead, StrikePreparationRead};
 
 #[derive(Clone, Copy)]
@@ -15,6 +16,7 @@ pub(crate) struct ContactRead<'a> {
     pub damage: f64,
     pub range: f64,
     pub approach_range: Option<f64>,
+    pub fitted_equipment_gap: Option<f64>,
     pub work_seconds: f64,
     pub recovery_seconds: Option<f64>,
     pub accuracy: Option<f64>,
@@ -40,6 +42,7 @@ impl<'a> From<&'a NativeStrikeRead> for ContactRead<'a> {
             damage: strike.damage,
             range: strike.range,
             approach_range: strike.approach_range,
+            fitted_equipment_gap: None,
             work_seconds: strike.work_seconds,
             recovery_seconds: strike.recovery_seconds,
             accuracy: strike.accuracy,
@@ -51,6 +54,25 @@ impl<'a> From<&'a NativeStrikeRead> for ContactRead<'a> {
 }
 
 impl<'a> ContactRead<'a> {
+    /// Resolve the effective bodies for the approach range and return the
+    /// interaction ray the caller must check. Used for both feet and endpoints.
+    pub(crate) fn approach_ray(
+        self,
+        installed: &InstalledWorld,
+        source: &Entity,
+        target: &Entity,
+        from: Point,
+        budget: &ByteBudget,
+    ) -> Result<Option<SightRay>, ExecutionError> {
+        if let Some(gap) = self.fitted_equipment_gap {
+            return super::StrikeStance::FittedEquipment(gap)
+                .reach_from(installed, source, target, from, budget);
+        }
+        crate::geometry::interaction_reach_from(
+            source, target, from, self.approach_range.unwrap_or(self.range), budget,
+        )
+    }
+
     /// Resolve the exact intended weapon through the common equipment
     /// prerequisites when this request explicitly prepares to equip it.
     pub(crate) fn command(
@@ -162,10 +184,9 @@ impl<'a> ContactRead<'a> {
             return None;
         }
         let id = definition.pin.id.as_str();
-        let approach_range = installed.manifest.fit_for_body(source)
+        let fitted_equipment_gap = installed.manifest.fit_for_body(source)
             .and_then(|fit| fit.strike(id))
-            .and_then(|(_, strike)| strike.approach_range)
-            .unwrap_or(profile.approach_range);
+            .and_then(|(_, strike)| strike.approach_range);
         let allowed_body = installed
             .occurrence_rules
             .value()
@@ -182,7 +203,8 @@ impl<'a> ContactRead<'a> {
             version: definition.pin.version,
             damage: profile.damage,
             range: profile.range,
-            approach_range: Some(approach_range),
+            approach_range: Some(profile.approach_range),
+            fitted_equipment_gap,
             work_seconds: profile.windup_seconds,
             recovery_seconds: Some(profile.recovery_seconds),
             accuracy: Some(profile.accuracy),

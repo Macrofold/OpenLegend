@@ -249,8 +249,10 @@ impl<'a> PlayerSelfFacts<'a> {
                     })
                 })
             });
+            let explanation = care.filter(|_| bleeding)
+                .map_or(rule.description.as_str(), |care| care.bleeding_label.as_str());
             Some(RegionalCondition { id: &injury.id, revision: injury.revision, region: &injury.region,
-                label: &rule.name, explanation: &rule.description, stage, bleeding, choices })
+                label: &rule.name, explanation, stage, bleeding, choices })
         })
     }
 

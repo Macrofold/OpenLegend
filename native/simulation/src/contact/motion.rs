@@ -286,33 +286,72 @@ pub(super) fn body_reach_from(
     installed: &InstalledWorld,
     actor: &Entity,
     target: &Entity,
-    mut from: Point,
+    from: Point,
     range: f64,
     budget: &ByteBudget,
 ) -> Result<Option<SightRay>, ExecutionError> {
-    let mut to = target
-        .world_position()
-        .ok_or(ExecutionError::InvalidPosition)?;
-    let a = crate::status::effective_body_profile(actor, budget)?;
-    let b = crate::status::effective_body_profile(target, budget)?;
-    if body_surface_distance(
-        from,
-        Extent {
-            radius: a.radius,
-            height: a.height,
-        },
-        to,
-        Extent {
-            radius: b.radius,
-            height: b.height,
-        },
-    ) > range + installed.spatial.epsilon
-    {
-        return Ok(None);
+    StrikeStance::Moving(range).reach_from(installed, actor, target, from, budget)
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum StrikeStance {
+    Moving(f64),
+    FittedEquipment(f64),
+}
+
+impl StrikeStance {
+    fn gap(self) -> f64 {
+        match self {
+            Self::Moving(gap) | Self::FittedEquipment(gap) => gap,
+        }
     }
-    from.y += a.interaction_height;
-    to.y += b.interaction_height;
-    Ok(Some(SightRay { from, to }))
+
+    /// Check the supported range before asking the geometry provider for
+    /// sight along the interaction anchors. Resolves both effective profiles.
+    pub(crate) fn reach_from(
+        self,
+        installed: &InstalledWorld,
+        actor: &Entity,
+        target: &Entity,
+        from: Point,
+        budget: &ByteBudget,
+    ) -> Result<Option<SightRay>, ExecutionError> {
+        let to = target
+            .world_position()
+            .ok_or(ExecutionError::InvalidPosition)?;
+        let a = crate::status::effective_body_profile(actor, budget)?;
+        let b = crate::status::effective_body_profile(target, budget)?;
+        Ok(self.ray(from, &a, to, &b, installed.spatial.epsilon))
+    }
+
+    fn ray(
+        self,
+        mut from: Point,
+        a: &BodyProfile,
+        mut to: Point,
+        b: &BodyProfile,
+        epsilon: f64,
+    ) -> Option<SightRay> {
+        // Surface distance itself saturates at zero for overlapping bodies.
+        // A fitted standing weapon needs room between the two ground footprints.
+        if matches!(self, Self::FittedEquipment(_))
+            && (from.x - to.x).hypot(from.z - to.z) + epsilon < a.radius + b.radius
+        {
+            return None;
+        }
+        if body_surface_distance(
+            from,
+            Extent { radius: a.radius, height: a.height },
+            to,
+            Extent { radius: b.radius, height: b.height },
+        ) > self.gap() + epsilon
+        {
+            return None;
+        }
+        from.y += a.interaction_height;
+        to.y += b.interaction_height;
+        Some(SightRay { from, to })
+    }
 }
 
 pub(crate) enum StrikeRouteStep {
@@ -355,7 +394,7 @@ pub(crate) struct StrikeRoute {
 impl StrikeRoute {
     pub(crate) fn prepare(
         installed: &InstalledWorld,
-        definition: &StrikePreparationRead,
+        standoff: StrikeStance,
         actor: &Entity,
         target: &Entity,
         existing: &[SurfacePoint],
@@ -380,29 +419,7 @@ impl StrikeRoute {
             .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut queries = GeometryQueries::new(binding);
-        let check = |mut point: Point| {
-            let within = body_surface_distance(
-                point,
-                Extent {
-                    radius: a.radius,
-                    height: a.height,
-                },
-                to,
-                Extent {
-                    radius: b.radius,
-                    height: b.height,
-                },
-            ) <= definition.stand_off_range + installed.spatial.epsilon;
-            within.then(|| {
-                let mut target_anchor = to;
-                point.y += a.interaction_height;
-                target_anchor.y += b.interaction_height;
-                SightRay {
-                    from: point,
-                    to: target_anchor,
-                }
-            })
-        };
+        let check = |point: Point| standoff.ray(point, &a, to, &b, installed.spatial.epsilon);
         let current = check(from);
         let last = existing.last().and_then(|point| check(point.point()));
         let (here, there) = (current.is_some(), last.is_some());
@@ -412,7 +429,7 @@ impl StrikeRoute {
         } else {
             actor.spatial.heading
         };
-        let radius = a.radius + b.radius + definition.stand_off_range;
+        let radius = a.radius + b.radius + standoff.gap();
         // The target's support supplies the height at the offset, including
         // on ramps. The request may not snap to a different floor.
         let mut stance = Some(SupportQuery {

@@ -4,7 +4,7 @@ use super::motion::support_parts;
 use super::sweep::{StrikeInterception, StruckBody};
 use super::{
     ContactKind, ContactRead, StrikeMotion, StrikeOutcome, StrikePhase, StrikeRoute, StrikeRouteStep,
-    may_target, reach,
+    StrikeStance, may_target, reach,
 };
 use crate::activity::PendingActivityResult;
 use crate::attack_execution::{AttackExecutionEvidence, PendingRelease, TimedReleaseInput};
@@ -200,25 +200,19 @@ impl ImpactCursor {
         let installed = &core.state.installed;
         let definition = ContactRead::action(installed, &core.state.physical.entities, source, action)
             .ok_or(ExecutionError::Invariant)?;
-        let start_range = definition.preparation_motion.as_ref().map_or_else(
-            || definition.approach_range.unwrap_or(definition.range),
-            |motion| motion.start_range,
-        );
         let target = core
             .state
             .physical
             .entities
             .get(&self.target)
             .ok_or(ExecutionError::Invariant)?;
-        let Some(ray) = reach(
-            installed,
-            definition,
-            source,
-            target,
-            start_range,
-            &self.budget,
-        )?
-        else {
+        let ray = if let Some(motion) = definition.preparation_motion {
+            reach(installed, definition, source, target, motion.start_range, &self.budget)?
+        } else {
+            let from = source.world_position().ok_or(ExecutionError::InvalidPosition)?;
+            definition.approach_ray(installed, source, target, from, &self.budget)?
+        };
+        let Some(ray) = ray else {
             return if action.has_contact_approach() {
                 self.continue_contact_approach(core)
             } else {
@@ -248,12 +242,8 @@ impl ImpactCursor {
                 .ok_or(ExecutionError::MissingEntity)?;
             let definition = ContactRead::action(&core.state.installed, &core.state.physical.entities, source, action)
                 .ok_or(ExecutionError::Invariant)?;
-            if let Some(ray) = crate::geometry::interaction_reach_from(
-                source,
-                target,
-                endpoint.point(),
-                definition.approach_range.unwrap_or(definition.range),
-                &self.budget,
+            if let Some(ray) = definition.approach_ray(
+                &core.state.installed, source, target, endpoint.point(), &self.budget,
             )? {
                 self.reserve(size_of::<GeometryQueries>() + size_of::<SightRay>())?;
                 self.binding.serial = core.journal.next_provider_serial()?;
@@ -287,6 +277,18 @@ impl ImpactCursor {
         let Some((from, surface)) = support_parts(source) else {
             return Ok(ContactStep::Invalidated);
         };
+        if let Some(gap) = definition.fitted_equipment_gap {
+            if support_parts(target).is_none() {
+                return Ok(ContactStep::Invalidated);
+            }
+            self.binding.serial = core.journal.next_provider_serial()?;
+            self.route = Some(StrikeRoute::prepare(
+                installed, StrikeStance::FittedEquipment(gap), source, target, &[],
+                self.binding, &self.budget,
+            )?);
+            self.phase = Phase::ApproachRoute;
+            return Ok(ContactStep::Geometry);
+        }
         let body = crate::status::effective_body_profile(source, &self.budget)?;
         let target_body = crate::status::effective_body_profile(target, &self.budget)?;
         let position = target
@@ -328,14 +330,34 @@ impl ImpactCursor {
         core: &mut CoreMutation<'_>,
         mut answer: GeometryAnswers,
     ) -> Result<ContactStep, ExecutionError> {
+        if let Some(route) = self.route.as_mut() {
+            let step = route.step(answer, || core.journal.next_provider_serial(), &self.budget)?;
+            if matches!(&step, StrikeRouteStep::Geometry) {
+                return Ok(ContactStep::Geometry);
+            }
+            self.route = None;
+            return match step {
+                StrikeRouteStep::AtStance => self.start_chosen_windup(core),
+                StrikeRouteStep::Route(plan) => self.install_contact_approach(core, plan),
+                StrikeRouteStep::Unavailable => Ok(ContactStep::Invalidated),
+                _ => Err(ExecutionError::Invariant),
+            };
+        }
         self.impact
             .take()
             .ok_or(ExecutionError::Invariant)?
             .validate_answers(&answer)
             .map_err(|_| ExecutionError::Invariant)?;
         let answer = answer.routes.pop().ok_or(ExecutionError::Invariant)?;
-        let GuardedRoutePlan(plan, mut custody) =
-            crate::geometry::route_plan(answer, &self.budget)?;
+        let plan = crate::geometry::route_plan(answer, &self.budget)?;
+        self.install_contact_approach(core, plan)
+    }
+
+    fn install_contact_approach(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        GuardedRoutePlan(plan, mut custody): GuardedRoutePlan,
+    ) -> Result<ContactStep, ExecutionError> {
         let (path, navigation) = match plan {
             RoutePlan::Reached { path, .. } => (path, None),
             RoutePlan::Pending { mut request, .. } => {
@@ -446,7 +468,7 @@ impl ImpactCursor {
             self.binding.serial = core.journal.next_provider_serial()?;
             self.route = Some(StrikeRoute::prepare(
                 installed,
-                definition,
+                StrikeStance::Moving(definition.stand_off_range),
                 source,
                 target,
                 &action.path,
