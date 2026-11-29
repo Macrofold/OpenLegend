@@ -103,6 +103,7 @@ export interface BodyPolicy {
       maximumPulse: number;
       maximumMovementPenalty: number;
       maximumExertionPenalty: number;
+      dressedPenaltyFraction: number;
       clotSeconds: [number, number, number];
       stableSeconds: [number, number, number];
       dressedSeconds: [number, number, number];
@@ -287,6 +288,7 @@ export function validateBodyPolicy(
         'maximumPulse',
         'maximumMovementPenalty',
         'maximumExertionPenalty',
+        'dressedPenaltyFraction',
         'clotSeconds',
         'stableSeconds',
         'dressedSeconds',
@@ -311,6 +313,9 @@ export function validateBodyPolicy(
         care.pressure.id === care.dressing.id ||
         ![care.pulseSeconds, care.maximumPulse].every((n) => Number.isFinite(n) && n > 0) ||
         ![care.maximumMovementPenalty, care.maximumExertionPenalty].every((n) => n >= 0 && n < 1) ||
+        !Number.isFinite(care.dressedPenaltyFraction) ||
+        care.dressedPenaltyFraction < 0 ||
+        care.dressedPenaltyFraction > 1 ||
         !tuple(care.clotSeconds, 0, Infinity) ||
         !tuple(care.stableSeconds, Number.MIN_VALUE, Infinity) ||
         !tuple(care.dressedSeconds, Number.MIN_VALUE, Infinity) ||

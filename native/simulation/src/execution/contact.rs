@@ -1,15 +1,25 @@
 use super::*;
 
 impl CoreMutation<'_> {
-    /// A player can stop the active stroke. Stopping still owes the same
-    /// recovery as the attempted stroke, and cannot free another swing early.
-    pub(crate) fn cancel_active_contact(&mut self, id: &str) -> Result<(), ExecutionError> {
+    /// Retain the admitted recovery when the exact active swing ends early.
+    /// Ordinary hits and misses already enter recovery before action closure.
+    pub(crate) fn end_active_contact(
+        &mut self,
+        id: &str,
+        action_id: &str,
+    ) -> Result<(), ExecutionError> {
         let physical = &self.state.physical;
-        let Some(source) = physical.entities.get(id) else { return Ok(()); };
-        let Some(action) = source.actor.as_ref().and_then(|actor| actor.action.as_ref())
-            .filter(|action| action.strike_phase == Some(StrikePhase::Active)) else { return Ok(()); };
-        let seconds = crate::contact::ContactRead::action(&self.state.installed, &physical.entities, source, action)
-            .and_then(|definition| definition.recovery_seconds).unwrap_or(0.0);
+        let Some(action) = physical
+            .entities
+            .get(id)
+            .and_then(|source| source.actor.as_ref())
+            .and_then(|actor| actor.action.as_ref())
+            .filter(|action| action.id == action_id && action.strike_phase == Some(StrikePhase::Active))
+        else {
+            return Ok(());
+        };
+        let seconds = crate::contact::ContactRead::committed_recovery(&self.state.installed, action)
+            .ok_or(ExecutionError::Invariant)?;
         let deadline = physical.header.sim_time + seconds;
         self.physical().retain_combat_recovery(id, deadline)?;
         crate::combat_encounters::recovery::arm(self, id, false)

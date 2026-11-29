@@ -1167,6 +1167,12 @@ impl ImpactCursor {
         if !may_target(&installed, source, target, hit.life) {
             return Ok(true);
         }
+        let Some(intended) = action.target_life.and_then(|life| {
+            physical.entities.get(&self.target)
+                .filter(|intended| may_target(&installed, source, intended, life))
+        }) else {
+            return Ok(true);
+        };
         let definition = ContactRead::action(&installed, &physical.entities, source, action)
             .ok_or(ExecutionError::Invariant)?;
         let (_, _, strike) = super::sweep::installed(&installed, source, action)
@@ -1175,19 +1181,33 @@ impl ImpactCursor {
         let injury = super::ContactInjury::read(&installed, source, target)?;
         let timing = action.attack_execution.as_ref().and_then(|timing| timing.input.map(|input| (timing, input)));
         let timed_factor = timing.map_or(Ok(1.0), |(timing, input)| timing.assess(input).map(|assessment| assessment.injury_factor))?;
-        let maximum = injury.maximum(definition.damage * timed_factor);
+        let damage = definition.damage * timed_factor;
+        let maximum = injury.maximum(damage);
         if action.requires_lethal_review == Some(true) {
-            let intended = target.id == self.target;
-            let permission = if intended {
-                if let Some((timing, _)) = timing { timing.contact_permission.as_deref() } else { action.lethal_permission.as_deref() }
-            } else { None };
-            if !matches!(review::check_damage(&installed, source, target, maximum, permission, || {
-                if let Some((_, input)) = timing {
-                    review::timed_strike_digest(definition, injury, input, &self.budget)
-                } else {
-                    review::strike_digest(definition, injury, &self.budget)
+            let permission = match timing {
+                Some((timing, _)) => timing.contact_permission.as_deref(),
+                None => action.lethal_permission.as_deref(),
+            };
+            let check = |body: &Entity, injury: super::ContactInjury, permission| {
+                review::check_damage(&installed, source, body, injury.maximum(damage), permission, || {
+                    match timing {
+                        Some((_, input)) => review::timed_strike_digest(definition, injury, input, &self.budget),
+                        None => review::strike_digest(definition, injury, &self.budget),
+                    }
+                })
+            };
+            if target.id == intended.id {
+                if !matches!(check(target, injury, permission)?, Review::Allowed) {
+                    return Ok(true);
                 }
-            })?, Review::Allowed) { return Ok(true); }
+            } else {
+                let intended_injury = super::ContactInjury::read(&installed, source, intended)?;
+                if !matches!(check(intended, intended_injury, permission)?, Review::Allowed)
+                    || !matches!(check(target, injury, None)?, Review::Allowed)
+                {
+                    return Ok(true);
+                }
+            }
         }
         let now = physical.header.sim_time;
         let raw = maximum * super::regional::exertion(&installed, source, now);
@@ -1312,11 +1332,10 @@ impl ImpactCursor {
         else {
             return Ok(false);
         };
-        let seconds = ContactRead::action(&core.state.installed, &core.state.physical.entities, target, action)
-            .ok_or(ExecutionError::Invariant)?
-            .recovery_seconds
-            .unwrap_or(0.0);
-        let deadline = core.state.physical.header.sim_time + seconds;
+        let interrupted_windup = (action.strike_phase == Some(StrikePhase::Windup))
+            .then(|| ContactRead::committed_recovery(&core.state.installed, action)
+                .ok_or(ExecutionError::Invariant))
+            .transpose()?;
         let message = &core
             .state
             .installed
@@ -1339,9 +1358,13 @@ impl ImpactCursor {
             plan_id: None,
             action_id: None,
         };
-        core.physical()
-            .retain_combat_recovery(&self.target, deadline)?;
-        crate::combat_encounters::recovery::arm(core,&self.target,false)?;
+        // General closure retains recovery if the swing was already active.
+        // Injury also interrupts a windup under the ordinary strike rules.
+        if let Some(seconds) = interrupted_windup {
+            let deadline = core.state.physical.header.sim_time + seconds;
+            core.physical().retain_combat_recovery(&self.target, deadline)?;
+            crate::combat_encounters::recovery::arm(core, &self.target, false)?;
+        }
         if let ActionFinish::Personal(pending) =
             core.begin_finish_action(&self.target, &id, result)?
         {

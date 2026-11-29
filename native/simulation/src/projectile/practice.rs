@@ -171,9 +171,7 @@ pub(crate) fn practice_choice<'a>(
         || actor.actor.as_ref().is_none_or(|body| {
             !body.alive
                 || body.incapacitated
-                || body
-                    .combat_ready_at
-                    .is_some_and(|ready| ready > physical.header.sim_time)
+                || !crate::contact::can_start_combat(body, physical.header.sim_time)
         })
         || installed
             .capabilities

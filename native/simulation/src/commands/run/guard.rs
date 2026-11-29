@@ -30,7 +30,7 @@ impl CommandCursor {
         let actor = source.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
         let now = state.physical.header.sim_time;
         if actor.action.as_ref().is_some_and(Action::is_guard)
-            || actor.combat_ready_at.is_some_and(|end| end > now)
+            || !crate::contact::can_start_combat(actor, now)
         {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);

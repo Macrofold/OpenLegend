@@ -251,7 +251,8 @@ impl AdvanceCursor {
         let mut strikes = None;
         if let Some(prediction) = self.projectile_prediction.take() {
             strikes = prediction.strike_boundaries(seconds, budget)?;
-            self.projectile_settlement = Some(prediction.into_settlement(seconds, budget)?);
+            self.projectile_settlement =
+                Some(prediction.into_settlement(seconds, budget)?.with_ray_start(now));
         }
         if !(seconds > 0.0) || !seconds.is_finite() {
             return Err(ExecutionError::Invariant.into());

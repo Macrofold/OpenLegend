@@ -2122,6 +2122,7 @@ impl CommandCursor {
                         .and_then(|a| a.action.as_ref())
                         .map(|a| a.id.clone());
                     if let Some(old) = old {
+                        core.end_active_contact(&actor_id, &old)?;
                         crate::combat_encounters::end_owned(core, &actor_id, &old)?;
                         if !cancelling {
                             core.physical().release_work(&old)?;
@@ -2383,7 +2384,6 @@ impl CommandCursor {
                     self.phase = Phase::Tail;
                 }
                 Phase::CancelClear => {
-                    core.cancel_active_contact(&actor_id)?;
                     core.physical().replace_action(
                         &actor_id,
                         None,

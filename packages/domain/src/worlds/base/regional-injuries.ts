@@ -83,6 +83,7 @@ export const BASE_REGIONAL_CARE: NonNullable<NonNullable<BodyPolicy['combat']>['
   maximumPulse: 3,
   maximumMovementPenalty: 0.4,
   maximumExertionPenalty: 1 / 3,
+  dressedPenaltyFraction: 0.5,
   clotSeconds: [1_800, 3_600, 0],
   stableSeconds: [5_400, 18_000, 43_200],
   dressedSeconds: [1_800, 5_400, 10_800],

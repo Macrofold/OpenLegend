@@ -826,6 +826,7 @@ impl CoreMutation<'_> {
                 + action_id.len()
                 + result.heap_bytes().ok_or(ExecutionError::Capacity)?,
         )?;
+        self.end_active_contact(actor_id, action_id)?;
         self.physical().finish_semantic_work(actor_id, action_id)?;
         crate::combat_encounters::end_owned(self, actor_id, action_id)?;
         // Source finishPlanAction publishes this behavior change even when an

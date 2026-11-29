@@ -1,7 +1,7 @@
 //! Finite natural contact uses installed strike definitions and the common body
 //! and occurrence owners. Selecting an intention does not grant an impact.
 use crate::simulation::InstalledWorld;
-use crate::state::{Action, Entity, EntityStore};
+use crate::state::{Action, ActorState, Entity, EntityStore};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
 pub(crate) mod guard;
@@ -19,6 +19,16 @@ pub(crate) use motion::{StrikeMotion, StrikeRoute, StrikeRouteStep, StrikeStance
 pub use motion::StrikeFit;
 pub(crate) use read::{ContactKind, ContactRead};
 pub use review::{StrikePermission, StrikeReviewOffer};
+
+/// A committed swing may be interrupted by movement and other work. A new
+/// attack or guard must wait for that swing and its subsequent recovery.
+pub(crate) fn can_start_combat(actor: &ActorState, now: f64) -> bool {
+    actor.combat_ready_at.is_none_or(|at| at <= now)
+        && actor
+            .action
+            .as_ref()
+            .is_none_or(|action| action.strike_phase != Some(StrikePhase::Active))
+}
 
 pub(crate) fn stage_preparation(
     core: &mut crate::execution::CoreMutation<'_>,

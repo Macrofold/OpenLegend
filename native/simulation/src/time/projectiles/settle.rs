@@ -29,6 +29,7 @@ pub(in super::super) enum ProjectileSettleStep {
 pub(in super::super) struct ProjectileSettle {
     horizon: f64,
     seconds: f64,
+    ray_started_at: Option<f64>,
     solids: Vec<Option<MovementRayHit>>,
     preexisting: usize,
     launched_solids: Option<GeometryQueries>,
@@ -151,6 +152,7 @@ impl ProjectileSettle {
         Self {
             horizon,
             seconds,
+            ray_started_at: None,
             solids,
             preexisting,
             launched_solids: None,
@@ -170,6 +172,11 @@ impl ProjectileSettle {
             terminal: None,
             _reservation: reservation,
         }
+    }
+
+    pub(in crate::time) fn with_ray_start(mut self, at: f64) -> Self {
+        self.ray_started_at = Some(at);
+        self
     }
 
     pub(in crate::time) fn current(budget: &ByteBudget) -> Result<Self, ExecutionError> {
@@ -454,17 +461,22 @@ impl ProjectileSettle {
             .ok_or(ExecutionError::Invariant)?
             .flight;
         let at = state.header.sim_time;
-        let time_epsilon = core.state.installed.time_epsilon;
         let space_epsilon = core.state.installed.spatial.epsilon;
         let (point, travel) = flight.travel(elapsed);
-        let starts = if elapsed > 0.0 {
-            self.fitted_motion_starts.as_slice()
+        let (starts, ray_start) = if elapsed > 0.0 {
+            (
+                self.fitted_motion_starts.as_slice(),
+                self.ray_started_at.ok_or(ExecutionError::Invariant)?,
+            )
         } else {
-            &[]
+            (&[][..], at)
         };
         let solid = solid.and_then(|hit| {
-            let hit_at = hit.fraction * horizon.min(flight.remaining_range / flight.speed);
-            (hit_at <= elapsed + time_epsilon)
+            // Compare on the world clock from the original ray, even if a
+            // body or another event shortened the committed interval.
+            let hit_at =
+                ray_start + horizon.min(flight.remaining_range / flight.speed) * hit.fraction;
+            (hit_at <= at)
                 .then(|| hit.collider_ids.iter().min())
                 .flatten()
         });

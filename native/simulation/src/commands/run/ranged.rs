@@ -61,9 +61,7 @@ impl CommandCursor {
             .retained
             .item_handling_read
             .can_handle(&source.spatial.body.id)
-            || body
-                .combat_ready_at
-                .is_some_and(|ready| ready > state.physical.header.sim_time)
+            || !crate::contact::can_start_combat(body, state.physical.header.sim_time)
         {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);

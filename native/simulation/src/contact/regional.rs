@@ -41,6 +41,7 @@ pub(crate) struct CarePolicy {
     pub maximum_pulse: f64,
     pub maximum_movement_penalty: f64,
     pub maximum_exertion_penalty: f64,
+    pub dressed_penalty_fraction: f64,
     pub clot_seconds: [f64; 3],
     pub stable_seconds: [f64; 3],
     pub dressed_seconds: [f64; 3],
@@ -63,6 +64,7 @@ impl CarePolicy {
             && [self.pulse_seconds, self.maximum_pulse].into_iter().chain(self.stable_seconds)
                 .chain(self.dressed_seconds).chain(self.pulse).all(|v| v.is_finite() && v > 0.0)
             && [self.maximum_movement_penalty, self.maximum_exertion_penalty].into_iter().all(|v| (0.0..1.0).contains(&v))
+            && (0.0..=1.0).contains(&self.dressed_penalty_fraction)
             && self.clot_seconds.into_iter().all(|v| v.is_finite() && v >= 0.0)
             && self.severity_thresholds.windows(2).all(|v| v[0] < v[1])
             && self.severity_thresholds.into_iter().chain(self.wound_chances).all(|v| (0.0..=1.0).contains(&v))
@@ -439,23 +441,36 @@ pub(crate) fn valid_saved(state: &crate::simulation::PhysicalState, installed: &
 }
 
 pub(crate) fn factor(
-    policy: Option<&RegionalPolicy>,
+    installed: &crate::simulation::InstalledWorld,
     entity: &Entity,
     at: f64,
-    max_penalty: Option<f64>,
+    maximum_penalty: impl FnOnce(&CarePolicy) -> f64,
     value: impl Fn(&RegionRule) -> f64,
 ) -> f64 {
-    let Some(policy) = policy else { return 1.0 };
-    let factors = active(entity, at)
-        .filter_map(|injury| policy.get(&injury.region).map(|rule| {
-            let factor = value(rule);
-            if injury.stage == InjuryStage::Dressed { 0.5 + factor * 0.5 } else { factor }
-        }));
-    if let Some(cap) = max_penalty {
-        1.0 - factors.map(|factor| 1.0 - factor).sum::<f64>().min(cap)
-    } else {
-        factors.fold(1.0, f64::min)
+    let body = installed.body_policy.as_ref().map(|policy| policy.value());
+    let Some(policy) = policy(body) else { return 1.0 };
+    let effects = active(entity, at)
+        .filter_map(|injury| policy.get(&injury.region).map(|rule| (injury.stage, value(rule))));
+    let Some(care) = care(body) else {
+        return effects.map(|(_, factor)| factor).fold(1.0, f64::min);
+    };
+    let cap = maximum_penalty(care);
+    let mut penalty = 0.0;
+    for (stage, factor) in effects {
+        let remaining = if stage == InjuryStage::Dressed {
+            let retained = care.dressed_penalty_fraction;
+            (1.0 - retained) + retained * factor
+        } else {
+            factor
+        };
+        penalty += 1.0 - remaining;
+        // Every remaining contribution is nonnegative. A capped channel
+        // cannot change once this prefix reaches its installed bound.
+        if penalty >= cap {
+            return 1.0 - cap;
+        }
     }
+    1.0 - penalty
 }
 
 pub(crate) fn exertion(
@@ -463,12 +478,11 @@ pub(crate) fn exertion(
     source: &Entity,
     at: f64,
 ) -> f64 {
-    let body = installed.body_policy.as_ref().map(|policy| policy.value());
     factor(
-        policy(body),
+        installed,
         source,
         at,
-        care(body).map(|rules| rules.maximum_exertion_penalty),
+        |rules| rules.maximum_exertion_penalty,
         |rule| rule.exertion_factor,
     )
 }

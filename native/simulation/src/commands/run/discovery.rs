@@ -111,10 +111,7 @@ impl CommandCursor {
                         return Err(ExecutionError::UnsupportedFamily);
                     }
                 }
-                if actor
-                    .combat_ready_at
-                    .is_some_and(|at| at > core.state.physical.header.sim_time)
-                {
+                if !crate::contact::can_start_combat(actor, core.state.physical.header.sim_time) {
                     self.discovery_refuse(&rules.availability.combat_recovery)?;
                     return Ok(false);
                 }

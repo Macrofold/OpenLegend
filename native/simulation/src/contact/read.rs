@@ -239,4 +239,20 @@ impl<'a> ContactRead<'a> {
             && action.contact_weapon_digest.as_deref() == digest)
             .then_some(read)
     }
+
+    /// Recovery belongs to the admitted definition even if the swing's
+    /// original equipment or support was lost before it could hit.
+    pub(crate) fn committed_recovery(installed: &InstalledWorld, action: &Action) -> Option<f64> {
+        let id = action.definition_id.as_deref()?;
+        let version = action.definition_version?;
+        if let Some(digest) = action.contact_weapon_digest.as_deref() {
+            let item = installed.retained.items.get(id)?;
+            if item.pin.version != version || item.pin.digest != digest {
+                return None;
+            }
+            return item.melee_profile().map(|profile| profile.recovery_seconds);
+        }
+        let strike = installed.retained.native_strike_read.get(id)?;
+        (strike.version == version).then_some(strike.recovery_seconds.unwrap_or(0.0))
+    }
 }

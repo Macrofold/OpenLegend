@@ -160,17 +160,21 @@ impl ProjectilePrediction {
                 fit.reach() * (entity.ordinary_body_profile().height / fit.reference_height())
             });
             let envelope = (height + extent.radius).max(fit_reach) + travel + installed.spatial.epsilon;
-            let passage = PassageObserver::prepare(installed, entity, budget)?.filter(|observer| {
-                intersects_a_flight(
-                    flights.values()
-                        .filter(|row| !row.passages.contains(&entity.id, observer.life))
-                        .map(|row| &row.flight),
-                    horizon,
-                    point,
-                    observer.extent.height + observer.extent.radius + travel
-                        + observer.separation + installed.time_epsilon,
-                )
-            });
+            let passage = if flights.is_empty() {
+                None
+            } else {
+                PassageObserver::prepare(installed, entity, budget)?.filter(|observer| {
+                    intersects_a_flight(
+                        flights.values()
+                            .filter(|row| !row.passages.contains(&entity.id, observer.life))
+                            .map(|row| &row.flight),
+                        horizon,
+                        point,
+                        observer.extent.height + observer.extent.radius + travel
+                            + observer.separation + installed.time_epsilon,
+                    )
+                })
+            };
             let mut duck_seconds = None;
             if longest_flight > 0.0
                 && let Some(duration) = fit.and_then(crate::combat_pose::ValidatedFit::duck_seconds)

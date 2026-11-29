@@ -147,10 +147,7 @@ impl CommandCursor {
             return Ok(false);
         };
         let current = source.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
-        if current
-            .combat_ready_at
-            .is_some_and(|at| at > physical.header.sim_time)
-        {
+        if !crate::contact::can_start_combat(current, physical.header.sim_time) {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);
         }
