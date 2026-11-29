@@ -81,7 +81,7 @@ Siida, the Sámi Museum, presents cultural landscapes as places formed through m
 
 ## Rus': rivers, literacy, and sacred interiors
 
-Novgorod connected Baltic routes with inland networks reaching toward Byzantium and Central Asia. Its medieval aristocracy, assembly, princes, and ecclesiastical institutions shared and contested authority; the term “republic” does not imply political equality. Orthodox churches, monasteries, and painting formed a different sacred visual tradition from western Gothic interiors.[^4]
+Novgorod connected Baltic routes with inland networks reaching toward Byzantium and Central Asia. Its medieval aristocracy, assembly, princes, and ecclesiastical institutions shared and contested authority; the term “republic” does not imply political equality. Scholars disagree about the assembly's social composition and its changes over time. Orthodox churches, monasteries, and painting formed a different sacred visual tradition from western Gothic interiors.[^4][^30]
 
 Birch-bark documents are an unusually intimate source. Surviving eleventh–fifteenth-century messages include debts, trade, household instructions, petitions, and drafts of legal transactions. Writing could therefore be practical and disposable rather than always a magnificent parchment book. Preservation in Novgorod's soils makes this evidence unusually abundant; it does not provide a reliable literacy percentage for all Rus'.[^25]
 
@@ -95,6 +95,12 @@ Legal diversity matters as much as costume. The 1264 Kalisz privilege defined pr
 
 The salt mines at Wieliczka and Bochnia were parts of a royal enterprise from the medieval period onward. Their administration belonged with a castle and surface infrastructure as well as underground galleries. Salt's importance provides an alternative economic center to gold or iron. Today's spectacular underground chapels and sculptures span centuries, including much later work; they should not all be labeled medieval.[^29]
 
+### Hungary and the Carpathian crossroads
+
+The Hungarian kingdom developed where Latin Christian, Byzantine and steppe traditions met. The late ninth-century settlement of the Carpathian basin and the consolidation of a Christian monarchy during the eleventh and twelfth centuries were different phases, not an unchanged mounted-warrior society. Its population included groups with diverse languages and origins.[^31]
+
+By the later Middle Ages, royal courts, mining districts and routes crossing political frontiers helped create important towns. Commercial function and legal status did not always coincide: a market settlement could matter economically without possessing every privilege of a royal city. Transylvanian towns and northern mining centers provide useful examples of migration, multilingual naming and specialist production within one kingdom.[^32]
+
 ## Open Legend: optional observations
 
 **Researcher's suggestion:** Use connected regions with different practical strengths: a forest community providing furs and expert guides; an island port repairing ships; a salt-producing inland town; a river city employing scribes; and a court buying imported textiles. This creates intermingling through useful relationships.
@@ -105,7 +111,7 @@ The salt mines at Wieliczka and Bochnia were parts of a royal enterprise from th
 
 ## Sources
 
-Consulted 2026-11-29. Archaeological reconstructions, later texts, museum interpretations, and original objects are distinguished above. This survey is strongest on Scandinavia/Baltic/Rus'; Hungary, the Balkans, and individual Sámi language communities warrant separate focused studies if selected for detailed worldbuilding.
+Consulted 2026-11-29. Archaeological reconstructions, later texts, museum interpretations, and original objects are distinguished above. This survey is strongest on Scandinavia/Baltic/Rus'; the Balkans, the Carpathian region and individual Sámi language communities warrant more focused studies if selected for detailed worldbuilding.
 
 [^1]: National Museum of Denmark, [Trade in the Viking period](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/).
 [^2]: National Museums Scotland, [The story of the Lewis chess pieces](https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces).
@@ -136,3 +142,6 @@ Consulted 2026-11-29. Archaeological reconstructions, later texts, museum interp
 [^27]: National Museum—Palace of the Grand Dukes of Lithuania, [Historical outline](https://www.valdovurumai.lt/en/palace-history/i/5371/historical-outline/).
 [^28]: POLIN Museum's Virtual Shtetl, [Privileges for Jews](https://sztetl.org.pl/en/glossary/privileges-jews); YIVO Encyclopedia, [Poland before 1795](https://encyclopedia.yivo.org/article.aspx/Poland_before_1795). Indexed descriptions used where direct access was restricted.
 [^29]: UNESCO, [Wieliczka and Bochnia Royal Salt Mines](https://whc.unesco.org/en/list/32).
+[^30]: [Urban Community and Consensus: Brotherhood and Communalism in Medieval Novgorod](https://www.cambridge.org/core/books/abs/imagined-communities-on-the-baltic-rim/urban-community-and-consensus-brotherhood-and-communalism-in-medieval-novgorod/BDFEE4E52B76D74DE33DC150690290B6); [The Posadnichestvo of Pskov: Some Aspects of Urban Administration in Medieval Russia](https://www.cambridge.org/core/journals/slavic-review/article/abs/posadnichestvo-of-pskov-some-aspects-of-urban-administration-in-medieval-russia/16F5BE7B4571852A7DA42DBCFA7DA936), discussion of the changing historiography of Novgorod's assembly.
+[^31]: Nora Berend, [Hungary in the Eleventh and Twelfth Centuries](https://www.cambridge.org/core/books/abs/new-cambridge-medieval-history/hungary-in-the-eleventh-and-twelfth-centuries/0A6ED3DF33C95C712AD2A8966DE707F8), *The New Cambridge Medieval History*.
+[^32]: Beatrix F. Romhányi and Katalin Szende, [Cities, Towns and Market Towns in the Context of the Regional Disparities of the Kingdom of Hungary around 1500](https://zenodo.org/records/17590965); Katalin Szende, [Continuity and Change in the Urban Network of Hungary in the early Angevin Period](https://www.academia.edu/31104968/Continuity_and_Change_in_the_Urban_Network_of_Hungary_in_the_early_Angevin_Period_In_Banatica_26_II_Istorie_Cluj_Napoca_Editura_Mega_2016_pp_53_76), *Banatica* 26 II (2016), 53–76, author-hosted paper.

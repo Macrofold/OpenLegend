@@ -104,7 +104,11 @@ Central Plains farmers of c. 1000–1400 built houses with forms different from 
 
 Modern horse genetics, archaeological dating and Indigenous historical collaboration have changed older narratives. A 2023 study found that horses of primarily Iberian ancestry had spread through Indigenous networks into the Great Plains and northern Rockies by the first half of the seventeenth century, before some familiar European written accounts. This does not put domestic horses in Cahokia in 1100. Date each region's equestrian practices separately.[^22]
 
-## 7. Arctic worlds
+## 7. Subarctic forests and Arctic seas
+
+The Innu of the Quebec–Labrador peninsula and the Inuit are different peoples. Archaeological accounts of Innu ancestors describe seasonal movement between interior hunting grounds and coastal or river resources. Caribou supplied food, hides, antler and bone; fish, seals and plant foods diversified subsistence. The exact relationship between named archaeological traditions and present-day peoples remains a research question.[^25]
+
+Birch bark provided lightweight canoe coverings and containers. Snowshoes and toboggans changed the practical geography of winter. Hides could become tents, coats, leggings and footwear; wood supplied frameworks, vessels and fuel. The seasonal household was therefore supported by manufactured equipment and acquired environmental knowledge. It was not an absence of a built culture. Later ethnographic descriptions help interpret some practices but should not be assigned automatically to a precise medieval century.[^25]
 
 Thule-associated communities, ancestral to Inuit populations, spread eastward from Alaska during the early second millennium. Regional timing and the speed of migration remain research questions. Hunting large sea mammals involved boats, harpoons, floats, coordinated labor and detailed knowledge of sea ice and animal behavior.[^23]
 
@@ -152,3 +156,4 @@ Sources accessed 29 November 2026. Modern community explanations are evidence ab
 [^22]: William T. T. Taylor and colleagues, [Early dispersal of domestic horses into the Great Plains and northern Rockies](https://doi.org/10.1126/science.adc9691), *Science* (2023).
 [^23]: National Museum of Denmark, [Thule](https://natmus.dk/organisation/forskning-og-kulturarv/nyere-tid-og-verdens-kulturer/etnografisk-samling/arktisk-forskning/prehistory-of-greenland/thule/); compare the more recent archaeological discussion, [The Thule Migration: A Culture in a Hurry?](https://www.degruyterbrill.com/document/doi/10.1515/opar-2022-0326/html).
 [^24]: [Thule Winter Site Demography in the High Arctic](https://www.cambridge.org/core/journals/american-antiquity/article/abs/thule-winter-site-demography-in-the-high-arctic/452E9F518C008C38246E27B22D1C8049), *American Antiquity*; Memorial University of Newfoundland, [Inuit land use and life](https://www.heritage.nf.ca/articles/indigenous/inuit-land-use.php).
+[^25]: Memorial University of Newfoundland's Heritage Newfoundland and Labrador, [Precontact Innu Land Use](https://www.heritage.nf.ca/articles/indigenous/innu-land-use.php), distinguishing evidence and hypotheses about ancestral archaeological groups.

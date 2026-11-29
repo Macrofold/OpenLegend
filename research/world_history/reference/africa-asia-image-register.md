@@ -1,0 +1,146 @@
+# Image register: Africa, West/Central Asia, and South Asia
+
+**Verified:** 29 November 2026. **Purpose:** externally linked historical research illustrations. No image binaries have been copied into this repository. Each rendering URL was reached from a museum object record or verified Wikimedia file page and opened successfully during research. The captions identify the age of the represented artifact separately from the modern photograph or digitization. These references are not an adopted game-asset collection.
+
+“Public Domain” below reproduces the status displayed by the museum on the individual object page. Wikimedia's release is separately specified. For any later production use, retain the canonical record, attribution, and applicable rights information; an object's age alone does not establish the rights in every photograph of it.
+
+## 04 — North Africa and West Asia
+
+### AA01 — Yemeni tiraz textile
+
+- **Used in:** [04-north-africa-and-west-asia.md](../regions/04-north-africa-and-west-asia.md).
+- **Object/date/place:** Tiraz Textile Fragment, late 9th–early 10th century, Yemen; cotton with ink and gold, resist-dyed ikat. Met 29.179.9.
+- **Image type:** Modern museum image of an original textile fragment; not a complete reconstructed costume.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/448294).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/448294/903009/main-image>.
+- **Rights/credit:** Object page explicitly marks the image **Public Domain**. Individual photographer not specified in the retrieved record.
+
+### AA02 — Cairene minbar doors
+
+- **Used in:** [04-north-africa-and-west-asia.md](../regions/04-north-africa-and-west-asia.md).
+- **Object/date/place:** Pair of Minbar Doors, c. 1325–30, attributed to Cairo, Egypt; rosewood, mulberry, ivory, ebony, and other woods. Met 91.1.2064.
+- **Image type:** Modern museum image of original architectural woodwork; not a complete mosque interior.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/444812).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/444812/903930/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA03 — Mamluk mosque lamp
+
+- **Used in:** [04-north-africa-and-west-asia.md](../regions/04-north-africa-and-west-asia.md).
+- **Object/date/place:** Mosque Lamp for Amir Aydakin, shortly after 1285, Egypt, probably Cairo; blown glass with enamel and gilding. Met 17.190.985.
+- **Image type:** Modern museum image of original lamp. Crossbow insignia relates to the patron's office.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/447000).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/447000/898264/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+## 05 — African kingdoms and coasts
+
+### AA04 — Pendant mask of Iyoba Idia
+
+- **Used in:** [05-african-kingdoms-and-coasts.md](../regions/05-african-kingdoms-and-coasts.md).
+- **Object/date/place:** Pendant mask of Iyoba Idia, 16th century, Edo court of Benin, present-day Nigeria. Ivory and other materials. Met 1978.412.323.
+- **Image type:** Modern museum image of original court regalia; an idealized royal representation, not a general population portrait.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/318622), including provenance and the context of British removal from Benin in 1897.
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/318622/674997/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA05 — Ethiopian Gospel manuscript
+
+- **Used in:** [05-african-kingdoms-and-coasts.md](../regions/05-african-kingdoms-and-coasts.md).
+- **Object/date/place:** Book of Gospels, northern Ethiopia, late 14th–early 15th century; parchment, ink, pigments, and associated binding materials. Met 1998.66.
+- **Image type:** Modern digitization of an original painted manuscript page; religious image, not documentary clothing photography.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/317618).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/317618/662880/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA06 — Great Zimbabwe
+
+- **Used in:** [05-african-kingdoms-and-coasts.md](../regions/05-african-kingdoms-and-coasts.md).
+- **Subject/date/place:** Great Enclosure, Great Zimbabwe, Zimbabwe; medieval site principally associated with the 11th–15th centuries. Photograph taken in 1997.
+- **Image type:** Modern photograph of surviving stone architecture; missing earthen and thatched elements must not be inferred to have been absent originally.
+- **Canonical source:** [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Great-Zimbabwe.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/1/18/Great-Zimbabwe.jpg>.
+- **Rights/credit:** Photographer **Jan Derk**; file page states that the author released the work into the **public domain**. This is the photographer's release, separate from the age of the architecture.
+
+## 06 — Central Asia and the steppe
+
+### AA07 — Samarkand carved door
+
+- **Used in:** [06-central-asia-and-steppe.md](../regions/06-central-asia-and-steppe.md).
+- **Object/date/place:** Carved Door Panel, Samarkand, present-day Uzbekistan, late 15th century; cypress with traces of paint. Met 23.67.7.
+- **Image type:** Modern museum image of original architectural woodwork.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/447633).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/447633/906805/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA08 — Central Asian figured textile
+
+- **Used in:** [06-central-asia-and-steppe.md](../regions/06-central-asia-and-steppe.md).
+- **Object/date/place:** Textile with Phoenix, Winged Animal and Flowers, Central Asia, 13th–early 14th century; silk and metal-thread lampas. Met 1973.269.
+- **Image type:** Modern museum image of original textile fragment. Mythical animals are represented motifs, not zoological evidence.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/39729).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/39729/173441/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA09 — Mongol imperial safe-conduct pass
+
+- **Used in:** [06-central-asia-and-steppe.md](../regions/06-central-asia-and-steppe.md).
+- **Object/date/place:** Safe Conduct Pass (*Paiza*) with Inscription in Phakpa Script, China, Yuan dynasty, late 13th century; iron with silver inlay. Met 1993.256.
+- **Image type:** Modern museum image of original administrative object, front view.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/39624).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/39624/147932/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA10 — Laila and Majnun at school
+
+- **Used in:** [06-central-asia-and-steppe.md](../regions/06-central-asia-and-steppe.md).
+- **Object/date/place:** “Laila and Majnun at School,” from a *Khamsa* of Nizami, Herat, present-day Afghanistan, 1431–32; ink, opaque watercolour, and gold on paper. Calligrapher Ja'far Baisunghuri. Met 1994.232.4.
+- **Image type:** Modern digitization of an original Timurid manuscript image, illustrating a literary story; not a photographic record of an ordinary classroom.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/455041).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/455041/892003/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; digitization photographer not specified there.
+
+## 07 — South Asia
+
+### AA11 — Gujarati printed cotton
+
+- **Used in:** [07-south-asia.md](../regions/07-south-asia.md).
+- **Object/date/place:** Textile with Arabesque and Palmette Design, Gujarat, India, 14th century; found near Fustat, Egypt. Cotton, block-printed and mordant dyed. Met 30.112.28.
+- **Image type:** Modern museum image of original textile fragment.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/448522).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/448522/888671/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA12 — Mughal sandstone screen
+
+- **Used in:** [07-south-asia.md](../regions/07-south-asia.md).
+- **Object/date/place:** Pierced Window Screen (*Jali*), India, second half of the 16th century; red sandstone. Met 1993.67.2.
+- **Image type:** Modern museum image of original architectural element; explicitly an early modern reference.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/453344).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/453344/888099/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+- **Metadata qualification:** The object page's date range for Akbar's reign begins incorrectly in 1550. The document uses the object's “second half 16th century” date, not that reign date.
+
+### AA13 — Chola Shiva Nataraja
+
+- **Used in:** [07-south-asia.md](../regions/07-south-asia.md).
+- **Object/date/place:** Shiva as Lord of Dance, Tamil Nadu, India, Chola period, late 12th–early 13th century; copper alloy. Met 64.251.
+- **Image type:** Modern museum image of original sacred image. Divine iconography and idealized form are distinguished from ordinary human appearance.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/39329).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/39329/171621/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+### AA14 — Nepalese Chandra mandala
+
+- **Used in:** [07-south-asia.md](../regions/07-south-asia.md).
+- **Object/date/place:** Mandala of Chandra, Kathmandu Valley, Nepal, early Malla period, late 14th–early 15th century; distemper on cloth. Met 1981.465.
+- **Image type:** Modern digitization of original painting; lower register depicts ritual participants, musicians/dancers, and donor family.
+- **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/38344).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/38344/154224/main-image>.
+- **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+## Unused candidate and verification limits
+
+- An illustration of al-Jazari's elephant clock, [Met 55.121.7](https://www.metmuseum.org/art/collection/search/451402), was considered for region 04. Its image fetch failed during this pass, so it was **not embedded**. The text uses the object record only where relevant.
+- Direct image requests worked during research; remote hosting can change, and these links do not guarantee permanent offline access. Canonical records are provided so an image can be located again.
+- The collection emphasizes surviving elite and religious objects because their dates, locations, and image rights are verifiable. Their survival does not imply that ordinary homes and clothes looked equally elaborate.

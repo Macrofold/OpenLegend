@@ -1,0 +1,47 @@
+# Image register: western/northern Europe and the Americas
+
+**Checked:** 29 November 2026. **Documents:** regional surveys 01, 02, 11 and 12. All images are externally hosted research references. No image payloads were added to the repository, and none is adopted as an Open Legend production asset.
+
+The links below were discovered on the named institutional pages and their image endpoints opened during this research run. “Public Domain” records the museum's displayed designation. “Not established” means no reusable license was verified; the visible credit is preserved without inferring permission. Original objects, manuscript representations, modern photographs and reconstructions are explicitly differentiated.
+
+## 01 — Western and Central Europe
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Head of King David | c. 1145, Paris; original limestone architectural sculpture, formerly at Notre-Dame. Biblical subject in medieval representation. | Met 38.180, Harris Brisbane Dick Fund, 1938. Object page marks image **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/467647) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/467647/1478757/main-image) |
+| Bagoas/Bagoe Pleads on Behalf of Nabarzanes, detail | c. 1470–75; Master of the Jardin de vertueuse consolation. Original manuscript illustration of an ancient story in late medieval visual conventions. Getty Ms. Ludwig XV 8, fol. 133v. | Getty Museum. Specific reproduction license **not established**. | [Context and identification](https://www.getty.edu/news/what-was-life-like-for-women-in-the-middle-ages/) · [Image](https://media.getty.edu/iiif/image/86d62f61-cb8b-4720-a1a3-630e334d03ed/full/1000,/0/default.jpg) |
+| Sallet/barbute | c. 1470–80, Milan; original steel helmet. | Met 04.3.232, Rogers Fund, 1904. Object page marks image **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/25391) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/25391/56985/main-image) |
+
+## 02 — Northern and Eastern Europe
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Viking-Age layered dress | Modern reconstruction based on historical evidence; no exact historical wearer or complete original outfit is claimed. | Photograph **Alan Mark**, National Museum of Denmark. Reuse rights **not established**. | [Museum context](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/) · [Image](https://en.natmus.dk/typo3temp/assets/images/csm_TOEJOGMODE-credit_ALAN_MARK_55e359d4b9_3e4d631d50.png) |
+| Lewis chess pieces | Probably Norwegian, late twelfth/early thirteenth century; original medieval objects found on Lewis. Most are walrus ivory, with some sperm-whale tooth pieces in the wider hoard. | National Museums Scotland. Photograph rights **not established**. | [Museum account](https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces) · [Image](https://images.nms.ac.uk/production/Images/Discover/The-story-of-the-Lewis-chess-pieces/lewis-chess-pieces-group.jpg?auto=format&dm=1718695205&fit=crop&h=426&q=80&s=85b7adf846eaa1a01022c67db305d1ac&w=570) |
+| Saint Eligius forging a horseshoe | Medieval painting, Norrsunda church, Uppland; exact painting year not supplied by the article. Religious narrative using workshop imagery. | **Lennart Karlsson, Swedish History Museum/SHM, CC BY 4.0**, as credited on the source page. | [Museum article](https://historiska.se/en/explore-history/history-hub/medieval-professions-and-the-feaudal-society/) · [Image](https://historiska.se/wp-content/uploads/2025/07/historiska-museet_medeltiden_yrken_smed_smida_eligius_norrsunda-kyrka-uppland_1920x1080.webp) |
+
+## 11 — North America
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Monks Mound at Cahokia | Modern photograph of an original Mississippian earthwork, Illinois; summit buildings and surrounding historic neighborhoods are absent. | Credited **NPS photo** by source. Separate license not stated on the article. | [NPS article](https://www.nps.gov/articles/000/cahokia-mounds-state-historic-site-world-heritage-site.htm) · [Image](https://www.nps.gov/articles/000/images/E1D9C714-0309-5FCD-186D6A46708BC5C6Original.jpg?autorotate=false&maxwidth=650) |
+| Pueblo Bonito | Modern photograph from Pueblo Alto trail, Chaco Canyon, New Mexico; surviving masonry of a ninth–twelfth-century complex, with major losses and later conservation. | **Andrew Kearns**, NPS publication. Photograph rights **not established**. | [NPS context](https://home.nps.gov/chcu/learn/historyculture/index.htm) · [Image](https://home.nps.gov/chcu/learn/historyculture/images/Pueblo-Bonito_Kearns.jpg?autorotate=false&maxwidth=650) |
+| Gila valley irrigation canals | Modern interpretive diagram of ancient canal networks; not a historic map. Small institutional illustration, retained at its published resolution. | **Rebecca Leer**, NPS publication. Reuse rights **not established**. | [NPS context](https://www.nps.gov/cagr/learn/historyculture/the-ancestral-sonoran-desert-people.htm) · [Image](https://www.nps.gov/cagr/learn/historyculture/images/Brochure-canal_system_276x137_1.jpg?autorotate=false&maxwidth=650) |
+| Walnut-shell rattle | Original archaeological object from Antelope House, Canyon de Chelly; individual date not given in source. | Western Archeological and Conservation Center collection; photograph **Emily Brown**. Photograph rights **not established**. | [NPS research account](https://www.nps.gov/articles/musical-instruments-from-ancestral-puebloan-sites.htm) · [Image](https://www.nps.gov/articles/images/anasaziMusicWalnutRattle.jpg?autorotate=false&maxwidth=650) |
+
+## 12 — Mesoamerica, Andes and Caribbean
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Seated female figure | Maya, 700–800 CE, probably Yucatán peninsula, possibly Jaina Island; original ceramic figurine, probably also a whistle. Courtly rather than universal everyday costume. | Met 1979.206.373, Michael C. Rockefeller Memorial Collection, Bequest of Nelson A. Rockefeller, 1979. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/312595) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/312595/1670119/main-image) |
+| Chancay weaving basket | Peru, twelfth–fourteenth centuries; original basket and associated implements, photographed as a museum assemblage. | Met 1979.206.950.1–.71, Michael C. Rockefeller Memorial Collection, Bequest of Nelson A. Rockefeller, 1979. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/313148) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/313148/677926/main-image) |
+| Checkerboard Inka tunic | 1400–1535 CE; precise origin within Argentina/Bolivia/Chile/Peru uncertain. Original camelid-fiber tapestry garment, associated with restricted or honored status. | Met 2017.674, Purchase, Fletcher Fund, Claudia Quentin Gift, and Harris Brisbane Dick Fund, 2017. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/751901) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/751901/1741040/main-image) |
+| Taíno bowl | Dominican Republic, thirteenth–fifteenth centuries; original ceramic container. | Met 1982.48.3; museum acquisition credit given in object record. **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/314509) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/314509/1913960/main-image) |
+
+## Selection notes and limits
+
+- Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.
+- Some NMAI Mississippian object pages withheld imagery during this run pending further review. No older image URL was used to bypass that withholding; Cahokia's landscape and other publicly presented examples supply the illustrations instead.
+- The Library of Congress Taíno duho photograph was identified but its image endpoint returned a rate-limit error. It was not embedded; the verified Met bowl is used instead.
+- Museum and heritage summaries sometimes disagree or contain outdated language. Object dates and credits are retained, while broader historical interpretation is checked against the survey's other sources.
+- External servers may change their image URLs. The canonical institutional record beside every image provides a recovery path.

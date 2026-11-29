@@ -1,0 +1,168 @@
+# South Asia and Himalayan connections
+
+[Collection index](../README.md) · **Main window:** c. 800–1600 CE, with later comparisons clearly marked. **Scope:** selected settings in the Indian subcontinent, Sri Lanka, the Maldives, Nepal, Kashmir, and Tibet. South Asia was never one costume, climate, religion, or political system.
+
+## 1. Regions and periods to distinguish
+
+| Setting | Period emphasized | What makes it distinctive |
+|---|---|---|
+| Tamil country under the Cholas | c. 9th–13th centuries | Large temple establishments, bronze images, inscriptions, agricultural revenue, and maritime power.[^1] |
+| Northern regional kingdoms and the Delhi Sultanate | c. 1000–1526 | Competing courts; the Sultanate began in 1206 and governed changing territories rather than the entire subcontinent continuously.[^2] |
+| Gujarat and western Indian trading communities | 11th–15th centuries | Jain manuscript patronage, monumental stepwells, and cotton textiles exchanged across the Indian Ocean.[^3][^4] |
+| Bengal | Especially 8th–15th centuries | Buddhist institutions and later sultanates; brick was important in the delta's monumental building traditions.[^5] |
+| Vijayanagara and the Deccan sultanates | 14th–16th centuries | Fortified capitals, temple towns, mobile soldiers and merchants, Persianate courts, and artistic exchange across political boundaries.[^6][^7] |
+| Sri Lanka | Especially 11th–13th centuries | Polonnaruwa, Buddhist institutions, Hindu monuments connected with Chola rule, and major reservoirs.[^8] |
+| Maldives | Especially 14th–15th centuries | Island exchange networks, cowries, coconut fibre, fishing, imported pottery, and Islamic institutions.[^9] |
+| Early Mughal north | 16th century | A deliberately later reference: imperial workshops and architecture joining Central Asian, Persian, and South Asian traditions.[^10] |
+| Kathmandu Valley and Himalayan routes | 12th–16th centuries | Buddhist and Hindu patronage, Newar metalwork and painting, carved timber and brick architecture, mountain connections.[^11] |
+
+These settings overlap chronologically. A court's religion does not identify every inhabitant's religion, and a dynasty's name does not describe a self-contained ethnic population.
+
+## 2. Land, water, settlements, and food production
+
+**Water shaped political geography.** At Polonnaruwa, the twelfth-century reign of Parakramabahu I is associated with major irrigation works, including the Parakrama Samudra reservoir. At Hampi, water channels, wells, tanks, temple complexes, settlement areas, and defences were integrated with the Tungabhadra River and rocky terrain. These are different solutions from Gujarat's deep stepwells.[^1][^6][^8]
+
+**Rani-ki-Vav, Patan, 11th century**, combines access to water with religious and memorial architecture. Its descending stairs and pavilions are lined with elaborate sculpture. “Public utility” and “sacred monument” were compatible functions. The surviving structure was buried by sediment and later conserved; today's dry visitor setting is not its original everyday use.[^3]
+
+**Bagerhat in 15th-century Bengal** presents another model: brick mosques, tombs, roads, bridges, and water tanks on the northern fringe of the Sundarbans. Its landscape and building materials differ from a stone temple city on the Deccan plateau. The broad label “Islamic architecture” does not erase those differences.[^5]
+
+**Food varied by ecology and status.** Archaeologist Kathleen Morrison traces a distinction in southern India between dry-farmed millet traditions and elite cuisines increasingly associated with irrigated produce, particularly rice. This is not a universal division in which every poor person ate millet and every rich person ate rice; it connects the prestige of food to the costs and politics of water and cultivation.[^12]
+
+## 3. Government, land, work, and social rank
+
+Tamil inscriptions reveal a world of land transactions, tax assignments, temple endowments, irrigation, and local assemblies. The terms *ūr*, *sabhā*, *nagaram*, and *nāḍu* refer to different local bodies and settlements; they should not be translated into one generic “village council.” A Brahmana landholders' assembly was not equivalent to universal adult suffrage.[^13]
+
+At Allur, Chola-period records name land transactions by village assembly members and officers who regulated water at a main sluice. Inscriptions elsewhere record craft quarters, disputes, grants, and organized resistance. This evidence makes cultivators, water managers, accountants, priests, and craftspeople visible alongside kings.[^13]
+
+| Position or institution | Sources of resources and authority |
+|---|---|
+| Cultivators and agricultural workers | Access to land, irrigation, labour, harvests, and obligations to revenue claimants; arrangements changed through time.[^13] |
+| Village and town notables | Landholding, assembly participation, administration, and connections to religious or royal establishments.[^13] |
+| Merchants and specialist makers | Textile production, transport, finance, patrons, and exchange networks; merchant influence need not equal noble rank.[^4][^14] |
+| Temple establishments | Donations of money, livestock, land, and tax income supported worship, festivals, repair, and associated work.[^13] |
+| Military and court elites | Command, service, access to rulers, and control of strategic goods. At Vijayanagara, horses and artillery attracted particular royal concern.[^15] |
+| Royal patrons | Monumental building, court households, workshops, ceremonial display, and claims to religious legitimacy.[^6][^10] |
+
+**Caste requires precision.** *Varṇa* is a broad normative classification prominent in Brahmanical legal literature; *jāti* concerns more specific inherited social groupings. Neither word is simply a synonym for income. Scholarship stresses that prescriptive classifications were influential without being an exact account of every locality's social relations. The evidence for exclusion and hierarchy should be retained, alongside regional variation and historical change.[^16]
+
+**Gender and family.** Inscriptions from c. 800–1200 record male preference and authority but also identify women as donors and participants in social life. They disproportionately preserve the deeds of royalty and wealthy families. Their evidence cannot establish one marriage age, inheritance practice, or degree of freedom for the whole subcontinent.[^17]
+
+The fourteenth-century Maldives provides a pointed comparison. Ibn Battuta's account describes a woman ruler and local practices of dress and marriage that troubled him as an outside jurist. His unsuccessful effort to impose his preferred dress rules shows a gap between one visitor's legal expectations and local life. It is evidence of disagreement, not a reason to adopt his judgments of the inhabitants.[^18]
+
+## 4. Textiles, clothing, ornament, and appearance
+
+Cotton, silk, wool, and animal hair supplied different textile economies. Fibres and dyes varied with environment: cotton and indigo had long histories, while regional skills produced distinctive fabrics. Dyeing was skilled chemical work. Indigo required careful preparation; mordants helped other dyes bind to cloth; printing blocks repeated patterns efficiently.[^19][^20]
+
+![Fourteenth-century Gujarati block-printed cotton with palmettes and scrolling stems](https://collectionapi.metmuseum.org/api/collection/v1/iiif/448522/888671/main-image)
+
+*Cotton textile, Gujarat, 14th century, found near Fustat in Egypt. Original surviving fragment, block-printed and mordant dyed. Its design emulates prestigious woven textiles associated with Iran and Egypt. [Metropolitan Museum of Art, 30.112.28](https://www.metmuseum.org/art/collection/search/448522), image marked Public Domain.*
+
+Egyptian finds preserve Indian cloth that often did not survive in wetter climates at home. Their functions ranged from furnishings and clothing to more specialized uses. The fabric above is a particularly useful example of **a less costly technique carrying an internationally fashionable design**. Trade affected visual taste without making every consumer a court aristocrat.[^4][^21]
+
+For clothing shapes, use dated evidence rather than a generic modern “Indian outfit.” Chola religious sculpture shows draped cloth, girdles, necklaces, armlets, and elaborately arranged hair, but divine bodies and ornaments are idealized. A late Sultanate painting, a sixteenth-century Mughal court scene, and a modern wedding photograph belong to different reference sets. The *Niʿmatnāma* paintings of c. 1500 distinguish the ruler, cooks, and attendants, with crowns, robes, headgear, and jewellery rather than one undifferentiated costume.[^22]
+
+Portraits, sculpture, and narrative painting also select and idealize physical appearance. Skin tones, faces, stature, and hair varied within communities; historical social categories should not become fixed biological character types. When an image uses a divine colour or a conventional face, that convention requires interpretation before being used as evidence about living people.
+
+## 5. Buildings and interiors
+
+**Chola temples.** The major eleventh–twelfth-century temples at Thanjavur, Gangaikondacholapuram, and Darasuram demonstrate ambitious stone building, sculpture, painting, and bronze casting. Their surviving ritual life is part of their history; they were never simply empty stone shells.[^23]
+
+**Hampi/Vijayanagara, 14th–16th centuries.** Large temple precincts, pillared halls, bazaar streets, gateways, stables, and hydraulic works formed a varied urban landscape. Royal secular buildings adopted elements associated with Indo-Islamic architecture. The city's destruction following the 1565 battle of Talikota was a major rupture, but “all southern political and cultural life ended in 1565” would be a false inference.[^6]
+
+**Mughal interiors, later 16th century.** Akbar's buildings at Fatehpur Sikri combined traditions from Timurid Iran and Central Asia with those of Hindu and Muslim India. Workshops included artists of different backgrounds. This is an especially strong historical comparison for deliberate cultural mixture, although it belongs near the late edge of the project's medieval reference range.[^10]
+
+![Pierced red-sandstone window screen with an interlaced geometric design](https://collectionapi.metmuseum.org/api/collection/v1/iiif/453344/888099/main-image)
+
+*Jali, India, second half of the 16th century. Original carved red-sandstone screen, approximately 1.85 metres high. Screens could serve as windows, dividers, or railings; their shadows changed through the day. [Metropolitan Museum of Art, 1993.67.2](https://www.metmuseum.org/art/collection/search/453344), Public Domain. This example is early modern.*
+
+A *jali* changes privacy, views, light, and the experience of an interior through the treatment of a wall opening. The surviving object is therefore a reference for spatial experience as well as ornament.[^24]
+
+## 6. Religion, education, art, music, and romance
+
+**Different religious institutions overlapped.** Hindu traditions centred on Shiva, Vishnu, goddesses, and other forms of devotion; Jain communities commissioned temples and manuscripts; Buddhist institutions remained important in Sri Lanka and the Himalayas; Muslim courts, scholars, Sufi establishments, merchants, and households developed across different regions. These communities had internal distinctions and changing relationships, rather than four uniform blocks.[^1][^2][^25]
+
+**Processions and public visibility.** Chola-period bronze images were taken out for festivals. A figure encountered in a museum case originally belonged to a larger environment of ritual, movement, textiles, sound, attendants, and spectators. The metal image of Shiva as Nataraja communicates theological meanings through gesture, the drum, fire, and the surrounding halo.[^26]
+
+![Chola copper-alloy image of Shiva dancing within a ring of flame](https://collectionapi.metmuseum.org/api/collection/v1/iiif/39329/171621/main-image)
+
+*Shiva Nataraja, Tamil Nadu, late 12th–early 13th century; original copper-alloy image. This is a sacred image, not an ordinary person's costume portrait. [Metropolitan Museum of Art, 64.251](https://www.metmuseum.org/art/collection/search/39329), Public Domain.*
+
+**Learning and books.** Education had multiple institutional and linguistic homes. Manuscript workshops, religious establishments, courts, and teachers transmitted different kinds of knowledge. Tamil inscriptions preserve local economic records; Jain *Kalpasutra* manuscripts preserve Prakrit religious texts; Persian circulated in courtly scholarship and literary production. Fifteenth-century Jain patrons supported richly illustrated manuscripts, including on paper.[^13][^22][^25]
+
+**Devotion and the vernacular.** The Tamil poet-saint Andal, conventionally dated around 800, expressed devotion to Vishnu through poetry. Women and people from different caste positions appear in other regional traditions of devotional song. Religious expression could create forms of participation without abolishing social inequalities.[^27][^28]
+
+**Romance as an artistic language.** Jayadeva's twelfth-century Sanskrit *Gita Govinda* describes Krishna and Radha through desire, separation, and reunion; devotional audiences also read its love as a relation between humanity and the divine. Poetry, music, performance, and painting formed interconnected ways of experiencing such works. This is evidence for sophisticated emotional storytelling, not a transcript of ordinary courtship.[^29]
+
+**Musical imagery.** Later sixteenth-century *ragamala* traditions connect musical modes with poetic and painted personifications, emotional situations, seasons, and times of day. Their historical forms changed; a modern recording should not automatically be presented as an exact surviving medieval performance.[^30]
+
+## 7. Kitchens, crafts, weapons, and practical knowledge
+
+**A courtly household manual.** The *Niʿmatnāma*, compiled for the Malwa sultans at Mandu around 1495–1505, combines food with perfumes, drinks, medicinal preparations, betel, and hunting or military provisioning. Its recipes include samosas, meat dishes, rice, pulses, dairy, and aromatic ingredients. The manuscript's cooking scenes also show the labour of household attendants. It records an elite setting, not the standard diet of every family.[^22]
+
+**Metalworking.** Chola-period bronze casters used the lost-wax process. Technical examination of the Rijksmuseum Nataraja confirms solid casting of the figure and halo together, demonstrating considerable control of metal flow and mould making. “All Chola bronzes used one fixed sacred five-metal recipe” is too simple: alloy composition and technical choices require object-specific examination.[^31]
+
+**Steel without industrial machinery.** Archaeological and experimental work in Sri Lanka identified furnaces designed to harness monsoon winds, capable of producing high-carbon steel. A separate body of evidence documents crucible steelmaking. These processes should not be conflated merely because both could produce steel. Nor does a high-quality blade demonstrate that every village smith possessed the same materials and skills.[^32][^33]
+
+**Weapons and animals.** Indian armies used varied combinations of infantry, cavalry, elephants, edged weapons, missile weapons, and, increasingly in later periods, firearms and artillery. Vijayanagara's concern with imported horses illustrates how military strength could depend on maritime trade. Surviving elephant tusk-swords dated broadly to the fifteenth–seventeenth centuries document a specialized form of equipment, not something every elephant wore.[^15][^34]
+
+**Island supply chains.** Excavations at Kinolhas in the Maldives found a fourteenth–fifteenth-century settlement and funerary site with cowries, glass, metal, and pottery from connections reaching India, the Middle East, and China. Likely Indian cooking pots and water jars are especially revealing: international connections entered kitchens and ordinary handling, not only royal treasuries.[^9]
+
+## 8. Himalayan cases: more than remote monasteries
+
+**Kathmandu Valley.** Newar builders worked in brick, stone, timber, and bronze. Tiered temples used timber structures, fired brick, tiled roofs, and richly carved doors, windows, and struts. Hindu and Buddhist institutions coexisted and interacted. Much of the famous surviving urban ensemble reached its mature form in **1500–1800**, so individual buildings need dating before use as a medieval reference.[^11]
+
+![Nepalese painting with a central moon deity and a lower register of ritual participants](https://collectionapi.metmuseum.org/api/collection/v1/iiif/38344/154224/main-image)
+
+*Mandala of Chandra, Kathmandu Valley, late 14th–early 15th century, original distemper painting on cloth. The lower register includes a priest, people dancing and making music, and the donor's family offering a lamp. [Metropolitan Museum of Art, 1981.465](https://www.metmuseum.org/art/collection/search/38344), Public Domain.*
+
+This painting places planetary deities, Buddhas, worship, performance, and family patronage in one composition. It makes the social setting of religious art visible without reducing the image to decoration.[^35]
+
+**Kashmir and Tibetan connections.** Kashmir supported important Hindu philosophical and Buddhist traditions and skilled production of sculpture, manuscripts, and portable shrines. Kalhana's twelfth-century *Rajatarangini* is a major historical text, although its early sections include legendary material. Objects preserved in Tibetan monasteries testify to connections with India, Central Asia, and China.[^36]
+
+**Tibetan martial culture.** Lamellar armour, swords, shields, riding equipment, and decorated leatherwork complicate a picture of Tibet as exclusively monastic and pacific. Some old weapons survived as religious offerings in guardian chapels. Many museum examples have broad or later dates; the arms used in the nineteenth century cannot all be silently transferred to the thirteenth.[^37]
+
+### Evidence limits and next research
+
+This survey gives selected documented settings, not an equal history of every region. Sindh, the Punjab, Kashmir under its later sultanates, Odisha, Assam and northeastern hill communities, Kerala's local households, Sri Lankan rural life, and specific legal traditions deserve further entries. Food origins and familiar modern garment names need individual chronology checks. Everyday marriage practices require more local evidence than a royal chronicle or a devotional poem can provide.
+
+> **Open Legend possibilities — interpretation, not adopted design.** Water architecture can anchor a lively settlement: a shaded stepwell, canal sluice, temple tank, or busy island well creates work and meeting places. Printed cotton offers colourful ordinary clothing without requiring universal aristocratic wealth. A shared workshop, port, or festival can explain mixed styles through people and labour. For subtle old-god atmosphere, religious objects are most convincing when surrounded by ordinary acts of care, repair, procession, music, and family remembrance.
+
+## Sources and notes
+
+[^1]: Met, [South Asia: South, 1000–1400](https://www.metmuseum.org/toah/ht/07/sss.html). Used for selected chronology and irrigation examples; broad disappearance claims about religions are not adopted.
+[^2]: Met, [South Asia: North, 1000–1400](https://www.metmuseum.org/toah/ht/07/ssn.html). Regional dynasties and Sultanate chronology; the period's dynasties had varied origins and should not all be called ethnically Turkish.
+[^3]: UNESCO, [Rani-ki-Vav](https://whc.unesco.org/en/list/922). The site's medieval date and original water function are distinguished from its conserved condition.
+[^4]: Ayesha U. Shaikh, Met, [Made in India, Found in Egypt](https://www.metmuseum.org/essays/red-sea-textile-trade). Medieval cottons and their preservation; early-origin claims are outside this entry's use.
+[^5]: UNESCO, [Historic Mosque City of Bagerhat](https://whc.unesco.org/en/list/321); [Paharpur and Bagerhat](https://www.unesco.org/archives/multimedia/document-3936). Separate periods and traditions, not one unchanging Bengali religious identity.
+[^6]: UNESCO, [Group of Monuments at Hampi](https://whc.unesco.org/en/list/241/). Monumental, secular, and hydraulic architecture; the listing's “last great Hindu kingdom” formula is not used as a complete political history.
+[^7]: Marika Sardar, Met, [Islamic Art of the Deccan](https://www.metmuseum.org/essays/islamic-art-of-the-deccan). Bahmanid and successor contexts; much illustrated material is later than 1600.
+[^8]: UNESCO, [Ancient City of Polonnaruwa](https://whc.unesco.org/en/list/201/); Sri Lanka Central Cultural Fund, [Polonnaruwa](https://ccf.gov.lk/heritage-sites/polonnaruwa/).
+[^9]: Anne Haour, Kyoto University's Maritime Asia Heritage Survey, [An Archaeological Insight into the Medieval Maldives](https://maritimeasiaheritage.cseas.kyoto-u.ac.jp/an-archeological-insight-into-the-medieval-maldives/) (2021). Primary project report; the source identifies both earlier and later components around the principal medieval phase.
+[^10]: Met, [The Art of the Mughals before 1600](https://www.metmuseum.org/essays/the-art-of-the-mughals-before-1600).
+[^11]: UNESCO, [Kathmandu Valley](https://whc.unesco.org/en/list/121). Its strongest surviving architectural ensemble is substantially 1500–1800.
+[^12]: Kathleen D. Morrison, [“From Millet to Rice (and Back Again?): Cuisine, Cultivation, and Health in Southern India”](https://doi.org/10.1002/9781119055280.ch23), 2016. Accessible chapter summary; the contrast is not a universal food rule.
+[^13]: Noboru Karashima, [“Epigraphical Study of Ancient and Medieval Villages in the Tamil Country”](https://ras.org.in/articles/19/article.html). Primary analysis of inscriptions. Condensed here; institutions and landholding varied over time.
+[^14]: V&A, [Indian textiles](https://www.vam.ac.uk/articles/indian-textiles). Material and craft background; modern demonstrations are not evidence of every medieval workshop detail.
+[^15]: Carla M. Sinopoli and Kathleen D. Morrison, [“Dimensions of Imperial Control: The Vijayanagara Capital”](https://paleoecology.uchicago.edu/storage/Sinopoli%20Morrison%20-%201995%20-%20Dimensions%20of%20Imperial%20Control%20The%20Vijayanagara%20Capital.pdf), 1995. Archaeological and historical analysis of production and political control.
+[^16]: [“Social Classes: varṇa,” *The Oxford History of Hinduism: Hindu Law*](https://academic.oup.com/book/8791/chapter-abstract/154935646). Normative categories and their uneven correspondence to other evidence.
+[^17]: Anjali Verma, [“Modes of gender relationships in early medieval India: Study based on inscriptions”](https://doi.org/10.1177/2348448920951516), 2020. Abstract consulted; specific conclusions from inaccessible full text are not attributed to it.
+[^18]: University of California, Berkeley, ORIAS, [Ibn Battuta: Maldives and Sri Lanka, 1341–44](https://orias.berkeley.edu/resources-teachers/travels-ibn-battuta/journey/escape-delhi-maldive-islands-and-sri-lanka-1341-1344). Teaching resource using the traveller's account; his judgments and the page's conversion legend are not historical facts about supernatural events.
+[^19]: V&A, [Indian textiles](https://www.vam.ac.uk/articles/indian-textiles), fibre and indigo sections.
+[^20]: Met, [Indian Textiles: Trade and Production](https://www.metmuseum.org/essays/indian-textiles-trade-and-production). Techniques are summarized without assuming unchanged procedures across all periods.
+[^21]: Met, [Textile with Arabesque and Palmette Design, 30.112.28](https://www.metmuseum.org/art/collection/search/448522).
+[^22]: Norah M. Titley, trans., [*The Niʿmatnāma Manuscript of the Sultans of Mandu* (publisher preview)](https://api.pageplace.de/preview/DT0400.9781134268078_A24928996/preview-9781134268078_A24928996.pdf), 2005, introduction and translation; British Library, [Nasir Shah's Book of Delights, archived catalogue record](https://bl.iro.bl.uk/entities/publication/20c8735b-299d-4622-a4d1-071636caddee). Some language labels in the older translation's introduction require contextualization; the manuscript combines Persian with Indian terminology.
+[^23]: UNESCO, [Great Living Chola Temples](https://whc.unesco.org/en/list/250).
+[^24]: Met, [Pierced Window Screen, 1993.67.2](https://www.metmuseum.org/art/collection/search/453344). Object date and functions used; the page's incorrect starting year for Akbar's reign is not repeated.
+[^25]: Indian Museum, Kolkata, [Kalpasutra manuscript](https://museumsofindia.gov.in/repository/record/im_kol-15021-10397); Met, [Peaceful Conquerors: Jain Manuscript Painting](https://www.metmuseum.org/exhibitions/listings/2009/jain-manuscript-painting/photo-gallery).
+[^26]: Met, [Shiva Nataraja, 64.251](https://www.metmuseum.org/art/collection/search/39329); [Singing the Gods: Devotional Poetry in Tamil Temples](https://www.metmuseum.org/perspectives/singing-the-gods-devotional-poetry-in-tamil-temples). Distinguishes the medieval objects from a modern scholarly performance.
+[^27]: Smithsonian National Museum of Asian Art, [Devi: The Great Goddess](https://asia-archive.si.edu/exhibition/devi-the-great-goddess/), Andal section.
+[^28]: [“Women Saints in Medieval Maharashtra”](https://academic.oup.com/book/50030/chapter-abstract/422523263); University of St Andrews Encyclopaedia of Theology, [Bhakti](https://www.saet.ac.uk/Hinduism/Bhakti). Regional devotional traditions and social participation.
+[^29]: IGNCA, [Gita Govinda](https://ignca.gov.in/divisionss/cultural-informatics/gita-govinda/); Royal Collection Trust, [Hindu Manuscripts in the Royal Library](https://www.rct.uk/articles/hindu-manuscripts-in-the-royal-library). Later illustrated copies are separated from the twelfth-century poem.
+[^30]: Met, [Ragas and Ragamalas: Performance and Painting](https://www.metmuseum.org/perspectives/ragas-and-ragamalas); [*Tellings and Texts*, Library of Congress-hosted volume](https://tile.loc.gov/storage-services/master/gdc/gdcebookspublic/20/19/46/78/88/2019467888/2019467888.pdf), chapter on early-sixteenth-century raga.
+[^31]: Rijksmuseum Bulletin, [“Nataraja Informed through Text and Technique”](https://bulletin.rijksmuseum.nl/article/view/9714). Technical study distinguishes actual alloys and casting methods from simplified traditional formulas.
+[^32]: Gill Juleff, [“An ancient wind-powered iron smelting technology in Sri Lanka,” *Nature* 379 (1996)](https://www.nature.com/articles/379060a0). Archaeology and replica-furnace trials.
+[^33]: [“Crucible steelmaking in Sri Lanka,” *Historical Metallurgy*](https://www.hmsjournal.org/index.php/home/article/view/303). Mid-to-late-first-millennium evidence; the scale of the crucible industry remains qualified.
+[^34]: Met, [Elephant Sword](https://www.metmuseum.org/art/collection/search/679021). Broad date of 15th–17th century; a specialized surviving artifact cannot establish universal use.
+[^35]: Met, [Mandala of Chandra, 1981.465](https://www.metmuseum.org/art/collection/search/38344).
+[^36]: John Guy, Met, [Arts of the Greater Himalayas: Kashmir, Tibet, and Nepal](https://www.metmuseum.org/essays/arts-of-the-greater-himalayas). Regional exchange and preservation; location details and claims of uniqueness are not repeated indiscriminately.
+[^37]: Donald J. La Rocca, Met, [Tibetan Arms and Armor](https://www.metmuseum.org/essays/tibetan-arms-and-armor). Object dates and attribution uncertainties matter, especially for later ceremonial survivals.

@@ -1,0 +1,193 @@
+# Mesoamerica, the Andes, the Caribbean, and Amazonia
+
+**Scope:** principally c. 800–1600 CE, with explicitly labeled earlier comparisons. These are distinct historical regions. Maya cities, the Mexica-led Triple Alliance, the Purépecha state, Andean kingdoms, Caribbean communities and Amazonian settlements did not constitute one civilization or follow a single technological sequence.
+
+## 1. Orienting the map and chronology
+
+| Setting | Principal period used here | Environmental and political character |
+|---|---|---|
+| Maya regions: southern Mexico and northern Central America | Late Classic c. 600–900; Postclassic c. 900–1500s | Multiple languages and competing kingdoms; humid lowlands, limestone uplands and volcanic highlands. |
+| Central Mexican basin | Mexica imperial expansion, especially fifteenth–early sixteenth centuries | Lake cities, causeways, canals, productive wetlands and tribute from conquered regions. |
+| Western Mexico | Purépecha state, especially fourteenth–early sixteenth centuries | Lake Pátzcuaro basin; a powerful state outside Mexica control, with substantial metalworking. |
+| Peruvian coast | Chimú and other coastal societies, c. 1000–1470 | Irrigated valleys in an arid landscape; monumental earthen architecture, fisheries and workshops. |
+| Andes | Inka expansion, especially fifteenth–early sixteenth centuries | Highland imperial center connected to radically different elevations and ecological zones. |
+| Greater Antilles and neighboring islands | Principally c. 1000–1500 | Maritime communities, farming, fishing, local chiefs and wide exchange networks. |
+| Southwestern Amazonia | Casarabe, c. 500–1400 | Seasonally flooded savannah and forest; earthworks, causeways and water management. |
+
+The table is an orientation to the cases documented below. “Mesoamerican” names a region of interacting traditions; “Inka” names a particular state and ruling tradition. Neither term includes all Indigenous societies in the Americas.
+
+## 2. Maya worlds: households, courts and written histories
+
+### Everyday settlement and monumental architecture
+
+Classic Maya kingdoms included Tikal, Calakmul, Palenque and Copán. Kings and queens commissioned sculpture and buildings; court artists sometimes signed their work. There was no single enduring ruler of all Maya peoples. Political centers changed: the decline of many southern Classic kingdoms did not end Maya history, and Mayapán became a major northern center in the thirteenth–fifteenth centuries.[^1][^2]
+
+At Uxmal, principally eighth–tenth centuries, Puuc buildings combine relatively plain lower walls with elaborate upper stone mosaic decoration. Rainwater storage was especially significant in the limestone landscape. Carved rain-deity imagery and water infrastructure belonged to the same inhabited environment. Today’s exposed stone also omits much of the color and surface treatment of ancient buildings.[^3]
+
+Most people lived outside royal palaces. Houses could use poles, earth, stone and thatch, organized into compounds with cooking, storage and work spaces. INAH describes Maya household compounds containing gardens, beehives, animal enclosures and small ritual structures. Farming, food processing, weaving, pottery and tool production could overlap within a household rather than occupy separate commercial premises.[^4]
+
+**Earlier comparison — Joya de Cerén, seventh-century El Salvador:** volcanic ash preserved a farming village unusually well. Its separate kitchens, dwellings, stores, sweat bath, sleeping mats, tools and planted spaces give a rare view of ordinary life. Botanical research identifies maize, beans, squash, manioc, chili and cacao among the cultivated or stored plants. This is evidence for one village, not a menu automatically shared by every Maya region.[^5][^6]
+
+### Cloth, appearance, status and the arts
+
+Cotton and other plant fibers were spun and woven using backstrap looms. Surviving fragments and depictions reveal plain weaves, gauze, brocade, embroidery and elaborate edges. Cloth communicated rank and community identity and could circulate as tribute or payment. Humid climates destroyed much actual clothing, so reconstructions depend heavily on sculpture, ceramics and later written accounts.[^7]
+
+![Maya ceramic figure of a seated courtly woman with layered clothing and ornaments](https://collectionapi.metmuseum.org/api/collection/v1/iiif/312595/1670119/main-image)
+
+*Seated female figure, Maya, 700–800 CE, probably from the Yucatán peninsula; precise findspot uncertain. Original ceramic figure, probably also a whistle. The hairstyle, skirt, upper garment and bead ornaments depict a courtly woman. Met 1979.206.373; image marked Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/312595).*
+
+The figure above also demonstrates that art and music could occupy the same object. Its elaborate ornaments distinguish the represented woman's status. Cranial modification was practiced in some Maya communities and had cultural meanings; a modeled head is therefore not a straightforward illustration of an innate “Maya physical type.” Individual appearance, age, hairstyle and social presentation require attention alongside ancestry.[^8]
+
+Painted ceramic vessels preserve feasts, audiences, deity narratives and inscriptions. Many served food or drink, including cacao preparations and fermented beverages. Their subjects disproportionately reveal elite interests; a beautiful banquet scene does not establish what every farming family ate.[^9]
+
+### Language, knowledge and sacred life
+
+Maya writing combined signs for words and syllables. Scribes recorded royal genealogies, dates, ceremonies and political events, while the spoken languages varied across the region. Modern scholarship emphasizes reading aloud and interpretation as well as writing: a depicted person with a book may be performing a text, not composing it. Literacy was specialized and associated with privileged knowledge.[^10]
+
+The Mesoamerican ballgame involved rubber balls, purpose-built courts, competition and ceremony, with different rules across time and place. Some versions emphasized keeping the ball in motion using the hips. Courts could also express cosmological relationships. The K’iche’ *Popol Vuh* links the game to the Hero Twins and the underworld. Sacrificial imagery exists, but “the losing team was always killed” is not an established universal rule.[^11]
+
+## 3. Mexica central Mexico: an urban and commercial world
+
+### City, food and work
+
+By 1519, Tenochtitlan was a large lake city connected by causeways, with canoe traffic, canals and freshwater aqueducts. Markets supplied food, household necessities and luxury materials. Palaces and the sacred precinct stood within an urban society of farmers, carriers, soldiers, potters, weavers, stoneworkers and featherworkers. Neighborhoods known as *calpulli* had local institutions; elite monuments were only one part of city life.[^12]
+
+Chinampas were cultivated plots constructed in shallow wetland settings and separated by channels. Despite the familiar English nickname “floating gardens,” mature chinampas were fixed growing surfaces. Maintaining soil fertility, water channels and planting schedules required sustained work. Modern production includes introduced crops, so a present-day photograph is not a direct list of fifteenth-century vegetables.[^13]
+
+Maize preparation was itself a major technology. Nixtamalization treats grain with an alkaline solution before further processing; grinding and cooking convert it into foods with properties quite different from untreated kernels. Archaeological research at San Bartolo has identified residues consistent with this process in Late/Terminal Classic contexts, showing that its history extends far before the Mexica empire.[^14]
+
+### Social layers and household expectations
+
+| Position in late preconquest central Mexico | Material and institutional setting |
+|---|---|
+| Farming and laboring households | Agricultural production, domestic food preparation and textile work; local communal obligations. |
+| Skilled producers and traders | Workshops and household production; commercial networks linking ordinary goods with feathers, precious stones, cacao and fine cloth. |
+| Nobles and high officials | Access to elaborate dress, palaces, education for government and priesthood, and tribute. |
+| Ruler and court | Ceremonial authority, military leadership, diplomatic households and conspicuous redistribution or consumption of valued goods. |
+
+This is a schematic comparison, not an assertion that all traders occupied the same “middle class.” The sources distinguish occupations and status, and many surviving descriptions were recorded after the conquest.[^12][^15]
+
+Mexica education began in households and continued in institutions differentiated by status and gender. The *calmecac* trained nobles for religious, governmental and military responsibilities; *telpochcalli* education included military discipline, communal labor and occupational expectations. Song and dance instruction also had institutional settings. These were not modern schools with identical access or curricula for every child.[^16]
+
+Marriage connected families and elders as well as a couple. A wedding speech preserved in the *Florentine Codex* addresses the assembled relatives and their obligations toward the bride and groom. Its formal advice is evidence about social ideals and ceremony, not proof that private affection followed a single pattern.[^17]
+
+The *Florentine Codex*, completed in 1577 by Nahua collaborators and Bernardino de Sahagún, is especially valuable for occupations, rhetoric, plants, medicines and everyday material culture. Its Nahuatl and Spanish columns are not simply interchangeable copies. It combines Indigenous knowledge with a colonial Christian project and should be read with that context visible.[^18]
+
+### Power, warfare and religion
+
+The Triple Alliance joined Tenochtitlan, Texcoco and Tlacopan. Its conquests often left local authorities in place while demanding tribute. Feathers, cotton garments, precious materials and labor were therefore political resources as well as attractive goods. People within the empire did not all share the same political interests.[^19]
+
+At Tenochtitlan's main temple, paired shrines honored Tlaloc and Huitzilopochtli. Rebuilding the temple linked rulers to sacred histories, warfare, rain and agricultural sustenance. Human sacrifice was part of state ritual; it should be described alongside the much wider economic, domestic and religious world rather than made its sole defining characteristic.[^20]
+
+The *macuahuitl* combined a wooden body with sharp stone blades, especially obsidian. Late Postclassic texts and images document its military use. Archaeological and experimental studies caution that some spectacular Spanish claims about its cutting power are exaggerated or difficult to test. Weapons belonged to combinations of tactics, training, shields and protection rather than a simple “stone loses to steel” ladder.[^21]
+
+## 4. Western Mexico: Purépecha power and metalworking
+
+The Purépecha state, often called Tarascan in historical scholarship, was a major neighboring power. Tzintzuntzan on Lake Pátzcuaro served as royal residence, ritual center, regional market and production center. Its *yácata* temple platforms have distinctive semicircular components rather than simply repeating the central Mexican pyramid form.[^22]
+
+Western Mexico had significant metallurgical traditions. The Tzintzuntzan site museum records bronze axes, small axes, needles, bells and ornaments, alongside obsidian tools and ceramics. Copper-alloy technology therefore coexisted with stone tools. The presence of bronze did not mean that every object, agricultural implement or warrior's weapon became metal.[^23]
+
+## 5. Andean coasts and highlands
+
+### Chimú and the coastal cities
+
+Chan Chan, the Chimú capital near modern Trujillo, developed in an irrigated coastal valley. Its large walled earthen compounds included courts, stores, reservoirs and ceremonial spaces. Areas of craft production surrounded major elite complexes. Relief decoration included geometric, human and animal forms. Canals connected agricultural production to a dry landscape, while episodic heavy rainfall could damage the earthen buildings.[^24]
+
+This was a distinct world from highland Cusco. Cotton, camelid fibers, dyeing, feathers and complex weaving linked different ecological zones and political traditions. Textiles furnished sacred and elite spaces as well as clothing bodies; Chimú wall hangings could echo architectural decoration.[^25]
+
+![Chancay weaving basket and preserved textile-working equipment](https://collectionapi.metmuseum.org/api/collection/v1/iiif/313148/677926/main-image)
+
+*Chancay weaving basket and associated implements, Peru, twelfth–fourteenth centuries. Original objects assembled in the museum record; materials include cane, bone, shell, wood, fiber and metal. Met 1979.206.950.1–.71; image marked Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/313148).*
+
+### Inka agriculture, transport and administration
+
+The Inka expanded rapidly during the fifteenth century from Cusco. The familiar date 1438 is a conventional historical landmark, not an archaeological stopwatch for every provincial incorporation. Their state drew on much older Andean societies and engineering traditions. Spanish intervention in 1532 began a prolonged sequence of conquest, resistance and political restructuring, rather than instant cultural disappearance.[^26]
+
+Different elevations produced different resources: maize in suitable valleys, potatoes and quinoa in higher zones, and llamas and alpacas in high pasturelands. Terraces, irrigation and crop diversity reduced some environmental risks. Freeze-dried potatoes, commonly called *chuño*, could be stored and transported. Maize beer, meat and cultivated foods had different everyday and ceremonial roles; the diet was not simply “potatoes for everyone.”[^27]
+
+Roads connected deserts, mountains, valleys and forest margins. Their designs included stairs, drainage, retaining walls and changes of surface. They were built without an iron-tool industry or wheeled freight traffic. Llamas carried loads, while people moved goods and messages. Suspension bridges of braided plant fiber were one solution to steep river crossings; maintenance was part of the system, not an optional afterthought.[^28][^29]
+
+The *mit’a* organized rotating labor obligations for such tasks as construction, farming and military service. Reciprocity was a central stated principle, but an expanding empire also had coercive power. An *ayllu* was a corporate community through which kinship, land use and labor obligations could be organized; it does not translate neatly as either a private farm or a European manor. Marriage was an important transition into adult household responsibilities.[^28][^30]
+
+Officials used *khipu*: arrangements of cords, colors and knots that recorded quantities and other information. Storehouses held food, textiles and equipment. Decoding remains incomplete; saying that these societies lacked meaningful record keeping because they did not use an alphabet would be wrong. Quechua spread widely, but the imperial territory was multilingual.[^31]
+
+### Dress, rank and sacred landscapes
+
+Fine *cumbi* textiles were restricted and their production organized through specialist male and female weavers. Tunics, mantles, belts, pins and headgear could communicate status and affiliation. Royal or military presentation should be distinguished from a farmer's working clothes.[^25]
+
+![Black-and-white checkerboard Inka tunic with red V-shaped yoke](https://collectionapi.metmuseum.org/api/collection/v1/iiif/751901/1741040/main-image)
+
+*Inka tunic, 1400–1535 CE, camelid fiber; precise origin within the empire uncertain. Original garment. Checkerboard garments are associated with military display in early accounts; fine examples could also be bestowed as honors. Met 2017.674; image marked Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/751901).*
+
+Finely woven garments were politically valuable gifts. Their seams, edges and repeating motifs demanded considerable labor. The tunic's construction and controlled use offer a particularly clear example of luxury resting on expertise rather than simply on a large quantity of gold.[^32]
+
+Inka religious geography connected mountains, springs, ancestors and powerful places. Sun-related royal traditions coexisted with local sacred relationships. A striking astronomical example is the recognition of animals in dark areas of the Milky Way, including a llama: celestial observation, pastoral life and seasonal expectations could form one cultural system.[^31]
+
+## 6. Caribbean maritime societies
+
+Taíno communities in and around the Greater Antilles developed from histories of migration and exchange; the islands also contained other peoples. Arawakan languages connected part of this history with northern South America. Cassava, maize, peppers and other crops, fishing, cotton and canoe travel supported linked island societies. Contemporary conuco gardens contain later introduced crops as well, including plantains; those should not be silently inserted into a pre-1492 scene.[^33][^34]
+
+![Taíno ceramic bowl with modeled and incised geometric decoration](https://collectionapi.metmuseum.org/api/collection/v1/iiif/314509/1913960/main-image)
+
+*Taíno bowl, Dominican Republic, thirteenth–fifteenth centuries. Original ceramic container; its modeled forms and abstract decoration illustrate artistic attention to useful objects. Met 1982.48.3; image marked Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/314509).*
+
+Chiefs, or *caciques*, organized communities and alliances; ritual specialists and skilled artists also held consequential roles. Sacred powers called *cemís* or *zemís* were associated with ancestors, beings and places, and could be embodied in crafted objects. Public gatherings combined dance, song, storytelling and ceremony. Carved wooden *duhos* are conventionally called ceremonial stools, but interpretations of the functions of particular examples differ.[^35][^36]
+
+Political wealth included ornaments, carefully worked stone, cotton, feathers and access to maritime networks. The Caribbean was a zone of movement, not a collection of isolated islands. Colonization brought catastrophic violence, forced labor and disease, but Taíno ancestry, knowledge and identity did not simply vanish; current Indigenous communities should not be written out of the history.[^33][^35]
+
+## 7. Amazonia: landscapes made by people
+
+In Bolivia's Llanos de Mojos, research on the Casarabe tradition, c. 500–1400, has identified large settlements with platforms, monumental mounds, surrounding banks, straight raised causeways, canals and reservoirs. These formed networks in a seasonally flooded savannah–forest landscape. “Low-density urbanism” describes extensive connected settlement with substantial open or productive land between built areas, rather than an uninterrupted grid of stone streets.[^37]
+
+**Earlier comparison:** the Upano valley in Ecuador also contains a much earlier system of platforms, roads and agricultural landscapes, reported in a 2024 study. It should not be conflated with Casarabe or treated as a single Amazonian empire. The broader lesson is evidential: an apparently forested landscape can conceal major human engineering. Site dates, forms and social institutions must still be established region by region.[^38]
+
+## Open Legend suggestions — interpretation, not historical claims
+
+- **Give towns different transport rhythms:** canoe markets, stepped mountain streets, raised wetland paths and bridge-maintenance days produce distinct daily experiences.
+- **Make cloth valuable:** reward garments, gifted belts and a master weaver's reputation can carry the weight usually assigned to jeweled weapons.
+- **Build food systems into scenery:** grinding stones, drying racks, gardens, storehouses, terraces and kitchen compounds make settlements convincing without exposition.
+- **Use varied forms of literacy:** account cords, painted books, recitation and specialist interpreters create interesting work and disputes. Do not present a fictional cord system as a fully decoded historical khipu.
+- **Keep cultural combinations legible:** a fictional port can mix canoe traditions, metal bells and foreign garments while retaining distinct local institutions. A composite “Maya-Aztec-Inka temple culture” would erase the most interesting differences.
+
+## Sources and further reading
+
+Accessed 29 November 2026. Colonial manuscripts are named as such; many object interpretations remain provisional. Museum records provide date ranges rather than exact manufacture years unless otherwise stated.
+
+[^1]: James Doyle, Met, [Ancient Maya Sculpture](https://www.metmuseum.org/essays/ancient-maya-sculpture).
+[^2]: INAH, [Mayapán](https://lugares.inah.gob.mx/en/node/4439); Mexico's cultural information system, [Mayapán chronology](https://sic.cultura.gob.mx/ficha.php?estado_id=31&table=zona_arqueologica&table_id=131).
+[^3]: UNESCO, [Pre-Hispanic Town of Uxmal](https://whc.unesco.org/en/list/791).
+[^4]: INAH, [Maya museum interpretation, including “The Maya House”](https://lugares.inah.gob.mx/en/pagina-de-elemento/1981); Yale eHRAF Archaeology, [Classic Maya tradition summary](https://ehrafarchaeology.yale.edu/traditions/NY53/summary).
+[^5]: UNESCO, [Joya de Cerén Archaeological Site](https://whc.unesco.org/en/list/675/).
+[^6]: Alan Farahani and colleagues, [Identifying “plantscapes” at the Classic Maya village of Joya de Cerén, El Salvador](https://www.cambridge.org/core/journals/antiquity/article/identifying-plantscapes-at-the-classic-maya-village-of-joya-de-ceren-el-salvador/5D212CEF22A5F42ACF1A6C031D685147), *Antiquity* (2017).
+[^7]: Dorie Reents-Budet, Michael C. Carlos Museum, [The Ties that Bind: Ancient Maya Textiles and the Modern Tradition](https://threads-of-time.carlos.emory.edu/exhibits/show/essays/tiesbind).
+[^8]: Met, [Seated female figure, 1979.206.373](https://www.metmuseum.org/art/collection/search/312595).
+[^9]: James Doyle, Met, [Ancient Maya Painted Ceramics](https://www.metmuseum.org/essays/ancient-maya-painted-ceramic).
+[^10]: [Reading All About It: Rethinking Orality in Classic Maya Scribal Imagery](https://www.cambridge.org/core/journals/ancient-mesoamerica/article/reading-all-about-it-rethinking-orality-in-classic-maya-scribal-imagery/46BF5039EEE203448CAFCA7580D07689), *Ancient Mesoamerica*; [Communicating with Gods and Ancestors](https://www.cambridge.org/core/books/religion-writing-and-the-shaping-of-the-classic-maya-world/communicating-with-gods-and-ancestors/7B0CAE2E23BF50369A93FEDD9F0563F9), *Religion, Writing, and the Shaping of the Classic Maya World*.
+[^11]: Caitlin C. Earley, Met, [The Mesoamerican Ballgame](https://www.metmuseum.org/essays/the-mesoamerican-ballgame).
+[^12]: Met, [Tenochtitlan](https://www.metmuseum.org/essays/tenochtitlan).
+[^13]: *Arqueología Mexicana*, [Las chinampas de México: métodos constructivos](https://arqueologiamexicana.mx/node/4607); FAO, [Chinampas Agricultural System](https://www.fao.org/giahs/giahs-around-the-world/mexico-chinampas-agricultural-system/en).
+[^14]: Mexico's Secretaría de Cultura, [El nixtamal](https://sic.cultura.gob.mx/ficha.php?table=gastronomia&table_id=76); [First archaeological identification of nixtamalized maize, from two pit latrines at the ancient Maya site of San Bartolo, Guatemala](https://www.sciencedirect.com/science/article/pii/S0305440322000395), *Journal of Archaeological Science* (2022).
+[^15]: University of Utah Press, [Florentine Codex, Book 9: The Merchants](https://uofupress.com/books/florentine-codex-book-9/); Getty, [Digital Florentine Codex, Book 6, folio 77v](https://florentinecodex.getty.edu/book/6/folio/77v), on elite food and household expectations.
+[^16]: INAH educational resource, [Escuelas en la cultura mexica](https://difusion.inah.gob.mx/divulgacion/materiales.html?collection=material_archivos&file=material_archivo&id=5546&task=download&xi=0).
+[^17]: Getty Digital Florentine Codex, [Book 6, folio 129r](https://florentinecodex.getty.edu/book/6/folio/129r).
+[^18]: Getty Research Institute, [About the Digital Florentine Codex](https://florentinecodex.getty.edu/about/1_About_the_Project).
+[^19]: Met, [Arts of the Ancient Americas: inside the exhibition](https://www.metmuseum.org/it/exhibitions/arts-of-the-ancient-americas/inside-the-exhibition), especially “Imperial Mesoamerica.”
+[^20]: Met, [Tenochtitlan: Templo Mayor](https://www.metmuseum.org/it/essays/tenochtitlan-templo-mayor); INAH, [Zona Arqueológica Templo Mayor](https://www.inah.gob.mx/zonas/zona-arqueologica-templo-mayor).
+[^21]: Marco Cervera Obregón, [El macuahuitl (lanza de mano), un estudio tecno-arqueológico](https://revistas.inah.gob.mx/index.php/arqueologia/article/view/3548), *Arqueología* 41 (2009), 106–115; UNAM, [Tlachia: macuahuitl](https://tlachia.iib.unam.mx/elementos/macuahuitl).
+[^22]: INAH, [Tzintzuntzan](https://lugares.inah.gob.mx/en/node/4481).
+[^23]: INAH, [Museo de Sitio de las Yácatas](https://www.inah.gob.mx/museos/museo-de-sitio-de-las-yacatas-o-museo-de-sitio-de-la-zona-arqueologica-tzintzuntzan).
+[^24]: UNESCO, [Chan Chan Archaeological Zone](https://whc.unesco.org/en/list/366/).
+[^25]: Julia McHugh, Met, [Andean Textiles](https://www.metmuseum.org/essays/andean-textiles).
+[^26]: Met, [Central and Southern Andes, 1400–1600](https://www.metmuseum.org/de/toah/ht/08/sanc.html); Library of Congress, [Pizarro and the Incas](https://www.loc.gov/exhibits/exploring-the-early-americas/pizarro-and-the-incas.html).
+[^27]: NMAI, [Food Diversification](https://americanindian.si.edu/nk360/inka-water/food-diversification/food); Textile Museum of Canada, [Andean highland resources](https://textilemuseum.ca/cloth_clay/explore/andes_resources.html).
+[^28]: NMAI, [Building the Road: Mit’a and Ayni](https://americanindian.si.edu/inkaroad/inkauniverse/inkaroadexpansion/building-road.html).
+[^29]: NMAI, [How did the Inka Road cross rivers?](https://americanindian.si.edu/inkaroad/engineering/question/how-did-inka-road-cross-rivers.html) and [How did the Inka keep their suspension bridges safe?](https://americanindian.si.edu/inkaroad/engineering/question/how-did-inka-keep-their-suspension-bridges-safe.html).
+[^30]: Yale eHRAF, [Inka tradition summary](https://ehrafarchaeology.yale.edu/traditions/se80/summary). The indexed summary was available; the dynamic full page did not render completely during this run.
+[^31]: NMAI, [Ways of Living](https://americanindian.si.edu/nk360/inka-innovation/ways-of-living/living); [Bureaucracy without Alphabetic Writing: Governing the Inca Empire, c.1438–1532](https://www.cambridge.org/core/books/abs/empires-and-bureaucracy-in-world-history/bureaucracy-without-alphabetic-writing-governing-the-inca-empire-c14381532/3DAA011E54C0D3588014EE784B6516FD), Cambridge University Press.
+[^32]: Met, [Inka tunic, 2017.674](https://www.metmuseum.org/art/collection/search/751901).
+[^33]: NMAI, [Taíno: Native Heritage and Identity in the Caribbean](https://americanindian.si.edu/nk360/pdf/Taino-Gallery-Guide-English.pdf).
+[^34]: NPS, [Taíno Settlement at Salt River Bay](https://www.nps.gov/places/taino-settlement.htm).
+[^35]: James Doyle, Met, [Indigenous Arts of the Caribbean](https://www.metmuseum.org/essays/indigenous-arts-of-the-caribbean); NPS, [Taíno Life, Belief, and Ceremony](https://www.nps.gov/places/taino-life-belief-and-ceremony.htm).
+[^36]: Library of Congress, [Columbus and the Taíno](https://www.loc.gov/exhibits/exploring-the-early-americas/columbus-and-the-taino.html), ceremonial wooden stool entry. Its older introductory “extinction” language is superseded here by NMAI's treatment of living Taíno heritage.
+[^37]: Heiko Prümers and colleagues, [Lidar reveals pre-Hispanic low-density urbanism in the Bolivian Amazon](https://www.nature.com/articles/s41586-022-04780-4), *Nature* 606 (2022), 325–328. Search-indexed abstract and article excerpts accessed; direct publisher rendering was blocked.
+[^38]: Stéphen Rostain and colleagues, [Two thousand years of garden urbanism in the Upper Amazon](https://pubmed.ncbi.nlm.nih.gov/38207020/), *Science* (2024); CNRS, [Ancient cities in the Amazon](https://news.cnrs.fr/articles/ancient-cities-in-the-amazon).

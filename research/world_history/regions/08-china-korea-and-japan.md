@@ -49,7 +49,7 @@ Shipbuilders used stern rudders and compartmented hulls; compasses contributed t
 
 Hemp and ramie were important ordinary clothing fibers; cotton became increasingly important, while silk carried high prestige. Household textile work and specialized workshops were distinct parts of production. Complex damasks and brocades required skilled labor, equipment, and customers able to pay. Class can be visible through weave, quantity of cloth, finish, repair, and accessories, rather than a rule that poor people always wear brown.[^13]
 
-Women's position depended on age, household, property, and social standing. Song society combined patriarchal ideals and increasing restrictions with women managing property and family finances. Footbinding began in this period but should not be made universal across all women, communities, or centuries. The poet Li Qingzhao is a reminder that accomplished female literary lives existed within unequal institutions. Yuan Cai's twelfth-century household advice recognizes capable wives and the difficulties widows faced when others managed their affairs; it is a prescriptive elite text, not a direct transcript of every household.[^14][^15]
+Women's position depended on age, household, property, and social standing. Song society combined patriarchal ideals and increasing restrictions with women managing property and family finances. Footbinding spread during this period but should not be made universal across all women, communities, or centuries. The poet Li Qingzhao is a reminder that accomplished female literary lives existed within unequal institutions. Yuan Cai's twelfth-century household advice recognizes capable wives and the difficulties widows faced when others managed their affairs; it is a prescriptive elite text, not a direct transcript of every household.[^14][^15]
 
 ![Sixteenth-century Chinese huanghuali wardrobe](https://collectionapi.metmuseum.org/api/collection/v1/iiif/42744/145257/main-image)
 
@@ -87,7 +87,15 @@ Hahoe and Yangdong, founded in the fourteenth–fifteenth centuries, illustrate 
 
 Printing was a major craft and religious undertaking. The *Tripitaka Koreana* survives on roughly 80,000 woodblocks carved in the thirteenth century; Haeinsa's later storage buildings carefully manage preservation. *Jikji*, printed with metal movable type in 1377, is evidence for a different process. These examples support printers, block carvers, papermakers, binders, scholars, monks, storekeepers, and transport workers as a connected world of labor.[^26][^27]
 
-**Coverage limit:** this survey's Korean evidence is stronger for institutions, settlement, literacy, and craft than for ordinary people's exact meals, hairstyles, music, and clothing cuts. Those deserve a dedicated object-and-text study before defining a wardrobe or household. Nineteenth-century photographs are not interchangeable with Goryeo evidence.
+### Food, warmth, and dress
+
+Goryeo storage vessels and shipwreck cargo labels document grains, legumes, water, alcohol, fermented soybean foods, salted seafood, and preserved vegetables. Rice shared the food economy with barley, wheat, and millets. Earthenware jars could be partly buried for storage.[^35] Chili peppers reached Korea much later, so an earlier reference to preserved vegetables should not automatically become modern chili-red kimchi.[^38]
+
+**Ondol** floor heating linked fire, underfloor passages, masonry, and indoor comfort. The National Folk Museum describes late-Goryeo development and much wider installation in the seventeenth century. Therefore a heated floor is plausible in medieval Korea, but full-floor heating in every house and room is not the default. Fuel supply and construction skill constrained its use.[^36]
+
+Excavated sixteenth-century women's clothing shows broad, relatively long **jeogori** jackets and **chima** skirts tied around the waist. Dankook University's Seok Juseon Memorial Museum documents padded winter garments, patterned silk, and decorated ceremonial pieces. These excavated garments often come from prosperous households and tomb contexts; some were made specifically for burial. They differ from the shorter jackets and altered silhouettes of later Joseon fashions.[^37]
+
+**Coverage limit:** ordinary people's seasonal menus, hairstyles, music, and inexpensive clothing still need more local evidence. Nineteenth-century photographs are not interchangeable with Goryeo evidence.
 
 ## 4. Japan: overlapping authorities and changing warrior life
 
@@ -117,7 +125,7 @@ Elite **shoin** interiors developed spaces for gathering, reading, and displayin
 
 *Shigaraki storage jar, late fifteenth century. Large containers are as useful for understanding interiors as prestigious weapons. The Met, 1975.268.428; Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/44637).*
 
-Zen became influential among military patrons, but it did not exhaust Japanese Buddhism or local religious life. Muromachi patrons supported linked-verse poetry, **Nō** drama, painting, and tea. Nō's restrained motion, masks, costume, poetry, and music offered an art of mood and implication. It is not interchangeable with later kabuki. Plants and seasons could organize poems, screens, gifts, and gatherings as well as agriculture.[^4]
+Zen became influential among military patrons, but it did not exhaust Japanese Buddhism or local religious life. Muromachi patrons supported linked-verse poetry, **Nō** drama, painting, and tea.[^4] Nō's stylized gestures, masks, costume, poetry, and music offered an art of mood and implication. **Kyōgen**, performed alongside it, used comic dialogue and situations involving ordinary people. These are distinct forms, not interchangeable with later kabuki.[^34]
 
 ## 5. How to borrow accurately
 
@@ -168,3 +176,8 @@ Sources checked 2026-11-29. Each source supports the adjacent claims; original-l
 [^31]: Smithsonian National Museum of Asian Art, [Encompassing the Globe](https://asia.si.edu/whats-on/exhibitions/encompassing-the-globe-portugal-and-the-world-in-the-16th-and-17th-centuries/).
 [^32]: Tokyo National Museum, [Sixteenth-century kosode with flower-and-bird pattern](https://emuseum.nich.go.jp/detail?content_base_id=100558&content_part_id=000&content_pict_id=0&langId=en&webView=0).
 [^33]: Columbia University, [Development of shoin architecture](https://www.columbia.edu/itc/ealac/V3613/shoin/history.htm); The Met, [Shōin Room](https://www.metmuseum.org/art/collection/search/640986), a 1989 reconstruction modeled on a reception room built in 1600.
+[^34]: UNESCO Intangible Cultural Heritage, [Nôgaku theatre](https://ich.unesco.org/en/lists?RL=00012). Nō and Kyōgen, their fourteenth–fifteenth-century development and later continuity.
+[^35]: Han HyeSun, [“Utilization of Earthenware Pottery for Food Storage in the Goryeo Period”](https://oak.go.kr/central/journallist/journaldetail.do?article_seq=25083), *The Review of Korean Studies* 24 (2021), 177–212. Excavated vessels, shipwreck cargo tags, and texts; indexed article text consulted.
+[^36]: National Folk Museum of Korea, [“Ondol”](https://folkency.nfm.go.kr/en/topic/detail/8456), *Encyclopedia of Korean Folk Culture*. Development and uneven adoption; indexed text consulted.
+[^37]: Seok Juseon Memorial Museum, Dankook University, [“Women's Fashion in the Joseon Dynasty”](https://artsandculture.google.com/story/ZwXhh42Rn6HjIg). Museum-authored object exhibition; dates and burial functions matter.
+[^38]: Library of Congress, [“Global History Behind Kimchi: From the Columbian Exchange to the Korean Diaspora”](https://blogs.loc.gov/international-collections/2026/11/global-history-behind-kimchi-from-the-columbian-exchange-to-the-korean-diaspora/). Rare-book evidence for chili's arrival and later recipes, distinct from earlier fermented vegetables.

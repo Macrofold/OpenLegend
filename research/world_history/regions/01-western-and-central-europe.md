@@ -43,7 +43,7 @@ Large churches followed different construction traditions. **Romanesque** buildi
 
 ![Head of King David, French limestone sculpture, c. 1145](https://collectionapi.metmuseum.org/api/collection/v1/iiif/467647/1478757/main-image)
 
-*French architectural sculpture, **Head of King David**, c. 1145; Metropolitan Museum of Art. An original object, useful for carved hair, facial treatment, and the human presence of monumental architecture—not a population portrait. [Object and historical context](https://www.metmuseum.org/essays/gothic-art). Museum-hosted reference; production reuse rights are not asserted.*
+*French architectural sculpture, **Head of King David**, c. 1145; Metropolitan Museum of Art, 38.180. Original object, useful for carved hair, facial treatment and monumental architecture. [Object record](https://www.metmuseum.org/art/collection/search/467647); image marked Public Domain. This stylized biblical portrait is not a population survey.*
 
 Interior richness often came from movable objects. Benches, stools, chests, tables, and beds were more important than a modern room filled with specialized furniture. Late medieval tapestries could decorate and insulate rooms and travel with their owners. Major production centers in northern France and the Low Countries supplied distant patrons. Wool, silk, and metallic threads transformed walls into expensive political, devotional, or narrative displays.[^9][^10]
 
@@ -53,13 +53,13 @@ Landscape was worked rather than simply “wild.” Farming, grazing, fuel colle
 
 Do not combine a twelfth-century tunic, a fifteenth-century Burgundian gown, and sixteenth-century slashed sleeves as if they were a uniform costume. Clothing changed rapidly enough for contemporaries to complain about it. From around the mid-fourteenth century, some elite male fashions became shorter and closer fitting, and armor's outline followed related changes. The dressed silhouette is often a better dating clue than the presence of a sword.[^11]
 
-In fifteenth-century French and Flemish elite imagery, high foreheads, elaborate headdresses, veils, and fitted gowns communicate fashion and status. Mantles offered outer coverage and warmth. Getty's curators identify women as agricultural workers, tradespeople, writers, and artists as well as noble patrons. Costly portrait clothing should therefore not become the standard dress of every woman in a town.[^12]
+In fifteenth-century French and Flemish elite imagery, high foreheads, elaborate headdresses, veils, and fitted gowns communicate fashion and status. Mantles offered outer coverage and warmth. Costly portrait clothing should not become the standard dress of every woman in a town.[^12]
 
 ![Fifteenth-century manuscript detail of a woman in a green gown and pointed headdress](https://media.getty.edu/iiif/image/86d62f61-cb8b-4720-a1a3-630e334d03ed/full/1000,/0/default.jpg)
 
 *Detail from **Bagoas/Bagoe Pleads on Behalf of Nabarzanes**, c. 1470–75, Master of the Jardin de vertueuse consolation, Getty Ms. Ludwig XV 8, fol. 133v. The historical story is rendered through a late medieval artist's visual language. Useful for elite fabric volume and headwear; not evidence that ancient Persians wore Burgundian fashion. [Source](https://www.getty.edu/news/what-was-life-like-for-women-in-the-middle-ages/). Reuse rights not independently assessed.*
 
-For physical appearance, separate biology from social presentation. Medieval images are stylized; rank, age, occupation, grooming, and ideal beauty affect how people are represented. They cannot establish a national face or a precise distribution of skin tones. A credible visual population needs variation within every region, while clothing quality, hairstyle, adornment, and wear provide more securely documented distinctions.[^1][^12]
+**Interpretive caution:** for physical appearance, separate biology from social presentation. A stylized medieval image cannot establish a national face or a precise distribution of skin tones. Clothing, hairstyle, adornment, age and occupational wear are useful evidence about how an artist represented people; they are not a census of inherited physical traits.
 
 ## Technology, materials, and weapons
 
@@ -71,7 +71,7 @@ European armor changed from overlapping traditions of mail and other protection 
 
 ![Italian sallet helmet, Milan, c. 1470–80](https://collectionapi.metmuseum.org/api/collection/v1/iiif/25391/56985/main-image)
 
-*Steel **sallet**, Milan, c. 1470–80; Metropolitan Museum of Art. An original helmet, illustrating practical geometry and a specific regional/period fashion. [Source](https://www.metmuseum.org/essays/fashion-in-european-armor-1400-1500). Museum-hosted reference; no production license inferred.*
+*Steel **sallet**, Milan, c. 1470–80; Metropolitan Museum of Art, 04.3.232. Original helmet, illustrating a specific regional/period fashion. The museum also identifies this tall form as a barbute. [Object record](https://www.metmuseum.org/art/collection/search/25391); image marked Public Domain.*
 
 Armor was a business involving armorers, blade makers, bowyers, crossbow makers, gun makers, and fletchers. Equipment could include pieces made by several specialists, partly prepared stock, repairs, or personal commissions. Functional plate did not normally immobilize its wearer, and the popular claim that armored knights needed cranes to mount horses is false. Likewise, swords were only one weapon family; spears, axes, bows, crossbows, and later firearms belong to the military picture.[^15][^16]
 
@@ -79,7 +79,7 @@ Armor was a business involving armorers, blade makers, bowyers, crossbow makers,
 
 Bread, preparation work, seasonal chores, and religious calendars structured food culture. Medieval manuscript calendars show the annual sequence of agricultural labor. Feasts expressed hierarchy through dishes, service, and seating, but surviving spectacular menus are evidence for special wealthy occasions rather than ordinary subsistence. Christian fasting observances changed what could be eaten on particular days; food was simultaneously material necessity and religious symbol.[^17]
 
-Women worked in agriculture and household production, and some participated in businesses, manuscript making, literature, and estate administration. Their opportunities depended on wealth, marital status, place, and institutional setting. Noblewomen and nuns could receive literary education; girls' and boys' access was unequal. “Everyone was illiterate except monks” is as misleading as assuming modern mass schooling.[^12]
+Women worked in agriculture, businesses, manuscript making, literature and estate administration. Opportunities depended on wealth, marital status, place and institutions. Noblewomen and nuns could receive literary education; access was unequal. Neither universal illiteracy outside monasteries nor modern mass schooling describes this landscape.[^12]
 
 Households combined affection, work, inheritance, status, and dependency. Aristocratic marriage could join property and political interests, including arrangements made very young. Such evidence does not establish the usual marriage age of all peasants or townspeople. Medieval “courtly love” is a literary and musical tradition, not a census of ordinary relationships: troubadours in Occitan-speaking courts and trouvères in northern French traditions wrote sophisticated songs whose conventions were shaped by patronage and performance.[^12][^18]
 
