@@ -16,6 +16,30 @@
     "slot": "legs",
     "promptSummary": "minimal, close-fitting, high-cut unbleached raw off-white linen pelvic briefs along the natural inguinal crease with zero short legs extending down the thighs, zero raised waistband ridge, zero drawstrings, zero modern elastic, and zero cloth folds (never baggy knee-length braies)"
   },
+  "activeBodyFamily": {
+    "familyId": "peacock-masculine-adult-v3",
+    "assetId": "peacock-body-family-descriptor",
+    "revisionId": "body-family-20261113-b1df98d9ff27",
+    "manifestSha256": "a3e6afb8f409ffd3f4136797067cd22ce852ca711c5f27078ef935bcaa511408",
+    "archiveIndex": "art-direction/studies/2026-11-12-body-reference-family/stage-b-6support.index.json",
+    "archiveReleaseRevision": "stage-b-6support-20261121-9735f8c1b217",
+    "archiveKitPrefix": "family-20261113/stages/stage-b-6support-package-final/kit/",
+    "compiledBytes": 29865649,
+    "compiledSha256": "f36b34f0c7a31a8079bcdcdaf1bc4854d2e47ddef37893fb8fdebd04b192773d",
+    "masterSha256": "b1df98d9ff2710262cd939236ceae48fe278247d91aa5cea2eba8ad463bbe927",
+    "profileSha256": "e142e860db8732d6c1e0b6ec0d1e6be894bf6491f8521258efd650220745c7b0",
+    "workspaceCandidates": [
+      "2026-11-12-body-reference-family/stage-b-6support/family-20261113/stages/stage-b-6support-package-final/kit/family.json",
+      "2026-11-25-garment-authoring-proof/v2/base-family-pkg/family.json",
+      "person-transfer-foundation/v2/body-family-20261113-b1df98d9ff27/family.json"
+    ],
+    "requiredControls": ["muscleMass", "fullness"],
+    "retiredControls": ["definition"],
+    "wholePersonTargetMeshes": {
+      "bodySkin": 9,
+      "headSkin": 9
+    }
+  },
   "roles": {
     "canonicalLod0": {
       "index": "art-direction/studies/2026-11-12-body-reference-family/stage-a-fit-evidence.index.json",
@@ -97,6 +121,8 @@
       "sha256": "5ae42da8581f04ad2d9ee44b4f0ace452b227d90518b3712907b655573089830"
     },
     "witnessPackage": {
+      "deprecatedForGarmentAuthoring": true,
+      "note": "Historical Stage-A single-sculpt witness with retired definition slider and static headSkin. Never use for garment authoring; use activeBodyFamily instead.",
       "index": "art-direction/studies/2026-11-11-peacock-full-transfer/full-body-transfer-review.index.json",
       "archiveMember": "Peacock-full-body-transfer-review.zip",
       "innerDirPrefix": "runtime/export-witness/package/",

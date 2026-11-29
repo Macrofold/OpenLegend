@@ -93,9 +93,9 @@ A humanoid auto-rigger is not an animal pipeline: nonhuman bodies need their own
 
 ## Materials and environments
 
-For a material, specify intended scale, surface type, tiling and lighting context, and show it on the intended shape, not only as a flat swatch. Keep painted appearance separate from actual normal, roughness and height maps.
+For a material, specify intended scale, surface type, tiling, Unreal shading model (for example Subsurface Profile, Cloth Fuzz, Eye, Groom, or standard PBR), Master Material Detail Normal layering, and lighting context, and show it on the intended shape under Lumen daylight, shade, and warm local light, not only as a flat swatch. Keep painted appearance separate from actual normal, roughness, and height maps.
 
-For a place or lighting study, preserve useful paths, human and object scale, focal points, readable value groups and the requested atmosphere. Compose around large forms first, then features that come from the place's use and ecology, then a few accents, keeping quieter regions. Compare relevant views and light conditions. A still does not establish moving-camera stability.
+For a place or lighting study, preserve useful paths, human and object scale, focal points, readable value groups, and the requested atmosphere (leveraging Nanite static detail, Lumen bounced light, volumetric fog, PCG scatter rules, and World Partition where applicable). Compose around large forms first, then features that come from the place's use and ecology, then a few accents, keeping quieter regions. Compare relevant views and light conditions. A still does not establish moving-camera stability.
 
 Production follows the [material](production.md#materials-and-textures) or [environment](production.md#environment-and-scene-packages) recipe. A lighting concept does not require reconstructing geometry or building an engine.
 
@@ -123,7 +123,7 @@ Read current product tasks, the [UI brief](../../ui-design-brief.md), the accept
 
 A design study delivers a component and state specimen and enough representative compositions to show the system working with real permitted content. Distinguish complete coverage from illustrative examples. Shared values have one proposed owner; separate world art from reusable interaction machinery.
 
-Production delivers the requested specifications and reusable artwork through the [UI artwork recipe](production.md#ui-artwork). Only an integration request continues through the existing React and React Aria owners, real actions and live state, keyboard and focus, responsive layout and browser verification, following [working interfaces](../scenes-and-interfaces.md#art-directed-working-interfaces) and the [UI verification matrix](../../ui-ux/verification.md). A giant background image or static imitation does not complete implementation.
+Production delivers the requested specifications and reusable artwork through the [UI artwork recipe](production.md#ui-artwork). Only an integration request continues through the target UI owners (native **Unreal Engine 5** desktop UI for the playable client, or React/React Aria for retained web operator/lab tools), real actions and live state, keyboard and focus, responsive layout, and verification, following [working interfaces](../scenes-and-interfaces.md#art-directed-working-interfaces) and the [UI verification matrix](../../ui-ux/verification.md). A giant background image or static imitation does not complete implementation.
 
 ### Editable composition
 

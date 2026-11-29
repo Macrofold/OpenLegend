@@ -84,7 +84,7 @@ The [3D route](3d-models.md#step-1--choose-the-build-route) owns the body, cloth
 
 Separate an identity change from an anatomy correction. Preserve approved age, build, distinctive facial structure, hair arrangement and asymmetry unless the brief changes them. For creatures, describe the relevant anatomical relationships and locomotion constraints rather than assuming a humanoid rig or borrowing a dramatic pose that hides the limbs. These are inputs to the existing checks, not a new character-generation authorization.
 
-When a character holds or wears something, name the actual contact: which surface supports the palm, where fingers close, how a wrist bends and where the object clears the body. Evaluate the rendered hand, garment and prop together through the requested movement; a rig target reaching its coordinate does not prove a convincing grip or prevent intersecting meshes. An attractive dressed assembly does not establish a complete body under removable clothes.
+When a character holds or wears something, name the actual contact and physical compression: which surface supports the palm, where fingers close, how a wrist bends, how tight cuffs, belts, boots, or tucked hems seat and compress soft tissue, and where loose layers hang under gravity. Evaluate the rendered hand, garment, and prop together through the requested movement; a rig target reaching its coordinate does not prove a convincing grip or prevent intersecting meshes. An attractive dressed assembly does not establish a complete body under removable clothes.
 
 ### Props, structures and environments
 

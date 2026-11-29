@@ -8,6 +8,7 @@ import copy
 import hashlib
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -17,6 +18,141 @@ import numpy as np
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_workspace import external_output  # noqa: E402
+
+FOUNDATION_MANIFEST_PATH = Path(__file__).resolve().parent / 'person_transfer' / 'foundation-sources.json'
+
+
+def load_active_body_pin(manifest_path=None):
+    """Read the pinned canonical body-family descriptor from foundation-sources.json."""
+    path = Path(manifest_path).expanduser().resolve() if manifest_path else FOUNDATION_MANIFEST_PATH
+    if not path.is_file():
+        raise PeopleError('missing-source', str(path), f'Foundation manifest not found: {path}')
+    doc = json.loads(path.read_text())
+    pin = doc.get('activeBodyFamily')
+    if not isinstance(pin, dict) or not pin.get('revisionId'):
+        raise PeopleError('missing-source', 'activeBodyFamily', f'Missing activeBodyFamily pin in {path}')
+    return pin
+
+
+def _resolve_art_workspace_candidates(workspace=None):
+    """Return existing external art-workspace roots without searching inside Git."""
+    roots = []
+    if workspace:
+        roots.append(external_output(workspace))
+    env_ws = os.environ.get('OPEN_LEGEND_ASSET_WORKSPACE', '').strip()
+    if env_ws:
+        roots.append(external_output(env_ws))
+    for default_root in (Path.home() / 'Documents' / 'ChatGPT' / 'OpenLegend-art', Path('C:/dev/Art/OpenLegend-art')):
+        if default_root.is_dir():
+            try:
+                roots.append(external_output(default_root))
+            except Exception:
+                pass
+    deduped = []
+    seen = set()
+    for root in roots:
+        key = str(root)
+        if key not in seen:
+            seen.add(key)
+            deduped.append(root)
+    return deduped
+
+
+def resolve_default_body_family(manifest_path=None, workspace=None):
+    """Resolve the pinned canonical active body family.json from foundation-sources.json.
+
+    Never scans the filesystem for an arbitrary family.json; checks only declared
+    workspace candidates and requires an exact revisionId and compiled SHA-256 match.
+    """
+    pin = load_active_body_pin(manifest_path)
+    expected_rev = pin['revisionId']
+    expected_sha = pin.get('compiledSha256')
+    candidates = pin.get('workspaceCandidates', [])
+    checked = []
+    for root in _resolve_art_workspace_candidates(workspace):
+        for rel in candidates:
+            cand = (root / rel).resolve()
+            checked.append(str(cand))
+            if not cand.is_file():
+                continue
+            try:
+                doc = json.loads(cand.read_text())
+            except (OSError, ValueError):
+                continue
+            rev = doc.get('reference', {}).get('revisionId')
+            c_sha = doc.get('compiled', {}).get('sha256')
+            if rev == expected_rev and (not expected_sha or c_sha == expected_sha):
+                return cand
+    raise PeopleError(
+        'missing-source',
+        'activeBodyFamily',
+        f"Pinned active body family {expected_rev!r} (compiled sha256 {expected_sha}) not found in external workspace. "
+        f"Restore from {pin.get('archiveIndex')} ({pin.get('archiveReleaseRevision')}) or pass --base-pkg explicitly. "
+        f"Checked: {checked or ['<set OPEN_LEGEND_ASSET_WORKSPACE>']}",
+    )
+
+
+def validate_body_family(family, *, manifest_path=None, allow_unpinned=False, compiled_sha256=None):
+    """Startup assertion ensuring garment and character CLIs load the whole-person active body family.
+
+    Rejects legacy/stale packages with retired sliders (`definition`), missing active physique
+    controls (`muscleMass`, `fullness`), static heads (`headSkin` missing multi-build targets),
+    or unpinned revisions (unless `allow_unpinned=True`).
+    """
+    pin = load_active_body_pin(manifest_path)
+    controls = set(family.get('controls', {}).keys())
+    retired = sorted(set(pin.get('retiredControls', ['definition'])) & controls)
+    if retired:
+        raise PeopleError(
+            'invalid-body-family',
+            'controls',
+            f'Refusing legacy body family containing retired control(s) {retired}. '
+            f"Expected active family {pin['revisionId']!r} from foundation-sources.json.",
+        )
+    missing_controls = sorted(set(pin.get('requiredControls', ['muscleMass', 'fullness'])) - controls)
+    if missing_controls:
+        raise PeopleError(
+            'invalid-body-family',
+            'controls',
+            f'Body family is missing required physique control(s) {missing_controls} (found {sorted(controls)}).',
+        )
+    meshes = family.get('meshes', {})
+    target_counts = {}
+    for mesh_id, min_targets in pin.get('wholePersonTargetMeshes', {'bodySkin': 9, 'headSkin': 9}).items():
+        if mesh_id not in meshes:
+            raise PeopleError('invalid-body-family', mesh_id, f'Body family is missing required canonical mesh {mesh_id!r}.')
+        count = len(meshes[mesh_id].get('targets', {}))
+        target_counts[mesh_id] = count
+        if count < int(min_targets):
+            raise PeopleError(
+                'invalid-body-family',
+                mesh_id,
+                f'Mesh {mesh_id!r} has only {count} shape targets (need >= {min_targets} for whole-person builds; '
+                f'static-head or partial-grid legacy packages are rejected).',
+            )
+    rev = family.get('reference', {}).get('revisionId')
+    pinned_match = rev == pin['revisionId']
+    if not allow_unpinned and not pinned_match:
+        raise PeopleError(
+            'invalid-body-family',
+            'revisionId',
+            f"Body family revision {rev!r} does not match pinned activeBodyFamily {pin['revisionId']!r} in "
+            f'foundation-sources.json (pass --allow-unpinned-body only for explicitly authorized new-family work).',
+        )
+    expected_sha = pin.get('compiledSha256')
+    if not allow_unpinned and compiled_sha256 and expected_sha and compiled_sha256 != expected_sha:
+        raise PeopleError(
+            'invalid-body-family',
+            'compiledSha256',
+            f'Compiled body family SHA-256 {compiled_sha256} differs from pinned {expected_sha}.',
+        )
+    return {
+        'revisionId': rev,
+        'pinnedRevisionId': pin['revisionId'],
+        'pinnedMatch': pinned_match,
+        'controls': sorted(controls),
+        'meshTargetCounts': target_counts,
+    }
 
 
 class PeopleError(ValueError):
@@ -331,6 +467,24 @@ def surface_skin_weights(binding, source_vertex_weights):
     return output
 
 
+def _resolve_compression_weight(family, recipe, entry):
+    weight = float(entry.get('weight', 0.0))
+    if weight <= 0.0:
+        return 0.0
+    control_id = entry.get('scaleByControl')
+    if not control_id:
+        return min(max(weight, 0.0), 1.0)
+    ctrl_def = family['controls'].get(control_id)
+    if not ctrl_def or control_id not in recipe['controls']:
+        return min(max(weight, 0.0), 1.0)
+    lo, hi = ctrl_def['bounds']
+    val = recipe['controls'][control_id]
+    norm = (val - lo) / (hi - lo) if hi != lo else 1.0
+    norm = min(max(float(norm), 0.0), 1.0)
+    min_scale = min(max(float(entry.get('minScale', 0.0)), 0.0), 1.0)
+    return min(max(weight * (min_scale + (1.0 - min_scale) * norm), 0.0), 1.0)
+
+
 def fit_parts(family, evaluated, parts=(), variants=None):
     """Fit declared parts in dependency order; matching masks only affect drawing."""
     selected = set(parts)
@@ -344,6 +498,7 @@ def fit_parts(family, evaluated, parts=(), variants=None):
     unselected = set(variants)-set(selected)
     if unselected:
         raise PeopleError('part-fit', sorted(unselected)[0], 'An explicit cut names a part that is not selected.')
+    resolved_plan = []
     for part_id in selected:
         part = family['parts'][part_id]; explicit = variants.get(part_id)
         support = part.get('requiredSupportPart')
@@ -356,6 +511,43 @@ def fit_parts(family, evaluated, parts=(), variants=None):
         if variant is None:
             raise PeopleError('part-fit', part_id, 'No garment cut fits these proportions and inner layers.')
         part_variants[part_id] = variant
+        resolved_plan.append((part_id, part, variant))
+        fitted.append((part_id, part))
+    # Apply garment-driven soft-tissue / hair body compression morphs before fitting
+    # garments over the body, taking the max requested weight per (mesh, target) so
+    # stacked items (for example tucked shirt + belt) never double-compress tissue.
+    compression_weights = {}
+    for _, _, variant in resolved_plan:
+        for entry in variant.get('bodyCompression', ()):
+            eff = _resolve_compression_weight(family, recipe, entry)
+            if eff <= 0.0:
+                continue
+            key = (entry['meshId'], entry['target'])
+            if eff > compression_weights.get(key, 0.0):
+                compression_weights[key] = eff
+    applied_compression = []
+    applied_compression_keys = set()
+    if compression_weights:
+        touched_meshes = set()
+        for (mesh_id, target_name), eff_weight in sorted(compression_weights.items()):
+            mesh = family['meshes'].get(mesh_id)
+            if mesh is not None and target_name in mesh.get('targets', {}) and mesh_id in positions:
+                delta = flat(mesh['targets'][target_name]).astype(np.float64) * (eff_weight * scale)
+                positions[mesh_id] = (positions[mesh_id].astype(np.float64) + delta).astype(np.float32)
+                touched_meshes.add(mesh_id)
+                applied_compression_keys.add((mesh_id, target_name))
+                applied_compression.append({'meshId': mesh_id, 'target': target_name, 'weight': round(eff_weight, 6)})
+            for surface_id in family.get('fitSurfaces', ()):
+                surface_mesh = family['meshes'].get(surface_id)
+                if surface_mesh is not None and target_name in surface_mesh.get('targets', {}) and surface_id in positions:
+                    s_delta = flat(surface_mesh['targets'][target_name]).astype(np.float64) * (eff_weight * scale)
+                    positions[surface_id] = (positions[surface_id].astype(np.float64) + s_delta).astype(np.float32)
+        if touched_meshes:
+            for seam in family['seams']:
+                if seam['bodyMesh'] in touched_meshes or seam['headMesh'] in touched_meshes:
+                    src = points(positions[seam['bodyMesh']]); dst = points(positions[seam['headMesh']])
+                    dst[np.asarray(seam['headVertices'])] = src[np.asarray(seam['bodyVertices'])]
+    for part_id, part, variant in resolved_plan:
         for piece in variant['pieces']:
             mesh_id, binding = piece['meshId'], piece['fit']
             if mesh_id in part_meshes:
@@ -374,6 +566,15 @@ def fit_parts(family, evaluated, parts=(), variants=None):
                 basis = triangle_basis(source['positions'], binding['triangles'])
                 offsets = points(binding['offsets']).astype(float)+np.column_stack([np.sum(delta*axis, axis=1) for axis in basis])
                 positions[mesh_id] = surface_points(positions[support_id], binding['triangles'], binding['barycentric'], offsets*scale)
+            # Apply deferred compression targets authored on fitted companion parts (for example hair flattened under a hat).
+            if compression_weights:
+                part_mesh = family['meshes'].get(mesh_id)
+                for (c_mesh, target_name), eff_weight in sorted(compression_weights.items()):
+                    if c_mesh == mesh_id and (c_mesh, target_name) not in applied_compression_keys and part_mesh is not None and target_name in part_mesh.get('targets', {}):
+                        p_delta = flat(part_mesh['targets'][target_name]).astype(np.float64) * (eff_weight * scale)
+                        positions[mesh_id] = (positions[mesh_id].astype(np.float64) + p_delta).astype(np.float32)
+                        applied_compression_keys.add((c_mesh, target_name))
+                        applied_compression.append({'meshId': mesh_id, 'target': target_name, 'weight': round(eff_weight, 6)})
             active_meshes.append(mesh_id)
         for mask in variant['hiddenRegions']:
             mesh = family['meshes'].get(mask['meshId'])
@@ -382,7 +583,6 @@ def fit_parts(family, evaluated, parts=(), variants=None):
             faces = hidden.setdefault(mask['meshId'], set())
             for region in mask['regions']:
                 faces.update(required(mesh['regions'], region, 'part-fit'))
-        fitted.append((part_id, part))
     normals = {key: mesh_normals(p, family['meshes'][key]['triangles']) for key, p in positions.items()}
     seam_groups = {}
     for seam in family['seams']:
@@ -405,7 +605,7 @@ def fit_parts(family, evaluated, parts=(), variants=None):
         length = np.linalg.norm(value)
         if length > 1e-12:
             for mesh, vertex in group: points(normals[mesh])[vertex] = value/length
-    evaluated.update(selectedParts=selected, partVariants=part_variants, activeMeshes=list(dict.fromkeys(active_meshes)), hiddenFaces=hidden, canonicalNormals=normals)
+    evaluated.update(selectedParts=selected, partVariants=part_variants, activeMeshes=list(dict.fromkeys(active_meshes)), hiddenFaces=hidden, appliedBodyCompression=applied_compression, canonicalNormals=normals)
     return evaluated
 
 
@@ -456,6 +656,15 @@ def load_family(path):
         joints = family['rig']['joints']
         for part_id, part in family['parts'].items():
             for variant in [part, *part.get('variants', {}).values()]:
+                for comp in variant.get('bodyCompression', ()):
+                    if not isinstance(comp, dict) or not isinstance(comp.get('meshId'), str) or not isinstance(comp.get('target'), str):
+                        raise PeopleError('missing-source', part_id, 'bodyCompression entries require meshId and target names.')
+                    w = comp.get('weight', 0.0)
+                    if isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w) or not 0 <= w <= 1:
+                        raise PeopleError('missing-source', part_id, 'bodyCompression weight must be finite and in [0, 1].')
+                    ms = comp.get('minScale', 0.0)
+                    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or not math.isfinite(ms) or not 0 <= ms <= 1:
+                        raise PeopleError('missing-source', part_id, 'bodyCompression minScale must be finite and in [0, 1].')
                 for piece in variant['pieces']:
                     if 'groundSupport' not in piece:continue
                     support = piece['groundSupport']; mesh = meshes[piece['meshId']]
@@ -1498,7 +1707,13 @@ def run_assemble(args, art_helpers):
     """CLI admission and ordered batching; no publication or provider operation."""
     destination=external_output(args.out)
     if destination.exists():raise PeopleError('export-check',str(destination),'Use a fresh output directory.')
-    package=load_family(args.family)
+    family_path=args.family if getattr(args,'family',None) else resolve_default_body_family()
+    package=load_family(family_path)
+    validate_body_family(
+        package['compiled'],
+        allow_unpinned=getattr(args,'allow_unpinned_body',False),
+        compiled_sha256=package['manifest'].get('compiled',{}).get('sha256'),
+    )
     variants={}
     for item in args.variant or []:
         if '=' not in item:raise PeopleError('invalid-recipe','variant','Use PART=CUT for an explicit variant.')

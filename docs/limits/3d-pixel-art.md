@@ -16,33 +16,39 @@ Existing owners retain [VP01 lighting/reveal](interface.md#vp01), [AI execution 
 
 ## A3D02 — Encoded intake and runtime payload
 
-**Proposed · Restrictiveness: Safe.** Quarantined source intake: **64 MiB per artifact**. Published runtime representation and its required first-use dependency payload: **16 MiB aggregate**. Enforce streaming byte counts, not only a declared Content-Length. All retained source, runtime, derivative and staging bytes count against A3D10.
+**Proposed · Restrictiveness: Safe.** Uncompressed source exchange artifact (`.fbx`, `.glb`/`.gltf`, or `.usd` fed into **Unreal Engine 5 Interchange**): **128 MiB per artifact** before Unreal cooks and compresses assets into native `.uasset`/`.ubulk` packages (`BC7`/`BC5` textures, Nanite clusters, and LOD chains). Enforce streaming byte counts, not only a declared Content-Length. All retained source, runtime, derivative, and staging bytes count against A3D10.
 
-**Why / boundary:** Keep downloaded provider files and browser transfers finite. A smaller GLB can still decode into excessive data, so A3D03–A3D06 apply independently. Oversized art can be deliberately processed into an eligible candidate within the funded plan; it is never loaded directly into the browser. Owner: V3D02/V3D08.
+**Why / boundary:** Keep source exchange transfers and editor intake finite while giving native Unreal Engine 5 hero characters, morph targets, and `2K–4K` source maps room to import cleanly before engine compression. A compact exchange file can still expand into excessive resources, so A3D03–A3D06 apply independently. Owner: V3D02/V3D08.
 
 ## A3D03 — Decoded and conversion work
 
-**Proposed · Restrictiveness: Safe.** A trusted conversion worker receives at most **512 MiB working memory** and **60 seconds per native conversion stage**, with **2 active conversion workers per server process** initially. Decoded runtime resources for one representation and dependencies: **64 MiB**, including geometry, animation and texture/mip estimates. Aggregate assembly and client budgets still apply.
+**Proposed · Restrictiveness: Safe.** A trusted conversion worker receives at most **512 MiB working memory** and **60 seconds per native conversion stage**, with **2 active conversion workers per server process** initially. Decoded runtime resources for one representation and dependencies remain bounded by desktop GPU streaming and client residency (A3D11). Aggregate assembly and client budgets still apply.
 
-**Why / boundary:** Bound expansion attacks and expensive processing separately from network size. Process-level termination and explicit output accounting are required; a JavaScript timer around a blocking decoder is not a hard memory/time sandbox. Exhaustion rejects/defers optional art, preserves the previous representation, and never triggers paid repair. Owner: V3D02/V3D07; qualify realistic conversion stages before revising.
+**Why / boundary:** Bound expansion attacks and expensive processing separately from network size. Process-level termination and explicit output accounting are required; a timer around a blocking decoder is not a hard memory/time sandbox. Exhaustion rejects/defers optional art, preserves the previous representation, and never triggers paid repair. Owner: V3D02/V3D07; qualify realistic conversion stages before revising.
 
 ## A3D04 — Mesh complexity
 
-**Proposed · Restrictiveness: Medium.** Initial ordinary visible LOD: **20,000 triangles per rigid representation**, **40,000 per skinned body**, and **100,000 active triangles per assembled render root**. The full imported representation bundle, including stored LODs and attached imported geometry within that bundle, is capped at **100,000 triangles** before client publication. Shared bytes may be reused, but active instances still have rendering cost.
+**Proposed · Restrictiveness: Medium.** Native **Unreal Engine 5** desktop targets (`LOD0`):
 
-**Why / boundary:** A concrete first profile, not a claim these counts are optimal or that more triangles improve pixel art. Buildings may use separately budgeted modules/chunks; scene-wide measurements and client residency prevent unlimited aggregation. Validate actual post-decode triangle counts rather than trusting provider target parameters. Owner: V3D04/V3D05/V3D11.
+- **Hero characters (assembled skeletal mesh):** **80,000–120,000 triangles `LOD0`**, with Unreal **Skeletal Mesh LOD Reduction** auto-generating `LOD1` (`~40,000`), `LOD2` (`~18,000`), and `LOD3` (`~6,000`).
+- **Single hero wearable (`garment` profile):** **6,000–15,000 triangles `LOD0`** (including 3D collars, cuffs, trims, split-normal lip returns, and fasteners).
+- **Hero creatures:** up to **100,000 triangles `LOD0`** with auto-generated LODs.
+- **Static props, architecture, and rocks:** **Nanite**-enabled manifold geometry (no low-poly triangle squeeze on static opaque meshes); conventional non-Nanite static meshes (such as masked foliage or lower desktop fallbacks) are capped at **100,000 triangles** and use clean LOD chains.
+- **Assembled render root (non-Nanite active skeletal/modular root):** up to **250,000 active triangles**.
+
+**Why / boundary:** Budget geometry to preserve crisp silhouettes, clean joint bends, and real 3D structure at close desktop viewing distance while relying on Nanite and automatic `LOD1–LOD3` reduction for crowds and distance. Validate post-import triangle counts and geometry health (`0` zero-area faces) rather than trusting provider targets. Owner: V3D04/V3D05/V3D11.
 
 ## A3D05 — Textures and materials
 
-**Proposed · Restrictiveness: Safe.** Runtime texture edge: **2,048 pixels maximum**; total base-level texture area: **8,388,608 pixels per representation bundle** across all channels/maps. At most **8 distinct material slots per render root** in the first profile. Mips, decoded format, geometry and animation also consume A3D03/A3D11 budgets.
+**Proposed · Restrictiveness: Safe.** Source texture edge: **4,096 pixels maximum** (`2,048×2,048` standard hero maps); aggregate source base-level texture area: **67,108,864 pixels per hero assembly** (for example, `4×4096²` or `16×2048²`) across all channels before Unreal cooks them to GPU-native **`BC7`** (`BaseColor`, packed `ORM`) and **`BC5`** (`Normal`) with **Texture Streaming / Virtual Textures**. At most **16 distinct material slots** (preferring shared **Unreal Master Material** instances with tiling **Detail Normals**) per hero assembly.
 
-**Why / boundary:** Control texture residency and material/draw fragmentation, not just PNG size. Pixel density and palette choice still need art review. Shared atlases must not disclose private variants. Unsupported high-detail imports remain source candidates or require an approved smaller derivative. Owner: V3D02/V3D04; review minification and source-to-gameplay quality before increasing limits.
+**Why / boundary:** Preserve crisp close-up weave, leather, skin, and facial clarity via native GPU block compression, streaming, and shared Master Materials while controlling draw calls and shader permutations. Shared atlases must not disclose private variants. Owner: V3D02/V3D04.
 
 ## A3D06 — Articulation and visual composition
 
-**Proposed · Restrictiveness: Safe.** Initial rig profile: **64 joints**, **4 influences per vertex**, **32 animation clips**, and **1,000,000 scalar keyframe values across the imported bundle**. Runtime evaluation: **4 pose layers**, **4 bounded IK chains**, and **32 separately managed cosmetic/attachment parts per character render root**. Clips and parts remain subject to all aggregate byte/node limits.
+**Proposed · Restrictiveness: Safe.** Native **Unreal Engine 5** rig profile: up to **256 deform joints** (supporting full body, facial RigLogic, and `*_twist_*` helper hierarchies), up to **8 bone influences per vertex**, **64 animation clips**, and **1,000,000 scalar keyframe values** across the imported clip set. Native **Skeletal Mesh Morph Targets** (physique sliders, facial expressions, garment-driven `bodyCompression`, and **Pose-Space RBF `Pose Driver`** joint correctives), **Unreal Mutable / MetaHuman** modular assembly, and **Chaos Cloth / Panel Cloth** (lightweight single-sided simulation proxy + high-detail render mesh, with skinned `LOD2–LOD3` / reduced-motion fallbacks) are supported runtime mechanisms. Runtime composition supports up to **32 separately managed cosmetic/attachment parts** per character render root.
 
-**Why / boundary:** Prevent a small-looking actor from carrying unbounded pose or composition work. A real equipment/item remains in game state even if a visual is simplified. The initial model profile does not admit arbitrary morph animation, cloth, ragdoll simulation, or generated solvers; add a reviewed family/profile only for a concrete consumer. Owner: V3D05/V3D06.
+**Why / boundary:** Leverage Unreal's native deformation, morph-target, and cloth solvers without unbounded pose or simulation cost on target desktop hardware. A real equipment/item remains in game state even if a visual is simplified. Measure crowd animation and Chaos Cloth frame time on Windows and Apple Silicon targets via **Unreal Insights**. Owner: V3D05/V3D06.
 
 ## A3D07 — Demand, stages and active work
 
@@ -74,15 +80,15 @@ In player-contributed buckets, unpinned rejected/unclaimed source candidates are
 
 ## A3D11 — Client loading and residency
 
-**Proposed · Restrictiveness: Safe.** Initial client profile: **4 concurrent fetches**, **2 concurrent decodes**, and **32 queued load descriptors**. Track an estimated **256 MiB asset GPU residency** plus **128 MiB temporary/decoded CPU residency** for appearance resources, including old/new resources during handoff. Reserve a reusable fallback set. Existing render-target and non-asset application costs must also be measured; these are not a total browser-memory guarantee.
+**Proposed · Restrictiveness: Safe.** Native **Unreal Engine 5** desktop clients stream textures, Nanite clusters, and cooked asset chunks through Unreal's **Texture Streaming Pool**, **Virtual Textures**, and **World Partition** scalability tiers configured per hardware profile (Windows desktop and Apple Silicon Mac, including modest laptops). Reserve a reusable fallback set so missing optional assets never stall gameplay. Measure total VRAM, system RAM, streaming pool pressure, and hitch frames via **Unreal Insights** on target hardware before advertising device floors.
 
-**Why / boundary:** A valid individual model may still exceed the available scene budget. Driver allocation can differ from estimates, so tracked limits require high-water observation and device qualification. Evict unreferenced resources or choose an approved lighter representation; do not remove a required visible target or refetch/generate on every camera movement. Owner: V3D03/V3D11.
+**Why / boundary:** A valid individual hero asset can still saturate VRAM when many unique characters and dense environments appear together. Evict unreferenced streamed assets or drop mip/LOD tiers cleanly; never remove a required visible target or refetch on every camera movement. Owner: V3D03/V3D11.
 
 ## A3D12 — Performance targets and device profiles
 
 **Proposed · Restrictiveness: Medium; targets, not safety limits.** Proposed desktop goal: **60 displayed frames/second**, with **p95 frame time at or below 16.7 ms** and **p99 at or below 33.3 ms** in the qualified workload. Reduced-quality goal: **30 frames/second**, with **p95 at or below 33.3 ms**. Target optional appearance-update/upload scheduling overhead of **2 ms per displayed frame** before accepting more work; a single uninterruptible upload must be measured, not falsely described as preempted by that budget.
 
-**Why / boundary:** Hardware, browser/backend, scene diversity, DPR/resolution, shadows, population and simulation speed must be recorded. These targets do not establish 8× native simulation capacity. Profile and reduce the measured cost source before raising quotas. Final hardware and frame budgets remain the existing D09/R01/performance decision, informed by [visual qualification](../projects/3d-pixel-art-validation.md#5-performance-qualification). Owner: V3D01/V3D11/V3D12.
+**Why / boundary:** Hardware (Windows desktop / Apple Silicon Mac), rendering tier, scene diversity, output resolution, shadows, population and simulation speed must be recorded. These targets do not establish 8× native simulation capacity. Profile and reduce the measured cost source before raising quotas. Final hardware and frame budgets remain the existing D09/R01/performance decision, informed by [visual qualification](../projects/3d-pixel-art-validation.md#5-performance-qualification). Owner: V3D01/V3D11/V3D12.
 
 ## A3D13 — Handoff deferral
 

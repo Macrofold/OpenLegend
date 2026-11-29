@@ -1,13 +1,14 @@
-"""Study-only garment inspection, 2D ruler-sheet, and donor-experiment helper (`2026-11-25-garment-authoring-proof`).
+"""Garment visual inspection, 2D ruler-sheet, and ensemble turnaround helper.
 
-IMPORTANT — NOT THE PRODUCTION WEARABLE WORKFLOW:
-  All 3D clothing, footwear, cloaks, armor, and accessories for OpenLegend MUST follow
-  `docs/production-workflows/art-flows/wardrobe.md` and bind to canonical neutral bodies via
-  `scripts/art/people.py` (`bind_surface`, `surface_skin_weights`, `hiddenRegions`). Do NOT use
-  `mannequin` or `finish --conform-over` (ghost-mannequin Meshy shell inflation, rejected on
-  visual review in `art-direction/studies/2026-11-25-garment-authoring-proof/README.md`) to
-  author wearables. `views-sheet`, `inspect`, and `ensemble` remain reusable for 2D ruler checks
-  and Cycles cavity/backface/turntable diagnostics.
+IMPORTANT — PRODUCTION WEARABLE AUTHORING:
+  All 3D clothing, footwear, cloaks, armor, and accessories for OpenLegend follow
+  `docs/production-workflows/art-flows/wardrobe.md` using the generic modifier fitter
+  `scripts/art/garment-fit.py` (which defaults to the pinned canonical body in
+  `scripts/art/person_transfer/foundation-sources.json` and enforces `people.validate_body_family()`),
+  `scripts/art/people.py` (`bind_surface`, `surface_skin_weights`, `hiddenRegions`, `bodyCompression`),
+  and Unreal Engine 5 Mutable / MetaHuman Outfit / Chaos Cloth workflows. Do NOT use
+  `mannequin` or `finish --conform-over` to author wearables. `views-sheet`, `inspect`,
+  and `ensemble` remain reusable for 2D alignment ruler checks and Cycles clay/PBR boards.
 
 Run from Blender 5.2+ in background mode:
 
@@ -63,17 +64,15 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_workspace import external_output  # noqa: E402
 
-# Proposed runtime envelopes from docs/limits/3d-pixel-art.md (A3D02, A3D04, A3D05).
-# Note: A3D04's 40,000-triangle skinned-body and 100,000-triangle render-root limits apply
-# to the assembled character/root; study-grade single garments above ~15k-20k tris still
-# require LOD/retopology reduction before multi-piece runtime assembly.
+# Native Unreal Engine 5 desktop envelopes from docs/limits/3d-pixel-art.md (A3D02, A3D04, A3D05).
 A3D_BUDGETS = {
-    "skinned_character_triangles_max": 40_000,
-    "render_root_triangles_max": 100_000,
-    "texture_edge_max": 2_048,
-    "texture_pixels_max": 8_388_608,
-    "materials_max": 8,
-    "bytes_max": 16 * 1024 * 1024,
+    "skinned_character_triangles_max": 120_000,
+    "garment_triangles_max": 15_000,
+    "render_root_triangles_max": 250_000,
+    "texture_edge_max": 4_096,
+    "texture_pixels_max": 67_108_864,
+    "materials_max": 16,
+    "bytes_max": 128 * 1024 * 1024,
 }
 
 IMPORTER_HELPERS = "glTF_not_exported"

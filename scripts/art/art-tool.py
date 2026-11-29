@@ -31,17 +31,22 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_workspace import external_output  # noqa: E402
 
-# The first proposed profile in docs/limits/3d-pixel-art.md (A3D02, A3D04-A3D06).
+# Native Unreal Engine 5 desktop budgets from docs/limits/3d-pixel-art.md (A3D02, A3D04-A3D06).
 # This is the only copy in code; change it when the inventory changes.
 BUDGETS = {
-    'triangles': {'prop': 20000, 'character': 40000, 'creature': 40000},  # A3D04
-    'texture_edge': 2048,  # A3D05
-    'texture_area': 8388608,  # A3D05, all maps of one model
-    'materials': 8,  # A3D05
-    'joints': 64,  # A3D06, exported deform bones
-    'influences': 4,  # A3D06
-    'clips': 32,  # A3D06
-    'bytes': 16 * 1024 * 1024,  # A3D02, runtime payload
+    'triangles': {
+        'prop': 100000,       # A3D04 conventional cap; Nanite static meshes use --nanite
+        'garment': 15000,     # A3D04 single hero wearable LOD0 (including 3D trims and fasteners)
+        'character': 120000,  # A3D04 full dressed hero character LOD0 (UE auto-generates LOD1-LOD3)
+        'creature': 100000,   # A3D04 hero creature LOD0
+    },
+    'texture_edge': 4096,     # A3D05 hero source cap before UE BC7/BC5 cook & streaming
+    'texture_area': 67108864, # A3D05 aggregate source texels per hero assembly (e.g. 4x4K or 16x2K)
+    'materials': 16,          # A3D05 shared UE Master Material instances per hero assembly
+    'joints': 256,            # A3D06 full body + facial RigLogic + twist/helper deform joints
+    'influences': 8,          # A3D06 UE5 native 8-bone skinning
+    'clips': 64,              # A3D06
+    'bytes': 128 * 1024 * 1024,  # A3D02 uncompressed source exchange payload before UE cook
 }
 # apps/client/src/model-animation.ts refuses an animated character without these.
 REQUIRED_CLIPS = {'character': ['Idle', 'Run']}
@@ -67,6 +72,8 @@ def model_format(path):
         return '.glb'
     if head.startswith(b'Kaydara FBX Binary'):
         return '.fbx'
+    if head.startswith(b'PXR-USDC') or head.startswith(b'#usda'):
+        return '.usd'
     return path.suffix.lower()
 
 
@@ -76,6 +83,8 @@ def import_model(path):
         bpy.ops.import_scene.gltf(filepath=str(path))
     elif suffix == '.fbx':
         bpy.ops.import_scene.fbx(filepath=str(path), anim_offset=0)
+    elif suffix in ('.usd', '.usda', '.usdc'):
+        bpy.ops.wm.usd_import(filepath=str(path))
     elif suffix == '.obj':
         bpy.ops.wm.obj_import(filepath=str(path))
     else:
@@ -113,7 +122,7 @@ def gltf_bounds(low, high):
             'max': [round(high.x, 4), round(high.z, 4), round(-low.y, 4)]}
 
 
-def measure(path, profile, expect_height):
+def measure(path, profile, expect_height, *, nanite=False):
     clear_scene()
     import_model(path)
     meshes = content('MESH')
@@ -176,8 +185,10 @@ def measure(path, profile, expect_height):
     edge = max((max(i['size']) for i in images.values()), default=0)
     area = sum(i['size'][0] * i['size'][1] for i in images.values())
     joint_count = len(deform) if deform else len(bones)
-    checks = [
-        ('triangles', triangles, tri_limit, 'A3D04'),
+    checks = []
+    if not (nanite and profile == 'prop'):
+        checks.append(('triangles', triangles, tri_limit, 'A3D04'))
+    checks.extend([
         ('textureEdge', edge, BUDGETS['texture_edge'], 'A3D05'),
         ('textureArea', area, BUDGETS['texture_area'], 'A3D05'),
         ('materials', len(materials), BUDGETS['materials'], 'A3D05'),
@@ -185,7 +196,7 @@ def measure(path, profile, expect_height):
         ('influences', influences, BUDGETS['influences'], 'A3D06'),
         ('clips', len(clips), BUDGETS['clips'], 'A3D06'),
         ('bytes', path.stat().st_size, BUDGETS['bytes'], 'A3D02'),
-    ]
+    ])
     missing = [c for c in REQUIRED_CLIPS.get(profile, []) if c not in {x['name'] for x in clips}]
     return {
         'file': path.name,
@@ -226,7 +237,7 @@ def report(args):
     used = set()
     for model in args.models:
         path = Path(model).expanduser().resolve()
-        result = measure(path, args.profile, args.expect_height)
+        result = measure(path, args.profile, args.expect_height, nanite=getattr(args, 'nanite', False))
         name, n = path.stem, 2
         while name in used:  # a.glb and b/a.glb, or m01.glb and m01.fbx, keep both reports
             name, n = f'{path.stem}-{n}', n + 1
@@ -421,6 +432,22 @@ def export_glb(out, *, force_sampling=True):
                               export_skins=True, export_def_bones=True, export_force_sampling=force_sampling)
 
 
+def export_fbx(out, *, bake_anim=True):
+    """Export Unreal Engine 5 Interchange-ready FBX with face smoothing and deform bones only."""
+    bpy.ops.export_scene.fbx(
+        filepath=str(out),
+        use_selection=True,
+        object_types={'ARMATURE', 'MESH'},
+        use_mesh_modifiers=True,
+        mesh_smooth_type='FACE',
+        add_leaf_bones=False,
+        use_armature_deform_only=True,
+        bake_anim=bake_anim,
+        path_mode='COPY',
+        embed_textures=True,
+    )
+
+
 def normalize(args):
     """Bring one candidate to the consumer contract: size, facing, feet at 0, clean, GLB."""
     source = Path(args.input).expanduser().resolve()
@@ -483,7 +510,10 @@ def normalize(args):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in content():
         obj.select_set(True)
-    export_glb(out)
+    if out.suffix.lower() == '.fbx':
+        export_fbx(out, bake_anim=False)
+    else:
+        export_glb(out)
     if args.blend:
         bpy.ops.wm.save_as_mainfile(filepath=str(external_output(args.blend)))
     result = measure(out, args.profile, args.height)
@@ -1166,7 +1196,10 @@ def clips(args):
     for obj in [rig] if args.motion_only else content():
         obj.select_set(True)
     bpy.context.view_layer.objects.active = rig
-    export_glb(out)
+    if out.suffix.lower() == '.fbx':
+        export_fbx(out, bake_anim=True)
+    else:
+        export_glb(out)
     out.with_suffix('.clips.json').write_text(json.dumps(facts, indent=1) + '\n')
     if args.motion_only:
         print(f'Motion {out.name}: {facts}, {out.stat().st_size} bytes')
@@ -1640,7 +1673,10 @@ def graft_head(args):
         obj.select_set(True)
     bpy.context.view_layer.objects.active = rig
     faces = len(head.data.polygons)
-    export_glb(out)
+    if out.suffix.lower() == '.fbx':
+        export_fbx(out, bake_anim=True)
+    else:
+        export_glb(out)
     result = measure(out, args.profile, None)  # reloads the scene from the exported file
     over = [b['check'] for b in result['budgets'] if b['status'] == 'over']
     over += [f'mesh named like bone {n}' for n in result['rig']['meshNamedLikeBone']]
@@ -1667,9 +1703,10 @@ def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     parser = argparse.ArgumentParser(prog='art-tool.py')
     commands = parser.add_subparsers(dest='command', required=True)
-    rep = commands.add_parser('report', help='Measure models against the consumer contract and budgets.')
+    rep = commands.add_parser('report', help='Measure models against the Unreal Engine 5 consumer contract and budgets.')
     rep.add_argument('--out', required=True)
-    rep.add_argument('--profile', choices=['character', 'creature', 'prop'], default='character')
+    rep.add_argument('--profile', choices=['character', 'garment', 'creature', 'prop'], default='character')
+    rep.add_argument('--nanite', action='store_true', help='Skip static triangle cap for Nanite-enabled static props/architecture.')
     rep.add_argument('--expect-height', type=float)
     rep.add_argument('--strict', action='store_true', help='Exit 2 when a budget is over or a required clip is missing.')
     rep.add_argument('models', nargs='+')
@@ -1681,11 +1718,11 @@ def main():
                         help="The look's reference figure height, from the art direction's production notes.")
     models.add_argument('--fit-height', type=float,
                         help='Scale every model to this height first, to compare raw candidates of unknown units.')
-    models.add_argument('--profile', choices=['character', 'creature', 'prop'], default='character')
+    models.add_argument('--profile', choices=['character', 'garment', 'creature', 'prop'], default='character')
     models.add_argument('--label', dest='labels', action='append')
     models.add_argument('--tile', type=int, default=300, help='Square tile size in pixels.')
     models.add_argument('models', nargs='+')
-    norm = commands.add_parser('normalize', help='Scale, face, ground, clean and export one model as GLB.')
+    norm = commands.add_parser('normalize', help='Scale, face, ground, clean and export one model as GLB/FBX.')
     norm.add_argument('--in', dest='input', required=True)
     norm.add_argument('--out', required=True)
     norm.add_argument('--height', type=float, required=True, help='Height in metres from the brief.')
@@ -1693,7 +1730,7 @@ def main():
                       help='Turn about the vertical axis so the model faces -Y in Blender (glTF +Z).')
     norm.add_argument('--max-texture', type=int, help='Downscale textures whose longest edge exceeds this.')
     norm.add_argument('--blend', help='Also save the normalized scene as an editable .blend file.')
-    norm.add_argument('--profile', choices=['character', 'creature', 'prop'], default='character')
+    norm.add_argument('--profile', choices=['character', 'garment', 'creature', 'prop'], default='character')
     clip = commands.add_parser('clips', help='Give a rigged model the named clips the game plays.')
     clip.add_argument('--model', required=True, help='The rigged model whose skeleton and mesh are kept.')
     clip.add_argument('--clip', action='append', required=True, metavar='NAME=FILE[#ACTION]',
@@ -1731,7 +1768,8 @@ def main():
     graft.add_argument('--max-texture', type=int, default=BUDGETS['texture_edge'])
     graft.add_argument('--profile', choices=['character', 'creature', 'prop'], default='character')
     person = commands.add_parser('assemble-person', help='Bake covered and dressed people from one exact local family.')
-    person.add_argument('--family', required=True, help='External family.json with exact compiled/master/profile references.')
+    person.add_argument('--family', default=None, help='External family.json (defaults to pinned activeBodyFamily in foundation-sources.json).')
+    person.add_argument('--allow-unpinned-body', action='store_true', help='Relax exact revision/hash pin for explicitly authorized new-family work.')
     person.add_argument('--recipe', action='append', required=True, help='Appearance input JSON; repeat for an ordered batch.')
     person.add_argument('--out', required=True, help='Fresh external output directory.')
     person.add_argument('--part', action='append', help='Reusable outfit part ID; repeat for the requested outfit.')

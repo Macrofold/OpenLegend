@@ -63,12 +63,11 @@ Rigging and motion are separate stages. An already authorized rigging job may su
 but do not rerig once per motion or replace a saved character merely to obtain library animations.
 Generated video serves as motion reference. For an attacker, review weapon wind-up, contact and recovery before polishing idle. Give each exported action its consumer name and its own NLA track.
 
-## Reuse clips with the existing helper
+## Reuse clips in Unreal Engine 5 and Blender
 
-The current helper imports GLB/glTF and FBX; it does not import BVH. Its one `--bones` map applies to
-all source clips in the invocation. A map for a new source must never be applied to existing clips
-that are already on the target rig. For mixed source skeletons, adapt each source batch to the target
-first, then [assemble the target clips](#assemble-and-review-the-target-clips).
+In **Unreal Engine 5**, retarget and blend shared human or creature clips natively across compatible skeletons using **Unreal IK Retargeter** and **Control Rig** (eliminating manual bone-map translation across MetaHuman and family skeletons), driving extreme joint bends with **Pose Driver (RBF)** corrective morphs and flowing cloaks/skirts with **Chaos Cloth**. For offline clip preparation, stride measurement, or Blender-side FBX/GLB assembly, use `art-tool.py clips`:
+
+The offline helper imports GLB/glTF, FBX, and USD; it does not import BVH directly. Its one `--bones` map applies to all source clips in the invocation. A map for a new source must never be applied to existing clips that are already on the target rig. For mixed source skeletons, adapt each source batch to the target first, then [assemble the target clips](#assemble-and-review-the-target-clips).
 
 For an automatically rigged humanoid on the established library skeleton, a single rigging job
 supplies the rig ([commands](tools.md#rigging-and-clips)). Use the upright `Idle` from the
@@ -176,8 +175,8 @@ complete retained set is `Idle`, `Walk` and `Run`:
   --clip Wave="$READY#Wave" --out "$OUT"
 ```
 
-Here `READY` is a verified full target-rig GLB, not a raw provider download. `Wave` demonstrates clip
-assembly and viewer review; playing it in the game requires the existing action/consumer route to
+Here `READY` is a verified full target-rig FBX/GLB, not a raw provider download. `Wave` demonstrates clip
+assembly and Unreal review; playing it in the game requires the existing action/consumer route to
 dispatch it, which this procedure does not add. Name every action to keep; the helper does not
 preserve unnamed actions automatically. `--same-rig` rejects source profiles, bone maps, `--stride`
 and `--in-place`; finish those operations before assembly. Reserve `--motion-only` for the final
@@ -190,20 +189,14 @@ accepted target clips: catalog `strides` alongside
 the animated file's hash, or the mercenary's values in
 [`mercenary.ts`](../../../apps/client/src/characters/mercenary.ts), under the existing integration workflow.
 
-For both simple and full paths, play the actual exported clip on the exported target at normal speed
-and inspect important contact frames: feet, ground penetration, joint limits, hand/weapon grips,
-clothing and held items. Check action names, duration and sampling, loop seams or one-shot endpoints,
-and preservation of retained motion and appearance. The game's simulation moves the body. Locomotion cycles play in place; one-shot local weight shifts and vertical movement follow the explicit root policy and never become a second world-position authority. A clean source-rig preview does not prove the target character works.
+For both simple and full paths, play the actual exported clip on the exported target inside **Unreal Engine 5** at normal speed (and frame-stepped slow playback) and inspect critical contact frames: feet, ground penetration, joint limits, hand/weapon grips, `8`-influence garment deformation, Pose-Space RBF correctives, Chaos Cloth drapes, and held items. Check action names, duration and sampling, loop seams or one-shot endpoints, and preservation of retained motion and appearance. The OpenLegend server moves the authoritative body. Locomotion cycles play in place (`Walk`, `Run`, `Sprint`); one-shot local weight shifts and vertical movement follow the explicit root policy and never become a second world-position authority. A clean source-rig preview does not prove the target character works.
 
 `motion=rough` stops at useful readable motion after those checks. `motion=polished` follows the
 [production motion order](../assets-and-animation.md#4-produce-motion-that-serves-an-action) for the
-requested actions, including transitions or interruption behavior only where the consumer needs them.
-Use the look's current production notes for pose timing; do not infer a low sample rate from a
-pixelated presentation.
+requested actions, including Animation Blueprint transitions, blend spaces, or interruption behavior where the consumer needs them.
+Use the look's current production notes for pose timing.
 
-The current game report expects `Idle` and `Run`. The study viewer also needs both before it plays
-any motion; its Motion menu offers Idle, Walk, Run, Sprint, Attack, Punch, Dodge and Wave. Inspect
-narrow study-only exports and other actions in Blender's viewport and report that viewer limitation. Preserve coverage and any remaining source/rig/version qualification gaps in the
+Animated OpenLegend characters require `Idle` and `Run` (plus `Walk` for ordinary walking and any requested action clips). Inspect all authored actions directly in **Unreal Engine 5** (Persona / look-dev level) and Blender before handoff. Preserve coverage and any remaining source/rig/version qualification gaps in the
 [study record](study-record.md#construction-and-sources). Finish under the
 [production animation checks](production.md#animation-clips) when that quality was requested.
 
@@ -225,4 +218,4 @@ motion routes. Keep original files and export to a new working path until review
 3. Push the new action down to its own named NLA track, clearing it as the active action. Export the selected target with the retained and new tracks using the consumer's recipe and appropriate sampling rate; do not replace native actions with retargeted copies merely to assemble the file.
 4. Reopen the export and compare retained and requested coverage, durations, sampling rates and affected poses/contacts against the selected source. Equal names alone do not prove retention. Regenerate stride metadata only when a gait changes.
 
-[AF07](../../maintainers/art-direction.md#art-flow-follow-through) must qualify the complete append/export route and its effort before promotion; the available fixture verifies only in-memory native-action retention. This current local experiment is distinct from the planned AF15 same-rig helper. The [consumer checks above](#assemble-and-review-the-target-clips) retain the viewer limits and requested/runtime clip requirements.
+[AF07](../../maintainers/art-direction.md#art-flow-follow-through) must qualify the complete append/export route and its effort before promotion; the available fixture verifies only in-memory native-action retention. This current local experiment is distinct from the planned AF15 same-rig helper. The [consumer checks above](#assemble-and-review-the-target-clips) retain the Unreal Engine 5 playback and requested/runtime clip requirements.
