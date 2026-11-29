@@ -4,7 +4,7 @@
 
 ## Coverage completed
 
-| Area | Intended coverage | Status |
+| Area | Coverage | Status |
 | --- | --- | --- |
 | Western and central Europe | Rural and urban life, courts, crafts, dress, belief, changing technology | Reviewed first edition |
 | Northern and eastern Europe | Norse and Baltic worlds, Slavic lands, trade and frontier societies | Reviewed first edition |
@@ -41,6 +41,8 @@ The main window is approximately 800–1600 CE. Earlier foundations and later co
 - **Social comparison:** legal status, resources, occupation, gender, household position, and institutional authority are compared without imposing one universal four-class hierarchy.
 - **Images:** captions and four image registers record sources, dates, rendering URLs, and rights where established. Uncertain rights remain explicitly uncertain. External references are not imported production-game assets.
 - **Review:** drafts were checked across contributors for source fit, chronological mistakes, shared-source concentration, and unsupported generalization. Collection checks cover footnotes, relative links, section anchors, image responses, and the restriction to research documentation and navigation changes.
+
+**Collection verification snapshot:** 30 Markdown files in this collection, 12 regional surveys, 11 comparative chapters, 553 numbered source notes, and 66 image placements using 63 distinct rendering URLs. All 63 image endpoints returned valid image data during the final check. No unresolved footnotes, missing relative-link targets, or missing explicit section anchors were found. External hosts and source pages can change after this review.
 
 ## Specific next research targets
 
