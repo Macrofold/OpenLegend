@@ -720,7 +720,7 @@
     "id": "item-60",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-stfmma", "version": 1, "digest": "8427iq" },
+    "definition": { "id": "item-stfmma", "version": 1, "digest": "l0bf27" },
     "quantity": 6,
     "parentId": "orin"
   },
@@ -760,7 +760,7 @@
     "id": "item-65",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-stfmma", "version": 1, "digest": "8427iq" },
+    "definition": { "id": "item-stfmma", "version": 1, "digest": "l0bf27" },
     "quantity": 4,
     "parentId": "watchpost-cache"
   },
@@ -792,7 +792,7 @@
     "id": "item-69",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-stfmma", "version": 1, "digest": "8427iq" },
+    "definition": { "id": "item-stfmma", "version": 1, "digest": "l0bf27" },
     "quantity": 6,
     "parentId": "entity-0001"
   },

@@ -130,7 +130,7 @@ void FOpenLegendAttack::ResetAttempt()
 {
     Attempt.Reset();
     Renewal.Reset();
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
 }
 
 bool FOpenLegendAttack::AcceptView(const FObject& Next)
@@ -311,7 +311,7 @@ bool FOpenLegendAttack::UsesDeliberateAim(EOpenLegendAimInput Input) const
     if (!IsRanged(AimSource())) return false;
     return Input == EOpenLegendAimInput::DeliberateRelease
         || (Input == EOpenLegendAimInput::PointerRelease
-            && (!Attempt || FPlatformTime::Seconds() - Attempt->DownAt >= HoldSeconds));
+            && PointerPress && FPlatformTime::Seconds() - PointerPress->DownAt >= HoldSeconds);
 }
 
 bool FOpenLegendAttack::HasFittedAim() const { return Bool(AimSource(), TEXT("pointFire")); }
@@ -354,17 +354,18 @@ TOptional<FOpenLegendAttack::FSpreadGuide> FOpenLegendAttack::SpreadGuide() cons
 
 void FOpenLegendAttack::Begin(const TOptional<FOpenLegendAim>& Aim)
 {
+    const double DownAt = FPlatformTime::Seconds();
     if (bMode && CanRelease())
     {
         if (!Attempt)
         {
             FString ActionId = BoundAction(Object(OfferedRelease(), TEXT("command")));
-            if (!ActionId.IsEmpty()) PointerReleaseAction = MoveTemp(ActionId);
+            if (!ActionId.IsEmpty()) PointerPress = FPointerPress{MoveTemp(ActionId), DownAt};
             return;
         }
         if (!Attempt->ActionId.IsEmpty())
         {
-            PointerReleaseAction.Emplace();
+            PointerPress = FPointerPress{FString(), DownAt};
             return;
         }
     }
@@ -387,11 +388,11 @@ void FOpenLegendAttack::Begin(const TOptional<FOpenLegendAim>& Aim)
     Attempt.Emplace();
     Attempt->BeginId = BeginId;
     Attempt->Sequence = ++Sequence;
-    Attempt->DownAt = FPlatformTime::Seconds();
+    Attempt->DownAt = DownAt;
     Attempt->Source = Source;
     Attempt->Profile = Profile;
     Attempt->OriginalAim = *Aim;
-    PointerReleaseAction.Emplace();
+    PointerPress = FPointerPress{FString(), DownAt};
     Message.Reset();
     if (!Profile) return;
     Command->SetObjectField(TEXT("execution"), Execution(TEXT("begin"), Sequence));
@@ -400,36 +401,37 @@ void FOpenLegendAttack::Begin(const TOptional<FOpenLegendAim>& Aim)
 
 void FOpenLegendAttack::Release(const TOptional<FOpenLegendAim>& Aim)
 {
-    auto Action = MoveTemp(PointerReleaseAction);
-    PointerReleaseAction.Reset();
-    if (!Action) return;
+    auto Press = MoveTemp(PointerPress);
+    PointerPress.Reset();
+    if (!Press) return;
     const bool bOrdinary = Object(AimSource(), TEXT("spread")) && (!Aim || !Aim->bDeliberate);
-    if (Action->IsEmpty()) ReleaseInternal(bOrdinary ? OrdinaryAim(Aim, false) : Aim, bOrdinary);
-    else if (Aim) SubmitRecovered(*Aim, *Action, bOrdinary);
+    const auto Selected = bOrdinary ? OrdinaryAim(Aim, false) : Aim;
+    if (Press->Action.IsEmpty()) ReleaseInternal(Selected, bOrdinary);
+    else if (Selected) SubmitRecovered(*Selected, Press->Action, bOrdinary);
 }
 
 void FOpenLegendAttack::CancelPointer()
 {
-    if (!PointerReleaseAction) return;
-    if (PointerReleaseAction->IsEmpty())
+    if (!PointerPress) return;
+    if (PointerPress->Action.IsEmpty())
     {
         Cancel();
         return;
     }
-    const FString ActionId = MoveTemp(*PointerReleaseAction);
-    PointerReleaseAction.Reset();
+    const FString ActionId = MoveTemp(PointerPress->Action);
+    PointerPress.Reset();
     if (SameAttackText(ActionId, String(OwnAction(), TEXT("id")))) CancelAction(ActionId);
 }
 
 void FOpenLegendAttack::Prepare(const TOptional<FOpenLegendAim>& Aim)
 {
     if (CanPrepare()) Begin(Aim);
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
 }
 
 void FOpenLegendAttack::ReleasePrepared(const TOptional<FOpenLegendAim>& Aim)
 {
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     if (Attempt) ReleaseInternal(Aim, false);
     else if (Aim) SubmitRecovered(*Aim, String(OwnAction(), TEXT("id")), false);
 }
@@ -453,7 +455,7 @@ void FOpenLegendAttack::AttackNormally(const TOptional<FOpenLegendAim>& Aim)
         return;
     }
     if (!Attempt) Begin(Selected);
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     if (!Attempt && CanRelease())
         SubmitRecovered(*Selected, String(OwnAction(), TEXT("id")), true);
     else ReleaseInternal(Selected, true);
@@ -586,7 +588,7 @@ bool FOpenLegendAttack::CancelAction(const FString& ActionId, const FString& Rev
 
 void FOpenLegendAttack::Cancel()
 {
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     Renewal.Reset();
     if (Review)
     {
@@ -626,7 +628,7 @@ void FOpenLegendAttack::OfferReview(const FObject& Display, const FObject& Comma
         || !ReviewTargetIsCurrent(Command)) return;
     if (Review && SameAttackText(String(Review->Display, TEXT("id")), String(Display, TEXT("id")))) return;
     Renewal.Reset();
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     if (Attempt)
     {
         Attempt->FrozenAim.Reset();

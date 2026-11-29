@@ -3,7 +3,7 @@ import type { Entity, WorldState } from './types.js';
 export interface ObservedActionAnimation {
   id: string;
   kind: 'punch' | 'melee';
-  phase: 'windup' | 'recovery';
+  phase: 'windup' | 'active' | 'recovery';
   tool?: string;
   progress: number;
   direction: { x: number; z: number };

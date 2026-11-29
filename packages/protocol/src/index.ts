@@ -532,7 +532,7 @@ export interface AiUsageView {
 export interface ActionAnimation {
   id: string;
   kind: 'punch' | 'melee';
-  phase?: 'windup' | 'recovery';
+  phase?: 'windup' | 'active' | 'recovery';
   tool?: string;
   progress: number;
   direction: { x: number; z: number };

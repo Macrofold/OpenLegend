@@ -104,6 +104,13 @@ private:
         uint64 ConfirmSequence = 0;
         bool bTimed = false, bPublished = false;
     };
+    struct FPointerPress
+    {
+        // Empty while this client owns the attempt. A recovered action must
+        // still match its server identity when the player lets go.
+        FString Action;
+        double DownAt;
+    };
 
     bool CanAct(bool bWhilePaused = false) const;
     bool CurrentAim(const FOpenLegendAim& Aim) const;
@@ -131,8 +138,7 @@ private:
     FOwner Owner;
     TOptional<FAttempt> Attempt;
     TOptional<FReview> Review;
-    // A held primary press names its server-prepared action, or is empty for our local attempt.
-    TOptional<FString> PointerReleaseAction;
+    TOptional<FPointerPress> PointerPress;
     FString ReviewedInStream, Message;
     uint64 Sequence = 0, Notice = 0;
     double ClockReceivedAt = 0;

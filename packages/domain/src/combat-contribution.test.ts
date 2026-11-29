@@ -9,11 +9,11 @@ import { settleProjectiles } from './ranged.js';
 import type { TimedReleaseInput } from './execution-input.js';
 import type { WorldEvent, WorldState } from './types.js';
 
-const inputs: TimedReleaseInput[] = [
+const inputs = [
   { kind: 'timed-release', phase: 0 },
   { kind: 'ordinary' },
   { kind: 'timed-release', phase: 0.25 },
-];
+] as const satisfies readonly TimedReleaseInput[];
 /** Select saved randomness, never replace the native hit/evasion owner. */
 function seedBetween(min: number, max: number): number {
   for (let seed = 1; seed < 100_000; seed++) {
