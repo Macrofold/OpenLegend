@@ -20,6 +20,8 @@ These are contrasting examples, not a complete division of the continent.[^2][^3
 
 ## Power and social position
 
+The [Florence and Venice profile](../profiles/europe-americas/02-florence-and-venice.md) examines guild government, tax-recorded inequality, household interiors, paid labor, printing, and civic religion in two different Italian cities.
+
 The familiar “those who pray, fight, and work” model describes an influential ideal of Christian society, not an exhaustive occupational census. Lords could be secular nobles or religious institutions; towns negotiated rights; monarchs depended on revenue, cooperation, and force. In England, Magna Carta's thirteenth-century reissues and disputes over taxation helped shape parliamentary politics. This was a negotiation among unequal bodies, not modern representative democracy.[^1][^7]
 
 At Wharram Percy in Yorkshire, archaeology distinguishes larger and smaller holdings and suggests different legal categories of tenants. A **villein** was subject to a lord's legal authority; a **cottar** might have a house plot but little additional land. Free peasants also existed. Thus “peasant” does not mean uniformly landless, destitute, or enslaved. Wealth, legal freedom, household labor, and access to land are separate dimensions.[^2]

@@ -204,3 +204,23 @@
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/318323).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/318323/1355339/main-image>.
 - **Rights/credit:** **Public Domain**, explicitly on object record; photographer not specified there.
+
+## Dated profile — Maghreb cities and countryside
+
+### AA21 — Mansura mosque remains
+
+- **Used in:** [01-maghreb-cities-and-countryside.md](../profiles/africa-west-and-south-asia/01-maghreb-cities-and-countryside.md).
+- **Place/date:** Mansura near Tlemcen, Algeria; site founded 1299, mosque begun 1302. Photograph 21 October 2025.
+- **Image type:** Modern photograph of surviving minaret and ruins, not an intact medieval reconstruction.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Mansourah_Mosque_01.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/5/59/Mansourah_Mosque_01.jpg>.
+- **Rights/credit:** Bernard Gagnon, **CC BY 4.0**, explicitly in file metadata; unmodified external reference.
+
+### AA22 — Bu Inaniya courtyard
+
+- **Used in:** [01-maghreb-cities-and-countryside.md](../profiles/africa-west-and-south-asia/01-maghreb-cities-and-countryside.md).
+- **Place/date:** Bu Inaniya madrasa, Fez, Morocco, built in the 1350s. Photograph 12 April 2015.
+- **Image type:** Modern photograph looking toward prayer hall; surviving and restored architectural fabric.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Bou_inania_DSCF4610.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/2/2f/Bou_inania_DSCF4610.jpg>.
+- **Rights/credit:** Robert Prazeres, **CC BY-SA 4.0**, explicitly in file metadata; unmodified external reference.

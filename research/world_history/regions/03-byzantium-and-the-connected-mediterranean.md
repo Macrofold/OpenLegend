@@ -4,6 +4,8 @@
 
 ## Several worlds around one sea
 
+For a closer look at Venetian institutions and daily infrastructure, see [Florence and Venice](../profiles/europe-americas/02-florence-and-venice.md), including the Arsenal, fresh water, glassmaking, domestic service, confraternities, and books.
+
 The [Iberian cities and frontiers profile](../profiles/europe-americas/01-iberian-cities-and-frontiers.md) adds the western Mediterranean's Nasrid households, Catalan shipbuilding, religious communities, and institutions.
 
 Byzantium was the continuing eastern Roman state. Its inhabitants could call themselves *Rhomaioi*, Romans; “Byzantine” is the later historian's label. Constantinople connected the Black Sea with the Mediterranean and retained an imperial court, Christian institutions and Roman legal inheritance. The empire's territory changed enormously. A sixth-century mosaic from Egypt, an eleventh-century Constantinopolitan casket and a fourteenth-century Balkan church do not describe one unchanged society.[^1]

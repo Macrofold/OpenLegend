@@ -63,6 +63,15 @@ The links below were discovered on the named institutional pages and their image
 
 ### General notes
 
+### Profile — Florence and Venice
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Florentine cassone | Mid-fifteenth-century decorated chest; top is a later replacement. | Met **15.119.4**, **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/193194) · [Image](https://images.metmuseum.org/CRDImages/es/original/DP269771.jpg) |
+| Procession in Piazza San Marco | Gentile Bellini, dated 1496, representing a miracle narrative set in 1444; original painting rather than a neutral view of every resident. | Gallerie dell'Accademia, Venice, catalogue **567**; reproduction rights **not established**. Institutional endpoint verified and image inspected. | [Museum record](https://www.gallerieaccademia.it/opera/processione-in-piazza-san-marco/) · [Image](https://www.gallerieaccademia.it/wp-content/uploads/2026/06/567_20Gentile_20Bellini_20Processione_20in_20Piazza_20San_20Marco-1024x534.jpg) |
+
+### General notes
+
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.
 - Some NMAI Mississippian object pages withheld imagery during this run pending further review. No older image URL was used to bypass that withholding; Cahokia's landscape and other publicly presented examples supply the illustrations instead.
 - The Library of Congress Taíno duho photograph was identified but its image endpoint returned a rate-limit error. It was not embedded; the verified Met bowl is used instead.
