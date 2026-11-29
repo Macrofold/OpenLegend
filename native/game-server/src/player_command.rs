@@ -1181,6 +1181,8 @@ impl PlayerCommands {
                                         phase: pose.phase,
                                         origin: pose.origin,
                                         heading: pose.heading,
+                                        body_height: pose.body_height,
+                                        guard: pose.guard,
                                         point,
                                     })?
                                 } else {

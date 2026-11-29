@@ -878,14 +878,20 @@ pub fn prepare_self(
                 .collect(),
             practice,
             status_effects: facts.status_effects.iter().cloned().chain(
-                facts.regional_conditions().enumerate().map(|(index, (region, label, explanation, at, expires_at))| StatusEffectProjection {
-                    id: format!("injury:{region}:{index}"),
-                    label: label.into(),
-                    pose: None,
-                    particle: None,
-                    explanation: Some(explanation.into()),
-                    icon: None,
-                    timing: Some(EffectTiming { expires_at, duration_seconds: expires_at - at, clock: TimingClock::SimulationSeconds }),
+                facts.regional_conditions().map(|(region, label, explanation, at, expires_at)| {
+                    StatusEffectProjection {
+                        id: format!("injury:{region}"),
+                        label: label.into(),
+                        pose: None,
+                        particle: None,
+                        explanation: Some(explanation.into()),
+                        icon: None,
+                        timing: Some(EffectTiming {
+                            expires_at,
+                            duration_seconds: expires_at - at,
+                            clock: TimingClock::SimulationSeconds,
+                        }),
+                    }
                 }),
             ).collect(),
             alive: facts.alive,

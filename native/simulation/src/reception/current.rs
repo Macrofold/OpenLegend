@@ -739,6 +739,9 @@ pub(crate) struct VisualMeasurement {
     pub lease_id: String,
     pub token: String,
     pub detailed: bool,
+    /// Fit anchor acquired by the player sight producer. This stays in the
+    /// ephemeral measurement and is absent from saved observations.
+    pub combat_pose: Option<Box<crate::runtime::CombatPoseAnchor>>,
 }
 
 impl PartialEq for CurrentContact {

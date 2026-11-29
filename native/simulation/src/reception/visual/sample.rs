@@ -321,6 +321,17 @@ pub(super) fn receive_subject(
     }
     let mut prepared =
         super::super::visual_source::prepare_visual_source(core.state, subject, detailed, budget)?;
+    let combat_pose = (core.state.installed.manifest.has_combat_fits()
+        && core
+            .state
+            .physical
+            .entities
+            .get(&phase.observer.actor_id)
+            .and_then(|observer| observer.actor.as_ref())
+            .is_some_and(|actor| actor.controller == "player"))
+        .then(|| core.state.physical.entities.get(subject))
+        .flatten()
+        .and_then(|body| crate::runtime::observe_combat_pose(core.state, body));
     let held = current_native_facet_at(
         Some(owner(core, &phase.observer.actor_id)?),
         subject,
@@ -334,14 +345,34 @@ pub(super) fn receive_subject(
         .current
         .get(subject)
         .and_then(|c| c.visual_measurement.as_ref());
+    let same_measurement = held.zip(measured).filter(|(body, m)| {
+        m.lease_id == body.field.id
+            && m.original == body.original_source as *const _ as usize
+            && m.token == prepared.token
+            && (!detailed || m.detailed)
+    });
     if !phase.unchecked.contains(subject)
-        && held.zip(measured).is_some_and(|(body, m)| {
-            m.lease_id == body.field.id
-                && m.original == body.original_source as *const _ as usize
-                && m.token == prepared.token
-                && (!detailed || m.detailed)
-        })
+        && let Some((body, previous)) = same_measurement
     {
+        if previous.combat_pose.as_deref() != combat_pose.as_ref()
+            && let Ok(_storage) = budget.reserve(
+                size_of::<crate::runtime::CombatPoseAnchor>() + body.field.id.len(),
+            )
+        {
+            let next = VisualMeasurement {
+                original: previous.original,
+                lease_id: body.field.id.clone(),
+                token: prepared.token,
+                detailed: previous.detailed,
+                combat_pose: combat_pose.map(Box::new),
+            };
+            core.journal.current.set_visual_measurement(
+                &mut core.state.reception,
+                &phase.observer.actor_id,
+                subject,
+                Some(next),
+            )?;
+        }
         if owner(core, &phase.observer.actor_id)?
             .motion_samples
             .as_ref()
@@ -844,6 +875,12 @@ pub(super) fn receive_subject(
         },
     )?;
     if let Some(body) = body {
+        let fitting = combat_pose.and_then(|_| {
+            budget
+                .reserve(size_of::<crate::runtime::CombatPoseAnchor>())
+                .ok()
+        });
+        let combat_pose = fitting.as_ref().and(combat_pose).map(Box::new);
         let original = body.original_source as *const _ as usize;
         let lease_id = body.field.id.clone();
         core.journal.current.set_visual_measurement(
@@ -855,6 +892,7 @@ pub(super) fn receive_subject(
                 lease_id,
                 token: prepared.token,
                 detailed,
+                combat_pose,
             }),
         )?;
     }

@@ -330,6 +330,7 @@ pub(crate) fn capture_actor_perception(
     let player = matches!(purpose, ActorReadPurpose::PlayerView)
         .then(|| PlayerReadScope::prepare(state, actor_id, budget))
         .transpose()?;
+    let fitted_player_view = player.is_some() && state.installed.manifest.has_combat_fits();
     let witness = player.as_ref().and(state.witness_motion.as_ref());
     let mut bytes = size_of::<CapturedActorPerception>()
         .checked_add(state.physical.header.id.len())
@@ -479,14 +480,39 @@ pub(crate) fn capture_actor_perception(
             }
             // A verified current body must have its actual permitted body
             // field among these captures. No neutral/canonical substitute.
-            if !current[first..].iter().any(|field| {
-                matches!(
-                    field.facet().value,
-                    crate::reception::SensoryFacet::Body { .. }
-                )
-            }) {
+            let Some((field, visible)) = current[first..].iter().find_map(|field| {
+                let field = field.facet();
+                match &field.value {
+                    crate::reception::SensoryFacet::Body { body } => Some((field, body)),
+                    _ => None,
+                }
+            }) else {
                 return Err(ExecutionError::Invariant);
-            }
+            };
+            // Materialize only the same permitted root and heading. A current
+            // confirmation of stationary sight does not remeasure animation.
+            let combat_pose = fitted_player_view
+                .then(|| scope.combat_pose_anchor(id, body))
+                .flatten()
+                .and_then(|anchor| {
+                    let support = field.pose_support.as_ref()?;
+                    if support.availability.is_some()
+                        || support.role != crate::reception::FacetRole::Direct
+                        || visible.position != anchor.origin
+                        || visible.heading != anchor.heading
+                    {
+                        return None;
+                    }
+                    crate::runtime::sample_combat_pose(
+                        state,
+                        id,
+                        visible.appearance.as_unicode()?,
+                        anchor,
+                        budget,
+                    )
+                    .ok()
+                    .flatten()
+                });
             let subject = names.current_body_subject(id)?;
             let identity = subject
                 .as_ref()
@@ -532,7 +558,7 @@ pub(crate) fn capture_actor_perception(
                 player: player_body,
                 _player_reservation: player_reservation,
                 witnessed_motion: witness.and_then(|paths| paths.current(state, actor_id, id)),
-                combat_pose: None,
+                combat_pose,
                 first,
                 count: current.len() - first,
             });
@@ -670,32 +696,6 @@ pub(crate) fn capture_actor_perception(
             })
         })
         .transpose()?;
-    if player.is_some() && state.installed.manifest.has_combat_fits() {
-        let now = state.physical.header.sim_time;
-        let current = &evidence.cut().current;
-        for binding in &mut bodies {
-            let Some(physical_life) = binding.physical_life else { continue };
-            // Sample only the exact direct pose. A current label or earlier
-            // sight grant cannot disclose a newer guard or moving limb.
-            binding.combat_pose = current[binding.first..binding.first + binding.count].iter()
-                .find_map(|field| {
-                    let crate::reception::SensoryFacet::Body { body } = &field.value else { return None };
-                    let support = field.pose_support.as_ref()?;
-                    if support.availability.is_some() || support.role != crate::reception::FacetRole::Direct
-                        || support.pose_measured_through != now {
-                        return None;
-                    }
-                    crate::runtime::sample_combat_pose(state, crate::runtime::CombatPoseScope {
-                        body_id: &binding.source_id,
-                        physical_life,
-                        appearance: body.appearance.as_unicode()?,
-                        origin: body.position,
-                        heading: body.heading,
-                        at: now,
-                    }, budget).ok().flatten()
-                });
-        }
-    }
     Ok(CapturedActorPerception {
         world_id: state.physical.header.id.clone(),
         actor_id: actor_id.to_owned(),

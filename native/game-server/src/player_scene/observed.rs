@@ -60,8 +60,7 @@ impl PreparedContacts {
         for (index, row) in read.bodies().enumerate().skip(first) {
             let Some(row) = row else { continue };
             let Some(sample) = row.combat_pose else { continue };
-            let Some(at) = row.body_facet().and_then(|body| body.pose_support.as_ref())
-                .map(|support| support.pose_measured_through) else { continue };
+            let at = sample.at;
             let bytes = crate::player_references::PRIVATE_CURSOR_BYTES + sample.fit_id.len()
                 + sample.clip.len() + std::mem::size_of::<CombatSphereView>() * sample.shapes.len();
             let size = self.custody.bytes();
@@ -75,6 +74,8 @@ impl PreparedContacts {
                 phase: sample.phase,
                 origin: contact.position,
                 heading: contact.heading,
+                body_height: sample.body_height,
+                guard: sample.guard,
             }) else {
                 let _ = self.custody.resize(size);
                 continue;

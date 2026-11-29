@@ -90,6 +90,12 @@ Enable random sustained injuries in ordinary play only after their selected self
 
 ## CARE07 — Harm provenance, location and injury selection
 
+The [fitted combat trial](combat-and-threat-responses.md#physical-combat-contact-delivery)
+records a wound from an actual fitted arrow or punch before applying health loss.
+Its regional penalties expire naturally and appear in the affected player's own
+Character view. CARE07–CARE08 still own treatment, form-specific injury
+selection and NPC use of personally received injury evidence.
+
 - [ ] Feed actual post-protection harmful outcomes into the shared injury resolver once. Bind source occurrence, affected physical life, applied damage, supported attack/cause semantics and available contact-location precision before recording. Preview, misses, fully absorbed impacts, narration and repeated receipt recovery cannot create wounds. Include a stopped projectile that transmits blunt harm.
 - [ ] Select only compatible injuries/severities from the installed body's authored candidates using saved deterministic randomness where selected. Unknown/coarse location stays explicitly coarse; it cannot be relabeled an exact kidney strike. The independent coarse care delivery uses the existing aim controls.
 - [ ] Cover ordinary/manual/NPC melee, targeted/point projectile collision and the profile's other selected native harm sources through their shared mutation owners. Continuing injury effects and generic health loss do not recursively generate injuries unless an explicit supported cause says so. Preserve current attribution and player/NPC authority rules.

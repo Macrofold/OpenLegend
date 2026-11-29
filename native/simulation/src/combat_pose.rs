@@ -349,7 +349,7 @@ pub struct PoseTransition<'a> {
 
 /// Phase in normalized cycles on the shared game clock. An admitted action
 /// may hold its last nonlooping keyframe.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct CombatPoseClock {
     pub clip: usize,
     pub phase: f64,

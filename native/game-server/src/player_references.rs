@@ -48,6 +48,8 @@ pub(crate) struct CombatPoseStamp<Text> {
     pub phase: f64,
     pub origin: Point,
     pub heading: f64,
+    pub body_height: f64,
+    pub guard: bool,
 }
 
 #[derive(serde::Deserialize, Serialize)]

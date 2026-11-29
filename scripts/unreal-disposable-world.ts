@@ -14,13 +14,14 @@ import {
 } from '../packages/domain/src/worlds/base/native-proof.js';
 import { initializeCollisionRuntime } from '../packages/spatial/src/rapier.js';
 import { createWorld, NPC_ID, PLAYER_ID } from '../packages/domain/src/worlds/base/world.js';
+import { entityGet } from '../packages/domain/src/entity-collection.js';
 import { validateModuleManifest } from '../packages/domain/src/world-modules.js';
 import { createDisposableDatabase } from './disposable-postgres.mjs';
 import { writeRustGameServerStorage } from './rust-game-server-storage.js';
 import { writeOpeningRecords } from './rust-opening-records.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const [output, languagePath, browserPath, combatOption, receiptPath, ...rest] =
+const [output, languagePath, browserPath, combatOption, receiptPath, controlActor, ...rest] =
   process.argv.slice(2);
 if (
   !output ||
@@ -30,7 +31,7 @@ if (
   (combatOption !== undefined && (combatOption !== '--combat-fit-receipt' || !receiptPath))
 )
   throw new Error(
-    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY BROWSER_DIST [--combat-fit-receipt PACKAGED_RECEIPT]',
+    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY BROWSER_DIST [--combat-fit-receipt PACKAGED_RECEIPT [CONTROL_ACTOR_ID]]',
   );
 const parent = await realpath(dirname(resolve(output)));
 const run = join(parent, basename(resolve(output)));
@@ -44,7 +45,8 @@ const receipt = receiptPath ? await realpath(receiptPath) : undefined;
 const fits = receipt
   ? z
       .object({
-        outcome: z.literal('built'),
+        // Art export completes before client compilation. Its pinned inputs
+        // can prepare the isolated world while the matching package builds.
         art: z.object({
           combatFits: z.record(
             z.string().min(1),
@@ -64,7 +66,7 @@ if (!admin)
 await mkdir(run);
 const database = await createDisposableDatabase(admin);
 const worldId = 'ue-preview';
-const actor = fits ? PLAYER_ID : BASE_NATIVE_PROOF.player.id;
+const actor = fits ? (controlActor ?? PLAYER_ID) : BASE_NATIVE_PROOF.player.id;
 const account = 'local-player';
 const commands = createInterface({ input: process.stdin, terminal: false });
 const shutdown = () => commands.close();
@@ -75,9 +77,11 @@ try {
   await initializeCollisionRuntime();
   const accounts = { creatorAccountIds: [account], playerAccountId: account };
   const world = fits
-    ? createWorld(undefined, accounts, { worldId, playerId: actor, residentId: NPC_ID })
+    ? createWorld(undefined, accounts, { worldId, playerId: PLAYER_ID, residentId: NPC_ID })
     : createBaseNativeProofWorld(accounts, worldId);
   if (fits) {
+    if (!entityGet(world.entities, actor)?.actor)
+      throw new Error('Choose a Main character to control in the trial.');
     world.moduleManifest.combatFits = Object.entries(fits).map(
       ([appearance, { bodyProfile, sha256 }]) => ({
         appearance,
