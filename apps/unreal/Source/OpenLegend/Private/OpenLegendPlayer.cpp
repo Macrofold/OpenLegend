@@ -894,15 +894,15 @@ TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(EOpenLegendAimInput
     Aim.bDeliberate = Attack->UsesDeliberateAim(Input);
     const bool bFittedPick = Aim.bDeliberate && Attack->HasFittedAim() && Scene->HasFittedCombat();
     const double Range = Aim.bDeliberate || Input == EOpenLegendAimInput::Begin ? Attack->FreeAimRange() : 0;
-    FVector Start, Direction;
+    FVector RayStart, RayDirection;
     const bool bHasRay = (bFittedPick || Range > 0)
-        && DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction);
+        && DeprojectScreenPositionToWorld(Screen.X, Screen.Y, RayStart, RayDirection);
     FCollisionQueryParams Cover;
     const auto Fitted = bHasRay && bFittedPick
-        ? Scene->PickFittedCombat(Start, Direction, HitResultTraceDistance, Cover)
+        ? Scene->PickFittedCombat(RayStart, RayDirection, HitResultTraceDistance, Cover)
         : TOptional<AOpenLegendScene::FCombatPick>();
     const auto Hit = TraceSelection(Screen, bHasRay && bFittedPick ? &Cover : nullptr);
-    if (Fitted && (!Hit || FMath::Square(Fitted->Distance) < FVector::DistSquared(Start, ToScene(Hit->Position))))
+    if (Fitted && (!Hit || FMath::Square(Fitted->Distance) < FVector::DistSquared(RayStart, ToScene(Hit->Position))))
     {
         Aim.Position = Fitted->Position;
         Aim.Contact = Fitted->Contact;
@@ -918,14 +918,14 @@ TOptional<FOpenLegendAim> AOpenLegendPlayer::SampleAttackAim(EOpenLegendAimInput
     }
     else if (bHasRay && Range > 0)
     {
-        const FVector Offset = ToScene(Scene->DisplayedAttackOrigin()) - Start;
-        const double Along = FVector::DotProduct(Offset, Direction);
-        const double Clearance = FMath::Square(Range * 100.0) - (Offset - Direction * Along).SizeSquared();
+        const FVector Offset = ToScene(Scene->DisplayedAttackOrigin()) - RayStart;
+        const double Along = FVector::DotProduct(Offset, RayDirection);
+        const double Clearance = FMath::Square(Range * 100.0) - (Offset - RayDirection * Along).SizeSquared();
         if (Clearance < 0) return {};
         const double Distance = Along + FMath::Sqrt(Clearance);
         if (Distance <= 0) return {};
         Aim.bEmptySpace = true;
-        Aim.Position = ToWorld(Start + Distance * Direction);
+        Aim.Position = ToWorld(RayStart + Distance * RayDirection);
     }
     if (const auto Body = Scene->CurrentContact(Aim.Contact))
     {
@@ -948,9 +948,9 @@ void AOpenLegendPlayer::CheckHeldAimCursor(const FVector2D& Cursor)
     LastHeldAimCursor = Cursor;
     const auto HitsSelf = [&](const FVector2D& Screen)
     {
-        FVector Start, Direction;
-        return DeprojectScreenPositionToWorld(Screen.X, Screen.Y, Start, Direction)
-            && Scene->HitsOwnBody(Start, Start + Direction * HitResultTraceDistance);
+        FVector RayStart, RayDirection;
+        return DeprojectScreenPositionToWorld(Screen.X, Screen.Y, RayStart, RayDirection)
+            && Scene->HitsOwnBody(RayStart, RayStart + RayDirection * HitResultTraceDistance);
     };
     if (HitsSelf(Cursor) && !HitsSelf(Previous)) CancelPointerGesture();
 }
@@ -967,11 +967,11 @@ void AOpenLegendPlayer::UpdateAttackGuide()
                 if (const auto Aim = SampleAttackAim(EOpenLegendAimInput::DeliberateRelease, true)) Point = Aim->Position;
             if (Point)
             {
-                const FVector Target = ToScene(*Point);
-                const FVector Direction = Target - ToScene(Guide->Origin.Get(Scene->DisplayedAttackOrigin()));
-                const double Length = Direction.Size();
+                const FVector AimTarget = ToScene(*Point);
+                const FVector AimDirection = AimTarget - ToScene(Guide->Origin.Get(Scene->DisplayedAttackOrigin()));
+                const double Length = AimDirection.Size();
                 if (Length > UE_DOUBLE_KINDA_SMALL_NUMBER)
-                    Next = FAimGuideCircle{Target, Direction / Length,
+                    Next = FAimGuideCircle{AimTarget, AimDirection / Length,
                         Length * FMath::Tan(FMath::DegreesToRadians(Guide->RadiusDegrees))};
             }
         }
