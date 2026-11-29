@@ -318,10 +318,10 @@ def pack_metric_uv_islands(bm: bmesh.types.BMesh, islands, margin: float = 0.030
         boxes.append((u1 - u0, v1 - v0))
         norm_islands.append([(f, [(u - u0, v - v0) for u, v in coords]) for f, coords in isl])
 
-    # Choose 1-row vs 2-row shelf packing automatically to maximize 2K texel utilization!
+    # Choose optimal 1-row or 2-row shelf split across ALL split indices to maximize 2K texel utilization!
     n = len(norm_islands)
     best_cfg = None
-    for split in (n, (n + 1) // 2):
+    for split in range(1, n + 1):
         r0, r1 = list(range(split)), list(range(split, n))
         w0, h0 = sum(boxes[i][0] for i in r0), max((boxes[i][1] for i in r0), default=0.0)
         w1, h1 = sum(boxes[i][0] for i in r1), max((boxes[i][1] for i in r1), default=0.0)
@@ -343,6 +343,69 @@ def pack_metric_uv_islands(bm: bmesh.types.BMesh, islands, margin: float = 0.030
     place_row(row0, margin)
     if row1:
         place_row(row1, margin * 2.0 + h0 * scale)
+
+
+def raise_stepped_tailoring_band(
+    bm: bmesh.types.BMesh,
+    faces: list[bmesh.types.BMFace],
+    bevel_w_m: float = 0.0022,
+    height_m: float = 0.0026,
+    recess_ditch_m: float = 0.0007,
+) -> tuple[set[bmesh.types.BMVert], set[bmesh.types.BMVert]]:
+    """Raise a tailored trim band (collar, V-placket, cuff, hem) into crisp 3D stepped relief (spike-free!)."""
+    if not faces:
+        return set(), set()
+    fset = set(faces)
+    outer_border_edges = [
+        e for e in bm.edges
+        if not e.is_boundary and sum(1 for lf in e.link_faces if lf in fset) == 1
+    ]
+    ditch_verts = {v for e in outer_border_edges for v in e.verts}
+    # Snapshot pre-inset positions of border verts so we can guarantee zero corner-miter spikes!
+    bm.normal_update()
+    pre_pos = {v: v.co.copy() for v in bm.verts}
+    res = bmesh.ops.inset_region(
+        bm,
+        faces=list(fset),
+        thickness=bevel_w_m,
+        depth=height_m,
+        use_boundary=False,
+        use_even_offset=False,
+        use_interpolate=True,
+        use_relative_offset=False,
+        use_edge_rail=False,
+    )
+    wall_faces = set(res.get('faces', ()))
+    # Clamp any newly inset vertex that miter-overshot its nearest border anchor beyond 3x bevel+height
+    max_step = bevel_w_m * 2.8 + height_m * 2.2
+    for f in wall_faces:
+        for v in f.verts:
+            if v in pre_pos:
+                d = v.co - pre_pos[v]
+                if d.length > max_step:
+                    v.co = pre_pos[v] + d.normalized() * max_step
+            else:
+                anchors = [pre_pos[e.other_vert(v)] for e in v.link_edges if e.other_vert(v) in pre_pos]
+                if anchors:
+                    ref = min(anchors, key=lambda p: (v.co - p).length)
+                    d = v.co - ref
+                    if d.length > max_step:
+                        v.co = ref + d.normalized() * max_step
+    for f in wall_faces:
+        f.smooth = False
+        for e in f.edges:
+            if not e.is_boundary:
+                l_in = sum(1 for lf in e.link_faces if lf in wall_faces)
+                if l_in == 1:
+                    e.smooth = False
+    if recess_ditch_m > 0.0:
+        bm.normal_update()
+        for v in ditch_verts:
+            if v.is_valid and not v.is_boundary:
+                v.co -= v.normal.normalized() * recess_ditch_m
+    raised_verts = {v for f in fset for v in f.verts if v.is_valid}
+    bm.normal_update()
+    return raised_verts, ditch_verts
 
 
 def apply_donor_macro_folds(obj, donor_bvh: BVHTree | None, max_amp_m: float = 0.0020, exclude_vgs: tuple[str, ...] = ()):

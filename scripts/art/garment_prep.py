@@ -29,6 +29,7 @@ from asset_workspace import external_output  # noqa: E402
 import garment_bake  # noqa: E402
 import garment_body  # noqa: E402
 import garment_quad  # noqa: E402
+import garment_vest  # noqa: E402
 import people  # noqa: E402
 
 
@@ -622,7 +623,7 @@ def run_prep(args) -> int:
                 if g.weight > 0.0:
                     host_posed.vertex_groups[g.group].add([vi], g.weight, 'REPLACE')
         bpy.data.objects.remove(host_g01, do_unlink=True)
-        retopo_obj = garment_quad.build_g02_quad_vest(host_posed, posed_body, jpos)
+        retopo_obj = garment_vest.build_g02_quilted_vest(host_posed, posed_body, jpos)
         bpy.data.objects.remove(host_posed, do_unlink=True)
     else:
         donor_path = Path(desc['donorMesh']).expanduser().resolve()

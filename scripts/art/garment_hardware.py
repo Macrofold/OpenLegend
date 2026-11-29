@@ -31,12 +31,12 @@ def _make_pbr_mat(name: str, rgba: tuple[float, float, float, float], roughness:
     return mat
 
 
-# Blender Principled BSDF Base Color inputs require LINEAR RGB (converted cleanly from Set A/B sRGB swatches!)
+# Blender Principled BSDF Base Color inputs require LINEAR RGB (calibrated to Set A/B antique patina!)
 MATERIAL_PRESETS = {
-    'antique_bronze': ((0.185, 0.102, 0.038, 1.0), 0.36, 0.88),
-    'antique_brass': ((0.340, 0.195, 0.052, 1.0), 0.34, 0.90),
+    'antique_bronze': ((0.165, 0.102, 0.042, 1.0), 0.40, 0.86),
+    'antique_brass': ((0.245, 0.155, 0.052, 1.0), 0.38, 0.86),
     'waxed_leather_cord': ((0.024, 0.009, 0.004, 1.0), 0.58, 0.0),
-    'oiled_walnut_leather': ((0.048, 0.017, 0.007, 1.0), 0.50, 0.0),
+    'oiled_walnut_leather': ((0.046, 0.017, 0.007, 1.0), 0.48, 0.0),
 }
 
 
@@ -348,83 +348,96 @@ def attach_garment_hardware(garment_obj, desc: dict, jpos: dict[str, Vector]):
 
         elif kind == 'front_placket_lacing':
             n_pairs = int(cfg.get('eyeletPairs', 6))
-            z_top = float(jpos['spine_05'].z - torso_len * 0.015)
-            z_bot = float(jpos['pelvis'].z + torso_len * 0.170)
+            z_top = float(jpos['spine_05'].z - torso_len * 0.020)
+            z_bot = float(jpos['pelvis'].z + torso_len * 0.155)
             pairs = _sample_placket_eyelet_pairs(garment_obj, bvh, jpos, n_pairs, z_top, z_bot, 0.013, 'rim_neck_front_hem')
             m_eye = mat_slot(cfg.get('eyeletMaterial', 'antique_brass'))
             m_lace = mat_slot(cfg.get('laceMaterial', 'oiled_walnut_leather'))
-            r_out = float(cfg.get('eyeletOuterRadiusMm', 4.8)) / 1000.0
-            r_in = float(cfg.get('eyeletInnerRadiusMm', 2.2)) / 1000.0
-            r_lace = float(cfg.get('laceRadiusMm', 1.6)) / 1000.0
+            r_out = float(cfg.get('eyeletOuterRadiusMm', 4.6)) / 1000.0
+            r_in = float(cfg.get('eyeletInnerRadiusMm', 2.1)) / 1000.0
+            r_lace = float(cfg.get('laceRadiusMm', 1.7)) / 1000.0
 
             for pi, ((pl, nl, fl), (pr, nr, fr)) in enumerate(pairs):
-                vl = _add_torus_eyelet(bm, pl + nl * 0.0022, nl, r_out, r_in, m_eye)
-                vr = _add_torus_eyelet(bm, pr + nr * 0.0022, nr, r_out, r_in, m_eye)
+                vl = _add_torus_eyelet(bm, pl + nl * 0.0018, nl, r_out, r_in, m_eye)
+                vr = _add_torus_eyelet(bm, pr + nr * 0.0018, nr, r_out, r_in, m_eye)
                 rigid_groups.append({'name': f'{key}_eye_l_{pi}', 'hostPoly': fl, 'verts': vl})
                 rigid_groups.append({'name': f'{key}_eye_r_{pi}', 'hostPoly': fr, 'verts': vr})
 
-            # Top 5 rows crisscrossed cleanly (no top horizontal bar — matches Set A!); 6th row waist cinch tie
+            # Top 5 rows crisscrossed cleanly; 6th row horizontal waist cinch tie (matches g02-setA-front.png!)
             for pi in range(min(n_pairs - 2, n_pairs - 1)):
                 (pl0, nl0, fl0), (pr0, nr0, fr0) = pairs[pi]
                 (pl1, nl1, _), (pr1, nr1, _) = pairs[pi + 1]
-                mid_a = 0.5 * (pl0 + pr1) + (nl0 + nr1).normalized() * (0.0048 + r_lace)
-                mid_b = 0.5 * (pr0 + pl1) + (nr0 + nl1).normalized() * (0.0026 + r_lace * 0.5)
-                va = _add_tube_path(bm, [pl0 + nl0 * 0.0022, mid_a, pr1 + nr1 * 0.0022], r_lace, m_lace)
-                vb = _add_tube_path(bm, [pr0 + nr0 * 0.0022, mid_b, pl1 + nl1 * 0.0022], r_lace, m_lace)
+                mid_a = 0.5 * (pl0 + pr1) + (nl0 + nr1).normalized() * (0.0042 + r_lace)
+                mid_b = 0.5 * (pr0 + pl1) + (nr0 + nl1).normalized() * (0.0022 + r_lace * 0.5)
+                va = _add_tube_path(bm, [pl0 + nl0 * 0.0018, mid_a, pr1 + nr1 * 0.0018], r_lace, m_lace)
+                vb = _add_tube_path(bm, [pr0 + nr0 * 0.0018, mid_b, pl1 + nl1 * 0.0018], r_lace, m_lace)
                 rigid_groups.append({'name': f'{key}_lace_a_{pi}', 'hostPoly': fl0, 'verts': va})
                 rigid_groups.append({'name': f'{key}_lace_b_{pi}', 'hostPoly': fr0, 'verts': vb})
-            # Bottom waist horizontal tie bar only (matches g02-setA-front.png)
             (plb, nlb, flb), (prb, nrb, _) = pairs[-1]
-            mid_b = 0.5 * (plb + prb) + (nlb + nrb).normalized() * 0.0036
-            vb = _add_tube_path(bm, [plb + nlb * 0.0022, mid_b, prb + nrb * 0.0022], r_lace, m_lace)
+            mid_b = 0.5 * (plb + prb) + (nlb + nrb).normalized() * 0.0032
+            vb = _add_tube_path(bm, [plb + nlb * 0.0018, mid_b, prb + nrb * 0.0018], r_lace, m_lace)
             rigid_groups.append({'name': f'{key}_bar_bot', 'hostPoly': flb, 'verts': vb})
 
-            # Flush front waist tie cord from bottom eyelet pair out to front edge of each side buckle tab
+            # Continuous horizontal leather waist cinch cord from 6th eyelet ALL THE WAY over diamond pillows into side strap!
             if cfg.get('waistTieToSideBuckles', True):
-                (pl_bot, nl_bot, fl_bot), (pr_bot, nr_bot, fr_bot) = pairs[-1]
+                (pl_bot, _, _), (pr_bot, _, _) = pairs[-1]
                 z_waist = 0.5 * (pl_bot.z + pr_bot.z)
-                for sgn, p_start, f_host, sname in ((1.0, pl_bot, fl_bot, 'l'), (-1.0, pr_bot, fr_bot, 'r')):
-                    loc_s, _, _, _ = bvh.ray_cast(Vector((mid_x + sgn * 0.55, mid_y, z_waist)), Vector((-sgn, 0.0, 0.0)), 0.7)
-                    if loc_s is None:
-                        continue
-                    pts = []
-                    for step in range(8):
-                        t = step / 7.0
-                        ang = t * (math.pi * 0.42)
-                        rx = abs(loc_s.x - mid_x)
-                        ry = abs(p_start.y - mid_y)
-                        px = mid_x + sgn * (abs(p_start.x - mid_x) * (1.0 - t) + rx * math.sin(ang) * t + rx * 0.92 * t * (1.0 - math.sin(ang)))
-                        py = mid_y - ry * math.cos(ang)
-                        loc, norm, _, _ = bvh.find_nearest(Vector((px, py, z_waist)))
-                        pts.append(loc + norm.normalized() * (0.0020 + r_lace))
-                    vc = _add_tube_path(bm, pts, r_lace * 0.9, m_lace)
-                    rigid_groups.append({'name': f'{key}_waist_cord_{sname}', 'hostPoly': f_host, 'verts': vc})
+                for sgn, p_start, sname in ((1.0, pl_bot, 'l'), (-1.0, pr_bot, 'r')):
+                    ang0 = math.atan2(abs(p_start.x - mid_x), max(mid_y - p_start.y, 0.02))
+                    n_seg = 10
+                    cord_pts, cord_polys = [], []
+                    for step in range(n_seg + 1):
+                        t = step / float(n_seg)
+                        ang = ang0 + (1.35 - ang0) * t
+                        rdir = Vector((sgn * math.sin(ang), -math.cos(ang), 0.0)).normalized()
+                        # Sample outer quilted pillow envelope across +-12 mm Z so cord rides cleanly OVER diamond peaks!
+                        best_r, best_hit, best_n, best_f = -1.0, None, rdir, 0
+                        for dz in (-0.012, 0.0, 0.012):
+                            hit, hn, hf, _ = bvh.ray_cast(Vector((mid_x, mid_y, z_waist + dz)) + rdir * 0.50, -rdir, 0.48)
+                            if hit is not None:
+                                rr = float((hit - Vector((mid_x, mid_y, z_waist + dz))).dot(rdir))
+                                if rr > best_r:
+                                    best_r, best_hit, best_n, best_f = rr, Vector((hit.x, hit.y, z_waist)), hn.normalized(), int(hf)
+                        if best_hit is None:
+                            best_hit, best_n, best_f, _ = bvh.find_nearest(Vector((mid_x, mid_y, z_waist)) + rdir * 0.16)
+                            best_n = best_n.normalized()
+                        cord_pts.append(best_hit + best_n * (0.0028 + r_lace))
+                        cord_polys.append(int(best_f))
+                    for si in range(n_seg):
+                        v_seg = _add_tube_path(bm, [cord_pts[si], cord_pts[si + 1]], r_lace * 1.45, m_lace, segs=5)
+                        rigid_groups.append({'name': f'{key}_waist_cord_{sname}_{si}', 'hostPoly': cord_polys[si], 'verts': v_seg})
 
         elif kind == 'bilateral_side_buckles':
-            z_waist = float(jpos['pelvis'].z + torso_len * 0.170)
-            y_buck = float(mid_y + 0.055)  # Lateral-rear waist behind hanging forearm (matches g02-setA-left/back!)
-            hw_strap = float(cfg.get('strapWidthMm', 18.0)) / 2000.0
-            strap_len = float(cfg.get('strapLengthMm', 118.0)) / 1000.0
-            strap_th = float(cfg.get('strapThicknessMm', 2.8)) / 1000.0
+            z_waist = float(jpos['pelvis'].z + torso_len * 0.155)
+            hw_strap = float(cfg.get('strapWidthMm', 16.0)) / 2000.0
+            strap_th = float(cfg.get('strapThicknessMm', 3.0)) / 1000.0
             standoff = float(cfg.get('standoffMm', 1.6)) / 1000.0
-            b_w = float(cfg.get('buckleWidthMm', 26.0)) / 1000.0
-            b_h = float(cfg.get('buckleHeightMm', 24.0)) / 1000.0
+            b_w = float(cfg.get('buckleWidthMm', 24.0)) / 1000.0
+            b_h = float(cfg.get('buckleHeightMm', 22.0)) / 1000.0
             m_strap = mat_slot(cfg.get('strapMaterial', 'oiled_walnut_leather'))
-            m_buck = mat_slot(cfg.get('buckleMaterial', 'antique_brass'))
+            m_buck = mat_slot(cfg.get('buckleMaterial', 'antique_bronze'))
 
             for sgn, sname in ((1.0, 'l'), (-1.0, 'r')):
-                loc_s, norm_s, f_s, _ = bvh.ray_cast(Vector((mid_x + sgn * 0.60, y_buck, z_waist)), Vector((-sgn, 0.0, 0.0)), 0.8)
+                # Wrap beveled leather cinch strap continuously from front-lateral tab (ang=0.95) past buckle (1.82) to rear (2.25)!
+                ang_b = 1.82
+                rdir_b = Vector((sgn * math.sin(ang_b), -math.cos(ang_b), 0.0)).normalized()
+                loc_s, norm_s, f_s, _ = bvh.ray_cast(Vector((mid_x, mid_y, z_waist)) + rdir_b * 0.55, -rdir_b, 0.53)
                 if loc_s is None:
-                    loc_s, norm_s, f_s, _ = bvh.find_nearest(Vector((mid_x + sgn * 0.22, y_buck, z_waist)))
-                # Wrap 11 points smoothly around the lateral waist contour (visible cleanly in Side, Back, 3/4 & Front!)
+                    loc_s, norm_s, f_s, _ = bvh.find_nearest(Vector((mid_x, mid_y, z_waist)) + rdir_b * 0.18)
                 strap_pts = []
-                for k in range(11):
-                    t = (k / 10.0 - 0.55) * strap_len
-                    probe = Vector((loc_s.x + sgn * 0.15, loc_s.y + t, z_waist))
-                    hit, _, _, _ = bvh.ray_cast(probe, Vector((-sgn, -t * 1.8, 0.0)).normalized(), 0.35)
-                    strap_pts.append(hit if hit is not None else Vector((loc_s.x, loc_s.y + t, z_waist)))
+                for k in range(13):
+                    ak = 0.95 + (2.25 - 0.95) * (k / 12.0)
+                    rd = Vector((sgn * math.sin(ak), -math.cos(ak), 0.0)).normalized()
+                    hit, _, _, _ = bvh.ray_cast(Vector((mid_x, mid_y, z_waist)) + rd * 0.55, -rd, 0.53)
+                    strap_pts.append(hit if hit is not None else loc_s)
                 vs = _add_surface_strap(bm, bvh, strap_pts, hw_strap, strap_th, standoff, m_strap)
-                vb = _add_upright_buckle(bm, loc_s + norm_s.normalized() * (standoff + strap_th * 0.5), norm_s, b_w, b_h, 0.0022, m_buck)
+                vb = _add_upright_buckle(bm, loc_s + norm_s.normalized() * (standoff + strap_th * 0.45), norm_s, b_w, b_h, 0.0021, m_buck)
+                ang_k = 1.98
+                rd_k = Vector((sgn * math.sin(ang_k), -math.cos(ang_k), 0.0)).normalized()
+                hk, nk, _, _ = bvh.ray_cast(Vector((mid_x, mid_y, z_waist)) + rd_k * 0.55, -rd_k, 0.53)
+                if hk is not None:
+                    vk = _add_surface_strap(bm, bvh, [hk - Vector((0, 0.004, 0)), hk + Vector((0, 0.004, 0))], hw_strap * 1.12, strap_th * 1.35, standoff, m_strap)
+                    vs.extend(vk)
                 rigid_groups.append({'name': f'{key}_strap_{sname}', 'hostPoly': int(f_s), 'verts': vs})
                 rigid_groups.append({'name': f'{key}_buckle_{sname}', 'hostPoly': int(f_s), 'verts': vb})
 

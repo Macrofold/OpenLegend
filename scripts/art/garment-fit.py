@@ -334,15 +334,17 @@ def _transfer_skin_weights(
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
     # Remove non-bone groups transferred from source and topologically exclude arm/excluded bones
+    # Keep clavicle enabled on sleeveless vests so shoulders shrug cleanly in Raised arms (0.0 arm weight leak!)
     prefixes = list(excluded_prefixes)
     if sleeveless:
-        prefixes.extend(['upperarm', 'lowerarm', 'hand', 'clavicle'])
+        prefixes.extend(['upperarm', 'lowerarm', 'hand'])
     lower_prefixes = tuple(p.lower() for p in prefixes)
     for vg in list(garment_obj.vertex_groups):
         if vg.name not in bone_names or (lower_prefixes and vg.name.lower().startswith(lower_prefixes)):
             garment_obj.vertex_groups.remove(vg)
 
-    # On sleeved garments (g01), stop torso/sleeve armpit bat-wing cross-bleed & damp Walk/Run thigh hem spikes!
+    # On sleeved garments (g01), transfer pure torso weights from an arm-stripped body copy so hanging biceps
+    # NEVER bleed upperarm weights onto ribcage/armpit torso vertices (eliminates Walk/Run armpit fins & webbing!)
     if not sleeveless and saved_zones.get('torso') and saved_zones.get('sleeve_l'):
         bm = bmesh.new()
         bm.from_mesh(garment_obj.data)
@@ -352,26 +354,57 @@ def _transfer_skin_weights(
         d_from_tr = garment_body.geodesic_distances(bm, saved_zones['torso'])
         bm.free()
 
-        arm_vgs = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith(('upperarm', 'lowerarm', 'hand'))]
+        src_torso = garment_body.strip_group_faces_copy(weight_source_obj, '_WTorsoSrc', ('upperarm', 'lowerarm', 'hand'))
+        g_tmp = garment_obj.copy()
+        g_tmp.data = garment_obj.data.copy()
+        g_tmp.name = '_GTorsoWeightTmp'
+        bpy.context.collection.objects.link(g_tmp)
+        g_tmp.vertex_groups.clear()
+        tmod = g_tmp.modifiers.new('TorsoWeights', 'DATA_TRANSFER')
+        tmod.object = src_torso
+        tmod.use_vert_data = True
+        tmod.data_types_verts = {'VGROUP_WEIGHTS'}
+        tmod.vert_mapping = 'POLYINTERP_NEAREST'
+        bpy.context.view_layer.objects.active = g_tmp
+        bpy.ops.object.datalayout_transfer(modifier=tmod.name)
+        bpy.ops.object.modifier_apply(modifier=tmod.name)
+        bpy.context.view_layer.objects.active = garment_obj
+
+        tmp_names = [vg.name for vg in g_tmp.vertex_groups]
+        dst_by_name = {vg.name: vg for vg in garment_obj.vertex_groups}
+        pure_torso_v = [vi for vi in saved_zones['torso'] if d_from_sl[vi] > 0.014]
+        for vi in pure_torso_v:
+            tw = {
+                tmp_names[g.group]: g.weight
+                for g in g_tmp.data.vertices[vi].groups
+                if g.weight > 1e-4 and tmp_names[g.group] in bone_names
+                and not tmp_names[g.group].lower().startswith(('upperarm', 'lowerarm', 'hand'))
+                and not (lower_prefixes and tmp_names[g.group].lower().startswith(lower_prefixes))
+            }
+            if tw:
+                for vg in garment_obj.vertex_groups:
+                    nv = tw.get(vg.name, 0.0)
+                    if nv > 1e-4:
+                        vg.add([vi], nv, 'REPLACE')
+                    else:
+                        vg.remove([vi])
+        bpy.data.objects.remove(g_tmp, do_unlink=True)
+        bpy.data.objects.remove(src_torso, do_unlink=True)
+
         low_torso_vgs = [vg for vg in garment_obj.vertex_groups if vg.name.lower().startswith(('pelvis', 'spine_01', 'spine_02', 'spine_03', 'thigh'))]
-        deep_torso = [vi for vi in saved_zones['torso'] if d_from_sl[vi] > 0.025]
-        deep_sleeve = [vi for vi in sl_all if d_from_tr[vi] > 0.030]
-        for vg in arm_vgs:
-            if deep_torso:
-                vg.remove(deep_torso)
+        deep_sleeve = [vi for vi in sl_all if d_from_tr[vi] > 0.022]
         for vg in low_torso_vgs:
             if deep_sleeve:
                 vg.remove(deep_sleeve)
 
-        # Smooth bone weights across 4 rings on torso skirt & 2 rings across armscye for crisp stride & raised-arms!
-        # Keep natural thigh_l/thigh_r weights on split-vent skirt flaps so lifting thighs clear Walk/Run without shorts clipping!
+        # Smooth bone weights across 6 rings at the sloped armscye & 4 rings on torso skirt for silky motion!
         bm_s = bmesh.new()
         bm_s.from_mesh(garment_obj.data)
         bm_s.verts.ensure_lookup_table()
         vgs_all = list(garment_obj.vertex_groups)
-        armscye_band = {vi for vi in range(len(bm_s.verts)) if d_from_sl[vi] <= 0.045 and d_from_tr[vi] <= 0.045}
-        skirt_band = {vi for vi in saved_zones['torso'] if d_from_sl[vi] > 0.05}
-        for target_band, n_it in ((armscye_band, 3), (skirt_band, 4)):
+        armscye_band = {vi for vi in range(len(bm_s.verts)) if d_from_sl[vi] <= 0.058 and d_from_tr[vi] <= 0.058}
+        skirt_band = {vi for vi in saved_zones['torso'] if d_from_sl[vi] > 0.055}
+        for target_band, n_it in ((armscye_band, 6), (skirt_band, 4)):
             if not target_band:
                 continue
             for _ in range(n_it):
@@ -564,40 +597,64 @@ def cmd_fit(args) -> int:
         if c_pts and ((sum(c_pts, wrist_l * 0.0) / len(c_pts)) - wrist_l).length > 0.06:
             garment_body.align_sleeves_to_pose(garment_obj, jpos)
 
+    # Preserve prebuilt U-wrapped rolled-leather lip returns (e.g. g02) during clearance so inner lips never pop outward!
+    prebuilt_lip_raw = garment_obj.data.get('prebuilt_lip_parent_json')
+    prebuilt_lip = {int(k): int(v) for k, v in json.loads(prebuilt_lip_raw).items()} if prebuilt_lip_raw else {}
+    prebuilt_lip_set = set(prebuilt_lip.keys())
+
     deform_method = desc_summary['deformMethod']
     clearance_mm = float(args.clearance_mm if args.clearance_mm is not None else doc.get('clearanceMm', 2.4))
     is_sleeveless = bool(doc.get('sleeveless', False))
-    # On sleeveless outer layers (g02), collide STRICTLY against torso-only inner cloth & torso-only bodySkin
-    # so hanging sleeves/deltoids never push or blob the circular leather-piped armhole rims outward!
-    fit_col = weight_source_obj if (is_sleeveless and collider_obj is not body_posed_obj) else collider_obj
+    fit_col_tmp = None
+    if is_sleeveless and collider_obj is not body_posed_obj:
+        fit_col = garment_body.copy_torso_with_sleeve_rim(collider_obj, '_HostDeltoidCollider', max_sleeve_geo_m=0.045)
+        fit_col_tmp = fit_col
+    else:
+        fit_col = collider_obj
     body_col = garment_body.strip_group_faces_copy(body_posed_obj, 'BodyTorsoCollider', ('upperarm', 'lowerarm', 'hand')) if is_sleeveless else body_posed_obj
     cols = [fit_col] if fit_col is body_col else [fit_col, body_col]
     pushed = 0
     if deform_method != 'none':
-        pushed += garment_body.smooth_outward_clearance(
-            garment_obj, [fit_col], ease_m=(clearance_mm + 3.2) / 1000.0,
-            reverse_colliders=[fit_col], diff_iters=18, final_guard_m=0.0,
-        )
-        if fit_col is not body_col:
+        if is_sleeveless and prebuilt_lip:
+            # Collide g02 gently against torso-only g01 (fit_col) + body_col while keeping leather trim flush!
+            pre_pos = [v.co.copy() for v in garment_obj.data.vertices]
             pushed += garment_body.smooth_outward_clearance(
-                garment_obj, [body_col], ease_m=(clearance_mm + 4.8) / 1000.0,
-                reverse_colliders=[body_col], diff_iters=16, final_guard_m=0.0,
+                garment_obj, cols, ease_m=(clearance_mm + 1.0) / 1000.0,
+                lip_verts=prebuilt_lip_set, reverse_colliders=[], diff_iters=10, final_guard_m=0.0042,
             )
-        pushed += garment_body.smooth_outward_clearance(
-            garment_obj, cols, ease_m=(clearance_mm + 1.8) / 1000.0,
-            reverse_colliders=[fit_col], diff_iters=14, final_guard_m=(clearance_mm + 1.0) / 1000.0,
-        )
+            for lip_vi, rim_vi in prebuilt_lip.items():
+                garment_obj.data.vertices[lip_vi].co = pre_pos[lip_vi] + (garment_obj.data.vertices[rim_vi].co - pre_pos[rim_vi])
+            garment_obj.data.update()
+        else:
+            pushed += garment_body.smooth_outward_clearance(
+                garment_obj, [fit_col], ease_m=(clearance_mm + 3.0) / 1000.0,
+                lip_verts=prebuilt_lip_set, reverse_colliders=[fit_col], diff_iters=18, final_guard_m=0.0,
+            )
+            if fit_col is not body_col:
+                pushed += garment_body.smooth_outward_clearance(
+                    garment_obj, [body_col], ease_m=(clearance_mm + 4.5) / 1000.0,
+                    lip_verts=prebuilt_lip_set, reverse_colliders=[body_col], diff_iters=16, final_guard_m=0.0,
+                )
+            pushed += garment_body.smooth_outward_clearance(
+                garment_obj, cols, ease_m=(clearance_mm + 1.8) / 1000.0,
+                lip_verts=prebuilt_lip_set, reverse_colliders=[fit_col], diff_iters=14, final_guard_m=(clearance_mm + 1.0) / 1000.0,
+            )
+    if fit_col_tmp is not None:
+        bpy.data.objects.remove(fit_col_tmp, do_unlink=True)
 
     # Attach 3D hardware BEFORE lip returns so every fastener hosts strictly on outer cloth polygons!
     hw_obj, hw_bindings = garment_hardware.attach_garment_hardware(garment_obj, doc, jpos)
 
     lip_cfg = doc.get('lipReturn') or {}
-    lip_edges, lip_parent = _add_split_normal_lip_returns(
-        garment_obj,
-        lip_cfg.get('openingGroups', []),
-        float(lip_cfg.get('depthMm', 2.0)) / 1000.0,
-        float(lip_cfg.get('tuckMm', 12.0)) / 1000.0,
-    )
+    if prebuilt_lip:
+        lip_edges, lip_parent = len(prebuilt_lip) // 2, prebuilt_lip
+    else:
+        lip_edges, lip_parent = _add_split_normal_lip_returns(
+            garment_obj,
+            lip_cfg.get('openingGroups', []),
+            float(lip_cfg.get('depthMm', 2.0)) / 1000.0,
+            float(lip_cfg.get('tuckMm', 12.0)) / 1000.0,
+        )
 
     _transfer_skin_weights(
         garment_obj,

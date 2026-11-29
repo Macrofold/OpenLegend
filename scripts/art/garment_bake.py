@@ -415,61 +415,76 @@ def bake_clean_quad_2k_maps(obj, desc: dict, out_dir: Path) -> dict:
         l_ratio = srgb_to_linear(leather_target) / np.maximum(srgb_to_linear(l_med), 1e-4)
         leath_col = linear_to_srgb(srgb_to_linear(leath_raw) * l_ratio)
 
-        # Decode continuous physical metric (s_u, s_v, d_border) baked at full 2048x2048 float resolution!
+        # Decode separate wool islands (B < 0.5) vs. 3D rolled leather trim strip islands (B >= 0.5)!
+        is_leather_px = tmask[:, :, 2] > 0.5
+        lf = np.where(valid & is_leather_px, 1.0, 0.0).astype(np.float32)
+
+        # Wool islands: exact 45-deg diamond quilting locked 1:1 to 3D diamond-edge mesh valleys + crisp stitch dashes
         su_px = (tmask[:, :, 0] - 0.5) * 1.2
         sv_px = tmask[:, :, 1] * 1.2
-        db_px = tmask[:, :, 2] * 0.06
-        pitch = float(obj.data.get('diamond_pitch_m', 0.068))
-        trim_w = float(obj.data.get('trim_width_m', 0.0175))
-
-        # Razor-sharp smooth leather border mask & recessed wool-to-leather seam groove (gutter = wool, never leather!)
-        lf = np.where(valid, np.clip((trim_w + 0.0008 - db_px) / 0.0016, 0.0, 1.0), 0.0)
-        seam_m = np.where(valid, np.exp(-((db_px - (trim_w + 0.0014)) / 0.0015) ** 2), 0.0)
-        # Double inset top-stitch lines on the leather trim (matches g02-setB-macro.png!)
-        st_outer = np.exp(-((db_px - 0.0030) / 0.00055) ** 2)
-        st_inner = np.exp(-((db_px - (trim_w - 0.0028)) / 0.00055) ** 2)
-        st_dash = 0.5 + 0.5 * np.cos((su_px + sv_px) * (2.0 * math.pi / 0.0045))
-        leath_stitch = np.clip((st_outer + st_inner) * (0.45 + 0.55 * st_dash), 0.0, 1.0) * lf
-
-        # Analytical 2K pixel-exact 45-deg diamond quilting locked 1:1 to 3D geometry (ZERO mesh faceting!)
+        pitch = float(obj.data.get('diamond_pitch_m', 0.066))
         d1 = (su_px + sv_px) / pitch
         d2 = (su_px - sv_px) / pitch
         p1 = 1.0 - np.abs(2.0 * (d1 - np.floor(d1)) - 1.0)
         p2 = 1.0 - np.abs(2.0 * (d2 - np.floor(d2)) - 1.0)
-        cushion_px = (1.0 - (1.0 - p1) ** 2.2) * (1.0 - (1.0 - p2) ** 2.2)
-        valley = np.clip(1.0 - np.minimum(p1, p2), 0.0, 1.0) ** 6.0
-        # Fine dark running thread dashes right along each diamond stitch crease
-        q_dash1 = (1.0 - p1) ** 14.0 * (0.5 + 0.5 * np.cos(d2 * 2.0 * math.pi * 14.0))
-        q_dash2 = (1.0 - p2) ** 14.0 * (0.5 + 0.5 * np.cos(d1 * 2.0 * math.pi * 14.0))
+        cushion_px = (1.0 - (1.0 - p1) ** 2.15) * (1.0 - (1.0 - p2) ** 2.15)
+        valley = np.clip(1.0 - np.minimum(p1, p2), 0.0, 1.0) ** 8.5
+        q_dash1 = (1.0 - p1) ** 18.0 * (0.45 + 0.55 * np.cos(d2 * 2.0 * math.pi * 15.0))
+        q_dash2 = (1.0 - p2) ** 18.0 * (0.45 + 0.55 * np.cos(d1 * 2.0 * math.pi * 15.0))
         q_thread = np.clip(q_dash1 + q_dash2, 0.0, 1.0)
 
-        wool_shaded = wool_col * (1.0 - 0.34 * valley[:, :, None] - 0.22 * q_thread[:, :, None])
-        leath_shaded = leath_col * (1.0 - 0.36 * leath_stitch[:, :, None])
+        # Leather strip islands: continuous arc-length s_along (R * 3.5 m) & profile u_across (G in [0..1])
+        s_along = tmask[:, :, 0] * 3.5
+        u_ac = tmask[:, :, 1]
+        # Crisp double inset top-stitch lines along BOTH visible edges of the rolled leather binding (matches g02-setB-macro!)
+        st_in = np.exp(-((u_ac - 0.18) / 0.024) ** 2)
+        st_out = np.exp(-((u_ac - 0.70) / 0.024) ** 2)
+        st_dash = 0.35 + 0.65 * np.cos(s_along * (2.0 * math.pi / 0.0046))
+        leath_stitch = np.clip((st_in + st_out) * np.clip(st_dash, 0.0, 1.0), 0.0, 1.0) * lf
+        # Subtle recessed shading right at the inner wool-to-leather tuck (u_ac < 0.10)
+        inner_groove = np.exp(-((u_ac - 0.04) / 0.05) ** 2) * lf
+
+        wool_shaded = wool_col * (1.0 - 0.38 * valley[:, :, None] - 0.28 * q_thread[:, :, None])
+        leath_shaded = leath_col * (1.0 - 0.40 * leath_stitch[:, :, None] - 0.24 * inner_groove[:, :, None])
 
         cal = wool_shaded * (1.0 - lf[:, :, None]) + leath_shaded * lf[:, :, None]
-        cal *= (1.0 - 0.32 * seam_m[:, :, None])
-        ao_val = np.clip(ao_val * (1.0 - 0.26 * valley * (1.0 - lf) - 0.22 * seam_m - 0.14 * leath_stitch), 0.58, 1.0)
+        ao_val = np.clip(
+            ao_val * (1.0 - 0.28 * valley * (1.0 - lf) - 0.16 * leath_stitch - 0.22 * inner_groove),
+            0.54, 1.0,
+        )
 
-        # Clean smooth tangent-space height-to-normal for pillows + rolled leather bevel + inset stitching!
-        roll_h = np.sin(np.clip(db_px / max(trim_w, 1e-4), 0.0, 1.0) * math.pi) * lf * 0.48
-        h_field = cushion_px * (1.0 - lf) * 0.85 + roll_h - seam_m * 0.30 - leath_stitch * 0.14 - q_thread * 0.10 * (1.0 - lf)
-        gx_h = (np.roll(h_field, -2, axis=1) - np.roll(h_field, 2, axis=1)) * 2.6
-        gy_h = (np.roll(h_field, -2, axis=0) - np.roll(h_field, 2, axis=0)) * 2.6
-        nx += -gx_h
-        ny += -gy_h
-        rough = float(mat_cfg.get('roughnessBase', 0.88)) * (1.0 - lf) + float(mat_cfg.get('leatherRoughness', 0.50)) * lf
+        # Tangent-space height-to-normal (masked cleanly per island type so zero edge spikes cross UV boundaries!)
+        h_wool = (cushion_px * 0.72 - q_thread * 0.14) * (1.0 - lf)
+        h_leath = (np.sin(np.clip((u_ac - 0.05) / 0.80, 0.0, 1.0) * math.pi) * 0.34 - leath_stitch * 0.16) * lf
+        h_field = h_wool + h_leath
+        gx_h = (np.roll(h_field, -2, axis=1) - np.roll(h_field, 2, axis=1)) * 2.2
+        gy_h = (np.roll(h_field, -2, axis=0) - np.roll(h_field, 2, axis=0)) * 2.2
+        # Suppress normal gradient across wool/leather UV transitions
+        same_cls = (
+            (np.roll(is_leather_px, -2, axis=1) == is_leather_px)
+            & (np.roll(is_leather_px, 2, axis=1) == is_leather_px)
+            & (np.roll(is_leather_px, -2, axis=0) == is_leather_px)
+            & (np.roll(is_leather_px, 2, axis=0) == is_leather_px)
+        )
+        nx += np.where(same_cls, -gx_h, 0.0)
+        ny += np.where(same_cls, -gy_h, 0.0)
+        rough = float(mat_cfg.get('roughnessBase', 0.88)) * (1.0 - lf) + float(mat_cfg.get('leatherRoughness', 0.48)) * lf
     else:
         linen_raw = _tile_macro_patch(macro_path, res, (0.08, 0.50, 0.40), repeats=6)
         c_med = np.median(linen_raw.reshape(-1, 3), axis=0)
         c_ratio = srgb_to_linear(prim_target) / np.maximum(srgb_to_linear(c_med), 1e-4)
         cal = linear_to_srgb(srgb_to_linear(linen_raw) * c_ratio)
         trim_m = np.clip(np.maximum(tmask[:, :, 0], tmask[:, :, 1]), 0.0, 1.0)
+        ditch_m = np.clip(tmask[:, :, 2], 0.0, 1.0)
         grad_t = np.sqrt((np.roll(trim_m, -2, axis=1) - np.roll(trim_m, 2, axis=1)) ** 2 + (np.roll(trim_m, -2, axis=0) - np.roll(trim_m, 2, axis=0)) ** 2)
-        edge_t = np.clip(grad_t * 1.4, 0.0, 1.0)
-        cal *= (1.0 - 0.16 * edge_t[:, :, None])
-        ao_val = np.clip(ao_val * (1.0 - 0.14 * edge_t), 0.72, 1.0)
-        nx += -(np.roll(trim_m, -2, axis=1) - np.roll(trim_m, 2, axis=1)) * 0.70
-        ny += -(np.roll(trim_m, -2, axis=0) - np.roll(trim_m, 2, axis=0)) * 0.70
+        edge_t = np.clip(np.maximum(grad_t * 1.4, ditch_m * 0.85), 0.0, 1.0)
+        # Subtle matching linen top-stitch dashes along collar, V-placket, cuff, and hem borders (matches g01-setB-macro!)
+        yy, xx = np.mgrid[0:res, 0:res]
+        stitch_dash = 0.45 + 0.55 * np.cos((xx + yy) * (2.0 * math.pi / 7.5))
+        cal *= (1.0 - (0.07 + 0.05 * stitch_dash[:, :, None]) * edge_t[:, :, None])
+        ao_val = np.clip(ao_val * (1.0 - 0.10 * edge_t), 0.74, 1.0)
+        nx += -(np.roll(trim_m, -2, axis=1) - np.roll(trim_m, 2, axis=1)) * 0.78
+        ny += -(np.roll(trim_m, -2, axis=0) - np.roll(trim_m, 2, axis=0)) * 0.78
         rough = np.full((res, res), float(mat_cfg.get('roughnessBase', 0.88)), dtype=np.float32)
 
     rough = np.clip(rough + (1.0 - ao_val) * 0.10, 0.40, 0.95)

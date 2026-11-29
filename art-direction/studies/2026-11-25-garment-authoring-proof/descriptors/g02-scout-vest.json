@@ -11,11 +11,9 @@
     "upperarm",
     "lowerarm",
     "hand",
-    "clavicle",
     "FACIAL_",
     "neck_02",
     "head",
-    "thigh_",
     "calf_",
     "foot_",
     "ball_"
@@ -51,14 +49,14 @@
     },
     "sideWaistBuckles": {
       "kind": "bilateral_side_buckles",
-      "strapWidthMm": 18.0,
+      "strapWidthMm": 16.0,
       "strapLengthMm": 118.0,
-      "strapThicknessMm": 2.8,
-      "buckleWidthMm": 26.0,
-      "buckleHeightMm": 24.0,
-      "standoffMm": 1.6,
+      "strapThicknessMm": 3.0,
+      "standoffMm": 1.4,
+      "buckleWidthMm": 24.0,
+      "buckleHeightMm": 22.0,
       "strapMaterial": "oiled_walnut_leather",
-      "buckleMaterial": "antique_brass"
+      "buckleMaterial": "antique_bronze"
     }
   },
   "lipReturn": {
@@ -77,11 +75,11 @@
     "setAReference": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/refs/g02-setA/g02-setA-front.png",
     "setBMacro": "C:/dev/Art/OpenLegend-art/2026-11-25-garment-authoring-proof/v2/refs/g02-setB/g02-setB-macro.png",
     "targetSwatchesSrgb": {
-      "primaryCloth": [0.285, 0.248, 0.188],
-      "leatherTrim": [0.305, 0.175, 0.112]
+      "primaryCloth": [0.232, 0.205, 0.152],
+      "leatherTrim": [0.295, 0.172, 0.114]
     },
     "roughnessBase": 0.88,
-    "leatherRoughness": 0.50,
+    "leatherRoughness": 0.48,
     "metallicBase": 0.0,
     "detailTileTiling": 16.0,
     "detailNormalStrength": 0.36

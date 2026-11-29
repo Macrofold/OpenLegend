@@ -209,13 +209,15 @@ def _apply_bound_build_positions(
                 nxt[i] = 0.40 * delta[i] + 0.60 * delta[nbs].mean(axis=0)
         delta = nxt
     if lock_hem_drop:
-        # Prevent full-belly expansion from lifting tunic lower-hem upward off the lower belly/pelvis!
+        # Prevent full-belly expansion from lifting tunic/vest lower hem upward off the belly/waist!
         z_min_n = float(neutral_pts[outer_ids, 2].min())
         for oi in outer_ids:
             h_above = float(neutral_pts[oi, 2] - z_min_n)
-            if h_above < 0.14 and delta[oi, 2] > 0.0:
-                w_h = 1.0 - h_above / 0.14
-                delta[oi, 2] *= (1.0 - w_h)
+            if h_above < 0.30:
+                w_h = (1.0 - h_above / 0.30) ** 1.15
+                if delta[oi, 2] > 0.0:
+                    delta[oi, 2] *= (1.0 - w_h)
+                delta[oi, 2] -= 0.012 * w_h
     pts = neutral_pts + delta
     for lip_vi, rim_vi in lip_parent.items():
         pts[lip_vi] = neutral_pts[lip_vi] + delta[rim_vi]
@@ -232,6 +234,7 @@ def _apply_bound_build_positions(
             colliders,
             ease_m=clearance_m + 0.0022,
             lip_verts=lip_set,
+            reverse_colliders=[] if extra_collider_obj is not None and 'torso' in extra_collider_obj.name.lower() else None,
             diff_iters=14,
             final_guard_m=clearance_m,
         )
@@ -535,6 +538,18 @@ def run_qa(args) -> int:
                             sh_mat.node_tree.links.remove(lk)
                         bs.inputs['Base Color'].default_value = (0.58, 0.55, 0.50, 1.0)
                         bs.inputs['Roughness'].default_value = 0.86
+                if fullness > 0.1:
+                    garment_body.smooth_outward_clearance(
+                        body_objs['studioShorts'], [body_objs['bodySkin']], ease_m=0.0040, diff_iters=10, final_guard_m=0.0030,
+                    )
+                    # Ease F100 studioShorts inner crotch smoothly outward/downward so full-build inner thighs never poke through!
+                    sh_m = body_objs['studioShorts'].data
+                    sh_z0 = min(v.co.z for v in sh_m.vertices)
+                    for sv in sh_m.vertices:
+                        if abs(sv.co.x) < 0.072 and sv.co.z < sh_z0 + 0.155:
+                            w_c = (1.0 - abs(sv.co.x) / 0.072) ** 1.25
+                            sv.co += sv.normal * (0.009 * w_c) - Vector((0.0, 0.0, 0.020 * w_c))
+                    sh_m.update()
             joints = family['rig']['joints']
             c = garment_body.BLENDER_TO_GLTF
             inv = garment_body.GLTF_TO_BLENDER
@@ -547,7 +562,7 @@ def run_qa(args) -> int:
                 b_sup, _, _ = _build_body_support_dict(family, muscle, fullness, comp_specs, torso_only=False)
                 _apply_bound_build_positions(
                     c1, g01_neutral_pts, g01_outer_ids, g01_lip, g01_binding, b_sup,
-                    body_objs['bodySkin'], 0.0052, extra_collider_obj=body_objs.get('studioShorts'),
+                    body_objs['bodySkin'], 0.0062, extra_collider_obj=body_objs.get('studioShorts'),
                     lock_hem_drop=(fullness > 0.2),
                 )
             c1.parent = rig
@@ -568,11 +583,12 @@ def run_qa(args) -> int:
                 c2, h2, _, _ = _load_fitted_garment(Path(args.g02_blend), Path(args.g02_meta), d2['garmentId'])
                 if not is_neutral_uncompressed:
                     b_torso_sup, _, _ = _build_body_support_dict(family, muscle, fullness, comp_specs, torso_only=True)
-                    c1_torso = garment_body.strip_group_faces_copy(c1, '_c1_torso_tmp', ('sleeve_l', 'sleeve_r', 'lip_return'))
+                    c1_torso = garment_body.copy_torso_with_sleeve_rim(c1, '_c1_torso_tmp', max_sleeve_geo_m=0.055)
                     body_torso = garment_body.strip_group_faces_copy(body_objs['bodySkin'], '_body_torso_tmp', ('upperarm', 'lowerarm', 'hand'))
                     _apply_bound_build_positions(
                         c2, g02_neutral_pts, g02_outer_ids, g02_lip, g02_binding, b_torso_sup,
-                        c1_torso, 0.0040, extra_collider_obj=body_torso
+                        c1_torso, 0.0048, extra_collider_obj=body_torso,
+                        lock_hem_drop=(fullness > 0.2),
                     )
                     bpy.data.objects.remove(c1_torso, do_unlink=True)
                     bpy.data.objects.remove(body_torso, do_unlink=True)
@@ -598,7 +614,7 @@ def run_qa(args) -> int:
                     )
                 elif is_layered and 'g01_by_g02' not in hidden_cache:
                     hidden_cache['g01_by_g02'] = _compute_hidden_face_indices(
-                        c1, c2, d2['lipReturn']['openingGroups'], inset_margin_m=0.032,
+                        c1, c2, d2['lipReturn']['openingGroups'], inset_margin_m=0.048,
                         exclude_vgs=('sleeve_l', 'sleeve_r', 'trim_collar', 'trim_placket', 'trim_cuff', 'trim_hem'),
                     )
 
@@ -635,7 +651,8 @@ def run_qa(args) -> int:
                 )
 
             # Replace bodySkin/studioShorts/g01 with non-destructive masked render copies for visual renders & exports
-            masked_body = _delete_hidden_faces_copy(body_objs['bodySkin'], h_body, 'bodySkin_masked', rig)
+            h_body_use = set(h_body)
+            masked_body = _delete_hidden_faces_copy(body_objs['bodySkin'], h_body_use, 'bodySkin_masked', rig)
             body_objs['bodySkin'].hide_render = True
             body_objs['bodySkin'].hide_viewport = True
             masked_shorts = None
@@ -722,50 +739,30 @@ def run_qa(args) -> int:
                         o.select_set(True)
                 bpy.context.view_layer.objects.active = rig
                 stem = f'char_{bname}_{outfit_key}'
-                fbx_p = export_dir / f'{stem}.fbx'
-                glb_p = export_dir / f'{stem}.glb'
+                fbx_p, glb_p = export_dir / f'{stem}.fbx', export_dir / f'{stem}.glb'
                 bpy.ops.export_scene.fbx(
-                    filepath=str(fbx_p),
-                    use_selection=True,
-                    object_types={'ARMATURE', 'MESH'},
-                    use_mesh_modifiers=False,
-                    mesh_smooth_type='FACE',
-                    add_leaf_bones=False,
-                    use_armature_deform_only=True,
-                    bake_anim=True,
-                    bake_anim_use_nla_strips=False,
-                    bake_anim_use_all_actions=True,
-                    path_mode='COPY',
-                    embed_textures=True,
+                    filepath=str(fbx_p), use_selection=True, object_types={'ARMATURE', 'MESH'},
+                    use_mesh_modifiers=False, mesh_smooth_type='FACE', add_leaf_bones=False,
+                    use_armature_deform_only=True, bake_anim=True, bake_anim_use_nla_strips=False,
+                    bake_anim_use_all_actions=True, path_mode='COPY', embed_textures=True,
                 )
                 bpy.ops.export_scene.gltf(
-                    filepath=str(glb_p),
-                    export_format='GLB',
-                    use_selection=True,
-                    export_yup=True,
-                    export_skins=True,
-                    export_all_influences=True,
-                    export_def_bones=True,
-                    export_animations=True,
-                    export_animation_mode='NLA_TRACKS',
+                    filepath=str(glb_p), export_format='GLB', use_selection=True, export_yup=True,
+                    export_skins=True, export_all_influences=True, export_def_bones=True,
+                    export_animations=True, export_animation_mode='NLA_TRACKS',
                 )
                 summary_report['exports'][stem] = {'fbx': str(fbx_p), 'glb': str(glb_p)}
 
             build_stats[outfit_key] = {
-                'appliedCompression': applied_comp,
-                'maxEdgeStretch': stretch,
-                'unmaskedRelaxedClearance': unmasked_rel,
-                'visiblePoseClearance': pose_checks,
+                'appliedCompression': applied_comp, 'maxEdgeStretch': stretch,
+                'unmaskedRelaxedClearance': unmasked_rel, 'visiblePoseClearance': pose_checks,
             }
         summary_report['builds'][bname] = build_stats
 
-    # Stitch 5-build boards & motion boards
     b1 = garment_render.render_tiles_to_board(g01_grid_tiles, boards_dir / 'g01_standalone_5builds.png')
     b2 = garment_render.render_tiles_to_board(g02_grid_tiles, boards_dir / 'g02_layered_5builds.png')
     m1 = garment_render.render_tiles_to_board([g01_motion_tiles, g02_motion_tiles], boards_dir / 'g01_g02_motion_4poses.png')
-    summary_report['boards']['g01_5builds'] = str(b1)
-    summary_report['boards']['g02_5builds'] = str(b2)
-    summary_report['boards']['motion_4poses'] = str(m1)
+    summary_report['boards'].update({'g01_5builds': str(b1), 'g02_5builds': str(b2), 'motion_4poses': str(m1)})
     summary_report['elapsedSeconds'] = round(time.monotonic() - t0, 2)
 
     (out_dir / 'qa-summary.json').write_text(json.dumps(summary_report, indent=2) + '\n')
@@ -775,16 +772,8 @@ def run_qa(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog='garment_qa.py', description='Gate 2/3 multi-build, masking, motion, and UE5 export QA.')
-    p.add_argument('--g01-desc', required=True)
-    p.add_argument('--g02-desc', required=True)
-    p.add_argument('--g01-blend', required=True)
-    p.add_argument('--g01-meta', required=True)
-    p.add_argument('--g02-blend', required=True)
-    p.add_argument('--g02-meta', required=True)
-    p.add_argument('--pose-json', required=True)
-    p.add_argument('--g01-ref-dir', required=True)
-    p.add_argument('--g02-ref-dir', required=True)
-    p.add_argument('--out-dir', required=True)
+    for flag in ('--g01-desc', '--g02-desc', '--g01-blend', '--g01-meta', '--g02-blend', '--g02-meta', '--pose-json', '--g01-ref-dir', '--g02-ref-dir', '--out-dir'):
+        p.add_argument(flag, required=True)
     p.add_argument('--base-pkg', default=None)
     p.add_argument('--workspace', default=None)
     return p

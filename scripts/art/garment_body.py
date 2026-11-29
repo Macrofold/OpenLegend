@@ -573,6 +573,65 @@ def strip_group_faces_copy(src_obj, name: str, exclude_prefixes: tuple[str, ...]
     return dup
 
 
+def copy_torso_with_sleeve_rim(src_obj, name: str, max_sleeve_geo_m: float = 0.014):
+    """Copy sleeved garment keeping 100% of torso/collar plus ONLY a bounded geodesic armscye/deltoid rim."""
+    dup = src_obj.copy()
+    dup.data = src_obj.data.copy()
+    dup.name = name
+    bpy.context.collection.objects.link(dup)
+    vg_lip = dup.vertex_groups.get('lip_return')
+    vg_sl, vg_sr = dup.vertex_groups.get('sleeve_l'), dup.vertex_groups.get('sleeve_r')
+    lip_v = {v.index for v in dup.data.vertices if vg_lip and any(g.group == vg_lip.index and g.weight > 0.5 for g in v.groups)}
+    sl_v = {
+        v.index for v in dup.data.vertices
+        if any(vg and any(g.group == vg.index and g.weight > 0.5 for g in v.groups) for vg in (vg_sl, vg_sr))
+    }
+    bm = bmesh.new()
+    bm.from_mesh(dup.data)
+    bm.verts.ensure_lookup_table()
+    d_torso = geodesic_distances(bm, [v.index for v in bm.verts if v.index not in sl_v and v.index not in lip_v])
+    del_f = [f for f in bm.faces if any(v.index in lip_v or d_torso[v.index] > max_sleeve_geo_m for v in f.verts)]
+    if del_f and len(del_f) < len(bm.faces) * 0.90:
+        bmesh.ops.delete(bm, geom=del_f, context='FACES')
+        loose = [v for v in bm.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    bm.normal_update()
+    bm.to_mesh(dup.data)
+    bm.free()
+    dup.data.update()
+    return dup
+
+
+def copy_capped_torso_dress_form(src_obj, name: str, deltoid_rim_m: float = 0.038):
+    """Copy sleeved garment keeping torso + curved deltoid shoulder rim and fan-cap the two arm openings."""
+    dup = copy_torso_with_sleeve_rim(src_obj, name, max_sleeve_geo_m=deltoid_rim_m)
+    bm = bmesh.new()
+    bm.from_mesh(dup.data)
+    bm.verts.ensure_lookup_table()
+    # Identify the two lateral armhole loops (highest |avg_x| among boundary loops) and fan-cap them smoothly!
+    loops = boundary_loops(bm)
+    arm_loops = [lp for lp in loops if len(lp) >= 8 and abs(sum(v.co.x for v in lp) / len(lp)) > 0.08]
+    for lp in arm_loops:
+        ctr = sum((v.co for v in lp), Vector()) / float(len(lp))
+        sgn_x = 1.0 if ctr.x >= 0.0 else -1.0
+        vc = bm.verts.new(ctr)
+        for i in range(len(lp)):
+            v0, v1 = lp[i], lp[(i + 1) % len(lp)]
+            try:
+                f = bm.faces.new((v0, v1, vc))
+                f.normal_update()
+                if f.normal.x * sgn_x < 0.0:
+                    f.normal_flip()
+            except ValueError:
+                pass
+    bm.normal_update()
+    bm.to_mesh(dup.data)
+    bm.free()
+    dup.data.update()
+    return dup
+
+
 def smooth_boundary_loops(bm: bmesh.types.BMesh, iterations: int = 8, corner_dot: float = -0.35):
     """Tangentially smooth open garment rims (collar, cuffs, armholes, hem) while preserving sharp corners."""
     b_verts = [v for v in bm.verts if v.is_boundary]
