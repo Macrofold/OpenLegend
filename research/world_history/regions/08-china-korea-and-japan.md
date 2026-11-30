@@ -63,6 +63,12 @@ Late-Ming elite interiors could include tables, chairs, couch-beds, cabinets, wr
 
 Buddhism, religious Daoism, Confucian learning, and local practice overlapped in society; “one person, one exclusive religion” is a poor default. Pagodas could shape city skylines. Moral learning, ancestor obligations, temple worship, and ritual protection need not correspond to the same institution. Printed texts, storytelling, poetry, painting, and calligraphy connected scholarly and popular culture in different ways. The existence of books does not establish universal literacy.[^9][^19]
 
+### Two local contrasts: Huizhou and Quanzhou
+
+**Huizhou, southern Anhui, fifteenth–sixteenth centuries:** merchant wealth could strengthen countryside kinship institutions. A **lineage** here means people claiming descent from a common ancestor, organized through genealogies, ritual, and property. Merchants financed the reputation of these groups as well as their own houses. After retiring in the 1460s, Liu Guiming bought land and built a garden with morally or poetically named spaces; his descendants later assembled a genealogy that joined households across settlements. Another merchant, Wu Xiu, commemorated the widowed mother who had financed his education, secured official recognition of her chastity in 1460, and obtained recognition for his own filial conduct in 1480. These cases show commercial success being translated into family standing. They also expose unequal gender expectations: a woman's labor could support a son's advancement while public celebration emphasized her widowhood and sexual fidelity.[^huizhou-lineage]
+
+**Quanzhou, coastal Fujian, twelfth–fourteenth centuries:** archaeology reveals a different concentration of activity. Buddhist temple buildings, mosques, Hindu remains, a Manichaean temple, varied tombs, kilns, and the Houzhu and Fashi shipwrecks belong to the port's material history. Manichaeism originated in third-century western Asia and taught a cosmic opposition between light and darkness; its presence here reflects long-distance religious movement. These remains place shipbuilding and ceramic manufacture beside several forms of worship. They establish a connected port with diverse institutions, rather than demonstrating that every religious group enjoyed equal power or that the entire province shared one cosmopolitan lifestyle.[^quanzhou-archaeology][^manichaeism]
+
 ## 3. Korea: Goryeo and early Joseon
 
 ### Power, status, and learning
@@ -99,6 +105,10 @@ Excavated sixteenth-century women's clothing shows broad, relatively long **jeog
 
 **Local evidence:** the [Hanseong and early Joseon profile](../profiles/east-asia-and-oceania/02-hanseong-and-early-joseon.md) adds excavated streets and households, food, clothing, music, education, and personal correspondence. The survival of objects and records remains uneven across social positions. Nineteenth-century photographs are not interchangeable with Goryeo evidence.
 
+### Jeju: an island economy changed by imperial horses
+
+Jeju's history differs from both the capital and mainland clan villages. The island polity of Tamna became a Goryeo administrative district in 1105. In 1273, combined Goryeo and Mongol forces defeated the **Sambyeolcho**, a military unit whose resistance had continued from the island. Mongol authorities then governed Tamna directly and developed its upland pasture.[^jeju-history] In 1276, they established a military-horse ranch, sending an initial 160 horses and Mongol livestock specialists, alongside other animals. The project connected island herding to imperial warfare and preparations against Japan. The National Folk Museum dates the Mongol ranch system to 1276–1374.[^tamna-ranch] **Interpretation:** a medieval Korean landscape can therefore include mobile herds, unfamiliar specialists, contested authority, and the work of supplying animals overseas—not only paddy fields, porcelain, and court examinations.
+
 ## 4. Japan: overlapping authorities and changing warrior life
 
 ### Government, villages, and households
@@ -129,6 +139,12 @@ Elite **shoin** interiors developed spaces for gathering, reading, and displayin
 
 Zen became influential among military patrons, but it did not exhaust Japanese Buddhism or local religious life. Muromachi patrons supported linked-verse poetry, **Nō** drama, painting, and tea.[^4] Nō's stylized gestures, masks, costume, poetry, and music offered an art of mood and implication. **Kyōgen**, performed alongside it, used comic dialogue and situations involving ordinary people. These are distinct forms, not interchangeable with later kabuki.[^34]
 
+### Northern and southern maritime neighbors
+
+**Ainu networks:** from around the thirteenth century, Ainu traders from Hokkaido extended movement into southern Sakhalin and the Kurils. Their connections reached lower-Amur communities and Kamchatka; sable pelts, Japanese iron and lacquerware, silk, and glass beads circulated through these networks. Fourteenth–fifteenth-century Japanese trading settlements on southern Hokkaido were part of a changing relationship, followed by more restrictive Matsumae control in the early modern period.[^ainu-trade] Ainu people were participants in these exchanges, not isolated survivors outside history. Their language and cultural traditions are distinct from Japanese; today's National Ainu Museum presents them as a living Indigenous culture.[^ainu-museum]
+
+**Ryukyu Islands:** farming reached this long island chain unevenly between approximately the eighth and thirteenth centuries, much later than on the main Japanese islands. Archaeology and linguistic research connect its spread to migration, trade, and changing political pressures, rather than one simple wave of farmers. Eleventh-century *Gusuku*-type pottery shows connections with Japan, while Chinese and Korean trade ceramics are prominent in medieval assemblages; twelfth-century ironworking is documented on Kikai. The researchers' interpretation gives seafaring and commerce an active role in agricultural and language change. A southern island household might therefore combine cultivation, fishing, iron tools, and imported vessels in ways quite unlike a Kyoto household.[^ryukyu-farming]
+
 ## 5. How to borrow accurately
 
 **Research interpretation:** the strongest common pattern is not a single aesthetic. It is the relationship between skilled work, institutions, transport, and taste. A ceramic kiln needs fuel and materials; a scholar needs paper, teachers, and time; a treasured imported object needs traders and someone who understands its prestige. These relationships make cultural mixture legible.
@@ -142,6 +158,15 @@ Zen became influential among military patrons, but it did not exhaust Japanese B
 - Keep dress freely combinable for players while giving garments a remembered craft origin. Historical references can educate through object descriptions without assigning a fixed personality or face to a culture.
 
 ## Sources and further reading
+
+[^huizhou-lineage]: Xin Yu, [“From Individual to Lineage Identity: Huizhou Merchants and the Rise of Genealogies in Ming China”](https://www.cambridge.org/core/journals/journal-of-chinese-history/article/from-individual-to-lineage-identity-huizhou-merchants-and-the-rise-of-genealogies-in-ming-china/01E4A4405AE6EFC279A8591A9DEB912F), *Journal of Chinese History*, published online 20 October 2026. Study of fifteenth–sixteenth-century genealogies and commemorative writing; these sources represent family self-presentation as well as events.
+[^quanzhou-archaeology]: Richard Pearson, Li Min, and Li Guo, [“Quanzhou Archaeology: A Brief Review”](https://deepblue.lib.umich.edu/bitstream/handle/2027.42/44540/10761_2004_Article_369242.pdf), *International Journal of Historical Archaeology* 6 (2002), 23–59. Indexed abstract consulted for chronology and the named archaeological categories; repository full-text access was restricted during this review.
+[^manichaeism]: Werner Sundermann, Encyclopaedia Iranica, [“Manicheism i. General Survey”](https://www.iranicaonline.org/articles/manicheism-parent/manicheism-1-general-survey/), specialist reference for the religion's origin and dualism.
+[^jeju-history]: Jeju National Museum, [“Jeju during the Goryeo Dynasty”](https://jeju.museum.go.kr/html/en/sub03/sub03_030106.html), local institutional history.
+[^tamna-ranch]: National Folk Museum of Korea, [“탐라목장 (Tamna ranch)”](https://folkency.nfm.go.kr/topic/detail/12608), *Encyclopedia of Korean Folk Culture*. Ranch chronology, imperial administration, initial livestock, and specialist herders.
+[^ainu-trade]: Japan Tourism Agency and local tourism organization, [“Ainu Trade Networks”](https://www.mlit.go.jp/tagengo-db/en/R6-00263.html), interpretive text prepared 2024. Medieval networks distinguished from later Matsumae monopolies.
+[^ainu-museum]: Upopoy National Ainu Museum and Park, [“Ainu Culture”](https://ainu-upopoy.go.jp/en/ainu-culture/), Indigenous identity, language, and living cultural practices.
+[^ryukyu-farming]: Aleksandra Jarosz et al., [“Demography, trade and state power: a tripartite model of medieval farming/language dispersals in the Ryukyu Islands”](https://www.cambridge.org/core/journals/evolutionary-human-sciences/article/demography-trade-and-state-power-a-tripartite-model-of-medieval-farminglanguage-dispersals-in-the-ryukyu-islands/F6111175F082A8C0A8070911C31DD596), *Evolutionary Human Sciences* 4 (2022), e4, DOI: 10.1017/ehs.2022.1. Archaeological observations distinguished from the authors' explanatory model.
 
 Sources checked 2026-11-29. Each source supports the adjacent claims; original-language objects, archaeological evidence, later textual compilation, and modern interpretation have different limits.
 

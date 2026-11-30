@@ -8,7 +8,7 @@
 
 | Setting | Organizing relationships | Useful chronological anchor |
 | --- | --- | --- |
-| York and its Yorkshire hinterland | City freedom, crafts, church property, households employing servants, and river markets | Fifteenth-century prosperity followed a much older urban history; the surviving guild and household records belong to particular dates. |
+| York and its Yorkshire hinterland | City freedom, crafts, church property, households employing servants, and river markets | Fourteenth–fifteenth-century records reveal both prosperity and later difficulties in the cloth industry. |
 | Gwynedd in northwestern Wales | A traveling prince, local courts, estate managers, and tenants owing produce and work | English conquest in 1282–83 altered the court network and its authority. |
 | Dublin and other Irish communities | Earlier Norse-founded trading towns; later Gaelic, English, and Anglo-Irish legal and cultural worlds | The invasion beginning in 1169 created new lordships and settlement, without erasing Gaelic societies. |
 | Finlaggan on Islay | MacDonald lordship, council, ceremonial hospitality, and connections across the Hebrides and western seaways | The lordship's forfeiture in 1493 ended the site's principal political role. |
@@ -35,15 +35,17 @@ P. J. P. Goldberg's study of Yorkshire, **c. 1300–1520**, connects women's emp
 
 Religious drama was also practical urban work. York's **Corpus Christi plays**, documented from the later fourteenth century, moved through the streets on pageant wagons. The Merchant Adventurers' archive preserves payments for performers, craftspeople, and props for the **Last Judgement**. Records mention nails, boards, axle work, and new wheels. Sacred storytelling therefore required carpenters, organizers, money, costumes, and temporary occupation of public space.[^plays][^pageant]
 
+The town's fortunes changed. During the fifteenth century cloth production shifted toward other Yorkshire towns, and York experienced falling rents and vacant houses. A prosperous household such as Snawsell's belongs within that uneven economy, rather than demonstrating continuous prosperity for the whole city.[^yorktrade]
+
 ## Gwynedd: a prince's court supported by local tenants
 
-**Llys Rhosyr**, on Anglesey, served a prince who moved among administrative centers. A **llys** was a court complex; the surrounding **maerdref** was the estate settlement supporting it. The **maer**, an estate official, supervised obligations. Tenants cultivated the prince's land and supplied produce, while other obligations included repairing buildings, fencing the enclosure, and maintaining facilities such as the stable and privy. Courtly display rested on labor distributed through nearby settlements.[^rhosyr]
+**Llys Rhosyr**, on Anglesey, served a prince who moved among courts. The **maerdref**, its supporting estate settlement, provided produce and work under an official called the **maer**. Tenants cultivated land; other obligations included repairs, enclosure fencing, and maintenance of stables and privies. Courtly display rested on labor from nearby settlements.[^rhosyr]
 
-Llywelyn ap Iorwerth issued a charter at Rhosyr in **1237**. Its hall could host government business during the day and hospitality around the hearth afterward. Archaeologists identified possible ovens between the inner buildings and enclosure. The estate had an established market and fair before conquest: this was a local administrative and commercial center, not an isolated king's hunting lodge.[^rhosyr]
+Llywelyn ap Iorwerth issued a charter at Rhosyr in **1237**. Its hall accommodated government and hospitality; possible ovens served the complex. A market and fair also made the estate a local commercial center before conquest.[^rhosyr]
 
 ![Excavated stone foundations of Llys Rhosyr on Anglesey](https://heneb.org.uk/archive/gwynedd/palaceoftheprinces/princespics/rhosyrcrop.jpg)
 
-*Llys Rhosyr's excavated foundations; modern photograph published by Gwynedd Archaeological Trust, now Heneb. [Excavation account](https://heneb.org.uk/archive/gwynedd/palaceoftheprinces/rhosyr.html). Photographer, photograph date, and reuse license are not stated on the consulted page. The exposed foundations belong to a partly excavated court; they do not show a complete standing medieval building.*
+*Llys Rhosyr's partly excavated court; modern photograph published by Gwynedd Archaeological Trust, now Heneb. Photographer, photograph date and reuse license unstated. [Excavation account](https://heneb.org.uk/archive/gwynedd/palaceoftheprinces/rhosyr.html).*
 
 The reconstructed **Llys Llywelyn** at St Fagans presents a hall and adjacent chamber based on this archaeology, with comparison to contemporary Welsh buildings and texts. Written evidence describes courts containing kitchens, stables, barns, kennels, and privies. Following the conquest and the death of Llywelyn ap Gruffudd in **1282**, Rhosyr lost its former administrative function, although parts of the court network continued to receive maintenance into the fourteenth century.[^welshcourt]
 
@@ -55,7 +57,7 @@ Welsh law remained an ingredient in legal practice after the **1284 Statute of W
 
 ## Finlaggan: a Gaelic maritime lordship with a sophisticated court
 
-Finlaggan occupied two islands in a freshwater loch on **Islay**. Earlier, in the twelfth and thirteenth centuries, the site had a substantial castle with a stone keep. In the fourteenth and fifteenth centuries, the MacDonald Lords of the Isles used it as a center of administration and ceremony. The council chamber stood on the smaller island; halls, kitchens, chapel, stores, workshops, and accommodation occupied the larger one. The later complex was less fortified than its predecessor.[^finlaggan]
+Finlaggan occupied two islands in a freshwater loch on **Islay**. A twelfth–thirteenth-century castle preceded the less fortified administrative and ceremonial center of the fourteenth–fifteenth-century MacDonald Lords of the Isles. The council chamber occupied the smaller island; halls, kitchens, chapel, stores, workshops and accommodation filled the larger one.[^finlaggan]
 
 Approach mattered. Boats reached a jetty, cobbled paths led toward major buildings, and a causeway connected the islands. Keys and casket fittings suggest storage of valuables and documents. The arrangement separated spaces for council, hospitality, worship, and private residence without requiring a vast continental palace. Archaeology supports the site's political importance, while some descriptions of its council and ceremonies survive in later accounts.[^finreport]
 
@@ -63,9 +65,9 @@ Approach mattered. Boats reached a jetty, cobbled paths led toward major buildin
 
 *Modern drone photograph of Finlaggan, credited to **Open Virtual Worlds, University of St Andrews**, published by the Society of Antiquaries of Scotland in 2025. [Source](https://www.socantscot.org/uncategorized/new-society-books-reveals-forgotten-medieval-kingdom-and-nameless-royal-castle-on-islay/). Photograph date and reuse license are not independently established. Visible ruins include medieval and later phases.*
 
-The court's comfort included imported wine, music, board games, and decorated dog collars. The St Andrews reconstruction makes explicit that these are conclusions drawn from excavated material and historical comparisons, rather than a generic “clan hall” assembled from modern Highland imagery. Surrounding field systems and lead-mining remains connect the residence to productive land and specialist work.[^finlife][^finlaggan]
+The court's comfort included imported wine, music, board games and decorated dog collars, evidenced by finds interpreted in the St Andrews reconstruction.[^finlife] Surrounding field systems and lead-mining remains connect the residence to productive land and specialist work.[^finlaggan]
 
-The Lords' political world extended through the Hebrides and western mainland and involved parts of Ulster. Their power could compete with the Scottish monarchy. After the **1493 forfeiture**, buildings were dismantled and a farming township developed among the remains. A place's cultural identity, political allegiance, and function could change separately: the end of a lordship did not make the surrounding population vanish.[^finlaggan][^finlife]
+The Lords' influence reached the Hebrides, western mainland and parts of Ulster, competing with the Scottish monarchy. After the **1493 forfeiture**, buildings were dismantled and a farming township developed among the remains: the site's function changed as political authority moved elsewhere.[^finlaggan][^finlife]
 
 ## Ireland: town crafts, Gaelic patronage, and overlapping traditions
 
@@ -93,7 +95,7 @@ The harp conventionally called **Brian Boru's harp** probably dates to the **fif
 [^yorkguilds]: York Museums Trust / History of York, [The Guilds of York](https://www.historyofyork.org.uk/themes/the-guilds-of-york), including the 1492 and 1495 ordinances.
 [^barley]: York Archaeology, [About Barley Hall](https://www.barleyhall.co.uk/about/), building chronology, excavated stair, and reconstruction date.
 [^snawsell]: York Archaeology, [The Historical Record](https://www.barleyhall.co.uk/about/the-historical-record-2/), Snawsell's documented tenancy.
-[^yorkfood]: York Archaeological Trust, [Beasts at Barley Hall: The Great Hall](https://www.collections.yorkarchaeologicaltrust.co.uk/s/beastsatbarley/page/great-hall). Used for food and market evidence; its simplified claim about the introduction of rabbits is not adopted.
+[^yorkfood]: York Archaeological Trust, [Beasts at Barley Hall: The Great Hall](https://www.collections.yorkarchaeologicaltrust.co.uk/s/beastsatbarley/page/great-hall), food remains, markets and household equipment.
 [^yorkwomen]: P. J. P. Goldberg, [*Women, Work, and Life Cycle in a Medieval Economy: Women in York and Yorkshire c.1300–1520*](https://academic.oup.com/book/7906), 1992, accessible abstract; [related doctoral research abstract](https://www.repository.cam.ac.uk/items/31970881-98bf-499f-bab2-fa016994f5e4). The employment/marriage relationship is the historian's supported interpretation.
 [^plays]: University of York, Merchant Adventurers' Archive, [Social History](https://merchant-adventurers.york.ac.uk/social-history); Jeremy Goldberg, [From Tableaux to Text: the York Corpus Christi Play c. 1378–1428](https://pure.york.ac.uk/portal/en/publications/from-tableaux-to-text-the-york-corpus-christi-play-c-1378-1428/), scholarly abstract.
 [^pageant]: University of York, Yorkshire Historical Dictionary, [Pageant](https://yorkshiredictionary.york.ac.uk/words/pageant), dated records from 1394, 1467, and 1500.
@@ -104,7 +106,7 @@ The harp conventionally called **Brian Boru's harp** probably dates to the **fif
 [^finreport]: Society of Antiquaries of Scotland, [New Society Book Reveals Forgotten Medieval Kingdom and Nameless Royal Castle on Islay](https://www.socantscot.org/uncategorized/new-society-books-reveals-forgotten-medieval-kingdom-and-nameless-royal-castle-on-islay/), 2025 report of David Caldwell's excavation publication.
 [^finlife]: University of St Andrews, [Medieval Home of Lords of the Isles Reconstructed](https://news.st-andrews.ac.uk/archive/19122-2/), 2019, reporting the archaeological team's reconstruction and finds.
 [^dublin]: National Museum of Ireland, [Viking collections](https://source.museum.ie/en-ie/collections-research/irish-antiquities-division-collections/collections-list-%281%29/viking), Dublin excavations and craft evidence. This paragraph concerns the earlier town and is not transferred wholesale to 1500.
-[^invasion]: Irish Manuscripts Commission, [What Did the Normans Ever Do for Us?](https://www.irishmanuscripts.ie/normans/), on surviving charters and settlement after 1169. The page's separate statement placing Henry II's arrival in 1172 is not followed here.
+[^invasion]: Irish Manuscripts Commission, [What Did the Normans Ever Do for Us?](https://www.irishmanuscripts.ie/normans/), on surviving charters and settlement after 1169.
 [^ireland]: National Museum of Ireland, [Medieval Ireland 1150–1550](https://source.museum.ie/en-IE/Museums/Archaeology/Exhibitions/Medieval-Ireland), material culture, religious change, and the Domhnach Airgid.
-[^moy]: Clare County Library, [Costume in County Clare](https://clarelibraries.ie/localstudies/history/economy-and-industry-in-clare/costume-in-county-clare/), discussion of the Moy garment. Broad claims elsewhere on the page about ancient dress are not required for this example.
+[^moy]: Clare County Library, [Costume in County Clare](https://clarelibraries.ie/localstudies/history/economy-and-industry-in-clare/costume-in-county-clare/), discussion of the Moy garment.
 [^harp]: Trinity College Dublin, [Brian Boru exhibition: Legacy](https://www.tcd.ie/library/exhibitions/boru/legacy.php) and [The Long Room](https://www.tcd.ie/library/old-library/long-room/?app=true), instrument materials, approximate dating, and mistaken attribution.

@@ -1,6 +1,6 @@
 # Image register: western/northern Europe and the Americas
 
-**Checked:** 29 November 2026. **Documents:** regional surveys 01, 02, 11 and 12; themes 06 and 11; and the Europe/Americas situated profiles. All images are externally hosted research references. No image payloads were added to the repository, and none is adopted as an Open Legend production asset.
+**Checked:** 29 November 2026; Europe profiles 06–09 checked 30 November 2026. **Documents:** regional surveys 01, 02, 11 and 12; themes 06 and 11; and the Europe/Americas situated profiles. All images are externally hosted research references. No image payloads were added to the repository, and none is adopted as an Open Legend production asset.
 
 The links below were discovered on the named institutional pages and their image endpoints opened during this research run. “Public Domain” records the museum's displayed designation. “Not established” means no reusable license was verified; the visible credit is preserved without inferring permission. Original objects, manuscript representations, modern photographs and reconstructions are explicitly differentiated.
 
@@ -87,6 +87,36 @@ The links below were discovered on the named institutional pages and their image
 |---|---|---|---|
 | Temple of Ehécatl, Calixtlahuaca | Modern south-view photograph, 23 October 2010; a conserved/restored monument with multiple construction phases. | **Gumr51**, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified reference. Canonical file metadata checked and direct endpoint opened through web retrieval. | [Record](https://commons.wikimedia.org/wiki/File:Templo_de_Eh%C3%A9catl_-_Calixtlahuaca.JPG) · [Image](https://upload.wikimedia.org/wikipedia/commons/f/f3/Templo_de_Eh%C3%A9catl_-_Calixtlahuaca.JPG) |
 | Huánuco Pampa doorway | Modern photograph published in 2021; surviving/conserved Inka masonry. | **Ministerio de Cultura del Perú, Qhapaq Ñan Sede Nacional**, [CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/), unmodified reference. Canonical file metadata checked and direct endpoint opened through web retrieval. | [Record](https://commons.wikimedia.org/wiki/File:Hu%C3%A1nuco_Pampa,_Peru.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/f/f7/Hu%C3%A1nuco_Pampa%2C_Peru.jpg) |
+
+## Profile — Britain, Ireland, and the Isles
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Llys Rhosyr foundations | Medieval Welsh court on Anglesey; modern photograph of partial excavation. | Gwynedd Archaeological Trust / Heneb; photographer, capture date and open licence **not established**. | [Record](https://heneb.org.uk/archive/gwynedd/palaceoftheprinces/rhosyr.html) · [Image](https://heneb.org.uk/archive/gwynedd/palaceoftheprinces/princespics/rhosyrcrop.jpg) |
+| Finlaggan aerial view | Islay; modern drone photograph, published 2025, showing remains from several phases. | **Open Virtual Worlds, University of St Andrews**, published by Society of Antiquaries of Scotland. Capture date and open licence **not established**. | [Record](https://www.socantscot.org/uncategorized/new-society-books-reveals-forgotten-medieval-kingdom-and-nameless-royal-castle-on-islay/) · [Image](https://www.socantscot.org/wp-content/uploads/2025/09/Resized-Drone-photograph-showing-the-great-hall-Image-Credit-Open-Virtual-Worlds-at-University-of-St-Andrews-www.openvirtualworlds.org_-1024x572.jpg) |
+
+## Profile — Bergen, Gotland, and Novgorod
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Arni's carpenter's plane | Tønsberg, Norway, **1250–1300**; original inscribed wooden tool. | **Eirik Irgens Johnsen**, © Museum of Cultural History, University of Oslo. Photograph date and open licence **not established**. | [Record](https://www.historiskmuseum.no/english/exhibitions/exhibitions-archive/kiss-me-the-world-of-runes/runes-in-medieval-towns/) · [Image](https://www.historiskmuseum.no/utstillinger/utstillingsarkiv/kyss-meg-runenes-verden/runer-i-middelalderbyene/bilder/hoevel-large.jpg) |
+| Kattlunds farm buildings | Grötlingbo, Gotland; modern photograph of medieval masonry within a subsequently altered farm complex. | **Gotlands Museum**; photographer, capture date and open licence **not established**. | [Record](https://www.gotlandsmuseum.se/besoksmal/kattlunds-museigard/) · [Image](https://www.gotlandsmuseum.se/wp-content/uploads/2025/03/besoksmal_kattlunds_04.jpg) |
+| Onfim's exercise, document 200 | Novgorod, **1240–1260**; original birch-bark alphabet exercise and horseman drawing. | **State Historical Museum, Moscow**; modern reproduction's open licence **not established**. | [Museum record](https://nav.shm.ru/en/exhibits/1714/) · [Scholarly catalogue](https://gramoty.ru/birchbark/document/show/novgorod/200/) · [Image](https://nav.shm.ru/upload/iblock/acd/acdcbc961f619bc92ab742dfb370954c.png) |
+
+## Profile — Prague, Kraków, Buda, and Vilnius
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Mstěnice fortified manor | Moravia; medieval foundations photographed **2013**, with original superstructure lost. | **A. Knechtová**, Archaeological Atlas of the Czech Republic. Open licence **not established**. | [Record](https://www.archeologickyatlas.cz/en/lokace/hrotovice_tr_ves_mstenice) · [Image](https://s3-eu-west-1.amazonaws.com/media.archeologicky-atlas.cz/production/image/2018/06/18/19/04/29/577/hrotovice_1_jpg.jpg) |
+| Vilnius archaeological shoes, exhibition graphic | **2021 graphic** showing thirteenth-century shoes; surrounding costume figures are decorative, not a dated reconstruction of their wearers. | National Museum – Palace of the Grand Dukes of Lithuania; creator and photograph date unstated; **all rights reserved**. | [Record](https://www.valdovurumai.lt/en/exhibitions/i/7548/13th-century-steps-taken-in-the-vilnius-lower-castle-unique-footwear-from-archaeological-research-of-the-palace-of-the-grand-dukes-of-lithuania/) · [Image](https://www.valdovurumai.lt/uploads/it0025/gal_7548_37705.jpg?1674639565) |
+
+## Profile — Thessalonike, Mystras, and Palermo
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Bird bowl, BK 4519/192 | Thessalonike, **late thirteenth–fourteenth century**; original glazed ceramic. | Museum of Byzantine Culture; photographer and capture date unstated; reproduction rights reserved. | [Record](https://www.mbp.gr/en/exhibit/pilini-koupa-me-ptino-pou-ramfizei-fyt/) · [Rights](https://www.mbp.gr/en/conditions-of-use/) · [Image](https://www.mbp.gr/wp-content/uploads/2022/07/bk-4519_192-001a.jpg) |
+| Mystras palace and upper town | Modern photograph of medieval remains with conservation and restoration. | **K. Xenikakis**, Archive of the Greek Directorate of Byzantine and Post-Byzantine Antiquities. Capture date and open licence **not established**. | [Record](https://castleroute.culture.gov.gr/en/mistras/) · [Image](https://castleroute.culture.gov.gr/wp-content/uploads/2025/10/7-5.jpg) |
+| Coronation Mantle | Palermo, **1133–1134**; original royal silk garment, subsequently imperial regalia. | Kunsthistorisches Museum, Vienna, through Google Arts & Culture. Photographer, capture date and open licence **not established**. | [Record](https://artsandculture.google.com/asset/the-coronation-mantle-unknown/sgEi1_ZEhqGEPQ?hl=en) · [Image](https://lh3.googleusercontent.com/ci/AL18g_Q8GsiAaOweOe5-JXWOIcC30fXbdnp1808T0Mpxi9mt548vBisWZi2Zf6NVQesSR2rugWnCvQ) |
 
 ## Selection notes and limits
 

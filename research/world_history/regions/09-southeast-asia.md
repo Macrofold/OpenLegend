@@ -126,7 +126,7 @@ The *kris* combines weapon, craft object, heirloom, and spiritual significance i
 
 ## Scope and evidence limits
 
-The [Melaka–Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) adds locally dated household, craft, legal, and commercial detail. The named courts, ports, and settlements in this survey are situated examples; they do not stand for every community in mainland or island Southeast Asia. Most household textiles and buildings have perished, so monuments and imported luxuries are disproportionately visible. Later ethnography helps formulate questions but cannot by itself date a practice to 1200.
+Three situated profiles make the regional contrasts concrete: [Melaka and Ayutthaya](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) develops port neighborhoods, court obligations, and marriage; [Angkor, Bagan, and Vietnamese landscapes](../profiles/east-asia-and-oceania/07-angkor-bagan-and-vietnamese-landscapes.md) follows house plots, farming, donations, ceramics, and local religious change; [Java, Bali, and Philippine communities](../profiles/east-asia-and-oceania/08-java-bali-and-philippine-communities.md) compares interiors, romance, irrigation associations, textiles, dependency, and family life. These are local examples rather than substitutes for every community. Most household textiles and buildings have perished, so monuments and imported luxuries remain disproportionately visible; later ethnography retains its own date.
 
 ## Sources
 
