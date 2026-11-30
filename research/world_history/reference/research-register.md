@@ -1,6 +1,6 @@
 # Research register
 
-**Current state:** complete and ready to read against the broad research brief, reviewed 29 November 2026. Regional research, local profiles, comparative chapters, source review, illustration checks, and navigation are complete. Branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` main commit `5f7faa6f3eae28d886bb175b373830211028c471`.
+**Current state:** expanded review in progress, 30 November 2026. All existing chapters are being read against the original learning goals. The current additions address uneven local detail in northern/eastern Europe, African inland/coastal communities, South India and Central Asia, Southeast Asia and Pacific societies, and the Americas; comparative chapters are also being checked for explanatory usefulness. The next completion boundary is integrated local profiles, source review, and reconciled navigation. Branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` main commit `5f7faa6f3eae28d886bb175b373830211028c471`.
 
 This is the current coverage record for the broad research brief. It records what the collection contains and how to build on it; it is not an activity diary or a claim to exhaust all human history.
 
@@ -49,7 +49,7 @@ Sources include historical objects and documents, archaeological reports, resear
 
 Reviews distinguish an object's manufacture, depicted event, later alteration, modern photograph and reconstruction. They check for unsupported generalization, chronological mistakes, concentrated dependence on one source, and gaps against the requested broad scope. The resulting reference does not pretend that surviving evidence has the same depth for every community.
 
-## Verification record
+## Verification record — 29 November baseline
 
 The completed collection contains **51 Markdown files**: 12 regional surveys, 14 comparative chapters, 17 local profiles, seven reference documents, and the collection index. The reference documents include a geographic finder, parallel chronology and reading routes, this register, and four image registers. The collection has **965 footnotes** and **123 image placements using 118 distinct images**.
 
