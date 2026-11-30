@@ -93,7 +93,7 @@ A humanoid auto-rigger is not an animal pipeline: nonhuman bodies need their own
 
 ## Materials and environments
 
-For a material, specify intended scale, surface type, tiling, Unreal shading model (for example Subsurface Profile, Cloth Fuzz, Eye, Groom, or standard PBR), Master Material Detail Normal layering, and lighting context, and show it on the intended shape under Lumen daylight, shade, and warm local light, not only as a flat swatch. Keep painted appearance separate from actual normal, roughness, and height maps.
+For a material, specify intended scale, surface type, tiling, Unreal shading setup (**Substrate** / Material Layers, Subsurface Profile, Cloth Fuzz, Anisotropic Metal, Masked/POM Chainmail, Eye, Groom, or standard PBR), Master Material Detail Normal layering, optional RGB Material/Wear/Dye/Wetness Masks, and lighting context, and show it on the intended shape under Lumen daylight, shade, and warm local light (plus the active `apps/unreal` renderer profile), not only as a flat swatch. Keep painted appearance separate from actual normal, roughness, and height maps.
 
 For a place or lighting study, preserve useful paths, human and object scale, focal points, readable value groups, and the requested atmosphere (leveraging Nanite static detail, Lumen bounced light, volumetric fog, PCG scatter rules, and World Partition where applicable). Compose around large forms first, then features that come from the place's use and ecology, then a few accents, keeping quieter regions. Compare relevant views and light conditions. A still does not establish moving-camera stability.
 

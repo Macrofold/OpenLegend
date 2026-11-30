@@ -32,8 +32,7 @@ humanoid skeleton merely to use a generator. Nonhuman creatures use an appropria
 route for their anatomy.
 
 Retain accepted clips that meet the brief; preserve their useful timing. A walking
-character normally needs `Idle`, `Walk` and `Run`; the current game requires `Idle` and `Run` in every
-animated character. A request for one extra action adds it to that working set when the destination
+character normally needs `Idle`, `Walk` and `Run`, and every animated game character requires `Idle` and `Run` on its skeleton. In **Unreal Engine 5**, clips live as **independent `AnimSequence` assets** shared across a canonical `USkeleton` (modular body and wearable FBX exports do not duplicate locomotion clips; standalone monolithic exports or legacy release drops retain embedded clips until migrated). A request for one extra action adds it to that working set when the destination
 is the game. A study-only named motion can remain narrower. New game actions follow their native
 action timing; do not change gameplay durations to fit a generated performance.
 
@@ -186,10 +185,9 @@ The planned path carries existing `.clips.json` `seconds`/`groundSpeed` facts fr
 action to its requested output name. Missing gait facts require remeasurement; never substitute zero
 or repeat accepted gait cleanup to hide the gap. Update the game's metadata only from the final
 accepted target clips: catalog `strides` alongside
-the animated file's hash, or the mercenary's values in
-[`mercenary.ts`](../../../apps/client/src/characters/mercenary.ts), under the existing integration workflow.
+the animated file's hash (and the Unreal art recipe / retained mercenary metadata) under the existing integration workflow.
 
-For both simple and full paths, play the actual exported clip on the exported target inside **Unreal Engine 5** at normal speed (and frame-stepped slow playback) and inspect critical contact frames: feet, ground penetration, joint limits, hand/weapon grips, `8`-influence garment deformation, Pose-Space RBF correctives, Chaos Cloth drapes, and held items. Check action names, duration and sampling, loop seams or one-shot endpoints, and preservation of retained motion and appearance. The OpenLegend server moves the authoritative body. Locomotion cycles play in place (`Walk`, `Run`, `Sprint`); one-shot local weight shifts and vertical movement follow the explicit root policy and never become a second world-position authority. A clean source-rig preview does not prove the target character works.
+For both simple and full paths, play the actual exported clip on the exported target inside **Unreal Engine 5** at normal speed (and frame-stepped slow playback) and inspect critical contact frames: feet, ground penetration, joint limits, 30-bone finger hand/weapon grips, `8`-influence garment deformation, Pose-Space RBF correctives, `RBAN` / `AnimDynamics` rigid armor plates and straps, Chaos Cloth drapes, and held items. Check action names, duration and sampling, loop seams or one-shot endpoints, and preservation of retained motion and appearance. The OpenLegend server moves the authoritative body. Locomotion cycles play in place (`Walk`, `Run`, `Sprint`); one-shot local weight shifts and vertical movement follow the explicit root policy and never become a second world-position authority. A clean source-rig preview does not prove the target character works.
 
 `motion=rough` stops at useful readable motion after those checks. `motion=polished` follows the
 [production motion order](../assets-and-animation.md#4-produce-motion-that-serves-an-action) for the
