@@ -84,7 +84,7 @@ Research on early Spanish descriptions of Visayan tattooing shows that tattoos c
 
 One extraordinary 1565 encounter concerned Juanes, a man from Mexico brought across the Pacific as a cabin boy in 1543. After capture he joined a local community, married a chief's daughter, and acquired extensive tattoos. The episode illustrates both coercive beginnings and subsequent personal integration; it is not a simple story of freely chosen cosmopolitan travel.[^tattoos]
 
-![A Visayan couple depicted in the late-sixteenth-century Boxer Codex](https://upload.wikimedia.org/wikipedia/commons/d/d6/Visayans_3.png)
+![A Visayan couple depicted in the late-sixteenth-century Boxer Codex](https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Visayans_3.png/250px-Visayans_3.png)
 
 *A Visayan couple represented in the late-sixteenth-century* Boxer Codex, *c. 1590s. The image offers specific garment, ornament, weapon, and hairstyle references, filtered through the manuscript's colonial project. Unknown artist; Lilly Library, Indiana University; [public-domain reproduction](https://commons.wikimedia.org/wiki/File:Visayans_3.png). The hosted reproduction crops surrounding page space.*
 

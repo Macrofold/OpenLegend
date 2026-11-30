@@ -2,7 +2,7 @@
 
 [Collection index](../README.md) · **Main window:** c. 800–1600 CE, with later comparisons clearly marked. **Scope:** selected settings in the Indian subcontinent, Sri Lanka, the Maldives, Nepal, Kashmir, and Tibet. South Asia was never one costume, climate, religion, or political system.
 
-Continue to the dated profiles of [Himalayan towns and monasteries](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md) and [Bengal, Odisha, and Sri Lanka](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md) for more detailed households, workplaces, images, and local institutions.
+Continue to the dated profiles of [Himalayan towns and monasteries](../profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md), [Bengal, Odisha, and Sri Lanka](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md), and [Tamil temple towns, Vijayanagara, and Malabar](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md) for more detailed households, workplaces, images, and local institutions.
 
 ## 1. Regions and periods to distinguish
 
@@ -59,7 +59,7 @@ At Allur, Chola-period records name land transactions by village assembly member
 
 **Caste requires precision.** *Varṇa* is a broad normative classification prominent in Brahmanical legal literature; *jāti* concerns more specific inherited social groupings. Neither word is simply a synonym for income. Scholarship stresses that prescriptive classifications were influential without being an exact account of every locality's social relations. The evidence for exclusion and hierarchy should be retained, alongside regional variation and historical change.[^16]
 
-**Gender and family.** Inscriptions from c. 800–1200 record male preference and authority but also identify women as donors and participants in social life. They disproportionately preserve the deeds of royalty and wealthy families. Their evidence cannot establish one marriage age, inheritance practice, or degree of freedom for the whole subcontinent.[^17]
+**Gender and family.** Inscriptions from c. 800–1200 record male preference and authority but also identify women as donors and participants in social life. They disproportionately preserve the deeds of royalty and wealthy families.[^17] The [southern Indian profile](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md) supplies specific contrasts: temple women's housing and income, royal and nonroyal donors, and inheritance through women's lines in particular Malabar groups.
 
 The fourteenth-century Maldives provides a pointed comparison. Ibn Battuta's account describes a woman ruler and local practices of dress and marriage that troubled him as an outside jurist. His unsuccessful effort to impose his preferred dress rules shows a gap between one visitor's legal expectations and local life. It is evidence of disagreement, not a reason to adopt his judgments of the inhabitants.[^18]
 

@@ -2,6 +2,8 @@
 
 [Collection index](../README.md) · **Main window:** c. 800–1600 CE; Sogdian examples are explicitly earlier. **Geographic scope:** the Central Asian oases, Mongolia, and connections across the wider steppe. This is a survey of connected environments, not a single “nomad culture.”
 
+Continue to [Panjikent, Merv, and Karakorum](../profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md) for locally dated houses, food production, childhood clothing, marriage documents, water systems, and craft workplaces.
+
 ## 1. A landscape of connections
 
 The useful contrast is between **different livelihoods within a connected landscape**. Mountain valleys, irrigated river oases, grasslands, and deserts offered different combinations of pasture, crops, water, and transport. The Zarafshan–Karakum corridor linked highlands and fertile valleys to desert caravan routes and the Merv oasis. Its surviving sites include towns, irrigation works, caravanserais, water reservoirs, mosques, and shrines. Trade depended on this infrastructure and on locally produced goods, not only on luxurious cargo passing between China and Europe.[^1]
@@ -43,7 +45,7 @@ Documents from the Turfan region bring ordinary obligations into view. Old Uyghu
 
 **The imperial camp.** An elite woman's *ordo* was an establishment of people, animals, resources, and authority. Senior wives could supervise large camps with servants, guards, and administrators. The arrangement of dwellings and seating conveyed precedence. Some imperial interiors used white felt, gold brocade, carpets, pearls, and gems. Portability and luxury were compatible.[^11]
 
-**The oasis house and public building.** Earlier Panjikent provides an especially rich comparison: wealthy houses included reception rooms with painted walls and carved wood. These belonged to a setting of merchants, aristocrats, and cultural exchange. They should not be assigned wholesale to Islamic Samarkand several centuries later.[^12]
+**The oasis house and public building.** Earlier Panjikent provides an especially rich comparison: wealthy houses included reception rooms with painted walls and carved wood. These belonged to a setting of merchants, aristocrats, and cultural exchange.[^12] The [local household study](../profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md) follows the people, crops, rented shops, clothing, and religious practices associated with these interiors, then compares later Merv and Karakorum.
 
 **Timurid monuments.** Monumental portals, glazed tile, tall minarets, and large double domes gave religious and royal buildings extraordinary visual presence. Patronage supported mosques, madrasas, Sufi establishments, and shrines. Women also commissioned architecture. Such monuments depended on accumulated wealth, skilled labour, and political authority; they were not the ordinary house type.[^9]
 

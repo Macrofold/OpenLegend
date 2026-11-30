@@ -118,6 +118,29 @@ The links below were discovered on the named institutional pages and their image
 | Mystras palace and upper town | Modern photograph of medieval remains with conservation and restoration. | **K. Xenikakis**, Archive of the Greek Directorate of Byzantine and Post-Byzantine Antiquities. Capture date and open licence **not established**. | [Record](https://castleroute.culture.gov.gr/en/mistras/) · [Image](https://castleroute.culture.gov.gr/wp-content/uploads/2025/10/7-5.jpg) |
 | Coronation Mantle | Palermo, **1133–1134**; original royal silk garment, subsequently imperial regalia. | Kunsthistorisches Museum, Vienna, through Google Arts & Culture. Photographer, capture date and open licence **not established**. | [Record](https://artsandculture.google.com/asset/the-coronation-mantle-unknown/sgEi1_ZEhqGEPQ?hl=en) · [Image](https://lh3.googleusercontent.com/ci/AL18g_Q8GsiAaOweOe5-JXWOIcC30fXbdnp1808T0Mpxi9mt548vBisWZi2Zf6NVQesSR2rugWnCvQ) |
 
+## Profile — Chumash, Makah and Yup’ik coastal worlds
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Chumash tomol crossing | Modern photograph of a living/revived maritime tradition; useful for hull form, seating and scale. Photograph date not stated. | **Robert Schwemmer, NOAA**, via NPS. Federal-agency credit is supplied; the page does not state a separate per-image license. | [Record](https://www.nps.gov/places/000/chumash-on-anacapa-island.htm) · [Image](https://www.nps.gov/common/uploads/cropped_image/primary/E1BBCE3A-D1B7-AC19-C328895BA1971F52.jpg?mode=crop&quality=90&width=1600) |
+| Ozette comb and basketry | Original waterlogged objects photographed during investigation; the major slide deposit is variably dated to the sixteenth century or1700 in the cited literature. | Figure6 in **Gary C. Wessen**’s project history, after **Ruth Kirk2015**, pp.16,33. Open reuse license not established; photographer/publisher rights retained. | [Record](https://www.northwestanthropology.com/history-ozette-archaeological-project) · [Image](https://images.squarespace-cdn.com/content/v1/5a3be988017db211a8409aea/cff599d4-a9a4-48f9-b0ff-06913beb36dd/Ozette.6.B.jpg) |
+
+## Profile — Mayapán, Mixtec Oaxaca and Purépecha lake country
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Mayapán ceremonial center | Modern photograph of surviving/restored masonry, principally the Late Postclassic city; ordinary roofs and furnishings do not survive in this view. | **INAH**; individual photographer/date not identified for this file. Portal default **CC BY-NC-ND4.0**, unless otherwise credited; no commercial game-asset permission implied. | [Record](https://lugares.inah.gob.mx/es/node/4439) · [Image](https://lugares.inah.gob.mx/sites/default/files/zonas/ZA_Mayapan.jpg) · [Terms](https://lugares.inah.gob.mx/en/node/5251) |
+| Codex Zouche-Nuttall, page52 | Fifteenth–sixteenth-century Mixtec manuscript depicting an earlier episode in Lord8 Deer’s dynastic history; nose-piercing ceremony. | **© Trustees of the British Museum/Art Resource, NY**, reproduced by LACMA. No open reuse license established. | [Record](https://unframed.lacma.org/node/947) · [Image](https://unframed.lacma.org/sites/default/files/attachments/codex-nuttall_52_nose-piercing-copy1.jpg) |
+| Tzintzuntzan yácatas | Modern photograph of archaeological masonry; rounded platform faces and lake setting, not intact original temple buildings. | **INAH**; photographer/date not stated. Portal default **CC BY-NC-ND4.0**, unless otherwise credited. | [Record](https://lugares.inah.gob.mx/es/node/5548) · [Image](https://lugares.inah.gob.mx/sites/default/files/styles/max_650x650/public/2023-05/tzintzuntzan_opinion.JPG?itok=9m1TcQrn) |
+
+## Profile — Muisca and Tairona Colombia
+
+| Reference | Date, place and evidential type | Credit and rights | Verified links |
+|---|---|---|---|
+| Muisca votive figure | Guatavita, Cundinamarca; tumbaga, broadly600–1600;8cm high. Original small offering, not a life-size portrait. | **Museo del Oro/Banco de la República**. Photographer/date and open reuse license not established. | [Record](https://enciclopedia.banrepcultural.org/index.php/Muisca) · [Image](https://enciclopedia.banrepcultural.org/images/8/82/O0675501.jpg) |
+| Ciudad Perdida terraces and huts | Photograph **9May2013**; archaeological stone terraces with **modern thatched structures/reconstructions**. | **McKay Savage**, **CC BY2.0**, unmodified. The photographer’s historical commentary is not adopted as an archaeological authority. | [Record](https://commons.wikimedia.org/wiki/File:Colombia_-_Ciudad_Perdida_trek_77.jpg) · [Image](https://upload.wikimedia.org/wikipedia/commons/3/3f/Colombia_-_Ciudad_Perdida_trek_77.jpg) · [License](https://creativecommons.org/licenses/by/2.0/) |
+| Tairona figure pendant,69.7.10 | Colombia, broadly900–1600; original cast ornament,13.7cm high. | **The Metropolitan Museum of Art**, Gift of H.L.Bache Foundation,1969; **public domain** image. | [Record](https://www.metmuseum.org/art/collection/search/309540) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/309540/1907006/main-image) |
+
 ## Selection notes and limits
 
 - Images were selected for identifiable materials, construction, dress, work or play. They are not literal depictions of Open Legend.

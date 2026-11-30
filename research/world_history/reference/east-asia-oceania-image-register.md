@@ -1,6 +1,6 @@
 # Image references: East Asia, Southeast Asia, Oceania, and Australia
 
-These are externally hosted scholarly reference images. No image payload is stored in Git, no game asset selection is made, and the document's code license does not relicense third-party images. Rights and provenance were checked on the linked records on 2026-11-29. A surviving object, modern site photograph, and reconstruction provide different kinds of evidence.
+These are externally hosted scholarly reference images. No image payload is stored in Git, no game asset selection is made, and the document's code license does not relicense third-party images. Original records were checked on 2026-11-29; the additions identified below were checked on 2026-11-30. A surviving object, modern site photograph, and reconstruction provide different kinds of evidence.
 
 ## China, Korea, and Japan
 
@@ -73,3 +73,33 @@ These are externally hosted scholarly reference images. No image payload is stor
 | Greg Shelton with an eel basket at Kurtonitj | Contemporary photograph of the ranger and continuing landscape; modern clothing, not a historical reconstruction | [National Museum of Australia](https://www.nma.gov.au/defining-moments/resources/budj-bim-cultural-landscape); photographer and reuse rights not established | [Image](https://www.nma.gov.au/__data/assets/image/0004/720328/MA101848546-Greg-Shelton-1200w.jpg) |
 | Wagadagam terrace, Mabuyag | Modern archaeological-site photograph published 2020; cultivated appearance in earlier periods is not preserved intact | Duncan Wright, Australian National University; [Archaeological Institute of America page](https://archaeology.org/news/2020/08/11/200811-mabuiag-island-banana/). No open image license established | [Image](https://archaeology.org/wp-content/uploads/2020/08/Australia-Wagadagam-Terrace.jpg) |
 | Kuk Phase 5 ditches | Excavation photographs from 1975; exposed profiles and junctions, not working fields | Klim Gollan, Kuk archive; [Bayliss-Smith, Golson, and Hughes (2017), Figure 15.9](https://press-files.anu.edu.au/downloads/press/n2540/html/ch15.xhtml). Book CC BY-NC-ND 4.0; individual photographic rights not separately established | [Image](https://press-files.anu.edu.au/downloads/press/n2540/html/image/fig1509.jpg) |
+
+## Added local profiles: mainland and island Southeast Asia
+
+Records checked 2026-11-30. The dating of a monument or manuscript is distinct from the date of its photograph.
+
+| Image | Date and evidential limit | Source, credit, and verified rights | Rendering URL |
+| --- | --- | --- | --- |
+| Bayon food preparation relief | Broadly late twelfth–early thirteenth century; photograph 2014-08-08. A composed carved scene, not a candid record | Michael Gunther. [Commons record](https://commons.wikimedia.org/wiki/File:Preparing_Food_Bayon1122.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified | [Image](https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Preparing_Food_Bayon1122.jpg/1280px-Preparing_Food_Bayon1122.jpg) |
+| Myazedi inscription, Mon face | Inscription c. 1112–1113; photograph 2007-02-07. One face of a multilingual monument | Hybernator. [Commons record](https://commons.wikimedia.org/wiki/File:Myazedi-Inscription-Mon.JPG), released into the public domain by the photographer | [Image](https://upload.wikimedia.org/wikipedia/commons/f/fa/Myazedi-Inscription-Mon.JPG) |
+| Vietnamese elephant dish | Fifteenth–sixteenth century; kiln and purchaser not identified by object record | The Met, 1998.213. [Object record](https://www.metmuseum.org/art/collection/search/40001), Public Domain | [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/40001/150353/main-image) |
+| Majapahit piggy bank | Java, 1300s–1400s; terracotta, 24.2 cm high. A surviving object, not proof of every household's possessions | Cleveland Museum of Art, John L. Severance Fund, 1980.16. [Object record](https://www.clevelandart.org/art/1980.16), CC0 | [Image](https://openaccess-cdn.clevelandart.org/1980.16/1980.16_web.jpg) |
+| Tegallalang rice terraces | Photograph January 2014. Illustrates slope, fields, and vegetation; does not date these particular terraces to 1072 | Philip Nalangan. [Commons record](https://commons.wikimedia.org/wiki/File:Tegallalang_Rice_Terraces_Bali_1.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unmodified | [Image](https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Tegallalang_Rice_Terraces_Bali_1.jpg/1280px-Tegallalang_Rice_Terraces_Bali_1.jpg) |
+| Visayan couple in the Boxer Codex | Late sixteenth century, c. 1590s; Commons metadata specifies 1595. Colonial manuscript representation; not a population-wide costume chart | Unknown artist; Lilly Library, Indiana University. [Commons record](https://commons.wikimedia.org/wiki/File:Visayans_3.png), public-domain reproduction. Hosted version crops surrounding page space; its served thumbnail is used | [Image](https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Visayans_3.png/250px-Visayans_3.png) |
+
+## Added local profile: Pacific villages and Hawaiian households
+
+Records checked 2026-11-30.
+
+| Image | Date and evidential limit | Source, credit, and verified rights | Rendering URL |
+| --- | --- | --- | --- |
+| Airai bai, Palau | Photograph 2023-12-14. Maintained building, not untouched medieval fabric | Ananari. [Commons record](https://commons.wikimedia.org/wiki/File:Airai_Bai.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified | [Image](https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Airai_Bai.jpg/1280px-Airai_Bai.jpg) |
+| Kahuku agricultural ridges | Modern photograph, capture date unspecified; article updated 2024-12-05. Pasture vegetation overlies earlier field features dated by excavation | National Park Service; [article](https://www.nps.gov/articles/000/a-fertile-landscape-havo.htm). Image credited NPS with no separate photographer or copyright notice; [NPS policy](https://www.nps.gov/aboutus/disclaimer.htm) treats NPS-created work as public domain unless otherwise indicated | [Image](https://www.nps.gov/articles/000/images/Kahuku-unit_HAVO.jpeg?autorotate=false&maxwidth=1300) |
+
+## Added comparative weapons image
+
+Record checked 2026-11-30; used in [Weapons, armor, and war](../themes/02-weapons-armor-and-war.md).
+
+| Image | Date and evidential limit | Source, credit, and verified rights | Rendering URL |
+| --- | --- | --- | --- |
+| Qaitbay's mail-and-plate shirt | Probably Egyptian, c. 1468–1496. Royal armor and qualified attribution of later Ottoman capture; not average troop equipment | The Met, 2016.99, Purchase, Arthur Ochs Sulzberger Gift, and Rogers, Acquisitions and Fletcher Funds, 2016. [Object record](https://www.metmuseum.org/art/collection/search/702966), Public Domain | [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/702966/1587063/main-image) |

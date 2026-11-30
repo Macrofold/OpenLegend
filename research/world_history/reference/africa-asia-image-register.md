@@ -394,3 +394,21 @@
 - **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg).
 - **Rendering URL:** <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg/960px-Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg>.
 - **Rights/credit:** Jean-Pierre Dalbéra, **CC BY 2.0**, verified in the Commons file record; unmodified external reference.
+
+### AA41 — Panjikent reception hall reconstruction
+
+- **Used in:** [10-panjikent-merv-and-karakorum.md](../profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md).
+- **Subject/date:** Early medieval Panjikent, Tajikistan; modern reconstruction published in Marshak (2002).
+- **Image type:** Interpretive architectural drawing, not a surviving room.
+- **Canonical source:** [Encyclopaedia Iranica, figure 3](https://www.iranicaonline.org/articles/panjikant/).
+- **Rendering URL:** <https://www.iranicaonline.org/img/ot_grp1/panjikant_fig_10.jpg>.
+- **Rights/credit:** Reconstruction by B. Marshak and E. Buklaeva. No open reuse license verified; external research reference.
+
+### AA42 — Karakorum workshop finds
+
+- **Used in:** [10-panjikent-merv-and-karakorum.md](../profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md).
+- **Subject/date:** Fourteenth-century workshop assemblage, Karakorum, Mongolia; modern photograph, date unspecified.
+- **Image type:** Excavated objects.
+- **Canonical source:** [University of Bonn project, figure 9](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum).
+- **Rendering URL:** <https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/medienordner/projekte/karakorum/fig-9_workshop-finds.jpg/@@images/image/leadimagesize>.
+- **Rights/credit:** © E. Pohl, University of Bonn. No open reuse license verified; external research reference.

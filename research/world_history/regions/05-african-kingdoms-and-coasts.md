@@ -2,6 +2,8 @@
 
 **Scope:** selected African societies south of the Sahara, principally c. 900–1600 CE, with earlier foundations and clearly marked later evidence. North Africa has a [separate chapter](04-north-africa-and-west-asia.md). “Medieval Africa” is a convenient date range, not a continent-wide stage of development. [Collection index](../README.md).
 
+For detailed local settings, continue to [Tadmekka, Old Dongola, and Harlaa](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md), [Songo Mnara and Great Zimbabwe](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md), and [the Great Lakes and Kongo](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md). These profiles follow food, houses, craft work, family resources, and changing institutions alongside courts and monuments.
+
 ## A continent of different connected worlds
 
 | Historical setting | Landscape and connections | Distinctive reference |
@@ -28,6 +30,8 @@ Ibn Battuta's account of his 1352–53 journey is vivid but judgmental. He descr
 Timbuktu became a celebrated center of Islamic learning linked to wider scholarly networks. Yet the surviving manuscript collections span many centuries. A beautiful eighteenth- or nineteenth-century copy is not automatically a medieval artifact. The Library of Congress exhibition includes law, commerce, astronomy, arithmetic, and religious instruction; dated examples show why “a manuscript from Timbuktu” is insufficient dating information.[^12]
 
 Knowledge also traveled through speech, performance, practice, and apprenticeship. Writing and oral transmission coexisted; neither “all knowledge was oral” nor “every inhabitant was literate” follows from the evidence. Scholarly manuscript collections disproportionately represent people and institutions able to preserve books.[^12]
+
+The [Tadmekka case](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md#1-tadmekka-living-at-a-saharan-trading-junction) adds an archaeological view of a different Sahelian town: crop remains, grain supplies, textile fibers, and goldworking connect distant exchange with daily provisioning.
 
 ### Hausa cities and Kanem–Borno: a different central Sahel
 
@@ -71,6 +75,8 @@ At **Lalibela**, churches were cut from living rock, with passages and drainage 
 
 Ethiopian monasteries supported manuscript production and learning in **Ge‘ez**. Powerful patrons could donate decorated books for liturgical use. Their images transformed inherited pictorial conventions locally, joining material skill, devotion, and patronage.[^7]
 
+For ordinary dwellings and religious change, the [Old Dongola and Harlaa profile](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md) compares a Nubian river town's household continuity with an eastern Ethiopian Muslim settlement's stone houses, bead workshops, and food practices. These complement the highland churches and books described here.
+
 ## The Swahili coast: houses, meals, and maritime connections
 
 Kilwa and Songo Mnara were African coastal towns integrated into Indian Ocean exchange. Gold and ivory from inland networks could be exchanged for imported luxury goods. Kilwa minted currency, and coral stone and lime mortar supported mosques, houses, and palatial architecture. Imported ceramics could become prestigious furnishings and even architectural decoration. These cities were not merely foreign enclaves attached to an empty coast.[^8]
@@ -94,6 +100,8 @@ Great Zimbabwe's walls use fitted granite without mortar, taking advantage of lo
 Cattle, agriculture, gold, and regional exchange underpinned power, while imported objects connect the settlement to distant networks. Archaeological finds include foreign glass and ceramics and coins from Kilwa. This does not mean every resident regularly met an overseas merchant; goods often traveled through several intermediaries.[^9]
 
 Soapstone bird sculptures are distinctive, but their precise original meanings remain uncertain. Royal or ancestral associations are interpretations rather than fully decoded theology. That uncertainty is itself educational: archaeology can recover an object while leaving part of its significance unresolved.[^20]
+
+Occupation continued into the seventeenth century as political importance shifted; the settlement was not entirely abandoned around 1450.[^26] The [household profile](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md) adds water storage, earth-built houses, and goldworking beyond monumental enclosures.
 
 ## Social distinctions, family, and appearance
 
@@ -139,3 +147,4 @@ Consulted 2026-11-29. This broad survey and its linked profile sample dated soci
 [^23]: Nigeria's National Commission for Museums and Monuments, [“Ancient Kano City Walls and Associated Sites,” UNESCO Tentative List submission](https://whc.unesco.org/en/tentativelists/5171/). State-party description, not an inscribed World Heritage designation; present palace divisions and market lanes are not assigned an unchanged medieval date.
 [^24]: Carlos Magnavita's research team, Frobenius Institute and University of N'Djamena partners, [“The Lake Chad Region as a Crossroads”](https://www.frobenius-institut.de/en/research/beendete-projekte/the-lake-chad-region-as-a-crossroads-first-archaeological-and-oral-historical-investigations-into-early-kanem-borno-and-its-intra-african-connections), project results. Site identification and direction of connections remain interpretations; the source's continental superlatives are not needed here.
 [^25]: Humphrey J. Fisher and Virginia Rowland, [“Firearms in the Central Sudan,” *Journal of African History* 12.2 (1971), 215–239](https://doi.org/10.1017/S0021853700010641), public extract and notes quoting Ibn Furtu. Paraphrased; the exact origins of individual foreign military groups require caution.
+[^26]: Shadreck Chirikure, [“New Perspectives on the Political Economy of Great Zimbabwe,” *Journal of Archaeological Research* 28 (2020), 139–186](https://doi.org/10.1007/s10814-019-09133-w), chronology and later occupation.

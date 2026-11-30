@@ -10,7 +10,7 @@ Angkor's stone temples belonged to a much larger inhabited landscape. Residentia
 
 This changes how to imagine the city. Moving from a causeway to a neighboring home meant crossing between different building materials, levels of wealth, and kinds of work. The surviving sandstone architecture is the durable portion of a settlement whose timber and other perishable buildings are much less visible today.[^angkorhouse]
 
-![People preparing food in a relief at the Bayon](https://upload.wikimedia.org/wikipedia/commons/f/f9/Preparing_Food_Bayon1122.jpg)
+![People preparing food in a relief at the Bayon](https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Preparing_Food_Bayon1122.jpg/1280px-Preparing_Food_Bayon1122.jpg)
 
 *Cooking vessels and food preparation in the Bayon's south outer gallery, from the monument's broadly late twelfth–early thirteenth-century setting. The relief is a composed representation of activity. Photograph: Michael Gunther, 2014, [CC BY-SA 4.0; source](https://commons.wikimedia.org/wiki/File:Preparing_Food_Bayon1122.jpg), unmodified.*
 

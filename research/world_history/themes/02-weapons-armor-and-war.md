@@ -50,6 +50,34 @@ Likewise, a seventeenth- or eighteenth-century Japanese suit may preserve older 
 
 **Guns.** Early firearms overlap with elaborate armor, bows and pole weapons. See the dated examples in [Technology](01-technology-and-chronology.md). A late-medieval atmosphere can include them; a fictional exclusion is a creative choice that needs no invented historical justification.
 
+## Three connected military worlds beyond western Europe
+
+### China and the Tibetan–Inner Asian connections
+
+**Lamellar** armor joins many small plates to one another with lacing, rather than attaching every plate to a supporting coat. A Tibetan neck-and-shoulder defense dated to the fourteenth–sixteenth centuries preserves iron plates, leather, and textile; the Met compares its detachable arrangement with an early-fifteenth-century Chinese *Lady Wenji* scroll. Lamellar equipment circulated across the Mongol imperial world. Its construction required a leatherworker's knowledge as well as metalworking: damaged ties and misplaced plates affect the connected defense.[^lamellar]
+
+**Brigandine** uses a different construction: plates riveted inside a cloth cover. A published study of a Ming example at Hangzhou's Arts and Crafts Museum examines this combination and its manufacturing process. The Ming span, 1368–1644, is broad; this evidence should not make every fourteenth-century Chinese soldier a brigandine wearer.[^ming-brigandine]
+
+Chinese **jian** have straight, double-edged blades; **dao** are single-edged and include several blade shapes. Early-Ming forces adopted saber forms associated with Mongol armies, while fifteenth–sixteenth-century imports from Japan helped spread disk-shaped guards. Imported models could change a locally made weapon without replacing its entire tradition. Later Qing examples must still be dated individually.[^chinese-sabers]
+
+### Mamluk training and Ottoman-connected equipment
+
+**Furūsiyya** encompassed horsemanship and martial skills. A late-fourteenth-century Mamluk training text, surviving in a later manuscript, was written by a royal-barracks instructor for other teachers. Its lance exercises included solo maneuvers, practice combat between two riders, and coordinated team exercises. Professional mounted warfare therefore required instruction and collective rehearsal, not simply ownership of a horse and curved sword.[^furusiyya]
+
+Sultan Qaitbay's armor, c. 1468–1496, combines mail with eighty-seven steel plates decorated in gold. It exemplifies elite protection and royal display rather than an average soldier's issue. The Met considers it likely to have entered the Ottoman arsenal following Egypt's conquest in 1517: surviving equipment could change political owners.[^qaitbay]
+
+![Mamluk shirt combining mail with decorated steel plates](https://collectionapi.metmuseum.org/api/collection/v1/iiif/702966/1587063/main-image)
+
+*Shirt of mail and plate associated with Sultan Qaitbay, probably Egyptian, c. 1468–1496. The Met, 2016.99; Public Domain. The rigid plates sit within a flexible mail garment, making the mixed construction visible. [Object record](https://www.metmuseum.org/art/collection/search/702966).*
+
+Composite bows likewise combine materials: a wood core, horn on the belly facing the archer, sinew on the outer back, and adhesive. The materials work together under bending. Turkish and Iranian collections preserve this construction, although many intact museum bows are later than 1600; a documented Turkish set of 1719–1720 is a **later technical comparison**, not a medieval object's date. Bowyers, cordage makers, fletchers, and protective cases belong beside the celebrated mounted archer.[^composite-bow][^turkish-bow]
+
+### South Indian blades and imported components
+
+The **khanda** is a straight, double-edged sword, often widening toward its tip. A South Indian example dated to the sixteenth–seventeenth centuries preserves a form with much older sculptural precedents. Straight swords continued alongside curved **talwar** forms; neither “all Indian swords are curved” nor a single pan-Indian style fits the evidence.[^khanda]
+
+A sixteenth-century **katar** from Thanjavur combines an Indian hilt with a European blade. Its transverse grip sits between side bars, aligning the hand behind the blade. This is a concrete example of local design incorporating imported material. **Comparative interpretation:** a multicultural armory can distinguish blade source, hilt workshop, training tradition, and owner's resources independently. Shared components need not make every weapon look alike.[^katar]
+
 ## Status, cost and the supporting professions
 
 Large armor-making centers exported their products. Workshops and family businesses could be associated with particular courts, and a city's reputation could matter as much as an individual maker's name. Milanese and German centers are well documented for later medieval and Renaissance production. This supports a world of specialized regional suppliers rather than every settlement having an equally capable master armorer.[^14]
@@ -71,6 +99,16 @@ The wider supply burden also mattered. English Heritage records requisitioned pr
 - A siege-inspired story can focus on a food convoy, an evacuation agreement, repairing a well or negotiating surrender. Historical grounding can broaden the available play beyond killing.
 
 ## Sources
+
+[^lamellar]: The Met, [Lamellar Shoulder Defenses, Tibetan, fourteenth–sixteenth century](https://www.metmuseum.org/art/collection/search/788894), 2023.580.7a, b. Construction, Mongol-period circulation, and the comparison with a fifteenth-century Chinese scroll; maintenance implication is a material inference.
+[^ming-brigandine]: [“Research on the Manufacturing Process and Restoration of a Brigandine of the Ming Dynasty—A Case Study of the Brigandine Exhibited in Hangzhou Arts and Crafts Museum”](https://doi.org/10.1080/17416124.2024.2316985), *Arms & Armour* 21 (2024). Published abstract consulted through [ResearchHub's bibliographic reproduction](https://www.researchhub.com/paper/6164180/research-on-the-manufacturing-process-and-restoration-of-a-brigandine-of-the-ming-dynasty-a-case-study-of-the-brigandine-exhibited-in-hangzhou-arts-and-crafts-museum); detailed restoration findings are not claimed here.
+[^chinese-sabers]: Philip M. W. Tom, [“Some Notable Sabers of the Qing Dynasty at The Metropolitan Museum of Art”](https://resources.metmuseum.org/resources/metpublications/pdf/Notable_Sabers_of_the_Qing_Dynasty_at_MMA_The_Metropolitan_Museum_Journal_v_36_2001.pdf), *Metropolitan Museum Journal* 36 (2001), especially pp. 207–209 on earlier developments. Later Qing objects are not assigned Ming dates.
+[^furusiyya]: British Library, [Or 9015: Anonymous treatise on horsemanship and the arts of the lance](https://searcharchives.bl.uk/catalog/032-003477091). Composition dated around the late fourteenth century; surviving copy seventeenth–eighteenth century.
+[^qaitbay]: The Met, [Shirt of Mail and Plate of Sultan Qaitbay](https://www.metmuseum.org/art/collection/search/702966), 2016.99. Attribution, materials, decoration, and qualified account of transfer to Istanbul.
+[^composite-bow]: David G. Alexander, with Stuart W. Pyhrr and Will Kwiatkowski, [*Islamic Arms and Armor in The Metropolitan Museum of Art*](https://resources.metmuseum.org/resources/metpublications/pdf/Islamic_Arms_and_Armor_in_The_Metropolitan_Museum_of_Art.pdf), 2015, p. 299, bow-construction discussion (PDF p. 312). Indexed text consulted; the publication spans many centuries.
+[^turkish-bow]: The Met, [Composite Bow with Forty Arrows, Turkish, 1719–1720](https://www.metmuseum.org/art/collection/search/32139), 35.113.1a–oo, explicitly later material comparison.
+[^khanda]: The Met, [Sword (Khanda), South India, sixteenth–seventeenth century](https://www.metmuseum.org/art/collection/search/894666), 2023.129. Straight-sword form, older iconography, and regional persistence.
+[^katar]: The Met, [Dagger (Katar), Thanjavur, sixteenth century](https://www.metmuseum.org/art/collection/search/31426), 36.25.1029. Indian mounting and European blade attribution; grip arrangement visible in the object photographs.
 
 [^1]: The Met, [Art of the Samurai: Japanese Arms and Armor, 1156–1868](https://www.metmuseum.org/exhibitions/listings/2009/art-of-the-samurai). The exhibition spans beyond this collection's core period.
 [^2]: Dirk H. Breiding, The Met, [The Function of Armor in Medieval and Renaissance Europe](https://www.metmuseum.org/essays/the-function-of-armor-in-medieval-and-renaissance-europe).
