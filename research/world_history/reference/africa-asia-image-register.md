@@ -358,3 +358,21 @@
 - **Canonical source:** [Timothy Insoll and colleagues, “Material cosmopolitanism,” figure 5](https://doi.org/10.15184/aqy.2020.169).
 - **Rendering URL:** <https://static.cambridge.org/binary/version/id/urn:cambridge.org:id:binary-alt:20220210143140-93688-optimisedImage-S0003598X20001696_fig5.jpg>.
 - **Rights/credit:** Photographs by T. Insoll; **CC BY-NC-ND 4.0**. Shown unmodified as a research reference; this license does not clear commercial game-art reuse.
+
+### AA37 — Songo Mnara interior spaces
+
+- **Used in:** [08-songo-mnara-and-great-zimbabwe.md](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md).
+- **Place/date:** Songo Mnara, Tanzania, principally late fourteenth–early sixteenth centuries; photograph 28 February 2016.
+- **Image type:** Modern photograph of roofless archaeological remains.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Ruins_of_Songo_Mnara,_inside_the_main_building.jpg).
+- **Rendering URL:** <https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Ruins_of_Songo_Mnara%2C_inside_the_main_building.jpg/960px-Ruins_of_Songo_Mnara%2C_inside_the_main_building.jpg>.
+- **Rights/credit:** Plouf250, **CC BY-SA 4.0**, explicitly in the file record; unmodified external reference.
+
+### AA38 — Great Zimbabwe gold-processing crucibles
+
+- **Used in:** [08-songo-mnara-and-great-zimbabwe.md](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md).
+- **Object/date/place:** Small technical ceramic vessels from Fireguard Midden, Great Zimbabwe; the excavated occupation belongs principally to the fifteenth–early seventeenth centuries; photograph published 2023.
+- **Image type:** Modern archaeological object photographs, figure 5 in the cited research.
+- **Canonical source:** [Jasmine Vieri et al., “Archaeological science, globalisation, and local agency,” figure 5](https://link.springer.com/article/10.1007/s12520-023-01811-7/figures/5).
+- **Rendering URL:** <https://media.springernature.com/lw685/springer-static/image/art%3A10.1007%2Fs12520-023-01811-7/MediaObjects/12520_2023_1811_Fig5_HTML.jpg>.
+- **Rights/credit:** Vieri, Chirikure, Lane, and Martinón-Torres (2023), **CC BY 4.0**, under the article license; individual photographer not specified in the figure caption.
