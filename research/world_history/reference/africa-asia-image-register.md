@@ -331,3 +331,30 @@
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/910069).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/910069/2313204/main-image>.
 - **Rights/credit:** **Public Domain**, explicitly on object record; photographer not named. Purchase, Harris Brisbane Dick Fund and funds from various donors, 2024.
+
+### AA34 — Experimental Tadmekka casting molds
+
+- **Used in:** [07-tadmekka-dongola-and-harlaa.md](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md).
+- **Object/date/place:** Modern experimental reconstruction of gold-casting equipment excavated at Tadmekka, Mali; the medieval archaeological material dates to the early Islamic trading settlement.
+- **Image type:** Photograph of modern replicas and experimental products, explicitly distinguished from excavated medieval coins.
+- **Canonical source:** [Northwestern University/Art Institute of Chicago project](https://scienceforart.northwestern.edu/projects-proposals/projects/tadmekka.html).
+- **Rendering URL:** <https://scienceforart.northwestern.edu/images/projects-proposals/projects/tadmekka/box-replica.jpg>.
+- **Rights/credit:** Northwestern University/Art Institute of Chicago research project; individual photographer and open reuse license not established. External reference only; not a cleared game asset.
+
+### AA35 — Fourteenth-century Dongola household compound
+
+- **Used in:** [07-tadmekka-dongola-and-harlaa.md](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md).
+- **Object/date/place:** Archaeological plan of the fourteenth-century compound U.242/243/244/246/259, Old Dongola, Sudan; published 2024.
+- **Image type:** Modern measured archaeological drawing with modern analytical overlays.
+- **Canonical source:** [Maciej Wyżgoł, “Households in Transition,” figure 3](https://link.springer.com/article/10.1007/s10437-024-09584-7/figures/3).
+- **Rendering URL:** <https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs10437-024-09584-7/MediaObjects/10437_2024_9584_Fig3_HTML.png>.
+- **Rights/credit:** Drawing by A. Wujec, published in Wyżgoł 2024; **CC BY 4.0** under the article's open license, with attribution.
+
+### AA36 — Harlaa bead and shell workshop finds
+
+- **Used in:** [07-tadmekka-dongola-and-harlaa.md](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md).
+- **Object/date/place:** Beads, drilling equipment, and worked marine shells from medieval Harlaa, eastern Ethiopia; archaeological material illustrated in a 2021 article.
+- **Image type:** Modern archaeological photographs, not an intact medieval workshop scene.
+- **Canonical source:** [Timothy Insoll and colleagues, “Material cosmopolitanism,” figure 5](https://doi.org/10.15184/aqy.2020.169).
+- **Rendering URL:** <https://static.cambridge.org/binary/version/id/urn:cambridge.org:id:binary-alt:20220210143140-93688-optimisedImage-S0003598X20001696_fig5.jpg>.
+- **Rights/credit:** Photographs by T. Insoll; **CC BY-NC-ND 4.0**. Shown unmodified as a research reference; this license does not clear commercial game-art reuse.
