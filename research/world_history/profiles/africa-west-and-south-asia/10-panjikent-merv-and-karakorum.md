@@ -20,7 +20,7 @@ Panjikent overlooked the Zarafshan valley east of Samarkand. This was an agricul
 
 ![Reconstruction drawing of a Panjikent reception hall with wooden columns, wall paintings, and perimeter seating](https://www.iranicaonline.org/img/ot_grp1/panjikant_fig_10.jpg)
 
-*Modern reconstruction of a Panjikent reception hall, by B. Marshak and E. Buklaeva, reproduced from Marshak (2002), figure 10, in [Encyclopaedia Iranica](https://www.iranicaonline.org/articles/panjikant/). The drawing reconstructs the building above its surviving remains; it is not a preserved medieval interior. Rights and provenance: [AA41](../../reference/africa-asia-image-register.md#aa41-panjikent-reception-hall-reconstruction).*
+*Panjikent reception hall: modern reconstruction by B. Marshak and E. Buklaeva, reproduced from Marshak (2002), figure 10, in [Encyclopaedia Iranica](https://www.iranicaonline.org/articles/panjikant/). Rights and provenance: [AA41](../../reference/africa-asia-image-register.md#aa41--panjikent-reception-hall-reconstruction).*
 
 An individual excavated house makes the smaller scale clearer. In Sector XXVI-north, a household described by the excavators as a prosperous commoner's had a vaulted ground-floor room, entrance space, and granary, with four rooms upstairs. Two upper rooms extended over a covered alley. A separate eighth-century suburban house had storage on both floors and an auxiliary room appropriate to a farm household. Town and country were connected through buildings used for storing crops, not merely through distant commercial journeys.[^4]
 
@@ -70,7 +70,7 @@ Excavations beside a principal street identified fine metalworking, glass and ge
 
 ![Karakorum workshop finds including a ceramic vessel and decorated metalwork tools or models](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/medienordner/projekte/karakorum/fig-9_workshop-finds.jpg/@@images/image/leadimagesize)
 
-*Fourteenth-century workshop finds west of the excavated street, Karakorum. Photograph © E. Pohl, University of Bonn; [project account](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum), figure 9. These are excavated craft materials, not a modern reconstruction of a complete shop. [AA42](../../reference/africa-asia-image-register.md#aa42-karakorum-workshop-finds).*
+*Fourteenth-century workshop finds, Karakorum. Photograph © E. Pohl, University of Bonn; [project account](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum), figure 9. [AA42](../../reference/africa-asia-image-register.md#aa42--karakorum-workshop-finds).*
 
 Skilled migration was often coercive. Some artisans had been transported as captives, while administrators and religious specialists also moved within the empire. A culturally mixed capital could create opportunities and striking combinations of objects while retaining profound inequalities in who could leave, choose an employer, or control the rewards of work.[^15]
 

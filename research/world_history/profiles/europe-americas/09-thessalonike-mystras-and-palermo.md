@@ -30,7 +30,7 @@ The countryside supplied energy as well as food. A **1136** monastic foundation 
 
 Nearby **Rentina** offers a contrast to the great port. The Museum of Byzantine Culture presents its finds within the world of fortified settlements that supervised passes, sheltered surrounding populations during war and accommodated productive activity inside and outside their walls. Terrain and restricted space affected houses. “Castle” here can mean a small fortified community with domestic and economic life, rather than a single lord's residence.[^rentina]
 
-Thessalonike's political setting was unstable: Latin rule followed **1204**, an Epirote ruler took the city in **1224**, Nicaean rule followed in **1246**, and Ottoman conquest came in **1430**. These changes matter when choosing a street's institutions or religious patrons; its position as a regional trading centre was more durable than any one regime.[^thessalonike]
+Thessalonike's political setting was unstable: Latin rule followed **1204**, an Epirote ruler took the city in **1224**, and Nicaean rule followed in **1246**. The city accepted Ottoman authority in **1387**, returned to Byzantine rule in **1403**, then passed to Venetian administration before the Ottoman conquest of **1430**. These changes matter when choosing a street's institutions or religious patrons; its position as a regional trading centre was more durable than any one regime.[^thessalonike]
 
 ## 2. Mystras: living on a steep hillside below a fortress
 

@@ -50,19 +50,19 @@ This evidence makes textile work more than an unspecified “women’s chore.”
 
 ### Marriage, ancestry and named political actors
 
-Mixtec painted books recorded named rulers, marriages, journeys and conquests. The Codex Zouche-Nuttall preserves histories of several dynasties and episodes in 8 Deer’s career. Its fifteenth–sixteenth-century paintings look back on earlier events: the date of a manuscript is not necessarily the date of the story it depicts.[^codices]
+Mixtec painted books recorded rulers, marriages, journeys and conquests. The Codex Zouche-Nuttall’s fifteenth–sixteenth-century paintings preserve earlier dynastic histories, including 8 Deer’s career. Distinguish the manuscript’s production date from the events it depicts.[^codices]
 
 ![Lord 8 Deer undergoing a nose-piercing ceremony in the Codex Zouche-Nuttall](https://unframed.lacma.org/sites/default/files/attachments/codex-nuttall_52_nose-piercing-copy1.jpg)
 
-*Codex Zouche-Nuttall, page 52, reproduced by [LACMA](https://unframed.lacma.org/node/947); © Trustees of the British Museum/Art Resource, NY. The nose ornament signifies a change of dynastic status. The manuscript is a historical and ceremonial narrative, not a neutral scene of ordinary dress.*
+*Codex Zouche-Nuttall, page 52, via [LACMA](https://unframed.lacma.org/node/947); © Trustees of the British Museum/Art Resource, NY. The nose-piercing ceremony establishes dynastic status.*
 
-The Codex Selden records **Lady 6 Monkey**, a ruler associated with Jaltepec, and her marriage to **Lord 11 Wind**. Other codices connect these people to a wider web of dynastic relationships and conflict. Marriage could establish claims and alliances, while royal women were actors within those relationships. This evidence concerns ruling families; it does not demonstrate that every ordinary marriage followed the same political logic.[^selden][^bodley]
+The Codex Selden records Jaltepec’s **Lady 6 Monkey** and her marriage to **Lord 11 Wind**. Such royal marriages could establish claims and alliances; women were active participants in dynastic politics. Other codices trace the wider relationships and conflicts among these ruling families.[^selden][^bodley]
 
 Calendar names, place signs, costume, gesture and lines of descent helped make these narratives readable to knowledgeable audiences. John Pohl’s commentary on the Codex Bodley follows genealogies across generations and points out differences between accounts. Reading the images requires learned conventions, much as reading a legal document requires more than recognizing individual words.[^bodley]
 
 ### History was both remembered and contested
 
-Tututepec was conquered by Pedro de Alvarado’s forces and Indigenous allies in 1522. Its subsequent history involved coercion and epidemic disruption. Painted genealogies continued to be made and used under colonial rule; the surviving Codex Selden, dated to the mid-sixteenth century, is an example of continued Indigenous historical practice. Neither the preconquest dynasties nor the later manuscripts should be treated as a single frozen moment.[^tututepec][^selden]
+Tututepec was conquered by Pedro de Alvarado’s forces and Indigenous allies in 1522. Its subsequent history involved coercion and epidemic disruption.[^tututepec] Painted genealogies continued under colonial rule: the surviving Codex Selden dates to the mid-sixteenth century, preserving an Indigenous historical tradition amid political upheaval.[^selden]
 
 ## 3. Tzintzuntzan and the Purépecha lake country
 
@@ -101,7 +101,7 @@ The ruling Uacúsecha dynasty is described in the *Relación de Michoacán*, com
 
 ## Sources and further reading
 
-[^mayapan]: INAH, [Mayapán](https://lugares.inah.gob.mx/es/node/4439). Settlement, house plots and monumental forms; population estimates are not needed for the comparison here.
+[^mayapan]: INAH, [Mayapán](https://lugares.inah.gob.mx/es/node/4439). Settlement, house plots and monumental forms.
 [^bees]: Elizabeth H. Paris et al., [The organization of stingless beekeeping (Meliponiculture) at Mayapán, Yucatan, Mexico](https://www.sciencedirect.com/science/article/pii/S0278416517301113), *Journal of Anthropological Archaeology* 52 (2018), 1–22; [author-uploaded text](https://www.academia.edu/109622279/The_organization_of_stingless_beekeeping_Meliponiculture_at_Mayap%C3%A1n_Yucatan_Mexico).
 [^casting]: Elizabeth H. Paris et al., [Metalworking at Mayapan, Yucatan, Mexico: Discoveries from the R-183 Group](https://www.cambridge.org/core/journals/ancient-mesoamerica/article/metalworking-at-mayapan-yucatan-mexico-discoveries-from-the-r183-group/6ECF0CC9580191A8A17BC8ED0DF11C12), *Ancient Mesoamerica*. Excavation and compositional evidence distinguish manufacturing from imported possession.
 [^drought]: Douglas J. Kennett et al., [Drought-Induced Civil Conflict Among the Ancient Maya](https://pmc.ncbi.nlm.nih.gov/articles/PMC9296624/), *Nature Communications* 13 (2022), 3911. The causal interpretation is the authors’ argument; regional continuity is part of its conclusion.
@@ -109,7 +109,7 @@ The ruling Uacúsecha dynasty is described in the *Relación de Michoacán*, com
 [^coast]: Manuel A. Hermann Lejarazu, [Tututepec, economía y política](https://arqueologiamexicana.mx/node/5541), *Arqueología Mexicana*.
 [^oaxacahouses]: Arthur A. Joyce, Marc N. Levine, Stacie M. King, Julia H. Balkin and Sarah B. Barber, [Political Transformations and the Everyday in Postclassic Oaxaca](https://stars.library.ucf.edu/facultybib2010/5536/), *Ancient Mesoamerica* 25 (2014), 389–410; [open author copy](https://www.colorado.edu/anthropology/sites/default/files/attached-files/joyce_et_al._2014_political_transformations_and_the_everyday.pdf).
 [^codices]: Laura Leaper, LACMA, [The Art of Codices in *Children of the Plumed Serpent*](https://unframed.lacma.org/node/947) (2012). Manuscript material, visual conventions and the nose-piercing scene; royal narratives should not be generalized to common households.
-[^selden]: LACMA, [the same exhibition discussion, Codex Selden section](https://unframed.lacma.org/node/947). Used jointly with the preceding note within the source’s summary allowance.
+[^selden]: LACMA, [the same exhibition discussion, Codex Selden section](https://unframed.lacma.org/node/947). Lady 6 Monkey, her marriage and the manuscript’s colonial production date.
 [^bodley]: John Pohl, [Codex Bodley: commentary](https://www.famsi.org/research/pohl/jpcodices/bodley/), Foundation for the Advancement of Mesoamerican Studies. Named genealogies and differences between pictorial accounts.
 [^tzintzuntzan]: INAH, [Zona Arqueológica de Tzintzuntzan](https://inah.gob.mx/zonas/zona-arqueologica-de-tzintzuntzan). Terraces, government, royal residence and ceremonial organization.
 [^capital]: INAH, [Tzintzuntzan](https://lugares.inah.gob.mx/es/node/5548). Archaeological coverage, historical accounts and later changes in the city’s status.

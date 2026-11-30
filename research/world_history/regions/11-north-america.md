@@ -40,6 +40,14 @@ Copper repoussé plaques from southeastern Missouri, dated c. 1200–1400, carry
 
 Chunkey involved a rolling stone disk and thrown poles, with later accounts illuminating how it was played. Carefully shaped game stones occur at Cahokia and elsewhere. A plaza could therefore be a setting for competition and spectators as well as ceremony. It is safer to distinguish the excavated stones from rules documented centuries later.[^6]
 
+### Moundville: another Mississippian history
+
+Moundville stood beside the Black Warrior River in present-day Alabama. Its settlement and ceremonial landscape developed during roughly 1000–1450, with some later occupation. A large plaza, earthen platforms and a bastioned timber palisade organized the town. Elevated buildings expressed differences in rank and function; the site should not be treated as a smaller copy of Cahokia.[^moundville]
+
+Around 1350 its residential role diminished while political and ceremonial functions continued. A center could therefore remain important after many residents lived elsewhere. The visible mounds represent a changing relationship between households, local authority and public gathering, rather than one permanent population frozen at the site's peak. This offers a useful contrast with Cahokia's own sequence of growth and reorganization.[^moundville]
+
+For three different Pacific coastal settings, continue to [Chumash, Makah and Yup’ik coastal worlds](../profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md). For situated Southwestern and Great Lakes households, use [Pueblo and Wendat households](../profiles/europe-americas/04-pueblo-and-wendat-households.md).
+
 ## 3. Northeastern longhouse societies
 
 ### House, family and agriculture
@@ -159,3 +167,4 @@ Sources accessed 29 November 2026. Modern community explanations are evidence ab
 [^23]: National Museum of Denmark, [Thule](https://natmus.dk/organisation/forskning-og-kulturarv/nyere-tid-og-verdens-kulturer/etnografisk-samling/arktisk-forskning/prehistory-of-greenland/thule/); compare the more recent archaeological discussion, [The Thule Migration: A Culture in a Hurry?](https://www.degruyterbrill.com/document/doi/10.1515/opar-2022-0326/html).
 [^24]: [Thule Winter Site Demography in the High Arctic](https://www.cambridge.org/core/journals/american-antiquity/article/abs/thule-winter-site-demography-in-the-high-arctic/452E9F518C008C38246E27B22D1C8049), *American Antiquity*; Memorial University of Newfoundland, [Inuit land use and life](https://www.heritage.nf.ca/articles/indigenous/inuit-land-use.php).
 [^25]: Memorial University of Newfoundland's Heritage Newfoundland and Labrador, [Precontact Innu Land Use](https://www.heritage.nf.ca/articles/indigenous/innu-land-use.php), distinguishing evidence and hypotheses about ancestral archaeological groups.
+[^moundville]: Vernon James Knight, University of Alabama Museums, [Ancient Site: Moundville](https://moundville.museums.ua.edu/ancient-site/). Settlement form and changing functions; exact mound counts differ between institutional summaries and are omitted here.

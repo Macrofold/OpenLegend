@@ -24,7 +24,7 @@ In later accounts, payment could be measured in lengths of bead strings rather t
 
 ![A modern Chumash tomol crossing, showing the low plank hull and several paddlers](https://www.nps.gov/common/uploads/cropped_image/primary/E1BBCE3A-D1B7-AC19-C328895BA1971F52.jpg?mode=crop&quality=90&width=1600)
 
-*A modern crossing in a Chumash **tomol**, photographed by Robert Schwemmer, NOAA; [NPS source](https://www.nps.gov/places/000/chumash-on-anacapa-island.htm). This is a living maritime tradition, not a photograph of precolonial people. Use the hull, seating and scale as the reference. See the [image register](../../reference/americas-europe-image-register.md) for provenance.*
+*Modern Chumash **tomol** crossing; photograph by Robert Schwemmer, NOAA, via [NPS](https://www.nps.gov/places/000/chumash-on-anacapa-island.htm). A living tradition illustrating hull, seating and scale. Production date and rights details: [image register](../../reference/americas-europe-image-register.md).*
 
 The *tomol* was a sewn plank canoe. Builders joined boards with plant-fiber cord and sealed them with a mixture of pine pitch and natural asphalt. Driftwood, including redwood carried south by the sea, supplied material. A large boat needed several paddlers, maintenance and bailing; ownership and boatbuilding skill therefore mattered to inter-island transport.[^anacapa]
 
@@ -40,25 +40,25 @@ The Santa Ynez Band’s history describes a society with chiefs, ritual speciali
 
 ### A settlement preserved unevenly
 
-Ozette lay beside the sea at Cape Alava, with forest behind it. Excavations document a settlement history approaching two millennia. A clay slide preserved house timbers and objects that normally decay, making this an exceptional source for domestic life. The date of the major destructive event has been presented differently: architectural literature gives possibilities in the sixteenth century or 1700, while the archaeological project history attributes much of the deposit to the 1700 earthquake. It is safer to use the assemblage as a later coastal comparison than to label every object “medieval.”[^ozettehistory][^ozettearchitecture]
+At Cape Alava, slide deposits preserved wooden houses within a settlement occupied for nearly two millennia. Wessen’s project history assigns much of the deposit to the **1700 earthquake**; architectural literature also discusses a sixteenth-century date. The unusually preserved household assemblage is therefore used here as a later coastal comparison.[^ozettehistory][^ozettearchitecture]
 
 ### Inside the longhouse
 
 Large cedar post-and-beam houses contained several household groups. Wall and roof planks, substantial posts, hearths, benches and work areas organized the interior. Cedar also supplied flexible bark and branches for bindings. Overlapping or fitted roof boards shed the region’s rain. Surviving woodworking tools include adzes, wedges and mauls: a substantial timber house did not require a European sawmill or an iron-nailed frame.[^ozettearchitecture]
 
-The extraordinary collection includes baskets, cordage, fishhooks, paddles, boxes, combs and carved objects. These reveal a furnished environment in which an enormous amount of skilled labor went into materials that disappear from most archaeological sites. A wooden whale-fin carving inlaid with sea-otter teeth also shows how animal imagery and elaborate craftsmanship could inhabit the same domestic world as fishing gear.[^ozettehistory]
+Preserved baskets, cordage, fishhooks, boxes and combs share the collection with a wooden whale-fin carving inlaid with sea-otter teeth. These objects reveal skilled work in perishable materials usually lost from the archaeological record.[^ozettehistory]
 
 ![A wooden comb among the preserved fiber objects recovered at Ozette](https://images.squarespace-cdn.com/content/v1/5a3be988017db211a8409aea/cff599d4-a9a4-48f9-b0ff-06913beb36dd/Ozette.6.B.jpg)
 
-*Preserved comb and basketry, illustrated in Gary C. Wessen’s [history of the Ozette project](https://www.northwestanthropology.com/history-ozette-archaeological-project), figure 6, after Ruth Kirk’s 2015 book. The image makes the density of ordinary belongings visible. Copyright remains with the relevant photographer/publisher; an open reuse license is not established.*
+*Preserved comb and basketry: Wessen’s [Ozette project history](https://www.northwestanthropology.com/history-ozette-archaeological-project), figure 6, after Ruth Kirk’s 2015 book. Photographer/publisher copyright retained; an open reuse license is not established.*
 
 ### Household differences can survive in small things
 
 Dale Croes’s study mapped baskets, hats and mats within House 1. Their positions and contents helped distinguish family areas, activities and differences in status. This is more informative than filling a reconstructed house with one undifferentiated pile of “tribal crafts”: a fish trap, a food container, a hat and a storage basket had different makers, maintenance needs and places in daily routines.[^basketry]
 
-Whaling and fishing equipment, canoes and household objects are interpreted together at the Makah Cultural and Research Center. The center’s full-size house and canoe replicas are modern interpretations; its archaeological objects are the primary evidence. Makah participation in excavation, identification and interpretation is central to how this collection became intelligible.[^makahmuseum][^ozettehistory]
+The Makah Cultural and Research Center displays archaeological objects alongside modern full-size house and canoe replicas.[^makahmuseum] Makah participation in excavation and identification helped explain the collection’s tools and domestic practices.[^ozettehistory]
 
-**Historical change:** the mudslide did not end every part of Ozette’s history. Families continued living in the area into the twentieth century; relocation to Neah Bay was connected to the federal requirement that children attend school. This later history should not be confused with the earlier destruction of particular houses.[^kirk]
+**Historical change:** families continued living at Ozette into the twentieth century. Relocation to Neah Bay in the 1920s was connected to the federal requirement that children attend school; Ozette lacked a school. This displacement was a separate event from the destruction of the excavated houses.[^ozettearchitecture]
 
 ## 3. Nunalleq: a seasonal Yup’ik working world
 
@@ -101,8 +101,7 @@ Masks and animal carvings belong to a world in which relationships with animals 
 [^ozettehistory]: Gary C. Wessen, [History of the Ozette Archaeological Project](https://www.northwestanthropology.com/history-ozette-archaeological-project), *Journal of Northwest Anthropology*. Archaeological project history and illustrated material evidence.
 [^ozettearchitecture]: J. Philip Gruen, [Ozette Archaeological Site](https://sah-archipedia.org/buildings/WA-01-009-0042), Society of Architectural Historians. House construction and the alternative dates assigned to the slide.
 [^basketry]: Dale R. Croes, [*Basketry from the Ozette Village Archaeological Site*](https://rex.libraries.wsu.edu/esploro/outputs/doctoral/Basketry-from-the-Ozette-Village-Archaeological/99901087341301842), Washington State University dissertation (1977); subsequently published as a monograph.
-[^makahmuseum]: Makah Cultural and Research Center, [Exhibits](https://makahmuseum.com/visiting/exhibits/). Collection interpretation and identification of modern replicas; this research does not rely on the page’s outdated visitor-status notice.
-[^kirk]: Ruth Kirk, [*Ozette: Excavating a Makah Whaling Village*](https://uwapress.uw.edu/book/9780295994628/ozette/), University of Washington Press (2015), publisher’s summary of the settlement and project history.
+[^makahmuseum]: Makah Cultural and Research Center, [Exhibits](https://makahmuseum.com/visiting/exhibits/). Collection interpretation and identification of modern replicas. For a book-length account, see Ruth Kirk, [*Ozette: Excavating a Makah Whaling Village*](https://uwapress.uw.edu/book/9780295994628/ozette/), University of Washington Press (2015).
 [^nunalleqdates]: [Three Generations under One Roof: Bayesian Modeling of Radiocarbon Data from Nunalleq, Yukon–Kuskokwim Delta, Alaska](https://www.cambridge.org/core/journals/american-antiquity/article/abs/three-generations-under-one-roof-bayesian-modeling-of-radiocarbon-data-from-nunalleq-yukonkuskokwim-delta-alaska/21F516C9258BDA9655AF45379F40DFF8), *American Antiquity* (2018).
 [^oldvillage]: Rick Knecht and Warren Jones, [“The Old Village”: Yup’ik Precontact Archaeology and Community-Based Research at the Nunalleq Site](https://www.academia.edu/44644349/_The_Old_Village_Yupik_Precontact_Archaeology_and_Community_Based_Research_at_the_Nunalleq_Site_Quinhagak_Alaska), *Arctic Anthropology* (2019).
 [^digitalmuseum]: Qanirtuuq Inc. and research/community collaborators, [Nunalleq Digital Museum](https://www.nunalleq.org/). Seasonal activities, artifacts and community voices; modern demonstrations are identified as modern.

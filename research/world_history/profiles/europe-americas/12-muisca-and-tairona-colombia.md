@@ -16,13 +16,13 @@ The Eastern Cordillera contained high plateaus, slopes and intermontane valleys.
 
 Research at **Suta in the Valle de Leyva** combines settlement archaeology with study of the Muisca concept *gue*, or house. A house could mean more than its building: it was associated with people, continuity and political identity. The arrangement of residences changed through the Early and Late Muisca periods. Hope Henderson and Nicholas Ostler argue that chiefs used their own residential compounds to establish a central place and legitimize authority, but did not directly control the spatial organization of every other household.[^suta]
 
-The distinction is useful. A leader might be powerful without laying out the whole settlement as a planned royal estate. It also leaves room for differences among household groups, local leaders and communities. The Suta conclusion is a site-specific interpretation; it should not become a rule that all Muisca rulers were equally weak or all households equally independent.[^suta]
+At Suta, this interpretation allows powerful chiefs and considerable household autonomy to coexist. Authority depended on relationships among residential groups as well as on a ruler’s compound.[^suta]
 
 ### Everyday cloth had economic and social value
 
 Cotton and *fique*, a strong plant fiber, were spun using spindles weighted with stone whorls. Thread became blankets, bags, nets and other textiles. The household maker handled both a practical technology and a valuable exchange good. Small, relatively simple ornaments used by ordinary people differed from the more elaborate adornment associated with political and religious leaders.[^muiscamuseum]
 
-Archaeological research at **El Venado in the Valle de Samacá** examines spindle whorls and differences between residential groups. Concentrations of equipment help reconstruct textile production and social differentiation. They are evidence of labor organization, even where the cloth itself has decayed. They do not establish the exact dress, wealth or personality of each person who lived in a house.[^elvenado]
+Archaeological research at **El Venado in the Valle de Samacá** examines spindle whorls and differences between residential groups. Concentrations of equipment help reconstruct textile production, labor organization and social differentiation, even where the cloth itself has decayed.[^elvenado]
 
 ### Feasts connected labor, food and power
 
@@ -34,7 +34,7 @@ One unusually detailed **later example is Ubaque in 1563**. The gathering involv
 
 ![Muisca votive figure from Guatavita, carrying equipment and wearing ornaments](https://enciclopedia.banrepcultural.org/images/8/82/O0675501.jpg)
 
-*Votive figure, Guatavita, Cundinamarca, broadly dated 600–1600, tumbaga; [Museo del Oro/Banco de la República](https://enciclopedia.banrepcultural.org/index.php/Muisca). The museum gives a height of 8 cm. This miniature is an offering, not a portrait establishing average bodily appearance. An open image-reuse license is not established.*
+*Votive figure, Guatavita, Cundinamarca, broadly dated 600–1600; tumbaga, 8 cm high. [Museo del Oro/Banco de la República](https://enciclopedia.banrepcultural.org/index.php/Muisca), O0675501. An open image-reuse license is not established.*
 
 *Tunjos* were small offerings representing people, animals or objects. A LACMA assemblage combines a ceramic container, metal figures and raw emeralds. Its figures were cast in **tumbaga**, a copper–gold alloy; a copper-rich surface can corrode dark or green. The material is therefore not “failed pure gold.” Choice of alloy affected color, casting and cultural meaning. The precise intention of this particular offering is unknown.[^offering]
 
@@ -72,7 +72,7 @@ The remaining stonework includes house rings, retaining walls, steps and drainag
 
 The Met’s pendant has a large headdress, nose ornament, lower-lip ornament, earrings, necklace, belt and armbands. Hollow lost-wax casting made intricate three-dimensional detail possible. Comparable pendants combine human and animal features; proposed interpretations include rulers, ancestors and ritual transformation. These are scholarly interpretations, not a securely identified portrait of one named chief.[^taironapendant]
 
-Costume therefore included movement, sound, surface and transformed bodily outline. A nose ornament or suspended metal piece could change how a face or body appeared. Elite imagery supplies vivid references, but it cannot establish what every farmer wore or how ornament was distributed among all households.[^taironapendant]
+**Visual interpretation:** the projecting headdress and suspended ornaments would alter a wearer’s outline and movement. This elaborate elite image is most useful for ceremonial costume references.[^taironapendant]
 
 ### “Lost city” is a modern description
 

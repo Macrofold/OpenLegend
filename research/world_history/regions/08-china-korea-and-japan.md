@@ -168,7 +168,7 @@ Zen became influential among military patrons, but it did not exhaust Japanese B
 [^ainu-museum]: Upopoy National Ainu Museum and Park, [“Ainu Culture”](https://ainu-upopoy.go.jp/en/ainu-culture/), Indigenous identity, language, and living cultural practices.
 [^ryukyu-farming]: Aleksandra Jarosz et al., [“Demography, trade and state power: a tripartite model of medieval farming/language dispersals in the Ryukyu Islands”](https://www.cambridge.org/core/journals/evolutionary-human-sciences/article/demography-trade-and-state-power-a-tripartite-model-of-medieval-farminglanguage-dispersals-in-the-ryukyu-islands/F6111175F082A8C0A8070911C31DD596), *Evolutionary Human Sciences* 4 (2022), e4, DOI: 10.1017/ehs.2022.1. Archaeological observations distinguished from the authors' explanatory model.
 
-Sources checked 2026-11-29. Each source supports the adjacent claims; original-language objects, archaeological evidence, later textual compilation, and modern interpretation have different limits.
+Sources checked 2026-11-29–30. Each source supports the adjacent claims; original-language objects, archaeological evidence, later textual compilation, and modern interpretation have different limits.
 
 [^1]: Smithsonian National Museum of Asian Art, [Song dynasty](https://asia.si.edu/education/educator-resources/teaching-china-with-the-smithsonian/explore-by-dynasty/song-dynasty/).
 [^2]: The Met, [Yuan dynasty](https://www.metmuseum.org/de/essays/yuan-dynasty-1271-1368) and [Ming dynasty](https://www.metmuseum.org/essays/ming-dynasty-1368-1644).

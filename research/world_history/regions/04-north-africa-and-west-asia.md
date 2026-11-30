@@ -116,7 +116,7 @@ Amulets, protective inscriptions, astrology, and talismanic objects show how bel
 
 ## Sources and evidence limits
 
-All sources consulted 2026-11-29. Museum objects strongly favor durable and prestigious goods. Court painting and prescriptive religious texts are not photographs of ordinary conduct. Archaeological survival, documentary context, and the date of a surviving copy should accompany any visual borrowing.
+Sources consulted 2026-11-29–30. Museum objects strongly favor durable and prestigious goods. Court painting and prescriptive religious texts are not photographs of ordinary conduct. Archaeological survival, documentary context, and the date of a surviving copy should accompany any visual borrowing.
 
 [^1]: The Met, [Science and the Art of the Islamic World](https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-four). Overview of astronomy, astrology, medicine, and translation.
 [^2]: The Met, [The Art of the Fatimid Period (909–1171)](https://www.metmuseum.org/essays/the-art-of-the-fatimid-period-909-1171).

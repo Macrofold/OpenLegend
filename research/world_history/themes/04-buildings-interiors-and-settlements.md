@@ -16,6 +16,57 @@ A useful architectural description separates **structure** (what carries the loa
 
 These are analytical categories. The examples below show how particular societies combined them.
 
+## Recognizing forms: a practical architectural vocabulary
+
+Styles become easier to understand when a few visible parts have names. The same structural device can appear in different cultures, and a building can combine work from several centuries. Start with the space and its construction before assigning a stylistic label.
+
+| Term | What to look for | Why it matters |
+|---|---|---|
+| **Arcade** | A repeated line of arches on columns or piers | Separates or connects spaces while permitting movement and sightlines |
+| **Barrel vault / rib vault** | A continuous tunnel-like masonry covering / a vault articulated by projecting ribs | Different ways to span an interior; ribs also organize the visible pattern overhead.[^13][^14] |
+| **Iwan** | A vaulted hall open across one side | Can frame a courtyard axis, entrance or important ceremonial space.[^15] |
+| **Muqarnas** | Tiered, faceted niches or cells, often at a vault or transition | Creates a three-dimensional surface; distinguish it from a flat painted pattern.[^16] |
+| **Mandapa / sanctum** | A hall associated with a temple / its inner sacred chamber | Identifies a sequence of spaces and access, rather than treating a temple as one empty tower.[^17] |
+| **Dougong** | Interlocking blocks and projecting bracket arms in the upper timber frame | Transfers roof loads and helps support projecting eaves.[^19] |
+
+### Romanesque and Gothic are related, varied traditions
+
+Romanesque churches often present substantial masonry, rounded arches and strongly articulated bays. Durham Cathedral is a particularly useful example because its Romanesque building also incorporates early rib vaults and pointed arches. Those features did not arrive as a completely new package after one style abruptly ended.[^13]
+
+At Saint-Denis, Abbot Suger's rebuilding of the eastern church in 1140–1144 combined connected chapels, rib vaulting and stained glass. Later Gothic builders developed systems of vaults and buttressing that permitted large glazed openings. The result was a change in light, circulation and the apparent weight of the interior, not merely the substitution of a pointed outline for a round one.[^14]
+
+![Durham Cathedral's nave with arrows identifying rounded and pointed arches](https://www.durhamworldheritagesite.com/images/pointed%20arches.jpg)
+
+*Durham nave, in an annotated modern photograph published by the [Durham World Heritage Site](https://www.durhamworldheritagesite.com/learn/architecture/cathedral/architectural-importance). © Durham Cathedral and Jarold Printing; open reuse license not established. The source's annotation helps compare arch shapes within one building; this is not evidence that Durham invented the pointed arch worldwide.*
+
+### Iranian courtyards: iwan, dome and accumulated history
+
+The Friday Mosque of Isfahan developed from a **hypostyle** arrangement—roofed space supported by many columns—into a courtyard composition with four prominent iwans. Its domed chambers, courtyard façades and decoration were built and altered at different times. The complex also connects directly to surrounding urban routes through multiple entrances.[^15]
+
+An iwan is a space; muqarnas is an articulated form of vaulting or surface treatment. They can occur together without being synonyms. The southwest iwan's large faceted niches make the distinction particularly visible. A present-day photograph combines medieval construction with later repairs and decoration, so the visible blue tile should not automatically be assigned to the earliest building phase.[^16]
+
+### Indian temples: towers do different jobs
+
+At **Khajuraho**, principally tenth–eleventh-century Chandella temples stand on raised platforms and lead visitors through porches and halls toward the sanctum. Their sculpted sandstone exteriors and clustered rising forms are characteristic of this particular northern tradition. *Shikhara* is commonly used for the tower over the sanctuary in discussions of such Nagara temples.[^17][^20]
+
+![Clustered towers and sculpted walls of the Kandariya Mahadeva temple](https://upload.wikimedia.org/wikipedia/commons/5/58/Kandariya_Mahadeva_Temple.jpg)
+
+*Kandariya Mahadeva, Khajuraho, modern photograph by **Bibhashlahiri**, 2013; [original file](https://commons.wikimedia.org/wiki/File:Kandariya_Mahadeva_Temple.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), unmodified. Notice the smaller rising forms grouped around the principal sanctuary tower.*
+
+At **Thanjavur**, the early-eleventh-century Brihadisvara temple has a monumental tiered **vimana**, the tower over its sanctuary. A **gopura/gopuram** is a gateway through an enclosure, with a different position and purpose. At nearby Gangaikondacholapuram, completed in the eleventh century, the sanctuary tower has a softer upward-curving profile. Even closely related Chola commissions were not identical.[^18]
+
+![Tiered sanctuary tower of the Brihadisvara temple at Thanjavur](https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Brihadisvara_Temple%2C_Thanjavur.jpg/960px-Brihadisvara_Temple%2C_Thanjavur.jpg)
+
+*Brihadisvara, Thanjavur, photographed by **RMUKU83**, 2017; [original file](https://commons.wikimedia.org/wiki/File:Brihadisvara_Temple,_Thanjavur.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified. This view isolates the sanctuary tower rather than a gateway.*
+
+Terminology itself varies: in southern technical descriptions, *shikhara* can name the crowning portion of the tower rather than the entire structure. Broad labels such as Nagara and Dravida are useful introductions, but the named temple, region and date provide the dependable reference.[^21] For the institutions and workers behind these buildings, see [Tamil temple towns and southern Indian worlds](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md).
+
+### East Asian timber frames: look underneath the roof
+
+Chinese **dougong** bracket sets use bearing blocks, horizontal arms and sometimes inclined members. They form part of the load path between a roof and its supports; their arrangement also gives the eaves a distinctive layered appearance. Roof shape alone therefore misses much of the building's engineering.[^19]
+
+For further contrasts, compare [Byzantine churches and Norman Palermo](../profiles/europe-americas/09-thessalonike-mystras-and-palermo.md), [coral-built Swahili homes and Great Zimbabwe](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md), and [Tairona terraced households](../profiles/europe-americas/12-muisca-and-tairona-colombia.md). Materials, plans and institutions supply more reliable inspiration than assigning one architectural style to an entire continent.
+
 ## Five contrasting built environments
 
 ### An English hall-house
@@ -102,3 +153,12 @@ Lower-status inhabitants are often least visible in surviving interiors. Textile
 [^10]: The Met, [Cassone, 15.119.4](https://www.metmuseum.org/art/collection/search/193194).
 [^11]: Worcester Art Museum, [Tapestry Depicting Godfrey of Bouillon](https://worcester.emuseum.com/objects/48045/tapestry-depicting-godfrey-of-bouillon).
 [^12]: The Met, [Mosque Lamp, 91.1.1539](https://www.metmuseum.org/art/collection/search/444718).
+[^13]: Durham World Heritage Site, [Romanesque Architecture](https://www.durhamworldheritagesite.com/learn/architecture/romanesque) and [Architectural Importance](https://www.durhamworldheritagesite.com/learn/architecture/cathedral/architectural-importance); Roger Stalley, Columbia University, [Durham's Structural System](https://projects.mcah.columbia.edu/medieval-architecture/htm/sr/ma_sr_discuss_dc_structure.htm). The chapter does not adopt an unrestricted claim that Durham invented structural pointed arches.
+[^14]: Centre des monuments nationaux, [The Cradle of Gothic Art: Saint-Denis](https://www.saint-denis-basilique.fr/en/discover/the-cradle-of-gothic-art). Building phases, connected chapels, light and vaulting.
+[^15]: Archnet, [Masjid-i Jami’, Isfahan](https://www.archnet.org/sites/1621). Architectural plan, multiple construction phases and connections with surrounding streets.
+[^16]: Denis Baly Image Collection, Kenyon College, [Muqarnas in the Southwest Iwan](https://digital.kenyon.edu/baly/817/), photograph dated 1967, with architectural commentary; compare Archnet's phase-by-phase account in note 15.
+[^17]: Archaeological Survey of India, [Khajuraho](https://asi.nic.in/pages/WorldHeritageKhajuraho). Temple plans, materials and local patronage.
+[^18]: Archaeological Survey of India, [Great Living Chola Temples](https://asi.nic.in/pages/WorldHeritageCholaTemples). Used with the southern Indian profile within a shared source allowance; inconsistent regnal-year details are not reproduced.
+[^19]: Prince Kung’s Palace Museum, [Bracket Sets](https://en.pgm.org.cn/2024-04/18/c_980606.htm) (2024), architectural vocabulary. Indexed institutional text describes the components and their transfer of roof loads; direct retrieval was unavailable.
+[^20]: UNESCO, [Khajuraho Group of Monuments](https://whc.unesco.org/en/list/240/). Nagara sanctuary towers and the sequence of entrance, hall, vestibule and sanctum.
+[^21]: Indira Gandhi National Centre for the Arts, [Brihadisvara: Shikhara](https://ignca.gov.in/brhadisvaratemple/VIMAN/ARCHITECTURE/Components/pages/05_Sikhara.htm). The term’s use for a crowning architectural component in this southern temple.

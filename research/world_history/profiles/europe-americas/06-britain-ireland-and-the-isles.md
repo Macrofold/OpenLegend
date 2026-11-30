@@ -79,7 +79,7 @@ Religious objects also retained older associations while being remade. The **Dom
 
 ### Dress and music as skilled traditions
 
-The **Moy gown**, found in County Clare, is a surviving wool garment generally dated to the **late fifteenth–sixteenth century**. Its fitted sleeves, cloth-covered buttons, and inserted panels that enlarge the skirt show deliberate tailoring. It is an especially useful comparison with a loose cloak: regional dress could involve sophisticated cutting as well as weather-resistant wrapping. Its date should remain attached when borrowing it for an earlier fictional setting.[^moy]
+The **Moy gown**, found in County Clare, is a surviving wool garment dated by costume historian Mairéad Dunlevy to the **late fifteenth–sixteenth century**. Its fitted sleeves, cloth-covered buttons, and inserted panels that enlarge the skirt show deliberate tailoring. It is an especially useful comparison with a loose cloak: regional dress could involve sophisticated cutting as well as weather-resistant wrapping. This proposed dating should remain attached when borrowing it for an earlier fictional setting.[^moy]
 
 The harp conventionally called **Brian Boru's harp** probably dates to the **fifteenth century**, centuries after the king's death in 1014. Trinity College describes its oak and willow construction and twenty-nine brass strings. A named surviving instrument helps make musical culture tangible: timber, metal strings, a shaped soundbox, maintenance, training, and patronage all lie behind the sound. The famous later name is not reliable evidence for its original owner.[^harp]
 
@@ -108,5 +108,5 @@ The harp conventionally called **Brian Boru's harp** probably dates to the **fif
 [^dublin]: National Museum of Ireland, [Viking collections](https://source.museum.ie/en-ie/collections-research/irish-antiquities-division-collections/collections-list-%281%29/viking), Dublin excavations and craft evidence. This paragraph concerns the earlier town and is not transferred wholesale to 1500.
 [^invasion]: Irish Manuscripts Commission, [What Did the Normans Ever Do for Us?](https://www.irishmanuscripts.ie/normans/), on surviving charters and settlement after 1169.
 [^ireland]: National Museum of Ireland, [Medieval Ireland 1150–1550](https://source.museum.ie/en-IE/Museums/Archaeology/Exhibitions/Medieval-Ireland), material culture, religious change, and the Domhnach Airgid.
-[^moy]: Clare County Library, [Costume in County Clare](https://clarelibraries.ie/localstudies/history/economy-and-industry-in-clare/costume-in-county-clare/), discussion of the Moy garment.
+[^moy]: Mairéad Dunlevy, Clare County Library, [Costume in County Clare](https://clarelibraries.ie/localstudies/history/economy-and-industry-in-clare/costume-in-county-clare/), discussion and proposed dating of the Moy garment. The date is a historical attribution, not a reported radiocarbon result.
 [^harp]: Trinity College Dublin, [Brian Boru exhibition: Legacy](https://www.tcd.ie/library/exhibitions/boru/legacy.php) and [The Long Room](https://www.tcd.ie/library/old-library/long-room/?app=true), instrument materials, approximate dating, and mistaken attribution.
