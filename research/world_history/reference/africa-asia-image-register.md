@@ -376,3 +376,21 @@
 - **Canonical source:** [Jasmine Vieri et al., “Archaeological science, globalisation, and local agency,” figure 5](https://link.springer.com/article/10.1007/s12520-023-01811-7/figures/5).
 - **Rendering URL:** <https://media.springernature.com/lw685/springer-static/image/art%3A10.1007%2Fs12520-023-01811-7/MediaObjects/12520_2023_1811_Fig5_HTML.jpg>.
 - **Rights/credit:** Vieri, Chirikure, Lane, and Martinón-Torres (2023), **CC BY 4.0**, under the article license; individual photographer not specified in the figure caption.
+
+### AA39 — Thanjavur temple inscriptions
+
+- **Used in:** [09-tamil-temple-towns-vijayanagara-and-malabar.md](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md).
+- **Place/date:** Brihadisvara temple, Thanjavur, Tamil Nadu, founded c. 1010; photograph 25 January 2022. The photographed passage has not been individually identified or assigned to inscription no. 66.
+- **Image type:** Modern photograph of historical Tamil writing on a surviving temple wall.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg).
+- **Rendering URL:** <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg/960px-Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg>.
+- **Rights/credit:** Darshanavenugopal, **CC BY-SA 4.0**, explicitly in the file record; unmodified external reference.
+
+### AA40 — Hampi's carved dancers
+
+- **Used in:** [09-tamil-temple-towns-vijayanagara-and-malabar.md](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md).
+- **Place/date:** Mahanavami platform, Hampi, Karnataka, developed during the fourteenth–sixteenth centuries; photograph 1 April 2014. No exact year is assigned to the individual relief.
+- **Image type:** Modern photograph of a historical stone frieze; ceremonial representation rather than candid documentation of everyday dress.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg).
+- **Rendering URL:** <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg/960px-Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg>.
+- **Rights/credit:** Jean-Pierre Dalbéra, **CC BY 2.0**, verified in the Commons file record; unmodified external reference.

@@ -41,7 +41,7 @@ House foundations also received deliberate deposits. A securely excavated group 
 
 ## Great Zimbabwe: a city made of homesteads
 
-Great Zimbabwe lies on the southern African plateau, inland from the ocean. Granite supplied its famous dry-stone walls: exposed rock naturally breaks into useful slabs, which builders selected and arranged into curving enclosures. Inside and beyond those walls, earth-built structures supplied much of the actual living space. The Hill Complex, Great Enclosure, and Valley Enclosures belong to a much wider inhabited landscape.[^8]
+Great Zimbabwe lies on the southern African plateau. Local granite naturally breaks into useful slabs, which builders arranged into curving dry-stone enclosures. Earth-built structures supplied much of the living space within and beyond the Hill Complex, Great Enclosure, and Valley Enclosures.[^8]
 
 **Dhaka** is an earthen building material used for walls and floors. Excavated house plans show related domestic arrangements in both walled and unwalled areas. The change from connecting stone walls to earth walls did not necessarily mean a completely different way of living. Some of the extensive unwalled settlement also belongs to later phases: comparing every ruin as though all houses stood simultaneously produces a misleading social map.[^11]
 
@@ -69,7 +69,7 @@ Shadreck Chirikure's interpretation combines archaeology with later Shona histor
 
 The distinction between political rank and wealth is particularly useful. Specialists could accumulate goods through skills while authority also depended on lineage and relationships. Archaeologists find overlapping types of tools, ornaments, and craft debris in different residential areas. This supports a more varied social picture than assigning all fine possessions to rulers and all work to a separate class.[^11]
 
-The celebrated soapstone birds combined avian and human features and probably had connections with authority and religion. Smaller carved objects, metal ornaments, and imported glass beads add other scales of beauty. Even when only durable materials survive, these pieces show investment in adornment and symbolic form beyond the construction of walls.[^8]
+The celebrated soapstone birds combined avian and human features and probably related to authority and religion. Smaller carvings, metal ornaments, and imported glass beads show other scales of investment in adornment and symbolic form.[^8]
 
 ## Open Legend: targeted possibilities
 
