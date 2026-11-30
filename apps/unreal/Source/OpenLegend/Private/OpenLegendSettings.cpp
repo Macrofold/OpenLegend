@@ -6,6 +6,7 @@
 #include "OpenLegendMenuStyle.h"
 #include "Net/OpenLegendSession.h"
 #include "GameFramework/GameUserSettings.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
@@ -19,16 +20,27 @@ using namespace OpenLegend;
 namespace
 {
 const TCHAR* Section=TEXT("OpenLegend.Interface");
+const TCHAR* GraphicsSection=TEXT("OpenLegend.Graphics");
+void SetGraphicsCVar(const TCHAR* Name, int32 Value)
+{
+    if (auto* CVar = IConsoleManager::Get().FindConsoleVariable(Name))
+    {
+        // Use GameOverride priority so the player's explicit High (Lumen) choice
+        // cleanly overrides DefaultEngine.ini's economical ProjectSetting defaults.
+        CVar->Set(Value, ECVF_SetByGameOverride);
+    }
+}
 struct FPreferences
 {
     float Scale=0,Reading=1;
-    bool Paused=false,Rate=false;
+    bool Paused=false,Rate=false,HighLumenTier=false;
     FPreferences()
     {
         GConfig->GetFloat(Section,TEXT("Scale"),Scale,GGameUserSettingsIni);
         GConfig->GetFloat(Section,TEXT("ReadingTime"),Reading,GGameUserSettingsIni);
         GConfig->GetBool(Section,TEXT("HoldCaptions"),Paused,GGameUserSettingsIni);
         GConfig->GetBool(Section,TEXT("FrameRate"),Rate,GGameUserSettingsIni);
+        GConfig->GetBool(GraphicsSection,TEXT("HighLumenTier"),HighLumenTier,GGameUserSettingsIni);
     }
     void Save() const
     {
@@ -36,10 +48,28 @@ struct FPreferences
         GConfig->SetFloat(Section,TEXT("ReadingTime"),Reading,GGameUserSettingsIni);
         GConfig->SetBool(Section,TEXT("HoldCaptions"),Paused,GGameUserSettingsIni);
         GConfig->SetBool(Section,TEXT("FrameRate"),Rate,GGameUserSettingsIni);
+        GConfig->SetBool(GraphicsSection,TEXT("HighLumenTier"),HighLumenTier,GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
     }
 };
 FPreferences& Prefs(){static FPreferences P;return P;}
+void ApplyTierSetting(bool bHighLumen)
+{
+    if (auto* G = UGameUserSettings::GetGameUserSettings())
+    {
+        const int32 Level = bHighLumen ? 3 : 1;
+        G->SetGlobalIlluminationQuality(Level);
+        G->SetReflectionQuality(Level);
+        G->SetVisualEffectQuality(Level);
+        G->ApplyNonResolutionSettings();
+        G->SaveSettings();
+    }
+    SetGraphicsCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.Lumen.DiffuseIndirect.Allow"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.ReflectionMethod"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.Lumen.Reflections.Allow"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.HairStrands.Enable"), bHighLumen ? 1 : 0);
+}
 TSharedRef<STextBlock> Words(const FString& Value,bool Heading=false)
 {
     const auto& S=FMenuStyle::Get();
@@ -198,6 +228,10 @@ private:
         {
             if(Camera)Add(Camera.ToSharedRef());
             Add(Words(TEXT("Graphics"),true));
+            Options(TEXT("Rendering quality"),{{TEXT("Economy"),0.f},{TEXT("High (Lumen)"),1.f}},
+                []{return Prefs().HighLumenTier?1.f:0.f;},
+                [](float V){const bool bHigh=V>0.5f;Prefs().HighLumenTier=bHigh;Prefs().Save();ApplyTierSetting(bHigh);});
+            Add(Words(TEXT("High (Lumen) turns on dynamic lighting and detailed hair for close inspection; Economy stays the default.")));
             Options(TEXT("Shadow quality"),{{TEXT("Economy"),1},{TEXT("Detailed"),3}},
                 []{const auto* G=UGameUserSettings::GetGameUserSettings();return G&&G->GetShadowQuality()>=2?3.f:1.f;},
                 [](float V){if(auto* G=UGameUserSettings::GetGameUserSettings()){G->SetShadowQuality(FMath::RoundToInt(V));G->ApplyNonResolutionSettings();G->SaveSettings();}});
@@ -251,6 +285,7 @@ float OpenLegendHudScale(FVector2D Size)
 bool OpenLegendCaptionTimersPaused(){return Prefs().Paused;}
 float OpenLegendCaptionReadingScale(){return Prefs().Reading;}
 bool OpenLegendShowFrameRate(){return Prefs().Rate;}
+void ApplyOpenLegendGraphicsTier(){ApplyTierSetting(Prefs().HighLumenTier);}
 TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session,TSharedRef<SWidget> Controls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal)
 { return SNew(SSettings).Camera(Controls).Session(&Session).ApplyReveal(MoveTemp(ApplyReveal)); }

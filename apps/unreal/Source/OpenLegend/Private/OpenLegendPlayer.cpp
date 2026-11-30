@@ -35,6 +35,7 @@
 #include "OpenLegendNotes.h"
 #include "OpenLegendPlaces.h"
 #include "OpenLegendReading.h"
+#include "OpenLegendSettings.h"
 #include "OpenLegendTrade.h"
 #include "Slate/SceneViewport.h"
 #include "Widgets/SViewport.h"
@@ -110,6 +111,7 @@ void AOpenLegendPlayer::BeginPlay()
     if (FParse::Param(FCommandLine::Get(), TEXT("OpenLegendVerifyContextGestures"))) PointerCheck.Emplace();
 #endif
     if (!IsLocalController()) return;
+    ApplyOpenLegendGraphicsTier();
     Scene = GetWorld()->SpawnActor<AOpenLegendScene>();
     ViewCamera = GetWorld()->SpawnActor<ACameraActor>();
     if (ViewCamera)

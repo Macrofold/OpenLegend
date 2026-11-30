@@ -28,12 +28,33 @@ ENGINE_VERSION = (5, 8, 4)
 PLUGINS = (
     "EnhancedInput/EnhancedInput.uplugin",
     "Runtime/ProceduralMeshComponent/ProceduralMeshComponent.uplugin",
+    "Animation/RigLogic/RigLogic.uplugin",
+    "ChaosCloth/ChaosCloth.uplugin",
+    "ChaosClothAsset/ChaosClothAsset.uplugin",
+    "Mutable/Mutable.uplugin",
+    "Experimental/MutableClothing/MutableClothing.uplugin",
+    "Runtime/HairStrands/HairStrands.uplugin",
+    "Experimental/HairStrandsMutable/HairStrandsMutable.uplugin",
+    "Animation/IKRig/IKRig.uplugin",
+    "Animation/ControlRig/ControlRig.uplugin",
 )
 ART_PLUGINS = (
     "Experimental/PythonScriptPlugin/PythonScriptPlugin.uplugin",
     "Interchange/Runtime/Interchange.uplugin",
     "Interchange/Editor/InterchangeEditor.uplugin",
     "Interchange/Assets/InterchangeAssets.uplugin",
+    "Interchange/Extensions/OpenUSD/InterchangeOpenUSD.uplugin",
+)
+STUDIO_EDITOR_PLUGINS = (
+    "MetaHuman/MetaHumanCharacter/MetaHumanCharacter.uplugin",
+    "MetaHuman/MetaHumanAnimator/MetaHuman.uplugin",
+    "MetaHuman/MetaHumanSDK/MetaHumanSDK.uplugin",
+    "Animation/DNACalib/DNACalib.uplugin",
+    "ChaosClothAssetDataflowNodes/ChaosClothAssetDataflowNodes.uplugin",
+    "ChaosClothAssetUsdDataflowNodes/ChaosClothAssetUsdDataflowNodes.uplugin",
+    "ChaosOutfitAsset/ChaosOutfitAsset.uplugin",
+    "Experimental/MutableDataflow/MutableDataflow.uplugin",
+    "MovieScene/MovieRenderPipeline/MovieRenderPipeline.uplugin",
 )
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
@@ -735,7 +756,7 @@ def build(options):
         "recipeSha256": digest(Path(__file__)),
         "plugins": {
             plugin: digest(engine / "Plugins" / plugin)
-            for plugin in (*PLUGINS, *(() if options.without_art else ART_PLUGINS))
+            for plugin in (*PLUGINS, *(() if options.without_art else (*ART_PLUGINS, *STUDIO_EDITOR_PLUGINS)))
         },
     }
     output.mkdir(mode=0o700)
