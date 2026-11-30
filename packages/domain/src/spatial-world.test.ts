@@ -13,6 +13,7 @@ import {
   NPC_ID,
   canReachEntity,
   executeCommand,
+  freezeWorld,
   hearsEntity,
   quantityOf,
   replaceSpatialLayout,
@@ -38,10 +39,16 @@ function advance(world: WorldState, seconds: number) {
   return advanceWorld(world, seconds).world;
 }
 
+function departingBird(world: WorldState) {
+  const bird = entityGet(world.entities, 'bird-1')!;
+  bird.spatial.flight = { routeId: bird.spatial.flight!.routeId, next: 1, waitSeconds: 180 };
+  return bird;
+}
+
 describe('native spatial-world integration without providers', () => {
   it('continues explicitly shaped flight after a current JSON roundtrip', () => {
     const world = active();
-    const bird = entityGet(world.entities, 'bird-1')!;
+    const bird = departingBird(world);
     bird.spatial.body = { ...bird.spatial.body, id: 'glider', radius: 0.1, height: 0.35 };
     // Connected flight definitions must agree on this deliberately supplied body.
     for (const route of Object.values(world.flightRoutes)) route.body = { ...bird.spatial.body };
@@ -97,7 +104,8 @@ describe('native spatial-world integration without providers', () => {
     expect(bodyProfile(actor).height).toBe(actor.spatial.body.height);
   });
   it('moves onto the lookout, gathers its actual resource, and returns below', () => {
-    let world = active();
+    // Match the server's published world through real navigation continuations.
+    let world = freezeWorld(active());
     let t = executeCommand(world, {
       id: 'up',
       actorId: PLAYER_ID,
@@ -157,11 +165,12 @@ describe('native spatial-world integration without providers', () => {
     const perceived = projectEventEvidence(event, evidence);
     expect(perceived.speech).toMatchObject({
       intelligibility: 'clear',
-      speaker: { nameAtTime: 'person', nameForm: 'count' },
+      speaker: null,
     });
     expect(perceived.data?.['text']).toBe('Audible words above the floor');
-    // Hearing creates a stable personal voice reference, without live location.
-    expect(perceived.actorId).toBe(b.id);
+    // Clear words through an opaque floor do not identify this unfamiliar speaker.
+    expect(perceived.actorId).toBeUndefined();
+    expect(evidence.sourceBody).toBeUndefined();
     expect(
       executeCommand(world, {
         id: 'unseen-voice-strike',
@@ -239,11 +248,15 @@ describe('native spatial-world integration without providers', () => {
   });
   it('executes native flight and grounded landing without an AI job', () => {
     let world = active();
+    departingBird(world);
+    world = freezeWorld(world);
     const ids = entityKeys(world.entities);
     world = advance(world, 240);
     expect(worldPosition(entityGet(world.entities, 'bird-1')!).y).toBeGreaterThan(3);
     expect(worldSupport(entityGet(world.entities, 'bird-1')!)).toBeNull();
-    const restored = JSON.parse(JSON.stringify(materializeNativeValues(world))) as WorldState;
+    const restored = freezeWorld(
+      JSON.parse(JSON.stringify(materializeNativeValues(world))) as WorldState,
+    );
     expectCurrentWorldEquivalent(advance(world, 20), advance(restored, 20));
     const trip = advanceWorld(world, 650);
     world = trip.world;
@@ -254,7 +267,9 @@ describe('native spatial-world integration without providers', () => {
     validateSpatialWorld(world);
   });
   it('lands a dead flyer once without duplicating its identity or finite remains', () => {
-    let world = structuredClone(advance(active(), 240));
+    let world = active();
+    departingBird(world);
+    world = structuredClone(advance(world, 240));
     const bird = entityGet(world.entities, 'bird-1')!;
     commitBodyEffects(
       world,
@@ -296,7 +311,9 @@ describe('native spatial-world integration without providers', () => {
     expect(() => validateSpatialWorld(bad)).toThrow('Invalid saved spatial route');
   });
   it('refuses a second airborne physical executor and invalid flight corridors', () => {
-    const world = advance(active(), 240);
+    const opening = active();
+    const routeId = departingBird(opening).spatial.flight!.routeId;
+    const world = advance(opening, 240);
     expect(
       executeCommand(world, {
         id: 'air-rest',
@@ -308,7 +325,7 @@ describe('native spatial-world integration without providers', () => {
       }).outcome.code,
     ).toBe('unsupported-airborne-action');
     const broken = structuredClone(world);
-    broken.flightRoutes['clearing-bird-loop']!.points[1]!.position.x += 1;
+    broken.flightRoutes[routeId]!.points[1]!.position.x += 1;
     expect(() => validateSpatialWorld(broken)).toThrow('vertical');
   });
 });

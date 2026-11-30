@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                     | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Readiness and demand-driven admission are implemented; bounded experiments separate mechanics from remaining behavior/timing limits. | 2026-11-05   |
+| In progress | Readiness and demand-driven admission are implemented; bounded experiments separate mechanics from remaining behavior/timing limits. | 2026-11-28   |
 
 **Behavior alignment updated:** 2026-11-05T06:15:00Z.
 
@@ -89,6 +89,8 @@ Prove the central playable paths early: an independently chosen response to an a
 ## Physical conflict and player control journeys
 
 ### A shot has physical consequences
+
+The one-impact journeys below establish the first threat-response release. The selected [physical combat design](../features/physical-combat/README.md) extends actual contact to armor layers and posed anatomy. Threat responses continue to use only the evidence each observer could perceive.
 
 The player chooses and reviews the exact shot while it can still be withheld. A released projectile then follows its captured trajectory and the selected world's contact law. If Ada, another player, an animal or a vulnerable former shooter physically crosses it first, that actual body receives the ordinary contact-defense and injury result. A shield can prevent harm through its real coverage; scenery can stop a projectile through its supported material response. Selecting a different target, calling the shot practice, losing the shooter or discovering that the new impact would be lethal cannot retrospectively make the projectile harmless.
 

@@ -50,10 +50,12 @@ export interface AttackExecutionState extends AttackExecutionProfile {
   tool: DefinitionPin;
   ready: boolean;
   input?: TimedReleaseInput;
+  contactPermission?: import('./combat-consent.js').LethalPermission;
   pendingRelease?: {
     input: TimedReleaseInput;
     aimTarget?: AimPointSubject;
     aimPoint?: import('@open-legend/spatial').WorldPoint;
+    openSpace?: true;
     aimPointSubject?: AimPointSubject;
     lethalPermission?: import('./combat-consent.js').LethalPermission;
     requiresLethalReview?: boolean;
@@ -167,7 +169,7 @@ export function validateAttackExecutions(world: WorldState): void {
       !hasRecordFields(
         state,
         ['profile', 'tool', 'ready'],
-        ['contact', 'injury', 'input', 'pendingRelease'],
+        ['contact', 'injury', 'input', 'pendingRelease', 'contactPermission'],
       ) ||
       !isDefinitionPin(state.tool) ||
       !attackExecutionCurrent(world, action) ||
@@ -183,10 +185,15 @@ export function validateAttackExecutions(world: WorldState): void {
         (action.stage !== 'working' || action.remainingSeconds !== 0 || !!state.input)) ||
       (state.input !== undefined &&
         (action.type !== 'strike' ||
-          action.strikePhase !== 'recovery' ||
+          !['active', 'recovery'].includes(action.strikePhase ?? '') ||
           state.ready ||
           state.pendingRelease !== undefined ||
-          !validTimedReleaseInput(state.input)))
+          !validTimedReleaseInput(state.input))) ||
+      (state.contactPermission !== undefined &&
+        (action.strikePhase !== 'active' || state.input === undefined ||
+          !validLethalPermission(state.contactPermission) ||
+          state.contactPermission.targetId !== action.targetId ||
+          state.contactPermission.targetLife !== action.targetLife))
     )
       throw new Error('Invalid saved attack execution.');
     const pending = state.pendingRelease;
@@ -195,7 +202,14 @@ export function validateAttackExecutions(world: WorldState): void {
       (!hasRecordFields(
         pending,
         ['input'],
-        ['aimTarget', 'aimPoint', 'aimPointSubject', 'lethalPermission', 'requiresLethalReview'],
+        [
+          'aimTarget',
+          'aimPoint',
+          'aimPointSubject',
+          'openSpace',
+          'lethalPermission',
+          'requiresLethalReview',
+        ],
       ) ||
         state.input !== undefined ||
         (action.type === 'strike' && action.strikePhase !== 'windup') ||
@@ -207,6 +221,8 @@ export function validateAttackExecutions(world: WorldState): void {
             !validAimPointSubject(pending.aimTarget))) ||
         (pending.aimPoint !== undefined &&
           (action.type !== 'aim' || !finitePoint(pending.aimPoint))) ||
+        (pending.openSpace !== undefined &&
+          (pending.openSpace !== true || !pending.aimPoint || !!pending.aimPointSubject)) ||
         (pending.aimPointSubject !== undefined &&
           (!pending.aimPoint || !validAimPointSubject(pending.aimPointSubject))) ||
         (pending.lethalPermission !== undefined &&

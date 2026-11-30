@@ -3,7 +3,7 @@ import { occupiedBodySweepClear } from '../../spatial.js';
 import { spatialMap, bodyProfile } from '../../spatial-state.js';
 import { hasRecordFields, isSafeRecordId } from '../../records.js';
 import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
-import { createItemLot, declareObjectOwner, itemsForOwner } from '../../objects.js';
+import { createItemLot, declareObjectOwner } from '../../objects.js';
 import { definitionPin } from '../../world-modules.js';
 import { supportedPosition, worldPlacement } from '../../spatial-state.js';
 import { starterGroundAt, type StartingGroundReservation } from './landscape.js';
@@ -275,8 +275,6 @@ export function installBaseOpeningContent(
       declareObjectOwner(world, lotId, 0, people[stock.ownerRole], 'public', stock.id);
     }
   }
-  if (itemsForOwner(world, people.player).length)
-    throw new Error('The complete Main player must arrive empty handed.');
 }
 export interface BaseOpeningManifestEntry {
   id: string;

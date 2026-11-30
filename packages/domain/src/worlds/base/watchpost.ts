@@ -1,3 +1,4 @@
+import arms from './config/armament-manufacture.json' with { type: 'json' };
 import { entitySet, entityValues } from '../../entity-collection.js';
 import { baseSpatial } from './spatial-definitions.js';
 import { addItem } from '../../data.js';
@@ -11,7 +12,7 @@ import { assignGivenName } from './knowledge.js';
 import type { PlaceDefinition } from '../../places.js';
 import type { Entity, RecipeCandidate, WorldState } from '../../types.js';
 import type { createActor } from './world.js';
-import { BASE_ARROW_ART, bindBaseItemArt } from './presentation.js';
+import { BASE_ARROW_ART, BASE_BOW_ART, bindBaseItemArt } from './presentation.js';
 
 /** One authored placement/loadout source; installation is only part of createWorld. */
 export const WATCHPOST = {
@@ -75,42 +76,14 @@ export function watchpostReservations(offset: { x: number; z: number }) {
     },
   ];
 }
-export const FIELD_BOW_METHOD: RecipeCandidate = {
-  family: { id: 'base:flex', version: 1 },
-  name: 'Field bow',
-  description: 'An authored flexible branch bow with a cord string.',
-  inputs: [
-    { definitionId: 'wood', quantity: 1, role: 'body' },
-    { definitionId: 'cord', quantity: 1, role: 'binding' },
-  ],
-  output: {
-    name: 'Field bow',
-    description:
-      'A bow held in both hands. It launches compatible finite arrows; a carried knife or shield requires changing equipment.',
-  },
-  parameters: { workSeconds: 180, damage: 18, range: 24, accuracy: 0.75 },
-};
-export const FIELD_ARROW_METHOD: RecipeCandidate = {
-  family: { id: 'base:arrow', version: 1 },
-  name: 'Field arrow',
-  description: 'A shaft with a bone point and fiber fletching.',
-  inputs: [
-    { definitionId: 'wood', quantity: 1, role: 'shaft' },
-    { definitionId: 'bone', quantity: 1, role: 'point' },
-    { definitionId: 'prepared_fiber', quantity: 1, role: 'fletching' },
-  ],
-  output: {
-    name: 'Field arrow',
-    description: 'One ordinary compatible arrow. Its point adds no injury beyond the bow’s shot.',
-  },
-  parameters: { workSeconds: 72, damageBonus: 0 },
-};
+export const FIELD_BOW_METHOD: RecipeCandidate = arms.bowCandidate;
+export const FIELD_ARROW_METHOD: RecipeCandidate = arms.arrowCandidate;
 export function installWatchpost(
   world: WorldState,
   makeActor: typeof createActor,
   offset?: { x: number; z: number },
   conditions?: Record<'kest' | 'orin', { fullness: number; energy: number }>,
-): void {
+) {
   const layout = watchpostLayout(offset);
   const ground = (p: { x: number; z: number }) => starterGroundAt(world.map.spatial, p.x, p.z);
   const bow = installRecipe(world, FIELD_BOW_METHOD, {
@@ -121,6 +94,7 @@ export function installWatchpost(
     source: 'authored-world',
     profile: { ...world.profile },
   }).recipe;
+  bindBaseItemArt(world, bow.outputs[0]!.definition.id, BASE_BOW_ART);
   bindBaseItemArt(world, arrow.outputs[0]!.definition.id, BASE_ARROW_ART);
   const shield = Object.values(world.recipes).find(
     (r) => r.source.kind === 'family' && r.source.familyPin.id === 'base:shield',
@@ -250,4 +224,5 @@ export function installWatchpost(
     },
   };
   addItem(world, 'riverside-workshop', 'watchpost-directions', 1);
+  return { bow: bow.outputs[0]!.definition.id, arrow: arrow.outputs[0]!.definition.id };
 }

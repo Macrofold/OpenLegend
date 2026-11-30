@@ -9,11 +9,11 @@ import { settleProjectiles } from './ranged.js';
 import type { TimedReleaseInput } from './execution-input.js';
 import type { WorldEvent, WorldState } from './types.js';
 
-const inputs: TimedReleaseInput[] = [
+const inputs = [
   { kind: 'timed-release', phase: 0 },
   { kind: 'ordinary' },
   { kind: 'timed-release', phase: 0.25 },
-];
+] as const satisfies readonly TimedReleaseInput[];
 /** Select saved randomness, never replace the native hit/evasion owner. */
 function seedBetween(min: number, max: number): number {
   for (let seed = 1; seed < 100_000; seed++) {
@@ -154,12 +154,9 @@ describe('native optional contribution independent of target controller', () => 
       let { world } = fixture();
       const target = entityGet(world.entities, NPC_ID)!,
         p = worldPosition(target);
-      // Only a subject aim gives the flight an intended target; an exact point on the same body
-      // leaves it collateral. docs/projects/action-execution-and-skill-expression-tech-design.md#31-one-exact-released-ray-and-retained-source-facts
       world = command(world, {
         type: 'aim',
         manualExecution: true,
-        // A point replaces subject aim; each arm must make one actual choice.
         ...(intended ? { targetId: NPC_ID } : { aimPoint: { x: p.x, y: p.y + 1.2, z: p.z } }),
       });
       world = advanceWorld(world, 18).world;

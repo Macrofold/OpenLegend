@@ -40,7 +40,7 @@ native checks do not close those gates.
 - [x] Implement revision-bound counterproposals, accepted-term replacement and expiry with truthful causes. Pending amendment expiry/refusal leaves previously accepted terms/work intact.
 - [ ] Verify identical receipt replay, conflicting replay, changed terms/item/life, hidden references, local reception loss, expiry versus deliberate refusal, alternate world defaults and existing travel/trade regressions.
 
-**Exit:** real human and NPC commands can offer/review/accept/decline exact current terms, and every refused attempt preserves costs/work/stock. Existing outgoing cap alone is not sufficient.
+**Exit:** commands from players and NPCs can offer/review/accept/decline exact current terms, and every refused attempt preserves costs/work/stock. Existing outgoing cap alone is not sufficient.
 
 Shared installed pending lifetimes and outgoing/incoming admission are connected
 for existing gift, travel and combat-help offers. Native cross-family admission,
@@ -151,6 +151,8 @@ failure rather than weakening the quarry or forcing either participant's tactic.
 Independent willingness remains CP10.
 
 ## CP07 — Revocable alliance, ceasefire and after-conflict evidence
+
+**Stand-alone Rust gap.** Basic outing invitations and replies are implemented. The signed player commands and views for proposing, revising, answering and ending alliances and ceasefires still need Rust support. Earlier agreement evidence below applies to Main's existing game.
 
 **Owners:** focused `social-compacts.ts`, existing receipt/knowledge/event/attack cancellation and authority owners. **Dependencies:** CP02, CP03 cleanup, CTR current threats and ordinary permissions. **Design:** [compact contract](../projects/first-playable-cooperation-tech-design.md#mutual-alliances-and-finite-ceasefires).
 

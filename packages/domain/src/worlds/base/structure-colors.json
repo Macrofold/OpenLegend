@@ -1,0 +1,5 @@
+{
+  "blocker": { "stone": "#7b8178", "timber": "#715438" },
+  "surface": { "stone": "#8b8e7a", "timber": "#b48b57" },
+  "terrainSolid": { "stone": "#747c70" }
+}

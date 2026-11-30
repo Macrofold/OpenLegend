@@ -1,3 +1,4 @@
+import { selectedOccurrenceRules } from './world-composition.js';
 import { hasRecordFields, isSafeRecordId } from './records.js';
 import { attackExecutionFactor, attackExecutionScore } from './combat-execution.js';
 import { canonicalJson, outcome } from './events.js';
@@ -6,7 +7,7 @@ import { itemFor } from './objects.js';
 import { strikeDefinition } from './strikes.js';
 import { definitionPin } from './world-modules.js';
 import { scarFactor } from './scar-effects.js';
-import type { Action, Entity, Outcome, WorldState } from './types.js';
+import type { Action, ActorComponent, Entity, Outcome, WorldState } from './types.js';
 import { activelyParticipates } from './participation-state.js';
 
 /** Admission never chooses hostility. Released effects use their captured contact law;
@@ -20,14 +21,22 @@ export function attackPermissionProblem(
   const policy = bodyPolicy(world)?.combat;
   const sourceController = actor.actor?.controller;
   if (!actor.actor?.alive || actor.actor.incapacitated || !activelyParticipates(actor))
-    return outcome(false, 'attack-source-unavailable', 'This body cannot begin an attack.');
+    return outcome(
+      false,
+      selectedOccurrenceRules(world).response.offers.availability.attackSource.code,
+      selectedOccurrenceRules(world).response.offers.availability.attackSource.message,
+    );
   if (
     !target?.actor?.alive ||
     !activelyParticipates(target) ||
     target.id === actor.id ||
     (attack.targetLife !== undefined && attack.targetLife !== (target.actor.physicalLife ?? 0))
   )
-    return outcome(false, 'attack-target-unavailable', 'The selected living body is unavailable.');
+    return outcome(
+      false,
+      selectedOccurrenceRules(world).response.offers.availability.attackTarget.code,
+      selectedOccurrenceRules(world).response.offers.availability.attackTarget.message,
+    );
   if (
     !policy ||
     !sourceController ||
@@ -37,13 +46,17 @@ export function attackPermissionProblem(
   )
     return outcome(
       false,
-      'attack-not-permitted',
-      policy?.unavailableText ?? 'Combat is unavailable in this world.',
+      selectedOccurrenceRules(world).response.offers.availability.attackPermission.code,
+      policy?.unavailableText ??
+        selectedOccurrenceRules(world).response.offers.availability.attackPermission.message,
     );
   return null;
 }
 
 export interface LethalReviewPolicy {
+  targetControllers: ActorComponent['controller'][];
+  targetIds: string[];
+  includeCognitiveTargets: boolean;
   title: string;
   description: string;
   rangedDescription: string;
@@ -59,6 +72,7 @@ export interface LethalPermission {
   targetId: string;
   targetLife: number;
   attackDigest: string;
+  aimedSeconds?: number;
   additionalTargets?: Array<Omit<LethalPermission, 'additionalTargets'>>;
 }
 export function validLethalPermission(value: unknown): value is LethalPermission {
@@ -66,7 +80,7 @@ export function validLethalPermission(value: unknown): value is LethalPermission
     !hasRecordFields(
       value,
       ['actorId', 'sourceLife', 'targetId', 'targetLife', 'attackDigest'],
-      ['additionalTargets'],
+      ['additionalTargets', 'aimedSeconds'],
     )
   )
     return false;
@@ -77,7 +91,9 @@ export function validLethalPermission(value: unknown): value is LethalPermission
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) ||
     typeof permission.attackDigest !== 'string' ||
-    !permission.attackDigest
+    !permission.attackDigest ||
+    (permission.aimedSeconds !== undefined &&
+      (!Number.isFinite(permission.aimedSeconds) || permission.aimedSeconds < 0))
   )
     return false;
   return (
@@ -203,6 +219,9 @@ export function attackReviewProblem(
     policy?.lethalAttackReview &&
     (actor.actor?.controller === 'player' || attack.requiresLethalReview) &&
     policy.zeroHealth[target.actor.controller] === 'die' &&
+    (policy.lethalAttackReview.targetControllers.includes(target.actor.controller) ||
+      (policy.lethalAttackReview.includeCognitiveTargets && target.actor.capabilities?.cognition) ||
+      policy.lethalAttackReview.targetIds.includes(target.id)) &&
     potential >= target.actor.health &&
     !permission
   )

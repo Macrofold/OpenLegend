@@ -29,6 +29,7 @@ import { nextId } from './data.js';
 import { externalAudience } from './event-audience.js';
 import { hasMemory } from './living.js';
 import { emit, emitObservedOccurrence, outcome } from './events.js';
+import { selectedOccurrenceRules } from './world-composition.js';
 import { subjectNarration, person } from './narration.js';
 import { accessiblePossession } from './object-access.js';
 import { itemFor } from './objects.js';
@@ -71,7 +72,6 @@ import { nativeMovementSpeed } from './worlds/base/actions.js';
 import {
   flightTracks,
   fallingDisplacement,
-  FALL_ACCELERATION,
   motionTrackPosition,
   type MotionTrack,
 } from './flight.js';
@@ -93,9 +93,11 @@ export interface AimState {
   reservationId: string;
   manual: boolean;
   ready: boolean;
+  readyAt?: number;
   /** Current aiming subject; Action.targetId retains the original intended subject. */
   aimTarget?: AimPointSubject;
   aimPoint?: WorldPoint;
+  openSpace?: true;
   aimPointSubject?: AimPointSubject;
   observedMotion?: {
     fromAt: number;
@@ -229,6 +231,7 @@ export interface ProjectileFlight {
   remainingRange: number;
   injury: number;
   handling: number;
+  spreadRadius?: number;
   execution?: AttackExecutionProfile & { score: number };
   encounters?: Record<
     string,
@@ -303,14 +306,16 @@ export function bindAim(
 /** Change only the final aiming choice, preserving earned motion for the same body. */
 export function retargetAim(
   aim: AimState,
-  choice: Pick<AimState, 'aimTarget' | 'aimPoint' | 'aimPointSubject'>,
+  choice: Pick<AimState, 'aimTarget' | 'aimPoint' | 'aimPointSubject' | 'openSpace'>,
 ): AimState {
   if (!choice.aimPoint && !choice.aimTarget) return { ...aim };
   const next = { ...aim };
   delete next.aimTarget;
   delete next.aimPoint;
   delete next.aimPointSubject;
+  delete next.openSpace;
   if (choice.aimPoint) {
+    if (choice.openSpace) next.openSpace = true;
     next.aimPoint = { ...choice.aimPoint };
     if (choice.aimPointSubject) next.aimPointSubject = { ...choice.aimPointSubject };
     delete next.observedMotion;
@@ -761,18 +766,19 @@ export function captureProjectileBodies(
 /** Bounded chords of the admitted falling curve. The acceleration owner's
  * displacement supplies positions; the maximum chord deviation is below the
  * spatial tolerance consumed by current-time settlement. */
-function fallingMotion(entity: Entity, seconds: number): MotionTrack {
+function fallingMotion(world: WorldState, entity: Entity, seconds: number): MotionTrack {
   const point = worldPosition(entity),
-    velocity = entity.spatial.fallVelocity!;
+    velocity = entity.spatial.fallVelocity!,
+    rules = selectedOccurrenceRules(world).flight;
   const segments = Math.max(
     1,
-    Math.ceil(seconds / Math.sqrt(SPATIAL_LIMITS.epsilon / FALL_ACCELERATION)),
+    Math.ceil(seconds / Math.sqrt(SPATIAL_LIMITS.epsilon / rules.fallAcceleration)),
   );
   const track: MotionTrack = { at: [], pose: [] };
   for (let index = 0; index <= segments; index++) {
     const at = (seconds * index) / segments;
     track.at.push(at);
-    track.pose.push({ ...point, y: point.y - fallingDisplacement(velocity, at) });
+    track.pose.push({ ...point, y: point.y - fallingDisplacement(rules, velocity, at) });
   }
   return track;
 }
@@ -824,7 +830,7 @@ export function projectileBoundary(
       action = entity.actor?.action;
     if (motion?.has(entity.id)) return retainTracks(entry, motion.get(entity.id)!);
     if (!entry.restricted && entity.spatial.fallVelocity !== undefined)
-      return retainTracks(entry, [fallingMotion(entity, seconds)]);
+      return retainTracks(entry, [fallingMotion(world, entity, seconds)]);
     if (!entry.restricted && entity.spatial.flight)
       entry.tracks = flightTracks(world, entity, seconds);
     if (
@@ -966,6 +972,7 @@ function finishProjectile(
   events: WorldEvent[],
 ): void {
   const id = flight.id;
+  const { ranged: words, projectileContactEvent } = selectedOccurrenceRules(world);
   const source = entityGet(world.entities, flight.sourceId),
     target = contact?.body;
   // Injury can separate a player's living participant into a corpse. Capture
@@ -1020,12 +1027,10 @@ function finishProjectile(
     emit(
       world,
       events,
-      'projectile-contact',
+      projectileContactEvent,
       subjectNarration(target, [
-        result === 'hit' ? BASE_RANGED_TEXT.contactHit : BASE_RANGED_TEXT.contactStopped,
-        ...(knownSource
-          ? [BASE_RANGED_TEXT.contactSource, person(knownSource.id, 'object'), '.']
-          : []),
+        result === 'hit' ? words.contactHit : words.contactStopped,
+        ...(knownSource ? [words.contactSource, person(knownSource.id, 'object'), '.'] : []),
       ]),
       target,
       target.id,
@@ -1051,8 +1056,8 @@ function finishProjectile(
   emit(
     world,
     events,
-    'projectile-ended',
-    'A committed projectile terminated.',
+    words.projectileEnded,
+    words.terminated,
     source,
     flight.targetId,
     {
@@ -1105,10 +1110,10 @@ function finishProjectile(
     emit(
       world,
       events,
-      'shot-ended',
+      words.shotEnded,
       observed
         ? subjectNarration(source, [
-            reportedHit ? BASE_RANGED_TEXT.observedHit : BASE_RANGED_TEXT.observedNoInjury,
+            reportedHit ? words.observedHit : words.observedNoInjury,
             person(reported!, 'object'),
             '.',
           ])
@@ -1116,9 +1121,9 @@ function finishProjectile(
             source,
             observedPoint
               ? contact
-                ? BASE_RANGED_TEXT.observedCover
-                : BASE_RANGED_TEXT.observedRangeEnd
-              : BASE_RANGED_TEXT.stopped,
+                ? words.observedCover
+                : words.observedRangeEnd
+              : words.stopped,
           ),
       source,
       observed ? reported?.id : undefined,
@@ -1338,11 +1343,12 @@ export function advanceProjectiles(
           actual.animal!.episode?.profilePin ?? actual.animal!.profile,
         );
         if (!profile) continue;
-        emit(
+        emitObservedOccurrence(
           world,
           events,
           'projectile-passage',
-          subjectNarration(actual, profile.presentation.alarmed),
+          subjectNarration(actual, profile.presentation.projectilePassage),
+          [actual.id],
           actual,
           actual.id,
           {
@@ -1351,7 +1357,6 @@ export function advanceProjectiles(
             incomingY: -flight.direction.y,
             incomingZ: -flight.direction.z,
           },
-          'external',
           passage.point,
         );
       }
@@ -1412,11 +1417,13 @@ export function validateRanged(world: WorldState): void {
       !hasRecordFields(
         aim,
         ['sourceLife', 'tool', 'ammunition', 'reservationId', 'manual', 'ready'],
-        ['observedMotion', 'aimTarget', 'aimPoint', 'aimPointSubject'],
+        ['observedMotion', 'aimTarget', 'aimPoint', 'aimPointSubject', 'readyAt', 'openSpace'],
       ) ||
       !!aim.aimPoint === !!aim.aimTarget ||
       (aim.aimTarget !== undefined && !validAimPointSubject(aim.aimTarget)) ||
       (aim.aimPoint !== undefined && !finitePoint(aim.aimPoint)) ||
+      (aim.openSpace !== undefined &&
+        (aim.openSpace !== true || !aim.aimPoint || !!aim.aimPointSubject)) ||
       (aim.aimPointSubject !== undefined &&
         (!aim.aimPoint || !validAimPointSubject(aim.aimPointSubject))) ||
       (aim.observedMotion !== undefined &&
@@ -1434,6 +1441,9 @@ export function validateRanged(world: WorldState): void {
       aim.sourceLife !== (entity.actor!.physicalLife ?? 0) ||
       typeof aim.manual !== 'boolean' ||
       typeof aim.ready !== 'boolean' ||
+      aim.ready !== (aim.readyAt !== undefined) ||
+      (aim.readyAt !== undefined &&
+        (!Number.isFinite(aim.readyAt) || aim.readyAt < 0 || aim.readyAt > world.simTime)) ||
       !isDefinitionPin(aim.tool) ||
       !isDefinitionPin(aim.ammunition) ||
       aim.manual !== (action.type === 'aim') ||
@@ -1490,6 +1500,7 @@ export function validateRanged(world: WorldState): void {
           'targetLife',
           'lethalPermission',
           'nearPassObservedLives',
+          'spreadRadius',
           'execution',
           'encounters',
         ],
@@ -1549,6 +1560,9 @@ export function validateRanged(world: WorldState): void {
       flight.injury < 0 ||
       typeof flight.practice !== 'boolean' ||
       typeof flight.sourceExited !== 'boolean' ||
+      (flight.spreadRadius !== undefined &&
+        (!Number.isFinite(flight.spreadRadius) ||
+          !(flight.spreadRadius > 0 && flight.spreadRadius < 90))) ||
       typeof flight.requiresLethalReview !== 'boolean' ||
       typeof flight.attackDigest !== 'string' ||
       !flight.attackDigest ||

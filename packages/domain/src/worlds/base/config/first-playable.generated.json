@@ -215,6 +215,7 @@
           "pursuitMetres": 18,
           "entryRadius": 4,
           "territoryRadius": 8,
+          "arrivalRadius": 0.15,
           "pursuitSeconds": 600,
           "reentryAfterTimeout": false,
           "searchSeconds": 30,
@@ -362,7 +363,7 @@
           }
         ]
       },
-      "introduction": "Arrive empty handed beside the wayside hearth. Inspect nearby food and materials; Gather, Make and a chosen meal use real finite supplies. You can pause while reading, stop unfinished work, speak to anyone who can hear, or act while another person is busy. Other residents choose their own lives. If this body dies, Continue uses an actual reachable resting hearth; your lost belongings remain in the world."
+      "introduction": "You arrive beside the wayside hearth carrying a knife, a bow and six arrows. Inspect nearby food and materials. Gathering, making and meals use finite supplies. You can stop unfinished work, speak to anyone who can hear, or act while another person is busy. Other residents choose their own lives. If you die, Continue places you at a reachable resting hearth. Your lost belongings stay where you left them."
     },
     "gathering": { "bareHandQuantity": 1 },
     "construction": {

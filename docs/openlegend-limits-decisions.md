@@ -1,4 +1,4 @@
-# OpenLegend limits and decisions
+# Open Legend limits and decisions
 
 **Skilled combat execution (ND38):** [ASE-L01–ASE-L10](limits/action-execution-and-skill-expression.md) records timing, physical contact and input-lifetime bounds plus the withdrawn fitting/assistance and ownership-neutralization restrictions. [ASE01–ASE12](maintainers/action-execution-and-skill-expression.md) owns the combat-only correction, focused requalification and independent combat acceptance.
 
@@ -48,11 +48,13 @@ Selected [Cognition Lab](projects/cognition-lab-feature-spec.md), October 24: [C
 
 ## Feature inventories
 
+The [native simulation core](projects/native-simulation-core-feature-spec.md) has proposed [NSC-L01–NSC-L09](limits/native-simulation-core.md) for proof/adoption scope, compute/capture capacity, cell overlap, border hysteresis and conditional distributed placement. These are unimplemented experimental constraints; current sensing, memory, saving and multiplayer limits retain their owners. [NSC](maintainers/native-simulation-core.md) tracks qualification.
+
 Designed, runtime pending: [Custom model deployments](projects/custom-models-feature-spec.md) have [MX-L01–MX-L08](limits/custom-models.md) for production purpose selection, optional revision pins, capability-aware output and existing cost/authority bounds. [MX01–MX08](maintainers/custom-models.md) separates production delivery from optional studies; boot identity and experiment completion do not gate normal use.
 
 Accepted design, runtime pending: [Shared NPC speech streaming](projects/npc-speech-streaming-feature-spec.md) has [NST-L01–NST-L09](limits/npc-speech-streaming.md) for fixed occurrence/audience, aggregate record bounds, 250 ms durable continuation coalescing, stable partial evidence, terminal readiness, active-reference growth and reused delivery/display limits. [NST01–NST10](maintainers/npc-speech-streaming.md) owns implementation. Ten/twenty/fifty listeners are qualification workloads, not a new audience cap or measured capacity.
 
-Designed 2026-10-27: [Character and map additions](projects/character-and-map-additions-feature-spec.md) enforces [CMA-L01/L02](limits/character-and-map-additions.md) for 500 map markers per character and 40-character labels/nicknames in the UI delivery. CMA-L03–L06 remain future targets for a 1–20 stat scale at 5% per point, carrying limit of 20 + 2 × Strength kg, Spirit's weights/Inspired and a one-injury armour floor; the separate mechanics prototype does not make those current UI-branch limits.
+Designed 2026-10-27: [Character and map additions](projects/character-and-map-additions-feature-spec.md) enforces [CMA-L01/L02](limits/character-and-map-additions.md) for 500 map markers per character and 40-character labels/nicknames in the UI delivery. That design proposed CMA-L03–L06 for a 1–20 stat scale at 5% per point, a carrying limit of 20 + 2 × Strength kg, Spirit's weights/Inspired and a one-injury armour floor. The November 28 [physical combat profile](worlds/base/physical-combat.md) supersedes that floor. The separate mechanics prototype records historical evidence.
 
 Implemented [bounded network requests](projects/completed/bounded-network-requests-feature-spec.md): [NET-L01–NET-L08](limits/bounded-network-requests.md) records finite operation profiles, continuous-stream liveness, active/unresolved capacity, cleanup, explicit complete-projection memory exposure and retry/enforcement boundaries. [NET01–NET11](maintainers/bounded-network-requests.md) owns implementation and qualification. Existing AI, multiplayer, invention and asset limit IDs retain their own numerical policies; focused network qualification establishes the inventoried runtime boundaries, while broader hosted/provider/capacity evidence remains with its original owners.
 

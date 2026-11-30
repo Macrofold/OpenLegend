@@ -14,17 +14,17 @@ The bundled `base:playable-opening` creation profile currently offers **Main wor
 
 ## First-playable game target
 
-**Begin empty-handed, survive through understandable resource use, build a defensible camp into a home, form chosen relationships, invent useful alternatives and encounter independent danger and opportunity.** Exploration, worthwhile opposition, useful rewards and attainable progression connect these activities into a survival-adventure worth continuing.
+**Begin with basic hunting equipment, survive through understandable resource use, build a defensible camp into a home, form chosen relationships, invent useful alternatives and encounter independent danger and opportunity.** Exploration, worthwhile opposition, useful rewards and attainable progression connect these activities into a survival-adventure worth continuing.
 
 The supplied Main and Solo setups below are distinct from this required target. Deliver the main scenario through the shared main-world initializer and its authored sources, not a copied demonstration world. The [development save policy](../../../AGENTS.md#development-save-policy) governs existing progress and compatibility.
 
 ### Survival-first arrival
 
-The ordinary player begins without a player-owned camp, carried food, tools, weapons, prepared building materials or a construction kit. Basic clothing, ordinary competence and discoverable familiar methods are allowed; creator powers are not a survival shortcut. Other people's stock and structures remain theirs.
+The ordinary player begins carrying a knife, a field bow and six arrows. A player-owned camp, carried food and prepared building materials still have to be obtained in play. Basic clothing, ordinary competence and discoverable familiar methods are allowed; creator powers are not a survival shortcut. Other people's stock and structures remain theirs.
 
 The player can understand hunger, find accessible food and natural materials, and follow a complete **bare-hand bootstrap** from simple collection/preparation to tools and useful crafting. Separate collection from processing where their prerequisites differ. No tool may require its own later output; the first meal or usable fire cannot depend on guaranteed NPC rescue.
 
-Starting condition and pacing must leave practical room for human reading, movement, experimentation and applicable model waits. Empty inventory is not a requirement to start near death. Check lost tools, depleted accessible inputs and a death before any player campfire exists. The player needs an understandable viable continuation under the selected loss/restart rules, not unexplained replacement stock, immunity or a new global pause policy.
+Starting condition and pacing must leave practical room for human reading, movement, experimentation and applicable model waits. Check lost tools, depleted accessible inputs and a death before any player campfire exists. The player needs an understandable viable continuation under the selected loss/restart rules, not unexplained replacement stock, immunity or a new global pause policy.
 
 Food and shelter motivate choices without burying adventure behind routine sharpening, bedding or reports. When thirst is enabled, collection/carrying/drinking must be available; this target does not independently introduce thirst or punitive weather.
 
@@ -103,7 +103,7 @@ The player can attempt fight, including lethal combat under selected rules; de-e
 
 ### Full-experience acceptance and scope
 
-Account for the connected ordinary-player experience: empty-handed food/material access, useful familiar crafting, player-built defensible camp, differentiated cast and cooperation, animal and distant-human danger, worthwhile exploration, rewards/progression and another activity where the result matters. Qualification includes real useful invention and an independent, observation-grounded character consequence without requiring every player to choose every route.
+Account for the connected ordinary-player experience: food and material access without tools, useful familiar crafting, player-built defensible camp, differentiated cast and cooperation, animal and distant-human danger, worthwhile exploration, rewards/progression and another activity where the result matters. Qualification includes real useful invention and an independent, observation-grounded character consequence without requiring every player to choose every route.
 
 Observe understanding, effort/payoff, responsiveness, stopping reasons and optional return as well as correctness. A working save or completed routine alone does not establish an interesting second session. Failure must be understandable and allow continuation under the selected rules, including before a camp exists.
 
@@ -144,7 +144,7 @@ The custom inhabited camp offers fibers, wood, stone, berries, a lit fire and a 
 
 The solitary opening places the person and supplies farther along the same supported landscape, without a resident or hunting animal. The person knows the same container method but starts with too little prepared fiber to craft it immediately. Gathering and preparing actual fibers enables making a reusable pouch. Solitude changes the initial construction rather than requiring character-removal machinery.
 
-The native prepared openings have no model cost. In custom/solo candidates, names, descriptions, personality, backstory, trait descriptions, explicitly authored scenario intentions, supported placements, finite resources, possessions and learned-method selections may be revised. A deliberately harsh proposal may retain scarcity or lower starting fullness. Merely labeling a proposal harsh never provides materials, grants permission or establishes readiness. Preview notices come from the profile's check of actual accessible starting food: an opening with ample food is not described as scarce; incomplete access remains unestablished.
+The native prepared openings have no model cost. In custom/solo candidates, names, descriptions, personality, backstory, trait descriptions, explicitly authored scenario intentions, supported placements, finite resources, possessions and learned activity selections may be revised. A deliberately harsh proposal may retain scarcity or lower starting fullness. Merely labeling a proposal harsh never provides materials, grants permission or establishes readiness. Preview notices come from the profile's check of actual accessible starting food: an opening with ample food is not described as scarce; incomplete access remains unestablished.
 
 ## Fresh construction
 
@@ -164,7 +164,7 @@ Recipe installation, initial learning and physical endowment are separate operat
 
 The candidate validator rejects unsupported profiles or scene kinds, unknown fields, duplicate or unsafe identities, absent stock/learning recipients, incompatible native definition pins, invalid quantities and unbounded authored text. Construction validates actual support and body clearance and then uses current domain validation. Initial cognition, perception and body conditions are prepared before publication; these are actual initial observations, not imported events or invented earlier experiences.
 
-The profile's readiness checker establishes standing and approach through actual native geometry, ordinary gather eligibility at a proven reachable stance, learned-method admission, carried supplies and the inherited finite fiber/cord preparation rules. Inhabited checks additionally establish its installed human invention family/policy, compatible ammunition, a current approach toward supported quarry and reachable cooking heat. Starting food must be carried or reachable; deliberate harshness can preserve food scarcity, never waive manufacturing inputs or required activity routes.
+The profile's readiness checker establishes standing and approach through actual native geometry, ordinary gather eligibility at a proven reachable stance, learned activity admission, carried supplies and the inherited finite fiber/cord preparation rules. Inhabited checks additionally establish its installed human invention family/policy, compatible ammunition, a current approach toward supported quarry and reachable cooking heat. Starting food must be carried or reachable; deliberate harshness can preserve food scarcity, never waive manufacturing inputs or required activity routes.
 
 A structurally valid world cannot prove that a route finishes, an invention will be admitted or a hunt will hit. A pending route remains incomplete until the existing isolated navigation worker supplies a complete physically checked result for that exact prepared opening. Worker failure, unavailable preparation or an exhausted search remains incomplete rather than evidence of no route. Preview and preparation change none of the eventual people's positions, knowledge, time, RNG or experience. The initial direct and deferred checks use the same geometry/native action owners; they do not introduce a different movement path.
 

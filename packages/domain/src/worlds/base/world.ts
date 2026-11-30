@@ -1,4 +1,5 @@
 import { BASE_EXPRESSIONS } from './expressions.js';
+import { BASE_TIME_POLICY } from './time.js';
 import firstPlayable from './config/first-playable.generated.json' with { type: 'json' };
 import { BASE_COGNITION_LAB_RECIPES } from './cognition-lab-recipes.js';
 import {
@@ -15,6 +16,7 @@ import { BASE_PERSON_ROLES } from './people-config.js';
 import { BASE_WORK_ACTIVITY_HOST } from './work-activity.js';
 import { BASE_MEAL_ACTIVITY_HOST } from './meal-activity.js';
 import { baseAnimalResponse } from './animal-response-profile.js';
+import { BASE_BIRD_DECK_PERCH, BASE_BIRD_DECK_ROUTE } from './flight-profile.js';
 import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
 import { emptyEntities } from '../../entity-collection.js';
 import { BASE_NATIVE_ACTIVITY_HOSTS } from './native-activities.js';
@@ -24,7 +26,7 @@ import { BASE_CANOPY, CANOPY_ATTRIBUTES, BASE_CANOPY_SCENE } from './canopies.js
 import { BASE_BOUNDARY_CONFIGURATION, installBaseBoundary } from './camp-boundaries.js';
 import { BASE_SOCIAL_POLICY } from './social.js';
 import { baseConstructionProfile } from './canopy-scene.js';
-import { assignGivenName, BASE_KNOWLEDGE_POLICY, BASE_SOCIAL_PERCEPTION } from './knowledge.js';
+import { assignGivenName, BASE_KNOWLEDGE_POLICY } from './knowledge.js';
 import { BASE_RANGED_POLICY } from './hunting.js';
 import {
   STARTER_EXTENT,
@@ -68,12 +70,12 @@ import { initialInventionPolicy } from '../../invention-policy.js';
 import { seedAgency } from '../../agency.js';
 import { BASE_RECIPE_FAMILIES } from './recipe-families.js';
 import { definitionPin } from '../../world-modules.js';
-import { DEFAULT_ATTRIBUTES } from './attributes.js';
+import { DEFAULT_ATTRIBUTES, PERCEPTION, FOCUS } from './attributes.js';
 import { DEFAULT_SENSES } from '../../perception.js';
 import { BASE_BODY_POLICY } from './body-policy.js';
 import { baseCognitionPolicy } from './cognition.js';
 import { initializeAttributes, createModuleManifest } from '../../world-modules.js';
-import { SLING_TARGET, SLING_HANDLING } from './practical-competence.js';
+import { BOW_TARGET, BOW_HANDLING, SLING_TARGET, SLING_HANDLING } from './practical-competence.js';
 import { setStartingPractice } from '../../practical-competence.js';
 import { activityHostPin, STOCK_ACTIVITY_HOST } from '../../activity-hosts.js';
 import { BASE_FIRE_ACTIVITY_HOST } from './fire-activity.js';
@@ -99,7 +101,7 @@ import {
   TAVIN_STARTING_BELIEFS,
 } from './missing-belonging.js';
 import { livingBody, nativeActor, hasMemory } from '../../living.js';
-import traitBank from './config/traits.json' with { type: 'json' };
+import traitCatalogue from './config/traits.json' with { type: 'json' };
 import { migrateCognition } from '../../experience.js';
 import type { ActorComponent, CharacterTrait, Entity, WorldState } from '../../types.js';
 import type { ConstructionPermission } from '../../assembly-types.js';
@@ -118,7 +120,9 @@ export {
   TAVIN_STARTING_BELIEFS,
 };
 const MERCENARY_ID = 'peacock-mercenary';
+const traitBank = traitCatalogue.choices;
 export const TRAIT_BANK: readonly CharacterTrait[] = traitBank;
+export const MAX_SELECTED_PERSON_TRAITS = traitCatalogue.maxSelected;
 export { NATIVE_ITEMS } from './items.js';
 
 /** The full authored camp supplies this permission for its exact starting builder. */
@@ -182,6 +186,11 @@ export function baseWorldInitialConstructionSeeds(
   ];
 }
 
+export const RANDOM_PERSON_TRAITS = 3;
+export const PERSON_VOICE_STEPS = { count: 51, step: 20 } as const;
+const sampleVoice = (world: WorldState) =>
+  PERSON_VOICE_STEPS.step * Math.floor(nextRandom(world) * PERSON_VOICE_STEPS.count);
+
 export function createActor(
   world: WorldState,
   controller: 'player' | 'npc',
@@ -201,6 +210,13 @@ export function createActor(
     ...(identity.backstory ? { backstory: identity.backstory } : {}),
     ...(initialGoals !== undefined ? { initialGoals } : {}),
     controller,
+    individualRecognition: { attributeId: PERCEPTION.id },
+    voiceProfile: {
+      pitchRange: sampleVoice(world),
+      resonance: sampleVoice(world),
+      texture: sampleVoice(world),
+      rhythm: sampleVoice(world),
+    },
     species: 'human',
     body: livingBody('human'),
     capabilities: { cognition: true, memory: true, innerWorld: true, speech: true, language: true },
@@ -224,6 +240,8 @@ export function createActor(
     (definition) =>
       definition.id === 'wilderness:fullness' ||
       definition.id === 'wilderness:energy' ||
+      definition.id === PERCEPTION.id ||
+      definition.id === FOCUS.id ||
       definition.implementation === 'finite-practice-v1',
   );
   const food = meters.find((definition) => definition.id === 'wilderness:fullness');
@@ -271,7 +289,7 @@ export function createFreshBaseWorld(
           }
         : {}),
     },
-    perceptionFeatures: {},
+    timePolicy: { normalGameSecondsPerSecond: BASE_TIME_POLICY.normalGameSecondsPerSecond },
     schemaVersion: 10,
     actionExperience: emptyActionExperience(),
     participationPolicy: structuredClone(BASE_PARTICIPATION_POLICY),
@@ -286,7 +304,12 @@ export function createFreshBaseWorld(
     },
     inventionPolicy: initialInventionPolicy(),
     moduleManifest: createModuleManifest(
-      [...DEFAULT_ATTRIBUTES, ...CANOPY_ATTRIBUTES, ...boundary.attributes],
+      [
+        ...DEFAULT_ATTRIBUTES,
+        ...(prepared ? [BOW_HANDLING] : []),
+        ...CANOPY_ATTRIBUTES,
+        ...boundary.attributes,
+      ],
       DEFAULT_SENSES,
       prepared
         ? {
@@ -308,7 +331,6 @@ export function createFreshBaseWorld(
         BASE_CANOPY_ACTIVITY_HOST,
       ].map(activityHostPin),
       BASE_RANGED_POLICY,
-      BASE_SOCIAL_PERCEPTION,
       BASE_COGNITION_LAB_RECIPES.map(
         ([id, name, description, setup, changedFactor, observe, prerequisites]) => ({
           id,
@@ -451,6 +473,12 @@ export function createFreshBaseWorld(
       ? [
           ...baseResourceReservations(prepared.opening, prepared.sources),
           ...baseEcologyReservations(prepared.ecology),
+          {
+            minX: BOW_TARGET.position.x - 0.5,
+            maxX: BOW_TARGET.position.x + 0.5,
+            minZ: BOW_TARGET.position.z - 0.5,
+            maxZ: BOW_TARGET.position.z + 0.5,
+          },
         ]
       : [],
   );
@@ -553,15 +581,19 @@ function buildBaseWorld(
   world.memories = { [playerId]: [], [residentId]: [], [MERCENARY_ID]: [] };
   world.knowledge = { [playerId]: [], [residentId]: [], [MERCENARY_ID]: [] };
   const entities: Entity[] = [
-    {
-      id: SLING_TARGET.id,
-      name: SLING_TARGET.name,
-      description: SLING_TARGET.description,
-      kind: 'practice-target',
-      spatial: baseSpatial('object'),
-      placement: worldPlacement(SLING_TARGET.position, 'terrain'),
-      practiceTarget: { attributeId: SLING_TARGET.attributeId },
-    },
+    ...(prepared ? [SLING_TARGET, BOW_TARGET] : [SLING_TARGET]).map((target): Entity => {
+      const { x, z } = target.position;
+      const point = starterGroundAt(world.map.spatial!, x, z);
+      return {
+        id: target.id,
+        name: target.name,
+        description: target.description,
+        kind: 'practice-target',
+        spatial: baseSpatial('object'),
+        placement: worldPlacement(point, point.surfaceId),
+        practiceTarget: { attributeId: target.attributeId },
+      };
+    }),
     {
       spatial: baseSpatial('person'),
       id: playerId,
@@ -764,11 +796,16 @@ function buildBaseWorld(
       name: 'Woodland bird',
       appearance: 'study:bird-grey-wing',
       kind: 'animal',
-      placement: worldPlacement({ x: 22, y: 3, z: 5.5 }, 'lookout-deck'),
+      placement: worldPlacement(BASE_BIRD_DECK_PERCH.position, BASE_BIRD_DECK_PERCH.landingSurfaceId),
       spatial: {
         ...baseSpatial('bird'),
         heading: 0,
-        flight: { routeId: 'clearing-bird-loop', next: 1, waitSeconds: 180 },
+        flight: {
+          routeId: BASE_BIRD_DECK_ROUTE,
+          next: world.flightRoutes[BASE_BIRD_DECK_ROUTE]!.points.length - 1,
+          waitSeconds: 0,
+          atRest: true,
+        },
       },
       actor: nativeActor(
         'bird',
@@ -777,7 +814,7 @@ function buildBaseWorld(
           (definition) => definition.id === 'wilderness:energy',
         ),
       ),
-      animal: baseAnimalResponse(world, 'bird', 0, 'clearing-bird-loop'),
+      animal: baseAnimalResponse(world, 'bird', 0, BASE_BIRD_DECK_ROUTE),
     },
   ];
   for (const entity of entities) {
@@ -946,7 +983,7 @@ function buildBaseWorld(
   installFirstThreat(world);
   installExpeditions(world);
   installMissingBelonging(world, playerId, people, prepared?.opening.content.conditions);
-  installWatchpost(
+  const fieldArms = installWatchpost(
     world,
     createActor,
     prepared?.opening.content.watchpostOffset,
@@ -955,6 +992,9 @@ function buildBaseWorld(
   // Resolve the complete existing scene first: a new source cannot overwrite a
   // person, item or later-installed encounter. Families then see actual sources.
   if (prepared) {
+    addItem(world, playerId, 'knife', 1);
+    addItem(world, playerId, fieldArms.bow, 1);
+    addItem(world, playerId, fieldArms.arrow, 6);
     installBaseOpeningContent(world, prepared.opening.content, resolvedPeople!);
     installBaseCampSuggestions(world, prepared.opening.campReservations);
     installBaseEcology(world, prepared.ecology);
@@ -979,7 +1019,7 @@ function sampleTraits(world: WorldState) {
   )
     throw new Error('Trait bank needs at least three unique, described traits.');
   const available = [...traitBank];
-  return Array.from({ length: 3 }, () => ({
+  return Array.from({ length: RANDOM_PERSON_TRAITS }, () => ({
     ...available.splice(Math.floor(nextRandom(world) * available.length), 1)[0]!,
   }));
 }

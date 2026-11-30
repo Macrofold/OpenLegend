@@ -1,5 +1,7 @@
 # Full research progress and resume ledger
 
+**November 14–15, 2026 scoped completion:** the [Pax Dei record](research-progress-pax-dei-2026-11-14.md) owns G192's full dossier, supplementary testimony and focused design integration. Earlier counts, unrelated research queues and whole-library gates retain their recorded scope.
+
 **November 7, 2026 scoped completion:** the [Chrono Trigger / Expedition 33 record](research-progress-chrono-trigger-expedition-33-2026-11-06.md) records a full new G187 dossier and the complete G77 expansion, including R15, preserved prior evidence and focused STORY/PACING incorporation. Older G77 completion/access records below retain their dates; this addition does not close unrelated whole-library gates.
 
 **October 20, 2026 scoped addition:** the [tactical RPG ledger](research-progress-tactical-rpgs-2026-10-20.md) owns G181–G184 and the focused G121 refresh. This earlier ledger retains its existing subjects and whole-library gates.
@@ -18,7 +20,7 @@
 
 **Review and evidence boundary:** the manuscript was checked against the research requirements, source and version distinctions, worked-example labeling, and research-versus-implementation boundary. Adjacent Markdown reference citations were separated so each points to its intended source. The library navigation diff was inspected. This is scoped documentation and source review, not an automated whole-repository/external-link crawl or gameplay qualification. V71 and paid itch build 0.71.72 are distinguished from older reviews, the older itch demo, future 1.0 targets and mod-author claims. The five written perspectives include professional and informal criticism rather than five professional scored reviews. Direct wiki access was blocked, so indexed passages are labeled; negative-only Steam helpful filtering failed, with an actual contrasting community-hub review used instead. Inaccessible article bodies, private commercial figures, untested mods, unwatched footage and unplayed audio are not represented as verified evidence.
 
-**Scope:** this addition does not re-certify G01–G148, modify their game dossiers, or close the independent P01–P05 whole-library gates. The dossier, roster and library routes are committed; this entry records the requested game's completion without declaring the entire archive complete. No further game research or OpenLegend implementation is authorized by this completion record.
+**Scope:** this addition does not re-certify G01–G148, modify their game dossiers, or close the independent P01–P05 whole-library gates. The dossier, roster and library routes are committed; this entry records the requested game's completion without declaring the entire archive complete. No further game research or Open Legend implementation is authorized by this completion record.
 
 ## Integrated branch state — September 27, 2026
 
@@ -54,7 +56,7 @@ Initial full passes are recorded for G01–G40, and fresh requirements-and-corre
 
 The preceding continuation through G40 produced full dossiers, requirement maps, worked situations, annotated sources and explicit evidence-access limitations. Its earlier statement that the requested continuation was complete referred to those initial passes, not this subsequent audit. Mike confirmed `docs/game-inspiration-library` after the originally named `docs/game-inspiration-games` ref could not be resolved. No replacement branch was created. G26's unsuccessful Steam helpful-review retrieval and later per-game access limits remain recorded rather than falsely counted as completed sampling.
 
-RuneScape and Old School RuneScape are independent subjects G48/G49; their imported research and current remediation state now live in the G40–G60 section below. G50–G57 retain Dragonwilds, four separate mainline Dragon Age games, Deadfire, and Original Sin I/II. G58–G110 are the broader requested mechanics-library additions/franchise splits; G111–G130 are curated OpenLegend-relevant additions. These ranges describe roster scope, not a claim that their imported dossiers are still unstarted. Every pending dossier has the explicit five-written-review minimum and Steam top/helpful-review sampling when applicable. Adding scope is not completed research.
+RuneScape and Old School RuneScape are independent subjects G48/G49; their imported research and current remediation state now live in the G40–G60 section below. G50–G57 retain Dragonwilds, four separate mainline Dragon Age games, Deadfire, and Original Sin I/II. G58–G110 are the broader requested mechanics-library additions/franchise splits; G111–G130 are curated Open Legend-relevant additions. These ranges describe roster scope, not a claim that their imported dossiers are still unstarted. Every pending dossier has the explicit five-written-review minimum and Steam top/helpful-review sampling when applicable. Adding scope is not completed research.
 
 ## Requirements-and-corrections audit — G01 through G25
 

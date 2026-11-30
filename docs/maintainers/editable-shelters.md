@@ -21,6 +21,8 @@ The October 14 boundary correction moves initial state, homogeneous equivalence 
 
 ## SH02 — One flat bay through ordinary build, use, alter and reclaim
 
+**Stand-alone Rust gap.** The ordinary Build menu has no canopy or wall choices on the Rust integration branch. The host needs the signed catalogue, preview and start commands and the existing phased build, shelter rest, removal and reclaim behavior. This also blocks ordinary wall construction and repair under SH09 and SH11. The installed canopy weather check below used a prebuilt structure.
+
 **Owners:** INV-6.4, SW03/04/07/08/10/11/15, PO04/06/07 and BW07. **Dependencies:** SH01. **Sources:** [technical §3–§5](../projects/editable-shelters-tech-design.md#3-pure-evaluation-admission-and-ordinary-work), [world geometry/work](../worlds/base/editable-shelters.md#qualified-geometry-for-px05).
 
 - [x] Add pure edit evaluation and installed activity request/phase commands with exact site, materials, costs, work stances and reclaim destinations. Direct controls and known-language bindings use the same native admission; previews change no stock, RNG, IDs, events or current work.
@@ -52,6 +54,8 @@ The October 14 boundary correction moves initial state, homogeneous equivalence 
 **Exit:** native physical/material proof is coherent and recoverable with no new punitive consumer. The player release remains incomplete until SH04 supplies drying and a complete positive-use/return scene. This does not implement general weather, thermal behavior or campfire wet-tinder checks.
 
 **SH03 selected delivery:** the finite shower, exact footprint/layer coverage, movement boundary integration and material state pass native/SQL/browser checks. Fully covered/exposed/half-covered fiber yields 0 / 2⁄3 / 1⁄3 moisture. Worn/carried/reinstalled wet cloak continuity passes. The last broad checkbox retains wider bag, pin/removal and atomic-failure combinations; unsupported nested exposure is explicitly refused.
+
+**Stand-alone Rust correctness and performance experiment.** A signed Main scenario with a preinstalled flat canopy ran the existing finite shower. The saved moisture values were 0, 0.07 and 0.14 for sheltered, half-sheltered and exposed fiber. The exposed upper face reached 0.14. The paused world reopened with the same saved state. Compare this change in isolation against the previous TypeScript simulation using identical weather and elapsed cuts. Include a moving basket, a sloping roof, stacked coverings, and many dispersed bays. Check condition updates and saved material rows. On the managed worker, compare time per weather slice, candidates visited and resident bytes with and without installed cover. Ordinary building, removal and broad scale remain unqualified.
 
 ## SH04 — Separate drying and the complete first useful release
 
@@ -317,6 +321,8 @@ including exact spending, Stop, SQL reopen and receipt replay; see
 [repair consumer evidence](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#authored-repair-materials-and-complete-consumers--october-22).
 
 ## SH12 — Integrated natural camp, effort and lifecycle qualification
+
+**Rust port experiment.** The native host currently prepares navigation from the reviewed opening. Qualify structural geometry separately before accepting moving gates on that host. Use the same saved closed gate and body on each side of the change. Compare blocked and open passage, sight through the aperture, a hanger-only obstruction, a stale route, and reopen after saving. On the standard worker, compare ordinary scene-query cost with no structures, then the cost of operating the same gate once at the selected camp size. Record actual passage and saved material positions alongside CPU and resident memory.
 
 Shelter transparency comes from the selected world's presentation rules. The
 actual earned walls and canopy retain their existing opaque and translucent

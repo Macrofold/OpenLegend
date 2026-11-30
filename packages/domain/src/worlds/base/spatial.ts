@@ -2,7 +2,7 @@ import { BASE_BODY_PROFILES } from './spatial-definitions.js';
 import type { SpatialLayout, SpatialMap, WalkableSurface } from '@open-legend/spatial';
 import type { FlightRoute } from '../../spatial-state.js';
 import { starterGroundAt } from './landscape.js';
-import { BASE_BIRD_REFUGES } from './flight-profile.js';
+import { BASE_BIRD_DECK_PERCH, BASE_BIRD_DECK_ROUTE, BASE_BIRD_REFUGES } from './flight-profile.js';
 
 export function starterSpatialLayout(width: number, depth: number): SpatialLayout {
   return {
@@ -76,36 +76,36 @@ export function starterSpatialLayout(width: number, depth: number): SpatialLayou
   };
 }
 export function starterFlightRoutes(map: SpatialMap): Record<string, FlightRoute> {
-  const routes: Record<string, FlightRoute> = {
-    'clearing-bird-loop': {
-      id: 'clearing-bird-loop',
-      body: { ...BASE_BODY_PROFILES.bird },
-      speed: 0.12,
-      climbSpeed: 0.06,
-      continuation: { kind: 'loop' },
-      points: [
-        { position: { x: 22, y: 3, z: 5.5 }, landingSurfaceId: 'lookout-deck', waitSeconds: 180 },
-        { position: { x: 22, y: 5.5, z: 5.5 }, waitSeconds: 0 },
-        { position: { x: 15, y: 5.5, z: 9 }, waitSeconds: 0 },
-        { position: { x: 10, y: 4.5, z: 15 }, waitSeconds: 0 },
-        { position: { x: 20, y: 5.5, z: 16 }, waitSeconds: 0 },
-        { position: { x: 22, y: 5.5, z: 5.5 }, waitSeconds: 0 },
-      ],
-    },
+  const deckPerch = () => ({ ...BASE_BIRD_DECK_PERCH, position: { ...BASE_BIRD_DECK_PERCH.position } });
+  const deckRoute: FlightRoute = {
+    id: BASE_BIRD_DECK_ROUTE,
+    body: { ...BASE_BODY_PROFILES.bird },
+    speed: 0.12,
+    climbSpeed: 0.06,
+    continuation: { kind: 'land' },
+    points: [
+      deckPerch(),
+      { position: { x: 22, y: 5.5, z: 5.5 }, waitSeconds: 0 },
+      { position: { x: 15, y: 5.5, z: 9 }, waitSeconds: 0 },
+      { position: { x: 10, y: 4.5, z: 15 }, waitSeconds: 0 },
+      { position: { x: 20, y: 5.5, z: 16 }, waitSeconds: 0 },
+      { position: { x: 22, y: 5.5, z: 5.5 }, waitSeconds: 0 },
+      deckPerch(),
+    ],
   };
-  const routine = routes['clearing-bird-loop']!;
+  const routes: Record<string, FlightRoute> = { [deckRoute.id]: deckRoute };
   for (const [side, perch] of Object.entries(BASE_BIRD_REFUGES)) {
     const ground = starterGroundAt(map.spatial, perch.x, perch.z),
       above = { x: perch.x, y: perch.altitude, z: perch.z },
       junction = side === 'west' ? 3 : 4,
-      entry = routine.points[junction]!.position,
+      entry = deckRoute.points[junction]!.position,
       escapeId = `clearing-bird-${side}-escape`,
       returnId = `clearing-bird-${side}-return`;
     routes[escapeId] = {
       id: escapeId,
       body: { ...BASE_BODY_PROFILES.bird },
-      speed: routine.speed,
-      climbSpeed: routine.climbSpeed,
+      speed: deckRoute.speed,
+      climbSpeed: deckRoute.climbSpeed,
       continuation: { kind: 'land', resumeRouteId: returnId },
       points: [
         { position: { ...entry }, waitSeconds: 0 },
@@ -120,9 +120,9 @@ export function starterFlightRoutes(map: SpatialMap): Record<string, FlightRoute
     routes[returnId] = {
       id: returnId,
       body: { ...BASE_BODY_PROFILES.bird },
-      speed: routine.speed,
-      climbSpeed: routine.climbSpeed,
-      continuation: { kind: 'join', routeId: 'clearing-bird-loop', next: junction + 1 },
+      speed: deckRoute.speed,
+      climbSpeed: deckRoute.climbSpeed,
+      continuation: { kind: 'join', routeId: deckRoute.id, next: junction + 1 },
       points: [
         {
           position: { x: ground.x, y: ground.y, z: ground.z },
@@ -142,7 +142,7 @@ export function starterFlightRoutes(map: SpatialMap): Record<string, FlightRoute
     ]),
     ...[1, 2, 3, 4, 5].map((next) => ({
       kind: 'transit' as const,
-      routeId: 'clearing-bird-loop',
+      routeId: deckRoute.id,
       next,
     })),
   ];

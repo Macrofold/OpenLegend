@@ -1,8 +1,8 @@
 # First-playable Main world layout
 
-| Status                | Current progress                                                                                                                                                              | Last updated |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Partially implemented | Complete Main is selected with empty hands, preserved scenarios, relocated Watchpost/animals and finite natural supplies. Whole-camp and encounter qualification remain open. | 2026-10-19   |
+| Status                | Current progress                                                                                                                                                                                | Last updated |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Partially implemented | Main starts with a knife, field bow and six arrows, with preserved scenarios, relocated Watchpost and animals, and finite natural supplies. Whole-camp and encounter qualification remain open. | 2026-10-19   |
 
 This is the single authored placement/starting-condition owner for the [complete first-playable design](../../projects/first-playable-world-feature-spec.md). Ordinary startup and Main creation use this template through the same initializer. The [content manifest](../../../packages/domain/src/worlds/base/config/first-playable-manifest.generated.json) records its actual selected entities, definition pins, positions, stock and declared custody. This is fresh construction, not a save migration or a custom/solo capacity increase.
 
@@ -63,7 +63,7 @@ Kest and Orin know the place and selected resource anchors as authored familiari
 
 ## Existing starting kit: preserved content, changed custody
 
-The former player kit is removed from **player starting custody**, as the empty-handed target requires. Preserve its useful material/definition coverage in one actual **Watchpost repair stock** ground area at `(103,29)`, with ordinary exposed material placement and exact prior definition/quantity identities in the opening manifest:
+The earlier material and construction kit stays at the **Watchpost repair stock** ground area at `(103,29)`. That exposed stock retains its recorded definition and quantities. The player starts with their separate knife, field bow and six arrows.
 
 - Travel cloak 1, weather cloth 1, canopy posts 6, tall canopy posts 2 and cord 8 from the canopy scene.
 - Stone tool 1, knife 1, prepared fiber 4, cord 3, wood 2 and stone 6 from the old ordinary player supply loop.
@@ -74,7 +74,7 @@ This distant stock is an optional opportunity: a player might negotiate, receive
 
 ## Wildlife and recovery places
 
-Preserve the original ordinary hares/deer, original flight bird and territorial stag placements. Relocate the existing three outer wolves to `(96,80)`, `(99,82)`, `(102,78)`, and two bears to `(88,96)`, `(58,94)`. Their stable entity identities remain the ones from the original initializer; the authored logical role maps resolve those IDs once. Do not create new wolves while leaving the old three active.
+Preserve the original ordinary hares/deer, the bird on the lookout deck and the territorial stag placements. Relocate the existing three outer wolves to `(96,80)`, `(99,82)`, `(102,78)`, and two bears to `(88,96)`, `(58,94)`. Their stable entity identities remain the ones from the original initializer; the authored logical role maps resolve those IDs once. Do not create new wolves while leaving the old three active.
 
 Wolf home anchor is `(99,82)`; familiar destinations `(71,54)`, `(48,72)`, `(75,37)` and the western pasture at `(26,36)`. The pasture is known hunting habitat, not knowledge that a particular prey animal is there. This gives real wildlife travel a reason to cross western resource routes while keeping arrival and target choice independent of player construction. Bears use homes at their initial positions and known foraging anchors `(71,54)`, `(48,72)`, `(20,61)` as physically reachable. Prey keep their existing local homes and receive the nearest two pasture anchors as authored habitat familiarity. Pasture anchors are `(26,36)`, `(50,58)`, `(81,74)`, each with the finite units defined in roaming. A familiar anchor is not a current route/stock guarantee. No animal receives a player-camp anchor.
 
@@ -84,7 +84,7 @@ Retain the existing `campfire` entity at `(11,10)` as a **cold public Wayside he
 
 ## YAML source and content manifest
 
-The intended `config/first-playable/opening.yaml` is versioned authored content compiled through the [shared configuration boundary](../../projects/first-playable-world-tech-design.md#authored-configuration-and-trusted-mechanics). It contains the extent/seed, exact initial actor fields, anchors, logical-role-to-identity bindings, support reservations, relative Watchpost transform, each retained/new/relocated source entry and its owner, initial learned-method references and public recovery hearths. It does not contain permission grants, imperative callbacks or action sequences.
+The intended `config/first-playable/opening.yaml` is versioned authored content compiled through the [shared configuration boundary](../../projects/first-playable-world-tech-design.md#authored-configuration-and-trusted-mechanics). It contains the extent/seed, exact initial actor fields, anchors, logical-role-to-identity bindings, support reservations, relative Watchpost transform, each retained/new/relocated source entry and its owner, initial learned activity references and public recovery hearths. It does not contain permission grants, imperative callbacks or action sequences.
 
 The build produces a content manifest keyed by stable authored identity: definition pin, installer owner, actual position/support, quantity/custody when applicable and intended change classification. Installation asserts one writer per identity. Separate scenario installers consume the resolved layout rather than embedding the old coordinates or being copied into a second opening builder. Fresh Main creation and ordinary wilderness startup call the same initializer. Custom/solo and charge/touch diagnostic openings keep their deliberately selected scopes.
 

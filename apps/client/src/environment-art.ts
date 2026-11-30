@@ -68,63 +68,6 @@ export function prepareGroundLighting(
   material.update();
 }
 
-/** Quiet painted regions replace the old all-over flecks. The scene still places
- * this artwork on the unchanged supported ground, never on a new terrain mesh. */
-export function groupedGroundArt(
-  seed: number,
-  earth = false,
-  palette: 'meadow' | 'woodland' | 'understory' = 'meadow',
-): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = earth ? 128 : 512;
-  const ctx = canvas.getContext('2d')!;
-  const size = canvas.width;
-  const rng = random(seed);
-  const colors =
-    palette === 'understory'
-      ? earth
-        ? ['#8e8270', '#918573', '#8b7f6d', '#938775']
-        : ['#46634f', '#476450', '#45624e', '#486550']
-      : palette === 'woodland'
-        ? earth
-          ? ['#8e8270', '#968975', '#897c69', '#9c8e79']
-          : ['#46634f', '#4c6a54', '#405c4a', '#536f58']
-        : earth
-          ? ['#a99c79', '#afa17d', '#a59874', '#b2a580']
-          : ['#77815b', '#7e855e', '#6e7954', '#838963'];
-  ctx.fillStyle = colors[0]!;
-  ctx.fillRect(0, 0, size, size);
-  // Broad, low-contrast masses leave breathing room around people and supplies.
-  for (let i = 0; i < 38; i++) {
-    const x = rng() * size;
-    const y = rng() * size;
-    const radius = size * (0.025 + rng() * 0.08);
-    ctx.fillStyle = colors[i % colors.length]!;
-    const points: Array<readonly [number, number]> = [];
-    for (let step = 0; step < 8; step++) {
-      const a = (step * Math.PI * 2) / 8;
-      const r = radius * (0.75 + rng() * 0.35);
-      points.push([Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.55)]);
-    }
-    // Matching opposite edges preserve the quiet regions when the scene samples
-    // this repeating source continuously across its existing world tiles.
-    for (const dx of [-size, 0, size])
-      for (const dy of [-size, 0, size]) {
-        ctx.beginPath();
-        for (const [index, [px, py]] of points.entries()) {
-          if (!index) ctx.moveTo(px + dx, py + dy);
-          else ctx.lineTo(px + dx, py + dy);
-        }
-        ctx.closePath();
-        ctx.fill();
-      }
-  }
-  ctx.fillStyle = earth ? '#938768' : '#64724d';
-  for (let i = 0; i < (earth ? 90 : 360); i++)
-    ctx.fillRect(Math.floor(rng() * size), Math.floor(rng() * size), 2 + rng() * 3, 1);
-  return canvas;
-}
-
 /** A handful of broad blades, with the same olive family as the ground. These
  * original cutouts avoid both transparent rectangles and glittering seed heads. */
 export function groupedGrassArt(): HTMLCanvasElement {

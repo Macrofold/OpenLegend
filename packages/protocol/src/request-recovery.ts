@@ -28,4 +28,8 @@ export interface CheckpointContext {
   scope: string;
   recoveryScope: string;
   timeline: string;
+  /** The current server admits a live administrative checkpoint load. */
+  canLoad: boolean;
+  /** A reviewed start for the current scenario can be loaded. */
+  canRestart: boolean;
 }

@@ -1,6 +1,8 @@
 import type { BodyPolicy } from '../../body-policy.js';
 import type { StatusCondition } from '../../status-effects.js';
 import { BASE_REINCARNATION_POLICY } from './death.js';
+import { TERRITORIAL_STAG_ID } from './landscape.js';
+import { BASE_REGIONAL_CARE, BASE_REGIONAL_INJURIES } from './regional-injuries.js';
 import {
   BASE_EVASION_TEXT,
   BASE_RANGED_TEXT,
@@ -45,7 +47,7 @@ const lethalAttackDescription =
   'This attack could kill the target. Death leaves a body; ordinary animal and NPC revival is unavailable. Confirm one attack; a hit is not guaranteed. Choosing does not pause the world.';
 export const BASE_BODY_POLICY: BodyPolicy = {
   id: 'wilderness:body-policy',
-  version: 15,
+  version: 18,
   evasion: {
     bodyPlans: ['biped'],
     maximumDistance: 2,
@@ -63,9 +65,12 @@ export const BASE_BODY_POLICY: BodyPolicy = {
     },
     humanIssuedTargets: ['player', 'npc', 'native'],
     projectileContact: 'injure-vulnerable-body',
+    regionalInjuries: BASE_REGIONAL_INJURIES,
+    regionalCare: BASE_REGIONAL_CARE,
     encounters: {
       recentSeconds: 600,
       visiblePreparation: true,
+      witnessWarning: true,
       preparingStrike: 'is preparing to strike',
       aiming: 'is aiming at',
       ended: 'is no longer observed preparing an attack.',
@@ -95,6 +100,9 @@ export const BASE_BODY_POLICY: BodyPolicy = {
   },
   reincarnation: BASE_REINCARNATION_POLICY,
   lethalAttackReview: {
+    targetControllers: ['player', 'npc'],
+    targetIds: [TERRITORIAL_STAG_ID],
+    includeCognitiveTargets: true,
     title: 'Attempt a final blow?',
     description: lethalAttackDescription,
     rangedDescription: `${lethalAttackDescription} ${BASE_PROJECTILE_CONTACT_WARNING}`,

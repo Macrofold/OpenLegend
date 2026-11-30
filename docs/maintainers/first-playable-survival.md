@@ -124,6 +124,8 @@ one current inventory calculation. Browser rendering remains part of final quali
 
 ## SV06 — Choose finite batches without repetitive clicking
 
+**Stand-alone Rust gap.** Single actions are available. Restore the signed repeat-work catalogue, preview and start path for gathering, crafting and meals, including Stop and saved continuation. The earlier acceptance below applies to Main's existing game.
+
 The prepared world now installs its count/wording policy from `activities.yaml`.
 A native compiler produces at most sixteen ordinary steps in the existing
 executor, preserving recipe/source/tool meaning without reserving future stock.
@@ -149,7 +151,7 @@ quality. Gathering now offers explicit hands or one exact carried tool.
 - [x] Stop on a failed/refused/interrupted native step; preserve completed goods, consumed inputs and remaining count. Do not choose another source/tool, reroll a result or repeat beyond the requested count.
 - [x] Qualify Stop during cost-bearing manufacture, a source depleted midway, tool loss between batches, pause/save/reopen, restore fencing, death and caller disconnection. Use actual output ports, not a one-output shortcut. For meals include five berries from Food 10, clipped final nutrition, already full, independent fill between units, partial stock exhaustion, busy work, changed food/diet, exact receipt recovery and no automatic restart. [Current finite-work checks](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#finite-work-and-cooperation-restoration--october-22) complete the source competition, multi-output, death and disconnection cases; reuse the prior meal/tool/receipt evidence.
 
-**Exit:** batching reduces input repetition while preserving finite chosen intent, accounting and intervention. No automatic survival routine, another actor's acceptance or fabricated learned method is installed.
+**Exit:** batching reduces input repetition while preserving finite chosen intent, accounting and intervention. No automatic survival routine, another actor's acceptance or fabricated learned activity is installed.
 
 ## SV07 — Preserve ordinary rewards and demonstrate useful invention
 
@@ -178,6 +180,8 @@ retains the miss and does not establish uncoached discovery or preference.
 - [x] Obtain scar treatment fiber through the bare-hand route and treat through the existing owner. The actual empty-handed Main recovery gathers and cleans new fiber after loss, walks to a public hearth, spends the real material and removes the scar; no supplied tool or fiber. [Recovery evidence](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#bare-hand-recovery-and-food-source-review--october-22).
 - [x] Deplete the ordinary nearby berry bush through chosen bare-hand batches, refuse a further gather without spending, then gather from an actually visible remaining thicket. This is local depletion, not full-world exhaustion. [Evidence](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#recovery-endings-and-independent-committed-effects--october-22).
 - [x] When every recovery point is unusable, preserve pending death and possessions and refuse automatic replacement. Controlled low headroom at all actual public return points passes native refusal with unchanged randomness; no prepared destination creates no session or reset. Current native review and actual loopback intake then qualify a separately prepared empty target, retained nondefault seed, new world/actor identities, single activation and receipt replay while preserving the lost source. No belongings, memory, relationships, accounting or authority are transferred. [Evidence](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#recovery-endings-and-independent-committed-effects--october-22).
+- [x] Replay the woodland encounter and return after the territorial stag kills the player. A zero-duration strike phase previously published nonfinite animation progress, causing sight processing to stop the writer. Commit `af5c41c6a` reports that phase as complete. The optimized Rust server (SHA-256 `869e70e3d2cc…`) completed ordinary deer combat, then the territorial stag reduced Mike's health from 31 to 9 to 0. The dead body checkpoint recorded one berry retained and one straight pole left on the old body. **Continue near a campfire** returned Mike to the Southern resting hearth on life 3. He walked another half metre. The original Continue receipt, exact position, paused clock and retained berry matched after a cold restart.
+- [ ] Identify the separate failure in the original November 26 database if it recurs in current play. That run disconnected on Continue with `Drive(Semantic(Reception(Execution(Invariant))))`, and two binaries refused that specific database on restart with `Records(CurrentFormat)`. The successful November 27 replay used a clean copy of the woodland route and fresh committed outcomes.
 
 **Exit:** loss before camp and ordinary foreseeable resource loss have truthful viable continuation; unavailable recovery is understandable and offers a deliberate way to begin again without corrupting the original run.
 

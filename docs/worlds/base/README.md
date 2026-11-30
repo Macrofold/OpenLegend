@@ -28,6 +28,7 @@ The [designed human appearance profile](people-appearance.md) defines the adult 
 - [Body, senses and survival](survival.md)
 - [Injuries, recovery and care](recovery-and-care.md) — DG21's selected individual injuries, functional effects, harm-selection rules and treatment; authored targets awaiting runtime implementation, separate from current death scars.
 - [Combat](combat.md)
+- [Physical combat profiles](physical-combat.md) — selected bow spread, armor coverage, depth and regional injury rules for staged delivery.
 - [Native animal alarm and refuge](animal-responses.md) — selected model-free multi-danger escape, species movement and continuous safety; CTR03–CTR04 implementation remains open.
 - [Personal threat-response options](threat-response-options.md) — selected 24-purpose two-stage repertoire, interpreted state and required independent Ada counterattack; CTR05–CTR08 and actual behavioral qualification remain open.
 - [First optional threat encounter](first-threat-encounter.md)
@@ -82,4 +83,4 @@ Lifecycle policies: [logout, protection, ghosts and lethal consequences](lifecyc
 - [Action family facts](actions.md) — what engine code reads about the bundled families (item outputs, tool fields, pausing, cooking).
 - [Time](time.md) — clock fidelity and the named stopping times (dawn, dusk).
 
-[Routine attention experiment](attention.md) records a tested, unretained busy-witness rule; it is not a current world law.
+[Attention and recording](attention.md) describes which subjects a character follows in detail. The [earlier trial that skipped observations during routine work](attention.md#busy-worker-attention-experiment--not-retained) was rejected.

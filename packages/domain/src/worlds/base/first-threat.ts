@@ -8,7 +8,7 @@ import { addItem } from '../../data.js';
 import { worldPlacement } from '../../spatial-state.js';
 import { rootMembershipChanged } from '../../entity-index.js';
 import { nativeActor } from './bodies.js';
-import { FIRST_THREAT_LOCATIONS, starterGroundAt } from './landscape.js';
+import { FIRST_THREAT_LOCATIONS, TERRITORIAL_STAG_ID, starterGroundAt } from './landscape.js';
 import type { StrikeDefinition } from '../../strikes.js';
 import type { Entity, WorldState } from '../../types.js';
 
@@ -17,7 +17,7 @@ export const STAG_CONTACT: StrikeDefinition = {
   version: 1,
   requiredBodyPlan: 'quadruped',
   label: 'Antler strike',
-  pastTense: 'struck with its antlers',
+  pastTense: 'butted',
   range: 1.6,
   approachRange: 1.6,
   autoMoveToRange: false,
@@ -33,7 +33,7 @@ export function installFirstThreat(world: WorldState): void {
   const home = starterGroundAt(layout, ...FIRST_THREAT_LOCATIONS.home),
     refuge = starterGroundAt(layout, ...FIRST_THREAT_LOCATIONS.refuge);
   const stag: Entity = {
-    id: 'territorial-stag',
+    id: TERRITORIAL_STAG_ID,
     name: 'Territorial stag',
     appearance: 'study:stag-branching-antlers',
     kind: 'animal',
@@ -55,6 +55,7 @@ export function installFirstThreat(world: WorldState): void {
         refuge,
         entryRadius: 4,
         territoryRadius: 8,
+        arrivalRadius: 0.15,
         pursuitSeconds: 2400,
         reentryAfterTimeout: true,
         searchSeconds: 30,

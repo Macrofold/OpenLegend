@@ -215,7 +215,7 @@ def _find_existing_role_file(workspace: Path, spec: dict) -> Path | None:
     return None
 
 
-def _pull_index_to_staging(repo: Path, index_rel: str, staging_dir: Path, member: str | None = None) -> None:
+def _pull_index_to_staging(repo: Path, index_rel: str, staging_dir: Path, member: str) -> Path:
     env = subprocess_env()
     tsx_cli = repo / "node_modules/tsx/dist/cli.mjs"
     node_bin = shutil.which("node", path=env.get("PATH"))
@@ -244,10 +244,7 @@ def _pull_index_to_staging(repo: Path, index_rel: str, staging_dir: Path, member
             "--output",
             str(staging_dir),
         ]
-    if member:
-        cmd.extend(["--path", member])
-    else:
-        cmd.append("--all")
+    cmd.extend(["--path", member])
     res = subprocess.run(cmd, capture_output=True, text=True, env=subprocess_env())
     if res.returncode != 0:
         stderr = (res.stderr or res.stdout or "").strip()
@@ -257,8 +254,44 @@ def _pull_index_to_staging(repo: Path, index_rel: str, staging_dir: Path, member
             else ""
         )
         raise RuntimeError(
-            f"Failed to restore S3 index {index_rel} ({member or '--all'}):\n{stderr[-1600:]}{hint}"
+            f"Failed to restore S3 index {index_rel} ({member}):\n{stderr[-1600:]}{hint}"
         )
+    return staging_dir / member
+
+
+def _under_directory(root: Path, relative: str) -> Path:
+    target = external_output(root / relative)
+    if root not in target.parents:
+        raise ValueError(f"Foundation output escaped its workspace: {relative}")
+    return target
+
+
+def _install_restored_file(source: Path, target: Path) -> None:
+    """Publish a complete file without overwriting a local edit."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".person-transfer-", dir=target.parent) as tmp:
+        staged = Path(tmp) / target.name
+        shutil.copyfile(source, staged)
+        staged.chmod(0o600)
+        try:
+            os.link(staged, target)
+        except FileExistsError:
+            if not target.is_file() or sha256_file(target) != sha256_file(staged):
+                raise FileExistsError(f"Foundation restore would overwrite a different file: {target}")
+
+
+def _restore_concept_sheet(repo: Path, index: str, root: Path, spec: dict) -> Path:
+    root = external_output(root)
+    target = _under_directory(root, spec["memberPath"])
+    if _matches_role_hash(target, spec):
+        return target
+    root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="ol-concept-pull-", dir=root) as tmp:
+        staged = _pull_index_to_staging(repo, index, Path(tmp) / "download", spec["memberPath"])
+        if not _matches_role_hash(staged, spec):
+            raise ValueError(f"SHA-256 verification failed for the concept sheet: {spec['memberPath']}")
+        _install_restored_file(staged, target)
+    return target
 
 
 def bootstrap_foundation(
@@ -293,16 +326,16 @@ def bootstrap_foundation(
         with tempfile.TemporaryDirectory(prefix="ol-foundation-pull-", dir=ws) as tmp_s:
             tmp_root = Path(tmp_s)
             pulled_archives: dict[tuple[str, str], Path] = {}
-            for role_name in missing_roles:
+            for role_index, role_name in enumerate(missing_roles):
                 spec = roles[role_name]
-                dst = external_output(ws / spec["workspaceRel"])
-                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst = _under_directory(ws, spec["workspaceRel"])
                 idx_rel = spec["index"]
+                stage_role = tmp_root / f"role-{role_index}"
+                staged_files: list[tuple[Path, Path]] = []
 
                 if "memberPath" in spec:
-                    stage_sub = tmp_root / hashlib.sha256(f"{idx_rel}:{spec['memberPath']}".encode()).hexdigest()[:10]
-                    _pull_index_to_staging(root, idx_rel, stage_sub, member=spec["memberPath"])
-                    shutil.copy2(stage_sub / spec["memberPath"], dst)
+                    staged = _pull_index_to_staging(root, idx_rel, stage_role, spec["memberPath"])
+                    staged_files.append((staged, dst))
                 elif "archiveMember" in spec:
                     arch_key = (idx_rel, spec["archiveMember"])
                     if arch_key not in pulled_archives:
@@ -317,17 +350,22 @@ def bootstrap_foundation(
                         if matched_arch is not None:
                             pulled_archives[arch_key] = matched_arch
                         else:
-                            stage_sub = tmp_root / hashlib.sha256(":".join(arch_key).encode()).hexdigest()[:10]
-                            _pull_index_to_staging(root, idx_rel, stage_sub, member=spec["archiveMember"])
-                            pulled_archives[arch_key] = stage_sub / spec["archiveMember"]
+                            stage_sub = tmp_root / f"archive-{len(pulled_archives)}"
+                            pulled_archives[arch_key] = _pull_index_to_staging(
+                                root, idx_rel, stage_sub, spec["archiveMember"]
+                            )
 
                     arch_path = pulled_archives[arch_key]
+                    stage_role.mkdir()
                     if arch_path.name.endswith(".tar.gz"):
+                        staged = stage_role / dst.name
                         with tarfile.open(arch_path, "r:gz") as tf:
-                            raw = tf.extractfile(spec["innerPath"])
-                            if raw is None:
+                            entry = tf.getmember(spec["innerPath"])
+                            if not entry.isfile():
                                 raise FileNotFoundError(f"{spec['innerPath']} missing in {arch_path}")
-                            dst.write_bytes(raw.read())
+                            with tf.extractfile(entry) as raw, staged.open("xb") as output:
+                                shutil.copyfileobj(raw, output)
+                        staged_files.append((staged, dst))
                     elif arch_path.name.endswith(".zip"):
                         pkg_root = dst.parent
                         prefix = spec["innerDirPrefix"]
@@ -335,26 +373,33 @@ def bootstrap_foundation(
                             for member in zf.namelist():
                                 if member.startswith(prefix) and not member.endswith("/"):
                                     rel_inner = member[len(prefix) :]
-                                    target_f = external_output(pkg_root / rel_inner)
-                                    target_f.parent.mkdir(parents=True, exist_ok=True)
-                                    target_f.write_bytes(zf.read(member))
+                                    target = _under_directory(pkg_root, rel_inner)
+                                    staged = _under_directory(stage_role, rel_inner)
+                                    staged.parent.mkdir(parents=True, exist_ok=True)
+                                    with zf.open(member) as raw, staged.open("xb") as output:
+                                        shutil.copyfileobj(raw, output)
+                                    staged_files.append((staged, target))
                     else:
                         raise ValueError(f"Unsupported archive format: {arch_path}")
 
-                if not _matches_role_hash(dst, spec):
-                    raise ValueError(f"SHA-256 verification failed after restoring foundation role {role_name}: {dst}")
+                staged_role = next((source for source, target in staged_files if target == dst), None)
+                if staged_role is None or not _matches_role_hash(staged_role, spec):
+                    raise ValueError(f"SHA-256 verification failed for foundation role {role_name}: {dst}")
+                for staged, target in staged_files:
+                    if target != dst:
+                        _install_restored_file(staged, target)
+                _install_restored_file(staged_role, dst)
                 resolved[role_name] = dst.resolve()
 
     if include_grid9 and manifest.get("grid9ConceptSheets"):
         grid_cfg = manifest["grid9ConceptSheets"]
-        grid_dir = external_output(ws / grid_cfg["studySubdir"])
-        need_pull = any(
-            not (grid_dir / meta["memberPath"]).is_file()
-            or sha256_file(grid_dir / meta["memberPath"]) != meta["sha256"]
-            for meta in grid_cfg["coordinates"].values()
-        )
-        if need_pull and not verify_only:
-            _pull_index_to_staging(root, grid_cfg["index"], grid_dir, member=None)
+        grid_dir = _under_directory(ws, grid_cfg["studySubdir"])
+        for meta in grid_cfg["coordinates"].values():
+            if _matches_role_hash(_under_directory(grid_dir, meta["memberPath"]), meta):
+                continue
+            if verify_only:
+                raise FileNotFoundError(f"Missing exact concept sheet: {meta['memberPath']}")
+            _restore_concept_sheet(root, grid_cfg["index"], grid_dir, meta)
 
     return resolved
 
@@ -394,10 +439,5 @@ def resolve_grid9_concept_sheet(
             return cand.resolve()
 
     if auto_pull and search_roots:
-        dst_root = external_output(search_roots[0])
-        dst_root.mkdir(parents=True, exist_ok=True)
-        _pull_index_to_staging(resolve_repo_root(repo), grid_cfg["index"], dst_root, member=meta["memberPath"])
-        cand = dst_root / meta["memberPath"]
-        if cand.is_file() and sha256_file(cand) == meta["sha256"]:
-            return cand.resolve()
+        return _restore_concept_sheet(resolve_repo_root(repo), grid_cfg["index"], search_roots[0], meta)
     return None

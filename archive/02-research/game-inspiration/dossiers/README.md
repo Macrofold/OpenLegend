@@ -6,6 +6,22 @@
 
 Each dossier owns its mechanics, worked interactions, source annotations, edition boundaries, review disagreements and access limitations. Read those qualifications before extracting a pattern.
 
+## Pax Dei — November 2026 addition
+
+[Pax Dei — G192](pax-dei.md) studies persistent construction, shared encounters, ordinary play, reception, production, economics and marketing. Its [application map](pax-dei/05-openlegend-lessons.md#10-continue-through-existing-owners) routes the findings to existing design and work owners; the [scoped record](../research-progress-pax-dei-2026-11-14.md) preserves completion and evidence limits.
+
+## Fable and Fable II — November 2026 research
+
+[Fable — G189](fable.md) distinguishes the original, The Lost Chapters and Anniversary. [Fable II — G190](fable-ii.md) studies its separate combat, dog, family, economy, world and expansion rules. The [series and combat-feel comparison](../essays/fable-series-and-combat-feel.md) diagnoses “spongey” combat, evaluates the supplied reboot criticism against dated evidence, and connects the findings to existing Open Legend work. The [scoped record](../research-progress-fable-2026-11-14.md) owns completion and evidence limits.
+
+## BitCraft Online — November 2026 addition
+
+[BitCraft Online — G191](bitcraft-online.md) covers ordinary work, progression, settlements, lore, reception, business, production and community tools, with a separate [source-inspected technical chapter](bitcraft-online/04-technology-and-scale.md). Its [OpenLegend applications](bitcraft-online/05-openlegend-lessons.md) connect the evidence to existing owners. Alpha/EA criticism, newly shipped 1.0 changes and unproven long-term outcomes remain distinct; the [scoped record](../research-progress-bitcraft-online-2026-11-14.md) owns coverage and limitations.
+
+## Outward — November 2026 addition
+
+[Outward — G188](outward.md) follows the complete preparation, expedition and return experience: systems and lore; player praise, criticism and abandonment; production, marketing and commercial evidence; and community modding. The [Open Legend applications](outward/04-openlegend-lessons.md) connect the findings to existing owners. Original, DLC, Definitive Edition and platform differences remain explicit; the [scoped record](../research-progress-outward-2026-11-07.md) owns completion and evidence limits.
+
 ## Chrono Trigger and Expedition 33 — November 2026 research
 
 [Chrono Trigger — G187](chrono-trigger.md) and [Clair Obscur: Expedition 33 — G77](clair-obscur-expedition-33.md) examine how authored adventures connect distinctive companions, useful growth, changing understanding, presentation and finite resolution. Their mechanics, audience disagreements, production, economics and creation tools remain separate cases. The [scoped record](../research-progress-chrono-trigger-expedition-33-2026-11-06.md) records both full dossiers as complete on November 6–7, 2026. Their cross-game lessons are incorporated in the existing [STORY](../synthesis/quests-narrative-and-consequences.md) and [PACING](../synthesis/pacing-difficulty-and-replay-variety.md) guides, with broader topic coverage still open.

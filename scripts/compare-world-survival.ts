@@ -147,7 +147,8 @@ const scenarios: Scenario[] = [
     seconds: 240,
     setup: (_d, w) => {
       setMeter(w, 'bird-1', 'wilderness:energy', 0);
-      entityGet(w.entities, 'bird-1')!.spatial.flight!.waitSeconds = 0;
+      const bird = entityGet(w.entities, 'bird-1')!;
+      bird.spatial.flight = { routeId: bird.spatial.flight!.routeId, next: 1, waitSeconds: 0 };
       return w;
     },
   },

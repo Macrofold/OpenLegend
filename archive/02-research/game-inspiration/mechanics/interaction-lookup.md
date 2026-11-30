@@ -1,8 +1,31 @@
 # Find a reference by the interaction you are exploring
 
-**Navigation and inspiration only.** This is an entry point into the [granular studies](README.md), not a new specification, mechanic catalogue, or implementation backlog. The linked studies own the detailed descriptions, source citations, version qualifications, and review disagreements. A row identifies a useful comparison; it does not assert that the games use identical implementations or that OpenLegend should adopt the mechanic.
+**Navigation and inspiration only.** This is an entry point into the [granular studies](README.md), not a new specification, mechanic catalogue, or implementation backlog. The linked studies own the detailed descriptions, source citations, version qualifications, and review disagreements. A row identifies a useful comparison; it does not assert that the games use identical implementations or that Open Legend should adopt the mechanic.
 
 Use the concrete example to find a study, then read its limitations and counterexamples. Prefer comparing two different solutions to the same design problem over copying the most spectacular isolated feature.
+
+## Persistent careers, communities and shared-world scale
+
+| Question | Named reference or interaction | Read |
+| --- | --- | --- |
+| When does ordinary work make someone feel useful? | BitCraft hunters, smiths and public crafting jobs; output ownership differs from labor contribution. | [Systems](../dossiers/bitcraft-online/01-systems-and-world.md), [contrasting accounts](../dossiers/bitcraft-online/02-reception.md) |
+| Can a small specialist stay small as they improve? | Historical hunting-lodge criticism and the newly introduced Homestead route. | [Reception and release boundary](../dossiers/bitcraft-online/02-reception.md) |
+| Can one profession support different levels of attention? | Fishing traps, communal schools, rare catches and active trophy encounters. | [Systems and situations](../dossiers/bitcraft-online/01-systems-and-world.md) |
+| What happens when other contributors stop playing? | Town attrition and remaining specialists taking on extra work. | [Player evidence](../dossiers/bitcraft-online/02-reception.md), [proposed OpenLegend applications](../dossiers/bitcraft-online/05-openlegend-lessons.md) |
+| Does a larger world solve a crowded location? | Independent regional databases, local transactions and explicit player transfers. | [Technology and scale](../dossiers/bitcraft-online/04-technology-and-scale.md) |
+| What can synthetic load miss? | Trade/waystone interfaces, real crafting, logging feedback and stale reconnects. | [Production failures](../dossiers/bitcraft-online/04-technology-and-scale.md#6-the-most-valuable-failures-to-learn-from) |
+| When does cosmetic monetization affect competitive goals? | Premium empire funding replaced by gameplay-earned energy. | [Business-model evolution](../dossiers/bitcraft-online/03-production-and-business.md) |
+
+## Preparing, undertaking and recovering from an expedition
+
+| Question | Named reference or interaction | Read |
+| --- | --- | --- |
+| When do ordinary supplies and carrying limits make a trip meaningful? | Outward's food, weather, backpack, rest and loot choices | [Systems and complete situations](../dossiers/outward/01-systems-and-world.md) |
+| Can a learned combination change the use of familiar tools? | Rune sequences, sigils, impact, traps, boons and equipment | [Abilities and composition](../dossiers/outward/01-systems-and-world.md) |
+| When does failure create a continuation, and when does recovery consume the session? | Contextual defeat, displacement, time loss and subsequent choices | [Contrasting reception](../dossiers/outward/02-reception.md) and [Open Legend recovery boundary](../dossiers/outward/04-openlegend-lessons.md#4-failure-should-leave-a-future-the-player-can-understand) |
+| How can lore alter an otherwise familiar journey? | Faction obligations, Elatt, the Scourge and named places or creatures | [World and narrative](../dossiers/outward/01-systems-and-world.md) |
+| Does playing together give each person an equal continuation? | Personal character progress, host world state and native versus modded participation | [Social and multiplayer rules](../dossiers/outward/01-systems-and-world.md), [mods and their limits](../dossiers/outward/03-production-business-and-modding.md) |
+| What separates a rewarding first journey from a repetitive errand? | Early discovery, learned navigation, atmosphere, repeated travel and preparation | [Praise and criticism](../dossiers/outward/02-reception.md) and [existing playtest observations](../dossiers/outward/04-openlegend-lessons.md#11-focused-observations-within-the-existing-playtest-plan) |
 
 ## Shared vessels, vulnerable treasure and repeated expeditions
 

@@ -917,5 +917,3 @@ def sample_surface_with_normals(
     w = np.column_stack((1.0 - u, u * (1.0 - v), u * v))
     pts = np.einsum("ni,nij->nj", w, faces[ids])
     return pts, f_nrm[ids], ids, float(cum[-1] * 0.5)
-
-

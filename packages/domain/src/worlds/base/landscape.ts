@@ -16,6 +16,7 @@ import { BASE_BIRD_REFUGES, BASE_BIRD_REFUGE_CLEARANCE } from './flight-profile.
 
 /** Authored new-world composition; no live save is reseeded. */
 export const STARTER_EXTENT = { width: 62, depth: 54 } as const;
+export const TERRITORIAL_STAG_ID = 'territorial-stag';
 /** Shared authored sites keep seeded terrain clear beneath the installed encounter. */
 export const FIRST_THREAT_LOCATIONS = {
   home: [32, 28],

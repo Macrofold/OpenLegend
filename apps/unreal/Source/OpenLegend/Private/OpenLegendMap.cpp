@@ -1,0 +1,504 @@
+#include "OpenLegendMap.h"
+#include "OpenLegendArt.h"
+#include "OpenLegendMenuStyle.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Fonts/FontMeasure.h"
+#include "Rendering/SlateRenderer.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Misc/Paths.h"
+
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/Texture2D.h"
+#include "Input/Events.h"
+#include "Input/Reply.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Rendering/DrawElements.h"
+#include "Styling/CoreStyle.h"
+
+namespace
+{
+constexpr double MapPinRadius = 12.;
+constexpr double MapPinHitRadius = MapPinRadius + 2.;
+
+FSlateRect MarkerBounds(FVector2D Center, double Radius)
+{
+    const FVector2D Half(Radius, Radius);
+    return FSlateRect(Center - Half, Center + Half);
+}
+
+// Bucket by screen row to avoid testing names against distant pins on each
+// paint. The exact rectangle check still determines what can be drawn.
+class FMapLabelSpace
+{
+public:
+    void Add(const FSlateRect& Rect)
+    {
+        for (int32 Band = Row(Rect.Top); Band <= Row(Rect.Bottom); ++Band)
+            Bands.FindOrAdd(Band).Add(Rect);
+    }
+
+    bool Intersects(const FSlateRect& Rect) const
+    {
+        for (int32 Band = Row(Rect.Top); Band <= Row(Rect.Bottom); ++Band)
+            if (const auto* Items = Bands.Find(Band); Items && Items->ContainsByPredicate([&](const FSlateRect& Other)
+                { return FSlateRect::DoRectanglesIntersect(Rect, Other); })) return true;
+        return false;
+    }
+
+private:
+    static int32 Row(float Top) { return FMath::FloorToInt(Top / 32.f); }
+    TMap<int32, TArray<FSlateRect, TInlineAllocator<8>>, TInlineSetAllocator<16>> Bands;
+};
+}
+
+namespace OpenLegend
+{
+bool FInitialKnownPlaces::Matches(const FObject& View) const
+{
+    return Page && !Scope.IsEmpty()
+        && SameWireText(Scope, String(Object(View, TEXT("access")), TEXT("scope")))
+        && SameWireText(Epoch, String(View, TEXT("historyEpoch")))
+        && SameWireText(Revision, String(Object(View, TEXT("cartography")), TEXT("placesRevision")))
+        && SameWireText(String(Page, TEXT("worldId")), String(View, TEXT("worldId")));
+}
+
+FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker)
+{
+    const auto Id = String(Marker, TEXT("icon"));
+    for (const auto& Value : Array(Cartography, TEXT("markerIcons")))
+    {
+        const auto Option = Record(Value);
+        if (!SameWireText(Id, String(Option, TEXT("id")))) continue;
+        const auto Icon = String(Option, TEXT("icon"));
+        if (!Icon.IsEmpty()) return Icon.Replace(TEXT("."), TEXT("-"));
+        break;
+    }
+    return TEXT("ui-map-marker");
+}
+
+bool ReadMapPoint(const FObject& Record, FVector2D& Point)
+{
+    return Number(Record, TEXT("x"), Point.X) && Number(Record, TEXT("z"), Point.Y);
+}
+
+void SOpenLegendMap::Construct(const FArguments& Args)
+{
+    Select = Args._Select;
+    bMini = Args._Minimap;
+    Zoom = bMini ? 2.0 : 1.0;
+    const TCHAR* Section = TEXT("OpenLegend.Art");
+    if (GConfig)
+    {
+        GConfig->GetString(Section, TEXT("MapFile"), MapFile, GGameIni);
+        GConfig->GetString(Section, TEXT("MapTexture"), MapTexture, GGameIni);
+    }
+}
+
+void SOpenLegendMap::SetView(const FObject& View)
+{
+    const auto Art = Object(Object(View, TEXT("cartography")), TEXT("art"));
+    const auto Release = Object(View, TEXT("presentationRelease"));
+    const bool bArtChanged = Art != LastArt || Release != LastRelease;
+    if (bArtChanged) UpdateArt(Art, Release);
+    const auto Self = Object(View, TEXT("player"));
+    const auto ArtPortrait = Object(Self, TEXT("portrait"));
+    if (!bMini && (ArtPortrait != LastPortrait || bArtChanged))
+    {
+        LastPortrait = ArtPortrait;
+        const auto Path = InstalledIllustrationPath(String(ArtPortrait, TEXT("path")), Release);
+        if (PortraitPath != Path)
+        {
+            if (PortraitHandle) PortraitHandle->CancelHandle();
+            PortraitHandle.Reset();
+            Portrait.SetResourceObject(nullptr);
+            PortraitPath = Path;
+            if (!Path.IsEmpty()) PortraitHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+                FSoftObjectPath(Path), FStreamableDelegate::CreateSP(SharedThis(this), &SOpenLegendMap::FinishPortraitLoad));
+        }
+    }
+    FVector2D Point;
+    TOptional<FVector2D> Next;
+    if (ReadMapPoint(Object(Self, TEXT("position")), Point)) Next = Point;
+    const double NextHeading = NumberOr(Self, TEXT("heading"), 0.0);
+    if (bArtChanged || Next != Player || NextHeading != Heading)
+    {
+        Player = Next;
+        Heading = NextHeading;
+        Invalidate(EInvalidateWidgetReason::Paint);
+    }
+}
+
+void SOpenLegendMap::ResetView()
+{
+    SetView(nullptr);
+    Pins.Reset();
+    MinimapMarkers.Reset();
+    Draft.Reset();
+    Center = FVector2D(0.5, 0.5);
+    Zoom = bMini ? 2.0 : 1.0;
+    DragStart.Reset();
+}
+
+void SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
+{
+    if (Art == LastArt && Release == LastRelease) return;
+    const FString File = String(Art, TEXT("path"));
+    const bool bNewFile = !SameWireText(File, String(LastArt, TEXT("path"))) || Release != LastRelease;
+    const bool bHadBounds = bValidBounds;
+    LastArt = Art;
+    LastRelease = Release;
+    const auto Bounds = Object(Art, TEXT("bounds"));
+    bValidBounds = Number(Bounds, TEXT("minX"), Min.X) && Number(Bounds, TEXT("minZ"), Min.Y)
+        && Number(Bounds, TEXT("maxX"), Max.X) && Number(Bounds, TEXT("maxZ"), Max.Y)
+        && FMath::IsFinite(Max.X - Min.X) && FMath::IsFinite(Max.Y - Min.Y) && Max.X > Min.X && Max.Y > Min.Y;
+
+    if (!bNewFile && bValidBounds == bHadBounds) return;
+    Picture.SetResourceObject(nullptr);
+    if (TextureHandle) TextureHandle->CancelHandle();
+    TextureHandle.Reset();
+    if (bValidBounds && SameWireText(File, MapFile) && !MapTexture.IsEmpty() && IsInstalledArtRelease(Release))
+    {
+        TextureHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+            FSoftObjectPath(MapTexture), FStreamableDelegate::CreateSP(SharedThis(this), &SOpenLegendMap::FinishTextureLoad));
+    }
+}
+
+void SOpenLegendMap::FinishTextureLoad()
+{
+    if (TextureHandle)
+    {
+        Picture.SetResourceObject(Cast<UTexture2D>(TextureHandle->GetLoadedAsset()));
+        Invalidate(EInvalidateWidgetReason::Paint);
+    }
+}
+
+void SOpenLegendMap::FinishPortraitLoad()
+{
+    if (PortraitHandle)
+    {
+        Portrait.SetResourceObject(Cast<UTexture2D>(PortraitHandle->GetLoadedAsset()));
+        Invalidate(EInvalidateWidgetReason::Paint);
+    }
+}
+
+void SOpenLegendMap::SetPins(TArray<FMapPin> Next)
+{
+    if (!bMini)
+    {
+        const auto Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+        const auto Font = FMenuStyle::Get().Body(10);
+        for (auto& Pin : Next) Pin.LabelSize = Measure->Measure(Pin.Label, Font);
+    }
+    Pins = MoveTemp(Next);
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SOpenLegendMap::AppendMinimapPlaces(TArray<FMapPin> NewPlaces)
+{
+    if (NewPlaces.IsEmpty()) return;
+    Pins.Append(MoveTemp(NewPlaces));
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SOpenLegendMap::SetMinimapMarkers(TArray<FMapPin> Markers)
+{
+    MinimapMarkers = MoveTemp(Markers);
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SOpenLegendMap::SetDraft(TOptional<FVector2D> Point)
+{
+    Draft = Point;
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+bool SOpenLegendMap::Contains(FVector2D Point) const
+{
+    return bValidBounds && Point.X >= Min.X && Point.X <= Max.X && Point.Y >= Min.Y && Point.Y <= Max.Y;
+}
+
+TOptional<FVector2D> SOpenLegendMap::CentrePoint() const
+{
+    return bValidBounds ? TOptional<FVector2D>(FVector2D(FMath::Lerp(Min.X, Max.X, Center.X), FMath::Lerp(Min.Y, Max.Y, Center.Y))) : TOptional<FVector2D>();
+}
+
+FVector2D SOpenLegendMap::Normalized(FVector2D Point) const
+{
+    const auto Span = Max - Min;
+    return FVector2D((Point.X - Min.X) / Span.X, (Point.Y - Min.Y) / Span.Y);
+}
+
+void SOpenLegendMap::PanTo(FVector2D Point)
+{
+    const FVector2D Size = GetCachedGeometry().GetLocalSize();
+    if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return;
+    const FVector2D Half = Zoom >= 1. ? Size / PictureSize(Size) * .5 : FVector2D::ZeroVector;
+    Center.X = FMath::Clamp(Point.X, Half.X, 1. - Half.X);
+    Center.Y = FMath::Clamp(Point.Y, Half.Y, 1. - Half.Y);
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SOpenLegendMap::Focus(FVector2D Point)
+{
+    if (!Contains(Point)) return;
+    PanTo(Normalized(Point));
+}
+
+void SOpenLegendMap::ZoomBy(double Factor)
+{
+    Zoom = bMini ? FMath::Clamp(Zoom + (Factor > 1 ? 1 : -1), 1., 3.) : FMath::Clamp(Zoom + (Factor > 1 ? .25 : -.25), .75, 4.);
+    PanTo(Center);
+}
+
+FVector2D SOpenLegendMap::ComputeDesiredSize(float LayoutScaleMultiplier) const
+{
+    return bMini ? FVector2D(206, 206) : FVector2D(240, 185);
+}
+
+FVector2D SOpenLegendMap::PictureSize(FVector2D Viewport) const
+{
+    double Aspect = (Max.X - Min.X) / (Max.Y - Min.Y);
+    if (const auto* Texture = Cast<UTexture2D>(Picture.GetResourceObject()); Texture && Texture->GetSizeY() > 0)
+        Aspect = static_cast<double>(Texture->GetSizeX()) / Texture->GetSizeY();
+    const double Height = FMath::Max(Viewport.Y, Viewport.X / Aspect) * Zoom;
+    return FVector2D(Aspect * Height, Height);
+}
+
+int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
+    const FSlateRect& Culling, FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style,
+    bool bEnabled) const
+{
+    const auto Size = Geometry.GetLocalSize();
+    const FSlateBrush* White = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
+    const auto Box = [&](int32 Level, FVector2D Position, FVector2D Extent, const FSlateBrush* Brush, FLinearColor Color)
+    {
+        FSlateDrawElement::MakeBox(Elements, Level, Geometry.ToPaintGeometry(
+            Extent, FSlateLayoutTransform(Position)), Brush, ESlateDrawEffect::None, Color * Brush->GetTint(Style));
+    };
+    const auto& Menu = FMenuStyle::Get();
+    const FSlateRoundedBoxBrush Disc(FLinearColor::FromSRGBColor(FColor(10,15,9,220)), 12.f,
+        FLinearColor::FromSRGBColor(FColor(208,186,133,179)), 1.f);
+    if (bMini)
+    {
+        if (!bValidBounds || !Player || Size.GetMin() < 8) return Layer;
+        const double Diameter = Size.GetMin();
+        const FVector2D MapSize(Diameter - 6, Diameter - 6);
+        const FVector2D Inset = (Size - MapSize) * 0.5;
+        const auto* Texture = Cast<UTexture2D>(Picture.GetResourceObject());
+        const double Aspect = Texture && Texture->GetSizeY() > 0 ? double(Texture->GetSizeX()) / Texture->GetSizeY()
+            : (Max.X - Min.X) / (Max.Y - Min.Y);
+        const FVector2D Window(1. / (Zoom * FMath::Max(1., Aspect)), 1. / (Zoom * FMath::Max(1., 1. / Aspect)));
+        const auto Half = Window * 0.5;
+        const auto At = Normalized(*Player);
+        const FVector2D First(FMath::Clamp(At.X, Half.X, 1. - Half.X) - Half.X,
+            FMath::Clamp(At.Y, Half.Y, 1. - Half.Y) - Half.Y);
+        const FSlateRoundedBoxBrush Rim(FLinearColor(0.40f, 0.34f, 0.18f), float(Diameter / 2.),
+            FLinearColor(0.84f, 0.76f, 0.51f), 1.f);
+        Box(Layer, (Size - FVector2D(Diameter)) * 0.5, FVector2D(Diameter), &Rim, FLinearColor::White);
+        FSlateRoundedBoxBrush Map(Texture ? FLinearColor::White : FLinearColor(0.22f, 0.22f, 0.14f));
+        Map.SetResourceObject(Picture.GetResourceObject());
+        Map.SetUVRegion(FBox2d(First, First + Window));
+        Box(Layer + 1, Inset, MapSize, &Map, FLinearColor::White);
+        const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
+        const auto DrawPin = [&](const FMapPin& Pin)
+        {
+            const auto Location = Pixel(Pin.Point);
+            if ((Location - Size * .5).Size() + 8 > MapSize.X * .5) return;
+            Box(Layer + 2, Location - FVector2D(8), FVector2D(16), &Disc, FLinearColor::White);
+            const auto* Glyph = Menu.Icon(Pin.bMarker ? *Pin.Icon : TEXT("ui-places"));
+            Box(Layer + 3, Location - FVector2D(6), FVector2D(12), Glyph, FLinearColor::White);
+        };
+        for (const auto& Pin : Pins) DrawPin(Pin);
+        for (const auto& Pin : MinimapMarkers) DrawPin(Pin);
+        if (Contains(*Player))
+        {
+            static const FSlateVectorImageBrush Arrow(FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud/hud-player-marker.svg"), FVector2f(22,22));
+            const auto Marker = Pixel(*Player);
+            const double Angle = FMath::Atan2(FMath::Sin(Heading) / (Max.X - Min.X),
+                -FMath::Cos(Heading) / ((Max.Y - Min.Y) * Aspect));
+            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 4, Geometry.ToPaintGeometry(FVector2D(22),
+                FSlateLayoutTransform(Marker - FVector2D(11))), &Arrow, ESlateDrawEffect::None, Angle);
+        }
+        return Layer + 4;
+    }
+    Box(Layer, FVector2D::ZeroVector, Size, White, FLinearColor(0.035, 0.047, 0.046));
+    if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return Layer;
+    const auto Extent = PictureSize(Size);
+    const auto TopLeft = Size * 0.5 - Center * Extent;
+    Elements.PushClip(FSlateClippingZone(Geometry));
+    if (Picture.GetResourceObject()) Box(Layer + 1, TopLeft, Extent, &Picture, FLinearColor::White);
+    else
+    {
+        Box(Layer + 1, TopLeft, Extent, White, FLinearColor(0.13, 0.17, 0.16));
+        for (int32 Line = 1; Line < 8; ++Line)
+        {
+            const auto GridColor = FLinearColor(0.23, 0.28, 0.25);
+            Box(Layer + 2, TopLeft + FVector2D(Extent.X * Line / 8, 0),
+                FVector2D(1, Extent.Y), White, GridColor);
+            Box(Layer + 2, TopLeft + FVector2D(0, Extent.Y * Line / 8),
+                FVector2D(Extent.X, 1), White, GridColor);
+        }
+    }
+    const auto Pin = [&](FVector2D Point, double Radius, FLinearColor Color, int32 Level)
+    {
+        if (!Contains(Point)) return;
+        const auto Pixel = TopLeft + Normalized(Point) * Extent;
+        if (Pixel.X + Radius < 0 || Pixel.Y + Radius < 0 || Pixel.X - Radius > Size.X || Pixel.Y - Radius > Size.Y)
+            return;
+        const FVector2D Half(Radius, Radius);
+        Box(Level, Pixel - Half, Half * 2, White, FLinearColor(0.052, 0.065, 0.058));
+        Box(Level + 1, Pixel - Half + FVector2D(1, 1), (Half - FVector2D(1, 1)) * 2, White, Color);
+    };
+    const FLinearColor MapInk = FLinearColor::FromSRGBColor(FColor(42,35,20));
+    auto LabelFont = Menu.Body(10);
+    LabelFont.OutlineSettings.OutlineSize = 1;
+    LabelFont.OutlineSettings.OutlineColor = FLinearColor::FromSRGBColor(FColor(255,248,228,180));
+    const FSlateRect MapArea(0, 0, Size.X, Size.Y);
+    constexpr double LabelGap = 2.;
+    FMapLabelSpace Occupied;
+    const auto ReserveMarker = [&](const TOptional<FVector2D>& Point, double Radius)
+    {
+        if (!Point || !Contains(*Point)) return;
+        const auto At = TopLeft + Normalized(*Point) * Extent;
+        const auto Rect = MarkerBounds(At, Radius);
+        if (FSlateRect::DoRectanglesIntersect(MapArea, Rect)) Occupied.Add(Rect);
+    };
+    ReserveMarker(Player, 24.);
+    ReserveMarker(Draft, 7.);
+    TArray<TPair<const FMapPin*, FVector2D>, TInlineAllocator<16>> VisiblePins;
+    for (const auto& Entry : Pins)
+    {
+        if (!Contains(Entry.Point)) continue;
+        const FVector2D Location = TopLeft + Normalized(Entry.Point) * Extent;
+        const auto Rect = MarkerBounds(Location, MapPinRadius);
+        if (!FSlateRect::DoRectanglesIntersect(MapArea, Rect)) continue;
+        Box(Layer + 3, Location - FVector2D(MapPinRadius), FVector2D(MapPinRadius * 2), &Disc, FLinearColor::White);
+        Box(Layer + 4, Location - FVector2D(8), FVector2D(16), Menu.Icon(*Entry.Icon), FLinearColor::White);
+        VisiblePins.Emplace(&Entry, Location);
+        Occupied.Add(Rect);
+    }
+    for (const auto& PinAt : VisiblePins)
+    {
+        const auto& Entry = *PinAt.Key;
+        const auto& Location = PinAt.Value;
+        if (Entry.Label.IsEmpty() || Entry.LabelSize.X + 4 > Size.X) continue;
+        const double X = FMath::Clamp(Location.X - Entry.LabelSize.X * .5, 2., Size.X - Entry.LabelSize.X - 2);
+        // Try either side of the pin before leaving its name to the places list or a closer view.
+        for (const double Y : {Location.Y + MapPinRadius + LabelGap,
+             Location.Y - Entry.LabelSize.Y - MapPinRadius - LabelGap})
+        {
+            const FSlateRect Label(X - 2, Y - 1, X + Entry.LabelSize.X + 2, Y + Entry.LabelSize.Y + 1);
+            if (!FSlateRect::IsRectangleContained(MapArea, Label) || Occupied.Intersects(Label)) continue;
+            Occupied.Add(Label);
+            FSlateDrawElement::MakeText(Elements, Layer + 5, Geometry.ToPaintGeometry(Entry.LabelSize,
+                FSlateLayoutTransform(FVector2D(X, Y))), Entry.Label, LabelFont, ESlateDrawEffect::None, MapInk);
+            break;
+        }
+    }
+    if (Draft) Pin(*Draft, 7, Menu.Gold, Layer + 6);
+    if (Player && Contains(*Player))
+    {
+        const auto At = TopLeft + Normalized(*Player) * Extent;
+        const FSlateRoundedBoxBrush Rim(FLinearColor(.022f,.032f,.021f), 24.f, Menu.Gold, 2.f);
+        Box(Layer + 8, At - FVector2D(24), FVector2D(48), &Rim, FLinearColor::White);
+        if (Portrait.GetResourceObject())
+        {
+            FSlateRoundedBoxBrush Art(FLinearColor::White, 20.f);
+            Art.SetResourceObject(Portrait.GetResourceObject());
+            Box(Layer + 9, At - FVector2D(20), FVector2D(40), &Art, FLinearColor::White);
+        }
+        else Box(Layer + 9, At - FVector2D(12), FVector2D(24), Menu.Icon(TEXT("ui-character")), FLinearColor::White);
+    }
+    Elements.PopClip();
+    return Layer + 9;
+}
+
+FReply SOpenLegendMap::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+    if (!bValidBounds) return FReply::Unhandled();
+    const double Step = 0.05 / Zoom;
+    const FKey Key = Event.GetKey();
+    if (Key == EKeys::Equals || Key == EKeys::Add) ZoomBy(2);
+    else if (Key == EKeys::Hyphen || Key == EKeys::Subtract) ZoomBy(.5);
+    else if (Key == EKeys::Left) PanTo(Center - FVector2D(Step, 0));
+    else if (Key == EKeys::Right) PanTo(Center + FVector2D(Step, 0));
+    else if (Key == EKeys::Up) PanTo(Center - FVector2D(0, Step));
+    else if (Key == EKeys::Down) PanTo(Center + FVector2D(0, Step));
+    else return FReply::Unhandled();
+    return FReply::Handled();
+}
+
+FReply SOpenLegendMap::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+    if (!bValidBounds || Event.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+    DragStart = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+    StartCenter = Center;
+    bDragged = false;
+    return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse).CaptureMouse(SharedThis(this));
+}
+
+FReply SOpenLegendMap::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+    if (!DragStart || Event.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+    DragStart.Reset();
+    const auto Size = Geometry.GetLocalSize();
+    if (bValidBounds && !bDragged && Select && Size.X > 0 && Size.Y > 0)
+    {
+        const auto Local = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+        const auto Extent = PictureSize(Size);
+        const FSlateRect MapArea(0, 0, Size.X, Size.Y);
+        if (MapArea.ContainsPoint(Local))
+        {
+            const auto TopLeft = Size * 0.5 - Center * Extent;
+            const auto Normal = (Local - TopLeft) / Extent;
+            const auto Point = Min + Normal * (Max - Min);
+            int32 Hit = INDEX_NONE;
+            double Distance = FMath::Square(MapPinHitRadius);
+            // Equal-distance pins resolve to the one drawn on top.
+            for (int32 Index = Pins.Num() - 1; Index >= 0; --Index)
+            {
+                if (!Contains(Pins[Index].Point)) continue;
+                const auto At = TopLeft + Normalized(Pins[Index].Point) * Extent;
+                const double Candidate = FVector2D::DistSquared(Local, At);
+                if (Candidate < Distance && FSlateRect::DoRectanglesIntersect(MapArea, MarkerBounds(At, MapPinRadius)))
+                {
+                    Hit = Index;
+                    Distance = Candidate;
+                    if (Distance == 0.) break;
+                }
+            }
+            if (Hit != INDEX_NONE || Contains(Point)) Select(Point, Hit);
+        }
+    }
+    return FReply::Handled().ReleaseMouseCapture();
+}
+
+FReply SOpenLegendMap::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+    const auto Size = Geometry.GetLocalSize();
+    if (!DragStart || !bValidBounds || Size.X <= 0 || Size.Y <= 0) return FReply::Unhandled();
+    const auto Delta = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()) - *DragStart;
+    bDragged = bDragged || Delta.SizeSquared() >= 4 * 4;
+    if (bDragged)
+    {
+        const auto Extent = PictureSize(Size);
+        PanTo(StartCenter - FVector2D(Delta.X / Extent.X, Delta.Y / Extent.Y));
+    }
+    return FReply::Handled();
+}
+
+FReply SOpenLegendMap::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+    if (!bValidBounds) return FReply::Unhandled();
+    ZoomBy(FMath::Pow(1.2, Event.GetWheelDelta()));
+    return FReply::Handled();
+}
+
+void SOpenLegendMap::OnMouseCaptureLost(const FCaptureLostEvent& Event)
+{
+    DragStart.Reset();
+    SLeafWidget::OnMouseCaptureLost(Event);
+}
+}

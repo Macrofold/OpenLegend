@@ -72,13 +72,13 @@ Keep actual progress, settings, workload, observation overhead, waits, retained 
 
 ### Keep continuity and documentation inexpensive
 
-For work spanning sessions or substantial stages, keep one short current-progress section in the existing task owner: unfinished scope, consequential decisions, next action, applicable evidence, and resources or financial uncertainty. Replace stale content. Small tasks need no new progress artifact.
+Follow the [project resync instructions](../../../.agents/rules/documentation.md#project-resync-during-development) to retain the current state, learnings and references if the conversation disappears. Small standalone tasks need no new progress artifact.
 
 Resume from that summary and the current diff, then load only needed contracts or evidence. Compaction, another commit, or a status question does not restart base selection, full review, or qualification.
 
 Use the [documentation system](../../documentation-system.md). Current contracts, unfinished tasks, research, evidence, and history have distinct owners. Growing records use coherent questions/campaigns or dated filing units. Indexes guide to topics or date folders without enumerating every historical file. Completed projects leave the active area; useful current contracts remain discoverable. Missing required human evidence remains open.
 
-Batch updates at meaningful boundaries and before handoff. Preserve dates for actual changes, not unchanged reviews. Make commits at coherent or risk-sensitive boundaries and before handoff, without a fixed timer or an attached documentation/testing ceremony.
+Batch status and tracker updates at meaningful boundaries and before handoff. Preserve status dates for actual changes. Make commits at coherent or risk-sensitive boundaries and before handoff, without a fixed timer or an attached documentation/testing ceremony.
 
 ### Finish the authorized assignment
 

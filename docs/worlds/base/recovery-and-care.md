@@ -16,7 +16,9 @@ Animal self-directed care/handling is not added. Every selected animal injury ha
 
 ### Location and damage form
 
-For an actual projectile contact, compute normalized height `h = clamp((contactY - bodyMinY) / (bodyMaxY - bodyMinY), 0, 1)` using the struck body's authoritative effective bounds at that contact. Reject an invalid profile/bounds during ordinary owning admission; do not invent a precise region from invalid geometry. These coarse bands are fictional collision classification, not posed anatomy:
+For attacks covered by the [physical combat profile](physical-combat.md), use its posed region and its material and penetration outcome. The older coarse contact profile below applies only to sources that explicitly supply coarse evidence. Its regional weights may infer a condition within that profile. For physical combat, a named organ injury requires the internal-contact stage.
+
+For the coarse projectile classifier, compute normalized height `h = clamp((contactY - bodyMinY) / (bodyMaxY - bodyMinY), 0, 1)` using the struck body's authoritative effective bounds at that contact. Reject an invalid profile/bounds during ordinary owning admission; do not invent a precise region from invalid geometry. These coarse bands are fictional collision classification, not posed anatomy:
 
 | Profile   | Coarse regions                                                                                                  |
 | --------- | --------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +26,7 @@ For an actual projectile contact, compute normalized height `h = clamp((contactY
 | Quadruped | `legs` for `h < 0.35`; otherwise `trunk`. No face/head claim from a body lacking authoritative forward anatomy. |
 | Avian     | `legs` for `h < 0.25`; otherwise `trunk`. No left/right wing or organ claim.                                    |
 
-A coarse human region called `legs` does not identify a side. A future explicit injury definition may carry “left leg” when supported contact evidence exists; today's reader must not invent it. Body shape/height changes use current contact bounds. Standing art, animation and camera angle are not injury authority. The selected center aim normally points at trunk; actual intercepted contacts still use actual struck bounds.
+A coarse human region called `legs` does not identify a side. A measured left-leg contact can carry its side through the same care record. Body shape/height changes use current contact bounds. Standing art, animation and camera angle are not injury authority. The selected center aim normally points at trunk; actual intercepted contacts still use actual struck bounds.
 
 Current melee/threat attacks without measured contact points explicitly supply `trunk`. A future installed attack/hazard can supply a supported authored coarse region; client prose cannot. Missing location remains absent and uses only location-independent compatible candidates. Do not randomly invent a limb to make an otherwise unsupported injury selectable.
 
@@ -32,7 +34,7 @@ Damage form is explicit installed attack/ammunition data: ordinary knife contact
 
 ### Severity and chance
 
-Let `D` be effective health-damaging potency after guard/armor, execution modifiers and susceptibility, before the remaining-health clamp. Let `H` be this body's current supported maximum health at impact. `q = D/H`. Actual health loss is recorded independently. A lethal hit can produce a severe injury in old-life history even when its victim had very little health left. Blocked/zero-potency contact and non-trauma damage never enter this selection.
+Let `D` be effective health-damaging potency after guard/armor, execution modifiers and susceptibility, before the remaining-health clamp. Let `H` be this body's current supported maximum health at impact. `q = D/H`. Actual health loss is recorded independently. A lethal hit can produce a severe injury in old-life history even when its victim had very little health left. Only trauma with positive post-protection potency enters selection. Armor can arrest a projectile and still transmit harmful blunt impact.
 
 | Damage fraction q  | Severity            | Chance of one injury |
 | ------------------ | ------------------- | -------------------- |
@@ -58,7 +60,7 @@ Candidate weights are relative within the eligible rows, not probabilities acros
 | Penetrating        | Kidney trauma | 2 serious/severe; human `trunk` only.                                                                  |
 | Unspecified trauma | Contusion     | 1 in every band; external tissue.                                                                      |
 
-One eligible contact creates at most one injury instance in this initial profile. A puncture that selects kidney trauma is one injury with that family's effects; do not also add a generic puncture automatically. Future tissue-through-penetration may explicitly emit several causal injuries. Different hits never share a wound merely because their names match. Periodic bleeding, needs damage and healing never select new injuries.
+One eligible contact creates at most one injury instance in this initial profile. A puncture that selects kidney trauma is one injury with that family's effects; do not also add a generic puncture automatically. For [measured physical combat](physical-combat.md#region-and-function), a qualifying internal consequence belongs to the same injury. Different hits never share a wound merely because their names match. Periodic bleeding, needs damage and healing never select new injuries.
 
 ## Injury catalogue
 

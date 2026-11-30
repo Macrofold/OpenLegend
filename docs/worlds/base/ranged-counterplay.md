@@ -4,6 +4,8 @@ These are implemented bundled-world choices. [Earlier native and database eviden
 
 ## Ranged tools and preparation
 
+This section describes the installed aiming and flight rules. The selected [physical combat design](../../features/physical-combat/attacks.md) gives bows release spread, deliberate aiming at a visible body part, and material response at the impact point. Ordinary hunting still aims using motion the hunter has actually observed.
+
 Use existing compatible sling/bow definitions, finite ammunition, injury, range and accuracy values. The existing 18-game-second shot preparation remains the default for those current families; execution and ordinary choice facts use the installed handling preparation when one applies. Add authored flight speed: **0.5 metres per game second** for stone and **3 metres per game second** for arrows. At the installed normal 60:1 time rate, these are respectively 30 and 180 metres per real second. This is tuning for a coarse straight-flight game, not a physical claim about historical weapons. Range stays the actual installed ranged weapon range; flight ends at contact or maximum range.
 
 The bow-like family admits ranges from 4 to 30 metres; the known Field bow reaches
@@ -33,7 +35,7 @@ The allowance chooses a starting stance within range. The two-metre floor keeps 
 
 ## Selected contact consequences
 
-**Physical-contact qualification passes in CTR01; wider combat acceptance remains open.** A projectile is a physical committed effect. It damages what it actually contacts according to the installed world/material law, regardless of which body was selected at release. This world allows direct human PvP and collateral injury to vulnerable humans, NPCs and animals. Friendship, the intended target, an attacker's change of mind, and the word **practice** grant no projectile immunity.
+**Physical-contact qualification passes in CTR01; wider combat acceptance remains open.** A projectile is a physical committed effect. It damages what it actually contacts according to the installed world/material law, regardless of which body was selected at release. This world allows direct human PvP and collateral injury to vulnerable characters and animals. Friendship, the intended target, an attacker's change of mind, and the word **practice** grant no projectile immunity.
 
 The engine supplies ordered swept collision and typed contact-effect execution. The bundled world selects **damage on actual contact**, using existing captured ranged weapon/ammunition injury and the contacted body's current susceptibility and defenses. A different installed world can supply a supported harmless training-contact profile or different participant policy. Do not hardcode the wilderness's damage rule in collision detection, client targeting or generic actor classification.
 
