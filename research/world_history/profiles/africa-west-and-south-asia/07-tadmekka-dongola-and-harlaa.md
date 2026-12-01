@@ -18,9 +18,9 @@ Arabic descriptions mention collecting wild cereals, and the excavated evidence 
 
 Crucibles containing gold and glass residues reveal a technically unusual process. Metalworkers mixed gold-bearing material with crushed glass and heated it. The molten glass could absorb unwanted mineral particles, allowing the gold to collect separately. Laboratory experiments have reproduced the process. Imported or recycled glass could therefore become a workshop material rather than remain a finished luxury ornament. The gold trade depended on local handling, firing, fuel, ceramic containers, and judgment.[^3]
 
-![Modern experimental replicas of Tadmekka gold-casting molds and blanks](https://scienceforart.northwestern.edu/images/projects-proposals/projects/tadmekka/box-replica.jpg)
+![Modern digital 3D visualization of a Tadmekka coin-casting mold](https://scienceforart.northwestern.edu/images/projects-proposals/projects/tadmekka/box-replica.jpg)
 
-*Modern experimental reconstruction of the casting process, based on excavated Tadmekka molds. These are replicas, not a recovered hoard of medieval gold coins. Northwestern University/Art Institute of Chicago, [project and image source](https://scienceforart.northwestern.edu/projects-proposals/projects/tadmekka.html); no open image license verified.*
+*Modern digital visualization of a Tadmekka coin-casting mold, from the project's 3D-imaging and replication work. Northwestern University/Art Institute of Chicago, [project and image source](https://scienceforart.northwestern.edu/projects-proposals/projects/tadmekka.html); no open image license verified.*
 
 The objects often called **coin molds** produced small gold pieces, but terminology matters. Scholars debate whether these should be called coins or unstamped metal blanks. No stamped Tadmekka gold coin has been recovered from these molds. David Phillipson argues that the resulting pieces could circulate as weighed bullion or await further treatment; the archaeological evidence does not establish a modern-style mint guaranteeing a standardized currency.[^4]
 
@@ -36,7 +36,7 @@ A common residential unit had a main room, a narrow rear storeroom, and built be
 
 ![Archaeological plan of a fourteenth-century Old Dongola house compound](https://media.springernature.com/lw1200/springer-static/image/art%3A10.1007%2Fs10437-024-09584-7/MediaObjects/10437_2024_9584_Fig3_HTML.png)
 
-*Fourteenth-century compound at Old Dongola, with rooms and courtyard; the colors mark modern chemical analysis of the floors. Drawing by A. Wujec, in Maciej Wyżgoł (2024), [figure 3](https://link.springer.com/article/10.1007/s10437-024-09584-7/figures/3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unmodified.*
+*Fourteenth-century compound at Old Dongola, with rooms and courtyard; shaded areas and labels record modern chemical analysis of the floors. Drawing by A. Wujec, in Maciej Wyżgoł (2024), [figure 3](https://link.springer.com/article/10.1007/s10437-024-09584-7/figures/3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unmodified.*
 
 ### Courtyards were active household rooms
 

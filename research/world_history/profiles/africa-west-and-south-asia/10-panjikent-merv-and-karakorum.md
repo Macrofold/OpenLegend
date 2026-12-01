@@ -68,7 +68,7 @@ The food supply similarly combined several sources. Archaeological plant remains
 
 Excavations beside a principal street identified fine metalworking, glass and gemstone processing, bone carving, and birch-bark manufacture. One thirteenth-century smith worked at the front of a house. Wooden blocks held anvils; bronze dust and chopped metal fragments record the materials being worked and recycled. A later workshop retained tools, a Chinese storage vessel, and an unfinished gold bracelet decorated with a phoenix. These discoveries bring imperial craftsmanship down to its working surfaces, containers, and interrupted tasks.[^13]
 
-![Karakorum workshop finds including a ceramic vessel and decorated metalwork tools or models](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/medienordner/projekte/karakorum/fig-9_workshop-finds.jpg/@@images/image/leadimagesize)
+![Karakorum workshop finds: a decorated bracelet, patterned metalworking models, and a small handled vessel](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/medienordner/projekte/karakorum/fig-9_workshop-finds.jpg/@@images/image/leadimagesize)
 
 *Fourteenth-century workshop finds, Karakorum. Photograph © E. Pohl, University of Bonn; [project account](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum), figure 9. [AA42](../../reference/africa-asia-image-register.md#aa42--karakorum-workshop-finds).*
 
