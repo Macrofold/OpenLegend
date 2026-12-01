@@ -38,6 +38,47 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _import_static_mesh_fbx(fbx_path: Path, dest_folder: str, asset_name: str):
+    import unreal
+
+    assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
+    dest_path = f"{dest_folder}/{asset_name}"
+    if assets.does_asset_exist(dest_path):
+        assets.delete_asset(dest_path)
+
+    task = unreal.AssetImportTask()
+    task.filename = fbx_path.as_posix()
+    task.destination_path = dest_folder
+    task.destination_name = asset_name
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+
+    opts = unreal.FbxImportUI()
+    opts.import_mesh = True
+    opts.import_as_skeletal = False
+    opts.import_materials = False
+    opts.import_textures = False
+    opts.import_animations = False
+    opts.static_mesh_import_data.combine_meshes = True
+    opts.static_mesh_import_data.auto_generate_collision = False
+    opts.static_mesh_import_data.remove_degenerates = False
+    task.options = opts
+
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    obj = unreal.load_asset(dest_path)
+    if obj is None:
+        # Fallback: locate newly imported asset under dest_folder matching stem
+        for p in assets.list_assets(dest_folder, recursive=False):
+            if asset_name.lower() in p.lower():
+                obj = unreal.load_asset(p)
+                if obj is not None:
+                    break
+    if obj is None:
+        raise RuntimeError(f"Failed to import static mesh conform target {fbx_path} -> {dest_path}")
+    return obj
+
+
 def _ue_export_neutral(cfg: dict) -> None:
     import unreal
 
@@ -65,30 +106,102 @@ def _ue_export_neutral(cfg: dict) -> None:
     if mh is None:
         raise RuntimeError(f"Failed to create MetaHumanCharacter at {char_path}")
 
+    conform_targets = cfg.get("conformTargets")
+    conform_report: dict = {}
+
     if not sub.try_add_object_to_edit(mh):
         raise RuntimeError(f"Failed to open MetaHumanCharacter for edit: {char_path}")
 
     try:
-        # Apply requested neutral parametric body constraints.
-        constraint_targets: dict[str, float] = cfg.get("constraints", {})
-        cons = list(sub.get_body_constraints(mh, False))
         applied_constraints: dict[str, float] = {}
         constraint_ranges: dict[str, dict[str, float]] = {}
-        for c in cons:
-            nm = str(c.get_editor_property("name"))
-            constraint_ranges[nm] = {
-                "min": round(float(c.get_editor_property("min_measurement")), 4),
-                "max": round(float(c.get_editor_property("max_measurement")), 4),
-            }
-            if nm in constraint_targets:
-                c.set_editor_property("is_active", True)
-                c.set_editor_property("target_measurement", float(constraint_targets[nm]))
-                applied_constraints[nm] = float(constraint_targets[nm])
-            else:
-                c.set_editor_property("is_active", False)
-        sub.set_body_constraints(mh, cons)
-        sub.commit_body_state(mh)
-        assets.save_loaded_asset(mh, False)
+
+        if conform_targets:
+            # Native UE 5.8 MetaHumanCharacter Body + Head Conform to our exact m_tal_nrw (203.19 cm) targets!
+            tgt_folder = f"{content_root}/ConformTargets"
+            sm_body = _import_static_mesh_fbx(Path(conform_targets["bodyFbx"]), tgt_folder, "SM_TargetBody")
+            sm_head_skin = _import_static_mesh_fbx(Path(conform_targets["headSkinFbx"]), tgt_folder, "SM_TargetHeadSkin")
+            sm_eye_l = _import_static_mesh_fbx(Path(conform_targets["eyeLeftFbx"]), tgt_folder, "SM_TargetEyeLeft")
+            sm_eye_r = _import_static_mesh_fbx(Path(conform_targets["eyeRightFbx"]), tgt_folder, "SM_TargetEyeRight")
+            sm_teeth = _import_static_mesh_fbx(Path(conform_targets["teethFbx"]), tgt_folder, "SM_TargetTeeth")
+
+            # 1. Conform Body to our exact 203.38 cm m_tal_nrw neutral LOD0 body + sculpted head collar!
+            res_bm, body_verts = sub.get_mesh_for_body_conforming_from_template(
+                mh, sm_body, sm_head_skin, match_vertices_by_u_vs=True
+            )
+            conform_report["getBodyMeshCode"] = str(res_bm)
+            conform_report["bodyVertexCount"] = len(body_verts)
+            if res_bm != unreal.ImportErrorCode.SUCCESS:
+                raise RuntimeError(f"get_mesh_for_body_conforming_from_template failed: {res_bm}")
+
+            ok_body = sub.conform_body_to_target(
+                mh,
+                body_verts,
+                [],
+                target_is_in_a_pose=True,
+                estimate_joints_from_mesh=True,
+            )
+            conform_report["conformBodyToTargetOk"] = bool(ok_body)
+            if not ok_body:
+                raise RuntimeError("conform_body_to_target returned False")
+
+            if cfg.get("applyExactBodyMesh", True):
+                ok_set = sub.set_body_mesh(mh, body_verts, reposition_helper_joints=True)
+                conform_report["setBodyMeshOk"] = bool(ok_set)
+
+            sub.commit_body_state(mh)
+
+            # 2. Conform Head/Face + Eyes + Teeth to our sculpted bald adult head (`headSkin.npz` -> LOD0)!
+            align_enum = unreal.MetaHumanAlignmentOptions
+            align_names = [n for n in dir(align_enum) if n.isupper()]
+            conform_report["alignmentOptionNames"] = align_names
+            align_opt = getattr(align_enum, "NONE", None)
+            if align_opt is None:
+                align_opt = getattr(align_enum, "NO_ALIGNMENT", None)
+            if align_opt is None:
+                align_opt = getattr(align_enum, "TRANSLATION", getattr(align_enum, "SCALING_ROTATION_TRANSLATION"))
+
+            imp_params = unreal.ImportFromTemplateParams()
+            imp_params.set_editor_property("match_vertices_by_u_vs", True)
+            imp_params.set_editor_property("use_eye_meshes", True)
+            imp_params.set_editor_property("use_teeth_mesh", True)
+            imp_params.set_editor_property("isolate_head_from_body", False)
+            imp_params.set_editor_property("alignment_options", align_opt)
+            conform_report["headAlignmentOptionUsed"] = str(align_opt)
+
+            res_head = sub.import_from_template(
+                mh, sm_head_skin, sm_eye_l, sm_eye_r, sm_teeth, imp_params
+            )
+            conform_report["importHeadFromTemplateCode"] = str(res_head)
+            if res_head != unreal.ImportErrorCode.SUCCESS:
+                # Fallback to body-coupled face + eye/teeth template fit if strict UV head import rejects
+                ok_fb = sub.fit_face_state_from_body_with_eyes_teeth_template(
+                    mh, sm_teeth, sm_eye_l, sm_eye_r, True
+                )
+                conform_report["fallbackFitFaceFromBodyOk"] = bool(ok_fb)
+                if not ok_fb:
+                    raise RuntimeError(f"Head conform failed: import_from_template={res_head}, fallback={ok_fb}")
+            sub.commit_face_state(mh)
+            assets.save_loaded_asset(mh, False)
+        else:
+            # Apply requested neutral parametric body constraints.
+            constraint_targets: dict[str, float] = cfg.get("constraints", {})
+            cons = list(sub.get_body_constraints(mh, False))
+            for c in cons:
+                nm = str(c.get_editor_property("name"))
+                constraint_ranges[nm] = {
+                    "min": round(float(c.get_editor_property("min_measurement")), 4),
+                    "max": round(float(c.get_editor_property("max_measurement")), 4),
+                }
+                if nm in constraint_targets:
+                    c.set_editor_property("is_active", True)
+                    c.set_editor_property("target_measurement", float(constraint_targets[nm]))
+                    applied_constraints[nm] = float(constraint_targets[nm])
+                else:
+                    c.set_editor_property("is_active", False)
+            sub.set_body_constraints(mh, cons)
+            sub.commit_body_state(mh)
+            assets.save_loaded_asset(mh, False)
 
         # Export native UE 5.8 LOD0 Body, Head, and FullBody Skeletal Meshes.
         geo_folder = f"{content_root}/Geometry"
@@ -100,17 +213,22 @@ def _ue_export_neutral(cfg: dict) -> None:
         gparams.set_editor_property("overwrite_existing_assets", True)
         unreal.MetaHumanCharacterExportBlueprintLibrary.export_geometry(mh, gparams)
 
-        # Export Body DNA (external .dna + UE asset) for rig/RBF verification.
+        # Export Body DNA (and try Head DNA if locally available without cloud auto-rig).
         dna_folder = f"{content_root}/DNA"
         dna_ext = out_dir / "dna"
         dna_ext.mkdir(parents=True, exist_ok=True)
         dparams = unreal.MetaHumanDNAExportParams()
         dparams.set_editor_property("project_path", dna_folder)
         dparams.set_editor_property("external_path", dna_ext.as_posix())
-        dparams.set_editor_property("dna_head", False)
+        dparams.set_editor_property("dna_head", True)
         dparams.set_editor_property("dna_body", True)
         dparams.set_editor_property("overwrite_existing_assets", True)
-        unreal.MetaHumanCharacterExportBlueprintLibrary.export_dna(mh, dparams)
+        try:
+            unreal.MetaHumanCharacterExportBlueprintLibrary.export_dna(mh, dparams)
+        except Exception as dna_exc:
+            conform_report["dnaHeadExportNote"] = str(dna_exc)
+            dparams.set_editor_property("dna_head", False)
+            unreal.MetaHumanCharacterExportBlueprintLibrary.export_dna(mh, dparams)
     finally:
         sub.remove_object_to_edit(mh)
 
@@ -141,6 +259,7 @@ def _ue_export_neutral(cfg: dict) -> None:
 
     receipt: dict = {
         "characterAsset": mh.get_path_name(),
+        "conformReport": conform_report,
         "appliedConstraints": applied_constraints,
         "constraintRanges": constraint_ranges,
         "meshes": {},
@@ -164,6 +283,11 @@ def _ue_export_neutral(cfg: dict) -> None:
         a.skeletal_mesh_component.set_skinned_asset_and_update(obj, True)
         nb = a.skeletal_mesh_component.get_num_bones()
         bnames = [str(a.skeletal_mesh_component.get_bone_name(i)) for i in range(nb)]
+        key_bones_cm: dict[str, list[float]] = {}
+        for kbn in ("pelvis", "spine_03", "neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l", "foot_l", "FACIAL_L_Eye", "FACIAL_R_Eye", "FACIAL_C_Jaw"):
+            if kbn in bnames:
+                loc = a.skeletal_mesh_component.get_socket_transform(kbn, unreal.RelativeTransformSpace.RTS_COMPONENT).translation
+                key_bones_cm[kbn] = [round(float(loc.x), 2), round(float(loc.y), 2), round(float(loc.z), 2)]
         actor_sub.destroy_actor(a)
 
         twist_bones = [b for b in bnames if "twist" in b.lower()]
@@ -179,6 +303,7 @@ def _ue_export_neutral(cfg: dict) -> None:
             "boneCount": nb,
             "twistBoneCount": len(twist_bones),
             "fingerBoneCount": len(finger_bones),
+            "keyBonesCm": key_bones_cm,
             "materialSlots": mats,
             "boundsOriginCm": [round(bnds.origin.x, 3), round(bnds.origin.y, 3), round(bnds.origin.z, 3)],
             "boundsExtentCm": [round(bnds.box_extent.x, 3), round(bnds.box_extent.y, 3), round(bnds.box_extent.z, 3)],
@@ -220,6 +345,16 @@ def main() -> int:
     )
     parser.add_argument("--muscularity", type=float, default=0.0, help="Neutral muscularity constraint value")
     parser.add_argument("--fat", type=float, default=0.0, help="Neutral fat constraint value")
+    parser.add_argument(
+        "--conform-targets-json",
+        type=Path,
+        help="Path to conform_targets_receipt.json emitted by ue5_skeleton_and_lod0.py --emit-conform-targets",
+    )
+    parser.add_argument(
+        "--no-exact-body-mesh",
+        action="store_true",
+        help="Skip set_body_mesh after conform_body_to_target (keep parametric PCA body fit only)",
+    )
     parser.add_argument("--output-dir", type=Path, help="External export directory (defaults under ue5-body-v1/neutral_master)")
     parser.add_argument("--engine", type=Path, help="UE 5.8.4 installation directory")
     parser.add_argument("--studio-dir", type=Path, help="External UE studio project folder (outside Git)")
@@ -240,11 +375,17 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = out_dir / "neutral_master_manifest.json"
     cfg_path = out_dir / "export_args.json"
+    conform_targets = None
+    if args.conform_targets_json:
+        rec_t = json.loads(args.conform_targets_json.read_text(encoding="utf-8"))
+        conform_targets = rec_t.get("targets", rec_t)
     cfg = {
         "characterName": args.character_name,
         "contentRoot": args.content_root,
         "outputDir": out_dir.as_posix(),
         "receiptPath": receipt_path.as_posix(),
+        "conformTargets": conform_targets,
+        "applyExactBodyMesh": not args.no_exact_body_mesh,
         "constraints": {
             "Height": args.height_cm,
             "Masculine/Feminine": args.masc_fem,
@@ -255,7 +396,7 @@ def main() -> int:
     cfg_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 
     log_path = studio_dir / "logs" / f"export_metahuman_{args.character_name}.log"
-    rc = run_ue_editor_script(engine, uproject, Path(__file__), cfg_path, log_path=log_path)
+    rc = run_ue_editor_script(engine, uproject, Path(__file__), cfg_path, log_path=log_path, timeout_sec=360)
     if not receipt_path.is_file():
         raise SystemExit(f"export_metahuman_neutral failed (rc={rc}). See {log_path}")
     print(receipt_path.read_text(encoding="utf-8"))

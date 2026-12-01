@@ -89,10 +89,12 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
             return c.get_skeletal_mesh_asset().get_imported_bounds()
         return c.static_mesh.get_bounds()
 
-    # Pre-spawn ONE dedicated actor per (shot_idx, mesh_idx) in the editor level BEFORE entering
-    # Simulate-In-Editor (SIE). Dedicated actors eliminate any single-node animation reuse lag
-    # while SIE ensures GPU Morph Targets + AnimSingleNodeInstance evaluate identically to shipping!
+    # Pre-spawn ONE dedicated actor + dedicated permanently-attached GroomActors per shot in the editor
+    # level BEFORE entering SIE. Place every shot off-screen (`X = 2500*(s_idx+1), Y = -3500`) except when
+    # active at `(0, 0, 0)` — keeping ONLY ONE shot in-frustum at a time so UE 5.8's HairStrands GPU
+    # visibility pool never overflows, while NEVER detaching or toggling `bHiddenInGame` on GroomActors!
     shot_meta: list[dict] = []
+    groom_transforms: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {}
     for s_idx, shot in enumerate(shots):
         shot_id = shot["id"]
         facing_yaw = float(shot.get("facingYawDeg", 0.0))
@@ -161,6 +163,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
 
                 anim_path = me.get("animation") or (shot.get("animation") if m_idx == 0 else None)
                 t_pos = float(me.get("animTimeSec", shot.get("animTimeSec", 0.0)))
+                pause_at_t = bool(me.get("pauseAtAnimTime", shot.get("pauseAtAnimTime", False)))
                 if anim_path:
                     anim = unreal.load_asset(anim_path)
                     if anim is None:
@@ -169,14 +172,70 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     ad = comp.get_editor_property("animation_data")
                     ad.set_editor_property("anim_to_play", anim)
                     ad.set_editor_property("saved_position", t_pos)
-                    ad.set_editor_property("saved_playing", True)
-                    ad.set_editor_property("saved_looping", True)
+                    ad.set_editor_property("saved_playing", not pause_at_t)
+                    ad.set_editor_property("saved_looping", not pause_at_t)
                     comp.set_editor_property("animation_data", ad)
 
                 merged_morphs = dict(shot.get("morphTargets", {}))
                 merged_morphs.update(me.get("morphTargets", {}))
+                if merged_morphs or me.get("followLeaderPose"):
+                    comp.set_bounds_scale(2.5)
 
-            actor.set_actor_hidden_in_game(True)
+            # Record per-mesh dynamic material scalar/vector overrides (applied inside live SIE world so
+            # Editor->SIE duplication preserves every live DMI parameter identically to shipping!).
+            mat_scalars = dict(me.get("materialScalars", {}))
+            mat_vectors = dict(me.get("materialVectors", {}))
+
+            # Dedicated permanently-attached GroomActors per shot (never detached or hidden-toggled in SIE;
+            # off-screen shots sit 25+ m behind camera so only 1 shot enters the HairStrands frustum at once!).
+            groom_labels: list[str] = []
+            for g_idx, gspec in enumerate(me.get("grooms", [])):
+                g_asset = unreal.load_asset(gspec["asset"])
+                if g_asset is None:
+                    raise RuntimeError(f"GroomAsset not found for shot {shot_id}: {gspec['asset']}")
+                g_actor = actor_sub.spawn_actor_from_class(
+                    unreal.GroomActor,
+                    unreal.Vector(0.0, 0.0, z_offset),
+                    unreal.Rotator(pitch=0.0, yaw=facing_yaw, roll=0.0),
+                )
+                g_label = f"LookDevGroom_{s_idx}_{m_idx}_{g_idx}"
+                g_actor.set_actor_label(g_label)
+                gc = g_actor.groom_component
+                gc.set_mobility(unreal.ComponentMobility.MOVABLE)
+                gc.set_groom_asset(g_asset)
+                if gspec.get("binding"):
+                    gb = unreal.load_asset(gspec["binding"])
+                    if gb is None:
+                        raise RuntimeError(f"GroomBindingAsset not found: {gspec['binding']}")
+                    gc.set_binding_asset(gb)
+                if gspec.get("material"):
+                    gm = unreal.load_asset(gspec["material"])
+                    if gm is not None:
+                        for gmi in range(max(gc.get_num_materials(), 1)):
+                            gc.set_material(gmi, gm)
+                g_actor.attach_to_actor(
+                    actor,
+                    "",
+                    unreal.AttachmentRule.KEEP_RELATIVE,
+                    unreal.AttachmentRule.KEEP_RELATIVE,
+                    unreal.AttachmentRule.KEEP_RELATIVE,
+                    False,
+                )
+                rloc = gspec.get("relativeLocation", [0.0, 0.0, 0.0])
+                rsca = gspec.get("relativeScale", [1.0, 1.0, 1.0])
+                g_actor.set_actor_relative_location(unreal.Vector(float(rloc[0]), float(rloc[1]), float(rloc[2])), False, False)
+                g_actor.set_actor_relative_rotation(unreal.Rotator(0.0, 0.0, 0.0), False, False)
+                g_actor.set_actor_relative_scale3d(unreal.Vector(float(rsca[0]), float(rsca[1]), float(rsca[2])))
+                groom_labels.append(g_label)
+                groom_transforms[g_label] = (
+                    (float(rloc[0]), float(rloc[1]), float(rloc[2])),
+                    (float(rsca[0]), float(rsca[1]), float(rsca[2])),
+                )
+
+            actor_scale = float(shot.get("actorScale", 1.0))
+            if abs(actor_scale - 1.0) > 1e-4:
+                actor.set_actor_scale3d(unreal.Vector(actor_scale, actor_scale, actor_scale))
+
             ed_actors.append(actor)
             ed_comps.append(comp)
             item_specs.append(
@@ -185,13 +244,22 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     "isSkel": isinstance(comp, unreal.SkeletalMeshComponent),
                     "morphTargets": merged_morphs,
                     "hideMaterialSlots": sorted(hidden_slots),
+                    "economicalShowSlots": [str(x) for x in me.get("economicalShowSlots", [])],
+                    "mutableComponent": str(me.get("mutableComponent", "")),
+                    "animation": anim_path if isinstance(comp, unreal.SkeletalMeshComponent) else None,
+                    "animTimeSec": t_pos if isinstance(comp, unreal.SkeletalMeshComponent) else 0.0,
+                    "pauseAtAnimTime": pause_at_t if isinstance(comp, unreal.SkeletalMeshComponent) else False,
                     "followHeadBoneDelta": bool(me.get("followHeadBoneDelta", False)),
                     "followLeaderPose": bool(me.get("followLeaderPose", False)),
+                    "groomLabels": groom_labels,
+                    "materialScalars": mat_scalars,
+                    "materialVectors": mat_vectors,
                 }
             )
 
-        z_lo = min(float(_comp_bounds(c).origin.z - _comp_bounds(c).box_extent.z) for c in ed_comps) + z_offset
-        z_hi = max(float(_comp_bounds(c).origin.z + _comp_bounds(c).box_extent.z) for c in ed_comps) + z_offset
+        shot_actor_scale = float(shot.get("actorScale", 1.0))
+        z_lo = min(float(_comp_bounds(c).origin.z - _comp_bounds(c).box_extent.z) * shot_actor_scale for c in ed_comps) + z_offset
+        z_hi = max(float(_comp_bounds(c).origin.z + _comp_bounds(c).box_extent.z) * shot_actor_scale for c in ed_comps) + z_offset
         char_h = max(z_hi - z_lo, 40.0)
         z_min = z_lo
         if bool(shot.get("autoGround", True)) and abs(z_min) > 0.5:
@@ -238,6 +306,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
         "view_idx": 0,
         "wait_ticks": 0,
         "active_actors": [],
+        "active_grooms": [],
         "saved_materials": [],
         "morph_targets": [],
         "presets": [],
@@ -262,18 +331,159 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
             f"r.Lumen.DiffuseIndirect.Allow {1 if use_lumen else 0}",
             f"r.ReflectionMethod {1 if use_lumen else 0}",
             f"r.Lumen.Reflections.Allow {1 if use_lumen else 0}",
-            f"r.HairStrands.Enable {1 if use_lumen else 0}",
         ]
         for c in cmds:
             unreal.SystemLibrary.execute_console_command(gw, c)
 
+        # Explicitly configure SceneCaptureComponent2D PostProcessSettings & ShowFlags so Lumen GI / Lumen
+        # Reflections are genuinely active on `lumen_*` presets and genuinely disabled on `economical`!
+        cap_comp = state.get("cap_comp")
+        if cap_comp is not None:
+            try:
+                pps = cap_comp.get_editor_property("post_process_settings")
+                pps.set_editor_property("override_dynamic_global_illumination_method", True)
+                pps.set_editor_property(
+                    "dynamic_global_illumination_method",
+                    unreal.DynamicGlobalIlluminationMethod.LUMEN
+                    if use_lumen
+                    else unreal.DynamicGlobalIlluminationMethod.NONE,
+                )
+                pps.set_editor_property("override_reflection_method", True)
+                pps.set_editor_property(
+                    "reflection_method",
+                    unreal.ReflectionMethod.LUMEN if use_lumen else unreal.ReflectionMethod.NONE,
+                )
+                cap_comp.set_editor_property("post_process_settings", pps)
+                cap_comp.set_editor_property(
+                    "show_flag_settings",
+                    [
+                        unreal.EngineShowFlagsSetting("Hair", True),
+                        unreal.EngineShowFlagsSetting("SubsurfaceScattering", True),
+                        unreal.EngineShowFlagsSetting("GlobalIllumination", use_lumen),
+                        unreal.EngineShowFlagsSetting("LumenGlobalIllumination", use_lumen),
+                        unreal.EngineShowFlagsSetting("LumenReflections", use_lumen),
+                    ],
+                )
+            except Exception:
+                pass
+
+        is_clay_preset = preset == "clay_daylight"
+        for ga in state["active_grooms"]:
+            try:
+                gc = ga.groom_component
+                g_asset = gc.get_editor_property("groom_asset")
+                has_cards = bool(g_asset and len(g_asset.get_editor_property("hair_groups_cards")) > 0)
+                gloc, gsca = groom_transforms.get(ga.get_actor_label(), ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)))
+                if is_clay_preset:
+                    # Tuck grooms 15 m underground instead of `set_actor_hidden_in_game(True)` (immune to UE 5.8 HairStrands hide bug!)
+                    ga.set_actor_relative_location(unreal.Vector(0.0, 0.0, -1500.0), False, False)
+                elif use_lumen:
+                    ga.set_actor_relative_location(unreal.Vector(gloc[0], gloc[1], gloc[2]), False, False)
+                    ga.set_actor_relative_scale3d(unreal.Vector(gsca[0], gsca[1], gsca[2]))
+                    if hasattr(gc, "set_forced_lod"):
+                        gc.set_forced_lod(0)
+                    if has_cards and bool(gc.get_editor_property("use_cards")):
+                        gc.set_editor_property("use_cards", False)
+                else:
+                    # Economical tier: force LOD2 Hair Cards fallback on Groom assets with cards!
+                    if has_cards:
+                        ga.set_actor_relative_location(unreal.Vector(gloc[0], gloc[1], gloc[2]), False, False)
+                        ga.set_actor_relative_scale3d(unreal.Vector(gsca[0], gsca[1], gsca[2]))
+                        if hasattr(gc, "set_forced_lod"):
+                            gc.set_forced_lod(2)
+                        if not bool(gc.get_editor_property("use_cards")):
+                            gc.set_editor_property("use_cards", True)
+                    else:
+                        ga.set_actor_relative_location(unreal.Vector(0.0, 0.0, -1500.0), False, False)
+            except Exception:
+                pass
+
         for a in state["daylight_actors"]:
             _set_light_active(a, not is_fire)
+        if state["sky_actor"] is not None:
+            try:
+                sky_lc = state["sky_actor"].light_component
+                if is_fire:
+                    # Cool dim twilight ambient so backlit firelight SSS stands out crisply without neck/feet clipping!
+                    sky_lc.set_intensity(0.22)
+                    sky_lc.set_light_color(unreal.LinearColor(0.56, 0.72, 0.96, 1.0))
+                else:
+                    # Calibrated sculptural ambient (0.48 Lumen / 0.58 Economical) — NEVER washes out muscle shadows!
+                    sky_lc.set_intensity(0.58 if preset == "economical" else 0.48)
+                    sky_lc.set_light_color(unreal.LinearColor(1.0, 0.92, 0.80, 1.0))
+            except Exception:
+                pass
         for a in state["shade_fire_actors"]:
             _set_light_active(a, is_fire)
+            # Authentic cool twilight shade on the front of the face + warm hearth firelight rimming the back of the
+            # head and transmitting warm rosy-amber subsurface light through the thin ear pinna (zero washed-out front!).
+            if is_fire and a.get_actor_label() == "ShadeFire_WarmFirelight":
+                try:
+                    # Close-behind-ear tight 14° SpotLight (`11.5 cm` behind `+X` ear cartilage at `X = +8.4 cm`,
+                    # `Y = -13.0 cm`, `Z = 166.0 cm`, aimed at `(8.8, +6.0, 166.0)` with `24 cm` attenuation radius):
+                    # hits ONLY the back face of the thin protruding ear (`X = 7.5..9.0 cm`), making the ear glow vivid
+                    # translucent ruby-orange while keeping the occipital skull behind it AND the cheek cool-shaded!
+                    spot_pos = unreal.Vector(8.4, -13.0, 166.0)
+                    ear_tgt = unreal.Vector(8.8, 6.0, 166.0)
+                    spot_rot = unreal.MathLibrary.find_look_at_rotation(spot_pos, ear_tgt)
+                    a.set_actor_location_and_rotation(spot_pos, spot_rot, False, False)
+                    a.light_component.set_intensity(95.0)
+                    a.light_component.set_editor_property("attenuation_radius", 24.0)
+                    a.light_component.set_editor_property("inner_cone_angle", 6.0)
+                    a.light_component.set_editor_property("outer_cone_angle", 14.0)
+                    a.light_component.set_light_color(unreal.LinearColor(1.0, 0.24, 0.03, 1.0))
+                    a.light_component.set_editor_property("source_radius", 0.8)
+                    a.light_component.set_editor_property("cast_shadows", True)
+                    a.light_component.set_transmission(True)
+                    a.light_component.set_editor_property("shadow_bias", 0.03)
+                    a.light_component.set_editor_property("shadow_slope_bias", 0.08)
+                    a.light_component.set_editor_property("shadow_resolution_scale", 3.0)
+                except Exception:
+                    pass
+            elif is_fire and a.get_actor_label() == "ShadeFire_CoolShadeRim":
+                try:
+                    a.set_actor_location(unreal.Vector(115.0, 160.0, 172.0), False, False)
+                    a.light_component.set_intensity(4.2)
+                    a.light_component.set_editor_property("attenuation_radius", 950.0)
+                    a.light_component.set_light_color(unreal.LinearColor(0.62, 0.78, 1.0, 1.0))
+                    a.light_component.set_editor_property("source_radius", 70.0)
+                except Exception:
+                    pass
+
+        # Show/hide Economical-only card slots (e.g., Head slot 6 eyelash cards when HairStrands are OFF!)
+        cur_meta = shot_meta[state["shot_idx"]] if state["shot_idx"] < len(shot_meta) else None
+        if cur_meta is not None:
+            for spec in cur_meta["items"]:
+                if not spec["isSkel"] or not spec.get("economicalShowSlots"):
+                    continue
+                act_e = state["by_label"].get(spec["label"])
+                if act_e is None:
+                    continue
+                comp_e = act_e.skeletal_mesh_component
+                slot_names_e = [str(s) for s in comp_e.get_material_slot_names()]
+                econ_set = {str(x) for x in spec["economicalShowSlots"]}
+                show_econ = preset == "economical"
+                num_lods_e = max(int(comp_e.get_num_lods()), 4)
+                for s_i, s_nm in enumerate(slot_names_e):
+                    if s_nm in econ_set or str(s_i) in econ_set:
+                        for lod_i in range(num_lods_e):
+                            try:
+                                comp_e.show_material_section(s_i, 0, show_econ, lod_i)
+                            except Exception:
+                                pass
         sky_actor = state["sky_actor"]
         if sky_actor is not None:
-            sky_actor.light_component.set_intensity(1.10 if is_fire else 1.15)
+            try:
+                sky_actor.light_component.set_editor_property("lower_hemisphere_is_black", False)
+                sky_actor.light_component.set_lower_hemisphere_color(
+                    unreal.LinearColor(0.38, 0.39, 0.42, 1.0) if not is_fire else unreal.LinearColor(0.08, 0.10, 0.14, 1.0)
+                )
+                sky_actor.light_component.set_light_color(
+                    unreal.LinearColor(0.54, 0.68, 0.95, 1.0) if is_fire else unreal.LinearColor(0.97, 0.98, 1.0, 1.0)
+                )
+                sky_actor.light_component.set_intensity(0.36 if is_fire else (1.22 if preset == "economical" else 1.15))
+            except Exception:
+                pass
             sky_actor.light_component.recapture_sky()
 
         return {
@@ -293,6 +503,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 "r.Substrate.ProjectGBufferFormat"
             ),
             "r.HairStrands.Enable": unreal.SystemLibrary.get_console_variable_int_value("r.HairStrands.Enable"),
+            "r.HairStrands.Strands": unreal.SystemLibrary.get_console_variable_int_value("r.HairStrands.Strands"),
         }
 
     def _reassert_morphs() -> None:
@@ -301,9 +512,14 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 comp.set_morph_target(mname, float(mval), False)
 
     def _hide_active_shot() -> None:
-        for a in state["active_actors"]:
+        for a, orig_loc in state["active_actors"]:
+            # Park inactive shots 25+ m off-screen underground instead of hiding grooms!
+            a.set_actor_location(unreal.Vector(orig_loc.x + 2500.0, orig_loc.y - 3500.0, orig_loc.z - 2500.0), False, False)
             a.set_actor_hidden_in_game(True)
+        for g in state["active_grooms"]:
+            g.set_actor_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
         state["active_actors"] = []
+        state["active_grooms"] = []
         state["saved_materials"] = []
         state["morph_targets"] = []
 
@@ -340,12 +556,14 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                         raise RuntimeError("Timed out waiting for SIE game world")
                     return
                 state["gw"] = gw
+                econ_only_pass = bool(cfg.get("forceEconomicalStrandsOff", False))
                 for pre_cmd in (
                     "Editor.AsyncTextureCompilation 0",
                     "Editor.AsyncSkinnedAssetCompilation 0",
                     "Editor.AsyncStaticMeshCompilation 0",
                     "r.TextureStreaming 0",
                     "r.Streaming.FullyLoadUsedTextures 1",
+                    f"r.HairStrands.Strands {0 if econ_only_pass else 1}",
                 ):
                     unreal.SystemLibrary.execute_console_command(gw, pre_cmd)
 
@@ -353,7 +571,9 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 by_label = {a.get_actor_label(): a for a in all_actors}
                 state["by_label"] = by_label
                 state["daylight_actors"] = [
-                    by_label[k] for k in ("Daylight_KeySun", "Daylight_CoolFill", "Daylight_Rim") if k in by_label
+                    by_label[k]
+                    for k in ("Daylight_KeySun", "Daylight_CoolFill", "Daylight_Rim", "Daylight_FloorBounce")
+                    if k in by_label
                 ]
                 state["shade_fire_actors"] = [
                     by_label[k] for k in ("ShadeFire_WarmFirelight", "ShadeFire_CoolShadeRim") if k in by_label
@@ -361,20 +581,65 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 state["sky_actor"] = by_label.get("Studio_SkyLight")
 
                 # Wire per-shot hidden slots, LeaderPose, MorphTargets, and Head-bone pose tracking once
-                # all dedicated SIE actors have evaluated 6 real game ticks!
+                # all dedicated SIE actors have evaluated 6 real game ticks! Leave actors visible through
+                # WARMUP_GROOMS so every GroomComponent registers its GPU HairStrands buffers in-frustum.
+                has_any_grooms = False
+                seen_grooms: set[str] = set()
                 for meta in shot_meta:
                     leader_comp = None
                     for idx, spec in enumerate(meta["items"]):
                         act = by_label[spec["label"]]
-                        act.set_actor_hidden_in_game(True)
+                        for gl in spec.get("groomLabels", []):
+                            if gl in by_label and gl not in seen_grooms:
+                                seen_grooms.add(gl)
+                                has_any_grooms = True
+                                ga_sie = by_label[gl]
+                                if spec["isSkel"]:
+                                    try:
+                                        ga_sie.attach_to_actor(
+                                            act,
+                                            "",
+                                            unreal.AttachmentRule.KEEP_RELATIVE,
+                                            unreal.AttachmentRule.KEEP_RELATIVE,
+                                            unreal.AttachmentRule.KEEP_RELATIVE,
+                                            False,
+                                        )
+                                        ga_sie.set_actor_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
+                                        ga_sie.set_actor_relative_rotation(unreal.Rotator(0.0, 0.0, 0.0), False, False)
+                                        gc_sie = ga_sie.groom_component
+                                        g_ass = gc_sie.get_editor_property("groom_asset")
+                                        if econ_only_pass:
+                                            has_c = bool(g_ass and len(g_ass.get_editor_property("hair_groups_cards")) > 0)
+                                            if has_c:
+                                                gc_sie.set_editor_property("use_cards", True)
+                                    except Exception:
+                                        pass
                         if spec["isSkel"]:
                             comp = act.skeletal_mesh_component
+                            if spec["materialScalars"] or spec["materialVectors"]:
+                                for mi in range(comp.get_num_materials()):
+                                    base_m = comp.get_material(mi)
+                                    if base_m is not None:
+                                        dmi = comp.create_dynamic_material_instance(mi, base_m)
+                                        if dmi is not None:
+                                            for k, v in spec["materialScalars"].items():
+                                                dmi.set_scalar_parameter_value(k, float(v))
+                                            for k, rgba in spec["materialVectors"].items():
+                                                c = list(rgba) + [1.0] * (4 - len(rgba))
+                                                dmi.set_vector_parameter_value(
+                                                    k, unreal.LinearColor(float(c[0]), float(c[1]), float(c[2]), float(c[3]))
+                                                )
                             if spec["hideMaterialSlots"]:
                                 slot_names = [str(s) for s in comp.get_material_slot_names()]
-                                hidden_set = set(spec["hideMaterialSlots"])
+                                hidden_set = {str(x) for x in spec["hideMaterialSlots"]}
+                                num_lods = max(int(comp.get_num_lods()), 4)
                                 for s_i, s_nm in enumerate(slot_names):
                                     if s_nm in hidden_set or str(s_i) in hidden_set:
-                                        comp.show_material_section(s_i, 0, False, 0)
+                                        for lod_i in range(num_lods):
+                                            try:
+                                                comp.show_material_section(s_i, 0, False, lod_i)
+                                            except Exception:
+                                                pass
                             for mname, mval in spec["morphTargets"].items():
                                 comp.set_morph_target(mname, float(mval), False)
                             if idx == 0:
@@ -394,6 +659,31 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                                 elif spec["followLeaderPose"]:
                                     comp.set_leader_pose_component(leader_comp, True)
 
+                    # Optional live Mutable (`UCustomizableObject`) runtime instance dispatch!
+                    mut_asset_path = meta["shot"].get("mutableAsset")
+                    if mut_asset_path:
+                        co_obj = unreal.load_asset(mut_asset_path)
+                        if co_obj is None:
+                            raise RuntimeError(f"Mutable CustomizableObject missing: {mut_asset_path}")
+                        if not co_obj.is_compiled():
+                            unreal.OpenLegendAssetBuilderLibrary.compile_mutable_object_sync(co_obj, False)
+                        if not co_obj.is_compiled():
+                            raise RuntimeError(f"Mutable CustomizableObject failed to compile: {mut_asset_path}")
+                        inst_m = co_obj.create_instance()
+                        if inst_m is None:
+                            raise RuntimeError(f"Failed creating Mutable instance from {mut_asset_path}")
+                        for k_f, v_f in meta["shot"].get("mutableFloatParams", {}).items():
+                            inst_m.set_float_parameter_selected_option(str(k_f), float(v_f))
+                        for k_c, v_c in meta["shot"].get("mutableColorParams", {}).items():
+                            cc_l = list(v_c) + [1.0] * (4 - len(v_c))
+                            inst_m.set_color_parameter_selected_option(
+                                str(k_c), unreal.LinearColor(float(cc_l[0]), float(cc_l[1]), float(cc_l[2]), float(cc_l[3]))
+                            )
+                        inst_m.update_skeletal_mesh_async(False, False)
+                        meta["mutable_instance"] = inst_m
+                        meta["mutable_applied"] = False
+                        has_any_grooms = True  # ensure extra warmup ticks for async Mutable mesh completion!
+
                 cap_actor = by_label.get("LookDevCaptureCam")
                 if cap_actor is None:
                     raise RuntimeError("LookDevCaptureCam missing in SIE game world")
@@ -410,6 +700,12 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 cap_comp.set_editor_property("capture_every_frame", False)
                 cap_comp.set_editor_property("capture_on_movement", False)
                 cap_comp.set_editor_property("always_persist_rendering_state", True)
+                try:
+                    sf = list(cap_comp.get_editor_property("show_flag_settings"))
+                    sf.append(unreal.EngineShowFlagsSetting("Hair", True))
+                    cap_comp.set_editor_property("show_flag_settings", sf)
+                except Exception:
+                    pass
                 pps = cap_comp.get_editor_property("post_process_settings")
                 pps.set_editor_property("override_auto_exposure_method", True)
                 pps.set_editor_property("auto_exposure_method", unreal.AutoExposureMethod.AEM_HISTOGRAM)
@@ -422,7 +718,91 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 pps.set_editor_property("override_vignette_intensity", True)
                 pps.set_editor_property("vignette_intensity", 0.0)
                 cap_comp.set_editor_property("post_process_settings", pps)
-                state["phase"] = "ACTIVATE_SHOT"
+                # Point capture camera directly at the character origin so every spawned GroomActor is inside
+                # the frustum during WARMUP_GROOMS (UE 5.8 initializes HairStrands GPU state on first visible draw).
+                warm_pos = unreal.Vector(25.0, 220.0, 145.0)
+                warm_tgt = unreal.Vector(0.0, 0.0, 140.0)
+                cap_actor.set_actor_location_and_rotation(
+                    warm_pos, unreal.MathLibrary.find_look_at_rotation(warm_pos, warm_tgt), False, False
+                )
+                cap_comp.set_editor_property("fov_angle", 45.0)
+                state["wait_ticks"] = 7 if has_any_grooms else 1
+                state["phase"] = "WARMUP_GROOMS"
+                return
+
+            if phase == "WARMUP_GROOMS":
+                state["cap_comp"].capture_scene()
+                # Check any live Mutable instances and swap generated runtime USkeletalMeshes onto shot actors!
+                pending_mutable = False
+                for meta in shot_meta:
+                    inst_m = meta.get("mutable_instance")
+                    if inst_m is not None and not meta.get("mutable_applied"):
+                        all_ready = True
+                        gen_info = {}
+                        for spec in meta["items"]:
+                            mc_name = spec.get("mutableComponent")
+                            if not mc_name:
+                                continue
+                            gen_skm = None
+                            try:
+                                gen_skm = inst_m.get_skeletal_mesh_component_skeletal_mesh(mc_name)
+                            except Exception:
+                                try:
+                                    gen_skm = inst_m.get_skeletal_mesh(mc_name)
+                                except Exception:
+                                    pass
+                            if gen_skm is None:
+                                all_ready = False
+                                break
+                            gen_info[spec["label"]] = (mc_name, gen_skm)
+                        if all_ready and gen_info:
+                            mut_rec = {}
+                            spec_by_lbl = {sp["label"]: sp for sp in meta["items"]}
+                            for lbl_m, (mc_name, gen_skm) in gen_info.items():
+                                act_m = state["by_label"][lbl_m]
+                                comp_m = act_m.skeletal_mesh_component
+                                comp_m.set_skinned_asset_and_update(gen_skm, True)
+                                try:
+                                    ov_mats = list(inst_m.get_skeletal_mesh_component_override_materials(mc_name))
+                                    for omi, om in enumerate(ov_mats):
+                                        if om is not None:
+                                            comp_m.set_material(omi, om)
+                                except Exception:
+                                    pass
+                                # Re-apply BindPose animation after Mutable skeletal mesh swap so eyelids stay open!
+                                sp_m = spec_by_lbl.get(lbl_m, {})
+                                if sp_m.get("animation"):
+                                    anim_m = unreal.load_asset(sp_m["animation"])
+                                    if anim_m is not None:
+                                        comp_m.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+                                        comp_m.play_animation(anim_m, not sp_m.get("pauseAtAnimTime", False))
+                                        comp_m.set_position(float(sp_m.get("animTimeSec", 0.0)), False)
+                                sec0_mat = comp_m.get_material(0)
+                                mut_rec[mc_name] = {
+                                    "meshName": gen_skm.get_name(),
+                                    "lodCount": int(comp_m.get_num_lods()),
+                                    "materialCount": int(comp_m.get_num_materials()),
+                                    "section0Material": sec0_mat.get_name() if sec0_mat else None,
+                                }
+                            receipt.setdefault("mutableRuntime", {})[meta["shot"]["id"]] = mut_rec
+                            meta["mutable_applied"] = True
+                        else:
+                            pending_mutable = True
+                state["wait_ticks"] -= 1
+                if state["wait_ticks"] <= 0 and (not pending_mutable or state["wait_ticks"] < -45):
+                    # Park all pre-spawned shots off-screen underground (keeping GroomActors attached & unhidden
+                    # so UE 5.8 never tears down HairStrands GPU proxies while strictly 1 shot enters frustum!).
+                    for s_i, meta in enumerate(shot_meta):
+                        meta["orig_locs"] = {}
+                        for spec in meta["items"]:
+                            act_p = state["by_label"][spec["label"]]
+                            oloc = act_p.get_actor_location()
+                            meta["orig_locs"][spec["label"]] = oloc
+                            act_p.set_actor_location(
+                                unreal.Vector(oloc.x + 2500.0 * (s_i + 1), oloc.y - 3500.0, oloc.z - 2500.0), False, False
+                            )
+                            act_p.set_actor_hidden_in_game(True)
+                    state["phase"] = "ACTIVATE_SHOT"
                 return
 
             if phase == "ACTIVATE_SHOT":
@@ -435,15 +815,24 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 shot = meta["shot"]
                 for spec in meta["items"]:
                     act = state["by_label"][spec["label"]]
+                    oloc = meta["orig_locs"][spec["label"]]
+                    act.set_actor_location(oloc, False, False)
                     act.set_actor_hidden_in_game(False)
                     comp = act.skeletal_mesh_component if spec["isSkel"] else act.static_mesh_component
                     orig_mats = [comp.get_material(mi) for mi in range(comp.get_num_materials())]
                     state["saved_materials"].append((comp, orig_mats))
-                    state["active_actors"].append(act)
+                    state["active_actors"].append((act, oloc))
                     if spec["isSkel"] and spec["morphTargets"]:
                         state["morph_targets"].append((comp, spec["morphTargets"]))
                         for mname, mval in spec["morphTargets"].items():
                             comp.set_morph_target(mname, float(mval), False)
+                    for gl in spec.get("groomLabels", []):
+                        if gl in state["by_label"]:
+                            ga = state["by_label"][gl]
+                            gloc, gsca = groom_transforms.get(gl, ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)))
+                            ga.set_actor_relative_location(unreal.Vector(gloc[0], gloc[1], gloc[2]), False, False)
+                            ga.set_actor_relative_scale3d(unreal.Vector(gsca[0], gsca[1], gsca[2]))
+                            state["active_grooms"].append(ga)
 
                 state["presets"] = shot.get(
                     "presets", ["lumen_daylight", "lumen_shade_fire", "economical", "clay_daylight"]
@@ -452,7 +841,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 state["custom_views"] = shot.get("customViews", {})
                 state["preset_idx"] = 0
                 state["view_idx"] = 0
-                state["wait_ticks"] = 3
+                state["wait_ticks"] = 5
                 state["phase"] = "WARMUP_SHOT"
                 return
 
@@ -476,12 +865,14 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     for mi, orig in enumerate(orig_mats):
                         comp.set_material(mi, clay_mat if is_clay else orig)
                 state["view_idx"] = 0
-                state["wait_ticks"] = 3
+                state["wait_ticks"] = 6 if state["active_grooms"] else 3
                 state["phase"] = "WARMUP_PRESET"
                 return
 
             if phase == "WARMUP_PRESET":
                 _reassert_morphs()
+                if state["active_grooms"] and state["wait_ticks"] in (5, 3, 1):
+                    state["cap_comp"].capture_scene()
                 state["wait_ticks"] -= 1
                 if state["wait_ticks"] <= 0:
                     state["phase"] = "CAPTURE_VIEW"
@@ -515,14 +906,40 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 full_dist = (meta["char_h"] * 0.58) / max(math.tan(vfov_rad * 0.5), 0.05)
                 dist = full_dist * dist_scale
 
-                target = unreal.Vector(0.0, 0.0, meta["z_min"] + meta["char_h"] * h_frac)
+                target = unreal.Vector(
+                    float(vdef.get("targetX", 0.0)),
+                    float(vdef.get("targetY", 0.0)),
+                    meta["z_min"] + meta["char_h"] * h_frac,
+                )
                 cam_az = math.radians(yaw_deg)
                 cam_el = math.radians(-pitch_deg)
-                cam_x = math.sin(cam_az) * math.cos(cam_el) * dist
-                cam_y = math.cos(cam_az) * math.cos(cam_el) * dist
+                cam_x = target.x + math.sin(cam_az) * math.cos(cam_el) * dist
+                cam_y = target.y + math.cos(cam_az) * math.cos(cam_el) * dist
                 cam_z = target.z + math.sin(cam_el) * dist
                 cam_pos = unreal.Vector(cam_x, cam_y, cam_z)
                 cam_rot = unreal.MathLibrary.find_look_at_rotation(cam_pos, target)
+
+                # Turntable studio lighting for Side (`|yawDeg| >= 45`) and Back (`|yawDeg| >= 135`) views:
+                # smoothly orbit key/fill/rim with camera azimuth so Front, Side, and Back turnarounds share identical
+                # balanced sculptural exposure WITHOUT requiring a hot rear rim light!
+                if preset != "lumen_shade_fire":
+                    norm_yaw = ((yaw_deg + 180.0) % 360.0) - 180.0
+                    orbit_yaw = -norm_yaw if abs(norm_yaw) >= 45.0 else 0.0
+                    sun_a = state["by_label"].get("Daylight_KeySun")
+                    fill_a = state["by_label"].get("Daylight_CoolFill")
+                    rim_a = state["by_label"].get("Daylight_Rim")
+                    if sun_a is not None:
+                        sun_a.set_actor_rotation(
+                            unreal.Rotator(pitch=-26.0, yaw=-124.0 + orbit_yaw, roll=0.0), False
+                        )
+                    if fill_a is not None:
+                        fill_a.set_actor_rotation(
+                            unreal.Rotator(pitch=-6.0, yaw=-32.0 + orbit_yaw, roll=0.0), False
+                        )
+                    if rim_a is not None:
+                        rim_a.set_actor_rotation(
+                            unreal.Rotator(pitch=-18.0, yaw=72.0 + orbit_yaw, roll=0.0), False
+                        )
 
                 state["cap_actor"].set_actor_location_and_rotation(cam_pos, cam_rot, False, False)
                 state["cap_comp"].set_editor_property("fov_angle", fov)
@@ -680,6 +1097,15 @@ def _write_png_rgb(path: Path, rgb) -> None:
     ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
     png = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(rows.tobytes(), 6)) + _chunk(b"IEND", b"")
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp.png")
+    tmp.write_bytes(png)
+    import time as _t
+    for _att in range(5):
+        try:
+            tmp.replace(path)
+            return
+        except OSError:
+            _t.sleep(0.25)
     path.write_bytes(png)
 
 
@@ -753,6 +1179,17 @@ def _stitch_boards(cfg: dict, receipt: dict) -> list[str]:
                     if img_path.is_file():
                         with Image.open(img_path) as im:
                             im = im.convert("RGB")
+                            cbox = cell.get("cropBox")
+                            if cbox and len(cbox) == 4:
+                                iw0, ih0 = im.size
+                                im = im.crop(
+                                    (
+                                        int(round(cbox[0] * iw0)),
+                                        int(round(cbox[1] * ih0)),
+                                        int(round(cbox[2] * iw0)),
+                                        int(round(cbox[3] * ih0)),
+                                    )
+                                )
                             im.thumbnail((tile_w, tile_h), Image.Resampling.LANCZOS)
                             tile = Image.new("RGB", (tile_w, tile_h), (38, 40, 44))
                             tile.paste(im, ((tile_w - im.width) // 2, (tile_h - im.height) // 2))
@@ -792,7 +1229,15 @@ def _stitch_boards(cfg: dict, receipt: dict) -> list[str]:
                 _draw_label_rgb(canvas, x0 + 8, y0 + 10, label, scale=2)
                 canvas[y0 + header_h : y0 + header_h + tile_h, x0 : x0 + tile_w] = (38, 40, 44)
                 if img_path.is_file():
-                    im = _resize_rgb_fit(_read_png_rgb(img_path), tile_w, tile_h)
+                    raw_im = _read_png_rgb(img_path)
+                    cbox = cell.get("cropBox")
+                    if cbox and len(cbox) == 4:
+                        rh0, rw0, _ = raw_im.shape
+                        raw_im = raw_im[
+                            int(round(cbox[1] * rh0)) : int(round(cbox[3] * rh0)),
+                            int(round(cbox[0] * rw0)) : int(round(cbox[2] * rw0)),
+                        ]
+                    im = _resize_rgb_fit(raw_im, tile_w, tile_h)
                     ih, iw, _ = im.shape
                     ox = x0 + (tile_w - iw) // 2
                     oy = y0 + header_h + (tile_h - ih) // 2
@@ -805,16 +1250,22 @@ def _stitch_boards(cfg: dict, receipt: dict) -> list[str]:
 
 def main() -> int:
     if _in_unreal():
-        args_file = os.environ.get("OPEN_LEGEND_UE_ARGS_JSON")
-        if args_file:
-            payload = json.loads(Path(args_file).read_text(encoding="utf-8-sig"))
-            _ue_capture(Path(payload["config"]), Path(payload["receipt"]) if payload.get("receipt") else None)
-            return 0
-        parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument("--config", type=Path, required=True)
-        parser.add_argument("--receipt", type=Path)
-        args, _ = parser.parse_known_args()
-        _ue_capture(args.config, args.receipt)
+        import unreal
+
+        try:
+            args_file = os.environ.get("OPEN_LEGEND_UE_ARGS_JSON")
+            if args_file:
+                payload = json.loads(Path(args_file).read_text(encoding="utf-8-sig"))
+                _ue_capture(Path(payload["config"]), Path(payload["receipt"]) if payload.get("receipt") else None)
+                return 0
+            parser = argparse.ArgumentParser(description=__doc__)
+            parser.add_argument("--config", type=Path, required=True)
+            parser.add_argument("--receipt", type=Path)
+            args, _ = parser.parse_known_args()
+            _ue_capture(args.config, args.receipt)
+        except Exception:
+            traceback.print_exc()
+            unreal.SystemLibrary.quit_editor()
         return 0
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -836,28 +1287,87 @@ def main() -> int:
         receipt_path.unlink()
     log_path = studio_dir / "logs" / "lookdev_capture.log"
 
-    args_json = studio_dir / "logs" / "lookdev_capture_args.json"
-    args_json.parent.mkdir(parents=True, exist_ok=True)
-    args_json.write_text(
-        json.dumps({"config": args.config.resolve().as_posix(), "receipt": receipt_path.resolve().as_posix()}),
-        encoding="utf-8",
+    # When a capture config mixes High (Lumen + HairStrands) and Economical (`DefaultEngine.ini` with
+    # `r.HairStrands.Strands=0` Hair Cards fallback) presets on Groomed shots, execute two clean offscreen
+    # sessions so Economical boots natively with `r.HairStrands.Strands=0` (zero mid-session strands teardown!)
+    # and renders authentic Hair Cards on Hair, Eyebrows, and Eyelashes while High renders true HairStrands!
+    shots_all = list(cfg.get("shots", []))
+    has_grooms = any(
+        bool(m.get("grooms"))
+        for s in shots_all
+        for m in (s.get("meshes") or [])
     )
+    has_econ = any("economical" in s.get("presets", []) for s in shots_all)
+    has_non_econ = any(any(p != "economical" for p in s.get("presets", [])) for s in shots_all)
 
-    # Run inside real offscreen Editor tick loop (`-ExecCmds=py ... -RenderOffscreen -d3d12 -sm6`)
-    # so SkeletalMesh AnimSingleNodeInstance, ABP_Body_PostProcess RBF, Morph Targets, StudioFloor/Dome,
-    # and Lumen temporal GI all evaluate identically to shipping runtime.
-    rc = run_ue_editor_script(
-        engine,
-        uproject,
-        Path(__file__),
-        args_json=args_json,
-        tick_loop=True,
-        log_path=log_path,
-    )
-    if rc != 0 or not receipt_path.is_file():
-        raise SystemExit(f"lookdev_capture failed (rc={rc}). See {log_path}")
+    def _run_pass(pass_cfg: dict, pass_tag: str, pass_receipt: Path) -> dict:
+        pass_cfg_path = studio_dir / "logs" / f"lookdev_cfg_{pass_tag}.json"
+        pass_cfg_path.parent.mkdir(parents=True, exist_ok=True)
+        pass_cfg_path.write_text(json.dumps(pass_cfg, indent=2) + "\n", encoding="utf-8")
+        if pass_receipt.exists():
+            pass_receipt.unlink()
+        pass_args = studio_dir / "logs" / f"lookdev_args_{pass_tag}.json"
+        pass_args.write_text(
+            json.dumps({"config": pass_cfg_path.resolve().as_posix(), "receipt": pass_receipt.resolve().as_posix()}),
+            encoding="utf-8",
+        )
+        pass_log = studio_dir / "logs" / f"lookdev_capture_{pass_tag}.log"
+        # Boot High pass with genuine Lumen GI/Reflections + HairStrands enabled from Engine startup
+        # (overriding economical `DefaultEngine.ini`'s `r.HairStrands.Strands=0` BEFORE Groom GPU resources init!)
+        # and Economical pass with Lumen OFF + HairStrands OFF (authentic Hair Cards fallback!).
+        econ_off = bool(pass_cfg.get("forceEconomicalStrandsOff", False))
+        ini_args = [
+            f"-ini:Engine:[/Script/Engine.RendererSettings]:r.DynamicGlobalIlluminationMethod={0 if econ_off else 1}",
+            f"-ini:Engine:[/Script/Engine.RendererSettings]:r.ReflectionMethod={0 if econ_off else 1}",
+            f"-ini:Engine:[SystemSettings]:r.HairStrands.Strands={0 if econ_off else 1}",
+        ]
+        rc = run_ue_editor_script(
+            engine,
+            uproject,
+            Path(__file__),
+            args_json=pass_args,
+            tick_loop=True,
+            extra_ue_args=ini_args,
+            log_path=pass_log,
+            timeout_sec=600,
+        )
+        if rc != 0 or not pass_receipt.is_file():
+            raise SystemExit(f"lookdev_capture ({pass_tag}) failed (rc={rc}). See {pass_log}")
+        return json.loads(pass_receipt.read_text(encoding="utf-8"))
 
-    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if has_grooms and has_econ and has_non_econ:
+        cfg_high = dict(cfg)
+        cfg_high["forceEconomicalStrandsOff"] = False
+        cfg_high["shots"] = [
+            {**s, "presets": [p for p in s.get("presets", []) if p != "economical"]}
+            for s in shots_all
+            if any(p != "economical" for p in s.get("presets", []))
+        ]
+        cfg_econ = dict(cfg)
+        cfg_econ["forceEconomicalStrandsOff"] = True
+        cfg_econ["shots"] = [
+            {**s, "presets": ["economical"]}
+            for s in shots_all
+            if "economical" in s.get("presets", [])
+        ]
+        rec_high = _run_pass(cfg_high, "high", studio_dir / "logs" / "lookdev_receipt_high.json")
+        rec_econ = _run_pass(cfg_econ, "econ", studio_dir / "logs" / "lookdev_receipt_econ.json")
+        receipt = {
+            "config": args.config.resolve().as_posix(),
+            "captures": list(rec_high.get("captures", [])) + list(rec_econ.get("captures", [])),
+        }
+        merged_mut = {}
+        merged_mut.update(rec_high.get("mutableRuntime") or {})
+        merged_mut.update(rec_econ.get("mutableRuntime") or {})
+        if merged_mut:
+            receipt["mutableRuntime"] = merged_mut
+        receipt_path.parent.mkdir(parents=True, exist_ok=True)
+        receipt_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    else:
+        single_cfg = dict(cfg)
+        single_cfg["forceEconomicalStrandsOff"] = bool(has_econ and not has_non_econ)
+        receipt = _run_pass(single_cfg, "single", receipt_path)
+
     boards = _stitch_boards(cfg, receipt)
     if boards:
         receipt["boards"] = boards

@@ -68,7 +68,7 @@ void ApplyTierSetting(bool bHighLumen)
     SetGraphicsCVar(TEXT("r.Lumen.DiffuseIndirect.Allow"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.ReflectionMethod"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.Lumen.Reflections.Allow"), bHighLumen ? 1 : 0);
-    SetGraphicsCVar(TEXT("r.HairStrands.Enable"), bHighLumen ? 1 : 0);
+    SetGraphicsCVar(TEXT("r.HairStrands.Strands"), bHighLumen ? 1 : 0);
 }
 TSharedRef<STextBlock> Words(const FString& Value,bool Heading=false)
 {

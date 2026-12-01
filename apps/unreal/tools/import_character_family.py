@@ -163,6 +163,16 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
         if target_skel is not None:
             csk.skeleton = target_skel
             csk.try_auto_select_skeleton = False
+            # Interchange ignores `csk.skeleton` when reimporting over an existing SkeletalMesh bound to a
+            # different USkeleton; remove any mismatched existing asset first so the target skeleton binds cleanly.
+            if asset_name:
+                cand_existing = f"{dest_folder.rstrip('/')}/{asset_name}"
+                if assets.does_asset_exist(cand_existing):
+                    ex_obj = unreal.load_asset(cand_existing)
+                    if isinstance(ex_obj, unreal.SkeletalMesh):
+                        ex_sk = ex_obj.get_editor_property("skeleton")
+                        if ex_sk is None or ex_sk.get_path_name() != target_skel.get_path_name():
+                            assets.delete_asset(cand_existing)
         pipe.mesh_pipeline.create_physics_asset = bool(entry.get("createPhysicsAsset", False))
         pipe.animation_pipeline.import_animations = bool(entry.get("importEmbeddedAnimations", False))
 
@@ -210,13 +220,29 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
             else:
                 skm.set_editor_property("post_process_anim_blueprint", None)
 
+            # Default `recomputeTangents=True` whenever a PostProcess AnimBlueprint (e.g. MetaHuman RBF) is active
+            # so GPU SkinCache always recomputes deformed normals/tangents cleanly under extreme shoulder poses.
+            recompute_tan = bool(entry.get("recomputeTangents", bool(ppbp_path)))
+            if recompute_tan and hasattr(skm_sub, "set_section_recompute_tangent"):
+                for l_i in range(skm_sub.get_lod_count(skm)):
+                    for s_i in range(skm_sub.get_num_sections(skm, l_i)):
+                        skm_sub.set_section_recompute_tangent(skm, l_i, s_i, True)
+
+            # Pad imported bounds on morph-driven SkeletalMeshes so lean Basis meshes (e.g. linenBriefs, garments)
+            # are NEVER HZB occlusion-culled inside heavy M100-F100 body builds when morphed outward!
+            morphs = [str(m) for m in skm.get_all_morph_target_names()]
+            pad_cm = float(entry.get("boundsPaddingCm", 28.0 if morphs else 0.0))
+            if pad_cm > 0.0:
+                ext_v = unreal.Vector(pad_cm, pad_cm, pad_cm)
+                skm.set_editor_property("positive_bounds_extension", ext_v)
+                skm.set_editor_property("negative_bounds_extension", ext_v)
+
             assets.save_loaded_asset(skm, False)
             skel = skm.get_editor_property("skeleton")
             if skel is not None:
                 assets.save_loaded_asset(skel, False)
             imported_skeletons.append(skel)
 
-            morphs = [str(m) for m in skm.get_all_morph_target_names()]
             lod_count = skm_sub.get_lod_count(skm)
             lod0_verts = skm_sub.get_num_verts(skm, 0)
             lod0_sections = skm_sub.get_num_sections(skm, 0)
@@ -398,7 +424,12 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
             if skm is None:
                 raise RuntimeError(f"Target mesh for MI bind not found: {bind['mesh']}")
             mat_list = list(skm.get_editor_property("materials"))
-            slot_filter = bind.get("slot", "*")
+            if "slot" in bind:
+                slot_filter = str(bind["slot"])
+            elif "slotIndex" in bind:
+                slot_filter = str(bind["slotIndex"])
+            else:
+                slot_filter = "*"
             for idx, sk_mat in enumerate(mat_list):
                 slot_name = str(sk_mat.get_editor_property("material_slot_name"))
                 if slot_filter in ("*", slot_name, str(idx)):

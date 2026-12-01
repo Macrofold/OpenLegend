@@ -273,17 +273,25 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     }
 
     # ------------------------------------------------------------------
-    # 0. Shared Subsurface Profile for Human Skin
+    # 0. Shared Subsurface Profile for Human Skin (Crisp MetaHuman Burley MFP + Backlit Ear Transmission)
     # ------------------------------------------------------------------
     sp_skin = _fresh_asset("SP_CharacterSkin", MATERIALS_ROOT, unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory())
     try:
         settings = sp_skin.get_editor_property("settings")
-        settings.set_editor_property("mean_free_path_distance", 1.2)
-        settings.set_editor_property("mean_free_path_color", unreal.LinearColor(0.85, 0.24, 0.14, 1.0))
-        settings.set_editor_property("surface_albedo", unreal.LinearColor(0.76, 0.56, 0.45, 1.0))
+        settings.set_editor_property("enable_burley", True)
+        settings.set_editor_property("enable_mean_free_path", True)
+        settings.set_editor_property("world_unit_scale", 0.14)
+        # Physical ear-selective Burley SSS: solid 15 cm skull/neck/shoulder remain 100% opaque (SkinMasks.B=0.26,
+        # extinction=0.28 -> exp(-15*0.28/0.28)=0), while thin 0.8 cm ear cartilage (SkinMasks.B=1.00) glows red-orange!
+        settings.set_editor_property("mean_free_path_distance", 2.05)
+        settings.set_editor_property("mean_free_path_color", unreal.LinearColor(1.0, 0.16, 0.025, 1.0))
+        settings.set_editor_property("transmission_tint_color", unreal.LinearColor(1.0, 0.14, 0.01, 1.0))
+        settings.set_editor_property("extinction_scale", 0.28)
+        settings.set_editor_property("normal_scale", 0.08)
+        settings.set_editor_property("surface_albedo", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
         sp_skin.set_editor_property("settings", settings)
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[warn] SP_CharacterSkin property setup: {exc}", flush=True)
     assets.save_loaded_asset(sp_skin, False)
     receipt["subsurfaceProfile"] = sp_skin.get_path_name()
 
@@ -295,17 +303,17 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     norm_skin = _tex_param(m_skin, "Normal", is_normal=True)
     masks_skin = _tex_param(m_skin, "SkinMasks", linear=True)  # R=Roughness, G=Cavity, B=SSS Thickness
     detail_skin = _tex_param(m_skin, "DetailNormal", is_normal=True)
-    _wire(_tiled_uv(m_skin, "DetailNormalTile", 18.0), "", detail_skin, "")
+    _wire(_tiled_uv(m_skin, "DetailNormalTile", 24.0), "", detail_skin, "")
 
-    melanin = _vector(m_skin, "MelaninTint", (0.46, 0.28, 0.21, 1.0))
+    melanin = _vector(m_skin, "MelaninTint", (1.0, 1.0, 1.0, 1.0))
     undertone = _vector(m_skin, "UndertoneTint", (1.0, 1.0, 1.0, 1.0))
-    cavity_str = _scalar(m_skin, "CavityStrength", 0.35)
-    rough_scale_s = _scalar(m_skin, "RoughnessScale", 0.55)
+    cavity_str = _scalar(m_skin, "CavityStrength", 0.85)
+    rough_scale_s = _scalar(m_skin, "RoughnessScale", 0.96)
     sss_scale = _scalar(m_skin, "SSSThicknessScale", 1.0)
-    detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.35)
+    detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.28)
     muscle_param = _scalar(m_skin, "MuscleMass", 0.5)
     full_param = _scalar(m_skin, "Fullness", 0.0)
-    atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.45)
+    atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.35)
 
     skin_albedo = _custom(
         m_skin,
@@ -326,7 +334,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     skin_rough = _custom(
         m_skin,
-        "return clamp(masks.r * roughScale, 0.28, 0.88);",
+        "return clamp(masks.r * roughScale, 0.38, 0.90);",
         ["masks", "roughScale"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -335,7 +343,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     skin_sss = _custom(
         m_skin,
-        "return clamp(masks.b * sssScale, 0.05, 2.0);",
+        "return clamp(masks.b * sssScale, 0.15, 2.00);",
         ["masks", "sssScale"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -367,7 +375,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     zero_metal = graph.create_material_expression(m_skin, unreal.MaterialExpressionConstant)
     zero_metal.set_editor_property("r", 0.0)
-    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.45, zero_metal, "")
+    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.26, zero_metal, "")
 
     slab_skin = graph.create_material_expression(m_skin, unreal.MaterialExpressionSubstrateSlabBSDF)
     slab_skin.set_editor_property("subsurface_profile", sp_skin)
@@ -381,16 +389,16 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     receipt["materials"]["MM_CharacterSkin"] = _compile_and_save(m_skin)
 
     # ------------------------------------------------------------------
-    # 2. MM_Eye (Substrate Glossy Cornea + Recessed Iris/Limbus/Sclera + Upper-Lid AO)
+    # 2. MM_Eye (Photorealistic Substrate Cornea + Recessed Iris Crypts/Collarette/Limbus + Vascular Sclera)
     # ------------------------------------------------------------------
     m_eye = _fresh_asset("MM_Eye", MATERIALS_ROOT, unreal.Material, unreal.MaterialFactoryNew())
     iris_tex = _tex_param(m_eye, "BaseColor")
     eye_uv = graph.create_material_expression(m_eye, unreal.MaterialExpressionTextureCoordinate)
-    iris_tint = _vector(m_eye, "IrisTint", (0.20, 0.30, 0.36, 1.0))
-    sclera_tint = _vector(m_eye, "ScleraTint", (0.58, 0.54, 0.51, 1.0))
+    iris_tint = _vector(m_eye, "IrisTint", (0.065, 0.115, 0.155, 1.0))
+    sclera_tint = _vector(m_eye, "ScleraTint", (0.84, 0.80, 0.77, 1.0))
     iris_radius = _scalar(m_eye, "IrisRadius", 0.168)
-    pupil_scale = _scalar(m_eye, "PupilScale", 0.38)
-    cornea_rough = _scalar(m_eye, "CorneaRoughness", 0.035)
+    pupil_scale = _scalar(m_eye, "PupilScale", 0.36)
+    cornea_rough = _scalar(m_eye, "CorneaRoughness", 0.012)
     eye_center_u = _scalar(m_eye, "IrisCenterU", 0.48)
     eye_center_v = _scalar(m_eye, "IrisCenterV", 0.51)
 
@@ -399,18 +407,23 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         "float2 ctr = float2(cu, cv);"
         "float2 dv = uv - ctr;"
         "float d = length(dv);"
-        "float mask = 1.0 - smoothstep(max(irisR - 0.014, 0.01), irisR + 0.014, d);"
-        "float pupilR = irisR * clamp(pupilS, 0.15, 0.68);"
-        "float limbus = smoothstep(irisR * 0.70, irisR, d);"
-        "float pupil = 1.0 - smoothstep(pupilR * 0.76, pupilR, d);"
+        "float mask = 1.0 - smoothstep(max(irisR - 0.010, 0.01), irisR + 0.012, d);"
+        "float pupilR = irisR * clamp(pupilS, 0.15, 0.65);"
+        "float limbus = smoothstep(irisR * 0.66, irisR * 0.98, d);"
+        "float pupil = 1.0 - smoothstep(pupilR * 0.72, pupilR, d);"
         "float rad = atan2(dv.y, dv.x);"
-        "float fibers = 0.84 + 0.16 * sin(rad * 28.0 + d * 48.0);"
-        "float3 irisCol = baseCol * irisTint * fibers * lerp(1.0, 0.25, limbus);"
-        "irisCol = lerp(irisCol, float3(0.012, 0.012, 0.016), pupil);"
-        "float cornerAO = lerp(1.0, 0.66, smoothstep(irisR + 0.05, irisR + 0.24, d));"
-        "float3 scCol = baseCol * scleraTint * lerp(0.84, 1.0, smoothstep(irisR, irisR + 0.06, d)) * cornerAO;"
+        "float crypts = 0.68 + 0.22 * sin(rad * 34.0 + sin(d * 65.0) * 1.4) + 0.14 * cos(rad * 61.0 - d * 90.0);"
+        "float collRing = exp(-pow((d - pupilR * 1.45) / max(irisR * 0.18, 0.01), 2.0));"
+        "float3 collTint = float3(0.16, 0.12, 0.05);"
+        "float3 baseIris = baseCol * irisTint * crypts;"
+        "baseIris = lerp(baseIris, lerp(baseIris, collTint, 0.45), collRing);"
+        "float3 irisCol = baseIris * lerp(1.0, 0.14, limbus);"
+        "irisCol = lerp(irisCol, float3(0.005, 0.005, 0.008), pupil);"
+        "float cornerVasc = smoothstep(irisR + 0.06, irisR + 0.24, d);"
+        "float3 vascTint = lerp(float3(1.0, 1.0, 1.0), float3(0.86, 0.62, 0.58), cornerVasc);"
+        "float3 scCol = baseCol * scleraTint * vascTint * lerp(0.82, 1.0, smoothstep(irisR, irisR + 0.04, d));"
         "float3 col = lerp(scCol, irisCol, saturate(mask));"
-        "float upperLidAO = lerp(1.0, 0.50, smoothstep(-0.01, -0.17, dv.y));"
+        "float upperLidAO = lerp(1.0, 0.70, smoothstep(-0.01, -0.16, dv.y));"
         "return col * upperLidAO;",
         ["uv", "baseCol", "irisTint", "scleraTint", "irisR", "pupilS", "cu", "cv"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT3,
@@ -429,13 +442,13 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     eye_zero_m = graph.create_material_expression(m_eye, unreal.MaterialExpressionConstant)
     eye_zero_m.set_editor_property("r", 0.0)
-    eye_conv = _metal_to_slab_base(m_eye, eye_col, "", 0.65, eye_zero_m, "")
+    eye_conv = _metal_to_slab_base(m_eye, eye_col, "", 0.92, eye_zero_m, "")
     eye_slab = graph.create_material_expression(m_eye, unreal.MaterialExpressionSubstrateSlabBSDF)
     _wire(eye_conv, "DiffuseAlbedo", eye_slab, "Diffuse Albedo")
     _wire(eye_conv, "F0", eye_slab, "F0")
     _wire(cornea_rough, "", eye_slab, "Roughness")
-    _wire(_scalar(m_eye, "WetCoatRoughness", 0.018), "", eye_slab, "Second Roughness")
-    _wire(_scalar(m_eye, "WetCoatWeight", 0.45), "", eye_slab, "Second Roughness Weight")
+    _wire(_scalar(m_eye, "WetCoatRoughness", 0.008), "", eye_slab, "Second Roughness")
+    _wire(_scalar(m_eye, "WetCoatWeight", 0.90), "", eye_slab, "Second Roughness Weight")
     _wire_root(eye_slab, "", unreal.MaterialProperty.MP_FRONT_MATERIAL)
     _set_usages(m_eye, [unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS])
     receipt["materials"]["MM_Eye"] = _compile_and_save(m_eye)
@@ -723,6 +736,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
             "Studio_SkyLight",
             "Daylight_CoolFill",
             "Daylight_Rim",
+            "Daylight_FloorBounce",
             "ShadeFire_WarmFirelight",
             "ShadeFire_CoolShadeRim",
         }
@@ -794,15 +808,19 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     pp_s.set_editor_property("vignette_intensity", 0.0)
     ppv.set_editor_property("settings", pp_s)
 
-    # Preset 1: Lumen Hero Midday Daylight (3-point neutral studio lighting aligned to +Y front character)
+    # Preset 1: Lumen Hero Midday Daylight (balanced 4-point with soft upward floor bounce — zero crushed armpits/underarms!)
     sun = actor_sub.spawn_actor_from_class(
-        unreal.DirectionalLight, unreal.Vector(0.0, 0.0, 350.0), unreal.Rotator(pitch=-32.0, yaw=-125.0, roll=0.0)
+        unreal.DirectionalLight, unreal.Vector(0.0, 0.0, 350.0), unreal.Rotator(pitch=-26.0, yaw=-124.0, roll=0.0)
     )
     sun.set_actor_label("Daylight_KeySun")
     sun.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    sun.light_component.set_intensity(4.2)
-    sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.97, 0.93, 1.0))
+    sun.light_component.set_intensity(2.35)
+    sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.98, 0.96, 1.0))
     sun.light_component.set_editor_property("cast_shadows", True)
+    try:
+        sun.light_component.set_editor_property("light_source_angle", 12.0)
+    except Exception:
+        pass
 
     sky = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0.0, 0.0, 420.0))
     sky.set_actor_label("Studio_SkyLight")
@@ -812,52 +830,68 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     studio_cube = unreal.load_asset("/Engine/EditorMaterials/AssetViewer/EpicQuadPanorama_CC+EV1.EpicQuadPanorama_CC+EV1")
     if studio_cube is not None:
         sky.light_component.set_editor_property("cubemap", studio_cube)
-    # Warm-neutral counter-tint neutralizes EpicQuadPanorama's saturated blue outdoor zenith so shadowed
-    # clay cavities (armpits, groin, floor shadows) stay photographic neutral grey instead of dark navy blue.
-    sky.light_component.set_light_color(unreal.LinearColor(1.0, 0.90, 0.76, 1.0))
-    sky.light_component.set_intensity(1.45)
+    sky.light_component.set_editor_property("lower_hemisphere_is_black", False)
+    sky.light_component.set_light_color(unreal.LinearColor(0.97, 0.98, 1.0, 1.0))
+    sky.light_component.set_intensity(1.18)
 
     fill_day = actor_sub.spawn_actor_from_class(
-        unreal.DirectionalLight, unreal.Vector(-180.0, 180.0, 170.0), unreal.Rotator(pitch=-18.0, yaw=-45.0, roll=0.0)
+        unreal.DirectionalLight, unreal.Vector(-180.0, 180.0, 150.0), unreal.Rotator(pitch=-6.0, yaw=-32.0, roll=0.0)
     )
     fill_day.set_actor_label("Daylight_CoolFill")
     fill_day.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    fill_day.light_component.set_intensity(1.65)
-    fill_day.light_component.set_light_color(unreal.LinearColor(0.96, 0.97, 1.0, 1.0))
+    fill_day.light_component.set_intensity(1.55)
+    fill_day.light_component.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
     fill_day.light_component.set_editor_property("cast_shadows", False)
 
+    # Gentle natural studio rim (`0.60` — zero armpit/nail/lip specular blowout! Back views orbit key+fill cleanly!)
     rim_day = actor_sub.spawn_actor_from_class(
-        unreal.DirectionalLight, unreal.Vector(170.0, -180.0, 200.0), unreal.Rotator(pitch=-24.0, yaw=40.0, roll=0.0)
+        unreal.DirectionalLight, unreal.Vector(0.0, -240.0, 210.0), unreal.Rotator(pitch=-18.0, yaw=72.0, roll=0.0)
     )
     rim_day.set_actor_label("Daylight_Rim")
     rim_day.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    rim_day.light_component.set_intensity(2.5)
-    rim_day.light_component.set_light_color(unreal.LinearColor(0.99, 0.99, 1.0, 1.0))
+    rim_day.light_component.set_intensity(0.60)
+    rim_day.light_component.set_light_color(unreal.LinearColor(0.99, 0.98, 0.96, 1.0))
     rim_day.light_component.set_editor_property("cast_shadows", False)
 
-    # Preset 2: Lumen Cool Shade & Warm Local Firelight (soft natural warm hearth glow + cool shade fill)
-    fire_key = actor_sub.spawn_actor_from_class(unreal.PointLight, unreal.Vector(145.0, 195.0, 155.0))
+    # Soft shadowless upward studio floor bounce (gentle 0.35 fill — never over-brightens raised armpits!)
+    bounce_day = actor_sub.spawn_actor_from_class(
+        unreal.DirectionalLight, unreal.Vector(0.0, 0.0, -120.0), unreal.Rotator(pitch=56.0, yaw=-90.0, roll=0.0)
+    )
+    bounce_day.set_actor_label("Daylight_FloorBounce")
+    bounce_day.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+    bounce_day.light_component.set_intensity(0.35)
+    bounce_day.light_component.set_light_color(unreal.LinearColor(0.96, 0.97, 1.0, 1.0))
+    bounce_day.light_component.set_editor_property("cast_shadows", False)
+
+    # Preset 2: Lumen Cool Shade & Warm Local Firelight (close-behind-ear tight 14° SpotLight aimed strictly
+    # through the +X ear cartilage at scaled 178 cm ear height Z=166.0 cm — glowing ear SSS, zero skull/cheek spill!)
+    fire_key = actor_sub.spawn_actor_from_class(
+        unreal.SpotLight, unreal.Vector(8.4, -13.0, 166.0), unreal.Rotator(pitch=0.0, yaw=88.8, roll=0.0)
+    )
     fire_key.set_actor_label("ShadeFire_WarmFirelight")
     fire_key.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     fire_key.light_component.set_editor_property("use_inverse_squared_falloff", False)
     fire_key.light_component.set_editor_property("light_falloff_exponent", 2.0)
-    fire_key.light_component.set_intensity(4.8)
-    fire_key.light_component.set_light_color(unreal.LinearColor(1.0, 0.84, 0.66, 1.0))
-    fire_key.light_component.set_editor_property("attenuation_radius", 1200.0)
-    fire_key.light_component.set_editor_property("source_radius", 48.0)
+    fire_key.light_component.set_intensity(95.0)
+    fire_key.light_component.set_light_color(unreal.LinearColor(1.0, 0.24, 0.03, 1.0))
+    fire_key.light_component.set_editor_property("attenuation_radius", 24.0)
+    fire_key.light_component.set_editor_property("inner_cone_angle", 6.0)
+    fire_key.light_component.set_editor_property("outer_cone_angle", 14.0)
+    fire_key.light_component.set_editor_property("source_radius", 0.8)
     fire_key.light_component.set_editor_property("cast_shadows", True)
+    fire_key.light_component.set_transmission(True)
     fire_key.set_actor_hidden_in_game(True)
     fire_key.light_component.set_visibility(False)
 
-    fire_rim = actor_sub.spawn_actor_from_class(unreal.PointLight, unreal.Vector(-150.0, 95.0, 175.0))
+    fire_rim = actor_sub.spawn_actor_from_class(unreal.PointLight, unreal.Vector(145.0, 165.0, 172.0))
     fire_rim.set_actor_label("ShadeFire_CoolShadeRim")
     fire_rim.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     fire_rim.light_component.set_editor_property("use_inverse_squared_falloff", False)
     fire_rim.light_component.set_editor_property("light_falloff_exponent", 2.0)
-    fire_rim.light_component.set_intensity(2.6)
+    fire_rim.light_component.set_intensity(3.4)
     fire_rim.light_component.set_light_color(unreal.LinearColor(0.76, 0.88, 1.0, 1.0))
     fire_rim.light_component.set_editor_property("attenuation_radius", 1200.0)
-    fire_rim.light_component.set_editor_property("source_radius", 55.0)
+    fire_rim.light_component.set_editor_property("source_radius", 65.0)
     fire_rim.light_component.set_editor_property("cast_shadows", False)
     fire_rim.set_actor_hidden_in_game(True)
     fire_rim.light_component.set_visibility(False)

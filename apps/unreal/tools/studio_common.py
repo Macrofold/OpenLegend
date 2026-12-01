@@ -92,6 +92,10 @@ def stage_studio_project(studio_dir: Path, *, include_cpp_source: bool = False) 
     uproj_data = json.loads((UNREAL_APP_DIR / "OpenLegend.uproject").read_text(encoding="utf-8"))
     if not include_cpp_source:
         uproj_data.pop("Modules", None)
+    if (studio_dir / "Plugins" / "OpenLegendArtTools" / "OpenLegendArtTools.uplugin").is_file():
+        plugins = uproj_data.setdefault("Plugins", [])
+        if not any(p.get("Name") == "OpenLegendArtTools" for p in plugins):
+            plugins.append({"Name": "OpenLegendArtTools", "Enabled": True})
     uproj_path = studio_dir / "OpenLegendStudio.uproject"
     uproj_path.write_text(json.dumps(uproj_data, indent=2) + "\n", encoding="utf-8")
 
@@ -111,6 +115,53 @@ def stage_studio_project(studio_dir: Path, *, include_cpp_source: bool = False) 
     return uproj_path
 
 
+def _run_subprocess_with_timeout(
+    cmd: list[str],
+    *,
+    env: dict[str, str] | None = None,
+    log_path: Path | None = None,
+    timeout_sec: int = 300,
+) -> int:
+    """Run an Unreal Editor subprocess with a hard wall-clock timeout and full process-tree kill on hang."""
+    stdout_target = None
+    fh = None
+    try:
+        if log_path is not None:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            fh = log_path.open("wb")
+            stdout_target = fh
+        proc = subprocess.Popen(
+            cmd,
+            stdout=stdout_target,
+            stderr=subprocess.STDOUT if stdout_target is not None else None,
+            env=env,
+        )
+        try:
+            return proc.wait(timeout=max(int(timeout_sec), 10))
+        except subprocess.TimeoutExpired:
+            # Kill entire UE process tree (UnrealEditor-Cmd + ShaderCompileWorker children) cleanly!
+            if sys.platform == "win32":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            else:
+                proc.kill()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                pass
+            raise TimeoutError(
+                f"Unreal Editor process (pid={proc.pid}) timed out after {timeout_sec}s and was terminated. "
+                f"Log: {log_path or '<stdout>'}"
+            )
+    finally:
+        if fh is not None:
+            fh.close()
+
+
 def run_ue_python(
     engine_root: Path,
     uproject: Path,
@@ -120,8 +171,9 @@ def run_ue_python(
     nullrhi: bool = True,
     extra_ue_args: list[str] | None = None,
     log_path: Path | None = None,
+    timeout_sec: int = 300,
 ) -> int:
-    """Run a Python script inside Unreal Engine 5.8.4 headless commandlet."""
+    """Run a Python script inside Unreal Engine 5.8.4 headless commandlet with hard timeout protection."""
     editor_cmd = resolve_editor_cmd(engine_root, use_gui_binary=False)
     # Forward slashes avoid Unreal's FParse::Value unescaping `\t`/`\u` inside `-Script=...`.
     script_arg = script.resolve().as_posix()
@@ -153,14 +205,7 @@ def run_ue_python(
     if extra_ue_args:
         cmd.extend(extra_ue_args)
 
-    if log_path is not None:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with log_path.open("wb") as fh:
-            res = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, check=False)
-        return res.returncode
-
-    res = subprocess.run(cmd, check=False)
-    return res.returncode
+    return _run_subprocess_with_timeout(cmd, log_path=log_path, timeout_sec=timeout_sec)
 
 
 def run_ue_editor_script(
@@ -172,6 +217,7 @@ def run_ue_editor_script(
     tick_loop: bool = False,
     extra_ue_args: list[str] | None = None,
     log_path: Path | None = None,
+    timeout_sec: int = 300,
 ) -> int:
     """Run a Python script inside an offscreen UE 5.8.4 Editor session (with Slate + GPU initialized).
 
@@ -179,7 +225,7 @@ def run_ue_editor_script(
     like `MetaHumanCharacterExportBlueprintLibrary`. When `tick_loop=True`, uses `-ExecCmds=py ...`
     so the real Editor tick loop (`UWorld::Tick`, `SkeletalMeshComponent`, `ABP_Body_PostProcess`,
     Morph Targets, and Lumen temporal accumulation) executes via `register_slate_post_tick_callback`
-    until the script calls `unreal.SystemLibrary.quit_editor()`.
+    until the script calls `unreal.SystemLibrary.quit_editor()`. Always enforces `timeout_sec`.
     """
     editor_cmd = resolve_editor_cmd(engine_root, use_gui_binary=False)
     script_arg = (
@@ -208,11 +254,4 @@ def run_ue_editor_script(
     if args_json is not None:
         env["OPEN_LEGEND_UE_ARGS_JSON"] = args_json.resolve().as_posix()
 
-    if log_path is not None:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with log_path.open("wb") as fh:
-            res = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, env=env, check=False)
-        return res.returncode
-
-    res = subprocess.run(cmd, env=env, check=False)
-    return res.returncode
+    return _run_subprocess_with_timeout(cmd, env=env, log_path=log_path, timeout_sec=timeout_sec)

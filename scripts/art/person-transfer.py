@@ -826,9 +826,112 @@ def _run_transfer_cli(argv: list[str]) -> None:
     print(json.dumps(gate_summary, indent=2))
 
 
+def _run_ue5_family_cli(argv: list[str]) -> None:
+    """One straight end-to-end UE 5.8 family pipeline (Conform .dna -> Zero-warp LOD0 + briefs -> 4K donor maps).
+
+    Eliminates any browser `LOD1` detour so both masculine upgrades and brand-new bases (e.g. feminine) run straight
+    from `person-transfer.py` LOD0 fits -> native UE 5.8 `.dna` Conform -> zero-warp morphs & `linenBriefs` ->
+    split `4096²` donor-backed skin/linen textures -> UE 5.8 studio import!
+    """
+    p = argparse.ArgumentParser(
+        prog="person-transfer.py ue5-family",
+        description="Straight end-to-end UE 5.8 MetaHuman .dna Conform + zero-warp LOD0 family + 4K donor texture pipeline.",
+    )
+    p.add_argument("--workspace", type=Path, default=None, help="External OpenLegend art workspace root")
+    p.add_argument("--template-body-fbx", type=Path, required=True, help="UE 5.8 MetaHuman topology donor Body FBX")
+    p.add_argument("--template-head-fbx", type=Path, required=True, help="UE 5.8 MetaHuman topology donor Head FBX")
+    p.add_argument("--conformed-dir", type=Path, required=True, help="External directory for UE 5.8 conformed .dna & FBXs")
+    p.add_argument("--output-dir", type=Path, required=True, help="External directory for final UE 5.8 LOD0 FBXs & NPZ")
+    p.add_argument("--textures-dir", type=Path, required=True, help="External directory for split 4096² skin & 2048² linen maps")
+    p.add_argument("--character-name", default="MH_ConformedMale")
+    p.add_argument("--content-root", default="/Game/Characters/HumanMale/ConformedMaster")
+    p.add_argument("--builds", nargs="+", default=["M000-F000", "M050-F000", "M100-F000", "M000-F100", "M050-F100", "M100-F100"])
+    p.add_argument("--target-stature-m", type=float, default=1.780)
+    p.add_argument("--skip-conform", action="store_true", help="Reuse existing conformed Body/Head FBXs in --conformed-dir")
+    p.add_argument("--skip-textures", action="store_true", help="Skip 4096² Cycles donor texture bake")
+    p.add_argument("--blender", type=Path, default=None)
+    args = p.parse_args(argv)
+
+    ws = resolve_workspace_root(args.workspace)
+    repo = resolve_repo_root()
+    blender = resolve_blender_bin(args.blender)
+    py_bin = resolve_blender_python(blender)
+    ue5_lod0_script = PACKAGE_DIR / "ue5_skeleton_and_lod0.py"
+    export_glb_script = PACKAGE_DIR / "export_covered_glb.py"
+    mh_conform_script = repo / "apps" / "unreal" / "tools" / "export_metahuman_neutral.py"
+
+    conformed_body = args.conformed_dir / "fbx" / f"{args.character_name}_Body.fbx"
+    conformed_head = args.conformed_dir / "fbx" / f"{args.character_name}_Head.fbx"
+
+    if not args.skip_conform:
+        targets_dir = args.conformed_dir / "targets"
+        _run_cmd(
+            [
+                str(blender), "--background", "--factory-startup", "--python-exit-code", "1",
+                "--python", str(ue5_lod0_script), "--",
+                "--emit-conform-targets",
+                "--body-fbx", str(args.template_body_fbx),
+                "--head-fbx", str(args.template_head_fbx),
+                "--workspace", str(ws),
+                "--output-dir", str(targets_dir),
+                "--target-stature-m", str(args.target_stature_m),
+            ],
+            "UE5 Step 1: Emit Native m_tal_nrw Conform Targets",
+            {"OPEN_LEGEND_ASSET_WORKSPACE": str(ws)},
+        )
+        _run_cmd(
+            [
+                str(py_bin), str(mh_conform_script),
+                "--character-name", args.character_name,
+                "--content-root", args.content_root,
+                "--conform-targets-json", str(targets_dir / "conform_targets_receipt.json"),
+                "--output-dir", str(args.conformed_dir),
+            ],
+            "UE5 Step 2: Native UE 5.8 MetaHumanCharacter Body + Head .dna Conform",
+            {"OPEN_LEGEND_ASSET_WORKSPACE": str(ws)},
+        )
+
+    _run_cmd(
+        [
+            str(blender), "--background", "--factory-startup", "--python-exit-code", "1",
+            "--python", str(ue5_lod0_script), "--",
+            "--body-fbx", str(conformed_body),
+            "--head-fbx", str(conformed_head),
+            "--workspace", str(ws),
+            "--output-dir", str(args.output_dir),
+            "--target-stature-m", str(args.target_stature_m),
+            "--builds", *args.builds,
+            "--export-compression",
+            "--export-clip-proxies",
+        ],
+        "UE5 Step 3: Zero-Warp LOD0 Morphs, Compression, Clip Proxies, Briefs & Poses",
+        {"OPEN_LEGEND_ASSET_WORKSPACE": str(ws)},
+    )
+
+    if not args.skip_textures:
+        _run_cmd(
+            [
+                str(blender), "--background", "--factory-startup", "--python-exit-code", "1",
+                "--python", str(export_glb_script), "--",
+                "--bake-ue5-4k",
+                "--workspace", str(ws),
+                "--body-fbx", str(args.output_dir / "SK_HumanMale_Body_LOD0.fbx"),
+                "--head-fbx", str(args.output_dir / "SK_HumanMale_Head_LOD0.fbx"),
+                "--grid-npz", str(args.output_dir / "ue5_lod0_grid_package.npz"),
+                "--output-dir", str(args.textures_dir),
+                "--builds", *args.builds,
+            ],
+            "UE5 Step 4: Bake Split 4096² Donor Skin & 2048² Woven Linen Maps",
+            {"OPEN_LEGEND_ASSET_WORKSPACE": str(ws)},
+        )
+
+
 def main() -> None:
     if len(sys.argv) > 1 and sys.argv[1] == "bootstrap":
         _run_bootstrap_cli(sys.argv[2:])
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "ue5-family":
+        _run_ue5_family_cli(sys.argv[2:])
         return
     if len(sys.argv) > 1 and sys.argv[1] == "run":
         _run_transfer_cli(sys.argv[2:])
