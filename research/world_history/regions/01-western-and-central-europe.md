@@ -6,6 +6,8 @@
 
 ## A useful map of contrasts
 
+For variation within the British Isles, read [Britain, Ireland, and the Isles](../profiles/europe-americas/06-britain-ireland-and-the-isles.md): English farming and markets, Welsh poetry and law, Scottish burghs, Gaelic lordship, and Irish clothing. [Prague, Kraków, Buda, and Vilnius](../profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md) supplies another local comparison of civic institutions, trades, domestic space, faith, and political change.
+
 The [Paris, Bruges, and Nuremberg profile](../profiles/europe-americas/03-paris-bruges-and-nuremberg.md) adds named households, workshops, charitable institutions, urban songs, and different systems of civic membership.
 
 For a more situated comparison, read [Iberian cities and frontiers](../profiles/europe-americas/01-iberian-cities-and-frontiers.md): Granada's working palace city, Toledo's translators and synagogue, Catalan contracts and shipyards, and the Portuguese university.

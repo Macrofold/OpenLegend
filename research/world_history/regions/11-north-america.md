@@ -18,6 +18,8 @@ These contrasts are developed in the regional sources below. “Technology level
 
 **Situated household companion:** [Mesa Verde, Pecos and an ancestral Wendat village](../profiles/europe-americas/04-pueblo-and-wendat-households.md) follows courtyards, roof entrances, woven footwear, frost management, longhouse kinship and everyday tools. It explicitly distinguishes thirteenth-century Pueblo evidence from Wendat evidence around 1600.
 
+For three different coastal economies, [Chumash, Makah, and Yup’ik communities](../profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md) connects boats, shell and wood crafts, meals, household possessions, and seasonal movement. The Ozette and Nunalleq sections label their later evidence explicitly.
+
 ## 2. Cahokia and the Mississippian world
 
 ### City and countryside

@@ -2,7 +2,7 @@
 
 An illustrated, comparative reference for a human, romanticized medieval world with extensive cultural exchange. This collection teaches historical possibilities; it does not establish game canon or implementation requirements.
 
-**Research status:** expanded review in progress, 30 November 2026. The existing regional surveys, local profiles, and comparative chapters are being reviewed for local specificity, historical context, and usefulness for learning about everyday life. The [research register](reference/research-register.md) records coverage, verification, and the current review scope.
+**Research status:** reviewed and expanded, 30 November 2026. The collection contains **12 regional surveys, 31 local profiles, and 14 comparative chapters**, supported by illustrated reference and source records. The [research register](reference/research-register.md) records coverage, evidence limits, and verification.
 
 ## The creative question
 
@@ -38,6 +38,8 @@ For a first browse, read [technology and chronology](themes/01-technology-and-ch
 
 For local immersion, try [Hangzhou](profiles/east-asia-and-oceania/01-hangzhou-southern-song.md), [Cairo and Damascus](profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md), [Pueblo and Wendat households](profiles/europe-americas/04-pueblo-and-wendat-households.md), or [Budj Bim, Mabuyag, and Kuk](profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md). Each connects material things with people, work, and institutions.
 
+To see how much varies within a broad region, compare [Britain, Ireland, and the Isles](profiles/europe-americas/06-britain-ireland-and-the-isles.md) with [Prague, Kraków, Buda, and Vilnius](profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md); [southern Indian towns](profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md) with [Bengal, Odisha, and Sri Lanka](profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md); or [Muisca and Tairona communities](profiles/europe-americas/12-muisca-and-tairona-colombia.md) with [Aztec and Inka households](profiles/europe-americas/05-households-under-aztec-and-inka-rule.md). These are distinct social worlds, not interchangeable regional styles.
+
 For practical invention, [clothing and appearance](themes/03-clothing-appearance-and-materials.md), [buildings and interiors](themes/04-buildings-interiors-and-settlements.md), and [food and farming](themes/07-food-farming-nature-and-climate.md) provide useful comparative vocabulary. The [family, education, and health chapter](themes/06-family-romance-education-and-health.md) and [work and government](themes/05-work-class-law-and-government.md) explain people and institutions around the objects.
 
 ## Collection map
@@ -68,6 +70,13 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Paris, Bruges, and Nuremberg: three northern urban worlds](profiles/europe-americas/03-paris-bruges-and-nuremberg.md)
 - [Pueblo and Wendat households: three situated American worlds](profiles/europe-americas/04-pueblo-and-wendat-households.md)
 - [Households under Aztec and Inka rule](profiles/europe-americas/05-households-under-aztec-and-inka-rule.md)
+- [Britain, Ireland, and the Isles: different households and kinds of power](profiles/europe-americas/06-britain-ireland-and-the-isles.md)
+- [Bergen, Gotland, and Novgorod: three northern worlds of work and exchange](profiles/europe-americas/07-bergen-gotland-and-novgorod.md)
+- [Prague, Kraków, Buda and Vilnius: Central European local worlds](profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md)
+- [Thessalonike, Mystras and Palermo: three connected Mediterranean worlds](profiles/europe-americas/09-thessalonike-mystras-and-palermo.md)
+- [Chumash, Makah and Yup’ik coastal worlds](profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md)
+- [Mayapán, Mixtec Oaxaca and the Purépecha lake country](profiles/europe-americas/11-mayapan-mixtec-and-purepecha-worlds.md)
+- [Muisca highlands and Tairona mountain towns](profiles/europe-americas/12-muisca-and-tairona-colombia.md)
 
 #### Africa, West Asia, and South Asia
 
@@ -77,6 +86,10 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Great Lakes communities and the Kongo kingdom](profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md)
 - [Himalayan towns, monasteries, and routes, c. 1100–1550](profiles/africa-west-and-south-asia/05-himalayan-towns-and-monasteries.md)
 - [Bengal, Odisha, and Sri Lanka: river towns, temple service, and ocean routes](profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md)
+- [Tadmekka, Old Dongola, and Harlaa: three inland African towns](profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md)
+- [Songo Mnara and Great Zimbabwe: island households and plateau homesteads](profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md)
+- [Tamil temple towns, Vijayanagara, and Malabar: three southern Indian worlds](profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md)
+- [Panjikent, Merv, and Karakorum: households behind the caravan routes](profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md)
 
 #### East Asia, Southeast Asia, and Oceania
 
@@ -86,6 +99,9 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Melaka and Ayutthaya: two connected cities, c. 1400–1600](profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md)
 - [Pacific centers and early Aotearoa: built islands, chiefly landscapes, and voyaging communities](profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md)
 - [Worked waters: Budj Bim, Mabuyag, and Kuk](profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md)
+- [Angkor, Bagan, and Vietnamese landscapes: households behind the monuments](profiles/east-asia-and-oceania/07-angkor-bagan-and-vietnamese-landscapes.md)
+- [Java, Bali, and Philippine communities: cloth, water, rank, and seafaring](profiles/east-asia-and-oceania/08-java-bali-and-philippine-communities.md)
+- [Pacific village worlds: Palau, Yap, Hawaiʻi, and central Vanuatu](profiles/east-asia-and-oceania/09-pacific-villages-and-hawaiian-households.md)
 
 ### Comparative themes
 

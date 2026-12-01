@@ -4,6 +4,8 @@
 
 ## Many northern worlds
 
+The [Bergen, Gotland, and Novgorod profile](../profiles/europe-americas/07-bergen-gotland-and-novgorod.md) follows fish, grain, clothing, buildings, written messages, and merchant households through three different northern settings. Compare [Britain, Ireland, and the Isles](../profiles/europe-americas/06-britain-ireland-and-the-isles.md) for Gaelic and Atlantic worlds, and [Prague, Kraków, Buda, and Vilnius](../profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md) for Central European and Lithuanian institutions.
+
 The [Paris, Bruges, and Nuremberg profile](../profiles/europe-americas/03-paris-bruges-and-nuremberg.md) complements these routes with household-level evidence from northern commercial cities.
 
 The north was connected by coasts, rivers, islands, and seasonal travel. It also contained sharply different societies: Scandinavian farms and trading towns; Gaelic–Norse island communities; Sámi hunting, fishing, and mixed herding economies; Baltic commercial cities; Rus' principalities and towns; and the multiethnic Grand Duchy of Lithuania. These are not variants of a single fur-clad warrior culture.[^1][^2][^3][^4]

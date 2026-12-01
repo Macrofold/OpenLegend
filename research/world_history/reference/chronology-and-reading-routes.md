@@ -78,9 +78,23 @@ The **c. 1560 violin is inside this collection's broad range**, but later than a
 
 ## Suggested reading routes
 
+### Compare differences within a region
+
+Choose a pair below before borrowing a broad label such as “European,” “Indian,” or “Pacific.” The linked profiles supply the evidence and dates; the questions help connect their details.
+
+| Comparison | What to notice |
+|---|---|
+| [Britain, Ireland, and the Isles](../profiles/europe-americas/06-britain-ireland-and-the-isles.md) and [Bergen, Gotland, and Novgorod](../profiles/europe-americas/07-bergen-gotland-and-novgorod.md) | Who owns land and buildings, how food reaches a town, what people write, and how law and reputation shape everyday encounters |
+| [Prague, Kraków, Buda, and Vilnius](../profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md) and [Thessalonike, Mystras, and Palermo](../profiles/europe-americas/09-thessalonike-mystras-and-palermo.md) | Civic membership, court patronage, religious institutions, multilingual lives, and the different histories behind familiar stone buildings |
+| [Tadmekka, Dongola, and Harlaa](../profiles/africa-west-and-south-asia/07-tadmekka-dongola-and-harlaa.md) and [Songo Mnara and Great Zimbabwe](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md) | Inland and maritime links, food preparation, wells and water storage, domestic work, and the people outside monumental compounds |
+| [Bengal, Odisha, and Sri Lanka](../profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md) and [Tamil towns, Vijayanagara, and Malabar](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md) | Regional building forms, temple employment, textiles, food, family practices, and institutions supporting craft and travel |
+| [Angkor, Bagan, and Vietnamese landscapes](../profiles/east-asia-and-oceania/07-angkor-bagan-and-vietnamese-landscapes.md) and [Java, Bali, and Philippine communities](../profiles/east-asia-and-oceania/08-java-bali-and-philippine-communities.md) | Farming and water, the reach of royal power, trade, cloth, household rank, and the differences between inscriptions and later accounts |
+| [Pacific centers and early Aotearoa](../profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md) and [Palau, Yap, Hawaiʻi, and central Vanuatu](../profiles/east-asia-and-oceania/09-pacific-villages-and-hawaiian-households.md) | Village paths, garden soils, voyaging obligations, kinship, rank, and the local chronology behind each visible landscape |
+| [Mayapán, Mixtec Oaxaca, and Purépecha towns](../profiles/europe-americas/11-mayapan-mixtec-and-purepecha-worlds.md) and [Muisca and Tairona communities](../profiles/europe-americas/12-muisca-and-tairona-colombia.md) | Household production, crops, marriage and authority, metalworking, town layouts, and sacred uses of valuable objects |
+
 ### A trading port
 
-Start with the [Melaka and Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) and [Temasek and Melaka](../regions/09-southeast-asia.md#temasek-and-melaka-the-port-as-a-multicultural-neighborhood), then the [Swahili coast](../regions/05-african-kingdoms-and-coasts.md#the-swahili-coast-houses-meals-and-maritime-connections) and [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md). Finish with [trade and travel](../themes/10-trade-travel-and-cultural-exchange.md). Compare warehouses, food provisioning, visiting merchants, languages, religious institutions, and the people who move cargo.
+Start with the [Melaka and Ayutthaya profile](../profiles/east-asia-and-oceania/04-melaka-and-ayutthaya.md) and [Temasek and Melaka](../regions/09-southeast-asia.md#temasek-and-melaka-the-port-as-a-multicultural-neighborhood), then [Songo Mnara’s island households](../profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md) and [Mediterranean](../regions/03-byzantium-and-the-connected-mediterranean.md). Finish with [trade and travel](../themes/10-trade-travel-and-cultural-exchange.md). Compare warehouses, food provisioning, visiting merchants, languages, religious institutions, and the people who move cargo.
 
 ### A lived-in household
 
@@ -92,7 +106,7 @@ Combine [art, music, games, and festivals](../themes/09-art-music-games-and-fest
 
 ### A traveling warband
 
-Pair [weapons and war](../themes/02-weapons-armor-and-war.md) with [Central Asia](../regions/06-central-asia-and-steppe.md) and [northern Europe](../regions/02-northern-and-eastern-europe.md). Read the food and transport sections as carefully as the weapons. Compare recruitment, animal care, repair, weather, authority, and the households accompanying or supporting armed people.
+Pair [weapons and war](../themes/02-weapons-armor-and-war.md) with [Central Asia](../regions/06-central-asia-and-steppe.md) and [northern Europe](../regions/02-northern-and-eastern-europe.md). Read the food and transport sections as carefully as the weapons. The [Panjikent, Merv, and Karakorum profile](../profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md) adds households and workshops behind the caravan and imperial routes. Compare recruitment, animal care, repair, weather, authority, and the households accompanying or supporting armed people.
 
 ### A maker or scholar
 
@@ -100,6 +114,6 @@ Begin with [technology](../themes/01-technology-and-chronology.md), then [work a
 
 ### A landscape through the seasons
 
-Read [Oceania and Australia](../regions/10-oceania-and-australia.md), [North America](../regions/11-north-america.md), and [food, nature, and climate](../themes/07-food-farming-nature-and-climate.md). Follow named communities and specific environments: fishing structures, gardens, woodland foods, storage, movement, and customary obligations. Add [Great Lakes salt, cattle, and gardens](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md) or [Budj Bim, Mabuyag, and Kuk](../profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md). Avoid merging different ecological calendars into one generic seasonal cycle.
+Read [Oceania and Australia](../regions/10-oceania-and-australia.md), [North America](../regions/11-north-america.md), and [food, nature, and climate](../themes/07-food-farming-nature-and-climate.md). Follow named communities and specific environments: fishing structures, gardens, woodland foods, storage, movement, and customary obligations. Add [Great Lakes salt, cattle, and gardens](../profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md) or [Budj Bim, Mabuyag, and Kuk](../profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md). For maritime contrasts, add [Chumash, Makah, and Yup’ik households](../profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md). Avoid merging different ecological calendars into one generic seasonal cycle.
 
 > **Optional Open Legend note:** choose a few dated, regional anchors for each settlement, then identify the trade, migration, patronage, or practical demand that brings additional elements together. This permits variety while giving clothes, foods, buildings, and technologies an intelligible place in everyday life. These are research comparisons, not decisions about game canon.

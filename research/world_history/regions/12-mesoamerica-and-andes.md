@@ -18,6 +18,8 @@ The table is an orientation to the cases documented below. “Mesoamerican” na
 
 **Situated household companion:** [Calixtlahuaca, Xauxa communities and Huánuco Pampa](../profiles/europe-americas/05-households-under-aztec-and-inka-rule.md) follows small houses, terraces, local meals, textile work, patio groups and state feasts. It distinguishes the histories of subject communities from those of the Mexica and Inka rulers.
 
+For further local detail, [Mayapán, Mixtec Oaxaca, and the Purépecha lake country](../profiles/europe-americas/11-mayapan-mixtec-and-purepecha-worlds.md) follows household craft, beekeeping, cotton, dynastic marriage, lakeside livelihoods, and political change. [Muisca highlands and Tairona mountain towns](../profiles/europe-americas/12-muisca-and-tairona-colombia.md) adds present-day Colombia: contrasting crops and settlement forms, textile work, household authority, terraced construction, adornment, and ritual offerings.
+
 ## 2. Maya worlds: households, courts and written histories
 
 ### Everyday settlement and monumental architecture

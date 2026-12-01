@@ -4,6 +4,8 @@
 
 ## Several worlds around one sea
 
+For locally distinct Byzantine and Sicilian settings, [Thessalonike, Mystras, and Palermo](../profiles/europe-americas/09-thessalonike-mystras-and-palermo.md) connects walls, markets, homes, religious institutions, court workshops, and changing political rule.
+
 For a closer look at Venetian institutions and daily infrastructure, see [Florence and Venice](../profiles/europe-americas/02-florence-and-venice.md), including the Arsenal, fresh water, glassmaking, domestic service, confraternities, and books.
 
 The [Iberian cities and frontiers profile](../profiles/europe-americas/01-iberian-cities-and-frontiers.md) adds the western Mediterranean's Nasrid households, Catalan shipbuilding, religious communities, and institutions.
