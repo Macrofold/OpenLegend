@@ -1,6 +1,6 @@
 # Research register
 
-**Current state:** reviewed, expanded, and ready to read, 30 November 2026. The collection combines regional orientation with dated local profiles and comparative teaching chapters. This review added 14 local profiles and strengthened existing material where the original collection gave too little local detail. Branch: `research/world-history-2026-11-29`, based on `Macrofold/OpenLegend` main commit `5f7faa6f3eae28d886bb175b373830211028c471`.
+**Current state:** final substantive review in progress, 30 November 2026. Regional readers are checking local depth and the original learning goals across all chapters; the comparative review is integrating markets, production, supply, resource use and everyday economic choices. Existing verified material is retained; substantive additions and corrections will be integrated with the indexes and evidence records before handoff. Branch: `research/world-history-2026-11-29`.
 
 This is the current coverage record for the broad research brief. It records what the collection contains and how to build on it; it is not an activity diary or a claim to exhaust all human history.
 
