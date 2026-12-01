@@ -1,6 +1,6 @@
-# Mesoamerica, the Andes, the Caribbean, and Amazonia
+# Mesoamerica, the Caribbean, and South America
 
-**Scope:** principally c. 800–1600 CE, with explicitly labeled earlier comparisons. These are distinct historical regions. Maya cities, the Mexica-led Triple Alliance, the Purépecha state, Andean kingdoms, Caribbean communities and Amazonian settlements did not constitute one civilization or follow a single technological sequence.
+**Scope:** principally c. 800–1600 CE, with explicitly labeled earlier and later comparisons. These are distinct historical regions. Maya cities, the Mexica-led Triple Alliance, the Purépecha state, Andean kingdoms, Caribbean communities, Amazonian settlements and southern Chilean households did not constitute one civilization or follow a single technological sequence.
 
 ## 1. Orienting the map and chronology
 
@@ -13,6 +13,7 @@
 | Andes | Inka expansion, especially fifteenth–early sixteenth centuries | Highland imperial center connected to radically different elevations and ecological zones. |
 | Greater Antilles and neighboring islands | Principally c. 1000–1500 | Maritime communities, farming, fishing, local chiefs and wide exchange networks. |
 | Southwestern Amazonia | Casarabe, c. 500–1400 | Seasonally flooded savannah and forest; earthworks, causeways and water management. |
+| South-central Chile | El Vergel archaeological complex, c.1000–1550 | Temperate forests, valleys, rivers and coast; farming and aquatic resources, dispersed households and gathering places. |
 
 The table is an orientation to the cases documented below. “Mesoamerican” names a region of interacting traditions; “Inka” names a particular state and ruling tradition. Neither term includes all Indigenous societies in the Americas.
 
@@ -165,6 +166,16 @@ Archaeologists reconstruct a managed mosaic: manioc gardens, fishing places, orc
 
 **Earlier comparison:** the Upano valley in Ecuador also contains a much earlier system of platforms, roads and agricultural landscapes, reported in a 2024 study. It should not be conflated with Casarabe or treated as a single Amazonian empire. The broader lesson is evidential: an apparently forested landscape can conceal major human engineering. Site dates, forms and social institutions must still be established region by region.[^38]
 
+## 8. South-central Chile: El Vergel and Mapuche antecedents, c.1000–1550
+
+Between the **Biobío and Toltén rivers** in present-day Chile, the archaeological tradition called **El Vergel** developed in temperate woodland, coastal and valley environments. Households combined crops including potatoes, quinoa, maize, beans and squash with fishing, shellfish collecting and hunting. Settlement used wetlands, river margins, forest and coast; relatively independent family groups maintained connections beyond their own hamlets. This is a different inhabited landscape from the dense administrative centers of the Inka highlands.[^vergel-museum]
+
+Pottery provides especially clear evidence. Large urns could hold burials; smaller jars included asymmetrical, duck-like forms, sometimes with red or black geometric designs on white surfaces. Copper ornaments, occasional silver pieces, textiles and wooden objects survive unevenly. Rainy conditions and soil chemistry make the archaeological record of cloth and wood much thinner than that of pottery, so a pottery-rich collection should not be mistaken for the full contents of a home.[^vergel-museum]
+
+Small settlements did not mean isolated social lives. At **Los Caciques on Conun Huenu hill, near present-day Temuco**, analysis of the ceramic assemblage supports an interpretation as a place for communal gathering. The researcher compares the vessels with later written accounts of **reche-Mapuche** meetings involving food, drink, alliances and other collective affairs. The proposed feasting function is an archaeological interpretation; later descriptions help frame possibilities but cannot supply an exact preconquest ceremony or marriage code.[^vergel-gathering]
+
+**Appearance changed across the colonial period.** El Vergel metal ornaments were generally small, thin, single-piece objects, mainly copper: rings, bracelets, pendants and several earring shapes. A study of metalworking from 1550–1850 traces changes toward the large, articulated silver ornaments familiar from later Mapuche dress. Some emblematic forms belong to the nineteenth century. Archaeological El Vergel labels and living Mapuche identities should therefore be connected through historical development, not treated as an unchanged costume set.[^vergel-metal]
+
 ## Open Legend suggestions — interpretation, not historical claims
 
 - **Give towns different transport rhythms:** canoe markets, stepped mountain streets, raised wetland paths and bridge-maintenance days produce distinct daily experiences.
@@ -175,7 +186,7 @@ Archaeologists reconstruct a managed mosaic: manioc gardens, fishing places, orc
 
 ## Sources and further reading
 
-Accessed 29 November 2026. Colonial manuscripts are named as such; many object interpretations remain provisional. Museum records provide date ranges rather than exact manufacture years unless otherwise stated.
+Accessed 29 November 2026; southern Chile additions checked 1 December 2026. Colonial manuscripts are named as such; many object interpretations remain provisional. Museum records provide date ranges rather than exact manufacture years unless otherwise stated.
 
 [^1]: James Doyle, Met, [Ancient Maya Sculpture](https://www.metmuseum.org/essays/ancient-maya-sculpture).
 [^2]: INAH, [Mayapán](https://lugares.inah.gob.mx/en/node/4439); Mexico's cultural information system, [Mayapán chronology](https://sic.cultura.gob.mx/ficha.php?estado_id=31&table=zona_arqueologica&table_id=131).
@@ -221,3 +232,7 @@ Accessed 29 November 2026. Colonial manuscripts are named as such; many object i
 [^42]: [“Maize monoculture supported pre-Columbian urbanism in southwestern Amazonia”](https://www.nature.com/articles/s41586-024-08473-y), *Nature* 639 (2025), 119–123; [open full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC11882439/). The conclusions concern the sampled Casarabe landscape.
 [^43]: Michael Heckenberger, [“Biocultural Diversity in the Southern Amazon”](https://www.mdpi.com/1424-2818/2/1/1), *Diversity* 2 (2010), 1–16, settlement chronology, regional languages and archaeological relationships.
 [^44]: Michael Heckenberger and colleagues, [“The legacy of cultural landscapes in the Brazilian Amazon: implications for biodiversity”](https://pmc.ncbi.nlm.nih.gov/articles/PMC2311456/), *Philosophical Transactions of the Royal Society B* (2007), Upper Xingu land-use zones; Heckenberger et al., [“Pre-Columbian Urbanism, Anthropogenic Landscapes, and the Future of the Amazon”](https://www.loisellelab.org/wp-content/uploads/2015/08/Heckenberger-et-al-2008-Science.pdf), *Science* 321 (2008), 1214–1217, ponds, manioc cultivation and the settlement mosaic.
+
+[^vergel-museum]: Museo Chileno de Arte Precolombino, [El Vergel](https://museo.precolombino.cl/aprende/pueblos-culturas/culturas-precolombinas/chile/el-vergel/), regional environment, food, settlement, pottery and funerary evidence. Chronological bounds are approximate; compare the archaeological studies below.
+[^vergel-gathering]: Martina Díaz de Aranda Leyton, [Los Caciques: a reflection on social congregation events of the El Vergel cultural complex](https://cuhso.uct.cl/index.php/CUHSO/en/article/view/505), *CUHSO* 32(2) (2022), [full text](https://www.scielo.cl/article_plus.php?lng=es&pid=S2452-610X2022000200195&tlng=es). The study explicitly combines vessel analysis with later documentary analogies.
+[^vergel-metal]: Roberto Campbell, [Entre El Vergel y la Platería Mapuche: el trabajo de metales en la Araucanía poscontacto (1550–1850 d.C.)](https://www.scielo.cl/scielo.php?pid=S0717-73562015000400007&script=sci_arttext), *Chungará* 47(4) (2015), on changes in material, construction and ornament forms.

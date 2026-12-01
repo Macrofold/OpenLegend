@@ -16,11 +16,12 @@ For a more situated comparison, read [Iberian cities and frontiers](../profiles/
 |---|---|---|
 | English agrarian village, twelfth–fourteenth centuries | Household holdings, lordship, parish, shared fields and grazing | Separate house plots and garden strips; unequal landholdings; manor, church, barns, and mills |
 | Northern French or English great household, thirteenth–fifteenth centuries | A noble family and its traveling dependents | Clerks, chaplains, cooks, bakers, grooms, armed retainers, and charitable dependents |
+| Montpellier in southern France, thirteenth–fifteenth centuries | Municipal consuls, Mediterranean commerce, medical schools | Lagoon-port connections, merchant-funded route maintenance, university privileges and translated learning |
 | Flemish/Netherlandish town, fourteenth–fifteenth centuries | Export trades, merchants, workshops, urban corporations | Cloth and luxury production, apprentices, commissioning patrons, crowded specialist streets |
 | Bohemian mining town, thirteenth–sixteenth centuries | Ore, royal privileges, mining investment, minting | Underground work, ore processing, skilled migrants, conspicuous civic and religious building |
 | Alpine and southern German/Italian trade zone, fifteenth century | Mountain routes and interconnected specialist centers | Hybrid fashions and imported armor; workshops producing for foreign customers |
 
-These are contrasting examples, not a complete division of the continent.[^2][^3][^4][^5][^6]
+These are contrasting examples, not a complete division of the continent.[^2][^3][^4][^5][^6][^montpellier-trade][^montpellier-medicine]
 
 ## Power and social position
 
@@ -56,6 +57,14 @@ Large churches followed different construction traditions. **Romanesque** buildi
 Interior richness often came from movable objects. Benches, stools, chests, tables, and beds were more important than a modern room filled with specialized furniture. Late medieval tapestries could decorate and insulate rooms and travel with their owners. Major production centers in northern France and the Low Countries supplied distant patrons. Wool, silk, and metallic threads transformed walls into expensive political, devotional, or narrative displays.[^9][^10]
 
 Landscape was worked rather than simply “wild.” Farming, grazing, fuel collection, gardens, mining, and roads left different traces. Kutná Hora's silver industry supported a wealthy royal town and monumental churches; its economic importance depended on extracting and processing ore, not just merchants exchanging finished coins. Mining landscapes offer a strong alternative to the default farming village.[^5]
+
+### Montpellier: a southern French merchant and university town, c.1200–1500
+
+Montpellier supplies a different French setting from Paris. Its **Commune Clôture**, established in 1196, maintained and defended the fortifications; a municipal consulate developed under the customs granted by Peter II of Aragon and Marie of Montpellier in 1204–05. Consuls employed their own notary from 1216 and ordered a municipal register in 1221. Administration therefore created work for record keepers and institutions with responsibilities distinct from the lord's household.[^montpellier-government]
+
+The city reached the Mediterranean through **Lattes**, its waterways and coastal lagoons. In the thirteenth century, the **consuls de mer** collected a goods-transport levy and spent its revenue on roads, channels and navigational security. Merchants could not freely evade the charge by taking another route. Organized trades included hemp, grain, fish, pepper and other spices. This was a commercial system with maintenance costs and compulsory routes, not merely an open square where foreign goods appeared. In the fifteenth-century **Loge**, traders conducted business below and commercial hearings occupied the upper level; the public weighing facility stood alongside it. Southern merchants also traveled to the Champagne fairs, where shared Occitan speech could help bring them under common representation.[^montpellier-trade]
+
+Medical teaching had its own institutional geography. A lordly charter permitted teaching in **1181**; the **1220** statutes organized masters and students as a legally privileged community, and a **1289** papal bull joined medicine, law and arts in a *studium generale*. “University” initially meant this corporation, with teaching distributed among several places. Classical medicine reached teachers through Arabic translations; the municipal archives emphasize both Jewish and Arabic intellectual contributions. The statutes of **1340** prescribed a human dissection every two years. These were particular arrangements for professional learning, not evidence that everyone in town received university education or equal legal standing.[^montpellier-medicine]
 
 ## Clothing, grooming, and bodies
 
@@ -121,7 +130,7 @@ These processes did not occur uniformly or produce identical outcomes everywhere
 
 ## Sources and further exploration
 
-Sources consulted 2026-11-29. Museum objects establish material examples; manuscripts require attention to date, patronage, and artistic convention. General statements above are bounded to the named examples rather than all of Europe.
+Sources consulted 2026-11-29; Montpellier additions checked 2026-12-01. Museum objects establish material examples; manuscripts require attention to date, patronage, and artistic convention. General statements above are bounded to the named examples rather than all of Europe.
 
 [^1]: Metropolitan Museum of Art, [*Medieval Art: A Resource for Educators*](https://resources.metmuseum.org/resources/metpublications/pdf/Medieval_Art_A_Resource_for_Educators.pdf). Broad institutional and material overview; useful starting bibliography.
 [^2]: English Heritage, [Description of Wharram Percy Deserted Medieval Village](https://www.english-heritage.org.uk/visit/places/wharram-percy-deserted-medieval-village/history/description/) and [site history](https://www.english-heritage.org.uk/visit/places/wharram-percy-deserted-medieval-village/history/). Archaeologically grounded local example, not a universal village plan.
@@ -145,3 +154,7 @@ Sources consulted 2026-11-29. Museum objects establish material examples; manusc
 [^20]: Met, [Pilgrimage in Medieval Europe](https://www.metmuseum.org/essays/pilgrimage-in-medieval-europe).
 [^21]: Getty, [Play and Pastimes in the Middle Ages](https://www.getty.edu/art/exhibitions/play/index.html).
 [^22]: The National Archives, [Plague](https://www.nationalarchives.gov.uk/explore-the-collection/explore-by-time-period/early-modern/plague/), including the medieval Statute of Labourers. Search-indexed source description consulted.
+
+[^montpellier-government]: Archives de Montpellier, [Organisation des Archives](https://archives.montpellier.fr/les-archives-de-montpellier), on the Commune Clôture, consulate, notaries and municipal registers.
+[^montpellier-trade]: Julien Duvaux, head of old and private archives at the Hérault departmental archives, [Les archives des Consuls de mer et de la Bourse commune des marchands de Montpellier](https://www.etudesheraultaises.fr/publi/les-archives-des-consuls-de-mer-et-de-la-bourse-commune-des-marchands-de-montpellier/), *Études héraultaises* 50 (2018), pp.127–134. The medieval consuls' duties must be distinguished from the later Bourse, established in 1691.
+[^montpellier-medicine]: Archives de Montpellier, [800 ans d'histoire de la médecine à Montpellier](https://archives.montpellier.fr/medecine), reproducing and explaining the 1181, 1220 and 1289 documents and later statutes.

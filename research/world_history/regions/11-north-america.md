@@ -7,6 +7,7 @@
 | Region and approximate focus | Settlement and livelihood | Useful distinction |
 |---|---|---|
 | Mississippi and tributaries, c. 1000–1400 | Agricultural towns, monumental earthworks, river transport and far-reaching exchange | Cahokia was an unusually large center, not the settlement pattern of the whole continent. |
+| Southwest Florida, especially c.1300–1500s | Calusa shell-mound towns, canals, fisheries and tribute networks | Intensive estuary management supported a powerful polity without a cereal-farming foundation. |
 | Northeast, especially c. 1400–1600 | Palisaded farming villages, extended-family longhouses, hunting and fishing | Haudenosaunee nations had related but distinct languages and political identities. |
 | Southwest, c. 850–1450 | Masonry room blocks, plazas, irrigation or dry farming, trade in cotton and turquoise | Chaco, the Rio Grande pueblos, and Sonoran canal communities had different environments and histories. |
 | Northwest Coast | Maritime villages, cedar buildings and canoes, seasonal harvesting places | Rich fisheries supported large settlements without dependence on cereal agriculture. |
@@ -20,7 +21,7 @@ These contrasts are developed in the regional sources below. “Technology level
 
 For three different coastal economies, [Chumash, Makah, and Yup’ik communities](../profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md) connects boats, shell and wood crafts, meals, household possessions, and seasonal movement. The Ozette and Nunalleq sections label their later evidence explicitly.
 
-## 2. Cahokia and the Mississippian world
+## 2. Mississippi valley and southeastern towns
 
 ### City and countryside
 
@@ -47,6 +48,14 @@ Chunkey involved a rolling stone disk and thrown poles, with later accounts illu
 Moundville stood beside the Black Warrior River in present-day Alabama. Its settlement and ceremonial landscape developed during roughly 1000–1450, with some later occupation. A large plaza, earthen platforms and a bastioned timber palisade organized the town. Elevated buildings expressed differences in rank and function; the site should not be treated as a smaller copy of Cahokia.[^moundville]
 
 Around 1350 its residential role diminished while political and ceremonial functions continued. A center could therefore remain important after many residents lived elsewhere. The visible mounds represent a changing relationship between households, local authority and public gathering, rather than one permanent population frozen at the site's peak. This offers a useful contrast with Cahokia's own sequence of growth and reorganization.[^moundville]
+
+### Calusa Florida: shell towns and managed fisheries, c.1300–1500s
+
+The **Calusa** of southwest Florida offer a southeastern contrast to the maize-growing Mississippian towns. At **Mound Key in Estero Bay**, shell and sand formed an inhabited island of large mounds, canals and buildings. Fishing, gathering and hunting supported specialized crafts, political hierarchy and tribute networks. Dugout canoes connected settlements; shells served as tools, vessels and ornaments as well as construction material. By the sixteenth century Mound Key was its capital.[^calusa-life]
+
+Two **watercourts**, built around **1300–1400**, enclosed estuary water beside the main canal. Fish scales and bones, the construction sequence and sediment evidence support their interpretation as short-term live-fish storage. Openings could have been closed with nets or gates; the exact operating method remains reconstructed. Limited water circulation probably made these holding areas useful for hours or days while catches were eaten, smoked or dried, rather than for indefinitely keeping a year's food alive. Managing them required knowledge of tides and fish behavior as well as earthmoving. Mullet were particularly important among the schooling fish recovered.[^calusa-water]
+
+Political inequality had a built form. Excavators identified successive phases of an unusually large timber building on the highest mound, associated with the ruler's house described by sixteenth-century Spaniards. Pine timbers appear to have been brought from elsewhere in Florida. Wet deposits also preserve palm-fiber cordage and other normally perishable materials: net making and woodworking belong beside monumental construction in an account of Calusa technology. Calusa infrastructure and political inequality developed without dependence on cereal agriculture.[^calusa-life]
 
 For three different Pacific coastal settings, continue to [Chumash, Makah and Yup’ik coastal worlds](../profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md). For situated Southwestern and Great Lakes households, use [Pueblo and Wendat households](../profiles/europe-americas/04-pueblo-and-wendat-households.md).
 
@@ -142,7 +151,7 @@ Political rank likewise does not form one lower–middle–upper–royal ladder.
 
 ## Sources and further reading
 
-Sources accessed 29 November 2026. Modern community explanations are evidence about living traditions and their own historical interpretation; archaeological reconstructions carry the qualifications given above.
+Sources accessed 29 November 2026; Calusa additions checked 1 December 2026. Modern community explanations are evidence about living traditions and their own historical interpretation; archaeological reconstructions carry the qualifications given above.
 
 [^1]: Cahokia Mounds State Historic Site, [site brochure](https://cahokiamounds.org/wpress/wp-content/uploads/2015/09/Site-Brochure-8-13.pdf).
 [^2]: National Park Service, [Cahokia Mounds State Historic Site World Heritage Site](https://www.nps.gov/articles/000/cahokia-mounds-state-historic-site-world-heritage-site.htm).
@@ -170,3 +179,6 @@ Sources accessed 29 November 2026. Modern community explanations are evidence ab
 [^24]: [Thule Winter Site Demography in the High Arctic](https://www.cambridge.org/core/journals/american-antiquity/article/abs/thule-winter-site-demography-in-the-high-arctic/452E9F518C008C38246E27B22D1C8049), *American Antiquity*; Memorial University of Newfoundland, [Inuit land use and life](https://www.heritage.nf.ca/articles/indigenous/inuit-land-use.php).
 [^25]: Memorial University of Newfoundland's Heritage Newfoundland and Labrador, [Precontact Innu Land Use](https://www.heritage.nf.ca/articles/indigenous/innu-land-use.php), distinguishing evidence and hypotheses about ancestral archaeological groups.
 [^moundville]: Vernon James Knight, University of Alabama Museums, [Ancient Site: Moundville](https://moundville.museums.ua.edu/ancient-site/). Settlement form and changing functions; exact mound counts differ between institutional summaries and are omitted here.
+
+[^calusa-life]: Florida Museum of Natural History, [Investigating the Calusa](https://www.floridamuseum.ufl.edu/science/investigating-the-calusa/), reporting the Mound Key excavations and distinguishing archaeological remains from Spanish descriptions.
+[^calusa-water]: Florida Museum of Natural History, [Sophisticatedly engineered “watercourts” stored live fish, fueling Florida's Calusa kingdom](https://www.floridamuseum.ufl.edu/science/watercourts-stored-live-fish-fueling-floridas-calusa/), researchers' explanation of the evidence and its limits; underlying study: Victor D. Thompson and colleagues, [Ancient engineering of fish capture and storage in southwest Florida](https://doi.org/10.1073/pnas.1921708117), *PNAS* (2020).
