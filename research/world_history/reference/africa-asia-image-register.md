@@ -1,6 +1,6 @@
 # Image register: Africa, West/Central Asia, and South Asia
 
-**Verified:** 29 November 2026. **Purpose:** externally linked historical research illustrations. No image binaries have been copied into this repository. Each rendering URL was reached from a museum object record or verified Wikimedia file page and opened successfully during research. The captions identify the age of the represented artifact separately from the modern photograph or digitization. These references are not an adopted game-asset collection.
+**Verified:** 29–30 November 2026. **Purpose:** externally linked historical research illustrations. No image binaries have been copied into this repository. Each rendering URL was reached from a museum object record or verified Wikimedia file page and opened successfully during research. The captions identify the age of the represented artifact separately from the modern photograph or digitization. These references are not an adopted game-asset collection.
 
 “Public Domain” below reproduces the status displayed by the museum on the individual object page. Wikimedia's release is separately specified. For any later production use, retain the canonical record, attribution, and applicable rights information; an object's age alone does not establish the rights in every photograph of it.
 
@@ -412,3 +412,12 @@
 - **Canonical source:** [University of Bonn project, figure 9](https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum).
 - **Rendering URL:** <https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/medienordner/projekte/karakorum/fig-9_workshop-finds.jpg/@@images/image/leadimagesize>.
 - **Rights/credit:** © E. Pohl, University of Bonn. No open reuse license verified; external research reference.
+
+### AA43 — Gujarati ceremonial dress and furnishings
+
+- **Used in:** [South Asia](../regions/07-south-asia.md).
+- **Object/date/place:** *King Siddharta Being Anointed: Folio from a Kalpasutra Manuscript*, Gujarat, fifteenth century; Met 55.121.38.6.
+- **Image type:** Digitization of a stylized sacred narrative; elite ceremonial display, not an everyday-life portrait.
+- **Canonical source:** [Met object record](https://www.metmuseum.org/art/collection/search/74981).
+- **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/74981/156733/main-image>.
+- **Rights/credit:** Public Domain; Rogers Fund, 1955. Source and image pixels checked 30 November 2026 (US Eastern).

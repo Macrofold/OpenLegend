@@ -29,6 +29,8 @@
 
 In late medieval European accounts, **money of account** and actual coins were distinct. A sum written in pounds, shillings, or another accounting unit did not necessarily require coins with those names. Several coin types could be valued against the unit; their rated values could change. Peter Spufford's historical exchange data also show substantial local variation in counting systems. Consequently, identical words such as “pound” do not establish an identical quantity of silver or purchasing power across places and centuries.[^account]
 
+**Money did not require minted metal.** In the Mexica marketplace of Tlatelolco, cacao beans and cotton cloaks were among the forms of money. Their role differs from a one-off barter of any unwanted item for something else.[^commodity] For other situated comparisons, see [Chumash shell-bead exchange](../profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md) and [Yap's stone valuables and social relationships](../profiles/east-asia-and-oceania/09-pacific-villages-and-hawaiian-households.md#2-yap-and-palau-valuables-required-relationships).
+
 ![A pale, circular mold-pressed glass coin weight with a raised central stamp](https://collectionapi.metmuseum.org/api/collection/v1/iiif/445372/876702/main-image)
 
 *Coin weight, twelfth century, attributed to Egypt; mold-pressed glass, diameter 2.5 cm. The Met, 08.256.29, Rogers Fund, 1908, Public Domain. A small piece of commercial equipment, not a coin or proof of one universal weight standard.*[^weight]
@@ -52,7 +54,11 @@ Francesco Ammannati's reconstruction of a Datini wool enterprise shows raw mater
 
 ### Southern Chinese ceramics at sea, late twelfth century
 
-The **Nanhai I** shipwreck, probably lost in or shortly after 1183, preserves tightly organized cargo. Bowls were stacked; smaller vessels filled gaps or fitted inside larger ones. Research distinguishes Dehua production areas by chemical composition. Some ink marks are interpreted as identifying merchants or owners, rather than potters. Packing, procurement, and ownership therefore leave different traces. The ship probably began its itinerary at Quanzhou, with a possible final departure from Guangzhou; its route should retain that uncertainty.[^cargo]
+The **Nanhai I** shipwreck, lost in the late twelfth century, possibly in or shortly after 1183, preserves tightly organized cargo. Bowls were stacked; smaller vessels filled gaps or fitted inside larger ones. Research distinguishes Dehua production areas by chemical composition. Some ink marks are interpreted as identifying merchants or owners, rather than potters. Packing, procurement, and ownership therefore leave different traces. The ship probably began its itinerary at Quanzhou, with a possible final departure from Guangzhou; its route should retain that uncertainty.[^cargo]
+
+![Overhead excavation photograph showing ceramics packed within the Nanhai I ship's compartments](https://static.cambridge.org/binary/version/id/urn:cambridge.org:id:binary:20250423142212337-0818:S0003598X24002047:S0003598X24002047_fig2.png?pub-status=live)
+
+*Nanhai I, modern excavation photograph with compartment labels; red identifies Dehua-style ceramics. Xu et al., figure 2; photograph courtesy of Guangdong Provincial Institute of Cultural Relics and Archaeology. Article [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); unmodified. This is excavated cargo, not a reconstructed sailing scene.*[^cargo]
 
 ### A way to read a supply chain
 
@@ -150,6 +156,7 @@ Contracts document particular agreements; regulations record intended conduct; a
 [^tlatelolco]: Inga Hernández, [“El mercado de Tlatelolco”](https://www.noticonquista.unam.mx/amoxtli/1859/1856), UNAM, *Noticonquista*. Historian's account identifying its colonial narrative sources; precise crowd estimates and inferred everyday scenes are not adopted.
 [^reuse]: Alessia Meneghin, [“Used goods and recycled objects in the late Middle Ages: a study of custom sources in Florence and Milan”](https://doi.org/10.54103/2611-318X/28198) (2025), pp. 279–297. Primary fiscal-record research; publisher abstract consulted.
 [^account]: Peter Spufford, [*Handbook of Medieval Exchange*, introduction](https://memdb.libraries.rutgers.edu/node/322217) (1986), reproduced by Rutgers' Medieval and Early Modern Data Bank. Accounting units and physical currencies distinguished.
+[^commodity]: Frances F. Berdan and Michael E. Smith, [“Market Day in Tlatelolco”](https://doi.org/10.1017/9781139031844.011), *Everyday Life in the Aztec World* (2020), pp. 170–191. Publisher chapter summary consulted for the identified forms of money; no fictionalized scenes from the book are treated as primary testimony.
 [^weight]: The Met, [Coin Weight, twelfth century](https://www.metmuseum.org/art/collection/search/445372), accession 08.256.29. Catalog attribution to Egypt retained; photograph visually checked.
 [^fish]: [“London Fish Trade”](https://www.arlima.net/the-orb/encyclop/culture/towns/florilegium/economy/ectol09.html), ORB translated primary-source collection, late-thirteenth-century customs preserved in *Liber Albus*. Regulation is not a compliance survey.
 [^wool]: Francesco Ammannati, [“Gli opifici lanieri di Francesco di Marco Datini”](https://www.academia.edu/2310139/Gli_opifici_lanieri_di_Francesco_di_Marco_Datini) (2010), especially pp. 507–513. Original account-book research, Italian text consulted.

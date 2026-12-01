@@ -2,7 +2,7 @@
 
 [Collection index](../README.md)
 
-Verified 29–30 November 2026. This register covers the Mediterranean survey and comparative chapters 01–05, 10, and 12–14. Other images appear in the three regional image registers linked from the collection index. Chapter captions explain what the pictures can establish; the compact entries here preserve identity, date, provenance, rendering location, and rights without repeating those interpretations.
+Verified 29–30 November 2026. This register covers the Mediterranean survey and comparative chapters 01–05, 10, and 12–15. Other images appear in the three regional image registers linked from the collection index. Chapter captions explain what the pictures can establish; the compact entries here preserve identity, date, provenance, rendering location, and rights without repeating those interpretations.
 
 The Met images below are marked **Public Domain** in their object records/Open Access API. Cleveland identifies its image as Open Access; the Walters identifies its image as CC0. Other rights are stated individually. Dates describe the historical object or site unless explicitly labeled as a photograph. Remote reference links do not grant production-game reuse rights. No binary assets are stored in the repository.
 
@@ -51,3 +51,12 @@ These images appear in the [dated dress atlas](../themes/12-dress-and-adornment-
 | Beliefs and calendars | Eleven disciples of Mahavira; Gujarat, fifteenth century | [Met 55.121.38.23](https://www.metmuseum.org/art/collection/search/74998) | [Image](https://images.metmuseum.org/CRDImages/as/original/55_121_38_23_d.JPG); Public Domain |
 | [Languages and learning](../themes/14-languages-writing-and-learning.md) | Armenian Gospel page by Toros Roslin; Hromkla, 1262 | [Walters W.539.14R](https://art.thewalters.org/object/W.539.14R/) | [Image](https://art.thewalters.org/object/W.539.14R/?download=CPS_W.539.14R_Fp_DD.jpg); CC0 |
 | Languages and learning | Mongol safe-conduct pass; late thirteenth century | [Met 1993.256](https://www.metmuseum.org/art/collection/search/39624) | [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/39624/147932/main-image); Public Domain; also catalogued in the [Africa/Asia register](africa-asia-image-register.md) |
+
+## Markets and supply references
+
+Both source records and image pixels checked 30 November 2026 (US Eastern); used in [markets and supply chains](../themes/15-markets-shops-and-supply-chains.md).
+
+| Object or subject | Source record | Rendering and image rights |
+| --- | --- | --- |
+| Egyptian-attributed glass coin weight; twelfth century | [Met 08.256.29](https://www.metmuseum.org/art/collection/search/445372), Rogers Fund, 1908 | [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/445372/876702/main-image); Public Domain |
+| Nanhai I cargo; modern excavation photograph | [Xu et al., figure 2](https://doi.org/10.15184/aqy.2024.204) | [Image](https://static.cambridge.org/binary/version/id/urn:cambridge.org:id:binary:20250423142212337-0818:S0003598X24002047:S0003598X24002047_fig2.png?pub-status=live); article CC BY 4.0, unmodified; photograph courtesy of Guangdong Provincial Institute of Cultural Relics and Archaeology |

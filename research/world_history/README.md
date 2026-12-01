@@ -2,7 +2,7 @@
 
 An illustrated, comparative reference for a human, romanticized medieval world with extensive cultural exchange. This collection teaches historical possibilities; it does not establish game canon or implementation requirements.
 
-**Research status:** final substantive review in progress, 30 November 2026. The existing collection contains 12 regional surveys, 31 local profiles, and 14 comparative chapters. The [research register](reference/research-register.md) tracks the current review, coverage, and verification.
+**Research status:** final substantive review in progress, 30 November 2026. The collection contains 12 regional surveys, 31 local profiles, and 15 comparative chapters. The [research register](reference/research-register.md) tracks coverage and verification.
 
 ## The creative question
 
@@ -42,6 +42,8 @@ To see how much varies within a broad region, compare [Britain, Ireland, and the
 
 For practical invention, [clothing and appearance](themes/03-clothing-appearance-and-materials.md), [buildings and interiors](themes/04-buildings-interiors-and-settlements.md), and [food and farming](themes/07-food-farming-nature-and-climate.md) provide useful comparative vocabulary. The [family, education, and health chapter](themes/06-family-romance-education-and-health.md) and [work and government](themes/05-work-class-law-and-government.md) explain people and institutions around the objects.
 
+For the everyday economy, read [markets, shops, supply chains, and resource management](themes/15-markets-shops-and-supply-chains.md). It connects buying and repairing things with production, ownership, credit, transport, seasonal stocks, and access. For how information moved between people, see [letters, news, and messengers](themes/14-languages-writing-and-learning.md#letters-news-and-access-to-messengers).
+
 ## Collection map
 
 ### Regional surveys
@@ -57,7 +59,7 @@ For practical invention, [clothing and appearance](themes/03-clothing-appearance
 - [Southeast Asia: river kingdoms, island ports, and connected households](regions/09-southeast-asia.md)
 - [Oceania and Australia: navigation, cultivated landscapes, and living knowledge](regions/10-oceania-and-australia.md)
 - [North America: cities, longhouses, desert towns, and northern sea hunters](regions/11-north-america.md)
-- [Mesoamerica, the Andes, the Caribbean, and Amazonia](regions/12-mesoamerica-and-andes.md)
+- [Mesoamerica, the Caribbean, and South America](regions/12-mesoamerica-and-andes.md)
 
 ### Local profiles
 
@@ -119,6 +121,7 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Dress and adornment atlas: dated regional examples](themes/12-dress-and-adornment-atlas.md)
 - [Beliefs, stories, and sacred calendars](themes/13-beliefs-stories-and-sacred-calendars.md)
 - [Languages, writing, and learning](themes/14-languages-writing-and-learning.md)
+- [Markets, shops, supply chains, and resource management](themes/15-markets-shops-and-supply-chains.md)
 
 ### Coverage and source records
 
