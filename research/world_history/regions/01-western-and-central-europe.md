@@ -6,7 +6,7 @@
 
 ## A useful map of contrasts
 
-For variation within the British Isles, read [Britain, Ireland, and the Isles](../profiles/europe-americas/06-britain-ireland-and-the-isles.md): English farming and markets, Welsh poetry and law, Scottish burghs, Gaelic lordship, and Irish clothing. [Prague, Kraków, Buda, and Vilnius](../profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md) supplies another local comparison of civic institutions, trades, domestic space, faith, and political change.
+For variation within the British Isles, read [Britain, Ireland, and the Isles](../profiles/europe-americas/06-britain-ireland-and-the-isles.md): York’s civic trades, Gwynedd’s princely courts and law, Gaelic lordship in the Hebrides, and Irish clothing. [Prague, Kraków, Buda, and Vilnius](../profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md) supplies another local comparison of civic institutions, trades, domestic space, faith, and political change.
 
 The [Paris, Bruges, and Nuremberg profile](../profiles/europe-americas/03-paris-bruges-and-nuremberg.md) adds named households, workshops, charitable institutions, urban songs, and different systems of civic membership.
 
