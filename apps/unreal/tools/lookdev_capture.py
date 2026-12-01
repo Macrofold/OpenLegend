@@ -726,11 +726,13 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     warm_pos, unreal.MathLibrary.find_look_at_rotation(warm_pos, warm_tgt), False, False
                 )
                 cap_comp.set_editor_property("fov_angle", 45.0)
-                state["wait_ticks"] = 7 if has_any_grooms else 1
+                state["wait_ticks"] = 35 if has_any_grooms else 1
                 state["phase"] = "WARMUP_GROOMS"
                 return
 
             if phase == "WARMUP_GROOMS":
+                if state["wait_ticks"] > 10:
+                    time.sleep(0.08)
                 state["cap_comp"].capture_scene()
                 # Check any live Mutable instances and swap generated runtime USkeletalMeshes onto shot actors!
                 pending_mutable = False

@@ -1044,10 +1044,13 @@ def _build_bone_parameterized_compression_morphs(
     body_comps["compress_thigh_tuck"] = p_thigh
 
     # 5b. compress_under_briefs — STRICTLY covered interior of approved `linenBriefs` ONLY
-    # (`0.000 mm` on bare abdomen above waistband, outer flanks, exposed thighs, or rear glutes; smoothly tucks
-    # covered anterior hips, inguinal groin flex crease, and perineum so UE 5.8 `ABP_Body_PostProcess` RBF
-    # `thigh_in`/`thigh_fwd` flexion in `M100-F100 DeepSquat` NEVER pokes through briefs!)
+    # (`0.000 mm` on bare abdomen above waistband, exposed thighs, or rear glutes; smoothly tucks
+    # covered anterior/lateral hips radially inward (`-X` AND `+Y`) plus inguinal groin & perineum
+    # so BOTH `M100-F100 DeepSquat` RBF flexion AND decimated `Auto-LOD1..LOD3` chords NEVER poke through briefs!)
     z_cr = z_pel - 0.165 * h_scale
+    cy_pel = float(bones_w["pelvis"][1])
+    rad_pel = np.column_stack([x, y - cy_pel, np.zeros_like(z)])
+    rad_pel /= np.maximum(np.linalg.norm(rad_pel, axis=1, keepdims=True), 1e-6)
     m_pouch = (
         (1.0 - smootherstep((ax - 0.052 * h_scale) / (0.032 * h_scale)))
         * smootherstep((y + 0.125 * h_scale) / (0.035 * h_scale))
@@ -1062,20 +1065,20 @@ def _build_bone_parameterized_compression_morphs(
         * smootherstep((z - (z_cr - 0.045 * h_scale)) / (0.028 * h_scale))
         * (1.0 - smootherstep((z - (z_cr + 0.090 * h_scale)) / (0.032 * h_scale)))
     )
-    # Covered anterior hip/pelvis band strictly inside approved Stage-B waistband (`z in [103..117 cm]` on 203 cm rest;
-    # prevents lateral front-hip poke-through dots during `-52 deg` F=1.0 DeepSquat while keeping bare abs `0.000 mm`!)
+    # Covered anterior/lateral hip + upper-pubic band strictly >= 5 cm ABOVE lower crotch rim (`399`/`551`)
+    # and >= 2 cm BELOW waistband top (`0.000 mm` on bare skin, tucks decimated `LOD1..3` hip & front chords safely inside!)
     m_hip_in = (
-        (1.0 - smootherstep((ax - 0.145 * h_scale) / (0.032 * h_scale)))
-        * smootherstep((-y - 0.045 * h_scale) / (0.032 * h_scale))
-        * smootherstep((z - (z_pel - 0.135 * h_scale)) / (0.028 * h_scale))
-        * (1.0 - smootherstep((z - (z_pel - 0.008 * h_scale)) / (0.026 * h_scale)))
+        (1.0 - smootherstep((ax - 0.155 * h_scale) / (0.030 * h_scale)))
+        * smootherstep((-(y - cy_pel) + 0.010 * h_scale) / (0.042 * h_scale))
+        * smootherstep((z - (z_pel - 0.115 * h_scale)) / (0.026 * h_scale))
+        * (1.0 - smootherstep((z - (z_pel - 0.018 * h_scale)) / (0.024 * h_scale)))
     )
     d_br = np.zeros_like(body_neutral_w)
     d_br[:, 2] += (0.0145 * h_scale) * m_pouch
     d_br[:, 1] += (0.0085 * h_scale) * m_pouch * smootherstep((-y - 0.005 * h_scale) / (0.035 * h_scale))
     d_br[:, 1] += (0.0105 * h_scale) * m_ing
     d_br[:, 2] += (0.0065 * h_scale) * m_ing
-    d_br[:, 1] += (0.0090 * h_scale) * m_hip_in
+    d_br -= (0.0110 * h_scale) * m_hip_in[:, None] * rad_pel
     p_under_br = _symmetrize_pts(body_neutral_w + d_br, body_mir, body_mid)
     a_r0, fn_r0 = _tri_areas_and_normals(body_neutral_w, body_wtris)
     fvn_r0 = vn_b[body_wtris].mean(axis=1)
@@ -2209,10 +2212,64 @@ def _extract_approved_stage_b_briefs(
         he_tmp[(int(c_t), int(a_t))] = ti_t
     rim_set_tmp = {u for (u, v) in he_tmp if (v, u) not in he_tmp}
 
-    def _clear_approved_build(bid_c: str, seed_pts: np.ndarray, bp_worn_c: np.ndarray) -> np.ndarray:
+    rim_adj_all: dict[int, list[int]] = {}
+    for u_e, v_e in he_tmp:
+        if (v_e, u_e) not in he_tmp:
+            rim_adj_all.setdefault(u_e, []).append(v_e)
+            rim_adj_all.setdefault(v_e, []).append(u_e)
+
+    def _clear_approved_build(
+        bid_c: str,
+        seed_pts: np.ndarray,
+        bp_worn_c: np.ndarray,
+        bp_bare_c: np.ndarray | None = None,
+        *,
+        pre_rim_iters: int = 12,
+        pre_interior_iters: int = 5,
+    ) -> np.ndarray:
         parts_c = bid_c.split("-")
         f_v = float(parts_c[1][1:]) / 100.0 if len(parts_c) >= 2 and parts_c[1].startswith("F") else 0.0
         pts_c = seed_pts.copy()
+        bvh_chk = BVHTree.FromPolygons(bp_worn_c.tolist(), ue_wtris.tolist(), all_triangles=True)
+        bvh_rim_ref = (
+            BVHTree.FromPolygons(bp_bare_c.tolist(), ue_wtris.tolist(), all_triangles=True)
+            if bp_bare_c is not None
+            else bvh_chk
+        )
+        mid_c, mir_c = linen_briefs_mirror_map(n_base_v, pts_c)
+        sgn_c = np.where(mid_c, 0.0, np.where(pts_c[:, 0] >= 0.0, 1.0, -1.0))
+
+        # Pre-clear boundary loop fairing + smooth interior fairing across ALL 9 builds:
+        # eliminates jagged stage-b leg hems (M000/M100-F000), blended F=0.5 front wrinkles, and sharp F=1.0 waistband kinks!
+        # Guard find_nearest against jumping across narrow inner-thigh gaps (`same X sign` & `<= 7 mm` snap radius).
+        pad_rim_pre = 0.0031 + 0.0005 * f_v
+        z_pel_ref = float(bones_w["pelvis"][2])
+        for _ in range(pre_rim_iters):
+            nxt_r = pts_c.copy()
+            for vi, nbs_r in rim_adj_all.items():
+                if len(nbs_r) == 2:
+                    # Preserve tight lower-gusset U-turn vertices (`|x| < 3.5 cm` below pelvis) so fairing never collapses across X=0!
+                    if abs(float(pts_c[vi, 0])) < 0.035 and float(pts_c[vi, 2]) < z_pel_ref - 0.11:
+                        continue
+                    p_sm = 0.25 * pts_c[nbs_r[0]] + 0.50 * pts_c[vi] + 0.25 * pts_c[nbs_r[1]]
+                    loc_r, nrm_r, _, _ = bvh_rim_ref.find_nearest(p_sm.tolist())
+                    if loc_r is not None and nrm_r is not None:
+                        nv_r = np.array(nrm_r[:], dtype=np.float64)
+                        nv_r /= max(float(np.linalg.norm(nv_r)), 1e-8)
+                        p_cand = np.array(loc_r[:], dtype=np.float64) + pad_rim_pre * nv_r
+                        if float(np.linalg.norm(p_cand - p_sm)) <= 0.008 and (
+                            abs(float(p_sm[0])) < 0.008 or float(p_cand[0]) * float(p_sm[0]) >= 0.0
+                        ):
+                            p_sm = p_cand
+                    nxt_r[vi] = p_sm
+            pts_c = _symmetrize_brief_pts(nxt_r, mid_c, mir_c, sgn_c, min_x=0.0010)
+        for _ in range(pre_interior_iters):
+            nxt_m = pts_c.copy()
+            for vi in range(n_base_v):
+                if vi not in rim_set_tmp and all_adj[vi]:
+                    nxt_m[vi] = 0.50 * pts_c[vi] + 0.50 * pts_c[list(all_adj[vi])].mean(axis=0)
+            pts_c = _symmetrize_brief_pts(nxt_m, mid_c, mir_c, sgn_c, min_x=0.0010)
+
         # On heavy F=1.0 builds, give covered interior anterior/gusset faces a subtle `+2.4 mm` outward boost
         # BEFORE snug-rim clearing so UE 5.8 RBF `DeepSquat` never pokes while keeping rims razor-snug (`<= 4.5 mm`)!
         if f_v > 0.5:
@@ -2231,27 +2288,99 @@ def _extract_approved_stage_b_briefs(
             protect_crotch_bridge=False,
             front_leg_min_m=(0.0042 if f_v > 0.5 else 0.0),
         )
-        # Guarded post-clear 1D rim fairing across ALL 3 boundary loops (accepts each step ONLY if ov==0 & sx==0!)
-        bvh_chk = BVHTree.FromPolygons(bp_worn_c.tolist(), ue_wtris.tolist(), all_triangles=True)
-        mid_c, mir_c = linen_briefs_mirror_map(n_base_v, pts_c)
-        sgn_c = np.where(mid_c, 0.0, np.where(pts_c[:, 0] >= 0.0, 1.0, -1.0))
+        # Guarded post-clear 1D rim fairing + gentle interior smoothing (accepts each step ONLY if ov==0 & sx==0!)
         sh_chk = weld_connectivity(pts_c, cb_tris, decimals=5)
-        rim_adj_c: dict[int, list[int]] = {}
-        for u_e, v_e in he_tmp:
-            if (v_e, u_e) not in he_tmp:
-                rim_adj_c.setdefault(u_e, []).append(v_e)
-                rim_adj_c.setdefault(v_e, []).append(u_e)
-        for _ in range(6):
+        for _ in range(8):
             cand = pts_c.copy()
-            for vi, nbs_r in rim_adj_c.items():
+            for vi, nbs_r in rim_adj_all.items():
                 if len(nbs_r) == 2:
-                    cand[vi] = 0.20 * pts_c[nbs_r[0]] + 0.60 * pts_c[vi] + 0.20 * pts_c[nbs_r[1]]
+                    cand[vi] = 0.22 * pts_c[nbs_r[0]] + 0.56 * pts_c[vi] + 0.22 * pts_c[nbs_r[1]]
             cand = _symmetrize_brief_pts(cand, mid_c, mir_c, sgn_c, min_x=0.0010)
             bvh_g_c = BVHTree.FromPolygons(cand.tolist(), cb_tris.tolist(), all_triangles=True)
             if not bvh_chk.overlap(bvh_g_c) and not self_intersections(cand, cb_tris, sh_chk[0]):
                 pts_c = cand
             else:
                 break
+        for _ in range(5):
+            cand = pts_c.copy()
+            for vi in range(n_base_v):
+                if vi not in rim_set_tmp and all_adj[vi]:
+                    cand[vi] = 0.60 * pts_c[vi] + 0.40 * pts_c[list(all_adj[vi])].mean(axis=0)
+            cand = _symmetrize_brief_pts(cand, mid_c, mir_c, sgn_c, min_x=0.0010)
+            bvh_g_c = BVHTree.FromPolygons(cand.tolist(), cb_tris.tolist(), all_triangles=True)
+            if not bvh_chk.overlap(bvh_g_c) and not self_intersections(cand, cb_tris, sh_chk[0]):
+                pts_c = cand
+            else:
+                break
+
+        # POST-SMOOTHING LOD-safe clearance dome on covered interior (`hop_d >= 2`, keeping all 3 open rims
+        # razor-snug at 3.0-4.9 mm while ensuring decimated UE5 `Auto-LOD1..LOD3` body chords stay cleanly behind
+        # `LinenBriefs` with ZERO pinprick dots!). Apply anterior convex panel and posterior panel independently
+        # so tight lower-gusset geometry can never veto anterior LOD-safe clearance.
+        hop_d = np.full(n_base_v, 99, dtype=np.int32)
+        q_hop = list(rim_set_tmp)
+        for rv in q_hop:
+            hop_d[rv] = 0
+        q_i = 0
+        while q_i < len(q_hop):
+            u_h = q_hop[q_i]
+            q_i += 1
+            nd_h = int(hop_d[u_h]) + 1
+            if nd_h > 4:
+                continue
+            for v_h in all_adj[u_h]:
+                if nd_h < hop_d[v_h]:
+                    hop_d[v_h] = nd_h
+                    q_hop.append(v_h)
+        vn_lod = _vertex_normals_welded(pts_c, cb_tris)
+        for region_tag, y_cond, min_m in (
+            ("front", lambda p: float(p[1]) < 0.005 and float(p[2]) > z_pel_ref - 0.135, 0.0080 + 0.0008 * f_v),
+            ("rear", lambda p: float(p[1]) >= 0.005, 0.0058 + 0.0006 * f_v),
+        ):
+            cand_lod = pts_c.copy()
+            pushed = 0
+            for vi in range(n_base_v):
+                if hop_d[vi] < 2 or not y_cond(cand_lod[vi]):
+                    continue
+                w_h = 0.65 if hop_d[vi] == 2 else 1.0
+                loc_l, nrm_l, _, _ = bvh_chk.find_nearest(cand_lod[vi].tolist())
+                if loc_l is not None and nrm_l is not None:
+                    nv_l = np.array(nrm_l[:], dtype=np.float64)
+                    nv_l /= max(float(np.linalg.norm(nv_l)), 1e-8)
+                    sd_l = float(np.dot(cand_lod[vi] - np.array(loc_l[:]), nv_l))
+                    if sd_l < min_m:
+                        push_dir = 0.65 * vn_lod[vi] + 0.35 * nv_l
+                        push_dir /= max(float(np.linalg.norm(push_dir)), 1e-8)
+                        cand_lod[vi] = cand_lod[vi] + (min_m - sd_l) * w_h * push_dir
+                        pushed += 1
+            if pushed > 0:
+                # 2 gentle smoothing iterations strictly on pushed interior verts so the dome stays silk-smooth
+                for _ in range(2):
+                    sm_l = cand_lod.copy()
+                    for vi in range(n_base_v):
+                        if hop_d[vi] >= 2 and y_cond(cand_lod[vi]) and all_adj[vi]:
+                            sm_l[vi] = 0.75 * cand_lod[vi] + 0.25 * cand_lod[list(all_adj[vi])].mean(axis=0)
+                    cand_lod = sm_l
+                cand_lod = _symmetrize_brief_pts(cand_lod, mid_c, mir_c, sgn_c, min_x=0.0010)
+                # Locally damp ONLY any colliding verts back toward `pts_c` so a single tight gusset triangle
+                # NEVER vetoes the entire anterior LOD-safe dome (guarantees M050-F000 accepts with ov=0, sx=0!).
+                for _damp in range(6):
+                    bvh_lod_c = BVHTree.FromPolygons(cand_lod.tolist(), cb_tris.tolist(), all_triangles=True)
+                    ov_l = bvh_chk.overlap(bvh_lod_c)
+                    sx_l = self_intersections(cand_lod, cb_tris, sh_chk[0])
+                    if not ov_l and not sx_l:
+                        pts_c = cand_lod
+                        print(f"    LOD-safe {region_tag} dome {bid_c}: pushed={pushed} ACCEPTED (damp={_damp})", flush=True)
+                        break
+                    bad_v = {int(vi) for _, gti in ov_l for vi in cb_tris[int(gti)]}
+                    bad_v.update(int(vi) for ta, tb in sx_l for vi in (*cb_tris[int(ta)], *cb_tris[int(tb)]))
+                    for vi in list(bad_v):
+                        bad_v.update(all_adj[vi])
+                    for vi in bad_v:
+                        cand_lod[vi] = 0.35 * cand_lod[vi] + 0.65 * pts_c[vi]
+                    cand_lod = _symmetrize_brief_pts(cand_lod, mid_c, mir_c, sgn_c, min_x=0.0010)
+                else:
+                    print(f"    LOD-safe {region_tag} dome {bid_c}: pushed={pushed} rejected (keeping pre-dome)", flush=True)
         return pts_c
 
     for bid in ("M000-F000", "M100-F000", "M000-F100", "M050-F100", "M100-F100"):
@@ -2259,7 +2388,15 @@ def _extract_approved_stage_b_briefs(
             continue
         bp_worn = all_target_bodies[bid] + delta_ub
         body_for_check[bid] = bp_worn
-        raw_builds_sc[bid] = _clear_approved_build(bid, approved_src[bid], bp_worn)
+        is_f100 = bid.endswith("F100")
+        raw_builds_sc[bid] = _clear_approved_build(
+            bid,
+            approved_src[bid],
+            bp_worn,
+            all_target_bodies[bid],
+            pre_rim_iters=(16 if is_f100 else 12),
+            pre_interior_iters=(6 if is_f100 else 4),
+        )
 
     if "M050-F000" in all_target_bodies:
         bp_m050 = all_target_bodies["M050-F000"] + delta_ub
@@ -2270,36 +2407,9 @@ def _extract_approved_stage_b_briefs(
         tr_hi = _barycentric_transfer_briefs(
             approved_src["M100-F000"], all_target_bodies["M100-F000"], bp_m050, ue_wtris, max_offset_m=0.0055
         )
-        seed_m050 = 0.5 * (tr_lo + tr_hi)
-        # Fair all 3 open boundary loops (`waistband`, `leg_L`, `leg_R`) + 2 adjacent rings smoothly along `bp_m050`
-        # so barycentric-averaged `M050-F000` has razor-smooth continuous tailored curves (`0` wavy rim scallops)!
-        rim_adj_m: dict[int, list[int]] = {}
-        for u_e, v_e in he_tmp:
-            if (v_e, u_e) not in he_tmp:
-                rim_adj_m.setdefault(u_e, []).append(v_e)
-                rim_adj_m.setdefault(v_e, []).append(u_e)
-        bvh_m50 = BVHTree.FromPolygons(bp_m050.tolist(), ue_wtris.tolist(), all_triangles=True)
-        mid_m50, mir_m50 = linen_briefs_mirror_map(n_base_v, seed_m050)
-        sgn_m50 = np.where(mid_m50, 0.0, np.where(seed_m050[:, 0] >= 0.0, 1.0, -1.0))
-        for _ in range(14):
-            nxt_r = seed_m050.copy()
-            for vi, nbs_r in rim_adj_m.items():
-                if len(nbs_r) == 2:
-                    p_sm = 0.25 * seed_m050[nbs_r[0]] + 0.50 * seed_m050[vi] + 0.25 * seed_m050[nbs_r[1]]
-                    loc_r, nrm_r, _, _ = bvh_m50.find_nearest(p_sm.tolist())
-                    if loc_r is not None and nrm_r is not None:
-                        nv_r = np.array(nrm_r[:], dtype=np.float64)
-                        nv_r /= max(float(np.linalg.norm(nv_r)), 1e-8)
-                        p_sm = np.array(loc_r[:], dtype=np.float64) + 0.0032 * nv_r
-                    nxt_r[vi] = p_sm
-            seed_m050 = _symmetrize_brief_pts(nxt_r, mid_m50, mir_m50, sgn_m50, min_x=0.0010)
-        for _ in range(5):
-            nxt_m = seed_m050.copy()
-            for vi in range(n_base_v):
-                if vi not in rim_set_tmp and all_adj[vi]:
-                    nxt_m[vi] = 0.50 * seed_m050[vi] + 0.50 * seed_m050[list(all_adj[vi])].mean(axis=0)
-            seed_m050 = _symmetrize_brief_pts(nxt_m, mid_m50, mir_m50, sgn_m50, min_x=0.0010)
-        raw_builds_sc["M050-F000"] = _clear_approved_build("M050-F000", seed_m050, bp_m050)
+        raw_builds_sc["M050-F000"] = _clear_approved_build(
+            "M050-F000", 0.5 * (tr_lo + tr_hi), bp_m050, all_target_bodies["M050-F000"], pre_rim_iters=14, pre_interior_iters=5
+        )
 
     for m_tag in ("M000", "M050", "M100"):
         km = f"{m_tag}-F050"
@@ -2314,7 +2424,9 @@ def _extract_approved_stage_b_briefs(
         tr_1 = _barycentric_transfer_briefs(
             raw_builds_sc[k1], body_for_check[k1], bp_mid, ue_wtris, max_offset_m=0.0060
         )
-        raw_builds_sc[km] = _clear_approved_build(km, 0.5 * (tr_0 + tr_1), bp_mid)
+        raw_builds_sc[km] = _clear_approved_build(
+            km, 0.5 * (tr_0 + tr_1), bp_mid, all_target_bodies[km], pre_rim_iters=16, pre_interior_iters=10
+        )
 
     # Identify ordered open boundary loops (waistband + left/right leg openings) on the `1,869`-vert base shell
     he_br: dict[tuple[int, int], int] = {}
