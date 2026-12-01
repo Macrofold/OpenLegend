@@ -8,8 +8,16 @@ use parry3d::{
     shape::{Capsule, Cuboid, Cylinder, Shape, SharedShape},
 };
 
-use super::{Bounds, EPS, Point, SKIN, SpatialError, add, scale, sub};
+use super::scene::Plane;
+use super::{Bounds, EPS, Point, SKIN, SpatialError, add, distance, dot, scale, sub};
 use openlegend_simulation::state::BodyProfile;
+
+#[derive(PartialEq, Eq)]
+enum InitialContact {
+    Strict,
+    GroundSkin,
+    Occupant,
+}
 
 fn vector(p: Point) -> Vector {
     Vector::new(p.x as f32, p.y as f32, p.z as f32)
@@ -55,9 +63,48 @@ impl Solid {
         ).expect("supported box contact").is_some_and(|contact| f64::from(contact.dist) < -EPS)
     }
 
-    pub(super) fn sweep(&self, from: Point, to: Point, body: &BodyProfile) -> Option<f64> {
-        sweep(&self.pose, self.shape.as_ref(), from, to, body, false)
+    pub(super) fn sweep(
+        &self, from: Point, to: Point, body: &BodyProfile, can_leave_skin: bool,
+    ) -> Option<f64> {
+        let initial_contact = if can_leave_skin {
+            InitialContact::GroundSkin
+        } else {
+            InitialContact::Strict
+        };
+        sweep(
+            &self.pose,
+            self.shape.as_ref(),
+            from,
+            to,
+            body,
+            initial_contact,
+        )
     }
+}
+
+/// A shallow ground contact can produce a noisy cast normal at a flat wall.
+/// Prove the whole step stays on the clear side of one actual solid face.
+pub(super) fn clears_ground_face(planes: &[Plane], from: Point, to: Point, body: &BodyProfile) -> bool {
+    let span = sub(to, from);
+    let tolerance = EPS * distance(from, to);
+    let half_height = body.height / 2.0;
+    planes.iter().any(|plane| {
+        let normal = plane.normal;
+        let horizontal = normal.x.hypot(normal.z);
+        let vertical = normal.y.abs();
+        let length = horizontal.hypot(vertical);
+        let advance = dot(normal, span);
+        if advance < -tolerance * length {
+            return false;
+        }
+        let reach = if half_height >= body.radius {
+            body.radius * length + (half_height - body.radius) * vertical
+        } else {
+            body.radius * horizontal + half_height * vertical
+        };
+        let closest = dot(normal, from) + normal.y * half_height + advance.min(0.0) - reach;
+        closest - plane.bound > SKIN / 2.0 * length
+    })
 }
 
 pub(super) fn box_intersects_upright(bounds: &Bounds, foot: Point, radius: f64, height: f64) -> bool {
@@ -91,7 +138,7 @@ pub(super) fn sweep_box(
         from,
         to,
         body,
-        true,
+        InitialContact::Occupant,
     )
 }
 
@@ -101,7 +148,7 @@ fn sweep(
     from: Point,
     to: Point,
     body: &BodyProfile,
-    can_leave_skin: bool,
+    initial_contact: InitialContact,
 ) -> Option<f64> {
     let centre = Point {
         y: from.y + body.height / 2.0,
@@ -123,7 +170,15 @@ fn sweep(
     if velocity.x.abs() + velocity.y.abs() + velocity.z.abs() < 1e-9 {
         let contact =
             query::contact(&pos, shape, other_pos, other, 0.0).expect("supported shape contact")?;
-        (f64::from(contact.dist) < -1e-5).then_some(0.0)
+        // A valid resting point must retain the same clearance as a tangent
+        // step. Otherwise the endpoint check can strand the next movement.
+        let separation = f64::from(contact.dist);
+        let blocked = if initial_contact != InitialContact::Strict {
+            separation <= -SKIN / 2.0
+        } else {
+            separation < -EPS
+        };
+        blocked.then_some(0.0)
     } else {
         let velocity = vector(velocity);
         let hit = query::cast_shapes(
@@ -141,18 +196,21 @@ fn sweep(
             },
         )
         .expect("supported shape cast")?;
-        if can_leave_skin && hit.time_of_impact == 0.0 {
-            // A rounded stop against another body can land just inside the skin.
-            // Let a separating or tangent move leave that margin if the contact
-            // plane keeps at least half the nominal clearance over the entire
-            // leg. Keep that margin for the f32 contact calculation.
+        if initial_contact != InitialContact::Strict && hit.time_of_impact == 0.0 {
             let inward = hit.normal1.dot(velocity);
             let gap = (other_pos.translation - pos.translation + other_pos.rotation * hit.witness2
                 - hit.witness1)
                 .dot(hit.normal1);
-            if inward <= (EPS as f32) * velocity.length()
-                && gap - inward.max(0.0) > -(SKIN as f32) / 2.0
-            {
+            let tolerance = EPS as f32 * velocity.length();
+            // A separating or tangent leg may leave half a skin of rounded contact.
+            let leaves_skin = inward <= tolerance && gap - inward.max(0.0) > -(SKIN as f32) / 2.0;
+            // A smaller mover can settle against another body's box corner and
+            // leave that body's reverse sweep already intersecting its box. Let
+            // the body separate only when the contact gap grows across the leg.
+            // Static solids and inward or stationary moves keep their checks.
+            let separates_occupant =
+                initial_contact == InitialContact::Occupant && gap < 0.0 && inward < -tolerance;
+            if leaves_skin || separates_occupant {
                 return None;
             }
         }

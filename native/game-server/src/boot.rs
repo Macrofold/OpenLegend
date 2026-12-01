@@ -225,6 +225,7 @@ pub(crate) struct StartupStorage {
     manifest: ReleaseManifest,
     host: Arc<WorldHost>,
     pub(crate) store: Arc<Store>,
+    witnessed_motion: bool,
 }
 
 impl StartupStorage {
@@ -286,7 +287,14 @@ impl StartupStorage {
             manifest,
             host,
             store,
+            witnessed_motion: false,
         })
+    }
+
+    /// The game listener uses this policy on first entry and cold replacement.
+    pub(crate) fn with_witnessed_motion(mut self, enabled: bool) -> Self {
+        self.witnessed_motion = enabled;
+        self
     }
 
     /// Use the same bounded worker as ordinary cold installation. Native
@@ -462,6 +470,7 @@ impl CurrentServer {
             manifest,
             host,
             store,
+            witnessed_motion,
         } = startup.as_ref();
         store.require_completed_artwork_restore().await?;
         let budget = host.budget();
@@ -490,8 +499,16 @@ impl CurrentServer {
         let install = startup.clone();
         let release_dir = release.to_owned();
         let require_language = navigation.is_some();
+        let witnessed_motion = *witnessed_motion;
         let (session, receipt, language) = host
-            .compute(move || install.install(&release_dir, opening, require_language))
+            .compute(move || {
+                let (mut session, receipt, language) =
+                    install.install(&release_dir, opening, require_language)?;
+                if witnessed_motion {
+                    session.enable_witnessed_motion()?;
+                }
+                Ok::<_, BootError>((session, receipt, language))
+            })
             .await??;
         let revision = receipt.revision;
         let (retained_release, asset_revision) = session.saved_presentation_release();

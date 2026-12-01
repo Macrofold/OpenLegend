@@ -164,7 +164,7 @@ pub(crate) async fn during_intent<T>(lab:&LabRuntime, op:&LabOperator, work:impl
     };
     if clock.manually_paused {
         lab.clock
-            .manual_control(lab.authority.clone(), op.scope.clone(), Some(false), None)
+            .resume_lab_run(lab.authority.clone(), op.scope.clone())
             .await?;
     }
     let receipt = work.await;

@@ -1191,20 +1191,30 @@ impl AdvanceCursor {
                             .as_mut()
                             .and_then(ProjectileSettle::passage_tracks_mut);
                         let mut aims = self.working.as_mut().and_then(|work| work.aims.as_deref_mut());
+                        let mut witness = self.slice_witness.as_mut();
                         let result = self.flight.as_mut().ok_or_else(invalid)?.step(
                             core,
                             flyers,
                             binding,
                             geometry,
                             budget,
-                            |handle, from, to| {
+                            |handle, kind, from, to| {
                                 let watched_aim = aims.as_ref().is_some_and(|aims| aims.recording(handle));
                                 let watched_passage = passages.as_ref()
                                     .is_some_and(|passages| passages.recording(handle));
-                                if watched_aim || watched_passage {
-                                    let track = crate::time::movement::ExecutedMotion::straight(
+                                let witness_flight = kind == crate::time::flight::AirMotion::Flight
+                                    && witness.as_ref().is_some_and(|paths| paths.recording(handle));
+                                if watched_aim || watched_passage || witness_flight {
+                                    let track = match crate::time::movement::ExecutedMotion::straight(
                                         from, to, seconds, budget,
-                                    )?;
+                                    ) {
+                                        Ok(track) => track,
+                                        Err(error) if watched_aim || watched_passage => return Err(error),
+                                        Err(_) => return Ok(()),
+                                    };
+                                    if let Some(paths) = witness.as_deref_mut().filter(|_| witness_flight) {
+                                        paths.record_flight(handle, Arc::clone(&track));
+                                    }
                                     if let Some(aims) = aims.as_deref_mut().filter(|_| watched_aim) {
                                         aims.record(handle, Arc::clone(&track));
                                     }
@@ -1498,6 +1508,27 @@ impl AdvanceCursor {
                     self.phase = Phase::Continue;
                 }
                 Phase::Continue => {
+                    if let Some(mut progress) = self.witness_progress.take() {
+                        if let Some(check) = self.witness_check.take() {
+                            let Some(AdvanceAnswer::Geometry(answer)) = answer.take() else {
+                                return Err(invalid().into());
+                            };
+                            check.settle(core.state, &mut progress, Some(answer), budget);
+                        } else if let Some(slice) = self.slice_witness.take()
+                            && let Ok(binding) = self.binding(core)
+                            && let Some(check) = slice.check(&progress, core, binding, budget)
+                        {
+                            if check.query.is_empty() {
+                                check.settle(core.state, &mut progress, None, budget);
+                            } else {
+                                self.witness_check = Some(check);
+                            }
+                        }
+                        self.witness_progress = Some(progress);
+                        if self.witness_check.is_some() {
+                            return Ok(Progress::Geometry);
+                        }
+                    }
                     // Source settles the complete endpoint's commitments after
                     // its remains and receiving occurrences, before continuing.
                     advance_commitments(core, self.events(), budget)?;
@@ -1541,6 +1572,7 @@ impl AdvanceCursor {
                         navigation: std::mem::take(&mut self.navigation),
                         entity_routes_pending: self.entity_routes_pending,
                         continuation: self.continuation.take(),
+                        witness_progress: self.witness_progress.take(),
                         release_reviews: std::mem::take(&mut self.release_reviews),
                         events: std::mem::take(&mut self.events),
                         _reservation: self.reservation.take().ok_or_else(invalid)?,

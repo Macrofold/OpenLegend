@@ -83,6 +83,7 @@ impl PhysicalJournal {
                 | Undo::RestoreActor { entity, .. }
                 | Undo::BodyRevision { entity, .. }
                 | Undo::BodyLifecycle { entity, .. }
+                | Undo::FinalBlowApprovals { entity, .. }
                 | Undo::Action { entity, .. } => Some(*entity),
                 Undo::Episode(episode) => Some(episode.entity),
                 _ => None,

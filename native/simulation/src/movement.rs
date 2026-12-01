@@ -506,11 +506,28 @@ struct MotionPreview {
     seconds: f64,
     distance_budget: f64,
     track: MotionTrack,
+    exact: bool,
+    support_changed: bool,
+    knot_limit: Option<usize>,
+    rounded_waypoint: Option<(usize, Point)>,
     reservation: crate::host::ByteReservation,
+}
+impl MotionPreview {
+    fn push(&mut self, at: f64, point: Point) {
+        if self.knot_limit.is_some_and(|limit| self.track.at.len() == limit) {
+            self.exact = false;
+            return;
+        }
+        self.track.at.push(at);
+        self.track.pose.push(point);
+    }
 }
 pub(crate) struct MotionForecast {
     pub track: MotionTrack,
     pub complete: bool,
+    pub exact_ground_track: bool,
+    pub support_changed: bool,
+    pub rounded_waypoint: Option<(usize, Point)>,
     pub reservation: crate::host::ByteReservation,
 }
 
@@ -630,6 +647,10 @@ impl MotionCursor {
         pose.push(point.point());
         cursor.preview = Some(MotionPreview {
             forecast: true,
+            exact: true,
+            support_changed: false,
+            knot_limit: None,
+            rounded_waypoint: None,
             seconds,
             distance_budget,
             track: MotionTrack { at, pose },
@@ -643,14 +664,17 @@ impl MotionCursor {
         &mut self,
         seconds: f64,
         distance_budget: f64,
+        knot_limit: Option<usize>,
         budget: &crate::host::ByteBudget,
     ) -> Result<(), MovementError> {
         if !seconds.is_finite() || seconds <= 0.0 || !distance_budget.is_finite()
             || distance_budget < 0.0 || self.preview.is_some() || self.steps != 0
+            || knot_limit.is_some_and(|limit| limit < 2)
         {
             return Err(MovementError::InvalidPath);
         }
         let count = self.path.len().checked_add(2).ok_or(MovementError::Capacity)?;
+        let count = knot_limit.map_or(count, |limit| count.min(limit));
         let bytes = count
             .checked_mul(std::mem::size_of::<Point>() + std::mem::size_of::<f64>())
             .and_then(|bytes| bytes.checked_add(std::mem::size_of::<MotionPreview>()))
@@ -661,7 +685,8 @@ impl MotionCursor {
         at.push(0.0);
         pose.push(self.position.point());
         self.preview = Some(MotionPreview {
-            forecast: false, seconds, distance_budget,
+            forecast: false, seconds, distance_budget, exact: true, support_changed: false, knot_limit,
+            rounded_waypoint: None,
             track: MotionTrack { at, pose }, reservation,
         });
         Ok(())
@@ -683,13 +708,15 @@ impl MotionCursor {
             .is_some_and(|at| *at < preview.seconds)
             || preview.track.at.len() == 1
         {
-            preview.track.at.push(preview.seconds);
             let last = *preview.track.pose.last().ok_or(MovementError::InvalidAnswer)?;
-            preview.track.pose.push(last);
+            preview.push(preview.seconds, last);
         }
         Ok(Some(MotionForecast {
             track: preview.track,
             complete,
+            exact_ground_track: preview.exact,
+            support_changed: preview.support_changed,
+            rounded_waypoint: preview.rounded_waypoint,
             reservation: preview.reservation,
         }))
     }
@@ -898,6 +925,7 @@ impl MotionCursor {
     }
     fn move_to(&mut self, point: Point, support: String) {
         let from = self.position.point();
+        let support_changed = support != self.position.surface_id;
         let dx = point.x - from.x;
         let dz = point.z - from.z;
         if dx.hypot(dz) > 1e-8 {
@@ -914,18 +942,30 @@ impl MotionCursor {
             surface_id: support,
         };
         if let Some(preview) = &mut self.preview {
+            preview.support_changed |= support_changed;
             if preview.distance_budget > 0.0 {
                 let at = (self.travelled / preview.distance_budget * preview.seconds)
                     .min(preview.seconds);
                 if at > *preview.track.at.last().expect("initial motion sample") {
-                    preview.track.at.push(at);
-                    preview.track.pose.push(self.position.point());
+                    preview.push(at, self.position.point());
                 } else {
-                    *preview
-                        .track
-                        .pose
-                        .last_mut()
-                        .expect("initial motion pose") = self.position.point();
+                    let index = preview.track.pose.len() - 1;
+                    let last = &mut preview.track.pose[index];
+                    let point = self.position.point();
+                    if *last != point {
+                        // Exhausted travel may finish a canonical waypoint
+                        // within the existing physical precision. Preserve its
+                        // earlier foot for sight even if the times coincide.
+                        if self.full_waypoint && self.delta <= self.epsilon
+                            && distance(*last, point) <= self.epsilon
+                            && preview.rounded_waypoint.is_none()
+                        {
+                            preview.rounded_waypoint = Some((index, *last));
+                        } else {
+                            preview.exact = false;
+                        }
+                    }
+                    *last = point;
                 }
             }
         }

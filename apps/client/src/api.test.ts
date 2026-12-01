@@ -129,7 +129,7 @@ it('coalesces presence updates while the previous request is still waiting', asy
   stop();
 });
 
-it('sends a stable page identity and increasing presence order with Resume', async () => {
+it('sends explicit clock controls without changing presence', async () => {
   const fetch = vi
     .fn()
     .mockImplementation(async () =>
@@ -141,17 +141,10 @@ it('sends a stable page identity and increasing presence order with Resume', asy
   await setWorldPaused(true);
   await setWorldPaused(false);
   const requests = fetch.mock.calls.map(([, init]) => JSON.parse(init.body));
-  expect(requests[0]).toMatchObject({ paused: false, presenceSequence: 1 });
-  expect(requests[0].clientId).toEqual(expect.any(String));
-  expect(requests[1]).toEqual({ paused: true });
-  expect(requests[2]).toMatchObject({
-    paused: false,
-    clientId: requests[0].clientId,
-    presenceSequence: 2,
-  });
+  expect(requests).toEqual([{ paused: false }, { paused: true }, { paused: false }]);
 });
 
-it('uses the same identity and ordering for heartbeats, hiding and explicit Resume', async () => {
+it('orders presence independently of explicit clock controls', async () => {
   const send = vi.fn().mockImplementation(async () => Response.json({ ok: true }));
   const beacons = vi.fn().mockReturnValue(true);
   const events = new Map<string, () => void>();
@@ -185,7 +178,7 @@ it('uses the same identity and ordering for heartbeats, hiding and explicit Resu
   expect(send.mock.calls[0]![1].headers['X-OL-Scope']).toBe('scope:1');
   expect(beacons.mock.calls[0]![0]).toContain('scope=scope:1');
   expect(hidden).toEqual({ clientId: heartbeat.clientId, visible: false, sequence: 2 });
-  expect(resumed).toEqual({ paused: false, clientId: heartbeat.clientId, presenceSequence: 3 });
+  expect(resumed).toEqual({ paused: false });
   stop();
   expect(beacons.mock.calls.at(-1)![0]).toContain('scope=scope:1');
 });

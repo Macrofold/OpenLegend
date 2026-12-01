@@ -24,6 +24,16 @@ pub(crate) struct VisionParameters {
     pub field_of_view: f64,
 }
 
+pub(crate) const BODY_UPPER_SIGHT_FRACTION: f64 = 0.85;
+pub(crate) const BODY_CENTER_SIGHT_FRACTION: f64 = 0.5;
+
+pub(crate) fn body_vision_range(from: Point, position: Point, radius: f64) -> bool {
+    let squared = (from.x - position.x).powi(2)
+        + (from.y - position.y).powi(2)
+        + (from.z - position.z).powi(2);
+    squared <= radius.powi(2)
+}
+
 /// Manifest order decides the first detector of each family. Actor bindings
 /// filter that order; the order of IDs in an actor's list is not a priority.
 pub(crate) fn selected_senses<'a>(
@@ -415,10 +425,7 @@ impl SightBatch {
                     let position = target
                         .world_position()
                         .ok_or(SensorError::PhysicalPosition)?;
-                    let squared = (from.x - position.x).powi(2)
-                        + (from.y - position.y).powi(2)
-                        + (from.z - position.z).powi(2);
-                    if squared > vision.radius.powi(2) {
+                    if !body_vision_range(from, position, vision.radius) {
                         SightDecision::Known(false)
                     } else if target.id == observer.id {
                         SightDecision::Known(true)
@@ -432,7 +439,7 @@ impl SightBatch {
                     } else {
                         let first = queries.sight.len();
                         let height = target.body_profile().height;
-                        for fraction in [0.85, 0.5, 0.15] {
+                        for fraction in [BODY_UPPER_SIGHT_FRACTION, BODY_CENTER_SIGHT_FRACTION, 0.15] {
                             queries.sight.push(SightRay {
                                 from: eye,
                                 to: Point {

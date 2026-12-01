@@ -158,7 +158,9 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                                 |menu, read| {
                                     let mut gathering = Vec::new();
                                     let mut resources = resources::CatalogueRows::new(budget)?;
-                                    read.visit_coaching_remedies(|offer|resources.add(coaching::choice("self",offer,controls,budget)?))?;
+                                    read.visit_coaching_remedies(|offer| {
+                                        resources.add(coaching::choice(&scope.actor_id, offer, controls, budget)?)
+                                    })?;
                                     read.visit_contact_choices(|body, offer| {
                                         // Only a deliberately selected empty cast explains how to obtain a tool.
                                         if matches!(&offer, RuntimeCatalogueOffer::Resource(RuntimeResourceOffer::Fish(cast)) if cast.tools.is_empty()) {
@@ -307,9 +309,13 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
         Ok(Err(error)) => return access_failure(error),
         Err(error) => return failed(error),
     }
+    // The read above already verified this session's grant. An object without
+    // a current menu is a local selection failure, not a revoked world scope.
+    let unavailable = || refusal(StatusCode::CONFLICT, "action-context-unavailable",
+        "There are no current actions for that selection.");
     let target = Arc::try_unwrap(linked).unwrap_or_else(|target| (*target).clone());
     let Some(target) = target else {
-        return access_failure(AccessError::Changed);
+        return unavailable();
     };
     match state
         .decisions
@@ -317,7 +323,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
         .await
     {
         Ok(Some(bytes)) => json_response(StatusCode::OK, bytes),
-        Ok(None) => access_failure(AccessError::Changed),
+        Ok(None) => unavailable(),
         Err(error) => failed(error),
     }
 }

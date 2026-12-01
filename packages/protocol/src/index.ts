@@ -570,6 +570,10 @@ export interface EntityView extends Named {
       };
   /** Recent movement between compatible received positions; no route or prediction. */
   observedMoving?: boolean;
+  /** When the current ground position was measured, in game seconds. */
+  positionMeasuredAt?: number;
+  /** Contiguous visible ground motion in increasing game time. */
+  witnessedMotion?: { points: Array<Position & { at: number }> };
   observedCarried?: {
     items: Array<{ itemKindAsObserved: string }>;
     /** An omitted time equals this view's sightConfirmedThrough. */
@@ -627,7 +631,7 @@ export interface EntityView extends Named {
   bodyReference?: string;
   /** Cheap opaque contextual-preference freshness, never a complete action list. */
   contextActionRevision?: string;
-  bodyState?: 'dead' | 'rotting';
+  bodyState?: 'incapacitated' | 'dead' | 'rotting';
   bodyPlan?: 'biped' | 'quadruped' | 'avian';
   /** Observed fraction of the installed simulated departure exposure. */
   departureProgress?: number;
@@ -1129,6 +1133,8 @@ export interface GameView {
     canManageSaves: boolean;
     /** The current controller also has permission to manage world access. */
     canRetryNpcReplies: boolean;
+    /** The current controller can pause or resume the world from the Game menu. */
+    canPauseWorld?: boolean;
     /** Current creator debugging choices, provided only when available. */
     timeSpeeds?: readonly number[];
     /** Creator or access manager: may open the separate World operations console. */
@@ -1271,7 +1277,8 @@ export interface GameView {
     } | null;
     departureNotice?: string;
     scars?: Array<{ id: string; name: string; description: string; treatmentsRemaining: number }>;
-    bodyState?: 'dead' | 'rotting' | 'removed';
+    downed?: { message: string };
+    bodyState?: 'incapacitated' | 'dead' | 'rotting' | 'removed';
     appearance?: EntityView['appearance'];
     portrait?: PortraitArt;
     participation?: 'active' | 'exiting' | 'inactive';

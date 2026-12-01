@@ -16,11 +16,17 @@ const option = (name: string) => {
   const index = args.indexOf(name);
   return index < 0 ? undefined : args[index + 1];
 };
-type Domain = typeof import('../packages/domain/src/index.js');
+type Domain = typeof import('../packages/domain/src/index.js') & {
+  createBaseDiagnosticWorld: typeof import('../packages/domain/src/worlds/base/world.js').createBaseDiagnosticWorld;
+};
 async function load(root: string): Promise<Domain> {
   const spatial = await import(pathToFileURL(resolve(root, 'packages/spatial/src/rapier.ts')).href);
   await spatial.initializeCollisionRuntime();
-  return import(pathToFileURL(resolve(root, 'packages/domain/src/index.ts')).href);
+  const [domain, { createBaseDiagnosticWorld }] = await Promise.all([
+    import(pathToFileURL(resolve(root, 'packages/domain/src/index.ts')).href),
+    import(pathToFileURL(resolve(root, 'packages/domain/src/worlds/base/world.ts')).href),
+  ]);
+  return { ...domain, createBaseDiagnosticWorld };
 }
 const current = await load(resolve(import.meta.dirname, '..'));
 const baselineRoot = option('--baseline-root');
@@ -57,6 +63,7 @@ function command(
 interface Scenario {
   name: string;
   seconds: number;
+  opening?: (domain: Domain) => WorldState;
   setup: (domain: Domain, world: WorldState) => WorldState;
 }
 const scenarios: Scenario[] = [
@@ -145,9 +152,11 @@ const scenarios: Scenario[] = [
   {
     name: 'animal-zero-energy-flight',
     seconds: 240,
+    opening: (d) => d.createBaseDiagnosticWorld(73),
     setup: (_d, w) => {
       setMeter(w, 'bird-1', 'wilderness:energy', 0);
-      entityGet(w.entities, 'bird-1')!.spatial.flight!.waitSeconds = 0;
+      const bird = entityGet(w.entities, 'bird-1')!;
+      bird.spatial.flight = { routeId: bird.spatial.flight!.routeId, next: 1, waitSeconds: 0 };
       return w;
     },
   },
@@ -205,7 +214,7 @@ function capture(world: WorldState) {
   };
 }
 async function run(domain: Domain, scenario: Scenario, callSeconds: number) {
-  let world = scenario.setup(domain, domain.createWorld(73));
+  let world = scenario.setup(domain, scenario.opening?.(domain) ?? domain.createWorld(73));
   const end = world.simTime + scenario.seconds;
   while (world.simTime < end) {
     const result = domain.advanceWorld(world, Math.min(callSeconds, end - world.simTime));

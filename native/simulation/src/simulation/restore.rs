@@ -127,6 +127,7 @@ pub(crate) struct RestoreReconcileCursor {
     round: usize,
     phase: Phase,
     privacy_edit_materialized: bool,
+    open_paused: bool,
     key: CandidateKey,
     temporal_save_limits: crate::received::TemporalSaveLimits,
     durable_identity_through: u64,
@@ -157,6 +158,7 @@ impl RestoreReconcileCursor {
         input: RestoreInput,
         key: CandidateKey,
         limits: HistoryEditLimits,
+        open_paused: bool,
         temporal_save_limits: crate::received::TemporalSaveLimits,
         durable_identity_through: u64,
         budget: &ByteBudget,
@@ -182,6 +184,7 @@ impl RestoreReconcileCursor {
             round: 0,
             phase: Phase::Privacy,
             privacy_edit_materialized: false,
+            open_paused,
             key,
             temporal_save_limits,
             durable_identity_through,
@@ -261,7 +264,7 @@ impl RestoreReconcileCursor {
                     RestoreArchivesStep::Complete(metadata) => metadata,
                 };
                 self.archives = None;
-                self.baseline = Some(apply_restore_archive_baseline(core, metadata, budget)?);
+                self.baseline = Some(apply_restore_archive_baseline(core, metadata, self.open_paused, budget)?);
                 self.phase = Phase::Plan;
             }
             Phase::Plan => {

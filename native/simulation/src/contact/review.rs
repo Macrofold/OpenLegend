@@ -1,12 +1,12 @@
-//! A human's confirmation binds the same current body and strike facts that
-//! the impact consumes. The host owns the expiring, single-use browser offer.
+//! Target confirmation and attack commitment share exact physical life IDs.
+//! The host owns the expiring offer, while the world retains the approval.
 use super::{ContactInjury, ContactKind, ContactRead};
-use crate::body::ZeroHealthOutcome;
 use crate::execution::ExecutionError;
 use crate::host::retained_size::{heap_record, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::simulation::InstalledWorld;
 use crate::state::Entity;
+use crate::text::{JsText, TextRef};
 use crate::values::{deserialize_safe_integer, is_safe_record_id};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,39 @@ pub(crate) enum Review {
     Changed,
 }
 
+/// The installed world picks which lives can be finished after collapse.
+pub(crate) fn protected_target(installed: &InstalledWorld, target: &Entity) -> bool {
+    installed.body_policy.as_ref().zip(target.actor.as_ref()).is_some_and(|(body, actor)| {
+        let body = body.value();
+        body.zero_health.outcome(&actor.controller) == Some(crate::body::ZeroHealthOutcome::Die)
+            && body.lethal_attack_review.as_ref().is_some_and(|rule| {
+                rule.includes_target(
+                    &target.id,
+                    &actor.controller,
+                    actor.capabilities.as_ref().is_some_and(|value| value.cognition),
+                )
+            })
+    })
+}
+
+pub(crate) fn downed_target(installed: &InstalledWorld, target: &Entity) -> bool {
+    protected_target(installed, target)
+        && target.actively_participates()
+        && target.actor.as_ref().is_some_and(|actor| {
+            actor.alive && actor.incapacitated && actor.health == 0.0
+        })
+        && target.world_support().is_some()
+        && target.spatial.fall_velocity.is_none()
+        && target.spatial.flight.is_none()
+}
+
+pub(crate) fn approved_target(source: &Entity, target: &Entity) -> bool {
+    source.physical_life().is_some_and(|life| {
+        target.actor.as_ref().and_then(|actor| actor.final_blow_approvals.as_ref())
+            .and_then(|entries| entries.get(&source.id)) == Some(&life)
+    })
+}
+
 impl StrikePermission {
     /// Heap retained by an independently owned review copy.
     pub fn retained_bytes(&self) -> Option<usize> {
@@ -51,6 +84,12 @@ impl StrikePermission {
 
     pub fn target_life(&self) -> u64 {
         self.target_life
+    }
+
+    /// The one-shot binding can finish only the body that was approved and
+    /// selected for that action. Eligibility is checked again at contact.
+    pub(crate) fn names_target(&self, target: &Entity) -> bool {
+        self.target_id == target.id && target.physical_life() == Some(self.target_life)
     }
 
     pub(crate) fn valid_for_source(&self, actor: &Entity) -> bool {
@@ -114,20 +153,6 @@ pub(crate) fn strike_digest(
     Ok((crate::encoding::sha256_hex(canonical.as_bytes()), custody))
 }
 
-pub(crate) fn timed_strike_digest(
-    definition: ContactRead<'_>,
-    injury: ContactInjury,
-    input: crate::attack_execution::TimedReleaseInput,
-    budget: &ByteBudget,
-) -> Result<(String, ByteReservation), ExecutionError> {
-    let (bound, _base) = strike_digest(definition, injury, budget)?;
-    let meaning = (bound, input);
-    let size = crate::encoding::json_record_len(&meaning).map_err(|_| ExecutionError::Invariant)?;
-    let custody = budget.reserve(size.checked_add(128).ok_or(ExecutionError::Capacity)?)?;
-    let encoded = crate::encoding::json_record(&meaning).map_err(|_| ExecutionError::Invariant)?;
-    Ok((crate::encoding::sha256_hex(encoded.as_bytes()), custody))
-}
-
 pub(crate) fn prepare(
     source: &Entity,
     target: &Entity,
@@ -166,25 +191,6 @@ pub(crate) fn prepare_digest(
     ))
 }
 
-pub(crate) fn check(
-    installed: &InstalledWorld,
-    source: &Entity,
-    target: &Entity,
-    definition: ContactRead<'_>,
-    injury: ContactInjury,
-    permission: Option<&StrikePermission>,
-    budget: &ByteBudget,
-) -> Result<Review, ExecutionError> {
-    check_damage(
-        installed,
-        source,
-        target,
-        injury.maximum(definition.damage),
-        permission,
-        || strike_digest(definition, injury, budget),
-    )
-}
-
 pub(crate) fn check_damage(
     installed: &InstalledWorld,
     source: &Entity,
@@ -193,9 +199,9 @@ pub(crate) fn check_damage(
     permission: Option<&StrikePermission>,
     current_digest: impl FnOnce() -> Result<(String, ByteReservation), ExecutionError>,
 ) -> Result<Review, ExecutionError> {
-    let target_actor = target.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
     if let Some(permission) = permission {
-        if !permission.valid_for_action(source, &target.id, target_actor.physical_life.unwrap_or(0))
+        if !permission.valid_for_source(source) || !permission.names_target(target)
+            || !downed_target(installed, target) || !approved_target(source, target)
         {
             return Ok(Review::Changed);
         }
@@ -206,12 +212,7 @@ pub(crate) fn check_damage(
             Review::Changed
         });
     }
-    let needs_review = installed.body_policy.as_ref().is_some_and(|policy| {
-        let policy = policy.value();
-        policy.lethal_attack_review.is_some()
-            && policy.zero_health.outcome(&target_actor.controller) == Some(ZeroHealthOutcome::Die)
-    });
-    if !needs_review || maximum == 0.0 {
+    if maximum == 0.0 || !downed_target(installed, target) || approved_target(source, target) {
         return Ok(Review::Allowed);
     }
     // A conditional dialog would disclose private target health. The current
@@ -222,11 +223,7 @@ pub(crate) fn check_damage(
     }) {
         return Err(ExecutionError::UnsupportedFamily);
     }
-    Ok(if maximum >= target_actor.health {
-        Review::Required
-    } else {
-        Review::Allowed
-    })
+    Ok(Review::Required)
 }
 
 /// A qualified, scoped player-facing offer. It remains owned by the completed
@@ -235,10 +232,16 @@ pub struct StrikeReviewOffer {
     pub permission: StrikePermission,
     pub title: String,
     pub description: String,
-    pub confirm_label: String,
+    pub confirm_label: JsText,
     pub cancel_label: String,
     pub view: crate::activity::ActivityView,
     _custody: ByteReservation,
+}
+
+pub(crate) enum ReviewControl {
+    Attack { ranged: bool },
+    Prepare { ranged: bool },
+    ReleaseShot,
 }
 
 /// Result of a covered timed release that requires current approval. The
@@ -276,24 +279,23 @@ impl TimedReleaseReview {
             .and_then(|actor| actor.action.as_ref())
             .filter(|action| action.id == action_id)
             .ok_or(ExecutionError::Invariant)?;
-        let rule = state.installed.body_policy.as_ref()
-            .and_then(|policy| policy.value().lethal_attack_review.as_ref())
-            .ok_or(ExecutionError::Invariant)?;
-        let (view, storage, description) = if action.ranged.is_some() {
+        let (view, storage, control) = if action.ranged.is_some() {
             let (view, storage) =
                 ranged_activity_view(state, actor, action, Some(permission.target_id()), budget)?;
-            (view, storage, rule.ranged_description.as_str())
+            (view, storage, ReviewControl::ReleaseShot)
         } else {
             let active = state.activity.active(action_id)
                 .map_err(ExecutionError::Activity)?
                 .ok_or(ExecutionError::Invariant)?;
             let storage = budget.reserve(active.view.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
-            (active.view.clone(), storage, rule.description.as_str())
+            (active.view.clone(), storage, ReviewControl::Attack { ranged: false })
         };
         let name_storage = budget.reserve(action_id.len())?;
         Ok(Self {
             action: action_id.into(),
-            offer: StrikeReviewOffer::new(permission, custody, view, storage, rule, description)?,
+            offer: StrikeReviewOffer::new(
+                permission, custody, view, storage, &state.installed, control,
+            )?,
             _custody: name_storage,
         })
     }
@@ -305,16 +307,31 @@ impl StrikeReviewOffer {
         mut custody: ByteReservation,
         view: crate::activity::ActivityView,
         view_custody: ByteReservation,
-        policy: &crate::body::LethalReviewPolicy,
-        description: &str,
+        installed: &InstalledWorld,
+        control: ReviewControl,
     ) -> Result<Self, ExecutionError> {
+        let policy = installed
+            .body_policy
+            .as_ref()
+            .and_then(|policy| policy.value().lethal_attack_review.as_ref())
+            .ok_or(ExecutionError::Invariant)?;
+        let ranged = match control {
+            ReviewControl::Attack { ranged } | ReviewControl::Prepare { ranged } => ranged,
+            ReviewControl::ReleaseShot => true,
+        };
+        let confirm_label = TextRef::from(policy.confirm_label.as_str());
+        let description = if ranged {
+            &policy.ranged_description
+        } else {
+            &policy.description
+        };
         custody.resize(
             heap_sum([
                 custody.bytes(),
                 size_of::<Self>() - size_of::<StrikePermission>(),
                 policy.title.len(),
                 description.len(),
-                policy.confirm_label.len(),
+                confirm_label.storage_bytes(),
                 policy.cancel_label.len(),
             ])
             .ok_or(ExecutionError::Capacity)?,
@@ -324,7 +341,7 @@ impl StrikeReviewOffer {
             permission,
             title: policy.title.clone(),
             description: description.to_owned(),
-            confirm_label: policy.confirm_label.clone(),
+            confirm_label: confirm_label.to_owned(),
             cancel_label: policy.cancel_label.clone(),
             view,
             _custody: custody,

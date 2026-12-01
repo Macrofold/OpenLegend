@@ -8,6 +8,7 @@ promotion, and platform signing are separate operations.
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import platform
@@ -36,7 +37,12 @@ ART_PLUGINS = (
 )
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
-SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT)
+SCENERY_IMPORT = "tools/prepare_scenery.py"
+WORLD_ART_RENDER = "tools/render_world_art.cjs"
+GLASS_RENDER = "tools/render_glass.cjs"
+MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
+SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
+                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT)
 
 
 def capture(*command, env=None):
@@ -99,7 +105,7 @@ def checkout_project(work, revision):
 def native_target():
     machine = platform.machine().lower()
     if sys.platform == "darwin" and machine == "arm64":
-        return "Mac", "arm64", "RunUAT.sh", "UnrealEditor.app/Contents/MacOS/UnrealEditor"
+        return "Mac", "arm64", "RunUAT.sh", "UnrealEditor-Cmd"
     if sys.platform == "win32" and machine in {"amd64", "x86_64"}:
         return "Win64", "x64", "RunUAT.bat", "UnrealEditor.exe"
     raise ValueError("Use native Python on an Apple Silicon Mac or x64 Windows build host.")
@@ -197,7 +203,62 @@ def run_uat(uat, arguments, env, log):
         ).returncode
 
 
+def neutral_model_height(revision, source, released):
+    """Read the grounded model's authored height in metres, matched to its exact motion export."""
+    prefix = PurePosixPath(source).parent
+    if source.startswith("apps/client/src/props/art-study/"):
+        catalog = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{prefix}/catalog.json"))
+        matches = [asset["bounds"] for asset in catalog["assets"]
+                   if asset.get("animatedFile") == PurePosixPath(source).name
+                   and asset.get("animatedSha256") == released["sha256"]]
+        heights = [box["max"][1] - box["min"][1] for box in matches]
+    else:
+        preparation = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{prefix}/preparation.json"))
+        heights = [entry["heightMetres"] for entry in preparation if entry["runtimeSha256"] == released["sha256"]]
+    if len(heights) != 1 or not math.isfinite(heights[0]) or heights[0] <= 0:
+        raise ValueError(f"Missing neutral height for the selected animated model {source}.")
+    return heights[0]
+
+
+def selected_static_contacts(revision, files):
+    """Resolve the player’s selected appearances against this exact public release."""
+    root = "apps/client/src/props/art-study/"
+    selections = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{root}selections.json"))
+    catalogs = sorted({str(PurePosixPath(path).parent / "catalog.json") for path in files
+                       if path.startswith(root) and path.endswith(".glb")})
+    available = {}
+    for catalog in catalogs:
+        content = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{catalog}"))
+        for asset in content["assets"]:
+            source = str(PurePosixPath(catalog).parent / asset["file"])
+            if source in files:
+                available["study:" + asset["id"]] = (catalog, asset, source)
+    contacts, notices = {}, set()
+    for appearance, selected in selections.items():
+        found = available.get(selected) or available.get(appearance)
+        if not found:
+            continue
+        catalog, asset, source = found
+        if asset.get("animatedFile"):
+            continue
+        sources = [source]
+        if asset.get("depletedFile"):
+            depleted = str(PurePosixPath(catalog).parent / asset["depletedFile"])
+            if depleted in files:
+                sources.append(depleted)
+        # The view may identify the original appearance or the selected export directly.
+        contacts[appearance] = contacts["study:" + asset["id"]] = sources
+        notices.add(catalog)
+    return contacts, notices
+
+
 def prepare_current_art(work, project, editor, revision, env, log):
+    try:
+        from fontTools.ttLib import TTFont
+        from fontTools.varLib.instancer import instantiateVariableFont
+        import brotli  # FontTools needs Brotli to unpack the released WOFF2 fonts.
+    except ImportError as error:
+        raise ValueError("Preparing the released menu fonts requires fonttools[woff].") from error
     recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
     index = json.loads(capture("git", "-C", REPO, "show", f"{revision}:assets/locks/development.json"))
     inputs = {}
@@ -211,10 +272,63 @@ def prepare_current_art(work, project, editor, revision, env, log):
 
     for source in recipe["models"].values():
         add_input(source, "model/gltf-binary")
+    model_yaw = recipe["modelYawDegrees"]
+    if set(model_yaw) - set(recipe["models"].values()) or any(
+        type(yaw) not in (int, float) or not math.isfinite(yaw) for yaw in model_yaw.values()
+    ):
+        raise ValueError("Model yaw must name a selected model source and give its finite angle.")
+    mercenary = recipe["mercenary"]
+    for source in mercenary.values():
+        add_input(source, {".glb": "model/gltf-binary", ".json": "application/json",
+                           ".png": "image/png"}[PurePosixPath(source).suffix])
+    contacts, contact_notices = selected_static_contacts(revision, index["files"])
+    for alias, appearance in recipe["staticAliases"].items():
+        contacts[alias] = contacts[appearance]
+    contact_sources = sorted({path for paths in contacts.values() for path in paths})
+    for source in contact_sources:
+        add_input(source, "model/gltf-binary")
+    item_directory = PurePosixPath(recipe["itemArtDirectory"])
+    item_art = [source for source in index["files"] if PurePosixPath(source).parent == item_directory
+                and source.endswith(".png")]
+    reader_art = item_art + recipe["portraits"]
+    for source in reader_art:
+        add_input(source, "image/png")
     for source in recipe["illustrations"].values():
         add_input(source, "image/png")
     map_source = recipe["map"]
     add_input(map_source, "image/jpeg")
+    skin = "apps/client/src/design-system/gildmoss"
+    kit_source = recipe["menuKit"]
+    add_input(kit_source, "application/json")
+    crest = {state: str(PurePosixPath(kit_source).parent / f"crest/button-{state}@1x.png")
+             for state in ("normal", "hover", "pressed", "unavailable")}
+    filigree = str(PurePosixPath(kit_source).parent / "filigree/frame@1x.png")
+    add_input(filigree, "image/png")
+    for source in crest.values():
+        add_input(source, "image/png")
+    menu_icons = {
+        f"{tone}/{icon}.svg": f"{skin}/icons/svg/{tone}/{icon}.svg"
+        for icon in recipe["menuIcons"] for tone in ("silver", "gold")
+    }
+    menu_icons.update({source.removeprefix(f"{skin}/icons/"): source for source in index["files"]
+                       if source.startswith(f"{skin}/icons/hud/") and source.endswith(".svg")})
+    for source in menu_icons.values():
+        add_input(source, "image/svg+xml")
+    menu_fonts = {family: f"{skin}/fonts/{family}/{family}-latin-wght-normal.woff2"
+                  for family in ("gelasio", "figtree")}
+    menu_fonts["gelasio-italic"] = f"{skin}/fonts/gelasio/gelasio-latin-wght-italic.woff2"
+    for source in menu_fonts.values():
+        add_input(source, "font/woff2")
+    for family in ("gelasio", "figtree"):
+        add_input(f"{skin}/fonts/{family}/OFL.txt", "text/plain")
+    menu_seal = recipe["menuSeal"]
+    add_input(menu_seal, "image/png")
+    add_input(recipe["scenery"], "application/json")
+    panel_root = "apps/client/src/design-system/art/character-panels"
+    add_input(f"{panel_root}/styles.json", "application/json")
+    for source in index["files"]:
+        if source.startswith(panel_root + "/") and source.endswith(("/layout.json", "/plate@2x.png")):
+            add_input(source, "application/json" if source.endswith(".json") else "image/png")
     selected = work / "selected-art.json"
     selected.write_text(json.dumps({"release": index["release"], "files": inputs}), encoding="utf-8")
     workspace = work / "art-source"
@@ -234,10 +348,44 @@ def prepare_current_art(work, project, editor, revision, env, log):
             cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
         )
 
+    # The bundled game's hearth has original procedural art in the client source.
+    # Bake exactly that revision's frames alongside the released art.
+    opening = capture("git", "-C", REPO, "show", f"{revision}:packages/domain/src/worlds/base/config/first-playable/opening.yaml")
+    ground_seed = re.search(r"^seed: (\d+)\s*$", opening, re.MULTILINE).group(1)
+    drawings = work / "art.ts"
+    drawings.write_text(capture("git", "-C", REPO, "show", f"{revision}:apps/client/src/art.ts"), encoding="utf-8")
+    with log.open("ab") as output:
+        subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
+                       cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
+    illustrations = {key: str(workspace / source) for key, source in recipe["illustrations"].items()}
+    illustrations.update({"station:campfire": str(work / "hearth-cold.png"),
+                          "station:campfire#lit": str(work / "hearth-lit.png"),
+                          "practice-target:practice-target": str(work / "practice-target.png")})
+    models = {key: str(workspace / source) for key, source in recipe["models"].items()}
+    for module in ("mercenary-cloth", "cloth-solver"):
+        source = f"apps/client/src/characters/{module}.ts"
+        (work / f"{module}.ts").write_text(capture("git", "-C", REPO, "show", f"{revision}:{source}"),
+                                           encoding="utf-8")
+    parts = work / "mercenary-source.json"
+    parts.write_text(json.dumps({"body": models["mercenary-model"], **{
+        key: str(workspace / source) for key, source in mercenary.items()
+    }}), encoding="utf-8")
+    assembled = work / "Peacock.glb"
+    result = subprocess.run(["node", str(project / MERCENARY_IMPORT), str(parts), str(assembled)],
+                            cwd=REPO, text=True, stdout=subprocess.PIPE, env=env, check=True)
+    mercenary_height = float(result.stdout)
+    models["mercenary-model"] = str(assembled)
+
     # A module-free editor project imports content before the game module is
     # compiled. Both projects use the same logical /Game/CurrentArt root.
     importer = work / "importer"
     importer.mkdir()
+    # glTF imports and mesh section edits occur serially in the commandlet;
+    # async mesh compilation may otherwise wait on an editor tick that never runs.
+    (importer / "Config").mkdir()
+    (importer / "Config" / "DefaultEngine.ini").write_text(
+        "[ConsoleVariables]\nEditor.AsyncStaticMeshCompilation=0\nEditor.AsyncTextureCompilation=0\n",
+        encoding="utf-8")
     import_project = importer / "CurrentArt.uproject"
     import_project.write_text(json.dumps({
         "FileVersion": 3,
@@ -247,13 +395,34 @@ def prepare_current_art(work, project, editor, revision, env, log):
     }), encoding="utf-8")
     driver = importer / Path(ART_IMPORT).name
     shutil.copyfile(project / ART_IMPORT, driver)
+    scenery = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
+                                 workspace / recipe["scenery"], work / "scenery"))
+    panels = json.loads((workspace / panel_root / "styles.json").read_text())
+    tokens = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{skin}/tokens.json"))
+    panels["colors"] = {"meter." + t["name"]: t["value"] for t in tokens["color"]["tokens"]
+                       if t["name"] in ("health", "food", "energy")}
+    frame_request = {}
+    for entry in panels["styles"]:
+        style = entry["id"]
+        layout = json.loads((workspace / panel_root / entry["layout"]).read_text())
+        if layout["id"] != style or style in frame_request or not re.fullmatch(r"[a-z0-9-]+", style):
+            raise ValueError(f"Invalid character frame {style}")
+        frame_request[style] = str(workspace / panel_root / style / "plate@2x.png")
+        # Preserve the release's own coordinates; no per-style UI code or copies of the artwork.
+        positions = layout["layout"]
+        entry.update(portrait=positions["portrait"], lockButton=positions["lockButton"], needs=positions["glass"]["needs"],
+                     statuses=positions["glass"]["statuses"], rows=positions["needs"]["rows"])
     request = importer / "art-request.json"
     request.write_text(json.dumps({
-        "models": {
-            appearance: str(workspace / source) for appearance, source in recipe["models"].items()
-        },
-        "illustrations": {key: str(workspace / source) for key, source in recipe["illustrations"].items()},
+        "contacts": {source: str(workspace / source) for source in contact_sources},
+        "scenery": scenery,
+        "groundPaint": {kind: str(work / f"painted-{kind}.png") for kind in ("grass", "earth")},
+        "models": models,
+        "readerArt": {source: str(workspace / source) for source in reader_art},
+        "illustrations": illustrations,
         "map": str(workspace / map_source),
+        "menuSeal": str(workspace / menu_seal),
+        "characterFrames": frame_request,
     }), encoding="utf-8")
     with log.open("ab") as output:
         subprocess.run(
@@ -265,6 +434,9 @@ def prepare_current_art(work, project, editor, revision, env, log):
         )
     imported = json.loads(request.with_name("art-bindings.json").read_text(encoding="utf-8"))
     bindings, map_texture = imported["models"], imported["map"]
+    seal_texture = imported["menuSeal"]
+    if not re.fullmatch(r"/Game/CurrentArt/Interface/[\w.-]+", seal_texture):
+        raise ValueError("The Unreal importer did not return the released game menu seal.")
     if not re.fullmatch(r"/Game/CurrentArt/Map/[\w.-]+", map_texture):
         raise ValueError("The Unreal importer did not return the released map texture.")
     if bindings.keys() != recipe["models"].keys() or not all(
@@ -273,43 +445,156 @@ def prepare_current_art(work, project, editor, revision, env, log):
         for paths in bindings.values()
     ):
         raise ValueError("The Unreal importer did not return one binding per released model.")
-    illustrations = imported["illustrations"]
-    if illustrations.keys() != recipe["illustrations"].keys() or not all(
+    pictures = imported["illustrations"]
+    if pictures.keys() != illustrations.keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/Illustration[0-9]+/[\w.-]+", path)
-        for path in illustrations.values()
+        for path in pictures.values()
     ):
         raise ValueError("The Unreal importer did not return each released illustration.")
-    bindings.update({key: [path] for key, path in illustrations.items()})
+    for key, source in recipe["models"].items():
+        height = mercenary_height if key == "mercenary-model" else neutral_model_height(revision, source, inputs[source])
+        bindings[key].insert(0, str(height))
+    bindings.update({key: [path] for key, path in pictures.items()})
+    # Preserve the game's 1.65 m drawing canvas, including its transparent sky above the fire.
+    for key, frames in (("station:campfire", "1"), ("station:campfire#lit", "3")):
+        bindings[key] = ["picture", "1.65", frames, pictures[key]]
+    bindings["practice-target:practice-target"] = ["picture", "1.6", "1", pictures["practice-target:practice-target"]]
+    contact_meshes = imported["contacts"]
+    if contact_meshes.keys() != set(contact_sources) or not all(
+        re.fullmatch(r"/Game/CurrentArt/Contact[0-9]+/[\w./·-]+", path)
+        for path in contact_meshes.values()
+    ):
+        raise ValueError("Expected one cooked static mesh for every selected contact model.")
+    for appearance, sources in contacts.items():
+        if appearance in bindings:
+            raise ValueError(f"Conflicting static and animated or illustrated art for {appearance}.")
+        bindings[appearance] = ["static", contact_meshes[sources[0]]]
+        if len(sources) > 1:
+            bindings[appearance + "#depleted"] = ["static", contact_meshes[sources[1]]]
     shutil.copytree(importer / "Content" / "CurrentArt", project / "Content" / "CurrentArt")
+    # Native Slate reads the same standalone SVGs as the browser. Its FreeType
+    # build requires unpacking the webfont container before loading a typeface.
+    interface = project / "Content/Slate/Gildmoss"
+    for name, source in menu_icons.items():
+        target = interface / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(workspace / source, target)
+    kit = json.loads((workspace / kit_source).read_text(encoding="utf-8"))
+    glass_recipe = work / "jade-glass-material.ts"
+    glass_recipe.write_text(capture("git", "-C", REPO, "show",
+                                    f"{revision}:apps/client/src/design-system/jade-glass-material.ts"), encoding="utf-8")
+    hud_tokens = work / "hud-gradients.json"
+    theme = json.loads(capture("git", "-C", REPO, "show",
+                               f"{revision}:apps/client/src/design-system/tokens/tokens.json"))["themes"]["gildmoss"]["variables"]
+    hud_tokens.write_text(json.dumps({key: theme[key] for key in (
+        "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky"
+    )}), encoding="utf-8")
+    frame = kit["parts"]["filigree.frame"]
+    if frame["files"]["1x"]["path"].removeprefix("exports/") != filigree:
+        raise ValueError("Filigree frame differs from the selected kit.")
+    shutil.copyfile(workspace / filigree, interface / "filigree.png")
+    crest_bindings = []
+    crest_images = {}
+    for state, source in crest.items():
+        part = kit["parts"][f"crest.button-{state}"]
+        if part["files"]["1x"]["path"].removeprefix("exports/") != source:
+            raise ValueError(f"The released Crest {state} button differs from its kit.")
+        width, height = part["size"]
+        top, right, bottom, left = part["slice"]
+        margins = (left / width, top / height, right / width, bottom / height)
+        # Slate measures nine-slice corners in actual texture pixels. Match the
+        # browser's 32-pixel control to the kit's designed face before slicing.
+        scale = 32 / kit["parts"]["crest.button-normal"]["designSize"][1]
+        size = [round(width * scale), round(height * scale)]
+        crest_images[state] = {"path": str(workspace / source), "size": size}
+        crest_bindings.append("|".join((state, *(str(value) for value in (*size, *margins)))))
+    crest_plan = work / "crest-images.json"
+    crest_plan.write_text(json.dumps(crest_images), encoding="utf-8")
+    with log.open("ab") as output:
+        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens),
+                        str(crest_plan)], cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
+                       check=True, timeout=120)
+    for family, source in menu_fonts.items():
+        with TTFont(workspace / source) as font:
+            font.flavor = None
+            # These are the title and control weights selected in the Gildmoss theme.
+            native_font = instantiateVariableFont(font, {"wght": {"gelasio": 600, "gelasio-italic": 400, "figtree": 500}[family]})
+            native_font.save(interface / f"{family}.ttf")
+    for family in ("gelasio", "figtree"):
+        shutil.copyfile(workspace / f"{skin}/fonts/{family}/OFL.txt", interface / f"{family}-OFL.txt")
+    for entry in panels["styles"]:
+        entry["texture"] = imported["characterFrames"][entry["id"]]
+        if not entry["texture"].startswith("/Game/CurrentArt/CharacterFrame"):
+            raise ValueError("Missing cooked character frame")
+    (interface / "CharacterFrames.json").write_text(json.dumps(panels), encoding="utf-8")
     release = index["release"]
     config = project / "Config" / "DefaultGame.ini"
     contents = config.read_text(encoding="utf-8")
     cook = '[/Script/UnrealEd.ProjectPackagingSettings]\n'
     contents = contents.replace(cook, cook + '+DirectoriesToAlwaysCook=(Path="/Game/CurrentArt")\n', 1)
+    contents = contents.replace(cook, cook + '+DirectoriesToAlwaysStageAsUFS=(Path="Slate/Gildmoss")\n', 1)
     fields = {
         "OwnerKind": release["owner"]["kind"], "OwnerId": release["owner"]["id"],
         "AssetId": release["assetId"], "RevisionId": release["revisionId"],
         "ManifestSha256": release["manifestSha256"],
         "MapFile": map_source, "MapTexture": map_texture,
+        "TerrainMaterial": imported["terrainMaterial"],
+        "PictureMask": imported["pictureMask"], "SceneReveal": imported["sceneReveal"],
+        "MenuSeal": seal_texture,
     }
     settings = [contents.rstrip(), "", "[OpenLegend.Art]"]
     settings.extend(f"{key}={json.dumps(value)}" for key, value in fields.items())
+    reader_textures = imported["readerArt"]
+    if reader_textures.keys() != set(reader_art) or not all(
+        re.fullmatch(r"/Game/CurrentArt/ReaderArt/[\w.-]+", path) for path in reader_textures.values()
+    ):
+        raise ValueError("Missing cooked reader artwork from the selected public release.")
+    for kind, source in recipe["illustrations"].items():
+        if not source.startswith(panel_root) and source not in reader_art:
+            settings.append(f"+ReaderArt={json.dumps(source + '|' + pictures[kind])}")
+    settings.extend(f"+ReaderArt={json.dumps(key + '|' + path)}" for key, path in reader_textures.items())
+    settings.append("MenuFiligree=" + "|".join(map(str, [*frame["size"], *frame["slice"], *frame["outset"]])))
+    settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
+    settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
+    structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))
+    settings.extend(
+        f"+Structure={json.dumps(role + ':' + material + '|' + color)}"
+        for role, materials in structure_colors.items() for material, color in materials.items()
+    )
     settings.extend(
         f"+Model={json.dumps('|'.join((key, *paths)), ensure_ascii=False)}"
         for key, paths in bindings.items()
     )
+    settings.extend(
+        f"+ModelYaw={json.dumps(f'{key}|{model_yaw[source]}')}"
+        for key, source in recipe["models"].items() if source in model_yaw
+    )
+    if imported["scenery"].keys() != scenery.keys():
+        raise ValueError("Unreal did not import all released scenery shapes.")
+    for key, path in imported["scenery"].items():
+        if not re.fullmatch(r"/Game/CurrentArt/Scenery[0-9]+/[\w./-]+", path):
+            raise ValueError("Expected a cooked static scenery mesh.")
+        settings.append(f"+Scenery={json.dumps(key + '|' + path)}")
     config.write_text("\n".join(settings) + "\n", encoding="utf-8")
     notices = work / "notices"
     notices.mkdir()
-    for name in recipe["notices"]:
+    for name in sorted(set(recipe["notices"]) | contact_notices):
         path = Path(name)
         out = notices / path.parent.name / path.name
         out.parent.mkdir(exist_ok=True)
         out.write_text(capture("git", "-C", REPO, "show", f"{revision}:{name}") + "\n", encoding="utf-8")
     return {
-        "release": release, "models": {source: inputs[source] for source in recipe["models"].values()},
+        "staticContacts": {source: inputs[source] for source in contact_sources},
+        "scenery": {"path": recipe["scenery"], **inputs[recipe["scenery"]]},
+        "release": release, "models": {source: inputs[source] for source in
+                                       [*recipe["models"].values(), *mercenary.values()]},
         "illustrations": {source: inputs[source] for source in recipe["illustrations"].values()},
         "map": {"path": map_source, **inputs[map_source]},
+        "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
+        "characterPanels": {source: entry for source, entry in inputs.items() if source.startswith(panel_root + "/")},
+        "menuArtwork": {source: inputs[source] for source in
+                       [kit_source, filigree, *crest.values(), *menu_icons.values(), *menu_fonts.values(),
+                        *(f"{skin}/fonts/{family}/OFL.txt" for family in ("gelasio", "figtree"))]},
     }, notices
 
 

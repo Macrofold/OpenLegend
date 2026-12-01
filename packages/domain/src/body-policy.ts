@@ -256,15 +256,25 @@ export function validateBodyPolicy(
     text(policy.combat.unavailableText);
   }
   if (policy.lethalAttackReview !== null) {
-    fields(policy.lethalAttackReview, [
+    const review = policy.lethalAttackReview;
+    const labels = [
       'title',
       'description',
       'rangedDescription',
       'confirmLabel',
-      'prepareLabel',
+      'confirmedText',
       'cancelLabel',
-    ]);
-    for (const value of Object.values(policy.lethalAttackReview)) text(value);
+    ] as const;
+    fields(review, [...labels, 'targetControllers', 'targetIds', 'includeCognitiveTargets']);
+    for (const label of labels) text(review[label]);
+    if (
+      !Array.isArray(review.targetControllers) ||
+      review.targetControllers.some((target) => !['player', 'npc', 'native'].includes(target)) ||
+      !Array.isArray(review.targetIds) ||
+      !review.targetIds.every(isSafeRecordId) ||
+      typeof review.includeCognitiveTargets !== 'boolean'
+    )
+      throw new Error('Invalid final-blow review targets.');
   }
   if (
     typeof policy.id !== 'string' ||

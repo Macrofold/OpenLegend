@@ -208,18 +208,28 @@ impl Store {
                 Err(StoreError::InvalidRecord | StoreError::DamagedInstallation) => false,
                 Err(error) => return Err(CommitError::RolledBack(error)),
             };
-        let file_id = if slot_id == pre_load::ID {
-            self.pre_load_file(&expected.world_id)
+        let opening = live.and_then(|(load, _)| load.opening.as_ref());
+        let slot = if let Some(opening) = opening {
+            if opening.world() != expected.world_id {
+                return Err(CommitError::RolledBack(StoreError::StaleCut));
+            }
+            opening.read_checkpoint(self).await.map_err(|error| {
+                eprintln!("Could not read the reviewed scenario start: {error}");
+                CommitError::RolledBack(StoreError::InvalidRecord)
+            })?
+        } else {
+            let file_id = if slot_id == pre_load::ID {
+                self.pre_load_file(&expected.world_id)
+                    .await
+                    .map_err(CommitError::RolledBack)?
+                    .ok_or(CommitError::RolledBack(StoreError::InvalidRecord))?
+            } else {
+                slot_id.to_owned()
+            };
+            self.retained_checkpoint(directory.to_owned(), file_id, expected.world_id.clone())
                 .await
                 .map_err(CommitError::RolledBack)?
-                .ok_or(CommitError::RolledBack(StoreError::InvalidRecord))?
-        } else {
-            slot_id.to_owned()
         };
-        let slot = self
-            .retained_checkpoint(directory.to_owned(), file_id, expected.world_id.clone())
-            .await
-            .map_err(CommitError::RolledBack)?;
         let selected_source = match (live.and_then(|(load,_)|load.authorized.lab_permit()), &slot.scenario) {
             (Some(permit),Some(scenario)) => Some(permit.for_source(scenario.origin.as_ref()).await
                 .map_err(|_|CommitError::RolledBack(StoreError::Cancelled))?),
@@ -510,6 +520,7 @@ impl Store {
             (ledger, Some(custody))
         };
         let models = live.and_then(|(load, _)| load.models.as_deref());
+        let open_paused = live.is_none_or(|(load, _)| load.opening.is_none());
         match (self.scenario_namespace.get(), &slot.scenario) {
             (Some(namespace), Some(scenario)) => scenario.restore(tx, *namespace, models).await?,
             (None, None) => {}
@@ -582,7 +593,7 @@ impl Store {
             None
         };
         let (mut session, key) = native_work(host, move || {
-            let key = session.begin_restore_direct(restore_input, materials).map_err(runtime)?;
+            let key = session.begin_restore_direct(restore_input, materials, open_paused).map_err(runtime)?;
             Ok((session, key))
         }).await?;
         drop((restore_custody, privacy_custody));

@@ -369,6 +369,9 @@ pub enum PhysicalQueryStatus {
 #[serde(deny_unknown_fields)]
 pub struct ConvexViewQuery {
     pub from: Point,
+    /// Second endpoint of an observed eye's actual linear movement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_end: Option<Point>,
     pub target: Vec<Point>,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub allowance: u64,

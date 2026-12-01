@@ -42,6 +42,28 @@ fn clearance(other: &Entity, policy: &ReincarnationPolicy) -> f64 {
 }
 
 impl CommandCursor {
+    pub(super) fn drive_downed_exit(
+        &mut self, core: &mut CoreMutation<'_>, answer: Option<CommandAnswer>,
+    ) -> Result<Progress, ExecutionError> {
+        use crate::body::{BodyAnswer, BodyStep};
+        let answer = match answer {
+            Some(CommandAnswer::Occurrence(value)) => Some(BodyAnswer::Occurrence(value)),
+            Some(CommandAnswer::Personal(value)) => Some(BodyAnswer::Personal(value)),
+            None => None,
+            _ => return Err(ExecutionError::UnfinishedOccurrence),
+        };
+        let body = self.downed_exit.as_mut().ok_or(ExecutionError::Invariant)?;
+        match body.step(core, answer)? {
+            BodyStep::Occurrence(event) => Ok(Progress::Occurrence(event)),
+            BodyStep::Personal(_) => Ok(Progress::Personal),
+            BodyStep::Complete => {
+                self.downed_exit = None;
+                self.phase = Phase::Done;
+                self.drive(core, None)
+            }
+        }
+    }
+
     pub(super) fn start_respawn(
         &mut self,
         core: &mut CoreMutation<'_>,
@@ -65,6 +87,17 @@ impl CommandCursor {
             .get(id)
             .and_then(|entity| entity.actor.as_ref())
             .ok_or(ExecutionError::MissingActor)?;
+        if actor.alive && actor.incapacitated && actor.health == 0.0
+            && actor.controller == policy.qualifying_controller
+        {
+            let body = crate::body::BodyReconcileCursor::new(id, &self.command.envelope().id, &self.budget)?
+                .with_zero_health_outcome(crate::body::ZeroHealthOutcome::Die);
+            self.reserve(policy.give_up_text.len() + 32)?;
+            self.outcome = Some(outcome(true, "gave-up-life", &policy.give_up_text));
+            self.downed_exit = Some(Box::new(body));
+            self.phase = Phase::DownedExit;
+            return self.drive_downed_exit(core, None);
+        }
         let Some(death) = actor
             .pending_death
             .as_ref()

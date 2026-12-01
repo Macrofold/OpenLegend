@@ -55,6 +55,8 @@ PostgreSQL is the only database for game state. For database-dependent checks, g
 
 ### Run and report the selected checks
 
+Always start Unreal client tests in windowed mode (`-windowed`). As of November 30, 2026, Computer Use fails to attach to the full-screen Unreal client on macOS.
+
 Use pinned Prettier on the changed files it supports. Select other checks by impact.
 
 | Affected work                            | Check                                                                |

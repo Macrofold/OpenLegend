@@ -18,6 +18,7 @@ import {
   ACTIVITY_LIMITS,
 } from '../packages/domain/src/action-experience.js';
 import { SIGHT_BODY_FRACTIONS } from '../packages/domain/src/perception.js';
+import { selectedObservationRules } from '../packages/domain/src/world-composition.js';
 import { talkUnavailableReason } from '../apps/server/src/observed-body-view.js';
 import { practiceEvidenceHeader } from '../apps/server/src/player-self-view.js';
 import { authoredRecipeView } from '../apps/server/src/recipe-view.js';
@@ -77,6 +78,8 @@ export function rustGameServerScenePolicy(world: WorldState) {
       reincarnation: reincarnation
         ? {
             message: reincarnation.deathText,
+            downedText: reincarnation.downedText,
+            giveUpLabel: reincarnation.giveUpLabel,
             retainedLabel: reincarnation.retainedLabel,
             lostLabel: reincarnation.lostLabel,
             scars: reincarnation.scars.map(({ id, name, description }) => ({
@@ -173,6 +176,7 @@ export function rustGameServerScenePolicy(world: WorldState) {
     observed: {
       bodyKinds: rules.observedBodyKinds,
       fallbackBodyKind: rules.observedBodyFallback,
+      downedOutward: selectedObservationRules(world).outward.incapacitated,
       portraits: world.presentation?.portraits,
       itemArt: world.presentation?.itemArt,
       talkUnavailable: talkUnavailableReason,

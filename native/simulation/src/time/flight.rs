@@ -367,6 +367,12 @@ struct FlightLeg {
     _storage: ByteReservation,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum AirMotion {
+    Flight,
+    Fall,
+}
+
 pub(super) enum FlightStep {
     Geometry,
     Event(StagedOccurrence),
@@ -398,7 +404,7 @@ impl FlightCursor {
         binding: GeometryBinding,
         mut answers: Option<GeometryAnswers>,
         budget: &ByteBudget,
-        mut record_motion: impl FnMut(EntityHandle, Point, Point) -> Result<(), ExecutionError>,
+        mut record_motion: impl FnMut(EntityHandle, AirMotion, Point, Point) -> Result<(), ExecutionError>,
     ) -> Result<FlightStep, ExecutionError> {
         while let Some(&handle) = flyers.get(self.next) {
             let entity = core
@@ -524,7 +530,7 @@ impl FlightCursor {
                 core.physical()
                     .set_flight_position(&id, plan.destination, surface)?;
                 if position != plan.destination {
-                    record_motion(handle, position, plan.destination)?;
+                    record_motion(handle, AirMotion::Flight, position, plan.destination)?;
                 }
                 if let Some((next, _held)) = next {
                     let reconsider = next.awaiting_choice.is_some()
@@ -552,7 +558,7 @@ impl FlightCursor {
                 if self.seconds > 0.0 {
                     let (next, event) = advance_fall(core, handle, velocity, self.seconds, budget)?;
                     if position != next {
-                        record_motion(handle, position, next)?;
+                        record_motion(handle, AirMotion::Fall, position, next)?;
                     }
                     if let Some(event) = event {
                         return Ok(FlightStep::Event(event));
@@ -570,7 +576,7 @@ impl FlightCursor {
                     .as_ref()
                     .is_some_and(|actor| actor.alive && !actor.incapacitated)
             {
-                end_air_progress(core, handle, Some(0.0))?;
+                core.physical().end_air_progress(handle, Some(0.0))?;
                 self.next += 1;
                 continue;
             }
@@ -1009,58 +1015,10 @@ fn refuse_flight_leg(
         .ok_or(ExecutionError::Invariant)?;
     if flight.stop_at_landing.is_some() {
         let fall = support(entity).is_none().then_some(0.0);
-        end_air_progress(core, handle, fall)?;
+        core.physical().end_air_progress(handle, fall)?;
     } else if flight.native_locomotion.is_some() {
         core.physical().await_flight_choice(handle)?;
         review_flight_now(core, handle)?;
-    }
-    Ok(())
-}
-
-/// An unavailable attached movement cannot leave a saved reference to its old
-/// route. The body may fall, while the private controller can still review.
-fn end_air_progress(
-    core: &mut CoreMutation<'_>,
-    handle: EntityHandle,
-    fall: Option<f64>,
-) -> Result<(), ExecutionError> {
-    let entity = core
-        .state
-        .physical
-        .entities
-        .resolve(handle)
-        .ok_or(ExecutionError::Invariant)?;
-    let owns_flight = entity
-        .spatial
-        .flight
-        .as_ref()
-        .and_then(|flight| flight.native_locomotion.as_ref())
-        .is_some_and(|binding| {
-            entity
-                .animal
-                .as_ref()
-                .and_then(|state| state.episode.as_ref())
-                .is_some_and(|episode| episode.id == binding.episode_id)
-        });
-    let id_bytes = entity.id.len();
-    core.physical().reserve_response_growth(id_bytes)?;
-    let id = core
-        .state
-        .physical
-        .entities
-        .resolve(handle)
-        .ok_or(ExecutionError::MissingEntity)?
-        .id
-        .clone();
-    let mut mutation = core.physical();
-    mutation.replace_flight(handle, None, fall)?;
-    if owns_flight {
-        mutation
-            .snapshot_episode(&id)?
-            .as_mut()
-            .ok_or(ExecutionError::Invariant)?
-            .movement = None;
-        mutation.behavior_changed(&id, false)?;
     }
     Ok(())
 }

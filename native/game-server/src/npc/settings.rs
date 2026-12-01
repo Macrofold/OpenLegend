@@ -8,12 +8,12 @@ use super::decide::{
 use crate::narrator::{NarratorMacrofold, NarratorModel};
 use crate::provider_transport::{
     ProviderDestination, ProviderRoute,
-    deployment::{Deployment, DeploymentSelection, ModelBinding, OutputPolicy, canonical_uuid},
+    deployment::{Deployment, DeploymentSelection, ModelBinding, OutputMode, OutputPolicy, present_uuid},
     macrofold::BillingMode,
 };
 use openlegend_simulation::values::deserialize_present_safe_integer;
 use serde::Deserialize;
-use std::{sync::Arc, time::Duration};
+use std::{collections::BTreeMap, sync::Arc, time::Duration};
 use uuid::Uuid;
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -23,12 +23,15 @@ type Error = Box<dyn std::error::Error + Send + Sync>;
 struct ModelTargets {
     #[serde(deserialize_with = "deserialize_present_safe_integer")]
     schema_version: Option<u64>,
-    #[serde(deserialize_with = "canonical_uuid")]
-    workspace_id: Uuid,
+    #[serde(default, deserialize_with = "present_uuid")]
+    workspace_id: Option<Uuid>,
+    #[serde(default)]
     purposes: Purposes,
+    #[serde(default)]
+    catalog_structured_output: BTreeMap<String, OutputMode>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Purposes {
     #[serde(default, deserialize_with = "supplied")]
@@ -88,12 +91,23 @@ impl ModelTargets {
             )
         })?;
         let purposes = &settings.purposes;
+        let has_deployments = purposes.judgment.is_some()
+            || purposes.npc_response_fast.is_some()
+            || purposes.npc_response_complex.is_some();
         if settings.schema_version != Some(1)
-            || (purposes.judgment.is_none()
-                && purposes.npc_response_fast.is_none()
-                && purposes.npc_response_complex.is_none())
+            || (!has_deployments && settings.catalog_structured_output.is_empty())
         {
-            return Err("OPENLEGEND_MODEL_TARGETS_JSON requires schema_version 1 and at least one supported purpose".into());
+            return Err("OPENLEGEND_MODEL_TARGETS_JSON requires schema_version 1 and a deployment purpose or catalog format".into());
+        }
+        if has_deployments && settings.workspace_id.is_none() {
+            return Err("OPENLEGEND_MODEL_TARGETS_JSON deployment purposes require workspace_id".into());
+        }
+        if settings.catalog_structured_output.keys().any(|model| {
+            model.len() > 128 || !model.contains('/') || !model.bytes().all(|part| {
+                part.is_ascii_alphanumeric() || b"_./:-".contains(&part)
+            })
+        }) {
+            return Err("Catalog output format requires exact namespaced Macrofold model IDs".into());
         }
         Ok(Some(settings))
     }
@@ -104,6 +118,9 @@ impl ModelTargets {
         fast: Option<&Model>,
         complex: Option<&Model>,
     ) -> (Option<Model>, Option<Model>) {
+        let Some(workspace_id) = self.workspace_id else {
+            return (None, None);
+        };
         let mut deployments = Vec::<Arc<Deployment>>::new();
         let mut bind = |model_binding, output| {
             let owner = match deployments
@@ -113,7 +130,7 @@ impl ModelTargets {
                 Some(entry) => entry.clone(),
                 None => {
                     let entry = Deployment::new(DeploymentSelection {
-                        workspace_id: self.workspace_id,
+                        workspace_id,
                         model_binding,
                     });
                     deployments.push(entry.clone());
@@ -199,11 +216,19 @@ impl ModelTargets {
                 ),
             );
         }
-        values.insert(
-            "macrofoldDeploymentWorkspace".to_owned(),
-            json!(self.workspace_id),
-        );
+        if let Some(workspace_id) = self.workspace_id {
+            values.insert("macrofoldDeploymentWorkspace".to_owned(), json!(workspace_id));
+        }
+        if !self.catalog_structured_output.is_empty() {
+            values.insert("macrofoldCatalogStructuredOutput".to_owned(), json!(self.catalog_structured_output));
+        }
     }
+}
+
+fn catalog_output_mode(targets: Option<&ModelTargets>, model: &str) -> OutputMode {
+    targets
+        .and_then(|targets| targets.catalog_structured_output.get(model).copied())
+        .unwrap_or(OutputMode::JsonSchema)
 }
 
 impl super::Director {
@@ -413,12 +438,13 @@ pub(super) fn from_env(
             _ => return Err("MACROFOLD_BILLING_MODE must be byok or managed".into()),
         };
         let general_connection = optional("MACROFOLD_PROVIDER_CONNECTION_ID")?;
-        let wrap = |requested,
+        let wrap = |requested: String,
                     amount_micro_usd,
                     output_tokens,
                     effort,
                     connection|
          -> Result<Model, Error> {
+            let output_mode = catalog_output_mode(targets.as_ref(), &requested);
             Ok(Model {
                 destination: ProviderDestination::new(
                     ProviderRoute::Macrofold,
@@ -433,6 +459,7 @@ pub(super) fn from_env(
                 macrofold: Some(MacrofoldCatalog {
                     billing,
                     connection,
+                    output_mode,
                 }),
             })
         };
@@ -631,20 +658,23 @@ fn nano_model(
     let (model, interactive) = if let Some(fast) = assigned
         && let Some(route) = &fast.macrofold
     {
+        let models = models.expect("configured Macrofold");
+        let requested = setting("MACROFOLD_SUMMARY_MODEL", "openai/gpt-5-nano")?;
         (
             Model {
                 destination: fast.destination.clone(),
-                requested: setting("MACROFOLD_SUMMARY_MODEL", "openai/gpt-5-nano")?,
+                macrofold: Some(MacrofoldCatalog {
+                    billing: route.billing,
+                    connection: route.connection.clone(),
+                    output_mode: catalog_output_mode(models.targets.as_ref(), &requested),
+                }),
+                requested,
                 amount_micro_usd: fast.amount_micro_usd,
                 output_tokens,
                 effort: Some("low"),
                 deployment: None,
-                macrofold: Some(MacrofoldCatalog {
-                    billing: route.billing,
-                    connection: route.connection.clone(),
-                }),
             },
-            models.expect("configured Macrofold").interactive,
+            models.interactive,
         )
     } else {
         let Some(token) = optional("OPENAI_API_KEY")? else {
@@ -805,6 +835,7 @@ pub(super) fn narrator_model(
             macrofold: Some(NarratorMacrofold {
                 billing: route.billing,
                 connection: route.connection.clone(),
+                output_mode: route.output_mode,
             }),
             timeout,
         }));

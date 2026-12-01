@@ -88,7 +88,6 @@ enum Phase {
     ApproachEndpoint,
     ApproachRoute,
     Reach,
-    ReviewRefused,
     Body,
     Interrupt,
     BodyEvent,
@@ -825,7 +824,6 @@ impl ImpactCursor {
                         return Ok(ContactStep::Invalidated);
                     }
                 }
-                Phase::ReviewRefused => return Ok(ContactStep::Invalidated),
                 Phase::Body => {
                     let answer = match answer.take() {
                         None => None,
@@ -962,43 +960,10 @@ impl ImpactCursor {
     /// signed explicit release (or its already checked live clock input) can
     /// commit the personal timing evidence.
     fn admit_manual_release(&mut self, core: &mut CoreMutation<'_>) -> Result<bool, ExecutionError> {
-        use super::review::{self, Review};
-        let (source, action) = self.source(&core.state.physical.entities)?;
+        let (_, action) = self.source(&core.state.physical.entities)?;
         let timing = action.attack_execution.as_deref().ok_or(ExecutionError::Invariant)?;
         let request = self.requested.as_ref().ok_or(ExecutionError::Invariant)?;
-        let target = core.state.physical.entities.get(&self.target).ok_or(ExecutionError::Invariant)?;
-        let installed = &core.state.installed;
-        let definition = ContactRead::action(installed, &core.state.physical.entities, source, action)
-            .ok_or(ExecutionError::Invariant)?;
-        let injury = super::ContactInjury::read(installed, source, target)?;
         let release = timing.assess(request.input)?;
-        let digest = || review::timed_strike_digest(definition, injury, request.input, &self.budget);
-        let maximum = injury.maximum(definition.damage * release.injury_factor);
-        let checked = review::check_damage(
-            installed, source, target, maximum, request.permit.as_deref(), digest,
-        )?;
-        // A readiness-time change may require new explicit approval. It can
-        // never turn an old permission into a freshly allowed automatic hit.
-        let checked = if request.refresh_review && matches!(checked, Review::Changed)
-            && matches!(review::check_damage(installed, source, target, maximum, None, digest)?, Review::Required)
-        {
-            Review::Required
-        } else {
-            checked
-        };
-        match checked {
-            Review::Allowed => {}
-            Review::Required => {
-                let (digest, _scratch) = digest()?;
-                let (permission, mut storage) = review::prepare_digest(source, target, &digest, &self.budget)?;
-                storage.resize(storage.bytes().checked_add(size_of::<ByteReservation>())
-                    .ok_or(ExecutionError::Capacity)?)?;
-                self.requested.as_mut().ok_or(ExecutionError::Invariant)?.review =
-                    Some(Box::new((permission, storage)));
-                return Ok(false);
-            }
-            Review::Changed => return Ok(false),
-        }
         if !timing.ready {
             if !request.may_wait || timing.pending_release.is_some() {
                 return Ok(false);
@@ -1053,23 +1018,10 @@ impl ImpactCursor {
         let accuracy = (definition.accuracy.unwrap_or(1.0) *
             execution.map_or(1.0, AttackExecutionEvidence::contact_factor)).clamp(0.0, 1.0);
         let injury = super::ContactInjury::read(installed, source, target)?;
-        if execution.is_none() && action.requires_lethal_review == Some(true)
-            && !matches!(
-                super::review::check(
-                    installed,
-                    source,
-                    target,
-                    definition,
-                    injury,
-                    action.lethal_permission.as_deref(),
-                    &self.budget,
-                )?,
-                super::review::Review::Allowed
-            )
-        {
-            self.phase = Phase::ReviewRefused;
-            return Ok(());
-        }
+        let final_blow = action.lethal_permission.as_ref().is_some_and(|permission| {
+            permission.valid_for_source(source) && permission.names_target(target)
+                && super::review::approved_target(source, target)
+        });
         let raw_injury = injury.maximum(
             definition.damage * execution.map_or(1.0, AttackExecutionEvidence::injury_factor)
         );
@@ -1095,13 +1047,12 @@ impl ImpactCursor {
         self.raw_injury = raw_injury;
         let defense = super::guard::apply_contact(core, &self.target, direction, raw_injury)?;
         self.prevented_injury = defense.prevented;
-        self.body = Some(HealthChangeCursor::new(
+        self.body = Some(HealthChangeCursor::combat(
             core,
             &self.target,
-            -defense.injury,
+            defense.injury,
             &self.action,
-            None,
-            None,
+            final_blow,
             &self.budget,
         )?);
         self.phase = Phase::Body;

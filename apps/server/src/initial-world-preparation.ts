@@ -234,7 +234,7 @@ export async function prepareReviewedOpening(
     {
       world: initial.world,
       speed: 1,
-      manuallyPaused: true,
+      manuallyPaused: false,
       ...(initial.useInstalledArtwork ? initialWorldArtwork(installedRelease) : {}),
     },
     authorityOwners,

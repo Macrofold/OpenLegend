@@ -210,7 +210,7 @@ impl CommandCursor {
             .ok_or(ExecutionError::MissingActor)?;
         let source_actor = source.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
         use crate::contact::review::ChosenContact;
-        let (player, permission) = match (&self.chosen_contact, source_actor.controller.as_str()) {
+        let (player, requested_permission) = match (&self.chosen_contact, source_actor.controller.as_str()) {
             (Some(ChosenContact::Npc), "npc") if envelope.human_initiated != Some(true) => {
                 (false, None)
             }
@@ -246,7 +246,7 @@ impl CommandCursor {
         } else {
             None
         };
-        if player {
+        let final_blow = if player {
             use crate::contact::review::{self, Review};
             let injury = crate::contact::ContactInjury::read(installed, source, target)?;
             let maximum = injury.maximum(
@@ -257,7 +257,7 @@ impl CommandCursor {
                 source,
                 target,
                 maximum,
-                permission,
+                requested_permission,
                 || review::strike_digest(definition, injury, &self.budget),
             )? {
                 Review::Allowed => {}
@@ -283,7 +283,15 @@ impl CommandCursor {
                     return self.discovery_result(false, "lethal-review-stale", &rule.description);
                 }
             }
-        }
+            if review::downed_target(installed, target) && review::approved_target(source, target) {
+                Some(review::prepare(source, target, definition, injury, &self.budget)?)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let permission = final_blow.as_ref().map(|(permission, _)| permission);
         let permission_bytes = permission
             .map_or(Some(0), |permit| {
                 permit

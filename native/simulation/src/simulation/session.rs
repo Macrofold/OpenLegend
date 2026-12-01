@@ -579,6 +579,12 @@ impl Session {
             history,
         })
     }
+    pub(crate) fn enable_witnessed_motion(&mut self) -> Result<(), SessionError> {
+        self.accepted()?;
+        self.simulation.state.witness_motion.get_or_insert_with(Default::default);
+        Ok(())
+    }
+
     pub(crate) fn begin_advance(
         &mut self,
         seconds: f64,
@@ -1567,6 +1573,11 @@ impl Session {
             return Err(error.into());
         }
         self.simulation.fence.accepted_complete(key)?;
+        if let CompletedOperation::Advance(advance) = &mut prepared.result
+            && let Some(progress) = advance.witness_progress.take()
+        {
+            self.simulation.state.witness_motion = Some(progress);
+        }
         self.host_before = None;
         self.apply_pending_residency()?;
         Ok(Some(AcceptedOperation {

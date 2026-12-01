@@ -1,6 +1,7 @@
 import type { BodyPolicy } from '../../body-policy.js';
 import type { StatusCondition } from '../../status-effects.js';
 import { BASE_REINCARNATION_POLICY } from './death.js';
+import { TERRITORIAL_STAG_ID } from './landscape.js';
 import {
   BASE_EVASION_TEXT,
   BASE_RANGED_TEXT,
@@ -42,10 +43,10 @@ const awake: StatusCondition = {
   statusActive: { target: '$subject', definitionId: 'wilderness:restorative-rest', value: false },
 };
 const lethalAttackDescription =
-  'This attack could kill the target. Death leaves a body; ordinary animal and NPC revival is unavailable. Confirm one attack; a hit is not guaranteed. Choosing does not pause the world.';
+  'A final blow can kill this downed target. Confirm the target now, then attack when ready.';
 export const BASE_BODY_POLICY: BodyPolicy = {
   id: 'wilderness:body-policy',
-  version: 16,
+  version: 18,
   evasion: {
     bodyPlans: ['biped'],
     maximumDistance: 2,
@@ -96,18 +97,21 @@ export const BASE_BODY_POLICY: BodyPolicy = {
   },
   reincarnation: BASE_REINCARNATION_POLICY,
   lethalAttackReview: {
+    targetControllers: ['player', 'npc'],
+    targetIds: [TERRITORIAL_STAG_ID],
+    includeCognitiveTargets: true,
     title: 'Attempt a final blow?',
     description: lethalAttackDescription,
     rangedDescription: `${lethalAttackDescription} ${BASE_PROJECTILE_CONTACT_WARNING}`,
-    confirmLabel: 'Attempt lethal blow',
-    prepareLabel: 'Prepare attack',
+    confirmLabel: 'Confirm final blow',
+    confirmedText: 'Final blow confirmed. Attack when ready.',
     cancelLabel: 'Cancel',
   },
   zeroHealth: {
     player: 'die',
     npc: 'die',
     native: 'die',
-    incapacitateNarration: '{subject.subject:definite} collapsed and can recover at camp.',
+    incapacitateNarration: '{subject.subject:definite} collapsed.',
     deathNarration: '{subject.subject:definite} died.',
   },
   recovery: null,

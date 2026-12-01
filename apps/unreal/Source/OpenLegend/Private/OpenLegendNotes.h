@@ -13,3 +13,5 @@ TSharedRef<SWidget> MakeOpenLegendNotes(UOpenLegendSession& Session, TFunction<v
 /** Edits the controlling observer's nickname for a currently permitted contact. */
 TSharedRef<SWidget> MakeOpenLegendNickname(UOpenLegendSession& Session,
     TFunction<OpenLegend::FObject()> SelectedContact, TFunction<void()> Opened);
+
+bool SetOpenLegendNotesOpen(SWidget& Widget, bool bOpen, bool bPeople = false);

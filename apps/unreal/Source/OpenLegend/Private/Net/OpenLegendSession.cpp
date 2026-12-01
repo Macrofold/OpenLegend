@@ -3,12 +3,14 @@
 #include "Net/OpenLegendDesktopLogin.h"
 #include "Net/OpenLegendHttp.h"
 #include "Net/OpenLegendWire.h"
+#include "Async/Async.h"
 #include "Dom/JsonObject.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Guid.h"
 #include "Misc/DateTime.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tasks/Task.h"
 
 #define LOCTEXT_NAMESPACE "OpenLegendSession"
 
@@ -18,6 +20,7 @@ constexpr double EntryTimeout = 15;
 constexpr double RequestTimeout = 30;
 constexpr double EventStall = 45;
 constexpr double RetryDelay = 6;
+constexpr double WorldOpeningRetry = 0.35;
 constexpr double PresenceInterval = 5;
 constexpr int32 ReadSlots = 16;
 constexpr int32 WriteSlots = 8;
@@ -26,6 +29,29 @@ constexpr int32 WriteSlots = 8;
 constexpr int32 WorldBuffer = 32 * 1024 * 1024;
 constexpr int32 RouteBuffer = 2 * 1024 * 1024;
 constexpr int32 BootstrapBuffer = 4096;
+
+UE::Tasks::FTask& LatestReceiptWrite()
+{
+    static UE::Tasks::FTask Last;
+    return Last;
+}
+
+void QueueReceiptWrite(TUniqueFunction<void()> Write)
+{
+    // An accepted command can be followed immediately by another. Keep its
+    // removal ahead of the next write for the same local vault slot.
+    auto& Last = LatestReceiptWrite();
+    if (Last.IsValid()) Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write), Last);
+    else Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write));
+}
+
+void FinishQueuedReceiptWrites()
+{
+    // Login, recovery and checkpoints use the same OS credential lock.
+    // Only these occasional synchronous operations need to wait for it.
+    auto& Last = LatestReceiptWrite();
+    if (Last.IsValid()) Last.Wait();
+}
 
 double Now()
 {
@@ -105,12 +131,21 @@ bool Bool(const FJsonObject& Object, const TCHAR* Key)
 
 bool ReceiptRouteIsKnown(const FString& Route)
 {
-    return Route.Equals(TEXT("/api/command/receipt"), ESearchCase::CaseSensitive) ||
-        Route.Equals(TEXT("/api/chat/receipt"), ESearchCase::CaseSensitive);
+    return Route.Equals(TEXT("/api/saves/receipt"), ESearchCase::CaseSensitive) ||
+        Route.Equals(TEXT("/api/command/receipt"), ESearchCase::CaseSensitive) ||
+        Route.Equals(TEXT("/api/chat/receipt"), ESearchCase::CaseSensitive) ||
+        Route.Equals(TEXT("/api/action-attempt/receipt"), ESearchCase::CaseSensitive);
 }
 
-FString RecoveryKey(const FString& Origin, const TSharedPtr<const FJsonObject>& View)
+FString RecoveryKey(const FString& Origin, const TSharedPtr<const FJsonObject>& View, EOpenLegendReceiptGroup Group)
 {
+    // The load itself changes timelines. Its separately granted recovery identity survives that change.
+    if (Group == EOpenLegendReceiptGroup::Checkpoint)
+    {
+        const auto* Context = View ? Child(*View, TEXT("checkpoint")) : nullptr;
+        const FString Owner = Context ? Field(*Context, TEXT("recoveryScope")) : FString();
+        return OpenLegendWire::IsSessionCookie(Owner) ? TEXT("checkpoint ") + Origin + TEXT(" ") + Owner : FString();
+    }
     const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
     const FString Owner = Access ? Field(*Access, TEXT("commandRecoveryScope")) : FString();
     return OpenLegendWire::IsSessionCookie(Owner) ? TEXT("receipt ") + Origin + TEXT(" ") + Owner : FString();
@@ -231,6 +266,7 @@ bool UOpenLegendSession::Bootstrap()
         // Loopback development uses the existing explicit development sign-in route.
         if (Origin.StartsWith(TEXT("https://")))
         {
+            FinishQueuedReceiptWrites();
             Cookie = OpenLegendCredentials::Load(Origin);
         }
         Enter();
@@ -251,7 +287,7 @@ void UOpenLegendSession::RetryBootstrap()
 
 bool UOpenLegendSession::SignIn(const FString& Invitation)
 {
-    if (!bProtocolReady || bSigningIn || View || !Cookie.IsEmpty())
+    if (!CanSignIn())
     {
         return false;
     }
@@ -271,7 +307,9 @@ bool UOpenLegendSession::SignIn(const FString& Invitation)
             }
             else
             {
-                ShowStatus(LOCTEXT("LocalUnavailable", "The development sign-in could not finish."));
+                ShowStatus(Result.Code == 0 || Result.Code >= 500
+                    ? LOCTEXT("LocalServerUnavailable", "The local game server is unavailable. Close this window and reopen Play Open Legend.")
+                    : LOCTEXT("LocalSignInRefused", "The local server could not sign you in."));
             }
         });
         return bSigningIn;
@@ -293,10 +331,12 @@ void UOpenLegendSession::SignOut()
 {
     // A signed-out client can still be waiting for the server's bootstrap.
     if (!bProtocolReady) return;
-    const FString Key = RecoveryKey(Origin, View);
-    if (!Key.IsEmpty())
+    FinishQueuedReceiptWrites();
+    for (const auto Group : {EOpenLegendReceiptGroup::Player, EOpenLegendReceiptGroup::Checkpoint})
     {
-        OpenLegendCredentials::RemovePending(Key, OpenLegendCredentials::LoadPending(Key));
+        const FString Key = RecoveryKey(Origin, View, Group);
+        if (!Key.IsEmpty())
+            OpenLegendCredentials::RemovePending(Key, OpenLegendCredentials::LoadPending(Key));
     }
     ResetConnection();
     OpenLegendCredentials::RemoveOwned(Origin, Cookie);
@@ -339,6 +379,9 @@ void UOpenLegendSession::ResetConnection()
     NextPresenceAt = 0;
     EntryDeadline = 0;
     ReconnectAt = 0;
+    LoadingFromTimeline.Reset();
+    WorldLoadDeadline = 0;
+    WorldLoadStatus = FText::GetEmpty();
     PresenceSequence = 0;
     AccountId.Reset();
     StreamScope.Reset();
@@ -420,6 +463,33 @@ bool UOpenLegendSession::Send(const FString& Route, TSharedPtr<FJsonObject> Body
         });
 }
 
+bool UOpenLegendSession::LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion)
+{
+    if (!View) return false;
+    const FString Timeline = Field(*View, TEXT("saveTimeline"));
+    if (!Send(TEXT("/api/saves/load"), MoveTemp(Body),
+        [this, Completion = MoveTemp(Completion), Timeline](int32 Code, TSharedPtr<const FJsonObject> Result)
+        {
+            const bool bLoaded = Result && Bool(*Result, TEXT("ok"));
+            if (!bLoaded && Code != 0)
+            {
+                LoadingFromTimeline.Reset();
+                WorldLoadDeadline = 0;
+                ShowStatus(FText::GetEmpty());
+            }
+            Completion(Code, MoveTemp(Result));
+            // A successful restore revokes this view's scope. Read its replacement
+            // immediately if the stream hasn't already withdrawn the old one.
+            if (bLoaded && View && Field(*View, TEXT("saveTimeline")) == Timeline) Refresh();
+        })) return false;
+    LoadingFromTimeline = Timeline;
+    WorldLoadDeadline = Now() + RequestTimeout;
+    WorldLoadStatus = bRestart ? LOCTEXT("RestartingScenario", "Restarting the scenario…")
+        : LOCTEXT("LoadingCheckpoint", "Loading the checkpoint…");
+    ShowStatus(WorldLoadStatus);
+    return true;
+}
+
 bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
 {
     return View && Request(Route, nullptr, EntryTimeout, true, true, [Completion = MoveTemp(Completion)](FResult&& Result)
@@ -431,11 +501,11 @@ bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
     });
 }
 
-bool UOpenLegendSession::StorePendingReceipt(
-    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
+bool UOpenLegendSession::PreparePendingReceipt(
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending) const
 {
-    FOpenLegendReceiptHandle Pending;
-    Pending.Key = RecoveryKey(Origin, View);
+    Pending.Key = RecoveryKey(Origin, View, Route == TEXT("/api/saves/receipt")
+        ? EOpenLegendReceiptGroup::Checkpoint : EOpenLegendReceiptGroup::Player);
     if (Pending.Key.IsEmpty() || !ReceiptRouteIsKnown(Route))
     {
         return false;
@@ -453,23 +523,47 @@ bool UOpenLegendSession::StorePendingReceipt(
     Record.SetNumberField(TEXT("created"), static_cast<double>(Pending.CreatedAt));
     Record.SetObjectField(TEXT("body"), MakeShared<FJsonObject>(Body));
     Pending.Encoded = OpenLegendWire::WriteObject(Record);
-    if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded))
-    {
-        return false;
-    }
+    return true;
+}
+
+bool UOpenLegendSession::StorePendingReceipt(
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
+{
+    FOpenLegendReceiptHandle Pending;
+    if (!PreparePendingReceipt(Route, Body, Pending)) return false;
+    FinishQueuedReceiptWrites();
+    if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) return false;
     Handle = MoveTemp(Pending);
     return true;
 }
 
-bool UOpenLegendSession::LoadPendingReceipt(
-    FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle)
+bool UOpenLegendSession::StorePendingReceiptAsync(const FString& Route, const FJsonObject& Body, FReceiptStored Completion)
 {
     FOpenLegendReceiptHandle Pending;
-    Pending.Key = RecoveryKey(Origin, View);
+    if (!PreparePendingReceipt(Route, Body, Pending)) return false;
+    Pending.bBackgroundWrite = true;
+    QueueReceiptWrite([Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
+    {
+        if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) Pending = {};
+        AsyncTask(ENamedThreads::GameThread, [Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
+        {
+            Completion(MoveTemp(Pending));
+        });
+    });
+    return true;
+}
+
+bool UOpenLegendSession::LoadPendingReceipt(
+    FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
+{
+    FOpenLegendReceiptHandle Pending;
+    Pending.bBackgroundWrite = Group == EOpenLegendReceiptGroup::Player;
+    Pending.Key = RecoveryKey(Origin, View, Group);
     if (Pending.Key.IsEmpty())
     {
         return false;
     }
+    FinishQueuedReceiptWrites();
     Pending.Encoded = OpenLegendCredentials::LoadPending(Pending.Key);
     if (Pending.Encoded.IsEmpty())
     {
@@ -486,8 +580,10 @@ bool UOpenLegendSession::LoadPendingReceipt(
     FString StoredRoute;
     const TSharedPtr<FJsonObject>* Payload = nullptr;
     if (!bDecoded || Pending.IsExpired() ||
-        !Field(*Record, TEXT("timeline")).Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive) ||
+        (Group == EOpenLegendReceiptGroup::Player &&
+            !Field(*Record, TEXT("timeline")).Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)) ||
         !Record->TryGetStringField(TEXT("route"), StoredRoute) || !ReceiptRouteIsKnown(StoredRoute) ||
+        (StoredRoute == TEXT("/api/saves/receipt")) != (Group == EOpenLegendReceiptGroup::Checkpoint) ||
         !Record->TryGetObjectField(TEXT("body"), Payload))
     {
         ClearPendingReceipt(Pending);
@@ -501,8 +597,14 @@ bool UOpenLegendSession::LoadPendingReceipt(
 
 void UOpenLegendSession::ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle)
 {
-    if (!Handle.Key.IsEmpty())
+    if (Handle.Key.IsEmpty()) return;
+    if (Handle.bBackgroundWrite)
     {
+        QueueReceiptWrite([Handle] { OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded); });
+    }
+    else
+    {
+        FinishQueuedReceiptWrites();
         OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded);
     }
 }
@@ -523,7 +625,7 @@ void UOpenLegendSession::Enter()
 {
     if (Cookie.IsEmpty())
     {
-        ShowStatus(LOCTEXT("SignIn", "Sign in to play."));
+        ShowStatus(FText::GetEmpty());
         return;
     }
     ShowStatus(LOCTEXT("Entering", "Joining your world…"));
@@ -531,6 +633,7 @@ void UOpenLegendSession::Enter()
     {
         if (Result.Code == 401)
         {
+            FinishQueuedReceiptWrites();
             OpenLegendCredentials::RemoveOwned(Origin, Cookie);
             Cookie.Reset();
             ShowStatus(LOCTEXT("SessionExpired", "Sign in again to play."));
@@ -558,10 +661,10 @@ void UOpenLegendSession::ReadState()
     if (!Request(TEXT("/api/state"), nullptr, FMath::Max(0.001, EntryDeadline - Now()), true, false,
         [this](FResult&& Result)
     {
-        if (Result.Code == 503 && EntryDeadline - Now() > 0.35)
+        if (Result.Code == 503 && EntryDeadline - Now() > WorldOpeningRetry)
         {
             bReconnect = true;
-            ReconnectAt = Now() + 0.35;
+            ReconnectAt = Now() + WorldOpeningRetry;
             return;
         }
         EntryDeadline = 0;
@@ -573,7 +676,10 @@ void UOpenLegendSession::ReadState()
         const auto* Access = Child(*Result.Json, TEXT("access"));
         StreamScope = Field(*Access, TEXT("scope"));
         uint64 ControlGeneration = 0;
-        if (!bTriedControl && bPresent && !Bool(*Access, TEXT("controlling")) &&
+        // Retaining an existing seat also completes entry. A later real disconnect
+        // must not turn this foreground check into a second automatic acquisition.
+        bTriedControl = bTriedControl || Bool(*Access, TEXT("controlling"));
+        if (!bTriedControl && bPresent &&
             !Bool(*Access, TEXT("controlledElsewhere")) &&
             OpenLegendWire::ReadRevision(*Access, TEXT("controlGeneration"), ControlGeneration))
         {
@@ -675,6 +781,7 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
     ReconnectAt = Now() + RetryDelay;
     if (Code == 401)
     {
+        FinishQueuedReceiptWrites();
         OpenLegendCredentials::RemoveOwned(Origin, Cookie);
         Cookie.Reset();
         ShowStatus(LOCTEXT("Expired", "Sign in again to play."));
@@ -693,7 +800,15 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
     }
     else
     {
-        ShowStatus(LOCTEXT("Reconnecting", "Connection interrupted. Reconnecting…"));
+        if (bReconnect && Now() < WorldLoadDeadline)
+        {
+            ReconnectAt = Now() + WorldOpeningRetry;
+            ShowStatus(WorldLoadStatus);
+        }
+        else
+        {
+            ShowStatus(LOCTEXT("Reconnecting", "Connection interrupted. Reconnecting…"));
+        }
     }
     Publish(nullptr, bReconnect);
 }
@@ -773,9 +888,10 @@ void UOpenLegendSession::SetPresent(bool bNowPresent)
     NextPresenceAt = 0;
     if (bNowPresent && bProtocolReady && !Cookie.IsEmpty() && !AccountId.IsEmpty())
     {
-        // The fresh view reestablishes scope for both input and the next presence write.
-        bTriedControl = false;
-        Refresh();
+        // Drain withdrawals, stale scoped replies and expired heartbeats before
+        // foreground input. Switching windows leaves a healthy stream intact.
+        Tick(0.f);
+        AcquireControl(false);
     }
     else
     {
@@ -830,13 +946,19 @@ void UOpenLegendSession::PumpEvents()
         }
         return;
     }
-    if ((Received.bDone && Received.Bytes.IsEmpty()) || Now() >= EventDeadline)
-    {
-        EndEvents(0);
-        return;
-    }
     if (Received.Bytes.IsEmpty())
     {
+        if (Received.bDone || Now() >= EventDeadline)
+        {
+            EndEvents(0);
+        }
+        return;
+    }
+    // Curl keeps receiving heartbeats when the game thread is suspended. Judge
+    // buffered data by when it reached the socket, not by the last foreground tick.
+    if (Now() >= Received.EventBytesReceivedAt + EventStall)
+    {
+        EndEvents(0);
         return;
     }
     EStreamEvent Outcome = EStreamEvent::Accepted;
@@ -864,17 +986,27 @@ void UOpenLegendSession::PumpEvents()
     }
     else if (bComplete && Next)
     {
-        EventDeadline = Now() + EventStall;
+        EventDeadline = Received.EventBytesReceivedAt + EventStall;
         if (Next != View)
         {
             const bool bFirst = !View;
             Publish(MoveTemp(Next));
             if (bFirst && View)
             {
-                ShowStatus(FText::GetEmpty());
+                if (Now() >= WorldLoadDeadline || Field(*View, TEXT("saveTimeline")) != LoadingFromTimeline)
+                {
+                    LoadingFromTimeline.Reset();
+                    WorldLoadDeadline = 0;
+                    ShowStatus(FText::GetEmpty());
+                }
                 NextPresenceAt = 0;
             }
         }
+    }
+    else if (Now() >= EventDeadline)
+    {
+        // Partial bytes alone cannot keep an unresponsive stream alive.
+        EndEvents(0);
     }
 }
 
@@ -977,6 +1109,7 @@ bool UOpenLegendSession::Tick(float)
                     return;
                 }
                 Cookie = MoveTemp(Result.Cookie);
+                FinishQueuedReceiptWrites();
                 if (!OpenLegendCredentials::Save(Origin, Cookie))
                 {
                     ShowStatus(LOCTEXT("SessionOnly", "Signed in for this session. Your device could not save sign-in."));

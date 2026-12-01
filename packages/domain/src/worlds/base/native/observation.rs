@@ -193,7 +193,10 @@ impl ObservationRules {
             kind,
             phase,
             tool: tool.cloned(),
-            progress: (1.0 - action.remaining_seconds / action.total_seconds).clamp(0.0, 1.0),
+            progress: crate::state::action_phase_progress(
+                action.total_seconds,
+                action.remaining_seconds,
+            ),
             direction: HorizontalDirection {
                 x: entity.spatial.heading.sin(),
                 z: entity.spatial.heading.cos(),

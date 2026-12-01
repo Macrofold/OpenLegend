@@ -95,6 +95,7 @@ pub struct PlayerAccess {
     pub controlled_elsewhere: bool,
     pub can_manage_saves: bool,
     pub can_retry_npc_replies: bool,
+    pub can_pause_world: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_speeds: Option<&'static [f64]>,
     pub can_operate: bool,
@@ -125,6 +126,7 @@ pub struct CheckpointContext {
     pub recovery_scope: String,
     pub timeline: String,
     pub can_load: bool,
+    pub can_restart: bool,
 }
 
 #[derive(Serialize, PartialEq)]
@@ -453,8 +455,8 @@ pub(crate) async fn prepare_view(
             let perception = read.perception().map_err(runtime)?;
             own.name_action_target(&policy.scene.self_view, &perception)
                 .map_err(ViewError::Capture)?;
-            let contacts = prepare_contacts(
-                perception,
+            let (mut contacts, first_motion) = prepare_contacts(
+                &perception,
                 &policy.scene.observed,
                 &scoped,
                 own.can_speak,
@@ -491,6 +493,9 @@ pub(crate) async fn prepare_view(
             let custody = control_custody(&budget, &policy, &host)?;
             let controls = controls(&policy, &host, &own, paused, control.can_recover)?;
             let history_text = history(&policy.world, actual.at);
+            if let Some(first) = first_motion {
+                contacts.prepare_witnessed_motion(&perception, first);
+            }
             let outings = read.take_outings();
             Ok(PreparedPlayerView {
                 read,
@@ -632,7 +637,16 @@ fn controls(
             command: ControlCommand { kind: "recover" },
         });
     }
-    if own.has_death_review() {
+    if let Some(label) = own.give_up_label() {
+        output.push(ActionOption {
+            id: "respawn",
+            label: label.into(),
+            icon: None,
+            enabled: !paused && !own.inactive() && host.access.controlling,
+            reason: None,
+            command: ControlCommand { kind: "respawn" },
+        });
+    } else if own.has_death_review() {
         output.push(ActionOption {
             id: "respawn",
             label: words.respawn_label.clone().ok_or(ViewError::Changed)?,
@@ -646,6 +660,10 @@ fn controls(
 }
 
 impl PreparedPlayerView {
+    pub(crate) fn admit_witnessed_motion(&mut self, withdrawn: impl Iterator<Item = usize>) {
+        self.owned.contacts.admit_witnessed_motion(withdrawn);
+    }
+
     pub(crate) fn attack_review(&self) -> Option<&crate::player_command::LateReviewInvite> {
         self.owned.attack_review.as_ref()
     }

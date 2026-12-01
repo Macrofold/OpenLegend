@@ -11,6 +11,8 @@ class FOpenLegendHttp;
 struct FOpenLegendHttpCall;
 class FOpenLegendEventReader;
 
+enum class EOpenLegendReceiptGroup { Player, Checkpoint };
+
 /** The exact pending record owned by the local credential vault. */
 struct FOpenLegendReceiptHandle
 {
@@ -21,6 +23,7 @@ private:
     FString Key;
     FString Encoded;
     int64 CreatedAt = 0;
+    bool bBackgroundWrite = false;
 };
 
 DECLARE_MULTICAST_DELEGATE(FOpenLegendViewChanged);
@@ -40,9 +43,12 @@ public:
     void Deinitialize() override;
 
     using FReply = TFunction<void(int32, TSharedPtr<const FJsonObject>)>;
+    using FReceiptStored = TFunction<void(FOpenLegendReceiptHandle)>;
 
     bool Connect(const FString& ConfiguredOrigin, const FString& ExpectedWorld = FString());
     bool SignIn(const FString& Invitation = FString());
+    bool NeedsSignIn() const { return Cookie.IsEmpty() && !View; }
+    bool CanSignIn() const { return NeedsSignIn() && bProtocolReady && !bSigningIn; }
     void SignOut();
     void Disconnect();
     void AcquireControl(bool bReplace);
@@ -55,14 +61,20 @@ public:
     // Delivery failure after dispatch has status 0, which leaves the remote outcome unknown.
     // Before sending a consequential operation, retain its original recovery identity in its owner.
     bool Send(const FString& Route, TSharedPtr<FJsonObject> Body, FReply Completion = {});
+    // A checkpoint load deliberately replaces the scoped stream, even if its reply is withdrawn.
+    bool LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion);
     bool Read(const FString& Route, FReply Completion);
 
     // Commit the viewing owner's one pending record to the local vault before dispatch.
     bool StorePendingReceipt(const FString& ReceiptRoute, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle);
+    // Prepare the exact record on the game thread and write it away from rendering. An empty
+    // handle in the game-thread completion means storage failed. Wait for it before sending.
+    bool StorePendingReceiptAsync(const FString& ReceiptRoute, const FJsonObject& Body, FReceiptStored Completion);
     // Load the current viewing owner's unexpired vault record to recover it.
-    bool LoadPendingReceipt(FString& ReceiptRoute, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle);
+    bool LoadPendingReceipt(FString& ReceiptRoute, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle,
+        EOpenLegendReceiptGroup Group = EOpenLegendReceiptGroup::Player);
     // Remove only the exact record, even after the view has changed or disconnected.
-    void ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle);
+    static void ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle);
 
     FOpenLegendViewChanged OnViewChanged;
     FOpenLegendStatusChanged OnStatusChanged;
@@ -72,6 +84,8 @@ private:
     struct FResult;
     enum class EStreamEvent { Accepted, Invalid, AccessChanged };
     using FCompletion = TFunction<void(FResult&&)>;
+
+    bool PreparePendingReceipt(const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending) const;
 
     bool Request(const FString& Route, const TSharedPtr<FJsonObject>& Body, double Timeout,
                  bool bAuthenticated, bool bScoped, FCompletion Completion);
@@ -107,6 +121,7 @@ private:
     FString Cookie;
     FString AccountId;
     FString StreamScope;
+    FString LoadingFromTimeline;
     uint64 Generation = 0;
     uint64 ScopeGeneration = 0;
     uint64 PresenceSequence = 0;
@@ -114,6 +129,8 @@ private:
     double EventDeadline = 0;
     double NextPresenceAt = 0;
     double EntryDeadline = 0;
+    double WorldLoadDeadline = 0;
+    FText WorldLoadStatus;
     bool bProtocolReady = false;
     bool bPresent = false;
     bool bViewTemporarilyUnavailable = false;

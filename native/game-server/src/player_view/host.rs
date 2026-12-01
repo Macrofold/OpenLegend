@@ -31,6 +31,7 @@ pub(crate) struct ViewHostInput {
 pub(crate) fn checkpoint_context(
     scope: &RequestScope,
     key: &str,
+    can_restart: bool,
 ) -> Result<CheckpointContext, ViewError> {
     let mut fields = serde_json::to_value(scope.recovery_fields()).map_err(ViewError::Encoding)?;
     let fields = fields.as_object_mut().ok_or(ViewError::Changed)?;
@@ -40,6 +41,7 @@ pub(crate) fn checkpoint_context(
         recovery_scope: sha256_hex(json_record(fields).map_err(ViewError::Encoding)?.as_bytes()),
         timeline: scope.timeline_id.clone(),
         can_load: true,
+        can_restart,
     })
 }
 
@@ -53,6 +55,7 @@ pub(crate) async fn capture_host(
     telemetry: ViewTelemetry,
     narrator: Option<NarrationBanner>,
     god_mode: bool,
+    can_restart: bool,
     budget: &ByteBudget,
 ) -> Result<ViewHostInput, ViewError> {
     let scope = &audience.scope;
@@ -79,7 +82,7 @@ pub(crate) async fn capture_host(
             .as_bytes(),
     );
     let checkpoint = if access.can_save {
-        Some(checkpoint_context(scope, &key)?)
+        Some(checkpoint_context(scope, &key, can_restart)?)
     } else {
         None
     };
@@ -100,6 +103,7 @@ pub(crate) async fn capture_host(
             controlled_elsewhere,
             can_manage_saves: access.can_save,
             can_retry_npc_replies: access.can_retry_npc_replies,
+            can_pause_world: access.can_pause_world,
             time_speeds: (god_mode && access.can_create)
                 .then(crate::control_format::speeds)
                 .transpose()
@@ -184,7 +188,7 @@ impl ViewHostInput {
             } else {
                 PersistenceView {
                     status: PersistenceStatus::Saved,
-                    message: "Saved locally; the world pauses when you leave".into(),
+                    message: "Progress saved automatically.".into(),
                 }
             },
             inventory: InventoryReadRevision {

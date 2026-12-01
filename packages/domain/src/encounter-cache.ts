@@ -1,4 +1,4 @@
-import type { ObservedBody } from './perception-evidence.js';
+import type { ObservedActorPresentation } from './perception-evidence.js';
 import { selectedOutwardBodyActivity } from './world-composition.js';
 import { observedActionAnimation } from './observed-animation.js';
 import { isImmutableData, jsonText, immutableDataSnapshot } from './records.js';
@@ -52,7 +52,7 @@ export interface ExposureInput {
   detailSignature: string;
   poseSignature: string;
   publicAttributes?: AttributeView[];
-  actorPresentation?: Pick<ObservedBody, 'animation' | 'effects'>;
+  actorPresentation?: ObservedActorPresentation;
   publicAttributeProjection?: PublicAttributeProjection;
 }
 /** A new continuous-exposure episode identity. Its format is owned here with its parser. */
@@ -194,8 +194,7 @@ function withPublicAttributes(
     };
   }
   if (!entity.actor) return capture;
-  // Visible pose is measured detail, never narrative salience or private target
-  // identity. Recompute its actual tracking direction once per changed source.
+  // Prepare visible pose once per changed source. The receiver uses it as detail.
   const animation = observedActionAnimation(world, entity),
     effects = projectStatusEffects(world, entity);
   capture = {
@@ -480,7 +479,7 @@ function* prepareExposurePhase(
      * belong to the finite prepared phase; receivers still sample their own frame. */
     sourceToken: (id: string) => string | undefined;
     sourceDetailsToken: (id: string) => object | undefined;
-    sourcePresentation: (id: string) => Pick<ObservedBody, 'animation' | 'effects'> | undefined;
+    sourcePresentation: (id: string) => ObservedActorPresentation | undefined;
     publicAttributes: (id: string) => readonly AttributeView[];
     /** A completed native reader, never a saved or optional callback. */
     completeObserver: (id: string, broadSight: boolean) => void;

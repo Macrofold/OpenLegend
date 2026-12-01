@@ -4,7 +4,7 @@ Open Legend selects Macrofold for backend features when `MACROFOLD_API_KEY` is c
 
 ## Macrofold, embeddings and PostgreSQL
 
-Use the settings in `.env.example`: `MACROFOLD_BASE_URL`, backend key, model/harness, billing mode, optional provider/Jev connection IDs, model-run cap, owner-selected `MACROFOLD_WORKER_ID` for native execution and per-agent monthly `AI_BUDGET_USD`. The backend key authenticates catalog inference and Runs; configured deployments can use the optional model key below. BYOK defaults to the configured OpenRouter connection for both Contributor and Jev; connection IDs select server-stored credentials, never raw keys in prompts.
+Use the settings in `.env.example` for the base URL, backend key, model, harness, billing mode, optional provider and Jev connection IDs, model-run cap and owner-selected `MACROFOLD_WORKER_ID`. `AI_BUDGET_USD` controls the game allowance. The backend key authenticates catalog inference and Runs. Configured deployments can use the optional model key below. BYOK defaults to the configured OpenRouter connection for Contributor and Jev. Connection IDs select server-stored credentials.
 
 Full native agent/harness execution requires a nonzero monthly agent allowance and an authorized existing Worker. OpenLegend does not provision or renew shared compute; its owner manages Worker limits and credit separately from the agent's Run budget. Direct inference needs no Worker. For local Docker, the API and `pnpm worker:docker` are separate processes; native Runs need that dispatcher. It also reconciles shared hosting, so its owner must coordinate startup. Enabled/sleeping metadata alone does not qualify Worker execution. Follow [Worker setup and coordinated cutover](ai-providers.md#shared-worker-setup-and-cutover), including `workers:use` permission and preservation of uncertain operation identities. September 20 live BYOK inference, embeddings and workspace publication are historical evidence for the previous caller, not Worker deployment qualification. See [pending Worker acceptance](maintainers/macrofold-worker-api.md#mw04--remaining-deployment-and-qualification-gates).
 
@@ -38,7 +38,7 @@ Keep `AI_BUDGET_USD`, per-request limits and no-call controls enabled even on pr
 
 ### Catalog output format
 
-The exact Macrofold catalog model `meta/muse-spark-1.3-contributor` defaults to `prompted_json` without additional configuration, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). Other models retain `json_schema`. Ordinary and higher replies, independent voice and other immediate catalog callers use the same policy; model selection, credentials and billing remain unchanged.
+The browser tooling defaults the exact Macrofold catalog model `meta/muse-spark-1.3-contributor` to `prompted_json`, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). The Rust server defaults catalog calls to `json_schema`. Both use the configured format for a matching model across their immediate catalog calls without changing model selection, credentials or billing.
 
 `catalog_structured_output` in the existing setting remains an explicit override. For example, this deliberately selects strict schema output for a Contributor diagnostic:
 
@@ -46,7 +46,7 @@ The exact Macrofold catalog model `meta/muse-spark-1.3-contributor` defaults to 
 OPENLEGEND_MODEL_TARGETS_JSON={"schema_version":1,"catalog_structured_output":{"meta/muse-spark-1.3-contributor":"json_schema"}}
 ```
 
-JSON-object and prompted-JSON modes supply the exact schema in system instructions, counted inside existing input/cost allowances. Every mode retains local schema validation and native action checks without automatic retries. A catalog-only setting needs the normal backend credential or a matching shared lane, with no deployment workspace/key. Shared execution advertises its granted format before preparation; a local override must match it. Newly configured catalog lanes use the same Contributor default when their format is omitted; existing explicit lane formats remain authoritative. Deployment settings, direct OpenAI, embeddings, judgments and full harnesses retain their contracts. Restart the affected server/executor after changing code or configuration.
+JSON-object and prompted-JSON modes supply the exact schema in system instructions, counted inside existing input/cost allowances. Every mode retains local schema validation and native action checks without automatic retries. The Rust server accepts the same explicit per-model override. A catalog-only setting needs the normal backend credential or a matching shared lane. A deployment purpose requires its workspace, and native deployments still choose the format through their serving capabilities. Shared execution advertises its granted format before preparation, which an explicit override must match. Restart the affected server after changing its configuration.
 
 ### Discover and authorize a current service
 
@@ -97,10 +97,10 @@ Set these three values, replacing the placeholder keys:
 ```dotenv
 TYPESAFE_API_KEY=your_typesafe_key
 OPENAI_API_KEY=your_openai_key
-AI_BUDGET_USD=1
+AI_BUDGET_USD=10
 ```
 
-Here, `1` is a $1 ceiling per agent per UTC calendar month. Configuration accepts $0–$100, with a $50 default, and atomic reservation honors the configured ceiling. The former hidden $50 reservation clamp is removed. Zero disables paid dispatch. Reservations and uncertain calls consume the admitting agent's allowance, which persists through restarts and cannot be rewound by world restore. See [the accounting contract](architecture.md#monthly-agent-spending).
+The local Rust server defaults to one $10 allowance across all characters for the current game launch. It reserves estimated cost before sending a request and keeps charges and unresolved reservations in its ledger. Closing the standalone Mac game stops its dedicated server. Reopening the game starts a new allowance. Window switches, reconnects and **Restart scenario** keep using the current allowance. A deliberate `AI_BUDGET_USD=0` run disables dispatch. Shared hosted play has a separate monthly per-agent policy. [Accounting contract](architecture.md#monthly-agent-spending)
 
 Keep the existing `JEV_MODEL`, `OPENAI_MODEL`, and price settings for the initial test. The checked-in defaults are `jev-1.13.0` and `gpt-5.6-luna`. A different model needs matching explicit price settings; see [AI providers](ai-providers.md).
 
@@ -114,9 +114,11 @@ pnpm dev "$reviewed_release"
 
 `pnpm dev` loads `.env` and serves the browser files in the reviewed release. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
 
+For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. The Rust provider connection requires HTTPS. If local Macrofold listens on plain HTTP, set its `APP_ORIGIN` and the game's `MACROFOLD_BASE_URL` to the same loopback HTTPS relay address. Set `SSL_CERT_FILE` for the game process to trust that relay. Returned Run links must use that same origin. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
+
 ## 5. Refresh and inspect configuration
 
-Refresh [the local game](http://localhost:3211/), using your selected port. With Auth0 or a custom host, open the exact `OPEN_LEGEND_PUBLIC_ORIGIN` configured above; `localhost` and `127.0.0.1` are different hosts, and the server refuses a different host in Auth0 mode. Then open **Game → Intelligence & allowance**. The ordinary panel shows intelligence availability and the controlled character’s allowance. In an owner-enabled god-mode session, **Connect intelligence** lists Jev and Language model as **Configured**, and **Monthly agent allowances** shows each character’s funds. A configured label means the server received a nonempty key; it does not prove authentication, model access or successful inference yet.
+Open **Game → Intelligence & allowance**. It shows the local game balance or the hosted character's balance. In the browser's owner-enabled view, **Connect intelligence** also lists the language and decision services. A configured label confirms the server has settings. A successful request establishes that the selected service accepts them.
 
 ## 6. Make a first live request
 

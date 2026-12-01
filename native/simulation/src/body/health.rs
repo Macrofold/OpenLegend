@@ -1,6 +1,6 @@
 //! Passive health changes retain real lifecycle and private condition effects;
 //! combat interruption and waking belong to the separate combat owner.
-use super::{BodyAnswer, BodyReconcileCursor, BodyStep};
+use super::{BodyAnswer, BodyReconcileCursor, BodyStep, ZeroHealthOutcome};
 use crate::conditions::can_notice_internal_change;
 use crate::events::{AudienceSelection, EmissionText, EventEmissionIntent, EventScope};
 use crate::execution::{CoreMutation, ExecutionError, StagedOccurrence};
@@ -25,6 +25,29 @@ pub(crate) struct HealthChangeCursor {
     reservation: ByteReservation,
 }
 impl HealthChangeCursor {
+    /// Settle an actual attack hit through the ordinary body owner. The
+    /// selected world's collapse rule applies only to combat injury.
+    pub(crate) fn combat(
+        core: &mut CoreMutation<'_>,
+        actor: &str,
+        injury: f64,
+        cause: &str,
+        final_blow: bool,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        use crate::contact::review;
+        let target = core.state.physical.entities.get(actor).ok_or(ExecutionError::MissingActor)?;
+        let installed = &core.state.installed;
+        let finish = final_blow && injury > 0.0 && review::downed_target(installed, target);
+        let protected = review::protected_target(installed, target);
+        let mut cursor = Self::new(core, actor, -injury, cause, None, None, budget)?;
+        if protected {
+            let outcome = if finish { ZeroHealthOutcome::Die } else { ZeroHealthOutcome::Incapacitate };
+            cursor.reconcile = cursor.reconcile.take().map(|reconcile| reconcile.with_zero_health_outcome(outcome));
+        }
+        Ok(cursor)
+    }
+
     pub(crate) fn new(
         core: &mut CoreMutation<'_>,
         actor: &str,

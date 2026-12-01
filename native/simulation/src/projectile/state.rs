@@ -171,9 +171,7 @@ impl ProjectileFlight {
             practice,
             requires_lethal_review: action.requires_lethal_review.unwrap_or(false)
                 || source_controller == SourceController::Player,
-            lethal_permission: reviewed
-                .map(|permission| Box::new(permission.clone()))
-                .or_else(|| action.lethal_permission.clone()),
+            lethal_permission: reviewed.map(|permission| Box::new(permission.clone())),
             attack_digest: digest,
             tool: aim.tool.clone(),
             ammunition: aim.ammunition.clone(),
@@ -193,6 +191,15 @@ impl ProjectileFlight {
 
     pub(crate) fn has_passages(&self) -> bool {
         self.near_pass_observed_lives.is_some()
+    }
+
+    pub(crate) fn can_finish(&self, target: &crate::state::Entity) -> bool {
+        self.lethal_permission.as_ref().is_some_and(|permission| {
+            permission.names_target(target)
+                && self.attack_digest.as_unicode().is_some_and(|digest| {
+                    permission.valid_for_flight(&self.source_id, self.source_life, digest)
+                })
+        })
     }
 
     pub(crate) fn set_passages(&mut self, present: bool) {

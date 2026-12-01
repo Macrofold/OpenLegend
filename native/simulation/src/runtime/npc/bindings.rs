@@ -793,6 +793,8 @@ impl NativeWorldSession {
             maps.entity_leases
                 .heap_bytes()
                 .ok_or_else(|| failure("capacity"))?,
+            maps.lots.heap_bytes().ok_or(CapacityError)?,
+            maps.form_values.heap_bytes().ok_or(CapacityError)?,
             maps.expected_encounters
                 .heap_bytes()
                 .ok_or_else(|| failure("capacity"))?,

@@ -18,6 +18,7 @@ mod gifts;
 pub(crate) use endpoint::{EndpointAnswer, EndpointCursor, EndpointStep};
 mod input;
 mod movement;
+pub(crate) mod witness_motion;
 pub(crate) use input::can_steer;
 pub use input::{AdmittedWorldInput, Direction, ReleaseInput, SteeringInput};
 pub(crate) use movement::MotionSliceCursor;

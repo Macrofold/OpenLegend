@@ -472,15 +472,23 @@ pub struct PlayerObservedBody<'a> {
     pub name_revision: Option<u64>,
     pub actor: bool,
     pub talk_requires_ai: bool,
+    pub ground_playback_target: bool,
     pub context: &'a ContextActionWitness,
     pub attention_preference: Option<bool>,
     pub communication_id: Option<&'a str>,
     pub trade_eligible: bool,
     pub gift_heads: &'a [crate::handover::GiftHead],
     current: &'a [Arc<CapturedCurrentFacet>],
+    witnessed_motion: Option<&'a Arc<super::WitnessedContactMotion>>,
 }
 
 impl<'a> PlayerObservedBody<'a> {
+    /// The most recent exact position continuously seen by this observer.
+    /// A playable sequence and a held pose carry the same disclosure scope.
+    pub fn witnessed_motion(&self) -> Option<Arc<super::WitnessedContactMotion>> {
+        self.witnessed_motion.cloned()
+    }
+
     /// Upper bound for the independently retained public body and selected
     /// facet values. One accepted name may also appear in a trade summary;
     /// opaque references and fixed wire carriers use their own small bound.
@@ -548,12 +556,14 @@ impl<'a> PlayerPerception<'a> {
                 name_revision: value.identity.as_ref().map(|name| name.revision),
                 actor: value.actor,
                 talk_requires_ai: value.talk_requires_ai,
+                ground_playback_target: value.ground_playback_target,
                 context: &player.context,
                 attention_preference: player.attention_preference,
                 communication_id: player.communication_id.as_deref(),
                 trade_eligible: player.trade_eligible,
                 gift_heads: &player.gift_heads,
                 current,
+                witnessed_motion: value.witnessed_motion.as_ref(),
             })
         })
     }

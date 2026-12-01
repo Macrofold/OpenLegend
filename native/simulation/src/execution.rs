@@ -1239,6 +1239,7 @@ enum UndoKey {
     PlanGeneration(usize, u64),
     BodyRevision(usize, u64),
     BodyLifecycle(usize, u64),
+    FinalBlowApprovals(usize, u64),
     LocalPose(usize, u64),
     Remains(usize, u64),
     PendingDeath(usize, u64),
@@ -1481,6 +1482,10 @@ enum Undo {
         conditions: Option<crate::state::BodyConditions>,
         fall_velocity: Option<f64>,
         local_avoidance_ready_at: Option<f64>,
+    },
+    FinalBlowApprovals {
+        entity: EntityHandle,
+        before: Option<IndexMap<String, u64>>,
     },
     LocalPose {
         entity: EntityHandle,
@@ -2207,6 +2212,11 @@ impl PhysicalJournal {
                     entity.spatial.local_avoidance_ready_at = local_avoidance_ready_at;
                     let id = entity.id.clone();
                     state.bodies.refresh(&state.entities, &id)?;
+                }
+                Undo::FinalBlowApprovals { entity, before } => {
+                    state.entities.resolve_mut(entity).and_then(|entity| entity.actor.as_mut())
+                        .ok_or(ExecutionError::Invariant)?.final_blow_approvals = before;
+                    state.entities.settle_operational_memory(entity, &mut self.reservation, true)?;
                 }
                 Undo::LocalPose { entity, before, ready_at } => {
                     let body = state.entities.resolve_mut(entity).ok_or(ExecutionError::Invariant)?;

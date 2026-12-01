@@ -11,7 +11,6 @@ import {
 } from '@open-legend/domain';
 import type { ActionOption, GameView } from '@open-legend/protocol';
 
-type PlayerActionView = NonNullable<GameView['player']['action']>;
 type PlayerActor = NonNullable<Entity['actor']>;
 type Player = GameView['player'];
 export function playerHasWork(
@@ -182,61 +181,6 @@ export function projectPlayerBody(facts: PlayerBodyFacts, input: PlayerBodyPrese
       : {}),
   };
 }
-export interface PlayerActionFacts {
-  readonly id: string;
-  readonly type: string;
-  readonly stage: string;
-  readonly totalSeconds: number;
-  readonly remainingSeconds: number;
-  readonly preparingNavigation: boolean;
-  readonly rangedReady: boolean;
-  readonly waitingForFeedback: boolean;
-}
-export interface PlayerActionPresentation {
-  readonly paused: boolean;
-  readonly label: string;
-  readonly hasExecution: boolean;
-  readonly execution: PlayerActionView['execution'];
-  readonly hasDetail: boolean;
-  readonly detail: string | undefined;
-  readonly controls: ActionOption[] | undefined;
-  readonly statusTypes: readonly string[];
-  readonly workingStatusTypes: readonly string[];
-  readonly noProgressTypes: readonly string[];
-}
-
-/** Progress is presentation of the actor's own captured action. Optional attack
- * controls/execution come from their real readers, never reconstructed targets. */
-export function projectPlayerAction(
-  action: PlayerActionFacts,
-  input: PlayerActionPresentation,
-): PlayerActionView {
-  return {
-    id: action.id,
-    ...(input.hasExecution ? { execution: input.execution } : {}),
-    showStatus:
-      input.statusTypes.includes(action.type) ||
-      action.preparingNavigation ||
-      (action.stage === 'working' && input.workingStatusTypes.includes(action.type)),
-    ...(input.hasDetail ? { detail: input.detail } : {}),
-    ...(input.controls ? { controls: input.controls } : {}),
-    durationSeconds: action.totalSeconds,
-    elapsedSeconds: action.stage === 'working' ? action.totalSeconds - action.remainingSeconds : 0,
-    advancing:
-      !input.paused &&
-      action.stage === 'working' &&
-      !action.rangedReady &&
-      !action.waitingForFeedback,
-    label: input.label,
-    progress:
-      action.stage === 'approaching' || input.noProgressTypes.includes(action.type)
-        ? 0
-        : action.totalSeconds === 0
-          ? 1
-          : Math.max(0, Math.min(1, 1 - action.remainingSeconds / action.totalSeconds)),
-  };
-}
-
 export function projectPlayerAttempts(
   attempts: PlayerActor['agency']['attempts'],
 ): GameView['player']['actionAttempts'] {

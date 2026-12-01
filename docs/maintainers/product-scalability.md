@@ -260,6 +260,8 @@ The city-by-city intelligent adversary, damaging siege, supported manifestations
 
 The [crowd rehearsals](../../scripts/performance/witness-sustained-metrics.md#integrated-10-gib-host-on-november-25-2026) used a 10 GiB temporary reservation allowance after the perception accounting and refusal fixes. All four games stayed live through the final save read. Three saved at least one player move, but three failed movement delivery. The dense one-player scene reached 4.73% of intended speed. One warmup turn held world access for 1.20 seconds, including 0.70 seconds in perception. The trace ended before the measured stalls.
 
+The November 28 standard worker ran Main with 25 players, six NPCs and 20 animals. With one move per player per second, the world ran at 43–46% of intended speed across playback settings and only 204–230 of 600 accepted moves produced a measured movement update. Spreading the moves to one per player every eight seconds raised progress to 60–73% and showed movement from all 25 players. Rust used about one core with capacity to spare on the worker. The next crowd investigation needs a timing trace inside Rust during those stalls. [Comparison details](../projects/unreal-engine-5-migration-movement.md#witnessed-animal-movement-trial)
+
 Use the existing [SR07 active-scene criteria](../projects/attention-and-scenes-runtime-design.md#102-measurements-and-pass-conditions) for the five-minute normal-clock run with 100 people, 100 animals and 200 root objects, first with one controlled player and then with 25. Verify continued independent NPC activity, timely movement on screen and ordinary saves in both cases.
 
 ## Pending policy decisions

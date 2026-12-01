@@ -98,7 +98,7 @@ fn begin_current_offer(
     match (inputs, capture) {
         (Some(inputs), Some(capture)) => {
             let mut held = capture.lock().map_err(|_| RuntimeError::application_refused(HostError::Poisoned))?;
-            let mut snapshot = inputs.snapshot(session).map_err(|error| match error {
+            let mut snapshot = inputs.snapshot(session, current.at).map_err(|error| match error {
                 AccessError::Busy | AccessError::Changed => RuntimeError::application_busy(error),
                 error => RuntimeError::application_refused(error),
             })?;
@@ -282,11 +282,7 @@ impl GameClock {
         let previous = self.game.world.capture(NativeWorldSession::clock).await?;
         let transition = previous.maintenance != snapshot.active;
         let paused = if transition {
-            let visible = self
-                .presence
-                .as_ref()
-                .map_or(Ok(true), |presence| presence.visible())?;
-            snapshot.active || previous.manually_paused || !(visible || previous.exit_exposure_active)
+            snapshot.active || previous.manually_paused
         } else {
             previous.paused
         };
@@ -409,27 +405,19 @@ impl GameClock {
                 .await?;
         }
         let current = self.game.world.capture(NativeWorldSession::clock).await?;
-        let Some(presence) = &self.presence else {
-            return Ok((current, false));
-        };
-        if !current.manually_paused && presence.restored_due()? && presence.visible()? {
+        if let Some(presence) = &self.presence
+            && !current.manually_paused && !current.maintenance && presence.restored_due()?
+        {
             crate::embodiment::reconcile_restored(
                 &self.game, &self.saves, presence, self.exit_grace,
             ).await?;
         }
-        let should_pause = |clock: RuntimeClock| {
-            Ok::<_, WorldError>(
-                clock.maintenance
-                    || clock.manually_paused
-                    || !(presence.visible()? || clock.exit_exposure_active),
-            )
-        };
-        if should_pause(current)? == current.paused {
+        if (current.maintenance || current.manually_paused) == current.paused {
             return Ok((current, false));
         }
         let _protected = self.saves.enter_protected().await?;
         let current = self.game.world.capture(NativeWorldSession::clock).await?;
-        let paused = should_pause(current)?;
+        let paused = current.maintenance || current.manually_paused;
         if paused == current.paused {
             return Ok((current, false));
         }
@@ -444,10 +432,14 @@ impl GameClock {
         scope: Arc<AuthorizedScope>,
         setting: Option<bool>,
         speed: Option<f64>,
-    ) -> Result<bool, WorldError> {
+    ) -> Result<(), WorldError> {
         let change = speed.map(|value| SpeedChange { value, creator: scope.clone() });
         self.set_manual_control(setting, change, false, move || {
-            authority.current(&scope, Capability::Play, true, |_, _| ())?;
+            if setting.is_some() {
+                authority.current(&scope, Capability::ManageAccess, true, |_, _| ())?;
+            } else {
+                authority.current(&scope, Capability::Play, true, |_, _| ())?;
+            }
             if speed.is_some() {
                 authority.current(&scope, Capability::Create, true, |_, _| ())?;
             }
@@ -461,6 +453,19 @@ impl GameClock {
     pub(crate) async fn hold_opened_lab(&self) -> Result<(), WorldError> {
         self.set_manual_control(Some(true), None, true, || Ok(())).await?;
         Ok(())
+    }
+
+    pub(crate) async fn resume_lab_run(
+        &self,
+        authority: Arc<Authority>,
+        scope: Arc<AuthorizedScope>,
+    ) -> Result<(), WorldError> {
+        self.set_manual_control(Some(false), None, false, move || {
+            if !authority.is_lab() {
+                return Err(AccessError::Forbidden.into());
+            }
+            Ok(authority.current(&scope, Capability::Create, true, |_, _| ())?)
+        }).await
     }
 
     /// World recovery uses the same durable pause and elapsed-time reset as
@@ -483,22 +488,15 @@ impl GameClock {
         speed: Option<SpeedChange>,
         recovery: bool,
         validate: impl Fn() -> Result<(), WorldError> + Send + 'static,
-    ) -> Result<bool, WorldError> {
+    ) -> Result<(), WorldError> {
         validate()?;
         let _protected = self.saves.enter_protected().await?;
         let previous = self.game.world.capture(NativeWorldSession::clock).await?;
         if previous.maintenance && !recovery && (setting.is_some() || speed.is_none()) {
             return Err(WorldError::OperatorMaintenance);
         }
-        let visible = match &self.presence {
-            Some(presence) => presence.visible()?,
-            None => true,
-        };
-        if setting == Some(false) && !visible {
-            return Ok(false);
-        }
         let manual = setting.unwrap_or(previous.manually_paused);
-        let paused = previous.maintenance || manual || !(visible || previous.exit_exposure_active);
+        let paused = previous.maintenance || manual;
         let (speed, creator) = match speed {
             Some(change) => (change.value, Some(change.creator)),
             None => (previous.speed, None),
@@ -515,7 +513,7 @@ impl GameClock {
         } else {
             validate()?;
         }
-        Ok(true)
+        Ok(())
     }
 
     /// Only the ordinary-save barrier holder can settle a durable clock
@@ -721,7 +719,7 @@ impl GameClock {
                         let key = match (inputs, capture) {
                             (Some(inputs), Some(capture)) => {
                                 let mut held = capture.lock().map_err(|_| HostError::Poisoned)?;
-                                let mut snapshot = inputs.snapshot(session)?;
+                                let mut snapshot = inputs.snapshot(session, current.at)?;
                                 let values = snapshot.take();
                                 // A refused begin drops the input proof before this world
                                 // turn ends. A running candidate retains it until settlement.
@@ -998,7 +996,7 @@ impl GameClock {
                 }
                 other => other?,
             };
-            // Check a Lab-owned clock even when native presence pauses it.
+            // Lab owns the limit of an explicitly controlled run.
             // A stopped interval never banks wall time for a later run.
             let remaining = if let Some(control)=self.lab.get().and_then(|weak|weak.upgrade()) {
                 let bound=control.clock_offer(clock.at);

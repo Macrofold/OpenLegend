@@ -446,6 +446,7 @@ pub(crate) fn begin_restore_metadata(
 pub(crate) fn apply_restore_archive_baseline(
     core: &mut CoreMutation<'_>,
     prepared: RestoreMetadataPreparation,
+    open_paused: bool,
     budget: &ByteBudget,
 ) -> Result<Arc<RestoreArchiveBaseline>, ExecutionError> {
     let mut prepared = prepared;
@@ -483,7 +484,7 @@ pub(crate) fn apply_restore_archive_baseline(
         &mut core.state.physical.identity,
         budget,
     )?;
-    core.state.physical.header.paused = true;
+    core.state.physical.header.paused = open_paused;
     Ok(Arc::new(RestoreArchiveBaseline { prepared }))
 }
 

@@ -8,18 +8,36 @@ struct FStreamableHandle;
 
 namespace OpenLegend
 {
+FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker);
 bool ReadMapPoint(const FObject& Record, FVector2D& Point);
+
+// The minimap reads this page on entry. The main map can reuse that exact
+// unfiltered page within the same disclosure and place revision.
+struct FInitialKnownPlaces
+{
+    FString Scope, Epoch, Revision;
+    FObject Page;
+
+    bool Matches(const FObject& View) const;
+};
 
 struct FMapPin
 {
     FVector2D Point;
     bool bMarker;
+    FString Label, Icon;
+    FVector2D LabelSize = FVector2D::ZeroVector;
+
+    FMapPin(FVector2D InPoint, bool bInMarker, FString InLabel = {}, FString InIcon = {})
+        : Point(InPoint), bMarker(bInMarker), Label(MoveTemp(InLabel)), Icon(MoveTemp(InIcon)) {}
+
 };
 
 class SOpenLegendMap final : public SLeafWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SOpenLegendMap) {}
+    SLATE_BEGIN_ARGS(SOpenLegendMap) : _Minimap(false) {}
+        SLATE_ARGUMENT(bool, Minimap)
         SLATE_ARGUMENT(TFunction<void(FVector2D, int32)>, Select)
     SLATE_END_ARGS()
 
@@ -27,6 +45,8 @@ public:
     void SetView(const FObject& View);
     void ResetView();
     void SetPins(TArray<FMapPin> Next);
+    void AppendMinimapPlaces(TArray<FMapPin> NewPlaces);
+    void SetMinimapMarkers(TArray<FMapPin> Markers);
     void SetDraft(TOptional<FVector2D> Point);
     void Focus(FVector2D Point);
     void ZoomBy(double Factor);
@@ -48,20 +68,21 @@ private:
 
     void UpdateArt(const FObject& Art, const FObject& Release);
     void FinishTextureLoad();
+    void FinishPortraitLoad();
     FVector2D PictureSize(FVector2D Viewport) const;
     FVector2D Normalized(FVector2D Point) const;
     void PanTo(FVector2D Point);
 
     TFunction<void(FVector2D, int32)> Select;
-    FObject LastArt, LastRelease;
-    FString MapFile, MapTexture;
-    TArray<FString> ReleaseIdentity;
-    TSharedPtr<FStreamableHandle> TextureHandle;
+    FObject LastArt, LastRelease, LastPortrait;
+    FString MapFile, MapTexture, PortraitPath;
+    TSharedPtr<FStreamableHandle> TextureHandle, PortraitHandle;
+    FSlateBrush Portrait;
     FSlateBrush Picture;
-    TArray<FMapPin> Pins;
+    TArray<FMapPin> Pins, MinimapMarkers;
     TOptional<FVector2D> Player, Draft, DragStart;
     FVector2D Min, Max, Center = FVector2D(0.5, 0.5), StartCenter;
     double Zoom = 1.0, Heading = 0.0;
-    bool bValidBounds = false, bDragged = false;
+    bool bValidBounds = false, bDragged = false, bMini = false;
 };
 }

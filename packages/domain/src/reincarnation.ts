@@ -61,6 +61,9 @@ export interface ReincarnationPolicy {
   continueUnavailableText: string;
   noUsableRestText: string;
   deathText: string;
+  downedText: string;
+  giveUpLabel: string;
+  giveUpText: string;
   retainedLabel: string;
   lostLabel: string;
   treatmentLabel: string;
@@ -442,6 +445,9 @@ export function validateReincarnationPolicy(policy: ReincarnationPolicy | null):
       'continueUnavailableText',
       'noUsableRestText',
       'deathText',
+      'downedText',
+      'giveUpLabel',
+      'giveUpText',
       'retainedLabel',
       'lostLabel',
       'treatmentLabel',
@@ -504,6 +510,9 @@ export function validateReincarnationPolicy(policy: ReincarnationPolicy | null):
       policy.continueUnavailableText,
       policy.noUsableRestText,
       policy.deathText,
+      policy.downedText,
+      policy.giveUpLabel,
+      policy.giveUpText,
       policy.retainedLabel,
       policy.lostLabel,
       ...(treatment

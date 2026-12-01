@@ -112,7 +112,7 @@ impl Bundle {
     }
     pub(crate) fn account(&self) -> &str { &self.reviewed.control_account_id }
 
-    pub(super) fn world(&self) -> &str {
+    pub(crate) fn world(&self) -> &str {
         &self.reviewed.world_id
     }
 
@@ -132,6 +132,27 @@ impl Bundle {
         &self,
         store: &Arc<Store>,
     ) -> Result<FirstInstallation, CreationError> {
+        let checkpoint = self.read_checkpoint(store).await?;
+        let head = DurableHead {
+            world_id: self.reviewed.world_id.clone(),
+            generation: Uuid::new_v4().to_string(),
+            revision: 1,
+        };
+        let (opening, history) = checkpoint.into_opening(store, head.clone())?;
+        Ok(FirstInstallation {
+            opening,
+            history,
+            head,
+            construction_grants: self.reviewed.construction_grants.clone(),
+        })
+    }
+
+    /// Shared by initial activation and a deliberate restart. Read the
+    /// bounded checkpoint and verify it still matches the reviewed opening.
+    pub(crate) async fn read_checkpoint(
+        &self,
+        store: &Arc<Store>,
+    ) -> Result<crate::store::checkpoint::AdministrativeCheckpoint, CreationError> {
         let checkpoint = store
             .retained_checkpoint(
                 self.directory.clone(),
@@ -145,18 +166,7 @@ impl Bundle {
         {
             return Err(CreationError::InvalidCandidate);
         }
-        let head = DurableHead {
-            world_id: self.reviewed.world_id.clone(),
-            generation: Uuid::new_v4().to_string(),
-            revision: 1,
-        };
-        let (opening, history) = checkpoint.into_opening(store, head.clone())?;
-        Ok(FirstInstallation {
-            opening,
-            history,
-            head,
-            construction_grants: self.reviewed.construction_grants.clone(),
-        })
+        Ok(checkpoint)
     }
 
     pub(super) async fn validate(

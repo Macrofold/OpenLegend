@@ -214,7 +214,9 @@ try {
     accountId: accounts[index]!,
     actorId,
     capabilities:
-      index === 0 ? (['play', 'create', 'inspect', 'save'] as const) : (['play'] as const),
+      index === 0
+        ? (['play', 'create', 'inspect', 'save', 'manage-access'] as const)
+        : (['play'] as const),
   }));
   // The large startup validation is synchronous. Finish it before starting
   // the database adapter's connection deadline.
@@ -461,10 +463,7 @@ try {
     (
       await operatorRequest<{ ok: boolean }>('/api/control', {
         authority: operatorAuthority,
-        body: {
-          paused: false,
-          clientId: operatorSession.clientId,
-        },
+        body: { paused: false },
       })
     ).ok,
     'The clock did not resume.',

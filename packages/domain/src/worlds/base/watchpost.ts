@@ -12,7 +12,7 @@ import { assignGivenName } from './knowledge.js';
 import type { PlaceDefinition } from '../../places.js';
 import type { Entity, RecipeCandidate, WorldState } from '../../types.js';
 import type { createActor } from './world.js';
-import { BASE_ARROW_ART, bindBaseItemArt } from './presentation.js';
+import { BASE_ARROW_ART, BASE_BOW_ART, bindBaseItemArt } from './presentation.js';
 
 /** One authored placement/loadout source; installation is only part of createWorld. */
 export const WATCHPOST = {
@@ -83,7 +83,7 @@ export function installWatchpost(
   makeActor: typeof createActor,
   offset?: { x: number; z: number },
   conditions?: Record<'kest' | 'orin', { fullness: number; energy: number }>,
-): void {
+) {
   const layout = watchpostLayout(offset);
   const ground = (p: { x: number; z: number }) => starterGroundAt(world.map.spatial, p.x, p.z);
   const bow = installRecipe(world, FIELD_BOW_METHOD, {
@@ -94,6 +94,7 @@ export function installWatchpost(
     source: 'authored-world',
     profile: { ...world.profile },
   }).recipe;
+  bindBaseItemArt(world, bow.outputs[0]!.definition.id, BASE_BOW_ART);
   bindBaseItemArt(world, arrow.outputs[0]!.definition.id, BASE_ARROW_ART);
   const shield = Object.values(world.recipes).find(
     (r) => r.source.kind === 'family' && r.source.familyPin.id === 'base:shield',
@@ -223,4 +224,5 @@ export function installWatchpost(
     },
   };
   addItem(world, 'riverside-workshop', 'watchpost-directions', 1);
+  return { bow: bow.outputs[0]!.definition.id, arrow: arrow.outputs[0]!.definition.id };
 }

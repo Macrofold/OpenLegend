@@ -1,8 +1,8 @@
 # First-playable Main world layout
 
-| Status                | Current progress                                                                                                                                                              | Last updated |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Partially implemented | Complete Main is selected with empty hands, preserved scenarios, relocated Watchpost/animals and finite natural supplies. Whole-camp and encounter qualification remain open. | 2026-10-19   |
+| Status                | Current progress                                                                                                                                                                                | Last updated |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Partially implemented | Main starts with a knife, field bow and six arrows, with preserved scenarios, relocated Watchpost and animals, and finite natural supplies. Whole-camp and encounter qualification remain open. | 2026-10-19   |
 
 This is the single authored placement/starting-condition owner for the [complete first-playable design](../../projects/first-playable-world-feature-spec.md). Ordinary startup and Main creation use this template through the same initializer. The [content manifest](../../../packages/domain/src/worlds/base/config/first-playable-manifest.generated.json) records its actual selected entities, definition pins, positions, stock and declared custody. This is fresh construction, not a save migration or a custom/solo capacity increase.
 
@@ -10,7 +10,7 @@ This is the single authored placement/starting-condition owner for the [complete
 
 The player arrives alone with ordinary clothing and familiar elementary methods beside a used wayside clearing. Four nearby people have their own belongings, concerns and past. The river, an old lookout and a distant workshop make a legible route into a larger woodland. Making a useful camp, choosing company and discovering what the other inhabitants actually do supplies the story. There is no prophecy, settlement assignment, required speech, forced rescue or initial alliance.
 
-Start at `(11,13)` on actual terrain, day 1 08:00, fullness 100 and energy 100, ordinary full health, no carried food/tools/weapons/construction supplies and no player-owned camp. Clothing is the existing appearance/body presentation; it does not secretly include usable construction stock. Initial known methods are the exact [survival selection](first-playable-survival.md); installed methods not in that list must be learned or invented normally. The first contextual information explains food, Inspect/Gather/Make, current work/Stop and ordinary loss/Continue without a modal tutorial sequence or fabricated character voice.
+Start at `(11,13)` on actual terrain, day 1 08:00, fullness 100 and energy 100, ordinary full health, one knife, one field bow and six arrows. Start without carried food, prepared building supplies or a player-owned camp. Clothing is the existing appearance/body presentation; it does not secretly include usable construction stock. Initial known methods are the exact [survival selection](first-playable-survival.md); installed methods not in that list must be learned or invented normally. The first contextual information explains food, Inspect/Gather/Make, current work/Stop and ordinary loss/Continue without a modal tutorial sequence or fabricated character voice.
 
 ## Ground and readable places
 
@@ -63,7 +63,7 @@ Kest and Orin know the place and selected resource anchors as authored familiari
 
 ## Existing starting kit: preserved content, changed custody
 
-The former player kit is removed from **player starting custody**, as the empty-handed target requires. Preserve its useful material/definition coverage in one actual **Watchpost repair stock** ground area at `(103,29)`, with ordinary exposed material placement and exact prior definition/quantity identities in the opening manifest:
+The earlier material and construction kit stays at the **Watchpost repair stock** ground area at `(103,29)`. That exposed stock retains its recorded definition and quantities. The player starts with their separate knife, field bow and six arrows.
 
 - Travel cloak 1, weather cloth 1, canopy posts 6, tall canopy posts 2 and cord 8 from the canopy scene.
 - Stone tool 1, knife 1, prepared fiber 4, cord 3, wood 2 and stone 6 from the old ordinary player supply loop.
@@ -74,7 +74,7 @@ This distant stock is an optional opportunity: a player might negotiate, receive
 
 ## Wildlife and recovery places
 
-Preserve the original ordinary hares/deer, original flight bird and territorial stag placements. Relocate the existing three outer wolves to `(96,80)`, `(99,82)`, `(102,78)`, and two bears to `(88,96)`, `(58,94)`. Their stable entity identities remain the ones from the original initializer; the authored logical role maps resolve those IDs once. Do not create new wolves while leaving the old three active.
+Preserve the original hares, deer and territorial stag placements. The lookout bird appears only in the separate diagnostic camp. Relocate the existing three outer wolves to `(96,80)`, `(99,82)`, `(102,78)`, and two bears to `(88,96)`, `(58,94)`. Their stable entity identities remain the ones from the original initializer; the authored logical role maps resolve those IDs once. Do not create new wolves while leaving the old three active.
 
 Wolf home anchor is `(99,82)`; familiar destinations `(71,54)`, `(48,72)`, `(75,37)` and the western pasture at `(26,36)`. The pasture is known hunting habitat, not knowledge that a particular prey animal is there. This gives real wildlife travel a reason to cross western resource routes while keeping arrival and target choice independent of player construction. Bears use homes at their initial positions and known foraging anchors `(71,54)`, `(48,72)`, `(20,61)` as physically reachable. Prey keep their existing local homes and receive the nearest two pasture anchors as authored habitat familiarity. Pasture anchors are `(26,36)`, `(50,58)`, `(81,74)`, each with the finite units defined in roaming. A familiar anchor is not a current route/stock guarantee. No animal receives a player-camp anchor.
 

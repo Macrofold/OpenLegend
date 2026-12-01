@@ -40,8 +40,8 @@ Its authored local clock is installed before rain captures its exact dependency;
 changing that opening setting alone produces a valid world with agreeing clocks.
 Build generation validates its actual placements, learned bootstrap methods and
 native prerequisite routes, then writes the stable content manifest. The player
-starts empty handed; the original kit is present once as Kest's declared repair
-stock. Distant Watchpost walls, occupants, cache and directions move together.
+starts with a knife, bow and six arrows. The original repair kit remains Kest’s
+declared stock. Distant Watchpost walls, occupants, cache and directions move together.
 The final natural camp, mixed continuation and broader performance/experience
 checks below remain open; component readiness is not full acceptance.
 

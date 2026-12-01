@@ -103,12 +103,6 @@
     "definition": { "id": "wood", "version": 1, "digest": "r63kmo" },
     "quantity": 24
   },
-  "bird-1": {
-    "id": "bird-1",
-    "change": "retained",
-    "installer": "ordinary-scenario",
-    "position": { "x": 22, "y": 3, "z": 5.5, "surfaceId": "lookout-deck" }
-  },
   "item-15": {
     "id": "item-15",
     "change": "retained",
@@ -765,6 +759,30 @@
     "definition": { "id": "watchpost-directions", "version": 1, "digest": "se6i7n" },
     "quantity": 1,
     "parentId": "riverside-workshop"
+  },
+  "item-67": {
+    "id": "item-67",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "knife", "version": 1, "digest": "1hpprbi" },
+    "quantity": 1,
+    "parentId": "entity-0001"
+  },
+  "item-68": {
+    "id": "item-68",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "item-hua8to", "version": 1, "digest": "eovb3" },
+    "quantity": 1,
+    "parentId": "entity-0001"
+  },
+  "item-69": {
+    "id": "item-69",
+    "change": "retained",
+    "installer": "ordinary-scenario",
+    "definition": { "id": "item-stfmma", "version": 1, "digest": "8427iq" },
+    "quantity": 6,
+    "parentId": "entity-0001"
   },
   "southern-hearth": {
     "id": "southern-hearth",

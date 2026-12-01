@@ -246,9 +246,8 @@ pub(crate) async fn reconcile(
     Ok(())
 }
 
-/// A stopped game's lack of sockets does not start a physical departure.
-/// Before ordinary time can resume, reconcile the saved bodies once against
-/// the currently verified controllers. The accepted writer owns each effect.
+/// When ordinary time resumes, reconcile saved bodies once against current
+/// controllers. The accepted writer owns each departure.
 pub(crate) async fn reconcile_restored(
     game: &Arc<CurrentServer>,
     saves: &Arc<LiveSaves>,
@@ -260,12 +259,13 @@ pub(crate) async fn reconcile_restored(
     }
     let _barrier = saves.enter_protected().await?;
     if !presence.restored_due()?
-        || !presence.visible()?
-        || game
+        || {
+            let clock = game
             .world
             .capture(NativeWorldSession::clock)
-            .await?
-            .manually_paused
+            .await?;
+            clock.manually_paused || clock.maintenance
+        }
     {
         return Ok(());
     }

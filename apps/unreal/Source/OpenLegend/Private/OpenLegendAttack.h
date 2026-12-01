@@ -5,6 +5,7 @@
 #include "Templates/Function.h"
 #include "Templates/SharedPointer.h"
 
+class SButton;
 class SWidget;
 struct FSlateColor;
 
@@ -26,12 +27,15 @@ public:
     using FSubmit = TFunction<bool(TSharedPtr<FJsonObject>, const FString&)>;
     FOpenLegendAttack(FSubmit Submit, TFunction<bool()> CanSubmit, TFunction<void()> OnReview);
 
-    void AcceptView(const OpenLegend::FObject& Next);
+    /** Returns whether the last world aim cursor still belongs to the current attack input scope. */
+    bool AcceptView(const OpenLegend::FObject& Next);
     void Begin(const TOptional<FOpenLegendAim>& Aim);
     void Release(const TOptional<FOpenLegendAim>& Aim);
+    void CancelPointer();
     void Prepare(const TOptional<FOpenLegendAim>& Aim);
     void ReleasePrepared(const TOptional<FOpenLegendAim>& Aim);
     void AttackNormally(const TOptional<FOpenLegendAim>& Aim);
+    const FOpenLegendAim* PreparedAim() const { return Attempt ? &Attempt->OriginalAim : nullptr; }
     void Cancel();
     void Toggle();
     bool IsAttackMode() const { return bMode; }
@@ -93,9 +97,9 @@ private:
     bool ReviewTargetIsCurrent(const OpenLegend::FObject& Command) const;
     void ReleaseInternal(const TOptional<FOpenLegendAim>& Aim, bool bOrdinary);
     void SubmitRelease();
-    void SubmitRecovered(const FOpenLegendAim& Aim, const FString& ActionId);
+    void SubmitRecovered(const TOptional<FOpenLegendAim>& Override, const FString& ActionId);
     bool CancelAction(const FString& ActionId, const FString& ReviewId = {});
-    void OfferReview(const OpenLegend::FObject& Display, const OpenLegend::FObject& Command,
+    bool OfferReview(const OpenLegend::FObject& Display, const OpenLegend::FObject& Command,
         const FString& Action, bool bTimed, bool bPublished);
     void AcceptPendingRelease(const OpenLegend::FObject& Result);
     void SetMessage(FString Message);
@@ -112,11 +116,14 @@ private:
     FOwner Owner;
     TOptional<FAttempt> Attempt;
     TOptional<FReview> Review;
+    // A held primary press names its server-prepared action, or is empty for our local attempt.
+    TOptional<FString> PointerReleaseAction;
     FString ReviewedInStream, Message;
     uint64 Sequence = 0, Notice = 0;
-    bool bMode = false, bPointerDown = false;
+    bool bMode = false;
 };
 
 /** Consumes the player’s on-demand permitted scene pick for the explicit attack buttons. */
 TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Attack,
-    TFunction<TOptional<FOpenLegendAim>()> SampleAim);
+    TFunction<TOptional<FOpenLegendAim>()> SampleAim, TSharedPtr<SWidget>& ReviewPanel,
+    TSharedPtr<SButton>& ReviewCancel);

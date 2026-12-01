@@ -25,7 +25,8 @@ impl CommandExposure {
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         let id = match command {
-            NativeCommand::Outing { .. } | NativeCommand::Respawn { .. } => return Ok(None),
+            NativeCommand::Outing { .. } | NativeCommand::Respawn { .. }
+            | NativeCommand::ConfirmFinalBlow { .. } => return Ok(None),
             NativeCommand::StatusEffect { target_id, .. } => target_id,
             NativeCommand::Feed { envelope, .. }
             | NativeCommand::Gather { envelope, .. }

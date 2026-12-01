@@ -124,6 +124,7 @@ enum Phase {
     RespawnStanding,
     RespawnConditions,
     RespawnArrival,
+    DownedExit,
     GatherSight,
     CastSight,
     CastLine,
@@ -265,6 +266,7 @@ pub(crate) struct CommandCursor {
     sight: Option<crate::reception::SightBatch>,
     status_was_active: bool,
     activation: Option<StatusActivationCursor>,
+    downed_exit: Option<Box<crate::body::BodyReconcileCursor>>,
     budget: ByteBudget,
     outcome: Option<Outcome>,
     meter: Option<MeterToken>,
@@ -466,6 +468,7 @@ impl CommandCursor {
             sight: None,
             status_was_active: false,
             activation: None,
+            downed_exit: None,
             budget: budget.clone(),
             outcome: None,
             meter: None,
@@ -925,6 +928,8 @@ impl CommandCursor {
             } else if matches!(self.phase, Phase::TravelAccept) {
                 self.travel.as_deref().and_then(travel::Consent::acceptance)
                     .ok_or(ExecutionError::Invariant)?.personal()?
+            } else if let Some(body) = &self.downed_exit {
+                body.personal()?
             } else {
                 self.activation
                     .as_ref()
@@ -962,6 +967,7 @@ impl CommandCursor {
         if matches!(self.phase, Phase::TypedPlan) { return self.typed_walk_step(core, answer); }
         if matches!(self.phase, Phase::RangedRelease) { return self.drive_ranged_release(core, answer); }
         if matches!(self.phase, Phase::MeleeRelease) { return self.drive_melee_release(core, answer); }
+        if matches!(self.phase, Phase::DownedExit) { return self.drive_downed_exit(core, answer); }
         let installed = core.state.installed.clone();
         let ordinary = installed.ordinary_actions.value();
         if matches!(self.phase,Phase::Expression){return self.advance_expression(core,answer);}
@@ -1415,6 +1421,7 @@ impl CommandCursor {
                         && (matches!(
                             self.command,
                             NativeCommand::Respawn { .. } | NativeCommand::Cancel { .. } | NativeCommand::WithdrawAttempt { .. }
+                                | NativeCommand::ConfirmFinalBlow { .. }
                                 | NativeCommand::Equipment { .. } | NativeCommand::Eat { .. }
                                 | NativeCommand::Drop { .. } | NativeCommand::TransferItem { .. } | NativeCommand::TransferStock {..}
                                 | NativeCommand::PracticeShot { .. }
@@ -1589,6 +1596,38 @@ impl CommandCursor {
                         }
                         NativeCommand::EncounterPreference { .. } => {
                             self.prepare_encounter_control(core)?;
+                        }
+                        NativeCommand::ConfirmFinalBlow { permission, .. } => {
+                            use crate::contact::review;
+                            let state = &*core.state;
+                            let Some(rule) = state.installed.body_policy.as_ref()
+                                .and_then(|body| body.value().lethal_attack_review.as_ref())
+                            else {
+                                self.refuse(&ordinary.not_applicable);
+                                continue;
+                            };
+                            let target_id = permission.target_id();
+                            let source = state.physical.entities.get(&actor_id);
+                            let target = state.physical.entities.get(target_id);
+                            let exact_lives = source.zip(target).is_some_and(|(source, target)| {
+                                source.id != target.id && permission.valid_for_source(source)
+                                    && permission.names_target(target)
+                                    && review::downed_target(&state.installed, target)
+                            });
+                            let current_sight = crate::reception::CurrentBodyReadScope::prepare(
+                                &state.reception, &state.physical.entities, &state.installed,
+                                &state.experience, &crate::worlds::InstalledEvidenceMeaning, &actor_id,
+                            ).ok().flatten().and_then(|scope| scope.witnessed_location(target_id).ok().flatten())
+                                .is_some();
+                            if exact_lives && current_sight {
+                                let target_id = target_id.to_owned();
+                                let source_life = source.and_then(crate::state::Entity::physical_life)
+                                    .ok_or(ExecutionError::MissingActor)?;
+                                self.discovery_result(true, "final-blow-confirmed", &rule.confirmed_text)?;
+                                core.physical().approve_final_blow(&target_id, &actor_id, source_life)?;
+                            } else {
+                                self.refuse(&ordinary.not_applicable);
+                            }
                         }
                         NativeCommand::Feed { .. } => {
                             if self.prepare_feeding(core)? {
@@ -1949,25 +1988,27 @@ impl CommandCursor {
                     }
                     let (view, storage) = self.take_prepared_view(ordinary)?;
                     if let Some(confirmation) = self.strike_confirmation.take() {
+                        use crate::contact::review::ReviewControl;
                         let (permission, custody) = *confirmation;
-                        let rule = core
-                            .state
-                            .installed
-                            .body_policy
-                            .as_ref()
-                            .and_then(|policy| policy.value().lethal_attack_review.as_ref())
-                            .ok_or(ExecutionError::Invariant)?;
-                        let description = if matches!(self.command, NativeCommand::Ranged { .. }) {
-                            &rule.ranged_description
+                        let ranged = matches!(self.command, NativeCommand::Ranged { .. });
+                        let control = if self.timed_begin() {
+                            ReviewControl::Prepare { ranged }
+                        } else if matches!(
+                            self.command,
+                            NativeCommand::Ranged { intent: RangedIntent::Release { .. }, .. }
+                        ) {
+                            ReviewControl::ReleaseShot
                         } else {
-                            &rule.description
+                            ReviewControl::Attack { ranged }
                         };
                         let offered = crate::contact::StrikeReviewOffer::new(
-                            permission, custody, view, storage, rule, description,
+                            permission, custody, view, storage, &core.state.installed, control,
                         )?;
+                        self.reserve(offered.description.len() + "lethal-review-required".len())?;
+                        self.outcome = Some(outcome(
+                            false, "lethal-review-required", &offered.description,
+                        ));
                         self.strike_review = Some(Box::new(offered));
-                        self.reserve(description.len() + "lethal-review-required".len())?;
-                        self.outcome = Some(outcome(false, "lethal-review-required", description));
                         self.phase = Phase::Done;
                         continue;
                     }
@@ -2904,7 +2945,7 @@ impl CommandCursor {
                     if let Some(event) = self.gift_private_event(core)? { return Ok(Progress::Occurrence(event)); }
                 }
                 Phase::RespawnArrival => return self.respawn_arrival(core),
-                Phase::Conditions | Phase::RespawnConditions => return Err(ExecutionError::UnfinishedOccurrence),
+                Phase::Conditions | Phase::RespawnConditions | Phase::DownedExit => return Err(ExecutionError::UnfinishedOccurrence),
                 Phase::Done => {
                     let result = self.outcome.take().ok_or(ExecutionError::Invariant)?;
                     if self.preparation_mode.is_some() {

@@ -862,6 +862,16 @@ pub struct Action {
     pub consumed: Vec<Yield>,
 }
 
+/// Elapsed fraction of an admitted action phase. An instantaneous phase is
+/// complete for display even if its effects have yet to be applied.
+pub fn action_phase_progress(total_seconds: f64, remaining_seconds: f64) -> f64 {
+    if total_seconds == 0.0 {
+        1.0
+    } else {
+        (1.0 - remaining_seconds / total_seconds).clamp(0.0, 1.0)
+    }
+}
+
 impl Action {
     /// The finite native actions with a working clock and occurrence owner.
     /// Stationary phases never become ground movement just to pass this check.
@@ -1450,6 +1460,12 @@ pub struct ActorState {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
+    pub(crate) final_blow_approvals: Option<IndexMap<String, u64>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub attack_mode_notice: Option<AttackModeNotice>,
     #[serde(
         default,
@@ -1846,6 +1862,13 @@ pub struct Entity {
 }
 
 impl Entity {
+    pub(crate) fn understands_speech(&self) -> bool {
+        self.actor
+            .as_ref()
+            .and_then(|actor| actor.capabilities.as_ref())
+            .is_some_and(|capabilities| capabilities.language)
+    }
+
     pub fn has_memory(&self) -> bool {
         self.actor.as_ref().is_some_and(|actor| {
             actor
@@ -1911,7 +1934,7 @@ impl Entity {
     }
     pub(crate) fn ordinary_body_profile(&self) -> &BodyProfile {
         match &self.actor {
-            Some(actor) if !actor.alive => self
+            Some(actor) if !actor.alive || actor.incapacitated => self
                 .spatial
                 .inactive_body
                 .as_ref()
@@ -1966,6 +1989,10 @@ impl Entity {
             ..ordinary.into_owned()
         })
     }
+    pub(crate) fn is_native_animal(&self) -> bool {
+        self.animal.is_some() && self.actor.as_ref().is_some_and(|actor| actor.controller == "native")
+    }
+
     pub fn actively_participates(&self) -> bool {
         self.retirement.is_none()
             && self.actor.as_ref().is_none_or(|actor| {

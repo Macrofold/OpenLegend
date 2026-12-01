@@ -326,6 +326,10 @@ pub(crate) enum NativeCommand {
         resting_bay: Option<u64>,
     },
     Respawn { envelope: CommandEnvelope },
+    ConfirmFinalBlow {
+        envelope: CommandEnvelope,
+        permission: Box<crate::contact::StrikePermission>,
+    },
     Cancel {
         envelope: CommandEnvelope,
         expected_action_id: Option<String>,
@@ -1269,6 +1273,7 @@ impl NativeCommand {
             | Self::DescriptiveAct { envelope, .. }
             | Self::StatusEffect { envelope, .. }
             | Self::Respawn { envelope }
+            | Self::ConfirmFinalBlow { envelope, .. }
             | Self::Cancel { envelope, .. }
             | Self::WithdrawAttempt { envelope, .. }
             | Self::Follow { envelope, .. }
@@ -1318,6 +1323,7 @@ impl NativeCommand {
             | Self::DescriptiveAct { envelope, .. }
             | Self::StatusEffect { envelope, .. }
             | Self::Respawn { envelope }
+            | Self::ConfirmFinalBlow { envelope, .. }
             | Self::Cancel { envelope, .. }
             | Self::WithdrawAttempt { envelope, .. }
             | Self::Follow { envelope, .. }
@@ -1364,6 +1370,7 @@ impl NativeCommand {
             Self::DescriptiveAct { .. } => "descriptive-act",
             Self::StatusEffect { .. } => "status-effect",
             Self::Respawn { .. } => "respawn",
+            Self::ConfirmFinalBlow { .. } => "confirm-final-blow",
             Self::Cancel { .. } => "cancel",
             Self::WithdrawAttempt { .. } => "withdraw-attempt",
             Self::Follow { .. } => "follow",

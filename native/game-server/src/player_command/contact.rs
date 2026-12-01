@@ -348,6 +348,8 @@ struct ReviewFact {
 #[derive(Serialize)]
 struct ReviewAttack {
     name: JsText,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool: Option<JsText>,
     facts: Vec<ReviewFact>,
 }
 
@@ -359,7 +361,7 @@ pub(super) struct ReviewDisplay {
     description: String,
     pub(super) target_label: JsText,
     attack: ReviewAttack,
-    confirm_label: String,
+    confirm_label: JsText,
     cancel_label: String,
 }
 
@@ -377,9 +379,10 @@ impl ReviewDisplay {
         let labels = [
             offer.title.len(),
             offer.description.len(),
-            offer.confirm_label.len(),
+            offer.confirm_label.storage_bytes(),
             offer.cancel_label.len(),
             offer.view.name.storage_bytes(),
+            offer.view.tool.as_ref().map_or(0, JsText::storage_bytes),
             target.storage_bytes(),
         ];
         let bytes =
@@ -428,6 +431,7 @@ impl ReviewDisplay {
                 target_label: target.clone(),
                 attack: ReviewAttack {
                     name: offer.view.name.clone(),
+                    tool: offer.view.tool.clone(),
                     facts,
                 },
                 confirm_label: offer.confirm_label.clone(),

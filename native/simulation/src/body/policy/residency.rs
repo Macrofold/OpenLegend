@@ -18,11 +18,14 @@ heap_record!(BodyPolicy {
     background_thinking
 });
 heap_record!(LethalReviewPolicy {
+    target_controllers,
+    target_ids,
+    include_cognitive_targets,
     title,
     description,
     ranged_description,
     confirm_label,
-    prepare_label,
+    confirmed_text,
     cancel_label
 });
 heap_record!(EvasionPolicy {
@@ -183,6 +186,9 @@ heap_record!(ReincarnationPolicy {
     continue_unavailable_text,
     no_usable_rest_text,
     death_text,
+    downed_text,
+    give_up_label,
+    give_up_text,
     retained_label,
     lost_label,
     treatment_label,

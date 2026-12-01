@@ -322,7 +322,6 @@ fn assemble_selected_core(
         &PhysicalDefinitions {
             prepared_response_pin: cognition.prepared_responses.as_ref(),
             senses: &meanings.senses,
-            default_senses: &meanings.default_senses,
             response_profiles: &meanings.response_profiles,
             work_policy: meanings.work_policy.clone(),
             attributes: &meanings.attributes,
@@ -638,6 +637,7 @@ fn assemble_selected_core(
     )?;
     appraisals.prepare_indices(budget)?;
     let state = SimulationState {
+        witness_motion: None,
         outings,
         records: record_ledger,
         generation: import.generation().to_owned(),

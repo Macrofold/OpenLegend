@@ -80,8 +80,8 @@ impl CommandCursor {
             return self.apply_coaching(core);
         }
         let other = other.ok_or(ExecutionError::MissingActor)?;
-        if !core.coaching_party_available(actor, profile)?
-            || !core.coaching_party_available(other, profile)?
+        if !core.state.coaching_party_available(actor, profile)?
+            || !core.state.coaching_party_available(other, profile)?
         {
             self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
             return self.drive(core, None);

@@ -44,6 +44,10 @@ export const BASE_REINCARNATION_POLICY: ReincarnationPolicy = {
   noUsableRestText: 'No usable rest spot is available. Your belongings and lost body remain saved.',
   deathText:
     'You died. Half of your carried item types remain with you; the rest are on your old body. Your next life carries a scar.',
+  downedText:
+    'You are down. You can give up this life and continue near a campfire. Giving up has the usual costs of dying.',
+  giveUpLabel: 'Give up this life',
+  giveUpText: 'You gave up this life.',
   retainedLabel: 'Retained',
   lostLabel: 'Left on your old body',
   treatmentLabel: 'Treat',

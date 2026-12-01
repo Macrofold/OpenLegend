@@ -81,6 +81,7 @@ pub(super) fn construct(entity: &Entity, id: String, kind: &str) -> Result<Entit
             yields: Vec::new(),
         }),
         actor: Some(ActorState {
+            final_blow_approvals: None,
             controller: "native".into(),
             species: actor.species.clone(),
             capabilities: Some(Capabilities {

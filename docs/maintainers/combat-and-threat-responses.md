@@ -64,7 +64,10 @@ Contract: [physical attack/contact](../projects/combat-and-threat-responses-tech
 
 - [x] Install base-world human PvP admission and contact response as authored definitions. Route typed, interpreted, menu, shortcut, temporary-control, plan, held-aim and automatic-release consumers through the same permission result; a different world can still deny PvP.
 - [x] Preserve release source attribution, intended target, physical effect and policy pins separately from actual contact. Apply the shared body/contact-defense effect to the earliest vulnerable contacted body, including unintended people, animals and the source after launch overlap has ended.
-- [x] Make release the final human review boundary for that released projectile; retain exact precommit review and actual material/lifecycle consequences. No target-only immunity, practice immunity, post-release target review or second physical damage path.
+- [x] Use the installed target selectors for combat knockdown and one-time confirmation of an already downed target. Confirmation saves both lives without starting work. Release uses ordinary physical checks without a second review. [Authored rule](../worlds/base/player-danger.md#final-blow-confirmation)
+- [x] In signed play, two standing knife attacks knocked down a protected resident without a review. Both ordinary Aim and timed preparation asked at selection. Approval spent nothing, stayed with the exact target through cancellation and a server restart, and allowed release to finish the target with one arrow. A second downed target still needed its own approval. A knife killed an ordinary hare without a prompt. **Give up this life** and **Continue** created a new life through the existing death costs and campfire return.
+- [x] In signed Rust play, an arrow aimed at the confirmed downed Ada struck the intervening downed Mara. The recorded impact identified Ada as the intended target and Mara as the body hit. It spent one arrow and left both alive and downed.
+- [ ] Qualify a replacement life and repeat the intercepted shot through the packaged controls. See the [packaged combat checks](unreal-engine-5-migration.md#bow-hunting).
 - [x] Qualify intervening bodies, shields, inactive/fading players, departed/dead sources, a successor crossing the trajectory, simultaneous contacts, expiry, replay and restoration. Actual source privacy, injury/prevention, practice credit and alarm observations must match the real contact exactly once.
 
 The sixteen physical contact cases, exact departure-deadline/SQL continuation
@@ -317,6 +320,8 @@ Brann deferred without speech or action despite recorded fear and anger. Both
 used only the two threat judgments. The selected route offers ten exact authored
 utterances and no LLM wording generation, so this is not evidence of GPT refusing
 aggression. Ordinary generated dialogue remains a separate route.
+
+The [November 28 packaged Mac hunt](unreal-engine-5-migration.md#bow-hunting) verified bow injury, a native escape, pursuit, and death for one ordinary Main doe. The same visible deer returned after breaking line of sight, and the final arrow left fresh remains. That run covers the bow hunt through death. The broader meal, browser and multi-danger cases below remain open.
 
 - [ ] Pass the native physical, animal, evidence, prospective-transition, appraisal and scheduling matrices in the technical contract. Restore current-format active work and pending decisions without replay or authority leakage.
 - [ ] Qualify persona-appropriate voice and emotional expression after real assault, contextually legal chosen actions, and natural preparation/reaction timing. Retain deferrals that leave these criteria unmet; fluent speech alone does not establish physical response or progression. Reconcile any needed route change with CTR07's explicit admission and call accounting.

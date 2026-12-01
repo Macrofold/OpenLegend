@@ -6,6 +6,53 @@ use crate::host::retained_size::{map_storage, tree_node_bound};
 use crate::state::{Entity, Remains};
 
 impl PhysicalMutation<'_> {
+    pub(crate) fn approve_final_blow(
+        &mut self, target: &str, source: &str, life: u64,
+    ) -> Result<(), ExecutionError> {
+        let handle = self.state.entities.handle(target).ok_or(ExecutionError::MissingEntity)?;
+        let actor = self.state.entities.resolve(handle).and_then(|entity| entity.actor.as_ref())
+            .ok_or(ExecutionError::MissingActor)?;
+        let current = actor.final_blow_approvals.as_ref();
+        if current.and_then(|entries| entries.get(source)) == Some(&life) {
+            return Ok(());
+        }
+        let count = current.map_or(0, IndexMap::len);
+        let bytes = heap_sum([
+            current.map_or(Some(0), |entries| entries.heap_bytes()).ok_or(ExecutionError::Capacity)?,
+            map_storage::<String, u64>(count + 1).ok_or(ExecutionError::Capacity)?,
+            source.len(),
+        ]).ok_or(ExecutionError::Capacity)?;
+        self.journal.reserve(bytes)?;
+        let mut next = IndexMap::with_capacity(count + 1);
+        next.extend(current.into_iter().flatten().filter(|(id, previous)| {
+            self.state.entities.get(id.as_str()).and_then(Entity::physical_life) == Some(**previous)
+        }).map(|(id, life)| (id.clone(), *life)));
+        next.insert(source.into(), life);
+        self.replace_final_blow_approvals(handle, Some(next))
+    }
+
+    fn replace_final_blow_approvals(
+        &mut self, entity: EntityHandle, next: Option<IndexMap<String, u64>>,
+    ) -> Result<(), ExecutionError> {
+        let key = UndoKey::FinalBlowApprovals(entity.slot, entity.generation);
+        let first = self.journal.first(&key)?;
+        if first {
+            let before = self.state.entities.resolve(entity).and_then(|entity| entity.actor.as_ref())
+                .ok_or(ExecutionError::Invariant)?;
+            self.journal.reserve(heap_sum([
+                2 * size_of::<Undo>(),
+                before.final_blow_approvals.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            ]).ok_or(ExecutionError::Capacity)?)?;
+        }
+        let actor = self.state.entities.resolve_mut(entity).and_then(|entity| entity.actor.as_mut())
+            .ok_or(ExecutionError::Invariant)?;
+        let before = std::mem::replace(&mut actor.final_blow_approvals, next);
+        if first {
+            self.journal.retain(key, Undo::FinalBlowApprovals { entity, before })?;
+        }
+        self.state.entities.settle_operational_memory(entity, &mut self.journal.reservation, false)
+    }
+
     /// Change the native shape and its response deadline through one inverse.
     /// The caller has already checked actual life, contact, sight and clearance.
     pub(crate) fn set_local_pose(
@@ -103,13 +150,26 @@ impl PhysicalMutation<'_> {
             .entities
             .resolve(handle)
             .ok_or(ExecutionError::MissingEntity)?;
-        if entity.spatial.flight.is_some() {
-            return Err(ExecutionError::UnsupportedFamily);
-        }
-        if !incapacitate && entity.spatial.local_pose.is_some() {
+        if entity.spatial.local_pose.is_some() {
             let life = entity.physical_life().ok_or(ExecutionError::MissingActor)?;
             self.close_body_crossings(id, life)?;
             self.set_local_pose(id, None, None)?;
+        }
+        let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
+        let fall = match &entity.placement {
+            Some(Placement::World { support_surface_id: None, .. }) => {
+                Some(entity.spatial.fall_velocity.unwrap_or(0.0))
+            }
+            _ => None,
+        };
+        // Keep the last physical pose and let the existing fall and landing
+        // writer take over when a body can no longer fly.
+        self.end_air_progress(handle, fall)?;
+        if !incapacitate && self.state.entities.resolve(handle)
+            .and_then(|entity| entity.actor.as_ref())
+            .is_some_and(|actor| actor.final_blow_approvals.is_some())
+        {
+            self.replace_final_blow_approvals(handle, None)?;
         }
         let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
         let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
@@ -134,20 +194,12 @@ impl PhysicalMutation<'_> {
             .entities
             .resolve_mut(handle)
             .ok_or(ExecutionError::Invariant)?;
-        if matches!(
-            entity.placement,
-            Some(Placement::World {
-                support_surface_id: None,
-                ..
-            })
-        ) {
-            entity.spatial.fall_velocity = Some(0.0);
-        }
         let actor = entity.actor.as_mut().ok_or(ExecutionError::Invariant)?;
         if incapacitate {
             actor.incapacitated = true;
         } else {
             actor.alive = false;
+            actor.incapacitated = false;
             entity.spatial.local_avoidance_ready_at = None;
         }
         self.state.bodies.refresh(&self.state.entities, id)?;

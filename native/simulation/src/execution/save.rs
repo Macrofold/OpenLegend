@@ -958,6 +958,7 @@ impl PhysicalJournal {
                         | Undo::PlanGeneration { entity, .. }
                         | Undo::BodyRevision { entity, .. }
                         | Undo::BodyLifecycle { entity, .. }
+                        | Undo::FinalBlowApprovals { entity, .. }
                         | Undo::LocalPose { entity, .. }
                         | Undo::Remains { entity, .. }
                         | Undo::PendingDeath { entity, .. }
@@ -1020,6 +1021,7 @@ impl PhysicalJournal {
                         Undo::Contact { .. } => rows.actor = true,
                         Undo::BodyRevision { .. }
                         | Undo::PlanGeneration { .. }
+                        | Undo::FinalBlowApprovals { .. }
                         | Undo::PendingDeath { .. }
                         | Undo::Scar { .. }
                         | Undo::Contacts { .. } => rows.actor = true,

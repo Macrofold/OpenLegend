@@ -12,6 +12,8 @@ use crate::simulation::SimulationState;
 use crate::worlds::{InstalledPersonalNameReader, OwnedPersonalName};
 use serde::{Serialize, Serializer};
 use std::mem::size_of;
+use std::sync::Arc;
+pub use crate::time::witness_motion::WitnessedContactMotion;
 mod controls;
 mod definitions;
 mod direct_player;
@@ -168,10 +170,14 @@ pub(crate) struct CapturedBodyBinding {
     pub identity: Option<PreferredName>,
     pub actor: bool,
     pub talk_requires_ai: bool,
+    #[serde(skip)]
+    ground_playback_target: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     player: Option<CapturedPlayerBody>,
     #[serde(skip)]
     _player_reservation: Option<ByteReservation>,
+    #[serde(skip)]
+    pub(crate) witnessed_motion: Option<Arc<WitnessedContactMotion>>,
     pub first: usize,
     pub count: usize,
 }
@@ -322,6 +328,7 @@ pub(crate) fn capture_actor_perception(
     let player = matches!(purpose, ActorReadPurpose::PlayerView)
         .then(|| PlayerReadScope::prepare(state, actor_id, budget))
         .transpose()?;
+    let witness = player.as_ref().and(state.witness_motion.as_ref());
     let mut bytes = size_of::<CapturedActorPerception>()
         .checked_add(state.physical.header.id.len())
         .and_then(|n| n.checked_add(actor_id.len()))
@@ -493,11 +500,8 @@ pub(crate) fn capture_actor_perception(
                         .cloned(),
                     revision: identity.revision,
                 });
-            let actor = state
-                .physical
-                .entities
-                .get(id)
-                .and_then(|entity| entity.actor.as_ref());
+            let entity = state.physical.entities.get(id);
+            let actor = entity.and_then(|entity| entity.actor.as_ref());
             let (player_body, player_reservation) = player
                 .as_ref()
                 .map(|player| player.capture(id, &names, budget))
@@ -521,8 +525,11 @@ pub(crate) fn capture_actor_perception(
                 identity,
                 actor: actor.is_some(),
                 talk_requires_ai: actor.is_some_and(|actor| actor.controller == "npc"),
+                ground_playback_target: player.is_some()
+                    && entity.is_some_and(crate::time::witness_motion::ground_playback_target),
                 player: player_body,
                 _player_reservation: player_reservation,
+                witnessed_motion: witness.and_then(|paths| paths.current(state, actor_id, id)),
                 first,
                 count: current.len() - first,
             });

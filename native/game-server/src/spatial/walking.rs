@@ -1,6 +1,6 @@
 //! Recognize actual supports, then check clearance and continuous support along a leg.
 
-use super::scene::StandardSupport;
+use super::{collision::clears_ground_face, scene::StandardSupport};
 use super::{Bounds, EPS, Point, SpatialProvider, SurfacePoint, distance, finite, lerp};
 use openlegend_simulation::{
     geometry::{FlightSegment, RoutePlan, RouteQuery},
@@ -174,7 +174,8 @@ impl SpatialProvider {
                     return false;
                 }
             }
-            solid.sweep(a, b, body).is_some()
+            solid.sweep(a, b, body, true).is_some()
+                && !clears_ground_face(&shape.planes, a, b, body)
         };
         !self.scene.visit_segment(a, b, Some(body), &mut blocks)
     }
@@ -200,7 +201,7 @@ impl SpatialProvider {
             {
                 return false;
             }
-            solid.sweep(leg.from, leg.to, &leg.body).is_some()
+            solid.sweep(leg.from, leg.to, &leg.body, false).is_some()
         };
         !self
             .scene
@@ -307,48 +308,83 @@ impl SpatialProvider {
         let mut fraction: f64 = 0.0;
         for _ in 0..self.authored_supports {
             let exit = fraction.max(exit_at(s));
-            let end = s.point(from.x + dx * exit, from.z + dz * exit);
+            let current_point = |t| {
+                let (x, z) = (from.x + dx * t, from.z + dz * t);
+                Point { x, y: s.y_at(x, z), z }
+            };
+            let start = current_point(fraction);
+            let end = current_point(exit);
+            let bounds = Bounds {
+                min: Point {
+                    x: start.x.min(end.x),
+                    y: start.y.min(end.y) - SUPPORT,
+                    z: start.z.min(end.z),
+                },
+                max: Point {
+                    x: start.x.max(end.x),
+                    y: start.y.max(end.y) + SUPPORT,
+                    z: start.z.max(end.z),
+                },
+            };
+            let mut next = None;
+            self.scene.visit_supports(&bounds, |index, candidate| {
+                if candidate.id == s.id {
+                    return;
+                }
+                // An ascending support can meet our plane before its rectangle
+                // ends. At an outer edge either direction can change support.
+                let rise = (candidate.slope_x - s.slope_x) * dx
+                    + (candidate.slope_z - s.slope_z) * dz;
+                let candidate_exit = exit_at(candidate);
+                let seam = (rise > 0.0)
+                    .then(|| {
+                        let offset = candidate.y_at(start.x, start.z) - start.y;
+                        if offset.abs() <= EPS {
+                            fraction
+                        } else {
+                            fraction - offset / rise
+                        }
+                    })
+                    .filter(|crossing| {
+                        (fraction..exit.min(candidate_exit)).contains(crossing)
+                            && candidate.contains(current_point(*crossing))
+                    })
+                    .unwrap_or(exit);
+                if seam >= 1.0
+                    || candidate_exit <= seam
+                    || next.as_ref().is_some_and(|(earlier, order, _, _, _)| {
+                        seam > *earlier || (seam == *earlier && index >= *order)
+                    })
+                {
+                    return;
+                }
+                let cut = current_point(seam);
+                if !candidate.contains(cut) {
+                    return;
+                }
+                let end = s.point(cut.x, cut.z);
+                let entry = candidate.point(end.x, end.z);
+                if body.map_or_else(
+                    || (entry.y - end.y).abs() <= SUPPORT,
+                    |body| self.can_walk(&end, &entry, body),
+                ) {
+                    next = Some((seam, index, candidate, end, entry));
+                }
+            });
+            let (end, next) = match next {
+                Some((seam, _, candidate, end, entry)) => (end, Some((seam, candidate, entry))),
+                None => (s.point(end.x, end.z), None),
+            };
             if body.is_some_and(|body| !self.can_walk(path.last().unwrap_or(from), &end, body)) {
                 return None;
             }
             path.push(end);
-            if exit == 1.0 {
-                return Some(path);
-            }
-            let end = path.last().expect("one appended point");
-            let bounds = Bounds {
-                min: Point {
-                    y: end.y - SUPPORT,
-                    ..end.point()
-                },
-                max: Point {
-                    y: end.y + SUPPORT,
-                    ..end.point()
-                },
+            let Some((seam, candidate, entry)) = next else {
+                return (exit == 1.0 || body.is_none()).then_some(path);
             };
-            let next = self
-                .scene
-                .supports_in(&bounds)
-                .into_iter()
-                .find(|candidate| {
-                    if candidate.id == s.id
-                        || !candidate.contains(end.point())
-                        || exit_at(candidate) <= exit
-                    {
-                        return false;
-                    }
-                    let entry = candidate.point(end.x, end.z);
-                    body.map_or_else(
-                        || (entry.y - end.y).abs() <= SUPPORT,
-                        |body| self.can_walk(end, &entry, body),
-                    )
-                });
-            let Some(next) = next else {
-                return body.is_none().then_some(path);
-            };
-            path.push(next.point(end.x, end.z));
-            fraction = exit;
-            s = next;
+            path.push(entry);
+            fraction = seam;
+            s = candidate;
         }
         None
     }

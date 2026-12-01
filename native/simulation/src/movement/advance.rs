@@ -87,6 +87,11 @@ enum Phase {
     Stopped,
     Done,
 }
+#[derive(Clone, Copy)]
+enum MotionRecording {
+    Required,
+    Optional(usize),
+}
 pub(crate) struct MoveAdvanceCursor {
     actor_id: String,
     action_id: Option<String>,
@@ -99,7 +104,7 @@ pub(crate) struct MoveAdvanceCursor {
     seconds: f64,
     phase: Phase,
     motion: Option<MotionOperation>,
-    record_motion: bool,
+    record_motion: Option<MotionRecording>,
     observed_track: Option<super::MotionForecast>,
     contact: Option<Box<ImpactCursor>>,
     timed_contact_review: Option<Box<(crate::contact::StrikePermission, ByteReservation)>>,
@@ -192,7 +197,7 @@ impl MoveAdvanceCursor {
             seconds,
             phase: Phase::Start,
             motion: None,
-            record_motion: false,
+            record_motion: None,
             observed_track: None,
             contact: None,
             timed_contact_review: None,
@@ -318,15 +323,23 @@ impl MoveAdvanceCursor {
             self.binding,
             &self.budget,
         )?;
-        if self.record_motion && self.seconds > 0.0 && distance > 0.0 {
-            motion.record_execution(self.seconds, distance)?;
+        if self.seconds > 0.0 && distance > 0.0 {
+            match self.record_motion {
+                Some(MotionRecording::Required) => motion.record_execution(self.seconds, distance)?,
+                Some(MotionRecording::Optional(limit)) => motion.try_record_execution(self.seconds, distance, limit),
+                None => (),
+            }
         }
         self.motion = Some(motion);
         self.phase = phase;
         Ok(())
     }
     pub(crate) fn record_movement(&mut self) {
-        self.record_motion = true;
+        self.record_motion = Some(MotionRecording::Required);
+    }
+
+    pub(crate) fn try_record_movement(&mut self, knot_limit: usize) {
+        self.record_motion = Some(MotionRecording::Optional(knot_limit));
     }
 
     pub(crate) fn take_executed_track(&mut self) -> Option<super::MotionForecast> {

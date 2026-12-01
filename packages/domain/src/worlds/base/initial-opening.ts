@@ -54,7 +54,7 @@ export const BASE_OPENING_PROFILE = {
       description:
         'The complete wilderness: camp residents, hunting and cooking, shelter, fishing, expeditions, a missing belonging and distant rivals.',
       activity:
-        'Arrive empty handed, gather food, make useful tools and a camp, and choose how to deal with the surrounding people and animals.',
+        'Arrive with a knife, a bow and six arrows. Gather food and materials, build a camp, and choose how to deal with the people and animals nearby.',
       payoff:
         'All integrated wilderness scenarios share one persistent world; distant encounters are discovered through ordinary exploration.',
     },

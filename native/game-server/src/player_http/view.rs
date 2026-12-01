@@ -135,6 +135,7 @@ impl Views {
                 telemetry,
                 narrator,
                 self.god_mode,
+                self.routes.loads.restart_opening(&scope.scope.world_id).is_some(),
                 budget,
             )
             .await?;
@@ -174,7 +175,7 @@ impl Views {
             if refusal.busy() || retry_access(&refusal) {
                 tokio::time::sleep(VIEW_CADENCE).await;
             }
-            let attempt = match self.prepare(tab, None, encode_http).await {
+            let mut attempt = match self.prepare(tab, None, encode_http).await {
                 Err(error) if error.changed() || error.busy() || retry_access(&error) => {
                     refusal = error;
                     continue;
@@ -188,13 +189,10 @@ impl Views {
                 .first_player_disclosure(
                     &self.routes.authority,
                     &attempt.scope,
-                    attempt.view.read(),
-                    attempt.view.event_ids(),
-                    attempt.view.control_preview_cut(),
-                    attempt.view.attack_review(),
-                    |allowed, review_allowed, budget| {
+                    &mut attempt.view,
+                    |view, allowed, review_allowed, budget| {
                         if encode_http {
-                            let bytes = wire::encode(&attempt.view.wire(allowed, review_allowed), b"", b"", budget)
+                            let bytes = wire::encode(&view.wire(allowed, review_allowed), b"", b"", budget)
                                 .map_err(WorldError::Wire)?;
                             openlegend_simulation::profile_count!(FRAME_HTTP, 1);
                             Ok(Some(bytes))

@@ -42,6 +42,8 @@ pub(crate) enum MacrofoldBinding<'a> {
         billing_mode: &'static str,
         #[serde(skip_serializing_if = "Option::is_none")]
         provider_connection_id: Option<&'a str>,
+        #[serde(skip)]
+        output_mode: OutputMode,
     },
     Deployment {
         deployment_id: uuid::Uuid,
@@ -277,7 +279,7 @@ fn render_generation(
     destination: &ProviderDestination,
     model: &str,
     macrofold: Option<MacrofoldRoute<'_>>,
-    mode: Option<OutputMode>,
+    deployment_mode: Option<OutputMode>,
     generation: Generation<'_>,
     request_id: &str,
     budget: &ByteBudget,
@@ -289,6 +291,12 @@ fn render_generation(
     };
     let reasoning = generation.effort.map(|effort| Reasoning { effort });
     if let Some(route) = macrofold {
+        let (catalog, mode) = match route.binding {
+            MacrofoldBinding::Catalog { output_mode, .. } => (true, output_mode),
+            MacrofoldBinding::Deployment { .. } => {
+                (false, deployment_mode.ok_or(NetworkError::Transfer)?)
+            }
+        };
         #[derive(Serialize)]
         struct Message<'a> {
             role: &'static str,
@@ -316,10 +324,7 @@ fn render_generation(
             #[serde(skip_serializing_if = "Option::is_none")]
             reasoning: Option<Reasoning<'a>>,
         }
-        let guided = matches!(
-            mode,
-            Some(OutputMode::JsonObject | OutputMode::PromptedJson)
-        );
+        let guided = matches!(mode, OutputMode::JsonObject | OutputMode::PromptedJson);
         const GUIDANCE: &str =
             "\n\nReturn only JSON matching this schema. Do not use Markdown fences or tools.\n";
         let instructions = if guided {
@@ -350,17 +355,16 @@ fn render_generation(
             None
         };
         let response_format = match mode {
-            Some(OutputMode::PromptedJson) => None,
-            Some(OutputMode::JsonObject) => Some(ResponseFormat {
+            OutputMode::PromptedJson => None,
+            OutputMode::JsonObject => Some(ResponseFormat {
                 kind: "json_object",
                 json_schema: None,
             }),
-            None | Some(OutputMode::JsonSchema) => Some(ResponseFormat {
+            OutputMode::JsonSchema => Some(ResponseFormat {
                 kind: "json_schema",
                 json_schema: Some(schema),
             }),
         };
-        let catalog = matches!(route.binding, MacrofoldBinding::Catalog { .. });
         let input = Input {
             messages: [
                 Message {

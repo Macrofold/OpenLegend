@@ -1572,6 +1572,12 @@ impl NativeWorldSession {
             Err(failure("native installation has no adopted writer"))
         }
     }
+    /// Enable bounded witnessed motion for ordinary player observations.
+    /// Its evidence is ephemeral and never enters a saved world.
+    pub fn enable_witnessed_motion(&mut self) -> Result<(), RuntimeError> {
+        self.session.enable_witnessed_motion().map_err(session_failure)
+    }
+
     pub fn begin_advance(
         &mut self,
         seconds: f64,

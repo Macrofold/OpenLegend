@@ -11,7 +11,7 @@ use openlegend_simulation::{
     host::{ByteBudget, ByteReservation},
     narration::{NameArticle, name_phrase},
     reception::{AcousticPolicy, AttributeView},
-    state::{CharacterTrait, Named, Point},
+    state::{CharacterTrait, Named, Point, action_phase_progress},
     text::JsText,
     worlds::base_observed::{ObservedActionAnimation, SpeechVolume, StatusEffectProjection},
 };
@@ -124,6 +124,8 @@ struct TargetActionLabel {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ReincarnationPolicy {
     message: Arc<str>,
+    downed_text: Arc<str>,
+    give_up_label: Arc<str>,
     retained_label: Arc<str>,
     lost_label: Arc<str>,
     scars: Vec<Arc<ScarDefinition>>,
@@ -180,6 +182,8 @@ pub struct PlayerBodyView {
     #[serde(skip_serializing_if = "Option::is_none")]
     departure_notice: Option<Arc<str>>,
     death: Option<Death>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    downed: Option<Downed>,
     scars: Vec<Scar>,
     #[serde(skip_serializing_if = "Option::is_none")]
     body_state: Option<&'static str>,
@@ -230,6 +234,13 @@ struct Death {
     lost_label: Arc<str>,
     retained: Vec<Possession>,
     left: Vec<Possession>,
+}
+
+#[derive(PartialEq, Serialize)]
+struct Downed {
+    message: Arc<str>,
+    #[serde(skip)]
+    label: Arc<str>,
 }
 
 #[derive(PartialEq, Serialize)]
@@ -417,6 +428,10 @@ impl PreparedSelf {
 
     pub(crate) fn has_death_review(&self) -> bool {
         self.player.death.is_some()
+    }
+
+    pub(crate) fn give_up_label(&self) -> Option<&str> {
+        self.player.downed.as_ref().map(|downed| downed.label.as_ref())
     }
 
     /// Apply only a name already selected in the same perception cut.
@@ -719,10 +734,8 @@ pub fn prepare_self(
                 || contains(&rules.no_progress_types, action.kind)
             {
                 0.0
-            } else if action.total_seconds == 0.0 {
-                1.0
             } else {
-                (1.0 - action.remaining_seconds / action.total_seconds).clamp(0.0, 1.0)
+                action_phase_progress(action.total_seconds, action.remaining_seconds)
             },
             duration_seconds: action.total_seconds,
             elapsed_seconds: if working {
@@ -881,12 +894,19 @@ pub fn prepare_self(
                 .to_owned(),
             departure_notice: policy.departure_notice.clone(),
             death,
+            downed: policy.reincarnation.as_ref()
+                .filter(|_| facts.alive && facts.incapacitated)
+                .map(|rules| Downed { message: rules.downed_text.clone(), label: rules.give_up_label.clone() }),
             scars,
-            body_state: (!facts.alive).then(|| match facts.remains_phase {
-                Some("removed") => "removed",
-                Some("rotting") => "rotting",
-                _ => "dead",
-            }),
+            body_state: if facts.alive {
+                facts.incapacitated.then_some("incapacitated")
+            } else {
+                Some(match facts.remains_phase {
+                    Some("removed") => "removed",
+                    Some("rotting") => "rotting",
+                    _ => "dead",
+                })
+            },
             evasion: policy.evasion_label.as_ref().map(|label| Evasion {
                 label: label.clone(),
                 ready_in: (facts.evasion_ready_at.unwrap_or(0.0) - facts.at).max(0.0),
@@ -979,7 +999,7 @@ impl BodyFields<'_> {
         let Self { before, after } = self;
         removed!(before,after;
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
-          "departureNotice"=>departure_notice,"bodyState"=>body_state,"evasion"=>evasion,
+          "departureNotice"=>departure_notice,"bodyState"=>body_state,"downed"=>downed,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
           "equippedTargetItem"=>equipped_target_item,
         )
@@ -997,7 +1017,7 @@ impl BodyFields<'_> {
           "actionAttempts"=>action_attempts,"actionWording"=>action_wording,
         } optional {
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
-          "departureNotice"=>departure_notice,"bodyState"=>body_state,"evasion"=>evasion,
+          "departureNotice"=>departure_notice,"bodyState"=>body_state,"downed"=>downed,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
           "equippedTargetItem"=>equipped_target_item,
         });

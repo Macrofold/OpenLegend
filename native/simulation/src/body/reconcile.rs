@@ -58,6 +58,7 @@ pub(crate) struct BodyReconcileCursor {
     phase: Phase,
     unavailable: bool,
     injury: bool,
+    combat_outcome: Option<ZeroHealthOutcome>,
     pending: Option<PendingActionFinish>,
     death_plan: Option<Box<PlanControlCursor>>,
     ending: Option<PendingStatusEnd>,
@@ -85,6 +86,7 @@ impl BodyReconcileCursor {
             phase: Phase::Start,
             unavailable: false,
             injury: false,
+            combat_outcome: None,
             pending: None,
             death_plan: None,
             ending: None,
@@ -98,6 +100,11 @@ impl BodyReconcileCursor {
     }
     pub(super) fn after_injury(mut self, injury: bool) -> Self {
         self.injury = injury;
+        self
+    }
+
+    pub(crate) fn with_zero_health_outcome(mut self, outcome: ZeroHealthOutcome) -> Self {
+        self.combat_outcome = Some(outcome);
         self
     }
 
@@ -136,7 +143,7 @@ impl BodyReconcileCursor {
             Progress::Personal => BodyStep::Personal(self.personal()?),
         })
     }
-    pub(super) fn personal(
+    pub(crate) fn personal(
         &self,
     ) -> Result<&crate::activity::PendingActivityResult, ExecutionError> {
         Ok(if let Some(plan) = &self.death_plan {
@@ -258,7 +265,8 @@ impl BodyReconcileCursor {
                         .get(&self.actor)
                         .and_then(|e| e.actor.as_ref())
                         .ok_or(ExecutionError::Invariant)?;
-                    self.unavailable = actor.health == 0.0 && actor.alive && !actor.incapacitated;
+                    self.unavailable = actor.health == 0.0 && actor.alive
+                        && (!actor.incapacitated || self.combat_outcome == Some(ZeroHealthOutcome::Die));
                     self.phase = if self.unavailable {
                         Phase::Finish
                     } else if self.injury && actor.action.as_ref().is_some_and(|action| {
@@ -333,9 +341,8 @@ impl BodyReconcileCursor {
                         .as_ref()
                         .ok_or(ExecutionError::Invariant)?
                         .value();
-                    let outcome = policy
-                        .zero_health
-                        .outcome(&actor.controller)
+                    let outcome = self.combat_outcome
+                        .or_else(|| policy.zero_health.outcome(&actor.controller))
                         .ok_or(ExecutionError::Invariant)?;
                     core.physical().replace_action(
                         &self.actor,

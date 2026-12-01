@@ -984,6 +984,11 @@ export function useActionExecution({
       });
       if (priorScope.current !== scopeKey) return result;
       acceptScope(result.inputScope);
+      if (result.ok && result.code === 'final-blow-confirmed') {
+        reviewAttempt.current = undefined;
+        disarm(false);
+        return result;
+      }
       if (result.lethalReview && !original?.cancelled)
         current.current.onReview(action, result.lethalReview);
       if (

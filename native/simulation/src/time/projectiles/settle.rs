@@ -654,12 +654,13 @@ impl Terminal {
                         * scar_factor(policy, entry, ScarEffect::IncomingInjury);
                     let storage = budget.reserve(entry.id.len() + self.shot.len())?;
                     let id = entry.id.clone();
+                    let final_blow = flight.can_finish(entry);
                     let direction = Point { x: -flight.direction.x, y: -flight.direction.y, z: -flight.direction.z };
                     let defense = crate::contact::guard::apply_contact(core, &id, direction, injury)?;
                     self.raw_injury = injury;
                     self.prevented_injury = defense.prevented;
-                    self.injury = Some(HealthChangeCursor::new(
-                        core, &id, -defense.injury, &self.shot, None, None, budget,
+                    self.injury = Some(HealthChangeCursor::combat(
+                        core, &id, defense.injury, &self.shot, final_blow, budget,
                     )?);
                     drop(storage);
                     self.before = Some(before);

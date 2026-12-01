@@ -16,6 +16,7 @@ import { BASE_PERSON_ROLES } from './people-config.js';
 import { BASE_WORK_ACTIVITY_HOST } from './work-activity.js';
 import { BASE_MEAL_ACTIVITY_HOST } from './meal-activity.js';
 import { baseAnimalResponse } from './animal-response-profile.js';
+import { BASE_BIRD_DECK_PERCH, BASE_BIRD_DECK_ROUTE } from './flight-profile.js';
 import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
 import { emptyEntities } from '../../entity-collection.js';
 import { BASE_NATIVE_ACTIVITY_HOSTS } from './native-activities.js';
@@ -491,7 +492,7 @@ export function createWorld(
   return buildBaseWorld(seed, accounts, identity, prepared);
 }
 
-/** Charge/contact presets deliberately keep their small supplied camp and no ecology. */
+/** Purpose-built probes use the small supplied camp and its flight specimen. */
 export function createBaseDiagnosticWorld(
   seed: number,
   accounts?: WorldCreationAccounts,
@@ -775,16 +776,27 @@ function buildBaseWorld(
         workSeconds: BASE_RESOURCE_GATHERING_SECONDS.wood,
       },
     },
-    {
+  ];
+  // The lookout bird remains in the diagnostic camp for flight and landing checks.
+  if (!prepared)
+    entities.push({
       id: 'bird-1',
       name: 'Woodland bird',
       appearance: 'study:bird-grey-wing',
       kind: 'animal',
-      placement: worldPlacement({ x: 22, y: 3, z: 5.5 }, 'lookout-deck'),
+      placement: worldPlacement(
+        BASE_BIRD_DECK_PERCH.position,
+        BASE_BIRD_DECK_PERCH.landingSurfaceId,
+      ),
       spatial: {
         ...baseSpatial('bird'),
         heading: 0,
-        flight: { routeId: 'clearing-bird-loop', next: 1, waitSeconds: 180 },
+        flight: {
+          routeId: BASE_BIRD_DECK_ROUTE,
+          next: world.flightRoutes[BASE_BIRD_DECK_ROUTE]!.points.length - 1,
+          waitSeconds: 0,
+          atRest: true,
+        },
       },
       actor: nativeActor(
         'bird',
@@ -793,9 +805,8 @@ function buildBaseWorld(
           (definition) => definition.id === 'wilderness:energy',
         ),
       ),
-      animal: baseAnimalResponse(world, 'bird', 0, 'clearing-bird-loop'),
-    },
-  ];
+      animal: baseAnimalResponse(world, 'bird', 0, BASE_BIRD_DECK_ROUTE),
+    });
   for (const entity of entities) {
     // These are authored base-world appearances; shared UI never recognizes these identities.
     entity.icon = entity.resource
@@ -962,7 +973,7 @@ function buildBaseWorld(
   installFirstThreat(world);
   installExpeditions(world);
   installMissingBelonging(world, playerId, people, prepared?.opening.content.conditions);
-  installWatchpost(
+  const fieldArms = installWatchpost(
     world,
     createActor,
     prepared?.opening.content.watchpostOffset,
@@ -971,6 +982,9 @@ function buildBaseWorld(
   // Resolve the complete existing scene first: a new source cannot overwrite a
   // person, item or later-installed encounter. Families then see actual sources.
   if (prepared) {
+    addItem(world, playerId, 'knife', 1);
+    addItem(world, playerId, fieldArms.bow, 1);
+    addItem(world, playerId, fieldArms.arrow, 6);
     installBaseOpeningContent(world, prepared.opening.content, resolvedPeople!);
     installBaseCampSuggestions(world, prepared.opening.campReservations);
     installBaseEcology(world, prepared.ecology);

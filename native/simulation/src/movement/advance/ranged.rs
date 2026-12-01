@@ -51,8 +51,8 @@ impl MoveAdvanceCursor {
 }
 
 use crate::body::{ProjectileContact, ScarEffect, scar_factor};
-use crate::commands::ranged_input::{LaunchApproval, check_launch_review, review_digest};
-use crate::contact::review::{self, Review};
+use crate::commands::ranged_input::{launch_digest, review_digest};
+use crate::contact::review;
 use crate::geometry::SightRay;
 use crate::host::retained_size::HeapBytes;
 use crate::projectile::loadout::installed_loadout;
@@ -663,7 +663,6 @@ impl MoveAdvanceCursor {
             ScarEffect::OutgoingInjury,
         );
         let requested = self.requested_ranged_release.as_ref();
-        let reviewed = requested.and_then(|request| request.permit.as_deref());
         let compound = requested.is_some_and(|request| request.target.is_some())
             || matches!(selection, RuntimeRangedTarget::Point { .. });
         let (digest, _review_storage) = if compound {
@@ -674,108 +673,33 @@ impl MoveAdvanceCursor {
                 .and_then(|old| selected_body(core.state, actor, (&old.id, old.life)));
             let final_subject =
                 indicated.filter(|seen| original.is_none_or(|old| old.id != seen.id));
-            let permission = requested.map_or(action.lethal_permission.as_deref(), |_| reviewed);
-            let check = |permission| check_launch_review(
-                &installed,
-                actor,
-                action,
-                aim.manual.then_some(action.id.as_str()),
-                selection,
-                [original, final_subject],
-                reviewed_injury,
-                sample,
-                permission,
-                &self.budget,
-            );
-            let mut approval = check(permission)?;
-            if self.refresh_release_review && matches!(approval, LaunchApproval::Changed)
-                && let next @ LaunchApproval::Required(..) = check(None)?
-            {
-                approval = next;
-            }
-            match approval {
-                LaunchApproval::Allowed(review) => (review.digest, review._workspace),
-                LaunchApproval::Required(permission, custody) if requested.is_some() => {
-                    self.requested_ranged_release
-                        .as_mut()
-                        .ok_or(ExecutionError::Invariant)?
-                        .review = Some(Box::new((permission, custody)));
-                    self.phase = Phase::Done;
-                    return Ok(Progress::Complete);
-                }
-                LaunchApproval::Required(..) | LaunchApproval::Changed => {
-                    let rule = combat
-                        .and_then(|body| body.value().lethal_attack_review.as_ref())
-                        .ok_or(ExecutionError::Invariant)?;
-                    return self.ranged_fail(&rule.ranged_description, core);
-                }
-            }
+            launch_digest(
+                &installed, actor, action, aim.manual.then_some(action.id.as_str()),
+                selection, [original, final_subject], reviewed_injury, sample, &self.budget,
+            )?
         } else if let Some((target, identity)) = subject.zip(aim.aim_target.as_ref()) {
             let injury = crate::contact::ContactInjury::read(&installed, actor, target)?;
             let maximum = injury.maximum(reviewed_injury);
-            let current_digest =
-                || review_digest(action, aim, identity, injury, maximum, sample, &self.budget);
-            if self.requested_ranged_release.is_some()
-                || action.requires_lethal_review == Some(true)
-            {
-                let permission = if self.requested_ranged_release.is_some() {
-                    reviewed
-                } else {
-                    action.lethal_permission.as_deref()
-                };
-                let checked = review::check_damage(
-                    &installed,
-                    actor,
-                    target,
-                    maximum,
-                    permission,
-                    current_digest,
-                )?;
-                let checked = if self.refresh_release_review && matches!(checked, Review::Changed)
-                    && matches!(
-                        review::check_damage(&installed, actor, target, maximum, None, current_digest)?,
-                        Review::Required
-                    )
-                {
-                    Review::Required
-                } else {
-                    checked
-                };
-                match checked {
-                    Review::Allowed => {}
-                    Review::Required if self.requested_ranged_release.is_some() => {
-                        let (digest, _workspace) = current_digest()?;
-                        let (permit, mut custody) =
-                            review::prepare_digest(actor, target, &digest, &self.budget)?;
-                        custody.resize(
-                            custody
-                                .bytes()
-                                .checked_add(size_of::<ByteReservation>())
-                                .ok_or(ExecutionError::Capacity)?,
-                        )?;
-                        self.requested_ranged_release
-                            .as_mut()
-                            .ok_or(ExecutionError::Invariant)?
-                            .review = Some(Box::new((permit, custody)));
-                        self.phase = Phase::Done;
-                        return Ok(Progress::Complete);
-                    }
-                    Review::Required | Review::Changed => {
-                        let rule = combat
-                            .and_then(|body| body.value().lethal_attack_review.as_ref())
-                            .ok_or(ExecutionError::Invariant)?;
-                        return self.ranged_fail(&rule.description, core);
-                    }
-                }
-            }
-            let (digest, storage) = current_digest()?;
-            (digest, storage)
+            review_digest(action, aim, identity, injury, maximum, sample, &self.budget)?
         } else {
             return self.ranged_fail(
                 &installed.ordinary_actions.value().not_applicable.message,
                 core,
             );
         };
+        // Only a target selected and approved while down can be finished by
+        // this projectile. Movement or intervening bodies cannot move it.
+        let final_blow = indicated.filter(|body| {
+            let selected = match selection {
+                RuntimeRangedTarget::Subject { id, life } => Some((id, life)),
+                RuntimeRangedTarget::Point { subject, .. } => subject,
+            };
+            selected.is_some_and(|(id, life)| id == body.id && body.physical_life() == Some(life))
+                && action.lethal_permission.as_ref().is_some_and(|permission| {
+                    permission.valid_for_source(actor) && permission.names_target(body)
+                })
+                && review::downed_target(&installed, body) && review::approved_target(actor, body)
+        }).map(|body| review::prepare_digest(actor, body, &digest, &self.budget)).transpose()?;
         if !aim.ready && let Some((timing, _)) = timing {
             if timing.pending_release.is_some()
                 || requested.is_none_or(|request| !request.may_wait)
@@ -841,7 +765,7 @@ impl MoveAdvanceCursor {
         let mut flight = ProjectileFlight::from_action(
             actor,
             action,
-            reviewed,
+            final_blow.as_ref().map(|(permission, _)| permission),
             directed,
             ContactPolicy {
                 pin: combat.map(|body| body.pin().clone()),

@@ -1,9 +1,10 @@
 import { studyAppearance } from './study-assets';
+import structureColors from '@open-legend/domain/base-structure-colors';
 import { isCurrentAssetRelease } from './asset-files';
 import type { AssetRevisionReference } from '@open-legend/assets';
 import { destroyModelApplication } from './bundled-models';
 import type { ConstructionShape } from '@open-legend/protocol';
-import { itemPileArt } from './art';
+import { groupedGroundArt, itemPileArt } from './art';
 import {
   configureBillboard,
   billboardBodyPoint,
@@ -88,7 +89,6 @@ import {
   type ArtTreatment,
 } from './art-treatment';
 import {
-  groupedGroundArt,
   groupedGrassArt,
   createGroupedScenery,
   prepareGroundLighting,
@@ -2546,11 +2546,11 @@ export class WildernessScene implements WorldRenderer {
       });
       this.landscape.addChild(surround);
     }
-    const stone = this.material('#7b8178'),
-      naturalStone = this.material('#747c70'),
-      timber = this.material('#715438'),
-      deck = this.material('#b48b57'),
-      ramp = this.material('#8b8e7a');
+    const stone = this.material(structureColors.blocker.stone),
+      naturalStone = this.material(structureColors.terrainSolid.stone),
+      timber = this.material(structureColors.blocker.timber),
+      deck = this.material(structureColors.surface.timber),
+      ramp = this.material(structureColors.surface.stone);
     for (const material of [stone, naturalStone, timber, deck, ramp])
       setVisibilityStencil(material, sceneryStencil);
     this.structureMaterials = { stone, naturalStone, timber, deck, ramp };
@@ -2679,7 +2679,10 @@ export class WildernessScene implements WorldRenderer {
       const paused = this.motionClock.halted && this.motionClock.pace === 0;
       // Displayed speed drives gait and sprite steps; it is what the player sees, not a fact.
       if (entry.view.observation?.kind === 'current' && entry.view.observedMoving && this.view) {
-        speed = entry.motion.speed(this.motionClock.shown, MOTION_EASE_SECONDS * this.motionClock.rate);
+        speed = entry.motion.speed(
+          this.motionClock.shown,
+          MOTION_EASE_SECONDS * this.motionClock.rate,
+        );
       }
       entry.speed = paused ? 0 : speed;
       const moving = entry.speed > 0.25;
@@ -3271,7 +3274,8 @@ export class WildernessScene implements WorldRenderer {
           position: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
           targetId: entity.view.id,
           bodyReference: entity.view.bodyReference,
-          ...(entity.view.bodyReference && !entity.view.bodyState
+          ...(entity.view.bodyReference &&
+          (!entity.view.bodyState || entity.view.bodyState === 'incapacitated')
             ? {
                 livingBody:
                   entity.view.kind === 'animal' ? ('animal' as const) : ('actor' as const),

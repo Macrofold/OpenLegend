@@ -20,6 +20,29 @@ use crate::work::InstalledWorkPolicy;
 use serde_json::Value;
 use std::mem::{align_of, size_of};
 
+/// A binding selects at most one definition per detector family. Many bodies
+/// can use the same validated default binding, so check it once at install.
+pub(super) fn validate_sense_binding(
+    binding: &[String],
+    senses: &IndexMap<String, VerifiedDefinition<SenseDefinition>>,
+    missing: InstallError,
+) -> Result<(), InstallError> {
+    for (index, id) in binding.iter().enumerate() {
+        let definition = senses.get(id).ok_or_else(|| missing.clone())?;
+        let implementation = std::mem::discriminant(definition.value());
+        // Every earlier entry was already validated. A duplicate ends the
+        // scan before the binding can exceed the finite detector families.
+        if binding[..index]
+            .iter()
+            .filter_map(|prior| senses.get(prior))
+            .any(|prior| std::mem::discriminant(prior.value()) == implementation)
+        {
+            return Err(InstallError::DefinitionCollision);
+        }
+    }
+    Ok(())
+}
+
 #[derive(Debug, PartialEq, Deserialize)]
 enum ManifestInterface {
     #[serde(rename = "world-modules-v1")]
@@ -251,12 +274,8 @@ pub(crate) fn install_physical_meanings(
             return Err(InstallError::DefinitionCollision);
         }
     }
-    if manifest
-        .default_senses
-        .iter()
-        .any(|id| !senses.contains_key(id))
-        || input.acoustics.pin != manifest.acoustics_pin
-    {
+    validate_sense_binding(&manifest.default_senses, &senses, InstallError::DefinitionPin)?;
+    if input.acoustics.pin != manifest.acoustics_pin {
         return Err(InstallError::DefinitionPin);
     }
     let acoustics = input
@@ -269,7 +288,9 @@ pub(crate) fn install_physical_meanings(
     ) {
         (None, None, None) => None,
         (Some(value), Some(pin), Some(input)) if input.pin == pin => {
-            if value.evasion.as_ref().is_some_and(|profile| !profile.valid()) {
+            if value.evasion.as_ref().is_some_and(|profile| !profile.valid())
+                || value.lethal_attack_review.as_ref().is_some_and(|review| !review.valid())
+            {
                 return Err(InstallError::DefinitionBody);
             }
             Some(input.verify(value, &mut construction, budget)?)

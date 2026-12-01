@@ -1,7 +1,7 @@
 //! Player-facing spending and job status are operational reads. They neither
 //! capture a live world nor expose another resident's private work.
 
-use super::{Store, StoreError, StoreResult, read::admitted_query};
+use super::{Store, StoreError, StoreResult, attempts::funded_attempts, read::admitted_query};
 use crate::{
     authority::RequestScope,
     player_events::SpeechReplyStatus,
@@ -138,8 +138,8 @@ impl Store {
 }
 
 impl Store {
-    /// Read display-only monthly amounts for this actor, with independently
-    /// admitted custody until the authorized HTTP handoff.
+    /// Read the admitting allowance and the player's own usage in one
+    /// snapshot. A shared local allowance discloses only aggregate spending.
     pub(crate) async fn player_usage(
         &self,
         scope: &RequestScope,
@@ -150,39 +150,39 @@ impl Store {
             .reserve(8192 + 4 * scope.actor_id.len())
             .map_err(|_| StoreError::Capacity)?;
         let actor = scope.actor_id.clone();
+        let session = self.local_allowance.get().cloned();
         self.read_operational(move |tx| Box::pin(async move {
                 let usage_row = tx.query_one(
-                    "WITH utc AS (SELECT date_trunc('month', now() AT TIME ZONE 'UTC') AS start), \
-                     reports AS (SELECT a.provider,a.status,a.spent,a.reserved,a.created_at,a.id, \
-                       a.receipt::json -> 'usage' AS usage, (a.receipt::json ->> 'dispatched')::bool AS dispatched, \
-                       (a.receipt::json ->> 'latencyMs')::float8 AS latency \
-                     FROM attempts a JOIN attempt_scopes s ON s.attempt_id=a.id, utc \
-                     WHERE s.actor_id=$1 AND a.created_at >= extract(epoch from utc.start)*1000) \
-                     SELECT (SELECT to_char(start, 'YYYY-MM') FROM utc), \
-                         coalesce(sum(spent),0)::bigint,coalesce(sum(reserved) FILTER(WHERE status='reserved'),0)::bigint, \
+                    concat!("WITH reports AS (SELECT a.provider,a.status,a.spent,a.reserved,a.created_at,a.id, \
+                       CASE WHEN s.actor_id=$1 THEN a.receipt::json END AS receipt ", funded_attempts!(), "), \
+                     own AS (SELECT id,created_at,provider,receipt->'usage' AS usage, \
+                       (receipt->>'dispatched')::bool AS dispatched,(receipt->>'latencyMs')::float8 AS latency \
+                       FROM reports WHERE receipt IS NOT NULL) \
+                     SELECT (SELECT coalesce(sum(spent),0)::bigint FROM reports), \
+                         (SELECT coalesce(sum(reserved),0)::bigint FROM reports WHERE status='reserved'), \
                          count(*) FILTER(WHERE provider='jev' AND dispatched), \
                          count(*) FILTER(WHERE provider='openai' AND dispatched), \
                          coalesce(sum((usage->>'inputTokens')::bigint),0)::bigint, \
                          coalesce(sum((usage->>'outputTokens')::bigint),0)::bigint, \
-                         coalesce((SELECT latency FROM reports WHERE latency IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1),0), \
-                         count(*) FROM reports",
-                    &[&actor],
+                         coalesce((SELECT latency FROM own WHERE latency IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1),0) \
+                     FROM own"),
+                    &[&actor, &session.as_deref()],
                 ).await?;
                 let integer = |index| super::ordinal(usage_row.try_get::<_, i64>(index)?);
-                let spent = integer(1)? as f64 / 1_000_000.0;
-                let reserved = integer(2)? as f64 / 1_000_000.0;
-                let has_usage = integer(8)? > 0;
-                let period = usage_row.try_get(0)?;
-                let usage = AiUsage { jev_calls: integer(3)?, llm_calls: integer(4)?, input_tokens: integer(5)?,
-                    output_tokens: integer(6)?, last_latency_ms: usage_row.try_get(7)? };
+                let spent = integer(0)? as f64 / 1_000_000.0;
+                let reserved = integer(1)? as f64 / 1_000_000.0;
+                let per_agent = session.is_none();
+                let period = if per_agent { chrono::Utc::now().format("%Y-%m").to_string() } else { "This game session".to_owned() };
+                let usage = AiUsage { jev_calls: integer(2)?, llm_calls: integer(3)?, input_tokens: integer(4)?,
+                    output_tokens: integer(5)?, last_latency_ms: usage_row.try_get(6)? };
                 drop(usage_row);
                 let mut accounts = IndexMap::new();
-                if has_usage {
+                if per_agent && (spent > 0.0 || reserved > 0.0) {
                     accounts.insert(actor, AccountAmount { spent_usd: spent, reserved_usd: reserved });
                 }
                 Ok(AiUsageReport {
                     budget: AiBudget { limit_usd, spent_usd: spent, reserved_usd: reserved,
-                        estimated: true, per_agent: true, period, accounts },
+                        estimated: true, per_agent, period, accounts },
                     usage,
                     _custody: custody,
                 })

@@ -26,7 +26,7 @@ import { materializeTemporalChanges, WorldRecords } from '../apps/server/src/wor
  * The real destination still validates and transactionally installs the package. */
 export async function writeOpeningRecords(db: SqlDatabase, opening: SavedWorld): Promise<void> {
   const world = opening.world;
-  if (!world.paused || !opening.manuallyPaused || world.simTime !== 0 || !Object.isFrozen(world))
+  if (!world.paused || world.simTime !== 0 || !Object.isFrozen(world))
     throw new Error('Build storage requires the prepared fresh paused world.');
 
   const records = new WorldRecords(db);

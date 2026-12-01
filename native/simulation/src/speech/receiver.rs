@@ -340,11 +340,7 @@ fn assemble(
         .entities
         .get(observer_id)
         .ok_or(ExecutionError::MissingActor)?;
-    let understands = observer
-        .actor
-        .as_ref()
-        .and_then(|actor| actor.capabilities.as_ref())
-        .is_some_and(|capabilities| capabilities.language);
+    let understands = observer.understands_speech();
     let has_memory = observer.has_memory();
     if !understands {
         if perception == SpeechPerception::Seen {

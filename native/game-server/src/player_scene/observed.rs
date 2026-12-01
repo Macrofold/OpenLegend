@@ -6,7 +6,7 @@ use super::SceneError;
 use crate::player_references::PlayerReferences;
 use indexmap::IndexMap;
 use openlegend_simulation::{
-    capture::{PlayerObservedBody, PlayerPerception},
+    capture::{PlayerObservedBody, PlayerPerception, WitnessedContactMotion},
     host::{ByteBudget, ByteReservation},
     reception::{AttributeView, CarriedItem, FacetRole, ObservedPileItem, SensoryFacet},
     state::{Named, Point},
@@ -25,6 +25,7 @@ pub struct ObservedPolicy {
     /// The installed world's public kinds for each supported physical kind.
     body_kinds: IndexMap<String, Arc<str>>,
     fallback_body_kind: Arc<str>,
+    downed_outward: Arc<str>,
     #[serde(default)]
     portraits: IndexMap<String, PublicArt>,
     #[serde(default)]
@@ -37,7 +38,72 @@ pub struct PreparedContacts {
     pub entities: Vec<ObservedEntity>,
     pub current_place_label: Option<JsText>,
     pub sight_confirmed_through: Option<f64>,
-    _custody: ByteReservation,
+    motion: Vec<PreparedMotion>,
+    custody: ByteReservation,
+}
+
+struct PreparedMotion {
+    contact: usize,
+    motion: Arc<WitnessedContactMotion>,
+    support: Option<String>,
+}
+
+impl PreparedContacts {
+    /// Fund only the optional overlays once the ordinary view has its budget.
+    pub(crate) fn prepare_witnessed_motion(
+        &mut self,
+        read: &PlayerPerception<'_>,
+        first_body: usize,
+    ) {
+        for (contact, row) in read.bodies().enumerate().skip(first_body) {
+            let Some(witness) = row.and_then(|row| row.witnessed_motion()) else {
+                continue;
+            };
+            let support = witness.support_surface_id();
+            let growth = if self.motion.len() == self.motion.capacity() {
+                self.motion.capacity().max(4)
+            } else {
+                0
+            };
+            let previous = self.custody.bytes();
+            let bytes = growth
+                .checked_mul(size_of::<PreparedMotion>())
+                .and_then(|bytes| bytes.checked_add(support.map_or(0, str::len)))
+                .and_then(|bytes| bytes.checked_add(previous));
+            if !bytes.is_some_and(|bytes| self.custody.resize(bytes).is_ok()) {
+                continue;
+            }
+            if self.motion.try_reserve_exact(growth).is_err() {
+                let _ = self.custody.resize(previous);
+                continue;
+            }
+            let support = support.map(str::to_owned);
+            self.motion.push(PreparedMotion {
+                contact,
+                motion: witness,
+                support,
+            });
+        }
+    }
+
+    /// Adopt only motion that passed final disclosure in captured body order.
+    /// The ordinary contact remains usable when its optional proof expired.
+    pub(crate) fn admit_witnessed_motion(&mut self, withdrawn: impl Iterator<Item = usize>) {
+        let mut withdrawn = withdrawn.peekable();
+        for prepared in std::mem::take(&mut self.motion) {
+            while withdrawn.peek().is_some_and(|index| *index < prepared.contact) {
+                withdrawn.next();
+            }
+            if withdrawn.peek() == Some(&prepared.contact) {
+                continue;
+            }
+            let contact = &mut self.entities[prepared.contact];
+            contact.position = prepared.motion.end_position();
+            contact.position_measured_at = Some(prepared.motion.end_time());
+            contact.support_surface_id = prepared.support;
+            contact.witnessed_motion = prepared.motion.is_playable().then_some(prepared.motion);
+        }
+    }
 }
 
 #[derive(PartialEq, Serialize)]
@@ -141,7 +207,11 @@ pub struct ObservedEntity {
     #[serde(skip_serializing_if = "Option::is_none")]
     health: Option<f64>,
     observed_moving: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    witnessed_motion: Option<Arc<WitnessedContactMotion>>,
     position: Point,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position_measured_at: Option<f64>,
     support_surface_id: Option<String>,
     heading: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -177,16 +247,17 @@ pub struct ObservedEntity {
 
 /// Reserve detached application entities before cloning their selected values.
 /// The owning read remains necessary through final disclosure. Independent
-/// outgoing bytes keep their own reservation.
+/// outgoing bytes keep their own reservation. The first optional motion
+/// index lets the caller defer funding any overlays until the rest is built.
 pub fn prepare_contacts(
-    read: PlayerPerception<'_>,
+    read: &PlayerPerception<'_>,
     policy: &ObservedPolicy,
     references: &PlayerReferences<'_>,
     player_can_speak: bool,
     trade_reader_revision: &str,
     inspected_storage: Option<(&str, u64)>,
     budget: &ByteBudget,
-) -> Result<PreparedContacts, SceneError> {
+) -> Result<(PreparedContacts, Option<usize>), SceneError> {
     if read.trade_terms != "none"
         || !references.matches_reader(read.world_id, read.actor_id)
     {
@@ -202,7 +273,8 @@ pub fn prepare_contacts(
     entities
         .try_reserve_exact(count)
         .map_err(|_| SceneError::Capacity)?;
-    for row in read.bodies() {
+    let mut first_motion = None;
+    for (index, row) in read.bodies().enumerate() {
         let row = row.ok_or(SceneError::Capture)?;
         let bound = row.projection_bytes().ok_or(SceneError::Capacity)?;
         custody.resize(
@@ -211,6 +283,9 @@ pub fn prepare_contacts(
                 .checked_add(bound)
                 .ok_or(SceneError::Capacity)?,
         )?;
+        if first_motion.is_none() && row.witnessed_motion().is_some() {
+            first_motion = Some(index);
+        }
         entities.push(project_contact(
             row,
             read.sight_confirmed_through,
@@ -221,12 +296,16 @@ pub fn prepare_contacts(
             inspected_storage,
         )?);
     }
-    Ok(PreparedContacts {
-        entities,
-        current_place_label: read.current_place_label.cloned(),
-        sight_confirmed_through: read.sight_confirmed_through,
-        _custody: custody,
-    })
+    Ok((
+        PreparedContacts {
+            entities,
+            current_place_label: read.current_place_label.cloned(),
+            sight_confirmed_through: read.sight_confirmed_through,
+            motion: Vec::new(),
+            custody,
+        },
+        first_motion,
+    ))
 }
 
 fn project_contact(
@@ -399,7 +478,11 @@ fn project_contact(
         attributes,
         health,
         observed_moving,
+        witnessed_motion: None,
         position: body.position,
+        position_measured_at: (row.ground_playback_target || kind.as_ref() == "animal")
+            .then(|| received.pose_support.as_ref().map(|support| support.pose_measured_through))
+            .flatten(),
         support_surface_id: body.support_surface_id.clone(),
         heading: body.heading,
         assembly,
@@ -423,18 +506,19 @@ fn project_contact(
         body_state: match body.remains_phase {
             Some(RemainsPhase::Fresh) => Some("dead"),
             Some(RemainsPhase::Rotting) => Some("rotting"),
+            _ if body.outward[0].as_str() == policy.downed_outward.as_ref() => Some("incapacitated"),
             _ => None,
         },
         contents,
         observed_carried,
         can_talk: row
-            .actor
+            .context.target_understands_speech
             .then_some(body.outward[0] == "alive" && player_can_speak),
-        talk_requires_ai: row.actor.then_some(row.talk_requires_ai),
-        talk_unavailable_reason: (row.actor && !player_can_speak)
+        talk_requires_ai: row.context.target_understands_speech.then_some(row.talk_requires_ai),
+        talk_unavailable_reason: (row.context.target_understands_speech && !player_can_speak)
             .then(|| policy.talk_unavailable.clone()),
         communication_reference: row
-            .actor
+            .context.target_understands_speech
             .then_some(row.communication_id)
             .flatten()
             .map(|id| references.person(id))
@@ -497,6 +581,7 @@ impl EntityFields<'_> {
             "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
+            "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -520,6 +605,7 @@ impl Serialize for EntityFields<'_> {
           "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
+          "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

@@ -209,7 +209,8 @@ pub(crate) fn valid_command(
         | NativeCommand::PlaceHearth { .. }
         | NativeCommand::TreatScar { .. }
         | NativeCommand::Teach { .. }
-        | NativeCommand::Respawn { .. } => false,
+        | NativeCommand::Respawn { .. }
+        | NativeCommand::ConfirmFinalBlow { .. } => false,
     }
 }
 fn valid_evidence(value: Option<&ResultEvidence>, actor: &str) -> bool {

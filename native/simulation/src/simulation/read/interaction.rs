@@ -126,9 +126,9 @@ impl Simulation {
             )
             .map_err(|error| ActorReadError::Capture(error.into()))?;
             let target = self.state.physical.entities.get(target_id);
-            recipient_available = target
-                .and_then(|target| target.actor.as_ref())
-                .is_some_and(|target| target.alive)
+            recipient_available = target.is_some_and(|target| {
+                target.understands_speech() && target.actor.as_ref().is_some_and(|actor| actor.alive)
+            })
                 && (names.can_address_remembered_subject(target_id)
                     || names
                         .current_body_local_subject(target_id)

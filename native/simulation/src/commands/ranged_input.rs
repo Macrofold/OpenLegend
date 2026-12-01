@@ -256,26 +256,9 @@ pub(crate) fn review_digest(
     ))
 }
 
-/// The one approval covers the exact former and final visible subjects, as
-/// well as the chosen point and equipment. Hidden bodies cannot change the
-/// offer. Their later collision remains physical after release. Only a held
-/// release binds a native action ID. Before preparation, the next command
-/// will allocate that ID after its separately bound review is approved.
-pub(crate) struct LaunchReview {
-    pub digest: String,
-    pub _workspace: crate::host::ByteReservation,
-}
-
-pub(crate) enum LaunchApproval {
-    Allowed(LaunchReview),
-    Required(
-        crate::contact::StrikePermission,
-        crate::host::ByteReservation,
-    ),
-    Changed,
-}
-
-pub(crate) fn check_launch_review(
+/// Bind the actual shot to its geometry, timing, loadout and indicated bodies
+/// for the saved projectile. This only reads the already prepared view.
+pub(crate) fn launch_digest(
     installed: &crate::simulation::InstalledWorld,
     source: &crate::state::Entity,
     action: &crate::state::Action,
@@ -284,10 +267,9 @@ pub(crate) fn check_launch_review(
     subjects: [Option<&crate::state::Entity>; 2],
     ammunition_injury: f64,
     timing: Option<crate::attack_execution::TimedReleaseInput>,
-    permission: Option<&crate::contact::StrikePermission>,
     budget: &crate::host::ByteBudget,
-) -> Result<LaunchApproval, crate::execution::ExecutionError> {
-    use crate::contact::{ContactInjury, review};
+) -> Result<(String, crate::host::ByteReservation), crate::execution::ExecutionError> {
+    use crate::contact::ContactInjury;
     use crate::execution::ExecutionError;
     let mut facts = [None; 2];
     for (slot, subject) in facts.iter_mut().zip(subjects) {
@@ -321,61 +303,9 @@ pub(crate) fn check_launch_review(
         facts,
         timing,
     );
-    let digest = || {
-        let size =
-            crate::encoding::json_record_len(&bindings).map_err(|_| ExecutionError::Invariant)?;
-        let guard = budget.reserve(size.checked_add(128).ok_or(ExecutionError::Capacity)?)?;
-        let encoded =
-            crate::encoding::json_record(&bindings).map_err(|_| ExecutionError::Invariant)?;
-        Ok::<_, ExecutionError>((crate::encoding::sha256_hex(encoded.as_bytes()), guard))
-    };
-    if let Some(permission) = permission {
-        let checked = subjects.into_iter().zip(facts).find(|(subject, fact)| {
-            subject.zip(*fact).is_some_and(|(subject, (_, life, ..))| {
-                permission.valid_for_action(source, &subject.id, life)
-            })
-        });
-        let Some((Some(subject), Some((_, _, _, _, _, maximum)))) = checked else {
-            return Ok(LaunchApproval::Changed);
-        };
-        let (digest, _workspace) = digest()?;
-        // Save the same approved digest with the flight. The callback copies
-        // only the small digest while the scoped allocation is still live.
-        let approval = review::check_damage(
-            installed,
-            source,
-            subject,
-            maximum,
-            Some(permission),
-            || {
-                let custody = budget.reserve(digest.len())?;
-                Ok((digest.clone(), custody))
-            },
-        )?;
-        return Ok(match approval {
-            review::Review::Allowed => LaunchApproval::Allowed(LaunchReview { digest, _workspace }),
-            _ => LaunchApproval::Changed,
-        });
-    }
-    for (subject, fact) in subjects.into_iter().zip(facts) {
-        if let (Some(subject), Some((_, _, _, _, _, maximum))) = (subject, fact) {
-            if matches!(
-                review::check_damage(installed, source, subject, maximum, None, digest)?,
-                review::Review::Required
-            ) {
-                let (digest, _workspace) = digest()?;
-                let (permission, mut custody) =
-                    review::prepare_digest(source, subject, &digest, budget)?;
-                custody.resize(
-                    custody
-                        .bytes()
-                        .checked_add(std::mem::size_of::<crate::host::ByteReservation>())
-                        .ok_or(ExecutionError::Capacity)?,
-                )?;
-                return Ok(LaunchApproval::Required(permission, custody));
-            }
-        }
-    }
-    let (digest, _workspace) = digest()?;
-    Ok(LaunchApproval::Allowed(LaunchReview { digest, _workspace }))
+    let bytes =
+        crate::encoding::json_record_len(&bindings).map_err(|_| ExecutionError::Invariant)?;
+    let custody = budget.reserve(bytes.checked_add(128).ok_or(ExecutionError::Capacity)?)?;
+    let encoded = crate::encoding::json_record(&bindings).map_err(|_| ExecutionError::Invariant)?;
+    Ok((crate::encoding::sha256_hex(encoded.as_bytes()), custody))
 }

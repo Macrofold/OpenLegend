@@ -43,6 +43,7 @@ pub struct ContextActionWitness {
     pub module_revision: u64,
     pub actor_life: Option<u64>,
     pub target_life: Option<u64>,
+    pub target_understands_speech: bool,
     pub encounter: Option<EncounterPreference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encounter_family: Option<crate::combat_encounters::EncounterFamily>,
@@ -194,6 +195,7 @@ impl<'a> PlayerReadScope<'a> {
                 module_revision: self.state.installed.manifest.revision,
                 actor_life: own.physical_life,
                 target_life: other.and_then(|actor| actor.physical_life),
+                target_understands_speech: target.understands_speech(),
                 encounter: encounter.as_ref().map(|read| EncounterPreference {
                     actor_life: read.binding.actor_life,
                     target_id: read.binding.target_id.to_owned(),

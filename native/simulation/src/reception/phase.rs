@@ -22,7 +22,7 @@ pub(super) fn prepare_observer_phase(
     let alive = actor.alive;
     let active = entity.actively_participates();
     let memory = entity.has_memory();
-    let native = actor.controller == "native" && entity.animal.is_some();
+    let native = entity.is_native_animal();
     let episode = entity
         .animal
         .as_ref()

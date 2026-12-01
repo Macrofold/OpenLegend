@@ -2,11 +2,11 @@
 //! The clock later confirms the same live shot before moving any stock.
 use super::*;
 use crate::commands::RangedIntent;
-use crate::commands::ranged_input::{LaunchApproval, check_launch_review};
+use crate::commands::ranged_input::launch_digest;
 use crate::contact::review::{ChosenContact, Review};
 use crate::host::retained_size::heap_sum;
 use crate::projectile::point_review::{PointReview, PointReviewStep};
-use crate::projectile::{AimedLife, RangedAim, RangedTarget, RuntimeRangedMode, hold_id, loadout};
+use crate::projectile::{AimedLife, RangedAim, RangedTarget, RuntimeRangedMode, RuntimeRangedTarget, hold_id, loadout};
 use crate::reception::SightBatch;
 
 impl CommandCursor {
@@ -358,8 +358,7 @@ impl CommandCursor {
         };
         let aim_point = aim.aim_point;
         if let Some((subject, target)) = looked_at.zip(aim.aim_target.as_ref()) {
-            if (*mode != RuntimeRangedMode::Aim || self.timed_begin())
-                && let Some(ChosenContact::Player(value)) = &self.chosen_contact
+            if let Some(ChosenContact::Player(value)) = &self.chosen_contact
             {
                 let chosen = value.as_deref();
                 let injury = crate::contact::ContactInjury::read(installed, source, subject)?;
@@ -417,9 +416,17 @@ impl CommandCursor {
                         );
                     }
                 }
-                let action = self.action.as_mut().ok_or(ExecutionError::Invariant)?;
-                action.requires_lethal_review = Some(true);
-                action.lethal_permission = chosen.map(|permit| Box::new(permit.clone()));
+                if crate::contact::review::downed_target(installed, subject)
+                    && crate::contact::review::approved_target(source, subject)
+                {
+                    let (digest, _workspace) = digest()?;
+                    let (permission, custody) = crate::contact::review::prepare_digest(
+                        source, subject, &digest, &self.budget,
+                    )?;
+                    self.action.as_mut().ok_or(ExecutionError::Invariant)?
+                        .lethal_permission = Some(Box::new(permission));
+                    self.action_storage.as_mut().ok_or(ExecutionError::Invariant)?.merge(custody)?;
+                }
             }
         }
         if *mode == RuntimeRangedMode::ShootOnce || self.timed_begin() {
@@ -499,49 +506,35 @@ impl CommandCursor {
             }
             None => None,
         };
+        use crate::contact::review;
+        // A deliberate point stays a point. An incidental visible body is
+        // only offered review when it is also the player's indicated target.
+        let RuntimeRangedTarget::Point { subject: Some((id, life)), .. } = selection else {
+            self.phase = Phase::Prepared;
+            return Ok(());
+        };
+        let Some(subject) = subject.filter(|body| body.id == id && body.physical_life() == Some(life))
+            .filter(|body| review::downed_target(&installed, body))
+        else {
+            self.phase = Phase::Prepared;
+            return Ok(());
+        };
         let (weapon, ammunition) = loadout::installed_loadout(&installed, aim)?;
-        let Some(ChosenContact::Player(permission)) = self.chosen_contact.as_ref() else {
-            return Err(ExecutionError::UnsupportedFamily);
-        };
-        let factor = if self.timed_begin() {
-            installed.retained.items.get(&aim.tool.id)
-                .and_then(|tool| tool.execution.as_deref())
-                .ok_or(ExecutionError::Invariant)?.maximum_injury_factor()
+        let (digest, _workspace) = launch_digest(
+            &installed, source, action, None, selection, [None, Some(subject)],
+            (weapon.damage + ammunition.damage_bonus).max(0.0), None, &self.budget,
+        )?;
+        let (permit, mut custody) = review::prepare_digest(source, subject, &digest, &self.budget)?;
+        if review::approved_target(source, subject) {
+            self.action.as_mut().ok_or(ExecutionError::Invariant)?
+                .lethal_permission = Some(Box::new(permit));
+            self.action_storage.as_mut().ok_or(ExecutionError::Invariant)?.merge(custody)?;
+            self.phase = Phase::Prepared;
         } else {
-            1.0
-        };
-        match check_launch_review(
-            &installed,
-            source,
-            action,
-            None,
-            selection,
-            [None, subject],
-            (weapon.damage + ammunition.damage_bonus).max(0.0) * factor,
-            None,
-            permission.as_deref(),
-            &self.budget,
-        )? {
-            LaunchApproval::Allowed(_) => {
-                let action = self.action.as_mut().ok_or(ExecutionError::Invariant)?;
-                action.requires_lethal_review = Some(true);
-                action.lethal_permission = permission
-                    .as_ref()
-                    .map(|permit| Box::new((**permit).clone()));
-                self.phase = Phase::Prepared;
-            }
-            LaunchApproval::Required(permit, custody) => {
-                self.strike_confirmation = Some(Box::new((permit, custody)));
-                self.phase = Phase::Choice;
-            }
-            LaunchApproval::Changed => {
-                let rules = installed
-                    .body_policy
-                    .as_ref()
-                    .and_then(|body| body.value().lethal_attack_review.as_ref())
-                    .ok_or(ExecutionError::InvalidCheckpoint)?;
-                self.discovery_result(false, "lethal-review-stale", &rules.ranged_description)?;
-            }
+            custody.resize(custody.bytes().checked_add(std::mem::size_of::<crate::host::ByteReservation>())
+                .ok_or(ExecutionError::Capacity)?)?;
+            self.strike_confirmation = Some(Box::new((permit, custody)));
+            self.phase = Phase::Choice;
         }
         Ok(())
     }

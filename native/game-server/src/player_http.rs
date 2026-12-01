@@ -415,8 +415,6 @@ struct PresenceBeacon {
 struct ManualClock {
     paused: Option<bool>,
     speed: Option<f64>,
-    client_id: Option<String>,
-    presence_sequence: Option<u64>,
 }
 
 async fn manual_clock(State(state): State<PlayerRoutes>, request: Request) -> Response {
@@ -459,35 +457,12 @@ async fn manual_clock(State(state): State<PlayerRoutes>, request: Request) -> Re
             Err(error) => return failed(error),
         }
     }
-    if input
-        .client_id
-        .as_ref()
-        .is_some_and(|id| id != &authorized.scope.connection_id)
-        || input
-            .presence_sequence
-            .is_some_and(|n| n > openlegend_simulation::identity::MAX_SAFE_INTEGER)
-    {
-        return access_failure(AccessError::Changed);
-    }
-    if input.paused == Some(false)
-        && input.client_id.is_some()
-        && let Err(error) = state
-            .presence
-            .report(authorized.clone(), true, input.presence_sequence)
-    {
-        return access_failure(error);
-    }
     match state
         .clock
         .manual_control(state.authority.clone(), authorized, input.paused, input.speed)
         .await
     {
-        Ok(true) => control_response(&state, true, "control", "World controls updated."),
-        Ok(false) => refusal(
-            StatusCode::OK,
-            "away",
-            "This game tab has not reconnected yet. Reload it and try Resume again.",
-        ),
+        Ok(()) => control_response(&state, true, "control", "World controls updated."),
         Err(WorldError::OperatorMaintenance) => refusal(
             StatusCode::CONFLICT,
             "maintenance",

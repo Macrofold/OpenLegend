@@ -361,6 +361,7 @@ export interface ObservedBody {
 }
 export type ObservedBodyPose = Pick<ObservedBody, 'position' | 'heading' | 'supportSurfaceId'>;
 export type ObservedBodyDetails = Omit<ObservedBody, keyof ObservedBodyPose>;
+export type ObservedActorPresentation = Required<Pick<ObservedBody, 'animation' | 'effects'>>;
 const bodyParts = new WeakMap<
   ObservedBody,
   { details: ObservedBodyDetails; pose: ObservedBodyPose }
@@ -1221,7 +1222,7 @@ function prepareVisualSourceValues(
   token: string | undefined,
   publicAttributes: readonly AttributeView[],
   detailed: boolean,
-  sourcePresentation?: Pick<ObservedBody, 'animation' | 'effects'>,
+  sourcePresentation?: ObservedActorPresentation,
 ): VisualSourceValues {
   const shared = detailToken && visualSourceValues.get(detailToken),
     prior = shared && shared.get(detailed),
@@ -1257,8 +1258,10 @@ function prepareVisualSourceValues(
         ...(activity ? { activity } : {}),
         ...(subject.actor
           ? {
-              animation: sourcePresentation?.animation ?? observedActionAnimation(world, subject),
-              effects: sourcePresentation?.effects ?? projectStatusEffects(world, subject),
+              ...(sourcePresentation ?? {
+                animation: observedActionAnimation(world, subject),
+                effects: projectStatusEffects(world, subject),
+              }),
               ...(subject.actor.body?.plan ? { bodyPlan: subject.actor.body.plan } : {}),
               subtype: subject.actor.species,
             }
@@ -4704,7 +4707,7 @@ export interface VisualReceptionOptions {
   phase: 'broad' | 'detail';
   /** Kernel completes context/relations only after final selected detail. */
   deferCompletion?: boolean;
-  sourcePresentation?: (id: string) => Pick<ObservedBody, 'animation' | 'effects'> | undefined;
+  sourcePresentation?: (id: string) => ObservedActorPresentation | undefined;
 }
 export function selectVisualAttention(
   world: WorldState,

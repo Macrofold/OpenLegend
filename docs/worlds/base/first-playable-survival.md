@@ -1,6 +1,6 @@
 # First-playable food, materials and making
 
-**Runtime installed in ordinary Main, October 19, 2026; complete natural-journey and player qualification remain open.** This is the base world's exact content owner for the survival-first [Main opening](playable-openings.md#first-playable-game-target). The [feature specification](../../projects/first-playable-survival-feature-spec.md) explains the experience; the [technical design](../../projects/first-playable-survival-tech-design.md) defines execution. Ordinary Main starts empty handed with the selected finite berry/material supplies; component evidence does not establish the complete camp-and-recovery experience.
+**Runtime installed in ordinary Main, October 19, 2026; complete natural-journey and player qualification remain open.** This is the base world's exact content owner for the survival-first [Main opening](playable-openings.md#first-playable-game-target). The [feature specification](../../projects/first-playable-survival-feature-spec.md) explains the experience; the [technical design](../../projects/first-playable-survival-tech-design.md) defines execution. Ordinary Main starts with a knife, a field bow and six arrows. The nearby berry and material supplies are finite; component evidence does not establish the complete camp-and-recovery experience.
 
 ## Arrival and ordinary bodily rules
 

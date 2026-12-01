@@ -1181,7 +1181,11 @@ impl PlayerCommands {
                                     RuntimePlayerCommand::OperateGate(&gate.intent), false, materials,
                                 )?));
                             }
-                            let command = if let Some((binding, _)) = &encounter {
+                            let approval = selected_review.as_ref().and_then(|slot| slot.get())
+                                .filter(|_| raw.kind != CommandKind::Cancel);
+                            let command = if let Some(approval) = approval {
+                                RuntimePlayerCommand::ConfirmFinalBlow(&approval.permission)
+                            } else if let Some((binding, _)) = &encounter {
                                 let operation = raw.encounter_preference.as_ref().ok_or(StoreError::InvalidRecord)?.operation;
                                 RuntimePlayerCommand::EncounterPreference(operation, binding)
                             } else { begin_facts.command(
@@ -1192,7 +1196,7 @@ impl PlayerCommands {
                                 ranged_target,
                                 speech_target.as_ref().map(|value| (value.id.as_str(), value.role)),
                                 travel_destination.as_ref().map(|value| value.id.as_str()),
-                                selected_review.as_ref().and_then(|slot| slot.get()).map(|review| &review.permission),
+                                None,
                                 trade_evidence.as_ref(),
                                 group.as_ref().map(|group| &group.selection),
                                 world_source.as_ref().map(|(root, _)| root.as_str()),
@@ -1433,7 +1437,6 @@ impl CommandRequest {
                         command.kind == CommandKind::Cancel && command.lethal_review_id.is_none(),
                 }
             })
-            || command.kind == CommandKind::Aim && command.lethal_review_id.is_some() && command.execution.is_none()
             || Uuid::parse_str(&self.command_epoch).is_err()
             || (!arrangement && !equip_strike && !matches!(command.kind, CommandKind::Unequip | CommandKind::InspectItem | CommandKind::Outing | CommandKind::LearnRecord)
                 && command.expected_revision.is_some())

@@ -174,6 +174,9 @@ impl HeapBytes for NativeCommand {
                 resting_place_id.heap_bytes()?,
             ]),
             Self::Respawn { envelope } => envelope.heap_bytes(),
+            Self::ConfirmFinalBlow { envelope, permission } => {
+                heap_sum([envelope.heap_bytes()?, permission.heap_bytes()?])
+            }
             Self::Cancel {
                 envelope,
                 expected_action_id,

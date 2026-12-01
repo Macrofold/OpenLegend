@@ -2,19 +2,84 @@
   "models": {
     "study:ada-field-tunic": "apps/client/src/props/art-study/source-sheet-people/ada-sheet-model.glb",
     "animal:hare": "apps/client/src/props/library-animals/hare-field.glb",
+    "study:bird-grey-wing": "apps/client/src/props/art-study/source-bird/bird-grey-wing-motion.glb",
+    "mercenary-model": "apps/client/src/characters/mercenary-assets/mercenary.glb",
     "study:deer-woodland-doe": "apps/client/src/props/art-study/source-woodland-doe/woodland-doe-quiet-motion.glb",
     "study:stag-branching-antlers": "apps/client/src/props/art-study/source-woodland-stag/woodland-stag-quiet-motion.glb",
-    "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb"
+    "study:mara-travel-coat": "apps/client/src/props/art-study/source-sheet-people/mara-sheet-model.glb",
+    "study:kest-travel-coat": "apps/client/src/props/art-study/source-kest/kest-travel-coat-motion.glb",
+    "study:orin-field-tunic": "apps/client/src/props/art-study/source-orin/orin-field-tunic-motion.glb",
+    "study:tavin-work-vest": "apps/client/src/props/art-study/source-tavin/tavin-work-vest-motion.glb"
+  },
+  "modelYawDegrees": {
+    "apps/client/src/props/art-study/source-woodland-doe/woodland-doe-quiet-motion.glb": -90,
+    "apps/client/src/props/art-study/source-woodland-stag/woodland-stag-quiet-motion.glb": -90
+  },
+  "mercenary": {
+    "motion": "apps/client/src/characters/mercenary-assets/mercenary-motion.glb",
+    "bodyPaint": "apps/client/src/props/art-study/source-mercenary/body-restored.png",
+    "capePaint": "apps/client/src/props/art-study/source-mercenary/cape-restored.png",
+    "face": "apps/client/src/props/art-study/source-mercenary/face-study.json",
+    "cloth": "apps/client/src/characters/mercenary-cloth.json"
   },
   "map": "apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg",
+  "portraits": [
+    "apps/client/src/design-system/gildmoss/art/sample-characters/portrait-mike.png",
+    "apps/client/src/design-system/gildmoss/art/sample-characters/portrait-mara-reed.png"
+  ],
+  "itemArtDirectory": "apps/client/src/design-system/gildmoss/art/world/base/items",
+  "structureColors": "packages/domain/src/worlds/base/structure-colors.json",
+  "staticAliases": {
+    "crate-mesh": "study:chest-plank-cache",
+    "resource:berries": "study:berry-bush-fruit-groups",
+    "resource:stone": "study:river-stones-loose-stones",
+    "resource:wood": "study:fallen-wood-loose-branches"
+  },
+  "menuKit": "apps/client/src/design-system/art/gildmoss/gildmoss.json",
+  "menuIcons": [
+    "action-cook", "action-craft", "action-eat", "action-fire", "action-gather",
+    "action-hunt", "action-invent", "action-rest", "action-talk", "action-walk",
+    "body-back", "body-feet", "body-hands", "body-head", "body-inner-torso",
+    "body-legs", "body-main-hand", "body-neck", "body-off-hand", "body-outer-torso",
+    "category-all-recipes", "category-ammunition", "category-containers", "category-materials", "category-melee-weapons",
+    "category-notes", "category-ranged-weapons", "category-survival", "category-tools", "item-river-line",
+    "meter-energy", "meter-food", "meter-health", "meter-spirit", "speech-normal",
+    "speech-shout", "speech-whisper", "status-damp", "status-inspired", "status-promise-kept",
+    "status-smells-of-smoke", "status-stiff-leg", "status-trail-legs", "status-well-fed", "status-winded",
+    "structure-campfire", "ui-act", "ui-all", "ui-attack-mode", "ui-attributes",
+    "ui-back", "ui-build", "ui-character", "ui-check", "ui-checkpoints",
+    "ui-choose", "ui-close", "ui-commitment", "ui-commitments", "ui-condition",
+    "ui-copy", "ui-crafting", "ui-create", "ui-day", "ui-describe-action",
+    "ui-edit", "ui-events", "ui-have-everything", "ui-hearing", "ui-help",
+    "ui-inventory", "ui-inview", "ui-journal", "ui-json", "ui-lock",
+    "ui-lock-perspective", "ui-log-out", "ui-look-closer", "ui-map", "ui-map-marker",
+    "ui-memories", "ui-mind", "ui-minus", "ui-more", "ui-move-window",
+    "ui-next", "ui-night", "ui-notes", "ui-overview", "ui-pause",
+    "ui-people", "ui-places", "ui-play", "ui-plus", "ui-recenter",
+    "ui-refresh", "ui-review", "ui-search", "ui-send", "ui-settings",
+    "ui-skills", "ui-sort", "ui-special", "ui-speech", "ui-star",
+    "ui-story", "ui-submenu", "ui-time", "ui-unavailable", "ui-weight",
+    "ui-world", "ui-world-operations", "ui-zoom-in", "ui-zoom-out"
+  ],
+  "menuSeal": "apps/client/src/design-system/gildmoss/art/ui/logo-seal-campfire-32@2x.png",
   "notices": [
     "apps/client/src/props/art-study/source-sheet-people/catalog.json",
+    "apps/client/src/props/art-study/source-kest/catalog.json",
+    "apps/client/src/props/art-study/source-orin/catalog.json",
+    "apps/client/src/props/art-study/source-tavin/catalog.json",
     "apps/client/src/props/library-animals/ATTRIBUTION.md",
     "apps/client/src/props/library-animals/CC0-1.0.txt",
+    "apps/client/src/props/art-study/source-bird/catalog.json",
+    "apps/client/src/characters/mercenary-assets/provenance.json",
+    "apps/client/src/props/art-study/source-mercenary/catalog.json",
     "apps/client/src/props/art-study/source-woodland-doe/catalog.json",
-    "apps/client/src/props/art-study/source-woodland-stag/catalog.json"
+    "apps/client/src/props/art-study/source-woodland-stag/catalog.json",
+    "apps/client/src/props/art-study/source-nature/catalog.json",
+    "apps/client/src/props/art-study/source-vegetation/catalog.json",
+    "apps/client/src/props/art-study/source-grounded-conifer/catalog.json"
   ],
   "illustrations": {
     "study:mike-field-tunic": "apps/client/src/design-system/gildmoss/art/sample-characters/mike-fullbody-227x560@2x.png"
-  }
+  },
+  "scenery": "apps/client/src/props/library-environment/scenery-canopy.json"
 }

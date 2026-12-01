@@ -2,7 +2,9 @@
 //! current SQL child records before strict typed admission; none is retained as
 //! a writable world or used to bypass an unsupported active family.
 
-use super::{DefinitionInput, InstallError, InstalledContent, RowImport};
+use super::{
+    DefinitionInput, InstallError, InstalledContent, RowImport, definitions::validate_sense_binding,
+};
 use crate::activity::ActivityLimits;
 use crate::experience::PersonalRootPresence;
 use crate::identity::{IdentityState, MAX_SAFE_INTEGER};
@@ -24,7 +26,6 @@ pub(crate) struct PhysicalDefinitions<'a> {
     pub prepared_response_pin: Option<&'a crate::values::DefinitionPin>,
     pub fire_out: Option<&'a crate::worlds::base_cognition::FireOutRule>,
     pub senses: &'a IndexMap<String, super::VerifiedDefinition<crate::reception::SenseDefinition>>,
-    pub default_senses: &'a [String],
     pub response_profiles: &'a IndexMap<
         String,
         super::VerifiedDefinition<crate::native_response::NativeResponseProfile>,
@@ -827,7 +828,12 @@ fn validate_entity(
                 }
             }
         }
-        if actor.attack_mode_notice.as_ref().is_some_and(|notice| {
+        if actor.final_blow_approvals.as_ref().is_some_and(|approvals| {
+            !actor.alive || approvals.is_empty() || installed.body_policy.is_none()
+                || approvals.iter().any(|(id, life)| {
+                    !crate::values::is_safe_record_id(id) || *life > crate::identity::MAX_SAFE_INTEGER
+                })
+        }) || actor.attack_mode_notice.as_ref().is_some_and(|notice| {
             notice.notice_sequence == 0
                 || notice.notice_sequence > crate::identity::MAX_SAFE_INTEGER
                 || !crate::values::is_safe_record_id(&notice.occurrence_id)
@@ -944,14 +950,8 @@ fn validate_entity(
                 return Err(InstallError::CurrentFormat);
             }
         }
-        let senses = actor.senses.as_deref().unwrap_or(installed.default_senses);
-        for (index, id) in senses.iter().enumerate() {
-            if senses[..index].contains(id) {
-                return Err(InstallError::CurrentFormat);
-            }
-            if !installed.senses.contains_key(id) {
-                return Err(InstallError::DefinitionBody);
-            }
+        if let Some(binding) = &actor.senses {
+            validate_sense_binding(binding, installed.senses, InstallError::DefinitionBody)?;
         }
     }
     if let Some(animal) = &entity.animal {

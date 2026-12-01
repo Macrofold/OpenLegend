@@ -54,6 +54,7 @@ FOpenLegendHttpCall::FDelivery FOpenLegendHttpCall::Take()
     {
         Result.Type = Delivery.Type;
         Result.Bytes = MoveTemp(Delivery.Bytes);
+        Result.EventBytesReceivedAt = Delivery.EventBytesReceivedAt;
         Result.Cookie = MoveTemp(Delivery.Cookie);
     }
     return Result;
@@ -197,6 +198,10 @@ SIZE_T FOpenLegendHttpCall::ReadBody(char* Data, SIZE_T Size, SIZE_T Count, void
         return 0;
     }
     Call.Delivery.Bytes.Append(reinterpret_cast<const uint8*>(Data), static_cast<int32>(Length));
+    if (Call.bEvents && Length > 0)
+    {
+        Call.Delivery.EventBytesReceivedAt = FPlatformTime::Seconds();
+    }
     return Length;
 }
 

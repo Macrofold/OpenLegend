@@ -448,6 +448,21 @@ function boundedText(value: unknown, max: number): boolean {
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
+/** Each observer still has one active detector per implementation. Several
+ * authored definitions can use the same detector with different settings. */
+function validSenseBinding(
+  bindings: readonly string[],
+  senses: ReadonlyMap<string, SenseDefinition['implementation']>,
+): boolean {
+  const implementations = new Set<SenseDefinition['implementation']>();
+  for (const id of bindings) {
+    const implementation = senses.get(id);
+    if (!implementation || implementations.has(implementation)) return false;
+    implementations.add(implementation);
+  }
+  return true;
+}
+
 // Validate supported definitions and their dependencies, not a small collection-count quota.
 // docs/architecture.md#content-counts-and-request-limits
 export function validateModuleManifest(manifest: WorldModuleManifest): void {
@@ -531,15 +546,13 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     !Array.isArray(manifest.senses) ||
     !Array.isArray(manifest.sensePins) ||
     manifest.sensePins.length !== manifest.senses.length ||
-    !Array.isArray(manifest.defaultSenses) ||
-    new Set(manifest.defaultSenses).size !== manifest.defaultSenses.length
+    !Array.isArray(manifest.defaultSenses)
   )
     throw new Error('Invalid sense bindings.');
   validateAcoustics(manifest.acoustics);
   if (canonicalJson(manifest.acousticsPin) !== canonicalJson(definitionPin(manifest.acoustics)))
     throw new Error('Missing exact acoustic policy dependency.');
-  const senseIds = new Set<string>(),
-    detectors = new Set<string>();
+  const senseImplementations = new Map<string, SenseDefinition['implementation']>();
   for (const sense of manifest.senses) {
     object(
       sense,
@@ -560,7 +573,7 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     );
     if (
       !namespace.test(sense.id) ||
-      senseIds.has(sense.id) ||
+      senseImplementations.has(sense.id) ||
       sense.version !== 1 ||
       !SENSE_IMPLEMENTATIONS.includes(sense.implementation) ||
       (sense.implementation === 'vision-geometry-v1' &&
@@ -596,15 +609,13 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
             : sense.radius <= 0 || sense.radius > 32))
     )
       throw new Error('Unsupported sense definition.');
-    if (detectors.has(sense.implementation)) throw new Error('Duplicate sense detector owner.');
-    detectors.add(sense.implementation);
-    senseIds.add(sense.id);
+    senseImplementations.set(sense.id, sense.implementation);
     const pin = manifest.sensePins.find((p) => p.id === sense.id);
     if (canonicalJson(pin) !== canonicalJson(definitionPin(sense)))
       throw new Error('Missing exact sense dependency.');
   }
-  if (manifest.defaultSenses.some((id) => !senseIds.has(id)))
-    throw new Error('Missing default sense.');
+  if (!validSenseBinding(manifest.defaultSenses, senseImplementations))
+    throw new Error('Invalid default sense bindings.');
   const ids = new Set<string>(),
     owners = new Set<string>();
   for (const d of manifest.definitions) {
@@ -1715,6 +1726,9 @@ export function validateWorldModules(world: WorldState): void {
   const healthDefinition = world.moduleManifest.definitions.find(
     (definition) => definition.implementation === 'native-health-v1',
   );
+  const senseImplementations = new Map(
+    world.moduleManifest.senses.map((sense) => [sense.id, sense.implementation] as const),
+  );
   for (const e of entityValues(world.entities)) {
     validateSensoryProgress(world, e);
     validateGatheringBinding(world, e);
@@ -1819,12 +1833,8 @@ export function validateWorldModules(world: WorldState): void {
       )
         throw new Error('Invalid saved remains lifecycle.');
     }
-    if (
-      e.actor?.senses &&
-      (new Set(e.actor.senses).size !== e.actor.senses.length ||
-        e.actor.senses.some((id) => !world.moduleManifest!.senses.some((s) => s.id === id)))
-    )
-      throw new Error('Missing actor sense binding.');
+    if (e.actor?.senses && !validSenseBinding(e.actor.senses, senseImplementations))
+      throw new Error('Invalid actor sense bindings.');
     validateConditionEpisodes(world, e);
     const inspection = e.actor?.inventoryInspection;
     if (

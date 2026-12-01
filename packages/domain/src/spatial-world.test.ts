@@ -39,10 +39,16 @@ function advance(world: WorldState, seconds: number) {
   return advanceWorld(world, seconds).world;
 }
 
+function departingBird(world: WorldState) {
+  const bird = entityGet(world.entities, 'bird-1')!;
+  bird.spatial.flight = { routeId: bird.spatial.flight!.routeId, next: 1, waitSeconds: 180 };
+  return bird;
+}
+
 describe('native spatial-world integration without providers', () => {
   it('continues explicitly shaped flight after a current JSON roundtrip', () => {
     const world = active();
-    const bird = entityGet(world.entities, 'bird-1')!;
+    const bird = departingBird(world);
     bird.spatial.body = { ...bird.spatial.body, id: 'glider', radius: 0.1, height: 0.35 };
     // Connected flight definitions must agree on this deliberately supplied body.
     for (const route of Object.values(world.flightRoutes)) route.body = { ...bird.spatial.body };
@@ -241,7 +247,9 @@ describe('native spatial-world integration without providers', () => {
     expectCurrentWorldEquivalent(advance(restored, 120), advance(world, 120));
   });
   it('executes native flight and grounded landing without an AI job', () => {
-    let world = freezeWorld(active());
+    let world = active();
+    departingBird(world);
+    world = freezeWorld(world);
     const ids = entityKeys(world.entities);
     world = advance(world, 240);
     expect(worldPosition(entityGet(world.entities, 'bird-1')!).y).toBeGreaterThan(3);
@@ -259,7 +267,9 @@ describe('native spatial-world integration without providers', () => {
     validateSpatialWorld(world);
   });
   it('lands a dead flyer once without duplicating its identity or finite remains', () => {
-    let world = structuredClone(advance(active(), 240));
+    let world = active();
+    departingBird(world);
+    world = structuredClone(advance(world, 240));
     const bird = entityGet(world.entities, 'bird-1')!;
     commitBodyEffects(
       world,
@@ -301,7 +311,9 @@ describe('native spatial-world integration without providers', () => {
     expect(() => validateSpatialWorld(bad)).toThrow('Invalid saved spatial route');
   });
   it('refuses a second airborne physical executor and invalid flight corridors', () => {
-    const world = advance(active(), 240);
+    const opening = active();
+    const routeId = departingBird(opening).spatial.flight!.routeId;
+    const world = advance(opening, 240);
     expect(
       executeCommand(world, {
         id: 'air-rest',
@@ -313,7 +325,7 @@ describe('native spatial-world integration without providers', () => {
       }).outcome.code,
     ).toBe('unsupported-airborne-action');
     const broken = structuredClone(world);
-    broken.flightRoutes['clearing-bird-loop']!.points[1]!.position.x += 1;
+    broken.flightRoutes[routeId]!.points[1]!.position.x += 1;
     expect(() => validateSpatialWorld(broken)).toThrow('vertical');
   });
 });

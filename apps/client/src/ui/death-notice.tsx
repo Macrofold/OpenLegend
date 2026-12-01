@@ -15,21 +15,26 @@ export function DeathNotice({
 }) {
   const [busy, setBusy] = useState(false);
   const death = view.player.death;
+  const downed = view.player.downed;
   const continuation = view.player.controls.find((action) => action.command.type === 'respawn');
-  if (!death || !continuation) return null;
+  if ((!death && !downed) || !continuation) return null;
   return (
-    <aside className="ol-root ol-card ol-death-notice" aria-label="Lost life">
+    <aside className="ol-root ol-card ol-death-notice" aria-label={death ? 'Lost life' : 'Downed'}>
       <JadeGlass identity="death-notice:ol-death-notice:card:1" />
       <div className="ol-death-notice-content">
-        <p role="status">{death.message}</p>
-        <p className="ol-caption">
-          {death.retainedLabel}:{' '}
-          {death.retained.map((item) => `${item.quantity} ${item.name}`).join(', ') || '—'}
-        </p>
-        <p className="ol-caption">
-          {death.lostLabel}:{' '}
-          {death.left.map((item) => `${item.quantity} ${item.name}`).join(', ') || '—'}
-        </p>
+        <p role="status">{death?.message ?? downed?.message}</p>
+        {death && (
+          <>
+            <p className="ol-caption">
+              {death.retainedLabel}:{' '}
+              {death.retained.map((item) => `${item.quantity} ${item.name}`).join(', ') || '—'}
+            </p>
+            <p className="ol-caption">
+              {death.lostLabel}:{' '}
+              {death.left.map((item) => `${item.quantity} ${item.name}`).join(', ') || '—'}
+            </p>
+          </>
+        )}
         <Button
           variant="primary"
           busy={busy}
@@ -43,11 +48,13 @@ export function DeathNotice({
           {continuation.label}
         </Button>
         {!continuation.enabled && <p className="ol-caption">{continuation.reason}</p>}
-        <p className="ol-caption">
-          If no rest spot can receive you, your lost life and belongings remain saved. Ask the host
-          to clear an obstruction or prepare a separate world.
-        </p>
-        {death.freshWorldReview && (
+        {death && (
+          <p className="ol-caption">
+            If no rest spot can receive you, your lost life and belongings remain saved. Ask the
+            host to clear an obstruction or prepare a separate world.
+          </p>
+        )}
+        {death?.freshWorldReview && (
           <Button variant="quiet" onPress={reviewFreshWorld}>
             Review fresh-world options
           </Button>

@@ -107,6 +107,8 @@ All current paths consume one permission answer: typed commands, interpreted act
 
 Melee and unreleased ranged actions retain exact intended-life binding. Revalidate only the dependencies that can actually have changed at approach, wind-up and release. Admission of a potential future action does not commit its material cost. In particular, showing an attack, choosing a purpose, preparing a prospective interruption and opening a lethal review remain nonphysical operations.
 
+Rust records the approval on the target actor, keyed by exact attacking physical life. This is an ordinary saved mutation with receipt recovery. It does not start work or reserve ammunition. A finishing action retains its exact eligible target when it starts. The shared health transition uses that binding at a damaging melee or projectile contact, after ordinary protection and collision. Protected first knockdowns reuse incapacitation and the grounded inactive body profile. Departure, death, save and replacement continue through the existing lifecycle owners. Clients render the permitted state and submit actions. [World rule](../worlds/base/player-danger.md#final-blow-confirmation)
+
 ### Released contact data and execution
 
 Extend the existing saved projectile record rather than create another flight or event log. The exact technical field names can reuse current projectile fields; the following distinctions are mandatory and are not interchangeable:

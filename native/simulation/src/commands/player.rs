@@ -60,6 +60,7 @@ pub enum RuntimePlayerCommand<'a> {
     Respawn,
     Cancel(Option<&'a str>),
     DismissStrikeReview,
+    ConfirmFinalBlow(&'a crate::contact::StrikePermission),
     Gather {
         target: &'a str,
         tool: Option<&'a str>,
@@ -177,6 +178,7 @@ impl RuntimePlayerCommand<'_> {
             Self::Cancel(action) => action.map_or(0, str::len),
             Self::EncounterPreference(_, selected) => selected.target_id.len() + selected.episode.as_ref().map_or(0, String::len),
             Self::DismissStrikeReview | Self::Respawn => 0,
+            Self::ConfirmFinalBlow(permission) => permission.target_id().len(),
             Self::Gather { target, tool, .. } => target.len() + tool.map_or(0, str::len),
             Self::Fish { target, tool } => target.len() + tool.len(),
             Self::Pickup { target, item, .. } => target.len() + item.map_or(0, str::len),
@@ -451,6 +453,9 @@ impl RuntimePlayerCommand<'_> {
             Self::Cancel(action) => ("cancel", None, action, None, None, None),
             Self::ReleaseStrike { action, .. } => ("release-strike", None, Some(action), None, None, None),
             Self::DismissStrikeReview => ("dismiss-strike-review", None, None, None, None, None),
+            Self::ConfirmFinalBlow(permission) => {
+                ("confirm-final-blow", None, None, Some(permission.target_id()), None, None)
+            }
             Self::Gather { target, tool, mode } => ("gather", None, None, Some(target), tool, mode),
             Self::Pickup { target, item, .. } => ("pickup", None, None, Some(target), item, None),
             Self::Drop { item, .. } => ("drop", None, None, None, Some(item), None),
@@ -491,6 +496,7 @@ impl RuntimePlayerCommand<'_> {
         let (expected_revision, placement_revision) = match self {
             Self::Unequip { expected_revision, placement_revision, .. } =>
                 (Some(expected_revision), Some(placement_revision)),
+            Self::ConfirmFinalBlow(permission) => (Some(permission.target_life()), None),
             _ => (None, None),
         };
         let quantity = match self {
@@ -616,6 +622,10 @@ impl RuntimePlayerCommand<'_> {
                 destination: point.clone().into(),
             },
             Self::Respawn => NativeCommand::Respawn { envelope },
+            Self::ConfirmFinalBlow(permission) => NativeCommand::ConfirmFinalBlow {
+                envelope,
+                permission: Box::new(permission.clone()),
+            },
             Self::Cancel(action) => NativeCommand::Cancel {
                 envelope,
                 expected_action_id: action.map(str::to_owned),

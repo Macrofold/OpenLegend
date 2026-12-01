@@ -195,6 +195,7 @@ impl ActivityDisplayCursor {
                 | NativeCommand::Pickup { .. }
                 | NativeCommand::TendFire { .. }
                 | NativeCommand::Respawn { .. }
+                | NativeCommand::ConfirmFinalBlow { .. }
                 | NativeCommand::TreatScar { .. }
                 | NativeCommand::OperateGate { .. }
                 | NativeCommand::PlaceHearth { .. }
@@ -533,6 +534,7 @@ impl ActivityDisplayCursor {
             | NativeCommand::TransferStock { .. }
             | NativeCommand::TransferItem { .. }
             | NativeCommand::Respawn { .. }
+            | NativeCommand::ConfirmFinalBlow { .. }
             | NativeCommand::TendFire { .. }
             | NativeCommand::TreatScar { .. }
             | NativeCommand::OperateGate { .. }
