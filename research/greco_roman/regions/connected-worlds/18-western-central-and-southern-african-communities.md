@@ -1,8 +1,8 @@
-# Western, central, and southern African communities
+# Western and central Africa, the Great Lakes, and southern Africa
 
-**Core setting:** selected, locally dated communities contemporary with the Greek and Roman worlds, approximately 800 BCE–600 CE. The examples are central Nigeria, Mauritania's Tagant plateau, Mali's Inland Niger Delta, southern Cameroon and the Inner Congo Basin, and South Africa's Magaliesberg. Earlier beginnings and evidence extending beyond 600 CE are identified separately.
+**Core setting:** selected, locally dated communities contemporary with the Greek and Roman worlds, approximately 800 BCE–600 CE. The examples are central Nigeria and the southwestern Lake Chad basin, Mauritania's Tagant plateau, Mali's Inland Niger Delta, southern Cameroon and the Inner Congo Basin, Rwanda in Great Lakes Africa, and South Africa's Magaliesberg. Earlier beginnings and evidence extending beyond 600 CE are identified separately.
 
-These places were separated by considerable distances and different environments. Their inclusion in a “connected worlds” folder does not make them Roman trading partners or one cultural area. The [Kush, Aksum, and Saharan societies chapter](07-kush-aksum-and-saharan-oases.md) covers other African settings; this chapter supplies specific communities farther west, within the equatorial forest, and in the south.
+These places were separated by considerable distances and different environments. Their inclusion in a “connected worlds” folder does not make them Roman trading partners or one cultural area. The [Kush, Aksum, and Saharan societies chapter](07-kush-aksum-and-saharan-oases.md) covers other African settings; this chapter supplies specific communities farther west, within the equatorial forest, around the Great Lakes, and in the south.
 
 ## Central Nigeria: food, sculpture, and changing uses of places
 
@@ -31,6 +31,16 @@ _Ido, Nigeria: panel a shows a modern landscape; b shows a stone-pot arrangement
 Pangwari's relationship between pits, possible graves, and a terracotta deposit gives sculpture a context of action and place. The excavators' interpretation is more informative than treating every figure as a portrait of a king or an interchangeable “idol.” It does not recover the names of deities or the words spoken during a ceremony.[^pangwari]
 
 The gap between sculpture and domestic architecture matters. Detailed hairstyles or ornaments on a figure can inform a visual study of representation. They cannot, without further evidence, furnish an entire family's clothing or establish that every inhabitant wore the same ornaments. Nor should an excavated deposit of broken sculpture be rebuilt as a palace courtyard simply because its objects are impressive.
+
+## Zilum, Lake Chad basin: grain stores, decorated jars, and a collective boundary
+
+Zilum, in northeastern Nigeria, occupied approximately 12–13 hectares beside a sandy ridge on Lake Chad's southwestern margins. Its main settlement belongs to the final phase of the Gajiganna archaeological tradition, approximately **600–400 BCE**. Sandy ground and clay depressions created different opportunities for fields, building materials, and water. This was a substantial settlement during the centuries of the Greek city-states, with its own local history.[^zilumfort][^zilumlife]
+
+Pearl millet and cowpea supplied cultivated foods. Cattle, sheep, and goats occur alongside wild mammals, fish, birds, and molluscs; gathered fruit added further variety. Large jars held water or stored produce. Potters decorated comparatively thin walls with organized bands of impressions and incisions. Grindstones, stone axes, and bone implements formed part of the working equipment. The excavators did not establish local iron use, despite the settlement's size and substantial earthmoving.[^zilumlife]
+
+Circular and oval arrangements of pits suggest household compounds. Some pits probably supplied building clay; others could hold food stores. The house plans remain reconstructions from these excavated traces. Concentrations of pottery-making tools and other craft equipment suggest some specialized production. The practical picture combines stored harvests, household construction, decorated containers, and work shared beyond a single dwelling.[^zilumlife]
+
+A ditch enclosed the settlement. Its size and form would have impeded entry; an accompanying earth wall or rampart is plausible but has not survived as direct evidence. The excavators therefore interpret Zilum as probably fortified. Building and maintaining a boundary of this scale implies coordination, but it does not identify a king, a standing army, or the precise danger residents faced. This is a useful contrast with a monumental palace: collective effort can become visible through ordinary earthmoving, while the institution directing it remains uncertain.[^zilumfort]
 
 ## Tagant, Mauritania: stone compounds in a different landscape
 
@@ -78,6 +88,16 @@ The same study found no banana phytoliths in its early Iron Age samples; its sec
 
 The evidence is particularly useful as a check on visual shortcuts. A tropical river and dense vegetation are not enough to date a field system, select its crops, or identify the language spoken by the people living there.
 
+## Kabusanze, Rwanda: grain, decorated pots, and iron worn on the body
+
+The Great Lakes region had agricultural and ironworking communities long before its better-documented later kingdoms. At **Kabusanze**, charcoal associated with pits and a burial falls broadly within the third–sixth centuries CE; the researchers summarize the setting as approximately 400 CE. These ranges are more informative than assigning every object to a single year. The pottery belongs to the tradition archaeologists call *Urewe*, a material classification rather than the recovered name of one people or state.[^rwandaplants][^ureweburial]
+
+Charred remains in the pits include sorghum, pearl millet, and legumes identified as probable cowpea. The small legume fragments leave some identification uncertainty. These are direct traces of plants handled at a particular site, rather than a menu inferred solely from what later Rwandan farmers grew. They establish a diversified crop repertoire, but do not yield exact portions or a complete farming calendar. Finger millet from later sites in the same study should not be added to Kabusanze's early assemblage.[^rwandaplants]
+
+An adult burial contained decorated pottery and iron ornaments: bracelets, a necklet, and a small vessel holding iron beads. Beveled rims and incised designs made pots visually distinctive; metalworking furnished bodily display as well as tools. Shell beads and a marine cowrie add another material and another distance. The cowrie had reached this inland place from a coast, probably through successive exchanges; it does not demonstrate a regular caravan route or the buried person's own journey to the sea.[^ureweburial]
+
+The assemblage makes an ancient person's appearance more tangible, while leaving clothing, household membership, and political rank largely unknown. A grave is also a selected presentation of a person by the living, not an inventory of everything used during life. For comparison, keep this early community distinct from the later cattle, farming, salt, and royal institutions discussed in the [Great Lakes profile](../../../world_history/profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md).
+
 ## Broederstroom, South Africa: households, livestock, and mixed technologies
 
 ### A settlement accumulated over generations
@@ -108,11 +128,19 @@ The useful conclusion is bounded: animals, stores, craft, and household space ma
 
 The later [African kingdoms and coasts survey](../../../world_history/regions/05-african-kingdoms-and-coasts.md), [Great Lakes and Kongo profile](../../../world_history/profiles/africa-west-and-south-asia/04-great-lakes-and-kongo.md), and [Songo Mnara and Great Zimbabwe profile](../../../world_history/profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md) provide different historical settings. Their courts, monuments, and exchange systems should retain their own dates. Later Ife and Benin sculpture, Mapungubwe's elite material, and Great Zimbabwe's monumental masonry are not illustrations of Nok or fourth-century Broederstroom.
 
-This chapter remains selective. It does not substitute for detailed histories of the Lake Chad basin, the Great Lakes, Angola, Zambia, Mozambique, Zimbabwe, or southern African coastal herding and foraging communities. Even within its selected regions, everyday textiles, music, childhood, and family rules are much less securely described than pottery, plant food, and excavated structures.
+This chapter remains selective. Zilum and Kabusanze provide situated entry points into the Lake Chad basin and Great Lakes, not complete histories of either region. Angola, Zambia, Mozambique, Zimbabwe, and southern African coastal herding and foraging communities still need their own local treatments. Even within the selected regions, everyday textiles, music, childhood, and family rules are much less securely described than pottery, plant food, and excavated structures.
 
-**Optional Open Legend use:** build a setting around a specific local relationship—a millet-growing community and its ceremonial place, neighboring specialists in a floodplain town, a stone compound on the Tagant plateau, or farming and foraging neighbors near the Magaliesberg. Combining inspirations is a creative choice; the research should preserve the original places, dates, and uncertainties so that the combination remains deliberate.
+**Optional Open Legend use:** build a setting around a specific local relationship—a millet-growing community and its ceremonial place, shared stores and a settlement ditch, neighboring specialists in a floodplain town, a stone compound on the Tagant plateau, or farming and foraging neighbors near the Magaliesberg. A valued ornament can connect inland households to distant environments without making everyone a long-distance merchant. Combining inspirations is a creative choice; the research should preserve the original places, dates, and uncertainties so that the combination remains deliberate.
 
 ## Sources
+
+[^zilumlife]: Carlos Magnavita, Stefanie Kahlheber, and Barbara Eichhorn, [“The rise of organisational complexity in mid-first millennium BC Chad Basin”](https://www.antiquity.ac.uk/projgall/magnavita301), _Antiquity_ Project Gallery 78, no. 301 (2004). Excavation, plant and animal remains, pottery, household pits, and possible craft specialization; proposals about climate and political hierarchy are not treated as settled facts.
+
+[^zilumfort]: Carlos Magnavita, Peter Breunig, James Ameje, and Martin Posselt, [“Zilum: A Mid-First Millennium BC Fortified Settlement Near Lake Chad”](https://doi.org/10.3213/1612-1651-10068), _Journal of African Archaeology_ 4.1 (2006), 153–169; [author-deposited text](https://www.academia.edu/23442642/Zilum_a_mid_first_millennium_BC_fortified_settlement_near_Lake_Chad). Distinguishes the excavated enclosing ditch from the inferred rampart or wall.
+
+[^rwandaplants]: John D. Giblin and Dorian Q. Fuller, [“First and second millennium AD agriculture in Rwanda: archaeobotanical finds and radiocarbon dates from seven sites”](https://doi.org/10.1007/s00334-011-0288-0), _Vegetation History and Archaeobotany_ 20 (2011), 253–265; [author-deposited text](https://www.academia.edu/813432/First_and_second_millennium_ad_agriculture_in_Rwanda_archaeobotanical_finds_and_radiocarbon_dates_from_seven_sites). Kabusanze's crops are separated from later finger-millet finds; dates are from associated charcoal rather than direct dates on every grain.
+
+[^ureweburial]: John Giblin, Anna Clement, and Jane Humphris, [“An Urewe burial in Rwanda: exchange, health, wealth and violence c. AD 400”](https://doi.org/10.1080/0067270X.2010.521677), _Azania_ 45.3 (2010), 276–297; [author-deposited text](https://www.academia.edu/3353901/An_Urewe_burial_in_Rwanda_Exchange_health_wealth_and_violence_c_AD_400). Pottery, iron ornaments, and marine shell; the authors favor small-scale indirect exchange rather than an established caravan system.
 
 [^nokchron]: Gabriele Franke, [“A Chronology of the Central Nigerian Nok Culture—1500 BC to the Beginning of the Common Era”](https://www.academia.edu/85321681/A_Chronology_of_the_Central_Nigerian_Nok_Culture_1500_BC_to_the_Beginning_of_the_Common_Era), _Journal of African Archaeology_ 14.3 (2016), 257–289; [DOI](https://doi.org/10.3213/2191-5784-10297). Excavated chronology distinguished from older estimates and dates on objects without secure contexts.
 

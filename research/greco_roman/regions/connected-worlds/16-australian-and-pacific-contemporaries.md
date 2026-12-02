@@ -1,8 +1,16 @@
 # Australian and Pacific contemporaries
 
-**Core setting:** selected communities in Australia, New Guinea, Tonga, and Samoa during approximately 800 BCE–600 CE. These places had their own histories; their inclusion here does not imply contact with Greece or Rome. Nor were Australia and the Pacific a single cultural region. The chapter follows specific excavated landscapes rather than constructing a timeless composite of Aboriginal and Polynesian life.
+**Core setting:** selected communities in Australia, New Guinea, Palau, Vanuatu, Tonga, and Samoa during approximately 800 BCE–600 CE. These places had their own histories; their inclusion here does not imply contact with Greece or Rome. Nor were Australia and the Pacific a single cultural region. The chapter follows specific excavated landscapes rather than constructing a timeless composite of Aboriginal, Papuan, Micronesian, Melanesian, and Polynesian life.
 
 Dates require particular attention. **Cal BP** means calibrated years before 1950; a rounded date of 2,700 cal BP is approximately 750 BCE. An uncalibrated radiocarbon determination is not converted into a calendar date merely by subtraction. Archaeological phases can also span centuries, while a visible building or tool may belong to only one part of that sequence.
+
+## Jiigurru, northern Great Barrier Reef: pottery and skilled sea travel
+
+Jiigurru, the Lizard Island group off northeastern Australia, belongs to Dingaal and Ngurrumungu Country. Research undertaken with Traditional Owners has recovered pottery from a shell midden alongside a much longer record of island occupation and marine-food use. A 2024 study places the ceramic deposition from the early first millennium BCE into the centuries around the beginning of the Common Era, with modeled ranges for its beginning and end.[^jiigurru][^jiigurrucommunity]
+
+Microscopic study of the clay and temper points to production in northeastern Australia, most likely on Jiigurru itself. Choosing clay, adding suitable mineral material, shaping a container, and firing it brought a distinctive set of skills into coastal life. Shellfish and fish remains make the sea part of that domestic setting; island occupation substantially preceded the pottery episode.[^jiigurru]
+
+The researchers connect this evidence to exchanges across the Coral Sea involving northern Queensland, Torres Strait, and southern New Guinea. Such connections required boats, navigation, and relationships through which objects and technical knowledge could move. This interpretation establishes maritime capability more securely than an exact canoe design. Pottery use remains a locally dated finding; compare the different technologies and food choices on the Tasmanian and Victorian coasts below.[^jiigurrucommunity]
 
 ## Western Tasmania: a seasonal coast with substantial places to return to
 
@@ -46,6 +54,24 @@ The practical implication is sustained work: moving water, reopening channels, a
 
 This is primarily evidence for cultivation. A field plan cannot supply the missing details of clothing, family relationships, or ceremony, and later houses exposed during excavation should keep their separate dates.
 
+## Babeldaob, Palau: villages within an engineered earthwork landscape
+
+Palau in western Micronesia adds another kind of island settlement. On volcanic **Babeldaob**, people reshaped hills and ridges into stepped terraces, platforms, ditches, and prominent raised features called *crowns*. Construction began around 500 BCE; a particularly active period of terrace and village building falls around **150 BCE–500 CE**. The broader earthwork history continued beyond this chapter's endpoint.[^palausettlement]
+
+In **Ngaraard**, investigators identified several associated villages. Earth platforms preserve traces of wooden buildings, with occasional stone paths or facings and dense deposits of discarded food and objects. Food refuse ties the platforms to meals and daily work. The villages stood on hillsides and ridgelines inland from the later coastal stonework settlements. Their timber buildings belong to an earlier setting than the painted meeting houses and stone platforms familiar from later Palauan history.[^palausettlement]
+
+Earthworking joined practical needs to public display. Trails linked places; channels and slopes directed water and eroded soil; some terraces and basins served cultivation. Steep crowns and ridge-cutting ditches could impede movement or provide lookout positions. Archaeologists continue to debate how these uses varied between complexes and through time. A small crown could not shelter an entire village, and impressive defenses do not by themselves establish constant warfare. Liston's interpretation emphasizes both practical defensive arrangements and rivalry expressed through conspicuous construction.[^palauearthworks]
+
+For everyday life, the useful question is how a household reached its cultivated ground, water, neighboring residences, and shore. Each journey crossed a landscape other people had built and maintained. Earth architecture could make authority visible without masonry palaces. The [later Palauan village profile](../../../world_history/profiles/east-asia-and-oceania/09-pacific-villages-and-hawaiian-households.md#1-palau-stone-paths-cultivated-wetlands-and-remembered-ancestors) follows subsequent changes rather than supplying an unchanged model for these early villages.
+
+## Western Efate, Vanuatu: changing pots in a coastal community
+
+The **Mangaasi–Arapus** excavations on western Efate provide a locally detailed island Melanesian sequence extending across the first millennium BCE and early centuries CE. The settlement shifted with a changing shoreline while remaining close to a stream. Archaeological phases called *Erueti* and *Mangaasi* identify successive developments within this local history.[^efatesettlement]
+
+Early Erueti-style assemblages included many plain cooking pots with outward-turning rims and notched lips. Later potters favored more rounded, inward-rimmed vessels and increasingly elaborate decoration, including incised patterns and added clay bands. Mineral inclusions and clay waste indicate local manufacture. Shell rings and beads added another form of personal craftsmanship. The history of appearance therefore includes changing household containers and small ornaments alongside ceremonial architecture.[^efatematerial]
+
+Food remains connect residents to several nearby habitats. Shellfish collected from sandy shallows predominated in the analyzed Mangaasi samples, with reef, rocky-shore, and mangrove species also present; fish and pig bones occur in the site sequence. Access to one shore did not mean every meal came from the same ecological zone. These traces identify resources used, not the exact share of vegetables, meat, and shellfish in each person's diet.[^efatefood]
+
 ## Tonga: lagoon foods, pottery, and specialized body arts
 
 Talasiu, beside the Fanga ‘Uta Lagoon on Tongatapu, preserves a small settlement occupied for a few generations around 2,700–2,650 cal BP, approximately 750–700 BCE. Its midden contained abundant marine remains alongside starch evidence for several food plants. Researchers therefore describe a mixed economy rather than either exclusive shellfish gathering or farming that made the shore unimportant.[^talasiu]
@@ -74,9 +100,23 @@ For an ordinary household, the direct materials support handling containers, mai
 
 The [Oceania and Australia survey](../../../world_history/regions/10-oceania-and-australia.md), [Pacific centers and early Aotearoa](../../../world_history/profiles/east-asia-and-oceania/05-pacific-centers-and-early-aotearoa.md), and [Pacific villages and Hawaiian households](../../../world_history/profiles/east-asia-and-oceania/09-pacific-villages-and-hawaiian-households.md) cover later settings. The settled societies of Hawai‘i and Aotearoa belong after this chapter's endpoint. Radiocarbon reassessments have substantially shortened older East Polynesian chronologies; precise regional dates remain debated, but medieval Hawaiian or Māori buildings are not evidence for a local community in 200 CE.[^eastpolynesia]
 
-For Open Legend, the strongest optional inspirations are relationships demonstrated by the evidence: seasonal return to a rich coast, earth-oven cooking, coordinated wetland gardening, and a specialized craft that marks the body. Exact clothing, household relationships, sacred designs, and political titles should come from a chosen place and date rather than a mixture of later traditions. Micronesia, much of island Melanesia, Australia's interior and north, and many other local histories remain outside this chapter's deliberately selective coverage.
+For Open Legend, the strongest optional inspirations are relationships demonstrated by the evidence: seasonal return to a rich coast, earth-oven cooking, coordinated wetland gardening, local pottery making linked to sea travel, engineered village landscapes, and a specialized craft that marks the body. Exact clothing, household relationships, sacred designs, and political titles should come from a chosen place and date rather than a mixture of later traditions. Palau, western Efate, and Jiigurru are specific entry points into Micronesia, island Melanesia, and northern Australia; they do not cover every society within those enormous areas. Australia's interior, many other islands, and their local histories still require separate treatment.
 
 ## Sources
+
+[^jiigurru]: Sean Ulm, Ian J. McNiven, and colleagues, [“Early Aboriginal pottery production and offshore island occupation on Jiigurru (Lizard Island group), Great Barrier Reef, Australia”](https://doi.org/10.1016/j.quascirev.2024.108624), _Quaternary Science Reviews_ 333 (2024), 108624; [author institution record](https://research.monash.edu/en/publications/early-aboriginal-pottery-production-and-offshore-island-occupatio/). Modeled ceramic deposition begins within 2950–2545 cal BP and ends within 1970–1815 cal BP; these are boundary ranges, not two individually dated pots. Material analysis favors northeastern Australian, probably Jiigurru, manufacture.
+
+[^jiigurrucommunity]: ANSTO, [“Discovery of Australia's oldest pottery rewrites understanding of Aboriginal marine history”](https://www.ansto.gov.au/news/discovery-of-australias-oldest-pottery-rewrites-understanding-of-aboriginal-marine-history), 11 April 2024. Report by a participating research institution, including Traditional Owners' involvement and the researchers' interpretation of maritime connections. Later ethnographic objects mentioned in the report are not assigned to the early pottery deposit.
+
+[^palausettlement]: David M. Snyder, W. Bruce Masse, and James Carucci, [“Dynamic settlement, landscape modification, resource utilisation and the value of oral traditions in Palauan archaeology”](https://press-files.anu.edu.au/downloads/press/p147701/pdf/ch11.pdf), in _Pacific Island Heritage: Archaeology, Identity & Community_, _Terra Australis_ 35 (ANU Press, 2011), 155–180, especially 163–165. Earthwork villages, chronology, and later changes in settlement; eighteenth-century crop lists are not treated as directly dated ancient menus.
+
+[^palauearthworks]: Jolie Liston, [“Practical defensive features in Palau's earthwork landscape”](https://press-files.anu.edu.au/downloads/press/n9214/html/ch07.xhtml), in _Archaeological Perspectives on Conflict and Warfare in Australia and the Pacific_ (ANU Press, 2022). Differentiates crowns, levelled hills, ditches, water-management features, and competing functional interpretations.
+
+[^efatesettlement]: Matthew Spriggs, [*Summary Report to the Vanuatu Government on Archaeological Research and Training Program at Mangaasi, West Efate 1997–1999*](https://portal.univ.edu.vu/en/search/88-humanities-social-sciences/6786), National University of Vanuatu research-portal record and project summary (1999). Settlement movement, stream access, and stratigraphic sequence.
+
+[^efatematerial]: Stuart Bedford, _Pieces of the Vanuatu Puzzle: Archaeology of the North, South and Centre_, _Terra Australis_ 23, [ANU Press edition](https://press.anu.edu.au/publications/series/terra-australis/pieces-vanuatu-puzzle) (online 2007), chapters [6, “Efate ceramics”](https://press-files.anu.edu.au/downloads/press/p75731/pdf/ch0657.pdf), and [9, “Non-Ceramic material culture”](https://press-files.anu.edu.au/downloads/press/p75731/pdf/ch0941.pdf). Vessel forms, local production, and shell rings/beads from the Erueti and Mangaasi horizons; a change of ceramic style does not automatically identify population replacement.
+
+[^efatefood]: Bedford, same volume, [chapter 10, “Faunal remains”](https://press-files.anu.edu.au/downloads/press/p75731/pdf/ch1034.pdf), especially the Mangaasi assemblages and shellfish discussion at 243. Animal remains are distinguished from later ethnographic estimates of diet.
 
 [^tarkine]: Australian Heritage Council, [_The Tarkine: final assessment_](https://www.dcceew.gov.au/sites/default/files/env/pages/d3456005-87a2-4c69-beb9-3223499797bf/files/final-assessment.pdf), pp. 26–27. Distinguishes the broader occupation from upper hut depressions and discusses seasonal faunal evidence. Population and calorie estimates are models, not adopted here as counts.
 

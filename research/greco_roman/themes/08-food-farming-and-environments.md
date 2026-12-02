@@ -17,6 +17,19 @@ The table combines the Pompeian botanical evidence with the garden and trade stu
 
 In Roman Britain, wheat, barley, peas, and beans had pre-conquest histories. Imported foods and new cultivation expanded unevenly; some Mediterranean foods reached well-connected settlements before the conquest. Access varied between towns, military communities, prosperous estates, and rural districts. Archaeological changes in cattle size and livestock use belong to that regional story, not to a claim that Britain first acquired farming through Rome.[^britain]
 
+## A Greek agricultural year: work timed to weather and living signs
+
+**Earlier foundation:** Hesiod's Archaic *Works and Days* looks toward a farming household at Ascra in Boeotia. Its instructions connect stars, birds, plants, weather, and labor. This is a landholder's didactic poem, including work imposed on servants and enslaved people, rather than a diary of every Greek farmer.[^hesiod-year]
+
+| Seasonal signal in the poem | Work to organize |
+| --- | --- |
+| The crane's call and approaching rainy winter | Prepare and feed the oxen; have equipment ready for plowing. A neighbor may need his own team at the same moment. |
+| The returning swallow in early spring | Finish pruning vines before its arrival. |
+| Heat and the beginning of grain harvest | Sharpen sickles and start work early; later, winnow on a breezy threshing floor, measure grain into jars, and gather animal fodder. |
+| Stellar signs of grape harvest and returning autumn | Harvest and process grapes, then turn back to plowing; stormy weather also calls for bringing ships ashore and storing their fittings. |
+
+The sequence comes from *Works and Days* 448–478 and 564–640.[^hesiod-year] **Reading the system:** harvest is a deadline shared by crops, draft animals, workers, storage, and transport. A household's ability to hire help or borrow equipment changes what the same weather means for it. Do not transplant this schedule unchanged to Nile flood farming or a distant Greek colony.
+
 ## Meals, households, and status
 
 **A small sample can overturn a simple menu.** A 2021 study used amino-acid isotope analysis of bone collagen from seventeen adults at Herculaneum. It found substantial dietary variation, including differences between the sampled male and female groups in marine and terrestrial food contributions. These are estimates of longer-term consumption, not the victims' last meals. Seventeen people from one coastal town cannot establish a universal Roman diet; the result is valuable precisely because it complicates a single shared menu.[^diet]
@@ -92,3 +105,4 @@ For an earlier civilization, place its former commercial crops around the ruins:
 [^cooling]: Ulf Büntgen et al., [“Cooling and societal change during the Late Antique Little Ice Age from 536 to around 660 AD”](https://www.repository.cam.ac.uk/items/072ba4aa-014e-4f87-8fc7-334ebf876f1f) (2016), DOI: 10.1038/ngeo2652; repository abstract consulted.
 [^cooling-debate]: Samuli Helama et al., [“Limited Late Antique cooling”](https://doi.org/10.1038/ngeo2926) (2017); indexed discussion consulted for the geographic and chronological qualification.
 [^deer]: University of Exeter research team, [Genetic analysis and archaeological insight combine to reveal the ancient origins of the fallow deer](https://news.exeter.ac.uk/faculty-of-humanities-arts-and-social-sciences/genetic-analysis-and-archaeological-insight-combine-to-reveal-the-ancient-origins-of-the-fallow-deer/) (2024), reporting *The 10,000-year biocultural history of fallow deer and its implications for conservation policy*.
+[^hesiod-year]: Hesiod, [*Works and Days*](https://chs.harvard.edu/primary-source/hesiod-works-and-days-sb/), translated by Gregory Nagy, Center for Hellenic Studies, especially 448–478 and 564–640; compared with [Hugh G. Evelyn-White's translation](https://www.theoi.com/Text/HesiodWorksDays.html). The seasonal cues are ancient; fixed modern month labels supplied by an editor are not reproduced.

@@ -112,6 +112,8 @@ Different elevations produced different resources: maize in suitable valleys, po
 
 Roads connected deserts, mountains, valleys and forest margins. Their designs included stairs, drainage, retaining walls and changes of surface. They were built without an iron-tool industry or wheeled freight traffic. Llamas carried loads, while people moved goods and messages. Suspension bridges of braided plant fiber were one solution to steep river crossings; maintenance was part of the system, not an optional afterthought.[^28][^29]
 
+The earlier [Quilcapampa case, c.835–900](../themes/11-landscapes-wildlife-and-seasons.md#12-southern-peru-feeding-the-animals-that-connected-ecological-zones), examines the food and water requirements of the animals themselves, connecting transport to the resources of particular Andean environments.
+
 The *mit’a* organized rotating labor obligations for such tasks as construction, farming and military service. Reciprocity was a central stated principle, but an expanding empire also had coercive power. An *ayllu* was a corporate community through which kinship, land use and labor obligations could be organized; it does not translate neatly as either a private farm or a European manor. Marriage was an important transition into adult household responsibilities.[^28][^30]
 
 Officials used *khipu*: arrangements of cords, colors and knots that recorded quantities and other information. Storehouses held food, textiles and equipment. Decoding remains incomplete; saying that these societies lacked meaningful record keeping because they did not use an alphabet would be wrong. Quechua spread widely, but the imperial territory was multilingual.[^31]

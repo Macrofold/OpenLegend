@@ -70,15 +70,32 @@ Fifteenth-century **Castile also looked north**. Burgos merchants helped import 
 
 For music and storytelling, the **Cantigas de Santa Maria**, produced under Alfonso X, who reigned in 1252–1284, are unusually rich. The corpus contains 420 compositions in medieval Galician, including Marian miracle stories, praise songs, and material tied to worship; most preserve music, and some manuscripts have extensive narrative illustrations. These are court-sponsored devotional works, not a representative recording of every village's songs. Their stories nevertheless connect sacred intercession with sickness, danger, travel, and other recognizable human situations.[^cantigas]
 
-## Portugal: a distinct kingdom and a mobile university
+## Portugal: royal institutions and households on the Guadiana
 
 Portuguese monarchy had its own institutional history: Afonso Henriques used the royal title by **1143**, and papal recognition followed in **1179**.[^kingdom] In **1290**, King Dinis founded a general study in Lisbon, with arts, canon law, civil law, and medicine. The university repeatedly moved between Lisbon and Coimbra before settling permanently in Coimbra in **1537**, just beyond this profile's main window. Education, patronage, and elite careers could be geographically mobile even when teaching belonged to a durable institution.[^portugal]
+
+### Mértola: a household in the western Andalusi world
+
+For a more intimate setting, turn to **Mértola in the late twelfth and early thirteenth centuries**. This town on the Guadiana, in present-day southern Portugal, belonged to the western Andalusi world, or *Gharb al-Andalus*. Its river port connected an inland settlement to wider commercial routes, including the movement of metals from the surrounding mining districts. Its history belongs beside the development of the Portuguese kingdom, rather than being treated as a preliminary chapter before “Portuguese history” begins.[^mertola-port]
+
+The excavated Almohad residential quarter makes that world unusually tangible. Narrow lanes led to houses whose rooms opened inward around a courtyard. The University of Évora's site guide emphasizes the courtyard's light, the shelter offered by narrow streets, and the privacy provided by entrances that did not align. A person arriving from the lane passed through an entrance space into a household containing cooking, storage, sleeping and living areas, together with a latrine. This is a specific urban arrangement: it should not become a universal plan for every Muslim household or rural dwelling.[^mertola-layout]
+
+![Archaeological plan of house 10 at Mértola, showing rooms around an interior court and a latrine near the entrance](https://mdpi-res.com/arts/arts-07-00077/article_deploy/html/images/arts-07-00077-g005-550.jpg)
+
+*Mértola, house 10: a modern archaeological plan of a dwelling in the twelfth–thirteenth-century quarter. The numbered key identifies the entrance, latrine, courtyard, two living rooms and divided kitchen. Plan by Santiago Macias, figure 5 in [his 2018 study](https://www.mdpi.com/2076-0752/7/4/77), CC BY 4.0. The drawing records excavated architecture and its interpretation; it is not a medieval picture of an intact house.*
+
+Shared house forms did not mean equal resources. Differences in floor area and finish distinguish better-resourced homes from simpler ones. Work tools, musical instruments, gaming pieces and kitchen vessels also survive from the quarter. They widen the scene beyond worship and warfare: this was somewhere to repair things, prepare meals, spend time together and play. The finds establish these activities without identifying every room's occupants or assigning each task to a particular gender.[^mertola-quarter]
+
+Food remains offer another close view. Sheep and goats were important among the consumed mammals; fish included mullet, barbel and sturgeon, linking meals to the river environment. Figs and grapes are also archaeologically attested. The excavated kitchens included spaces for pitchers and supplies as well as hearths, while household latrines connected to exterior drainage. Cooking, storing water and removing waste therefore belonged to the same built system. Animal bones and plant remains show available foods, not a complete menu or equal portions for every family.[^mertola-food]
+
+The conquest of **1238** changed political and religious authority. Mértola's mosque became a church, but its surviving horseshoe doorways and prayer niche belong to the earlier building; substantial vaulting and portal alterations came in the sixteenth century. That sequence helps distinguish a change of rule from the slower, uneven remaking of a lived environment.[^mertola-mosque]
 
 ## Open Legend notes — interpretation, not historical claims
 
 - Granada supplies a particularly useful city structure: guards' families, furnaces, gardens, water engineers, and palace officials share one fortified landscape. Give those connections visible routes and workplaces.
 - Catalan contracts suggest stories built around a marriage, a consignment of silk, a widow's vineyard, or competing town privileges. Social adventure can emerge from ordinary assets and relationships.
 - Shared craft traditions can support a convincing cultural mixture. A household's faith, a potter's workshop tradition, its owner's clothing, and the origin of a hanging need not all match.
+- Mértola offers an everyday scale for a river town: a private courtyard, food and water storage, shared drainage, a game interrupted by work, and a route from the lane down to the port. Let differences in house size and possessions reveal wealth without making every home a miniature palace.
 
 ## Sources
 
@@ -104,3 +121,8 @@ Portuguese monarchy had its own institutional history: Afonso Henriques used the
 [^cantigas]: University of Oxford, Centre for the Study of the Cantigas de Santa Maria, [Introduction](https://csm.mml.ox.ac.uk/?p=intro).
 [^portugal]: University of Coimbra, [Séculos XIII a XVI](https://www.uc.pt/sobrenos/historia/xiii-a-xvi/), institutional chronology.
 [^kingdom]: Arquivo Municipal Alfredo Pimenta, [Afonso Henriques, the county and the kingdom](https://www.amap.pt/p/hist-afonso-henriques-dux-que-se-fez-rei-2), documentary exhibition including the 1143 *Claves Regni* and the 1179 *Manifestis probatum*.
+[^mertola-port]: Museum With No Frontiers, [Archaeological Area and Museum of Mértola](https://explore.museumwnf.org/themes/t-2/c-pt/l-120/m-173), river-port setting, nearby mining districts and the 1238 conquest.
+[^mertola-layout]: University of Évora, *Roteiros Arqueológicos do Alentejo*, [The Islamic Neighbourhood](https://roteirosarqueologicosdoalentejo.uevora.pt/en/bairro-islamico/), site guide and bibliography prepared with the Mértola archaeological project.
+[^mertola-quarter]: Santiago Macias, Museum With No Frontiers, [Islamic quarter, Mértola](https://islamicart.museumwnf.org/database_item.php?id=monument%3BISL%3Bpt%3BMon01%3B9%3Ben), Almohad dating, differences between houses and evidence of work and recreation.
+[^mertola-food]: Santiago Macias, [Houses and Daily Life in Islamic Portugal (12th–13th Century): Mértola in the Context of Gharb](https://www.mdpi.com/2076-0752/7/4/77), *Arts* 7(4), 77 (2018), especially §§3–4. Use its excavated foods and architecture; proposals about direct continuities with modern regional dishes are a separate interpretive question.
+[^mertola-mosque]: *Visit Al-Andalus*, [Mértola / Martulah](https://www.visitalandalus.org/en/mertola-martulah/), mosque conversion and the later architectural changes.

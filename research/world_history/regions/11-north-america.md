@@ -135,6 +135,8 @@ Thule-associated communities, ancestral to Inuit populations, spread eastward fr
 
 Winter houses could combine stone, turf, wood and whale bone, partly set into the ground. Skin clothing, sewing and boat covering were critical technologies, not decorative sidelines. Arctic habitation cannot be represented accurately by giving every person the same snow house in every season. Summer and winter required different movements, equipment and dwellings.[^24]
 
+For a closer environmental comparison, see [Greenland's Thule Inuit hunting and Norse pasture-and-sea economies](../themes/11-landscapes-wildlife-and-seasons.md#11-greenland-pasture-sea-mammals-and-different-seasonal-strategies).
+
 ## 8. What can and cannot be reconstructed
 
 Clothing and appearance should be built from local materials and dated evidence: cotton and feather textiles in the Southwest, bark and hide technologies in other regions, or highly tailored Arctic skin garments. The survival of textiles is uneven. Modern regalia, photographs from the nineteenth century and excavated ornaments are different kinds of evidence. None is a universal costume sheet for the continent.
