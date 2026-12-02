@@ -1,24 +1,46 @@
 # Research register: Greco-Roman worlds
 
-**Status:** in progress. **Started:** 1 December 2026. **Scope owner:** [collection index](../README.md).
+**Status:** expanded collection in final review, 2 December 2026. **Started:** 1 December 2026. **Scope owner:** [collection index](../README.md).
 
 This register is the resumable account of coverage, evidence, decisions, and remaining work. It records a broad historical research collection rather than claiming that the history of antiquity can be exhausted.
 
-## Current work
+## Coverage and current work
 
 | Area | Intended coverage | Current state |
 | --- | --- | --- |
-| Greek local worlds | Attica, Peloponnese, sanctuary networks, Macedonia/Thrace, Aegean/Crete/Cyprus, Anatolia, southern Italy/Sicily, Black Sea, Ptolemaic Egypt, Seleucid territories | Research underway |
-| Roman local worlds | Rome/Latium, Campania, Ostia/Portus, Iberia, Gaul, Britain, Rhine/Alps/Danube, North Africa, Egypt, late antique Italy and eastern empire | Research underway |
-| Connected civilizations | Etruscan/Italic, Phoenician/Punic, Iranian, Jewish, Nabataean/Arabian, African, Central/South/East Asian worlds; bounded contemporary American and Pacific comparisons | Research underway |
-| Material and technological systems | Energy, manufacture, construction, water, weapons, dress, farming, transport, communications, resource constraints | Research underway |
-| Everyday institutions | Class and status, work, markets, supply chains, law and government, family and romance, health, education, religion, arts and leisure | Research underway |
-| Comparative interpretation | Specific ancient–medieval connections, transmission, local losses and survivals, later developments, optional Open Legend ideas | Research underway |
-| Reading and verification | Geographic finder, chronology, evidence guidance, image registers, full content review, citations and link checks | Awaiting completed drafts |
+| Greek local worlds | Attica, Peloponnese, sanctuary networks, Macedonia/Thrace, Aegean/Crete/Cyprus, Anatolia, southern Italy/Sicily, Black Sea, Ptolemaic Egypt, Seleucid territories | Ten dossiers written and reviewed |
+| Roman local worlds | Rome/Latium, Campania, Ostia/Portus, Iberia, Gaul, Britain, Rhine/Alps/Danube, North Africa, Egypt, late antique Italy and eastern empire | Eleven dossiers written and reviewed |
+| Connected civilizations and contemporaries | Etruscan/Italic, Phoenician/Punic, Iranian, Jewish, Nabataean/Arabian, African, Central/South/East Asian worlds; separately framed American, Australian, and Pacific comparisons | Northern Europe and western/central/southern African extension completing; existing and other new dossiers reviewed |
+| Material and technological systems | Energy, manufacture, construction, water, weapons, dress, farming, transport, communications, resource constraints | Covered in the sixteen thematic chapters and local dossiers |
+| Everyday institutions | Class and status, work, markets, supply chains, law and government, family and romance, health, education, religion, arts and leisure | Covered in the sixteen thematic chapters and local dossiers |
+| Comparative interpretation | Specific ancient–medieval connections, transmission, local losses and survivals, later developments, optional Open Legend ideas | Dedicated comparison chapter and dated local comparisons written and reviewed |
+| Reading and verification | Geographic finder, chronology, evidence guidance, five image registers, content review, citations and link checks | Guides written and independently reviewed; final inventory, formatting, and navigation reconciliation pending the last regional additions |
 
-## Saved draft inventory
+## Learning goals and their evidence owners
 
-Checkpoint inventory: 6 Greek local dossiers, 6 Roman local dossiers, 8 connected-world dossiers, and 4 comparative themes are drafted. Drafting continues for the remaining named regions and themes. The [collection index](../README.md#chapters-available-at-this-checkpoint) links the files available at this checkpoint. Image registers record visually inspected references; content and navigation review remain active.
+The brief calls for a broad, illustrated historical education useful for immersion and creative inspiration, with meaningful local detail and accurate dates. It includes ordinary lives and unequal social positions as well as celebrated achievements. The Greco-Roman collection remains separate from the completed medieval collection, while connecting specific similarities, differences, transmissions, and interruptions.
+
+| Subject in the brief | Current owners and concrete emphasis |
+| --- | --- |
+| Technology, development, and practical capability | [Technology, energy, and materials](../themes/01-technology-energy-and-materials.md): manufacture, tools, power, maintenance, adoption, and access; regional craft and production settings |
+| Clothing, grooming, adornment, and appearance | [Dress and grooming](../themes/04-dress-grooming-and-adornment.md): cloth production, garment construction, regional variation, footwear, hair, cosmetics, jewelry, and limits on inferring identity from portraits |
+| Architecture, interiors, settlement, and water | [Buildings and interiors](../themes/02-buildings-water-and-interiors.md), with local housing, furniture, streets, productive rooms, lighting, sanitation, and infrastructure maintenance |
+| Weapons, warfare, and military lives | [Weapons, armor, and war](../themes/03-weapons-armor-and-war.md): dated equipment, recruitment and status, mixed forces, supply, repair, siege work, and civilian settings |
+| Politics, royalty, government, law, and social hierarchy | [Government and citizenship](../themes/06-government-law-and-citizenship.md) and [work and status](../themes/05-work-status-and-slavery.md): local political forms, actual claims and disputes, citizenship, property, coercion, and unequal power |
+| Occupations, labor, slavery, and household resources | [Work and slavery](../themes/05-work-status-and-slavery.md), plus workshops, farm labor, administrators, transport workers, household care, skilled specialists, and seasonal needs in the local chapters |
+| Markets, shopping, supply chains, and resource management | [Dedicated economic synthesis](../themes/07-markets-money-and-supply-chains.md): shops and services, money and credit, measures, warehousing, containers, state provisioning, transport, storage, and loss |
+| Food, farming, geography, climate, flora, and fauna | [Food and environments](../themes/08-food-farming-and-environments.md): crops, diets, managed landscapes, animals, water, environmental change, and the limits of biological evidence; local chapters supply the landscape |
+| Daily routines, neighborhood services, and community | [Daily rhythms and services](../themes/15-daily-rhythms-services-and-community.md): time, lighting, water, household and purchased services, fire, waste, and associations |
+| Transport, travel, communication, and cultural mixing | [Travel and communications](../themes/09-travel-ships-roads-and-communications.md): ships, rivers, roads, animals, documents, messengers, and institutions; individual object movement does not prove direct travel by its makers |
+| Family, childhood, romance, and social norms | [Family and relationships](../themes/10-family-childhood-and-romance.md): household composition, marriage and property, childhood and play, care, affection, friendship, desire, coercion, and evidence bias |
+| Health, medicine, disability, and care | [Health and care](../themes/11-health-medicine-disability-and-care.md): varied practitioners, treatment traditions, household care, access, disability, parasites, epidemic evidence, and demographic limits |
+| Languages, writing, education, and knowledge | [Language and education](../themes/12-language-writing-and-education.md): languages versus scripts, writing materials, task-specific literacy, schooling, craft knowledge, book work, and later translation |
+| Religion, mythology, philosophy, and belief | [Religion and philosophy](../themes/13-religion-myth-and-philosophy.md): local ritual, institutions, stories, argument, festivals, Jewish communities, Christianity, and uneven religious change; beliefs remain distinct from verified supernatural events |
+| Art, music, entertainment, and popular culture | [Art and festivals](../themes/14-art-music-games-and-festivals.md): makers, performance, instruments and reconstructed sound, theater, athletic calendars, racing, arena events, inexpensive games, and celebrations |
+| Historical events, chronology, and later connections | [Chronology and reading routes](chronology-and-reading-routes.md), dated local histories, and [ancient–medieval connections](../themes/16-antiquity-and-medieval-connections.md): no single worldwide technology level or simultaneous transition |
+| Differences among places and people | The [geographic finder](geographic-and-cultural-finder.md) routes named communities. Wealth, freedom, citizenship, gender, occupation, kinship, and office are considered separately rather than compressed into a universal class ladder. |
+
+The linked chapters are the factual evidence owners; this table is a coverage map. A subject's inclusion does not imply equally abundant evidence for every place or social group.
 
 ## Editorial decisions
 
@@ -30,9 +52,23 @@ Checkpoint inventory: 6 Greek local dossiers, 6 Roman local dossiers, 8 connecte
 - Keep factual synthesis primary; label game suggestions and historical interpretation explicitly.
 - Preserve reference-image provenance and rights; do not place image payloads in Git.
 
-## Completion requirements
+## Evidence and review
 
-The collection is ready when the scoped local and comparative chapters are researched, written, illustrated where useful, and reviewed; the original learning goals have explicit coverage; important uncertainties are stated; navigation and source references resolve; and all requested files are saved on the research branch. A time target or document count alone does not establish completion.
+Sources favor archaeological projects, museums, universities, heritage authorities, Indigenous cultural institutions, scholarly research, and edited primary documents. Where only an abstract, catalogue entry, indexed passage, or preview was available, the source note identifies that boundary. A citation does not claim that an inaccessible book was read in full.
+
+Reviews distinguish an object's manufacture, use, deposition, later alteration, and modern display. They also separate an author's prescription, a legal claim, an archaeological interpretation, and a reconstructed scene. Local evidence takes precedence over generic descriptions of an entire civilization. Important source errors and contested readings are identified where they would otherwise mislead a reader.
+
+The 2 December expansion preserved the existing drafts, including seven previously unsaved chapters, and filled substantial regional and thematic gaps. The original Greek, Roman, connected-world, and thematic drafts were read before extension. Independent reviews covered the new Ptolemaic/Seleucid and Roman regional dossiers, the warfare and ancient–medieval chapters, the new Asian/American/Pacific dossiers, and the two reading guides. Targeted source checks addressed disputed dates, archaeological phases, legal distinctions, and image metadata. This was substantive review with focused verification, not a claim that every external page was independently re-audited twice.
+
+Reference images stay at their credited external hosts. Newly added images were visually inspected; inherited entries retain their earlier recorded provenance. Captions distinguish ancient material, later objects, restored assemblages, and modern reconstructions. An image reference does not grant production-art rights, and no image payloads are stored in this research directory.
+
+## Remaining work and context boundary
+
+Finish the northern European and African additions, reconcile the final chapter/image inventory and finder, run the final Markdown/link/footnote checks, and save the reviewed collection on the named branch.
+
+The complete earlier conversation titled **“🌎 World History Research”** was not available in this resumption. Available main-message excerpts and the saved collection established the research goals summarized above; thinking messages were not consulted. A complete user/assistant-message transcript is still needed to verify that no additional instruction in that conversation was missed. The current research does not claim that the entire prior chat has been read.
+
+The scoped collection is ready when its local and comparative chapters, provenance, navigation, and saved files satisfy the documented brief. Neither a time target nor a document count alone establishes that. Further asset-specific questions—exact prices, pronunciation, musical performance, or production reuse rights—should be researched when a particular creative choice requires them.
 
 ## Repository checkpoint
 

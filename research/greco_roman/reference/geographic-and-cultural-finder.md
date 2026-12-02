@@ -34,6 +34,8 @@ Each linked chapter owns the dates, historical claims, sources, and image proven
 | Cologne, Augusta Raurica, Noricum, Carnuntum, Aquincum, Dacia; Rhine, Alps, Danube | [River and mountain provinces](../regions/roman-worlds/07-rhine-alps-and-danube.md) | Glassworkers, bakeries, mines, provincial markets, military households, contracts, and music |
 | Carthage, Thugga, Bulla Regia, Timgad, Cuicul, Leptis Magna, Volubilis; Tunisia, Algeria, Libya, Morocco | [North Africa and the Maghreb](../regions/roman-worlds/08-north-africa-carthage-and-the-maghreb.md) | Different town histories, harvest workers, olive production, dryland farming, schooling, and uneven late antique change |
 | Karanis, Oxyrhynchus, Berenike, Upper Egypt | [Roman Egypt](../regions/roman-worlds/09-roman-egypt-nile-and-red-sea.md) | Adapted houses, kitchens, errands and entertainments, desert-port provisioning, funerary portraits, and monastic households |
+| Ravenna, Classe, Rome, Ostia, Faragola, Apulia; Italy | [Late antique Italy](../regions/roman-worlds/10-late-antique-italy-and-ravenna.md) | Working waterfronts, imported glass, elite houses, fractional property, infrastructure repair, rural production, and changing religious centers |
+| Constantinople, Aphrodisias, Sardis, Serjilla, Petra, Negev; eastern Mediterranean | [Eastern Roman local worlds](../regions/roman-worlds/11-eastern-empire-constantinople-anatolia-and-levant.md) | Water maintenance, public crowds, reused buildings, workshops, village amenities, family property, unfree dependents, and dryland farming |
 
 ## Connected civilizations and independent contemporaries
 
@@ -56,6 +58,8 @@ The section title is a filing convention, not a contact claim. Some chapters doc
 | Co Loa, Ban Chiang, Thai-Malay ports, Angkor Borei, Oc Eo, western Java, Pyu, Taiwan–Philippines networks | [Southeast Asian farms, ports, and islands](../regions/connected-worlds/13-southeast-asian-farms-ports-and-islands.md) | Rain-fed and irrigated farming, waterways, workshops, cooking, inscriptions, and local institutions alongside external connections |
 | Teotihuacan, Maya courts, Cerén, Moche, Paracas, Nasca, Cahuachi, Pucara | [Mesoamerican and Andean contemporaries](../regions/connected-worlds/14-mesoamerican-and-andean-contemporaries.md) | Urban compounds, courtly and household evidence, different coastal and highland economies, cloth and ceramics; no Old World contact claim |
 | Ohio Hopewell, early Ancestral Pueblo/Mesa Verde, Hoko River, early Alaskan societies | [North American local worlds](../regions/connected-worlds/15-north-american-woodlands-farmsteads-and-coasts.md) | Dispersed homes and gathering places, managed food landscapes, early farmsteads, perishable fishing equipment, and distinct northern histories |
+| Western Tasmania, Victoria, Kuk in New Guinea, Tonga, Samoa | [Australian and Pacific contemporaries](../regions/connected-worlds/16-australian-and-pacific-contemporaries.md) | Seasonal coastal places, cooking mounds, carefully dated waterworks, highland gardening, lagoon resources, pottery, and island-specific sequences |
+| Jutland, Feddersen Wierde, southwestern Norway, Orkney, Ireland | [Northern Europe beyond Roman rule](../regions/connected-worlds/17-northern-europe-beyond-roman-rule.md) | Villages and longhouses, raised coastal settlements, patterned and repaired clothing, pre-Viking boats, stone rooms, timber engineering, and the limits of Roman observers |
 
 ## Find a subject within a place
 

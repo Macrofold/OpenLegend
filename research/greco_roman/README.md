@@ -49,6 +49,7 @@ Sources favor archaeological projects, museums, universities, heritage authoriti
 - [Health, medicine, disability, and care](themes/11-health-medicine-disability-and-care.md)
 - [Language, writing, and education: learning to speak, read, and act](themes/12-language-writing-and-education.md)
 - [Religion, myth, and philosophy: practices, stories, and arguments](themes/13-religion-myth-and-philosophy.md)
+- [Art, music, games, and festivals](themes/14-art-music-games-and-festivals.md)
 - [Daily rhythms, services, and community](themes/15-daily-rhythms-services-and-community.md)
 - [Antiquity and medieval worlds: continuity, disruption, and new possibilities](themes/16-antiquity-and-medieval-connections.md)
 
@@ -77,6 +78,7 @@ Sources favor archaeological projects, museums, universities, heritage authoriti
 - [Roman North Africa: Carthage, the Maghreb, and Tripolitania](regions/roman-worlds/08-north-africa-carthage-and-the-maghreb.md)
 - [Roman Egypt: Nile households, paper towns, and Red Sea ports](regions/roman-worlds/09-roman-egypt-nile-and-red-sea.md)
 - [Late antique Italy: Ravenna, Rome, and changing rural worlds](regions/roman-worlds/10-late-antique-italy-and-ravenna.md)
+- [The eastern empire: Constantinople, Anatolia, and Levantine households](regions/roman-worlds/11-eastern-empire-constantinople-anatolia-and-levant.md)
 
 ### Connected civilizations and independent contemporaries
 
@@ -96,6 +98,7 @@ Sources favor archaeological projects, museums, universities, heritage authoriti
 - [Mesoamerican and Andean contemporaries](regions/connected-worlds/14-mesoamerican-and-andean-contemporaries.md)
 - [North American woodlands, farmsteads, and coasts](regions/connected-worlds/15-north-american-woodlands-farmsteads-and-coasts.md)
 - [Australian and Pacific contemporaries](regions/connected-worlds/16-australian-and-pacific-contemporaries.md)
+- [Northern Europe beyond Roman rule](regions/connected-worlds/17-northern-europe-beyond-roman-rule.md)
 
 ## Image provenance
 
