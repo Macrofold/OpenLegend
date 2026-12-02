@@ -8,13 +8,13 @@
 
 An enslaved accountant could handle large sums without owning either the business or their own freedom. A free citizen could struggle to obtain the next day's work. A prosperous freedperson could face barriers that a poorer freeborn person did not. The second-century CE jurist **Gaius** began his treatment of persons by distinguishing free from enslaved, and then freeborn from freed. His categories describe a legal system that organized unequal rights; they do not measure comfort, intelligence, or personal worth.[^gaius]
 
-| Question | Why it changes the historical picture |
-| --- | --- |
-| Was this person free, enslaved, or formerly enslaved? | Determines fundamental exposure to ownership and the legal effects of emancipation. |
-| Did the person possess citizenship, and where? | A citizen of one city could still be an outsider elsewhere; Roman citizenship itself changed over time. |
-| Who controlled the tools, premises, and proceeds? | Someone visibly running a business might act for another person. |
-| How secure was the household's income? | Seasonal demand, harvests, debts, and illness mattered alongside nominal status. |
-| What does the surviving source actually identify? | A tool, body, or room rarely establishes legal status without contextual evidence. |
+| Question                                              | Why it changes the historical picture                                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Was this person free, enslaved, or formerly enslaved? | Determines fundamental exposure to ownership and the legal effects of emancipation.                     |
+| Did the person possess citizenship, and where?        | A citizen of one city could still be an outsider elsewhere; Roman citizenship itself changed over time. |
+| Who controlled the tools, premises, and proceeds?     | Someone visibly running a business might act for another person.                                        |
+| How secure was the household's income?                | Seasonal demand, harvests, debts, and illness mattered alongside nominal status.                        |
+| What does the surviving source actually identify?     | A tool, body, or room rarely establishes legal status without contextual evidence.                      |
 
 This table is an analytical aid, not an ancient classification. Its purpose is to stop wealth and occupational skill from being mistaken for freedom.[^epigraphy][^labour]
 
@@ -48,7 +48,7 @@ At **Civita Giuliana near Pompeii**, a room buried in **79 CE** contained simple
 
 ![Overhead excavation photograph of a small room with three bed forms and storage vessels](https://pompeiisites.org/wp-content/uploads/6_pompei_civita_mgravili.jpg)
 
-*Civita Giuliana, buried **79 CE**. Modern excavation photograph; several forms are casts of lost organic material. Parco archeologico di Pompei, photographer credited in the hosted filename as M. Gravili; reuse rights not independently established. The interpretation as enslaved accommodation comes from the excavation context. [Source](https://pompeiisites.org/en/comunicati/the-room-of-the-slaves-the-latest-discovery-at-civita-giuliana/).*
+_Civita Giuliana, buried **79 CE**. Modern excavation photograph; several forms are casts of lost organic material. Parco archeologico di Pompei, photographer credited in the hosted filename as M. Gravili; reuse rights not independently established. The interpretation as enslaved accommodation comes from the excavation context. [Source](https://pompeiisites.org/en/comunicati/the-room-of-the-slaves-the-latest-discovery-at-civita-giuliana/)._
 
 Bakery remains require similar caution. A recently investigated Pompeian installation with restricted circulation has been interpreted as a setting of punitive confinement. Scholarly discussion stresses that Roman bakeries varied, and that a workshop's layout does not establish the legal condition of every individual who worked or died there. Mills, wear patterns, access, light, and ventilation can show arduous conditions even when individual identities remain unknown.[^bakery]
 
@@ -74,23 +74,42 @@ At Pompeii, **Marcus Venerius Secundio**, formerly enslaved by the colony, acqui
 
 ## Sources and evidence notes
 
-[^gaius]: Gaius, [*Institutes*, book 1](https://droitromain.univ-grenoble-alpes.fr/Anglica/gai1_Poste.htm), especially §§9–17 and 52–54; E. Poste's 1904 translation, Université Grenoble Alpes. Juristic categories, not a survey of actual treatment.
+[^gaius]: Gaius, [_Institutes_, book 1](https://droitromain.univ-grenoble-alpes.fr/Anglica/gai1_Poste.htm), especially §§9–17 and 52–54; E. Poste's 1904 translation, Université Grenoble Alpes. Juristic categories, not a survey of actual treatment.
+
 [^epigraphy]: Oxford Handbook of Greek and Roman Slaveries, [Epigraphic Evidence](https://academic.oup.com/edited-volume/40302/chapter-abstract/346487858), indexed research summary on inscriptions and their limitations.
+
 [^labour]: Ghent University, Roman Society Research Center, [Work, Labour and Professions](https://www.rsrc.ugent.be/work_labor_professions), indexed scholarly abstracts; uncertain population estimates not adopted.
-[^ports]: [The Work Statuses of Slaves and Freedmen in the Great Ports of the Roman World](https://www.cambridge.org/core/journals/annales-histoire-sciences-sociales-english-edition/article/abs/work-statuses-of-slaves-and-freedmen-in-the-great-ports-of-the-roman-world-first-century-bcesecond-century-ce/D54FA70B9F33DA6C34CD2C67A1447FF2), *Annales*; research scope and abstract consulted.
+
+[^ports]: [The Work Statuses of Slaves and Freedmen in the Great Ports of the Roman World](https://www.cambridge.org/core/journals/annales-histoire-sciences-sociales-english-edition/article/abs/work-statuses-of-slaves-and-freedmen-in-the-great-ports-of-the-roman-world-first-century-bcesecond-century-ce/D54FA70B9F33DA6C34CD2C67A1447FF2), _Annales_; research scope and abstract consulted.
+
 [^knives]: Vatican Museums, [Altar-ossuary of two knife-makers](https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/galleria-lapidaria/sezione-ii--imperatori-e-casa-imperiale/ara-ossario-di-due-fabbricanti-di-coltelli.html), monument and occupational representation.
-[^women]: Emily A. Hemelrijk, [Occupations](https://www.cambridge.org/core/books/abs/women-and-society-in-the-roman-world/occupations/6AAC5C7A8700C62F24F33B0FEF2C00B8), *Women and Society in the Roman World*, sourcebook chapter summary.
+
+[^women]: Emily A. Hemelrijk, [Occupations](https://www.cambridge.org/core/books/abs/women-and-society-in-the-roman-world/occupations/6AAC5C7A8700C62F24F33B0FEF2C00B8), _Women and Society in the Roman World_, sourcebook chapter summary.
+
 [^invisible]: [The Invisible Women of Roman Agrarian Work and Economy](https://www.cambridge.org/core/books/abs/gender-memory-and-identity-in-the-roman-world/invisible-women-of-roman-agrarian-work-and-economy/FAE9F708E9F70EDC64EE9DFE466A351A), scholarly chapter summary on gendered evidence survival.
+
 [^dependence]: OpenStax, Rice University, [Slavery in the Roman Empire](https://openstax.org/books/world-history-volume-1/pages/7-2-slavery-in-the-roman-empire), overview used alongside the legal and archaeological evidence; no generic emancipation rate adopted.
+
 [^greekslavery]: [Slavery and Manumission](https://nottingham-repository.worktribe.com/preview/759241/Slavery_and_Manumission.pdf), author text in University of Nottingham repository, indexed passages on ownership and regional variation.
+
 [^laurion]: Foundation of the Hellenic World, [Laurion mines](https://www.ime.gr/chronos/05/en/economy/300metalleia_intro.html), leases and labour. Its simplified assertion that operators had no other costs is not adopted.
+
 [^helots]: Stephen Hodkinson, [Self-reproducing slaveries in classical Greece](https://nottingham.academia.edu/StephenHodkinson/Articles%20in%20Journals%20%26%20Edited%20Books), author-posted research listing and abstract, also discussed in the Sparta dossier.
+
 [^civita]: Parco archeologico di Pompei, [The room of the slaves—Civita Giuliana](https://pompeiisites.org/en/comunicati/the-room-of-the-slaves-the-latest-discovery-at-civita-giuliana/), 2021 excavation account.
-[^bakery]: [Punitive labor and enslavement in the Roman bakery](https://doi.org/10.1080/00438243.2024.2362168), *World Archaeology* (2024), indexed abstract; interpretation distinguished from identification of individuals.
-[^egypt]: [Roman Egypt](https://www.cambridge.org/core/books/abs/slavery-and-dependence-in-ancient-egypt/roman-egypt/2C02589AF8D2AA15C36901916887B50B), *Slavery and Dependence in Ancient Egypt*, chapter summary.
+
+[^bakery]: [Punitive labor and enslavement in the Roman bakery](https://doi.org/10.1080/00438243.2024.2362168), _World Archaeology_ (2024), indexed abstract; interpretation distinguished from identification of individuals.
+
+[^egypt]: [Roman Egypt](https://www.cambridge.org/core/books/abs/slavery-and-dependence-in-ancient-egypt/roman-egypt/2C02589AF8D2AA15C36901916887B50B), _Slavery and Dependence in Ancient Egypt_, chapter summary.
+
 [^agency]: [Slaves as Active Subjects: Individual Strategies](https://academic.oup.com/edited-volume/40302/chapter-abstract/346489253), Oxford Handbook, indexed research abstract.
+
 [^lesis]: Edward M. Harris, [Reading Greek Literature with the Narrative of the Life of Frederick Douglass](https://antigonejournal.com/2021/05/greek-slavery-frederick-douglass/), specialist discussion of the lead letter and the author's related published scholarship. Its claim of unique survival should not be generalized beyond its particular category of testimony.
+
 [^manumission]: Oxford Classical Dictionary, [Freedmen/freedwomen, Greek](https://academic.oup.com/edited-volume/61673/chapter-abstract/550528455?login=false), indexed discussion of continuing service and uneven opportunities.
+
 [^regina]: [RIB 1065](https://romaninscriptionsofbritain.org/inscriptions/1065), edition, translation, iconography, and dating of Regina's monument.
-[^secundio]: Alapont and colleagues, [The newly discovered tomb of Marcus Venerius Secundio](https://www.cambridge.org/core/journals/journal-of-roman-archaeology/article/newly-discovered-tomb-of-marcus-venerius-secundio-at-the-porta-sarno-pompeii-neronian-zeitgeist-and-its-local-reflection/07C499BF6ABFE8087BA794D10BFA4FA1), *Journal of Roman Archaeology* (2023).
+
+[^secundio]: Alapont and colleagues, [The newly discovered tomb of Marcus Venerius Secundio](https://www.cambridge.org/core/journals/journal-of-roman-archaeology/article/newly-discovered-tomb-of-marcus-venerius-secundio-at-the-porta-sarno-pompeii-neronian-zeitgeist-and-its-local-reflection/07C499BF6ABFE8087BA794D10BFA4FA1), _Journal of Roman Archaeology_ (2023).
+
 [^late]: Kyle Harper, [Slavery in the Late Roman World, AD 275–425](https://www.cambridge.org/core/books/slavery-in-the-late-roman-world-ad-275425/AB21D7BD9E55A74C3C0EE37C335E1FF5), research summary; [Late Antique Slavery in Epigraphic Evidence](https://www.cambridge.org/core/books/abs/slavery-in-the-late-antique-world-150-700-ce/late-antique-slavery-in-epigraphic-evidence/8D37D2921BB3812F4B3932D62E31707E), complementary inscriptional evidence.

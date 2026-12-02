@@ -8,13 +8,13 @@ Ancient medicine included physicians, surgeons, midwives, drug sellers, root col
 
 Access depended on money, place, social connections, institutional membership, and legal status. A rich household's practitioner, an army medical officer, a traveling healer, and a neighbor assisting with an injury occupied different positions. In Britain, inscriptions and buildings attest army doctors and medical facilities at some forts. That evidence does not imply a comparable service in every village.[^military]
 
-| Position | Useful question about access |
-| --- | --- |
-| Wealthy household member | Could the household summon expertise, provide food and rest, and pay for sustained attention? |
-| Artisan, trader, or smallholder | Could illness interrupt earnings, and who could replace the person's work? |
-| Soldier or institutional dependent | What treatment did the organization provide, and whom did it exclude? |
-| Enslaved person | What care did an owner permit or finance, and how did coercion shape recovery and work? |
-| Child, older person, or person with an impairment | Which relatives, neighbors, tools, spaces, or institutions enabled daily participation? |
+| Position                                          | Useful question about access                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Wealthy household member                          | Could the household summon expertise, provide food and rest, and pay for sustained attention? |
+| Artisan, trader, or smallholder                   | Could illness interrupt earnings, and who could replace the person's work?                    |
+| Soldier or institutional dependent                | What treatment did the organization provide, and whom did it exclude?                         |
+| Enslaved person                                   | What care did an owner permit or finance, and how did coercion shape recovery and work?       |
+| Child, older person, or person with an impairment | Which relatives, neighbors, tools, spaces, or institutions enabled daily participation?       |
 
 This table is an interpretive guide, not a uniform ancient welfare system. Named local evidence is more reliable than assuming that wealth alone predicts every outcome.
 
@@ -22,19 +22,19 @@ This table is an interpretive guide, not a uniform ancient welfare system. Named
 
 The writings associated with **Hippocrates** form a varied corpus rather than a single consistent doctrine by one author. Greek medical traditions combined observation, arguments about causes, regimen, and competing explanations of bodily processes. Humoral accounts were influential, but the familiar four-fluid scheme should not be treated as the only theory held by every Greek or Roman healer.[^humours]
 
-**Galen**, born in Pergamum in 129 CE, drew on earlier Greek medicine and developed extensive anatomical, physiological, and therapeutic arguments. His writing became extraordinarily influential. **Dioscorides**, active in the first century CE, compiled *De materia medica*, organizing knowledge about medicinal substances. These works transmitted observations and errors together; literary authority is not a measure of effectiveness.[^galen]
+**Galen**, born in Pergamum in 129 CE, drew on earlier Greek medicine and developed extensive anatomical, physiological, and therapeutic arguments. His writing became extraordinarily influential. **Dioscorides**, active in the first century CE, compiled _De materia medica_, organizing knowledge about medicinal substances. These works transmitted observations and errors together; literary authority is not a measure of effectiveness.[^galen]
 
 Surviving instruments and medical descriptions attest practical intervention, including cutting, probing, and other specialized procedures. Objects need contextual interpretation: a small bronze tool might be medical, cosmetic, or multifunctional, and the survival of an instrument does not supply a surgical success rate.[^instruments]
 
 ![An elongated bronze medical instrument with a broad worked end and a narrow tapering section.](https://collectionapi.metmuseum.org/api/collection/v1/iiif/244206/498997/main-image)
 
-*Bronze instrument catalogued as a scalpel, first–second century CE; Met 74.51.5327, length 8.71 cm. Modern museum photograph, public domain. A specific surviving object is a better visual reference than a generic modern surgical kit painted bronze.*[^scalpel]
+_Bronze instrument catalogued as a scalpel, first–second century CE; Met 74.51.5327, length 8.71 cm. Modern museum photograph, public domain. A specific surviving object is a better visual reference than a generic modern surgical kit painted bronze._[^scalpel]
 
 ## Women, childbirth, and medical authority
 
 Women appear as **physicians and midwives** in inscriptions, papyri, and literary texts. Their titles and professional boundaries require interpretation; not every female medical practitioner can simply be renamed a midwife. An inscription from Tlos honors Antiochis for medical skill, showing that female expertise could receive civic recognition.[^women]
 
-Soranus's *Gynaecology*, written in the Roman imperial period, describes an ideal midwife with literacy, theoretical knowledge, and practical abilities. That ideal is not a census of working midwives. Rebecca Flemming contrasts prescriptions, commemorative evidence, and later adaptations, including Muscio's Latin version aimed at making material accessible to a different audience. Texts reveal aspirations and hierarchies as well as everyday practice.[^women]
+Soranus's _Gynaecology_, written in the Roman imperial period, describes an ideal midwife with literacy, theoretical knowledge, and practical abilities. That ideal is not a census of working midwives. Rebecca Flemming contrasts prescriptions, commemorative evidence, and later adaptations, including Muscio's Latin version aimed at making material accessible to a different audience. Texts reveal aspirations and hierarchies as well as everyday practice.[^women]
 
 The historical role of skilled women should therefore be visible without imagining universal professional equality. Childbirth also involved labor, support, vulnerability, and household resources that a surviving male-authored treatise may describe only selectively.
 
@@ -66,7 +66,7 @@ How much mortality and economic disruption the pandemic caused across different 
 
 ### Minds and bodies did not follow modern categories
 
-Greek and Roman authors discussed experiences called *mania*, *melancholia*, and *phrenitis*, but these categories do not map cleanly onto present diagnoses. Philosophical discussions of passions, moral judgment, bodily processes, and mental disturbance also overlapped without being identical. Marke Ahonen's study shows competing explanations and distinctions between illness and philosophical criticism of ordinary conduct. Historical vocabulary should not become a shortcut for diagnosing a real ancient person.[^mind]
+Greek and Roman authors discussed experiences called _mania_, _melancholia_, and _phrenitis_, but these categories do not map cleanly onto present diagnoses. Philosophical discussions of passions, moral judgment, bodily processes, and mental disturbance also overlapped without being identical. Marke Ahonen's study shows competing explanations and distinctions between illness and philosophical criticism of ordinary conduct. Historical vocabulary should not become a shortcut for diagnosing a real ancient person.[^mind]
 
 ## Late antique institutions and medieval transmission
 
@@ -74,7 +74,7 @@ Greek and Roman authors discussed experiences called *mania*, *melancholia*, and
 
 ![Marble sarcophagus front with curved decorative grooves and a seated reader beside a cabinet.](https://collectionapi.metmuseum.org/api/collection/v1/iiif/468268/950913/main-image)
 
-*Physician's sarcophagus, made at Ostia, early fourth century CE; Met 48.76.1. The museum identifies the owner's medical profession through the tool case and other equipment, and Greek identity through dress and inscription. The learned seated pose and scroll also communicate status. Modern photograph, public domain.*[^sarcophagus]
+_Physician's sarcophagus, made at Ostia, early fourth century CE; Met 48.76.1. The museum identifies the owner's medical profession through the tool case and other equipment, and Greek identity through dress and inscription. The learned seated pose and scroll also communicate status. Modern photograph, public domain._[^sarcophagus]
 
 **Texts crossed languages and institutions.** The Syriac Galen Palimpsest preserves translated medical material beneath later writing. Modern imaging recovered text erased when parchment was reused for hymns. The history involves translation, copying, reuse, and rediscovery—not a simple division between an ancient scientific civilization and a later world without knowledge.[^palimpsest]
 
@@ -89,21 +89,39 @@ Ancient inspiration does not require reproducing high mortality or disabling the
 ## Sources and evidence notes
 
 [^medicine]: Colette Hemingway, Met, [Medicine in Classical Antiquity](https://www.metmuseum.org/essays/medicine-in-classical-antiquity) (2004).
+
 [^military]: English Heritage, [Romans: Food and Health](https://www.english-heritage.org.uk/learn/story-of-england/romans/food-and-health/), army physicians and Housesteads evidence.
+
 [^humours]: [Humours](https://academic.oup.com/edited-volume/61673/chapter-abstract/548932891), Oxford scholarly reference, public abstract; emphasizes multiple humoral traditions.
+
 [^galen]: National Library of Medicine, [Greek Medicine](https://www.nlm.nih.gov/hmd/topics/greek-medicine/index.html), used for Galen and Dioscorides, not its compressed narrative of medieval loss and Renaissance recovery.
-[^instruments]: [Greco-Roman Surgical Instruments: The Tools of the Trade](https://doi.org/10.1093/oxfordhb/9780199734146.013.26), *Oxford Handbook of Science and Medicine in the Classical World*, public abstract; British Museum, [Greek and Roman Medicine: instruments and accoutrements](https://britishmuseum.iro.bl.uk/entities/publication/4a0a5d4c-7156-4fea-adc0-876b0e48161f), research catalogue description.
+
+[^instruments]: [Greco-Roman Surgical Instruments: The Tools of the Trade](https://doi.org/10.1093/oxfordhb/9780199734146.013.26), _Oxford Handbook of Science and Medicine in the Classical World_, public abstract; British Museum, [Greek and Roman Medicine: instruments and accoutrements](https://britishmuseum.iro.bl.uk/entities/publication/4a0a5d4c-7156-4fea-adc0-876b0e48161f), research catalogue description.
+
 [^scalpel]: Met, [Bronze scalpel, 74.51.5327](https://www.metmuseum.org/art/collection/search/244206).
-[^women]: Rebecca Flemming, [Women, Writing and Medicine in the Classical World](https://doi.org/10.1017/S0009838807000225), *Classical Quarterly* 57 (2007), 257–279; [publisher PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/F79B07D54BE6BF0820C703248BE10C3B/S0009838807000225a.pdf/women_writing_and_medicine_in_the_classical_world.pdf).
-[^ramps]: Debby Sneed, [The architecture of access: ramps at ancient Greek healing sanctuaries](https://doi.org/10.15184/aqy.2020.123), *Antiquity* 94 (2020), 1015–1029.
+
+[^women]: Rebecca Flemming, [Women, Writing and Medicine in the Classical World](https://doi.org/10.1017/S0009838807000225), _Classical Quarterly_ 57 (2007), 257–279; [publisher PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/F79B07D54BE6BF0820C703248BE10C3B/S0009838807000225a.pdf/women_writing_and_medicine_in_the_classical_world.pdf).
+
+[^ramps]: Debby Sneed, [The architecture of access: ramps at ancient Greek healing sanctuaries](https://doi.org/10.15184/aqy.2020.123), _Antiquity_ 94 (2020), 1015–1029.
+
 [^leg]: Science Museum Group, [Copy of Roman artificial leg, A646752](https://collection.sciencemuseumgroup.org.uk/objects/co84549/copy-of-roman-artificial-leg-london-england-1905-1915). The museum's broad “oldest” wording is not needed for the claim here.
-[^infants]: Debby Sneed, [Disability and Infanticide in Ancient Greece](https://www.ascsa.edu.gr/publications/hesperia/article/90/4/747-772), *Hesperia* 90 (2021), 747–772; publisher abstract consulted.
+
+[^infants]: Debby Sneed, [Disability and Infanticide in Ancient Greece](https://www.ascsa.edu.gr/publications/hesperia/article/90/4/747-772), _Hesperia_ 90 (2021), 747–772; publisher abstract consulted.
+
 [^parasites]: Piers D. Mitchell, [Human parasites in the Roman World: health consequences of conquering an empire](https://www.repository.cam.ac.uk/items/149e142c-6b08-4838-aeb3-2ce047639acd), DOI: 10.1017/S0031182015001651. Specific proposed transmission mechanisms are more uncertain than parasite identification.
-[^demography]: Walter Scheidel, [Demography](https://www.cambridge.org/core/books/abs/cambridge-economic-history-of-the-grecoroman-world/demography/4D4C2E2D1669317B44CAF7A1E46CED14), *Cambridge Economic History of the Greco-Roman World* (2007), public introductory text.
+
+[^demography]: Walter Scheidel, [Demography](https://www.cambridge.org/core/books/abs/cambridge-economic-history-of-the-grecoroman-world/demography/4D4C2E2D1669317B44CAF7A1E46CED14), _Cambridge Economic History of the Greco-Roman World_ (2007), public introductory text.
+
 [^dna]: Max Planck research team, [Details of first historically recorded plague pandemic revealed by ancient genomes](https://www.shh.mpg.de/1332424/plague-pandemic?c=1208760) (2019), reporting primary genomic research.
+
 [^impact]: Lee Mordechai et al., [The Justinianic Plague: An inconsequential pandemic?](https://pubmed.ncbi.nlm.nih.gov/31792176/) (2019), DOI: 10.1073/pnas.1903797116.
-[^impact-debate]: [Viewpoint: New Approaches to the “Plague of Justinian”](https://academic.oup.com/past/article/254/1/315/6427314), *Past & Present* 254 (2022); indexed discussion consulted to identify the scholarly disagreement, not to extract a preferred mortality figure.
-[^mind]: Marke Ahonen, [Ancient philosophers on mental illness](https://journals.sagepub.com/doi/full/10.1177/0957154X18803508), *History of Psychiatry* (2019).
-[^hospitals]: Peter van Minnen, [Medical care in late antiquity](https://pubmed.ncbi.nlm.nih.gov/7705040/), *Clio Medica* 27 (1995), 153–169; public abstract consulted.
+
+[^impact-debate]: [Viewpoint: New Approaches to the “Plague of Justinian”](https://academic.oup.com/past/article/254/1/315/6427314), _Past & Present_ 254 (2022); indexed discussion consulted to identify the scholarly disagreement, not to extract a preferred mortality figure.
+
+[^mind]: Marke Ahonen, [Ancient philosophers on mental illness](https://journals.sagepub.com/doi/full/10.1177/0957154X18803508), _History of Psychiatry_ (2019).
+
+[^hospitals]: Peter van Minnen, [Medical care in late antiquity](https://pubmed.ncbi.nlm.nih.gov/7705040/), _Clio Medica_ 27 (1995), 153–169; public abstract consulted.
+
 [^sarcophagus]: Met, [Sarcophagus with a Greek Physician, 48.76.1](https://www.metmuseum.org/art/collection/search/468268).
+
 [^palimpsest]: SLAC research team, [Hidden Medical Text Read for the First Time in a Thousand Years](https://www6.slac.stanford.edu/news/2018-03-22-hidden-medical-text-read-first-time-thousand-years) (2018). The translation's date, the surviving manuscript's copying, and its later overwriting are distinct events.

@@ -10,13 +10,13 @@ In Athenian courts, a **klepsydra** measured a speaker's allotted time through t
 
 ![Two handled vessels in a museum demonstration: an ancient clay vessel below and a modern replica above, with water flowing between them.](https://dcc.dickinson.edu/sites/default/files/styles/large/public/agora-klepsydra.jpg?itok=fA8gyrno)
 
-*Athenian Agora water-clock display. The lower vessel is ancient; the upper vessel is a modern replica demonstrating outflow. Photograph: Craig Mauzy/American School of Classical Studies at Athens, reproduced by Dickinson College Commentaries under its stated Creative Commons Attribution-ShareAlike license. The image page does not supply a precise ancient date.*[^clock]
+_Athenian Agora water-clock display. The lower vessel is ancient; the upper vessel is a modern replica demonstrating outflow. Photograph: Craig Mauzy/American School of Classical Studies at Athens, reproduced by Dickinson College Commentaries under its stated Creative Commons Attribution-ShareAlike license. The image page does not supply a precise ancient date._[^clock]
 
 Artificial light required a vessel or fixture, fuel, a wick or other combustible material, and attention. Lamps ranged from simple clay forms to elaborate metal objects. Their decoration could carry myths, animals, popular entertainment, or religious imagery into ordinary rooms. Lighting had domestic, public, sacred, and funerary uses; the same broad object category served different settings.[^lamps]
 
 ![Small ancient oil lamp with a projecting nozzle, molded figures, and concentric decoration around its top.](https://www.getty.edu/publications/ancientlamps/assets/images/thumbs/86.jpg)
 
-*Mold-made lamp, Augustan–Tiberian period, approximately 27 BCE–37 CE; Getty 83.AQ.377.5, catalogue no. 86, attributed to Anatolia. Length 11.2 cm. Modern museum photograph, offered through Getty's Open Content publication. The date and regional attribution come from the catalogue, not from the image alone.*[^lamp86]
+_Mold-made lamp, Augustan–Tiberian period, approximately 27 BCE–37 CE; Getty 83.AQ.377.5, catalogue no. 86, attributed to Anatolia. Length 11.2 cm. Modern museum photograph, offered through Getty's Open Content publication. The date and regional attribution come from the catalogue, not from the image alone._[^lamp86]
 
 ## Household work extended into public space
 
@@ -73,12 +73,21 @@ Let services create small opportunities for play—finding a missing tool, helpi
 ## Sources and evidence notes
 
 [^time]: NYU Institute for the Study of the Ancient World, [Time and Cosmos in Greco-Roman Antiquity: introduction](https://isaw.nyu.edu/exhibitions/time-cosmos/introduction) (2016–2017 exhibition). The unequal length of seasonal hours follows from dividing daylight and darkness separately.
+
 [^clock]: Dickinson College Commentaries, [Klepsydra from the Athenian Agora](https://dcc.dickinson.edu/images/klepsydra-athenian-agora), photograph 2008.19.0037 (LCT-149), Craig Mauzy/ASCSA. Original and replica are explicitly identified by the host.
+
 [^lamps]: Jean Bussière and Birgitta Lindros Wohl, [Ancient Lamps in the J. Paul Getty Museum](https://www.getty.edu/publications/ancientlamps/about/) (2017), catalogue overview and image-use statement.
+
 [^lamp86]: Getty, [catalogue nos. 85–86](https://www.getty.edu/publications/ancientlamps/catalogue/85-86/) and [published object data](https://www.getty.edu/publications/ancientlamps/assets/downloads/AncientLamps_Bussiere_LindrosWohl_Data.json), entry 86.
+
 [^water]: Sue Blundell and the American School of Classical Studies at Athens, [Women in the Athenian Agora](https://www.ascsa.edu.gr/uploads/media/WomenInTheAthenianAgora.pdf), fountain-house discussion. The images and literary ideals need chronological and social qualification.
+
 [^fullers]: Miko Flohr, [The World of the Fullo](https://oxrep.web.ox.ac.uk/osre-fullo) (2013), author's research summarized by the Oxford Roman Economy Project; [publisher abstract](https://academic.oup.com/book/6433).
+
 [^vigiles]: Archaeological Park of Ostia Antica, [Caserma dei Vigili](https://ostiaantica.cultura.gov.it/en/educational-panels-and-maps/larea-a-servizio-del-fiume/caserma-dei-vigili/); official indexed description consulted.
-[^waste]: Allison L. C. Emmerson, [Waste Management from Center to Suburb](https://academic.oup.com/book/33808/chapter-abstract/288586957), *Life and Death in the Roman Suburb* (2020); publisher's indexed abstract consulted.
+
+[^waste]: Allison L. C. Emmerson, [Waste Management from Center to Suburb](https://academic.oup.com/book/33808/chapter-abstract/288586957), _Life and Death in the Roman Suburb_ (2020); publisher's indexed abstract consulted.
+
 [^isola]: Archaeological Park of Ostia Antica, [Necropoli di Porto all'Isola Sacra](https://ostiaantica.cultura.gov.it/siti-musei/necropoli-di-porto-allisola-sacra/), official site description, including poorer interments and occupational reliefs.
+
 [^burial]: Heather T. Awan, Met, [Roman Sarcophagi](https://www.metmuseum.org/essays/roman-sarcophagi) (2007).

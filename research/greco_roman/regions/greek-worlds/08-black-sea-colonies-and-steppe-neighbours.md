@@ -16,7 +16,7 @@ River communities also fished. Archaeological studies of lower Dnieper settlemen
 
 ![Scythian horse equipment mounted on a modern transparent horse-head support](https://nav.shm.ru/upload/resize_cache/iblock/fdb/349_252_2d7a58ff99b324185ccb5ad5dfbdb5e85/fdb8ade0b4931c6cf829b0339454d00c.png)
 
-*Horse equipment from the Kozel burial mound, northern Black Sea region, fourth century BCE. The transparent head and supporting straps are modern display elements; the photograph illustrates the relationship of fittings, not a complete surviving ancient bridle. [State Historical Museum](https://nav.shm.ru/en/exhibits/1390/); reference use, no open licence stated.*
+_Horse equipment from the Kozel burial mound, northern Black Sea region, fourth century BCE. The transparent head and supporting straps are modern display elements; the photograph illustrates the relationship of fittings, not a complete surviving ancient bridle. [State Historical Museum](https://nav.shm.ru/en/exhibits/1390/); reference use, no open licence stated._
 
 The **Kozel mound**, excavated in 1865, contained multiple horse burials and elaborate equipment. Iron bits and cheekpieces worked with straps, ornamental plaques, pendants and bells; precious metals distinguished exceptional ceremonial sets. Associated human burials are interpreted by the museum as grooms. This is evidence of elite funerary expenditure and unequal relationships between people and animals. It should not supply every ordinary rider with gold-covered equipment.[^harness]
 
@@ -26,13 +26,13 @@ Female burials containing weapons are a real archaeological subject. Fialko's st
 
 ![Gold sheet covering from an ornate sword scabbard](https://collectionapi.metmuseum.org/api/collection/v1/iiif/253056/538540/main-image)
 
-*Gold scabbard covering, c. 340–320 BCE, 54.5 cm long, Met 30.11.12. The casing belonged over a lost organic scabbard; it is not a solid-gold sword. Its old reported Crimean findspot is less secure than a modern documented excavation. [Object record](https://www.metmuseum.org/art/collection/search/253056), public domain.*
+_Gold scabbard covering, c. 340–320 BCE, 54.5 cm long, Met 30.11.12. The casing belonged over a lost organic scabbard; it is not a solid-gold sword. Its old reported Crimean findspot is less secure than a modern documented excavation. [Object record](https://www.metmuseum.org/art/collection/search/253056), public domain._
 
 Greek workshops and northern patrons participated in a shared luxury market. The scabbard's imagery combines Greek artistic practices with figures conventionally marked as outsiders. Tunics, trousers, axes and distinctive headgear matter as **representations**, but they cannot always identify a precise ethnic group. Animal combat and griffins similarly crossed cultural boundaries. A griffin on an object records an artistic or mythological choice, not belief documented identically in every community.[^art]
 
 ## Chersonesos: the city depended on a worked countryside
 
-The agricultural territory, or *chora*, of **Chersonesos** preserves stone field divisions, roads, vineyard planting walls and farmsteads. At **Site 151**, a farmhouse of the third–second centuries BCE contained storage bins, a defensive tower and a small shrine. A drinking cup and ceramic club suggest, but do not prove, worship of Herakles. The excavators associate its storage arrangements with probable wine production.[^chora]
+The agricultural territory, or _chora_, of **Chersonesos** preserves stone field divisions, roads, vineyard planting walls and farmsteads. At **Site 151**, a farmhouse of the third–second centuries BCE contained storage bins, a defensive tower and a small shrine. A drinking cup and ceramic club suggest, but do not prove, worship of Herakles. The excavators associate its storage arrangements with probable wine production.[^chora]
 
 This is a useful domestic scale: a household combined production, storage, security and ritual. It was neither a detached urban villa nor a purely military fort. Such remains establish tasks and spaces more securely than they establish who owned the property, which residents were enslaved or how work was divided by gender.
 
@@ -68,15 +68,26 @@ For the later setting, continue to [Byzantium and the connected Mediterranean](.
 
 ## Sources and limits
 
-[^isotopes]: Alicia R. Ventresca Miller et al., [“Re-evaluating Scythian lifeways: Isotopic analysis of diet and mobility in Iron Age Ukraine”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0245996), *PLOS ONE* (2021), especially discussion and conclusions. Isotopes reveal aspects of diet and mobility, not a person's self-identified ethnicity.
-[^dairy]: Jaruschka Pecnik et al., [“Paleo-proteomic analysis of Iron Age dental calculus provides direct evidence of Scythian reliance on ruminant dairy”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0339464), *PLOS ONE* (21 January 2026), abstract and introduction. New direct evidence supplements earlier reconstructions; absence of a detectable protein would not demonstrate absence of a food.
-[^fish]: Nadežda Gavriljuk, [“Fishery in the Life of the Nomadic Population of the Northern Black Sea Region”](https://antikmuseet.au.dk/fileadmin/www.antikmuseet.au.dk/Pontosfiler/BSS_2/BSS2_07_gavriljuk.pdf), in *Ancient Fishing and Fish Processing in the Black Sea Region* (2005), especially pp. 105–110. The title's “nomadic” category should be read alongside newer mobility research.
+[^isotopes]: Alicia R. Ventresca Miller et al., [“Re-evaluating Scythian lifeways: Isotopic analysis of diet and mobility in Iron Age Ukraine”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0245996), _PLOS ONE_ (2021), especially discussion and conclusions. Isotopes reveal aspects of diet and mobility, not a person's self-identified ethnicity.
+
+[^dairy]: Jaruschka Pecnik et al., [“Paleo-proteomic analysis of Iron Age dental calculus provides direct evidence of Scythian reliance on ruminant dairy”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0339464), _PLOS ONE_ (21 January 2026), abstract and introduction. New direct evidence supplements earlier reconstructions; absence of a detectable protein would not demonstrate absence of a food.
+
+[^fish]: Nadežda Gavriljuk, [“Fishery in the Life of the Nomadic Population of the Northern Black Sea Region”](https://antikmuseet.au.dk/fileadmin/www.antikmuseet.au.dk/Pontosfiler/BSS_2/BSS2_07_gavriljuk.pdf), in _Ancient Fishing and Fish Processing in the Black Sea Region_ (2005), especially pp. 105–110. The title's “nomadic” category should be read alongside newer mobility research.
+
 [^harness]: State Historical Museum, [“Scythian horse harness”](https://nav.shm.ru/en/exhibits/1390/), Kozel mound, fourth century BCE. Nineteenth-century excavation and modern museum reconstruction are separate from the original equipment.
-[^women]: Iryna Shramko, [“Jewelry, Accessories, and Decorative Elements of Women's Funeral Costume of the First Half of the 6th Century BCE in the Territory of Forest-Steppe Scythia”](https://www.mdpi.com/2076-0752/13/1/35), *Arts* 13 (2024). Costume reconstruction and proposed ritual status have different degrees of certainty.
-[^warriors]: Elena Fialko, [“Scythian female warriors in the south of Eastern Europe”](https://pressto.amu.edu.pl/index.php/fpp/article/view/13588), *Folia Praehistorica Posnaniensia* 22 (2017; online 2018). The accessible abstract establishes the corpus and chronology; no numerical estimate of all women's participation is inferred here.
+
+[^women]: Iryna Shramko, [“Jewelry, Accessories, and Decorative Elements of Women's Funeral Costume of the First Half of the 6th Century BCE in the Territory of Forest-Steppe Scythia”](https://www.mdpi.com/2076-0752/13/1/35), _Arts_ 13 (2024). Costume reconstruction and proposed ritual status have different degrees of certainty.
+
+[^warriors]: Elena Fialko, [“Scythian female warriors in the south of Eastern Europe”](https://pressto.amu.edu.pl/index.php/fpp/article/view/13588), _Folia Praehistorica Posnaniensia_ 22 (2017; online 2018). The accessible abstract establishes the corpus and chronology; no numerical estimate of all women's participation is inferred here.
+
 [^art]: Anatoly Grablevsky, Metropolitan Museum of Art, [“Scythian Art”](https://www.metmuseum.org/essays/scythian-art) (2024); [scabbard covering 30.11.12](https://www.metmuseum.org/art/collection/search/253056). The essay explicitly cautions against precise ethnic identification of conventional figures.
+
 [^chora]: University of Texas, Institute of Classical Archaeology, [Chersonesos excavations](https://cola.utexas.edu/ica/projects/chersonesos/excavations.html), agricultural territory and urban-area sections. Some interpretations are explicitly preliminary; ancient and medieval building phases must remain separate.
+
 [^bosporus]: Attic Inscriptions Online, [IG II³ 1, 298: honours for Spartokos, Pairisades and Apollonios, 347/6 BCE](https://www.atticinscriptions.com/inscription/RO/64), translation and notes by Stephen Lambert.
-[^olbia]: Christel Müller, [“Autopsy of a Crisis: Wealth, Protogenes, and the City of Olbia in c. 200 BC”](https://www.academia.edu/45634455/_Autopsy_of_a_Crisis_Wealth_Protogenes_and_the_City_of_Olbia_in_c_200_BC_in_Z_H_Archibald_J_K_Davies_et_V_Gabrielsen_%C3%A9d_The_Economies_of_Hellenistic_Societies_Third_to_First_Centuries_BC_Oxford_Oxford_University_Press_2011_p_324_344), in *The Economies of Hellenistic Societies* (2011), author-posted scholarly chapter. The decree is an honorific account, not a neutral set of city accounts.
-[^processing]: Aarhus University, [*Ancient Fishing and Fish Processing in the Black Sea Region*](https://antikmuseet.au.dk/pontos/bss-2) (2005), introductory overview and linked archaeological studies.
+
+[^olbia]: Christel Müller, [“Autopsy of a Crisis: Wealth, Protogenes, and the City of Olbia in c. 200 BC”](https://www.academia.edu/45634455/_Autopsy_of_a_Crisis_Wealth_Protogenes_and_the_City_of_Olbia_in_c_200_BC_in_Z_H_Archibald_J_K_Davies_et_V_Gabrielsen_%C3%A9d_The_Economies_of_Hellenistic_Societies_Third_to_First_Centuries_BC_Oxford_Oxford_University_Press_2011_p_324_344), in _The Economies of Hellenistic Societies_ (2011), author-posted scholarly chapter. The decree is an honorific account, not a neutral set of city accounts.
+
+[^processing]: Aarhus University, [_Ancient Fishing and Fish Processing in the Black Sea Region_](https://antikmuseet.au.dk/pontos/bss-2) (2005), introductory overview and linked archaeological studies.
+
 [^vani]: J. Paul Getty Museum, [“The Golden Graves of Ancient Vani”](https://www.getty.edu/art/exhibitions/vani/) (2009), created with Georgian museum and archaeological partners. Rich burials and carefully deposited objects illuminate elite practices more directly than ordinary households.

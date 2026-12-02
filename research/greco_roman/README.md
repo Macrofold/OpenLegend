@@ -2,7 +2,7 @@
 
 An illustrated historical companion to [World history for Open Legend](../world_history/README.md), focused on Greek, Hellenistic, Roman, and neighboring societies. Its purpose is historical education and creative inspiration, not the selection of game canon.
 
-**Research status:** expanded collection under final review, 2 December 2026. The [research register](reference/research-register.md) records coverage, evidence limits, verification, and remaining work.
+**Research status:** expanded and reviewed, 2 December 2026. The [research register](reference/research-register.md) records coverage, evidence limits, verification, and remaining work.
 
 ## Scope
 
@@ -99,6 +99,7 @@ Sources favor archaeological projects, museums, universities, heritage authoriti
 - [North American woodlands, farmsteads, and coasts](regions/connected-worlds/15-north-american-woodlands-farmsteads-and-coasts.md)
 - [Australian and Pacific contemporaries](regions/connected-worlds/16-australian-and-pacific-contemporaries.md)
 - [Northern Europe beyond Roman rule](regions/connected-worlds/17-northern-europe-beyond-roman-rule.md)
+- [Western, central, and southern African communities](regions/connected-worlds/18-western-central-and-southern-african-communities.md)
 
 ## Image provenance
 

@@ -54,12 +54,12 @@ Literary underworlds, initiatory hopes, and philosophical accounts of the soul c
 
 Several later schools offered distinct accounts of a flourishing life:
 
-| Tradition | A useful starting distinction | Common misleading shortcut |
-| --- | --- | --- |
-| Stoicism, founded around 300 BCE | Virtue is the good; ethics belongs with an account of nature and reasoning | “Never feel emotion” reduces a complex theory of judgment and feeling to emotional numbness |
-| Epicureanism | Freedom from bodily pain and mental disturbance helps explain its account of pleasure; fear and desire require examination | “Luxury and excess” reverses much of its practical advice |
-| Ancient skeptical traditions | Inquiry examines rival claims and the grounds for assent; traditions differ | “Nothing matters” confuses a philosophical stance toward judgment with indifference to living |
-| Later Platonism | Thinkers such as Plotinus developed accounts of reality, intellect, soul, and a first principle | “The original Plato repeated” conceals centuries of development |
+| Tradition                        | A useful starting distinction                                                                                              | Common misleading shortcut                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Stoicism, founded around 300 BCE | Virtue is the good; ethics belongs with an account of nature and reasoning                                                 | “Never feel emotion” reduces a complex theory of judgment and feeling to emotional numbness   |
+| Epicureanism                     | Freedom from bodily pain and mental disturbance helps explain its account of pleasure; fear and desire require examination | “Luxury and excess” reverses much of its practical advice                                     |
+| Ancient skeptical traditions     | Inquiry examines rival claims and the grounds for assent; traditions differ                                                | “Nothing matters” confuses a philosophical stance toward judgment with indifference to living |
+| Later Platonism                  | Thinkers such as Plotinus developed accounts of reality, intellect, soul, and a first principle                            | “The original Plato repeated” conceals centuries of development                               |
 
 These are introductions, not interchangeable self-help slogans. The schools changed over time and disagreed internally. Their surviving works also reflect transmission and selection.[^stoic][^epicurus][^skeptic][^neoplatonic]
 
@@ -83,7 +83,7 @@ Archaeology shows different histories of temples: abandonment, reuse, conversion
 
 ![Small blue glass medallion with a gold figure identified as Christ holding a wand](https://collectionapi.metmuseum.org/api/collection/v1/iiif/465929/950494/main-image)
 
-*Gold-glass medallion, **300–500 CE**, Roman or Byzantine, Met **18.145.8**. The museum identifies the figure as Christ depicted as a miracle worker. It may have been mounted in jewellery and worn protectively; those uses are interpretations. The ancient image records a religious representation, not proof of a miracle. Metropolitan Museum of Art, Public Domain; [object record](https://www.metmuseum.org/art/collection/search/465929).*
+_Gold-glass medallion, **300–500 CE**, Roman or Byzantine, Met **18.145.8**. The museum identifies the figure as Christ depicted as a miracle worker. It may have been mounted in jewellery and worn protectively; those uses are interpretations. The ancient image records a religious representation, not proof of a miracle. Metropolitan Museum of Art, Public Domain; [object record](https://www.metmuseum.org/art/collection/search/465929)._
 
 By the fourth century, Christian pilgrimage was an established practice. Sacred places and the remembered lives and deaths of saints gave travel, gifts, and commemorative ritual new emphases. These developments connect directly with the [later history of sacred calendars and stories](../../world_history/themes/13-beliefs-stories-and-sacred-calendars.md), but their later medieval forms should not be projected wholesale into the age of Constantine.[^pilgrimage]
 
@@ -92,29 +92,55 @@ By the fourth century, Christian pilgrimage was an established practice. Sacred 
 ## Sources and evidence notes
 
 [^greek]: Met, [Greek Gods and Religious Practices](https://www.metmuseum.org/essays/greek-gods-and-religious-practices), myth, sanctuaries, and offerings. Its statement that all four major athletic festivals occurred every four years is not adopted: Nemean and Isthmian scheduling differed.
-[^epithets]: Robert Parker, [Gods in Greek Inscriptions: Some Methodological Questions](https://academic.oup.com/edinburgh-scholarship-online/book/28923/chapter-abstract/240996169), *The Gods of Ancient Greece*, accessible chapter summary.
+
+[^epithets]: Robert Parker, [Gods in Greek Inscriptions: Some Methodological Questions](https://academic.oup.com/edinburgh-scholarship-online/book/28923/chapter-abstract/240996169), _The Gods of Ancient Greece_, accessible chapter summary.
+
 [^plato]: Stanford Encyclopedia of Philosophy, [Plato](https://plato.stanford.edu/entries/plato/), dialogue, interpretation, and philosophical writing.
-[^women]: Oxford Classical Dictionary, [Women in cult](https://academic.oup.com/edited-volume/61673/chapter-abstract/548202475?login=false); Joan Breton Connelly, [*Portrait of a Priestess*, opening chapter](https://assets.press.princeton.edu/chapters/s8368.pdf), locally varied sacred offices.
+
+[^women]: Oxford Classical Dictionary, [Women in cult](https://academic.oup.com/edited-volume/61673/chapter-abstract/548202475?login=false); Joan Breton Connelly, [_Portrait of a Priestess_, opening chapter](https://assets.press.princeton.edu/chapters/s8368.pdf), locally varied sacred offices.
+
 [^delphi]: UNESCO, [Archaeological Site of Delphi](https://whc.unesco.org/en/list/393/), sanctuary and wider significance. Statements of sacred geography are treated as ancient beliefs.
+
 [^healing]: Acropolis Museum, [Anatomical votive relief depicting a leg, EAM 2571](https://www.theacropolismuseum.gr/en/anatomical-votive-relief-depicting-leg), fourth-century BCE object and dedication.
+
 [^lares]: Harriet Flower, [The Dancing Lares and the Serpent in the Garden](https://classics.princeton.edu/research/bookshelf/dancing-lares-and-serpent-garden-religion-roman-street-corner), research overview, household/neighbourhood settings and nonelite participation.
+
 [^household]: [Gods of the Household and the Practice of Everyday Life in Ancient Rome](https://www.cambridge.org/core/books/abs/appropriation-and-religion-in-the-greek-and-roman-worlds/gods-of-the-household-and-the-practice-of-everyday-life-in-ancient-rome/D179320A590EA51D5064D32DE1C20A0A), status and lived religion.
+
 [^state]: Francisco Pina Polo, [Consuls and Civic Religion](https://www.cambridge.org/core/books/abs/consul-at-rome/consuls-and-civic-religion/BDC8ED3D476F8E1FDF99B097EC29AE9A); Oxford Classical Dictionary, [Augures](https://academic.oup.com/edited-volume/61673/chapter-abstract/548508356?login=false), distinct responsibilities and priestly expertise.
+
 [^imperial]: [The Imperial Cults in the Greek Provinces](https://academic.oup.com/edited-volume/59226/chapter-abstract/498425549), scholarly summary emphasizing local integration.
+
 [^sulis]: [Tab. Sulis 102](https://romaninscriptionsofbritain.org/inscriptions/TabSulis102), material, context, broad dating, and uncertain readings; the fragment is not silently completed into an entire curse.
+
 [^mysteries]: Met, [Mystery Cults in the Greek and Roman World](https://www.metmuseum.org/essays/mystery-cults-in-the-greek-and-roman-world), differentiated initiatory practices.
+
 [^movement]: Met, [Eastern Religions in the Roman World](https://www.metmuseum.org/essays/eastern-religions-in-the-roman-world), Isis and other cults; the chapter qualifies the essay's umbrella vocabulary and sweeping endpoint claims.
+
 [^burial]: Met, [Death, Burial, and the Afterlife in Ancient Greece](https://www.metmuseum.org/essays/death-burial-and-the-afterlife-in-ancient-greece); University of Oslo, Museum of Cultural History, [Dead Classic: exhibition text](https://www.historiskmuseum.no/english/exhibitions/exhibitions-archive/dead-classic/text/), variation and interpretive limits.
+
 [^socrates]: Stanford Encyclopedia of Philosophy, [Socrates](https://plato.stanford.edu/entries/socrates/), source problem and trial chronology.
+
 [^aristotle]: Stanford Encyclopedia of Philosophy, [Aristotle](https://plato.stanford.edu/entries/aristotle/), research, school, and scope of works.
+
 [^stoic]: Stanford Encyclopedia of Philosophy, [Stoicism](https://plato.stanford.edu/entries/stoicism/), school, ethics, logic, and nature.
+
 [^epicurus]: Stanford Encyclopedia of Philosophy, [Epicurus](https://plato.stanford.edu/entries/epicurus/), pleasure, fear, and practical ethics.
+
 [^skeptic]: Stanford Encyclopedia of Philosophy, [Ancient Skepticism](https://plato.stanford.edu/entries/skepticism-ancient/), differing skeptical traditions and inquiry.
+
 [^neoplatonic]: Stanford Encyclopedia of Philosophy, [Neoplatonism](https://plato.stanford.edu/entries/neoplatonism/), modern terminology, Plotinus, and later synthesis.
-[^judaism]: *Cambridge History of Judaism*, [The Temple and the Synagogue](https://www.cambridge.org/core/books/abs/cambridge-history-of-judaism/temple-and-the-synagogue/AFA83581E6314B2CB8AAA104802B7EC7) and [Jewish art and architecture, 70–c. 235](https://www.cambridge.org/core/books/abs/cambridge-history-of-judaism/jewish-art-and-architecture-in-the-land-of-israel-70c-235/3334AE672DFD7ACB8C458F2C5370FFE2), continuities alongside the rupture of 70 CE.
+
+[^judaism]: _Cambridge History of Judaism_, [The Temple and the Synagogue](https://www.cambridge.org/core/books/abs/cambridge-history-of-judaism/temple-and-the-synagogue/AFA83581E6314B2CB8AAA104802B7EC7) and [Jewish art and architecture, 70–c. 235](https://www.cambridge.org/core/books/abs/cambridge-history-of-judaism/jewish-art-and-architecture-in-the-land-of-israel-70c-235/3334AE672DFD7ACB8C458F2C5370FFE2), continuities alongside the rupture of 70 CE.
+
 [^dura]: Yale University Art Gallery, [Dura-Europos Synagogue](https://duraeuropos.artgallery.yale.edu/Synagogue), building sequence and paintings; Met, [Jewish Art in Late Antiquity and Early Byzantium](https://www.metmuseum.org/essays/jewish-art-in-late-antiquity-and-early-byzantium), comparison with adjacent religious buildings and other synagogues.
+
 [^pliny]: Pliny and Trajan, [Letters on Christians](https://sourcebooks.web.fordham.edu/source/pliny1.asp), translated primary correspondence hosted by Fordham.
+
 [^toleration]: Lactantius, [Edicts of Toleration, 311/313](https://sourcebooks.web.fordham.edu/source/edict-milan.asp), translated texts hosted by Fordham; the legal measures are distinct from later religious supremacy.
-[^laws]: [*Codex Theodosianus* 16.1.2 and 16.10](https://droitromain.univ-grenoble-alpes.fr/Constitutiones/CTh16.html), Latin primary enactments, Université Grenoble Alpes. The 380 enactment specifies a Christian confession; it is not evidence of immediate uniform practice.
-[^temples]: [Pagan Architecture](https://www.cambridge.org/core/books/abs/cambridge-encyclopaedia-of-late-antique-art-and-archaeology/pagan-architecture/D75E31E0160C1610FE7803E50DB2C0E4), *Cambridge Encyclopaedia of Late Antique Art and Archaeology*, regional variation and source criticism.
+
+[^laws]: [_Codex Theodosianus_ 16.1.2 and 16.10](https://droitromain.univ-grenoble-alpes.fr/Constitutiones/CTh16.html), Latin primary enactments, Université Grenoble Alpes. The 380 enactment specifies a Christian confession; it is not evidence of immediate uniform practice.
+
+[^temples]: [Pagan Architecture](https://www.cambridge.org/core/books/abs/cambridge-encyclopaedia-of-late-antique-art-and-archaeology/pagan-architecture/D75E31E0160C1610FE7803E50DB2C0E4), _Cambridge Encyclopaedia of Late Antique Art and Archaeology_, regional variation and source criticism.
+
 [^pilgrimage]: Met, [Pilgrimage in Medieval Europe](https://www.metmuseum.org/essays/pilgrimage-in-medieval-europe), its discussion of fourth-century origins and sacred travel; later medieval practices are not used as direct classical evidence.

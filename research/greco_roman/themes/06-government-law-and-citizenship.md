@@ -44,9 +44,9 @@ Roman citizenship could be acquired through different routes, including qualifyi
 
 ![Inscribed bronze plate from a Roman military diploma, pierced for fastening](https://collectionapi.metmuseum.org/api/collection/v1/iiif/251376/530835/main-image)
 
-*One plate of a military diploma, **c. 149 CE**, Met **23.160.32a, b**. Ancient inscribed bronze, not a modern reconstruction. The paired plates and official authentication made a portable claim to particular rights. Metropolitan Museum of Art, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/251376).*
+_One plate of a military diploma, **c. 149 CE**, Met **23.160.32a, b**. Ancient inscribed bronze, not a modern reconstruction. The paired plates and official authentication made a portable claim to particular rights. Metropolitan Museum of Art, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/251376)._
 
-In **212/213 CE**, **Caracalla's Constitutio Antoniniana** granted Roman citizenship to nearly all free inhabitants of the empire. The surviving Greek papyrus is damaged, and the precise exception associated with *dediticii* remains debated. The enactment did not emancipate enslaved people, dissolve local identities, or grant every citizen the same political power. It transformed the distribution of a legal status while leaving many other inequalities intact.[^caracalla]
+In **212/213 CE**, **Caracalla's Constitutio Antoniniana** granted Roman citizenship to nearly all free inhabitants of the empire. The surviving Greek papyrus is damaged, and the precise exception associated with _dediticii_ remains debated. The enactment did not emancipate enslaved people, dissolve local identities, or grant every citizen the same political power. It transformed the distribution of a legal status while leaving many other inequalities intact.[^caracalla]
 
 In imperial criminal law, distinctions between people of privileged standing, often termed **honestiores**, and lower-status **humiliores** became especially significant. Lower-status people could face punishments from which privileged defendants were protected. These categories were not merely fixed income brackets. Expanding citizenship and intensifying status-based punishment could therefore occur within the same historical process.[^penalties]
 
@@ -69,20 +69,37 @@ Later Byzantine and western legal cultures used this inheritance in different wa
 ## Sources and evidence notes
 
 [^athens]: Christopher W. Blackwell, [An Introduction to Classical Athenian Democracy](https://chs.harvard.edu/discussion-series-athenian-law-lectures-8/), Center for Hellenic Studies, indexed institutional overview.
+
 [^collapse]: [Democratic Collapse and Recovery in Ancient Athens, 413–403](https://academic.oup.com/book/56192/chapter/443479365), Oxford University Press, accessible scholarly discussion of participation, exclusions, and imperialism.
+
 [^lanni]: Adriaan Lanni, [Law and Justice in the Courts of Classical Athens](https://www.cambridge.org/core/books/law-and-justice-in-the-courts-of-classical-athens/F46BEB9439E6E3699FC6F57988BF5117/listing), research summary.
+
 [^speeches]: Lanni, [Introduction](https://assets.cambridge.org/052185/7597/excerpt/0521857597_excerpt.htm), surviving speeches, publication, and selection bias.
-[^documents]: [The Organization of Evidence in Athenian Courts](https://www.cambridge.org/core/journals/classical-quarterly/article/organization-of-evidence-in-athenian-courts-containers-seals-and-the-management-of-documents/D9640B27C59EFC4F26DA8F173C5EE6BE), *Classical Quarterly* (2025), documents, containers, and clerks.
+
+[^documents]: [The Organization of Evidence in Athenian Courts](https://www.cambridge.org/core/journals/classical-quarterly/article/organization-of-evidence-in-athenian-courts-containers-seals-and-the-management-of-documents/D9640B27C59EFC4F26DA8F173C5EE6BE), _Classical Quarterly_ (2025), documents, containers, and clerks.
+
 [^gortyn]: Michael Gagarin, [Writing Laws in Fifth-Century Gortyn](https://www.cambridge.org/core/books/writing-greek-law/writing-laws-in-fifthcentury-gortyn/6A3CA4E394D460A5DCE79CF1229E1F6D), chapter summary; Cambridge Museums, [Gortyn Law Code](https://www.museums.cam.ac.uk/blog/2018/10/17/taking-down-the-gortyn-law-code/), monument and modern casts.
+
 [^gortyntext]: [Law Code of Gortyn](https://sourcebooks.web.fordham.edu/ancient/450-gortyn.asp), translated selections hosted at Fordham. Older English labels such as “serf” should not silently import medieval institutions.
-[^polybius]: Polybius, [*Histories* 6.11–18](https://penelope.uchicago.edu/thayer/e/roman/texts/polybius/6%2A.html), W. R. Paton's translation hosted by LacusCurtius, University of Chicago.
+
+[^polybius]: Polybius, [_Histories_ 6.11–18](https://penelope.uchicago.edu/thayer/e/roman/texts/polybius/6%2A.html), W. R. Paton's translation hosted by LacusCurtius, University of Chicago.
+
 [^republic]: Met, [The Roman Republic](https://www.metmuseum.org/essays/the-roman-republic), political and expansion chronology. Its introductory shorthand identifying plebeians with poorer citizens is qualified in the chapter.
+
 [^local]: Oxford Classical Dictionary, [Decuriones](https://academic.oup.com/edited-volume/61673/chapter-abstract/548767081); Oxford Handbook, [Local Administration](https://academic.oup.com/edited-volume/38146/chapter-abstract/332919315), indexed scholarly summaries.
-[^pliny]: Pliny, [*Letters* 10.33–34](https://attalus.org/old/pliny10a.html), translated correspondence, not an empire-wide municipal survey.
+
+[^pliny]: Pliny, [_Letters_ 10.33–34](https://attalus.org/old/pliny10a.html), translated correspondence, not an empire-wide municipal survey.
+
 [^diplomas]: [RIB 2401: Diplomata](https://romaninscriptionsofbritain.org/instrumentum/2401), legal grants, marriage, and changing provisions; Met, [23.160.32a, b](https://www.metmuseum.org/art/collection/search/251376), pictured object's date and material. Its proposed Near Eastern identification of the recipient is not used here.
+
 [^caracalla]: Justus Liebig University Giessen, [Text of the Edict](https://www.constitutio.de/en/constitutio-antoniniana/the-text-of-the-edict) and [known history](https://www.constitutio.de/en/papyrus/known-history-of-the-constitutio-antoniniana), fragmentary text and cautious dating.
+
 [^penalties]: Oxford Classical Dictionary, [Honestiores](https://academic.oup.com/edited-volume/61673/chapter-abstract/548934894?login=false), status and penal distinctions; Jill Harries, [Punishment](https://www.cambridge.org/core/books/abs/law-and-empire-in-late-antiquity/punishment/59E16F0C6437823005A5F6FDB7DA6B3E), limits of appeals and late antique practices.
-[^babatha]: [Living under different laws: the Babatha and Salome Komaise archives](https://ora.ox.ac.uk/objects/uuid%3A97bdabb1-f2f6-451c-a0f2-471174648d3a), Oxford Research Archive, indexed abstract; [The Guardianship of Jesus Son of Babatha](https://www.cambridge.org/core/journals/journal-of-roman-studies/article/abs/guardianship-of-jesus-son-of-babatha-roman-and-local-law-in-the-province-of-arabia/03C4526330F5A8749588556FBCB617BA), *Journal of Roman Studies*, research summary.
+
+[^babatha]: [Living under different laws: the Babatha and Salome Komaise archives](https://ora.ox.ac.uk/objects/uuid%3A97bdabb1-f2f6-451c-a0f2-471174648d3a), Oxford Research Archive, indexed abstract; [The Guardianship of Jesus Son of Babatha](https://www.cambridge.org/core/journals/journal-of-roman-studies/article/abs/guardianship-of-jesus-son-of-babatha-roman-and-local-law-in-the-province-of-arabia/03C4526330F5A8749588556FBCB617BA), _Journal of Roman Studies_, research summary.
+
 [^petition]: [Tab. Vindol. 344](https://romaninscriptionsofbritain.org/inscriptions/TabVindol344), edition, dating, and detailed discussion of uncertain reconstruction and intended recipient.
-[^justinian]: [*Imperatoriam*, 21 November 533](https://droitromain.univ-grenoble-alpes.fr/Corpus/just_proem.htm), promulgation of the Institutes, Université Grenoble Alpes.
+
+[^justinian]: [_Imperatoriam_, 21 November 533](https://droitromain.univ-grenoble-alpes.fr/Corpus/just_proem.htm), promulgation of the Institutes, Université Grenoble Alpes.
+
 [^code]: UC Berkeley, Robbins Collection, [Milestones in Legal Culture and Tradition](https://www.law.berkeley.edu/research/the-robbins-collection/exhibitions/milestones-legal-culture-tradition/), compilation and later reception. Its date of 535 for the Institutes is corrected here against the dated promulgation text.

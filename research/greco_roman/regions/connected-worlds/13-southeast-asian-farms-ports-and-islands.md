@@ -4,15 +4,15 @@
 
 ## A regional orientation
 
-| Local setting | Period used here | Distinctive evidence |
-|---|---|---|
-| Northern Vietnamese river basins | Last centuries BCE and early centuries CE | Dong Son bronze casting, ceremonial imagery, and large earthworks at Co Loa |
-| Ban Chiang, northeastern Thailand | Especially c. 300 BCE–200 CE | Painted pottery and changing burial assemblages |
+| Local setting                                          | Period used here                             | Distinctive evidence                                                                            |
+| ------------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Northern Vietnamese river basins                       | Last centuries BCE and early centuries CE    | Dong Son bronze casting, ceremonial imagery, and large earthworks at Co Loa                     |
+| Ban Chiang, northeastern Thailand                      | Especially c. 300 BCE–200 CE                 | Painted pottery and changing burial assemblages                                                 |
 | Khao Sam Kaeo and Phu Khao Thong, Thai-Malay peninsula | Mainly fourth century BCE–early centuries CE | Craft production, imported materials, rice, pulses, cotton, and differentiated port settlements |
-| Angkor Borei and the lower Mekong | c. 500 BCE–600 CE | Local pottery traditions, settlement growth, burial evidence, and regional movement |
-| Oc Eo–Ba The, southern Vietnam | Early–mid first millennium CE | Canal-side occupation, craft production, religious buildings, and spice-processing tools |
-| Western Java | Approximately fifth–sixth centuries CE | Sanskrit royal inscriptions placed in locally significant landscapes |
-| Taiwan–Philippines–Borneo–Vietnam maritime routes | Especially c. 500 BCE–500 CE | Chemically identified nephrite and distributed ornament-making traditions |
+| Angkor Borei and the lower Mekong                      | c. 500 BCE–600 CE                            | Local pottery traditions, settlement growth, burial evidence, and regional movement             |
+| Oc Eo–Ba The, southern Vietnam                         | Early–mid first millennium CE                | Canal-side occupation, craft production, religious buildings, and spice-processing tools        |
+| Western Java                                           | Approximately fifth–sixth centuries CE       | Sanskrit royal inscriptions placed in locally significant landscapes                            |
+| Taiwan–Philippines–Borneo–Vietnam maritime routes      | Especially c. 500 BCE–500 CE                 | Chemically identified nephrite and distributed ornament-making traditions                       |
 
 These dates identify the evidence used, not timeless boundaries around peoples. “Funan,” known largely through external texts, is also not a label to apply automatically to every lower-Mekong site or every person who lived there. Its geographical extent and political integration remain debated.[^ceramics]
 
@@ -22,7 +22,7 @@ The Ngoc Lu drum in the Vietnam National Museum of History is a large, technical
 
 ![Ngoc Lu bronze drum with separate views of its upper face and body](https://baotanglichsu.vn/DataFiles/asset/upload/hien-vat-va-tu-lieu/trong-dong-1.jpg)
 
-*Ngoc Lu drum, Dong Son culture; museum date c. 2,500–2,000 BP, broadly the later first millennium BCE. Vietnam National Museum of History. This low-resolution museum composite shows the decorated upper face and body; it is not a reconstruction of a performance. Copyright remains with the source; external research reference only.*
+_Ngoc Lu drum, Dong Son culture; museum date c. 2,500–2,000 BP, broadly the later first millennium BCE. Vietnam National Museum of History. This low-resolution museum composite shows the decorated upper face and body; it is not a reconstruction of a performance. Copyright remains with the source; external research reference only._
 
 Co Loa near Hanoi adds a different kind of evidence. Excavation and radiocarbon work support an initial monumental rampart-building episode in the third century BCE, with later modifications. That makes the earthworks evidence for mobilizing substantial labor before incorporation into the Han imperial world. Legendary histories of the city remain distinct from excavated construction sequences. A rampart is also a practical landscape: earth must be moved, approaches maintained, water managed, and defenders supplied. Those requirements provide better domestic questions than assuming an otherwise undocumented miniature Chinese court.[^coloa]
 
@@ -34,7 +34,7 @@ The Met's jar illustrates a broad body, narrow neck, flaring rim, and geometric 
 
 ![Painted Ban Chiang earthenware jar](https://collectionapi.metmuseum.org/api/collection/v1/iiif/37408/160716/main-image)
 
-*Painted jar, Ban Chiang culture, 300 BCE–200 CE; earthenware with buff slip and red decoration, 27.6 cm high. Metropolitan Museum of Art, 1987.424.9; Public Domain/CC0. The catalog's prose places this painted tradition in the late phase although its separate period field says “Middle period”; the explicit object date is retained here.*
+_Painted jar, Ban Chiang culture, 300 BCE–200 CE; earthenware with buff slip and red decoration, 27.6 cm high. Metropolitan Museum of Art, 1987.424.9; Public Domain/CC0. The catalog's prose places this painted tradition in the late phase although its separate period field says “Middle period”; the explicit object date is retained here._
 
 ## The peninsula: ports that needed fields and workshops
 
@@ -87,16 +87,29 @@ For Open Legend, the strongest optional borrowing is the relationship between a 
 ## Sources
 
 [^drums]: Vietnam National Museum of History, [“Collection of Dong Son bronze drums, c. 2,500–2,000 BP”](https://baotanglichsu.vn/en/Articles/1556/35784/collection-of-dong-son-bronze-drums-c-2-500-2-000-bp.html). Object descriptions and images; precise ritual identifications remain interpretive.
-[^coloa]: Nam C. Kim, [“Recent Field Investigations at Co Loa”](https://academic.oup.com/book/2288/chapter-abstract/142412520), in *The Origins of Ancient Vietnam* (2015); Kim et al., [“Co Loa: an investigation of Vietnam's ancient capital”](https://www.cambridge.org/core/journals/antiquity/article/abs/co-loa-an-investigation-of-vietnams-ancient-capital/00332829F65222D3FB94642A83A09979), *Antiquity* (2010). Archaeological dating distinguishes initial construction and later enlargement.
+
+[^coloa]: Nam C. Kim, [“Recent Field Investigations at Co Loa”](https://academic.oup.com/book/2288/chapter-abstract/142412520), in _The Origins of Ancient Vietnam_ (2015); Kim et al., [“Co Loa: an investigation of Vietnam's ancient capital”](https://www.cambridge.org/core/journals/antiquity/article/abs/co-loa-an-investigation-of-vietnams-ancient-capital/00332829F65222D3FB94642A83A09979), _Antiquity_ (2010). Archaeological dating distinguishes initial construction and later enlargement.
+
 [^banchiang]: Institute for Southeast Asian Archaeology, [“Ban Chiang Chronology”](https://iseaarchaeology.org/news-2015-04-ban-chiang-chronology/). The early chronology of the wider site remains debated; the much later date of its famous painted pottery is the relevant correction here.
+
 [^jar]: Metropolitan Museum of Art, [“Jar,” 1987.424.9](https://www.metmuseum.org/art/collection/search/37408). A discrepancy between the period field and explanatory prose is retained explicitly in the caption rather than silently resolved.
-[^rice]: Cristina Cobo Castillo, Bérénice Bellina, and Dorian Fuller, [“Rice, beans and trade crops on the early maritime Silk Route in Southeast Asia”](https://www.cambridge.org/core/journals/antiquity/article/rice-beans-and-trade-crops-on-the-early-maritime-silk-route-in-southeast-asia/CFD0781CA7561FACAD744E0FA3DF8EA7), *Antiquity* 90 (2016). Archaeobotanical and settlement evidence; rain-fed cultivation is a site-specific inference.
-[^archaeobotany]: Cristina Cobo Castillo, [“Archaeobotany: Evidence of Exchange Networks and Agricultural Practices”](https://discovery.ucl.ac.uk/id/eprint/10060942/), in Bérénice Bellina, ed., *Khao Sam Kaeo* (2017). Connects subsistence to a settlement with specialized production.
-[^ceramics]: Miriam T. Stark and Shawn Fehrenbach, [“Earthenware Ceramic Technologies of Angkor Borei, Cambodia”](https://www.yosothor.org/uploads/images/Udaya/Udaya_pdf/Udaya-Yosothor/No-14-2019/07_Miriam_Udaya%2014_Final.pdf), *Udaya* 14 (2019). Local production, manufacture, chronology, and limits of the Funan political label.
-[^isotopes]: Louise Shewan et al., [“Resource utilisation and regional interaction in protohistoric Cambodia—the evidence from Angkor Borei”](https://www.sciencedirect.com/science/article/pii/S2352409X20300808), *Journal of Archaeological Science: Reports* 31 (2020); [University of Hawaiʻi project summary](https://manoa.hawaii.edu/asianstudies/news/2020/04/new-findings-from-lower-mekong-archaeological-project.php). Results concern an excavated mortuary sample and regional isotope baselines.
+
+[^rice]: Cristina Cobo Castillo, Bérénice Bellina, and Dorian Fuller, [“Rice, beans and trade crops on the early maritime Silk Route in Southeast Asia”](https://www.cambridge.org/core/journals/antiquity/article/rice-beans-and-trade-crops-on-the-early-maritime-silk-route-in-southeast-asia/CFD0781CA7561FACAD744E0FA3DF8EA7), _Antiquity_ 90 (2016). Archaeobotanical and settlement evidence; rain-fed cultivation is a site-specific inference.
+
+[^archaeobotany]: Cristina Cobo Castillo, [“Archaeobotany: Evidence of Exchange Networks and Agricultural Practices”](https://discovery.ucl.ac.uk/id/eprint/10060942/), in Bérénice Bellina, ed., _Khao Sam Kaeo_ (2017). Connects subsistence to a settlement with specialized production.
+
+[^ceramics]: Miriam T. Stark and Shawn Fehrenbach, [“Earthenware Ceramic Technologies of Angkor Borei, Cambodia”](https://www.yosothor.org/uploads/images/Udaya/Udaya_pdf/Udaya-Yosothor/No-14-2019/07_Miriam_Udaya%2014_Final.pdf), _Udaya_ 14 (2019). Local production, manufacture, chronology, and limits of the Funan political label.
+
+[^isotopes]: Louise Shewan et al., [“Resource utilisation and regional interaction in protohistoric Cambodia—the evidence from Angkor Borei”](https://www.sciencedirect.com/science/article/pii/S2352409X20300808), _Journal of Archaeological Science: Reports_ 31 (2020); [University of Hawaiʻi project summary](https://manoa.hawaii.edu/asianstudies/news/2020/04/new-findings-from-lower-mekong-archaeological-project.php). Results concern an excavated mortuary sample and regional isotope baselines.
+
 [^oceo]: Vietnamese National Commission for UNESCO, [“Oc Eo–Ba The archaeological site”](https://whc.unesco.org/en/tentativelists/6572/) (tentative-list submission, 2022). Used for material remains and environment; broad claims about a “world economic system,” supremacy, and causes of decline require independent assessment.
-[^spices]: Weiwei Wang et al., [“Earliest curry in Southeast Asia and the global spice trade 2000 years ago”](https://doi.org/10.1126/sciadv.adh5517), *Science Advances* 9 (2023), [ANU open-access record](https://openresearch-repository.anu.edu.au/items/80f73d2b-96da-4da4-88e4-f98c0815733b). Microremain identifications and the culinary interpretation are distinct from a recovered recipe.
-[^java]: Elizabeth A. Cecil, [“Pūrṇavarman's Prints: Environment and Inscription in Early West Java”](https://scholarworks.iu.edu/journals/index.php/textual/article/view/40318), *Textual Cultures* 17.2 (2024). Contextual study of inscriptions, images, and landscape.
+
+[^spices]: Weiwei Wang et al., [“Earliest curry in Southeast Asia and the global spice trade 2000 years ago”](https://doi.org/10.1126/sciadv.adh5517), _Science Advances_ 9 (2023), [ANU open-access record](https://openresearch-repository.anu.edu.au/items/80f73d2b-96da-4da4-88e4-f98c0815733b). Microremain identifications and the culinary interpretation are distinct from a recovered recipe.
+
+[^java]: Elizabeth A. Cecil, [“Pūrṇavarman's Prints: Environment and Inscription in Early West Java”](https://scholarworks.iu.edu/journals/index.php/textual/article/view/40318), _Textual Cultures_ 17.2 (2024). Contextual study of inscriptions, images, and landscape.
+
 [^tugu]: [Tugu stone inscription of Purnavarman, primary text and translation hosted by the Indira Gandhi National Centre for the Arts](https://ignca.gov.in/Asi_data/41978.pdf). Primary inscription and older editorial interpretation; the editor's fourth-century dating differs from later fifth–sixth-century discussions.
+
 [^pyu]: UNESCO World Heritage Centre, [“Pyu Ancient Cities”](https://whc.unesco.org/en/list/1444/) and [inscription decision](https://whc.unesco.org/en/decisions/6114/). The entire serial property's chronology extends beyond this chapter.
-[^jade]: Hsiao-chun Hung et al., [“Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia”](https://doi.org/10.1073/pnas.0707304104), *PNAS* 104 (2007), [abstract and figure explanations](https://pubmed.ncbi.nlm.nih.gov/18048347/). Chemical identification and manufacturing debris support specific routes; not every jade object is Taiwanese.
+
+[^jade]: Hsiao-chun Hung et al., [“Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia”](https://doi.org/10.1073/pnas.0707304104), _PNAS_ 104 (2007), [abstract and figure explanations](https://pubmed.ncbi.nlm.nih.gov/18048347/). Chemical identification and manufacturing debris support specific routes; not every jade object is Taiwanese.

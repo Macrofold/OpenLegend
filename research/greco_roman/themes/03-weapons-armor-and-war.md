@@ -16,7 +16,7 @@ The familiar hoplite carried a spear and a large round shield and might wear a h
 
 ![Front of an anatomical bronze cuirass, with surviving green patina](https://collectionapi.metmuseum.org/api/collection/v1/iiif/256134/528343/main-image)
 
-*Anatomical bronze cuirass, Apulian, fourth century BCE, Met 1992.180.3a,b. The museum records hinged side closures and rings for fastening. Modern museum photograph, public domain/Open Access. The image shows the surviving object and corrosion, not its original finish, an entire equipment set, or a typical soldier's purchasing power.*[^cuirass]
+_Anatomical bronze cuirass, Apulian, fourth century BCE, Met 1992.180.3a,b. The museum records hinged side closures and rings for fastening. Modern museum photograph, public domain/Open Access. The image shows the surviving object and corrosion, not its original finish, an entire equipment set, or a typical soldier's purchasing power._[^cuirass]
 
 This southern Italian cuirass is a useful reminder that Greek military forms circulated among communities with their own political and cultural histories. Its sculpted anatomy belongs to the representation of an ideal body as well as protection. For the local setting, compare [Sicily and southern Italy](../regions/greek-worlds/07-sicily-and-southern-italy.md), rather than treating “Greek” as a single place.
 
@@ -40,7 +40,7 @@ A brass arm guard from Trimontium, now reconstructed at the National Museum of S
 
 ![Reassembled painted curved shield from Dura-Europos](https://media.collections.yale.edu/thumbnail/yuag/16f12261-7348-40a8-afd4-4437d32078a4)
 
-*Painted shield from Dura-Europos, mid-third century CE, Yale University Art Gallery 1933.715. Wood and rawhide; modern museum photograph. It was recovered flattened in thirteen pieces and reassembled; the metal boss is missing. The current Yale catalogue establishes the accession number, correcting inconsistent numbering in older exhibition image metadata. Image credit: Yale University Art Gallery; follow the collection's terms before reuse.*[^shield]
+_Painted shield from Dura-Europos, mid-third century CE, Yale University Art Gallery 1933.715. Wood and rawhide; modern museum photograph. It was recovered flattened in thirteen pieces and reassembled; the metal boss is missing. The current Yale catalogue establishes the accession number, correcting inconsistent numbering in older exhibition image metadata. Image credit: Yale University Art Gallery; follow the collection's terms before reuse._[^shield]
 
 This rare survivor gives ancient equipment color and decoration as well as structure. It cannot establish the prevalence of that precise design. Its exceptional preservation is a reason to examine it carefully, not to make it statistically representative of everything that failed to survive.
 
@@ -74,12 +74,12 @@ For civilians, fortification and military pressure could reshape access, movemen
 
 The comparisons are more revealing when separated by function:
 
-| Question | Ancient evidence to carry forward | What still needs a dated medieval comparison |
-| --- | --- | --- |
-| How was a fighter protected? | Different combinations of shield, helmet, mail, scale, plate components, and perishable materials | The forms, manufacture, fit, and social reach of armor in the chosen place and century |
-| What sustained organized violence? | Recruitment, legal privileges, taxation or revenue, transport, stores, maintenance, and command | The actual household, lordly, civic, royal, or commercial institutions paying for it |
-| How were places defended or attacked? | Walls, terrain, blockade, engineering, artillery, and coordinated labor | The particular castle, town, siege machine, and later gunpowder context |
-| What does an image prove? | The appearance of a surviving object or a dated representation | Whether its function, prevalence, condition, and reconstruction have been established |
+| Question                              | Ancient evidence to carry forward                                                                 | What still needs a dated medieval comparison                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| How was a fighter protected?          | Different combinations of shield, helmet, mail, scale, plate components, and perishable materials | The forms, manufacture, fit, and social reach of armor in the chosen place and century |
+| What sustained organized violence?    | Recruitment, legal privileges, taxation or revenue, transport, stores, maintenance, and command   | The actual household, lordly, civic, royal, or commercial institutions paying for it   |
+| How were places defended or attacked? | Walls, terrain, blockade, engineering, artillery, and coordinated labor                           | The particular castle, town, siege machine, and later gunpowder context                |
+| What does an image prove?             | The appearance of a surviving object or a dated representation                                    | Whether its function, prevalence, condition, and reconstruction have been established  |
 
 The medieval [warfare chapter](../../world_history/themes/02-weapons-armor-and-war.md) supplies later examples where available; the [collection index](../../world_history/README.md) routes particular regions. No simple equipment ladder places all ancient forces below all medieval forces. Comparisons must hold the question steady while allowing institutions and local conditions to change.
 
@@ -90,16 +90,29 @@ A convincing martial setting can include a repair bench, a missing transport ani
 ## Sources and evidence notes
 
 [^greek]: Metropolitan Museum of Art, [“Warfare in Ancient Greece”](https://www.metmuseum.org/essays/warfare-in-ancient-greece). Introductory synthesis used for broad equipment and troop categories. Its generalized reconstruction should not settle contested formation mechanics or universal equipment weights.
+
 [^macedon]: Metropolitan Museum of Art, [“The Rise of Macedonia and the Conquests of Alexander the Great”](https://www.metmuseum.org/essays/the-rise-of-macedonia-and-the-conquests-of-alexander-the-great). Used for combined military organization and the wider setting, not its imprecise accession date for Philip II.
+
 [^army]: English Heritage, [“Life as a Roman soldier in Britain”](https://production.english-heritage.org.uk/visit/inspire-me/life-as-a-roman-soldier-in-britain/). Institutional account of military equipment, work, pay, and variation; source was available through the search index when direct rendering was intermittent.
+
 [^cuirass]: Metropolitan Museum of Art, [bronze cuirass, 1992.180.3a,b](https://www.metmuseum.org/art/collection/search/256134). Catalogue gives place, date, material, dimensions, and closure details. Possible funerary interpretation is not treated here as a proven find context.
-[^polybius]: Polybius, [*Histories* 18.28–32](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/18*.html), translated by W. R. Paton, hosted by the University of Chicago. Ancient explanatory account, not a neutral modern experiment; compare especially the discussion of terrain and detached duties.
+
+[^polybius]: Polybius, [_Histories_ 18.28–32](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/18*.html), translated by W. R. Paton, hosted by the University of Chicago. Ancient explanatory account, not a neutral modern experiment; compare especially the discussion of terrain and detached duties.
+
 [^corbridge]: English Heritage, [“The Corbridge Hoard”](https://www.english-heritage.org.uk/visit/places/corbridge-roman-town-hadrians-wall/things-to-do/the-corbridge-hoard/). Distinguish deposited components from modern complete reconstructions.
+
 [^armguard]: National Museums Scotland, [“Rare Roman armour goes on permanent display at the National Museum of Scotland”](https://media.nms.ac.uk/news/rare-roman-armour-goes-on-permanent-display-at-the-national-museum-of-scotland). Reports the mid-second-century Trimontium object, materials, fragments, and conservation/reconstruction work.
+
 [^shield]: Yale University Art Gallery, [shield, 1933.715](https://artgallery.yale.edu/collections/objects/5959); Institute for the Study of the Ancient World, [exhibition entry](https://isaw.nyu.edu/exhibitions/edge-of-empires/highlights/shield). Current Yale object record takes precedence over inconsistent accession information in older image metadata. Modern reassembly is explicit in the caption.
+
 [^strength]: Roman Inscriptions of Britain, [Vindolanda Tablet 154](https://romaninscriptionsofbritain.org/inscriptions/TabVindol154). Edited transcription, translation, dating, and commentary; numerical readings belong to this particular report.
-[^diplomas]: Roman Inscriptions of Britain, [“Diplomata” introduction, 2401](https://romaninscriptionsofbritain.org/instrumentum/2401). Especially the distinction between privileges and discharge, citizenship and *conubium*, and changing eligibility for children.
+
+[^diplomas]: Roman Inscriptions of Britain, [“Diplomata” introduction, 2401](https://romaninscriptionsofbritain.org/instrumentum/2401). Especially the distinction between privileges and discharge, citizenship and _conubium_, and changing eligibility for children.
+
 [^grain]: Roman Inscriptions of Britain, [Vindolanda Tablet 343](https://romaninscriptionsofbritain.org/inscriptions/TabVindol343). Use the editorial commentary's uncertainties about transactions and the correspondents' roles; no automatic conversion of an ancient measure into a universal modern weight.
-[^siege]: Jonathan Coulston, [“Siegecraft, Roman”](https://academic.oup.com/edited-volume/61673/chapter-abstract/550498938), *Oxford Classical Dictionary*, 2016, doi:10.1093/acrefore/9780199381135.013.5919. Public entry extract used for the range of methods and organizational demands.
-[^artillery]: Alan Wilkins, [*Roman Imperial Artillery*, revised edition](https://www.jstor.org/stable/jj.14996061.5), 2024, doi:10.2307/jj.14996061. Public description and introductory material used for the relationship between torsion mechanisms, texts, archaeology, and reconstruction; the complete book was not consulted.
+
+[^siege]: Jonathan Coulston, [“Siegecraft, Roman”](https://academic.oup.com/edited-volume/61673/chapter-abstract/550498938), _Oxford Classical Dictionary_, 2016, doi:10.1093/acrefore/9780199381135.013.5919. Public entry extract used for the range of methods and organizational demands.
+
+[^artillery]: Alan Wilkins, [_Roman Imperial Artillery_, revised edition](https://www.jstor.org/stable/jj.14996061.5), 2024, doi:10.2307/jj.14996061. Public description and introductory material used for the relationship between torsion mechanisms, texts, archaeology, and reconstruction; the complete book was not consulted.
+
 [^dura]: Yale University Art Gallery, [Dura-Europos collection and site overview](https://duraeuropos.artgallery.yale.edu/). Use for the site's successive political contexts and varied urban evidence; excavation history and current field access are separate questions.

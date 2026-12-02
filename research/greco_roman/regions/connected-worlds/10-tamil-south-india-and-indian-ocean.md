@@ -6,20 +6,20 @@
 
 Early Tamil country, often called **Tamilakam**, included settings now divided between Tamil Nadu and Kerala. Chera rulers were associated especially with the west, Chola rulers with the Kaveri country, and Pandya rulers with the south and Madurai. Other chiefs and local authorities mattered. Coins carry distinctive royal emblems, while the Pugalur inscription names three generations of Chera rulers. Neither evidence warrants drawing three eternally fixed national borders.[^coins][^karur]
 
-| Local setting | What made it distinctive |
-|---|---|
-| **Karur and the inland routes** | An Amaravati River center connecting political patrons and movement through the interior |
-| **Kodumanal, Noyyal valley** | A settlement and burial landscape with strong evidence for bead manufacture and iron objects |
-| **Pattanam, Periyar delta** | A water-rich west-coast settlement, with craft activity, imported goods, brick buildings, and access to maritime routes |
-| **Arikamedu, near Puducherry** | An east-coast production and trading site whose history began before the Augustan trade boom |
-| **Alagankulam, Vaigai mouth** | A southern east-coast settlement with Tamil-Brahmi pottery, beads, brickwork, and imports across several periods |
+| Local setting                          | What made it distinctive                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Karur and the inland routes**        | An Amaravati River center connecting political patrons and movement through the interior                                      |
+| **Kodumanal, Noyyal valley**           | A settlement and burial landscape with strong evidence for bead manufacture and iron objects                                  |
+| **Pattanam, Periyar delta**            | A water-rich west-coast settlement, with craft activity, imported goods, brick buildings, and access to maritime routes       |
+| **Arikamedu, near Puducherry**         | An east-coast production and trading site whose history began before the Augustan trade boom                                  |
+| **Alagankulam, Vaigai mouth**          | A southern east-coast settlement with Tamil-Brahmi pottery, beads, brickwork, and imports across several periods              |
 | **Anuradhapura and Mantai, Sri Lanka** | An inland royal and monastic center linked to irrigated agriculture, and a northwestern port connected to wider ocean traffic |
 
 These were ecological as well as political differences: wet western slopes, drier interiors, river deltas, lagoons, fishing shores, and seasonal sea passages supported different kinds of work.[^karur][^kodumanal][^pattanam-museum][^arikamedu][^alagankulam][^water]
 
 ## A trading system built from local labor
 
-The first-century CE Greek *Periplus of the Erythraean Sea* describes western ports receiving ships from Arabia and the Mediterranean. It distinguishes rulers and market towns and lists pepper among major exports; incoming goods included coin, metals, glass, and some wine and cloth. The text also distinguishes supplies for foreign sailors from ordinary local demand. It is a merchant's selective guide, not a census of the region's economy.[^periplus]
+The first-century CE Greek _Periplus of the Erythraean Sea_ describes western ports receiving ships from Arabia and the Mediterranean. It distinguishes rulers and market towns and lists pepper among major exports; incoming goods included coin, metals, glass, and some wine and cloth. The text also distinguishes supplies for foreign sailors from ordinary local demand. It is a merchant's selective guide, not a census of the region's economy.[^periplus]
 
 Coastal commerce depended on people far from the quays. Pepper, ivory, and gemstones reached ports through collectors, cultivators, hunters, processors, transporters, brokers, and regional elites. Research on these inland connections emphasizes that Tamil communities organized production and negotiated access; they were not simply suppliers awaiting Roman instructions. Different groups could participate without sharing one language, political allegiance, or lifestyle.[^forest]
 
@@ -31,7 +31,7 @@ Roman coins also acquired new meanings. British Museum examples from southern In
 
 ![Excavated brick structure with circular openings in a trench at Pattanam](https://www.keralatourism.org/uploads/muziris/static_banner/pattanam-13082020082626.jpg)
 
-*Modern excavation photograph of Pattanam, published by Kerala Tourism's Muziris Heritage project; exact photographic date and the individual structure's phase are not supplied. The site contains important early historic occupation. The photograph illustrates excavated brick construction, not a complete ancient streetscape. Copyright Kerala Tourism; externally linked research reference only.*[^pattanam]
+_Modern excavation photograph of Pattanam, published by Kerala Tourism's Muziris Heritage project; exact photographic date and the individual structure's phase are not supplied. The site contains important early historic occupation. The photograph illustrates excavated brick construction, not a complete ancient streetscape. Copyright Kerala Tourism; externally linked research reference only._[^pattanam]
 
 Pattanam's finds include burnt-brick structures, tiled roofing, ring wells, sanitation features, and a waterfront context with timber and a canoe. These indicate organized urban activity, though only a small fraction of the mound has been excavated. Identification with the ancient port of Muziris remains a proposal, not an inscription naming the site.[^pattanam]
 
@@ -49,13 +49,13 @@ The early Tamil anthologies are especially valuable for imagining a society with
 
 The five familiar landscape associations offer a powerful example of this art:
 
-| Poetic landscape | Common emotional association |
-|---|---|
-| Mountain country, *kurinji* | Lovers' union |
-| Pastoral or wooded country, *mullai* | Patient waiting |
-| Cultivated river plains, *marutam* | Quarrel and strained domestic relationships |
-| Seashore, *neytal* | Anxious longing |
-| Dry or desolate terrain, *palai* | Separation and difficult journeys |
+| Poetic landscape                     | Common emotional association                |
+| ------------------------------------ | ------------------------------------------- |
+| Mountain country, _kurinji_          | Lovers' union                               |
+| Pastoral or wooded country, _mullai_ | Patient waiting                             |
+| Cultivated river plains, _marutam_   | Quarrel and strained domestic relationships |
+| Seashore, _neytal_                   | Anxious longing                             |
+| Dry or desolate terrain, _palai_     | Separation and difficult journeys           |
 
 These are conventions with variations, not five rigid occupations or mutually exclusive ethnic populations. A poet can exploit ambiguity or reverse an expectation.[^poetics]
 
@@ -80,21 +80,39 @@ Compare this with medieval [Tamil temple towns and Malabar](../../../world_histo
 ## Sources and further reading
 
 [^coins]: Government Museum, Chennai, [Coins of Tamilnadu](https://govtmuseumchennai.org/museum-section/coins/coins-of-tamilnadu), early royal emblems and local coinage. The page's sweeping claims about uninterrupted political independence are not adopted here.
+
 [^karur]: Tamil Nadu Department of Archaeology, [Chera Site Museum, Karur](https://www.tnarch.gov.in/chera-site-museum-karur), Pugalur inscription and regional material.
+
 [^kodumanal]: Tamil Nadu Department of Archaeology, [Kodumanal](https://www.tnarch.gov.in/kodumanal), excavation findings, and [2020 excavation status report](https://www.tnarch.gov.in/Library%20BOOk%20PDF/latest/Ongoing%20Archaeological%20Excavations%20in%20Tamil%20Nadu%20-%20Status%20Report%20%28July%202020%29.pdf).
+
 [^pattanam]: Kerala Tourism / Muziris Heritage, [Pattanam](https://www.keralatourism.org/muziris/historical-sites/pattanam), excavation overview and photograph.
+
 [^pattanam-museum]: Mahatma Gandhi University, School of Social Sciences, [Early Historic Age Collection](https://sss.mgu.ac.in/early-historic-age-collection/), Pattanam's setting, materials, and chronology.
-[^periplus]: [*Periplus of the Erythraean Sea*](https://sourcebooks.fordham.edu/ancient/periplus.asp), sections 53–56, primary text in W. H. Schoff's older English translation, hosted by Fordham University.
+
+[^periplus]: [_Periplus of the Erythraean Sea_](https://sourcebooks.fordham.edu/ancient/periplus.asp), sections 53–56, primary text in W. H. Schoff's older English translation, hosted by Fordham University.
+
 [^forest]: [“The Hill and Forest Products of the Tamiḻakam”](https://www.tandfonline.com/doi/full/10.1080/00856401.2025.2485733), 2025; accessible indexed text consulted for the study's supply-chain argument.
+
 [^money]: British Museum, [Money Gallery guide](https://www.britishmuseum.org/sites/default/files/2021-05/Money_Gallery_LPG_2020_Room_68.pdf), section on Roman and imitation coins in southern India.
+
 [^arikamedu]: Vimala Begley, [“Arikamedu Reconsidered”](https://www.journals.uchicago.edu/doi/10.2307/504104), 1983, and [“Rouletted Ware at Arikamedu: A New Approach”](https://www.journals.uchicago.edu/doi/abs/10.2307/505557), 1988; abstracts consulted.
-[^ceramics]: [“A geochemical investigation of the origin of Rouletted and other related South Asian fine wares”](https://www.cambridge.org/core/journals/antiquity/article/abs/geochemical-investigation-of-the-origin-of-rouletted-and-other-related-south-asian-fine-wares/F404F2B8D1D818313B6CDC352B928B5A), *Antiquity*, original material analysis; abstract consulted.
+
+[^ceramics]: [“A geochemical investigation of the origin of Rouletted and other related South Asian fine wares”](https://www.cambridge.org/core/journals/antiquity/article/abs/geochemical-investigation-of-the-origin-of-rouletted-and-other-related-south-asian-fine-wares/F404F2B8D1D818313B6CDC352B928B5A), _Antiquity_, original material analysis; abstract consulted.
+
 [^alagankulam]: Tamil Nadu Department of Archaeology, [Alagankulam](https://www.tnarch.gov.in/alagankulam). Its description of Rouletted Ware as imported is qualified by the ceramic research cited above.
-[^hart]: George L. Hart, [discussion of early Tamil dating](https://list.indology.info/pipermail/indology/2001-December/026485.html), 2001, and [*Poets of the Tamil Anthologies*](https://press.princeton.edu/books/hardcover/9780691636917/poets-of-the-tamil-anthologies), original publication 1979, publisher description.
+
+[^hart]: George L. Hart, [discussion of early Tamil dating](https://list.indology.info/pipermail/indology/2001-December/026485.html), 2001, and [_Poets of the Tamil Anthologies_](https://press.princeton.edu/books/hardcover/9780691636917/poets-of-the-tamil-anthologies), original publication 1979, publisher description.
+
 [^cox]: Whitney Cox, [“The Wonderful Allure of Tamil”](https://www.nybooks.com/articles/2017/03/23/wonderful-allure-of-tamil/), 2017, scholarly discussion of poetic voice and conventions.
+
 [^poetics]: Herman Tieken, [“Early Tamil poetics between Nāṭyaśāstra and Rāgamālā”](https://hermantieken.com/wp-content/uploads/2013/02/tieken-20131.pdf), 2013. The table summarizes conventions; the author's larger historical argument is not treated as an uncontested chronology.
+
 [^script]: Tamil Nadu Department of Archaeology, [Tamil-Brahmi Script](https://www.tnarch.gov.in/tamil-brahmi-script), inscription locations and media.
-[^jains]: Julie Alyssa Hanlon, [*Jain Monks, Merchants, and Kings in Early Historic South India*](https://knowledge.uchicago.edu/records/kzjd8-xp852), University of Chicago, 2018; dissertation abstract and research description consulted.
+
+[^jains]: Julie Alyssa Hanlon, [_Jain Monks, Merchants, and Kings in Early Historic South India_](https://knowledge.uchicago.edu/records/kzjd8-xp852), University of Chicago, 2018; dissertation abstract and research description consulted.
+
 [^anuradhapura]: UNESCO, [Sacred City of Anuradhapura](https://whc.unesco.org/en/list/200/), sacred tradition and the site's long chronology.
+
 [^water]: Nuwan Abeywardana and colleagues, [“Evolution of the dry zone water harvesting and management systems in Sri Lanka during the Anuradhapura Kingdom”](https://link.springer.com/article/10.1007/s12685-019-00230-7), 2019, source-critical analysis of inscriptions and chronicles.
+
 [^mantai]: Eleanor Kingwell-Banham and colleagues, [“Spice and rice”](https://www.cambridge.org/core/journals/antiquity/article/spice-and-rice-pepper-cloves-and-everyday-cereal-foods-at-the-ancient-port-of-mantai-sri-lanka/57A710C9438E73D78C21494A9E99A1E7), 2018, excavated foods and chronology at Mantai.

@@ -40,7 +40,7 @@ The skirt was fastened with a leather strap at the waist, and the scarf with a b
 
 ![Huldremose garments displayed on a modern mannequin](https://en.natmus.dk/typo3temp/assets/images/csm_Tekstilfund_fra_Huldremose_f.I_574038e92a_12944720dd.jpg)
 
-*Huldremose clothing, second–first centuries BCE, displayed on a modern mannequin at the National Museum of Denmark. Checked textile and skin layers are visible. The head and hair presentation are modern display elements; bog-altered colors are not the original palette. Source-hosted reference; open reuse permission not established.*
+_Huldremose clothing, second–first centuries BCE, displayed on a modern mannequin at the National Museum of Denmark. Checked textile and skin layers are visible. The head and hair presentation are modern display elements; bog-altered colors are not the original palette. Source-hosted reference; open reuse permission not established._
 
 A sewn-in bundle contained small personal objects, interpreted as possible amulets. It connects clothing to care and perhaps protection without revealing a universal creed. The surviving repairs are a particularly human reminder of clothing's value.[^huldreclothes]
 
@@ -50,7 +50,7 @@ The Hjortspring boat, deposited with weapons on the island of Als around 350 BCE
 
 ![Hjortspring boat fragments on a modern support frame](https://en.natmus.dk/typo3temp/assets/images/csm_Hjortspringbaad_stativ_f.I.6236_01_b51604cfd8_f888fe3c40.png)
 
-*Surviving Hjortspring boat material, c. 350 BCE, shown on a modern metal support frame at the National Museum of Denmark. The gaps and support structure distinguish preserved wood from the reconstructed outline. This is not an intact boat or a Viking sailing ship. Source-hosted reference; open reuse permission not established.*
+_Surviving Hjortspring boat material, c. 350 BCE, shown on a modern metal support frame at the National Museum of Denmark. The gaps and support structure distinguish preserved wood from the reconstructed outline. This is not an intact boat or a Viking sailing ship. Source-hosted reference; open reuse permission not established._
 
 The associated weapons support organized armed activity and a deliberate deposit. The museum presents a defeated attacking force as its reconstruction of events. The precise number of boats, warriors, and sequence of the battle are inferred rather than documented by an eyewitness account. What is materially clear is the investment in equipment and the decision to remove valuable objects from everyday circulation.[^hjortarmy]
 
@@ -58,7 +58,7 @@ A paddled boat also implies coordination: synchronized effort, maintenance of se
 
 ## Exchange, display, and centers of power
 
-Roman objects reached communities far beyond Roman government. The silver drinking cups from Hoby on Lolland, made around the beginning of the Common Era, show scenes from the *Iliad* and carry a maker's signature. An additional name, Silius, has encouraged a proposed connection with a Roman commander, but the exact route by which the cups reached Hoby is not known. The objects establish transfer and elite display more securely than a specific diplomatic meeting.[^hoby]
+Roman objects reached communities far beyond Roman government. The silver drinking cups from Hoby on Lolland, made around the beginning of the Common Era, show scenes from the _Iliad_ and carry a maker's signature. An additional name, Silius, has encouraged a proposed connection with a Roman commander, but the exact route by which the cups reached Hoby is not known. The objects establish transfer and elite display more securely than a specific diplomatic meeting.[^hoby]
 
 Gudme on Funen developed into a wealthy center during the third–seventh centuries CE. A prominent residence, smaller farms, burials, and the associated coastal place at Lundeborg formed a landscape of production and exchange. The archaeological sequence extends beyond 600, so later features require their own dates. The museum's suggestions of a prince or king and taxes describe possible political mechanisms, not surviving administrative records.[^gudme]
 
@@ -66,7 +66,7 @@ Research on Gudme and Lundeborg identifies metalworking at craft-producing farms
 
 ### Households, dependency, and the limits of a Roman observer
 
-In *Germania* 25, written around 98 CE, Tacitus describes dependent people maintaining their own households while owing grain, livestock, or clothing to masters. He also emphasizes their vulnerability to violence and distinguishes freed people from the freeborn. These are important claims about inequality, but they are expressed through Roman social categories and comparison with Rome. They cannot be treated as the legal code of Hodde, Forsandmoen, or every society Tacitus grouped together.[^tacitus]
+In _Germania_ 25, written around 98 CE, Tacitus describes dependent people maintaining their own households while owing grain, livestock, or clothing to masters. He also emphasizes their vulnerability to violence and distinguishes freed people from the freeborn. These are important claims about inequality, but they are expressed through Roman social categories and comparison with Rome. They cannot be treated as the legal code of Hodde, Forsandmoen, or every society Tacitus grouped together.[^tacitus]
 
 Archaeology supplies different evidence: unequal houses, rich burials, workshops, and the spatial organization of farms. It rarely names the people who lived together or specifies whether a particular resident was a spouse, child, hired worker, dependent, or captive. A household can be both a place of affection and a structure of unequal power; a pleasant reconstruction should not erase the latter because its precise rules are unknown.
 
@@ -76,7 +76,7 @@ Gurness presents a different architectural world. The settlement began between a
 
 ![Stone passage at the Broch of Gurness](https://www.historicenvironment.scot/media/kcamfngh/hi00116543.jpg?autoorient=true&format=webp&height=400&quality=100&rxy=0.5185439242154651%2C0.358058594085358&v=1dc8bac3fb478a0&width=400)
 
-*Modern view of a stone passage at Gurness, Orkney; Historic Environment Scotland. The site contains successive Iron Age phases and later activity. The surviving masonry illustrates construction and circulation, not a complete furnished interior at one securely identified date. Copyright Historic Environment Scotland; external reference only.*
+_Modern view of a stone passage at Gurness, Orkney; Historic Environment Scotland. The site contains successive Iron Age phases and later activity. The surviving masonry illustrates construction and circulation, not a complete furnished interior at one securely identified date. Copyright Historic Environment Scotland; external reference only._
 
 The tower may have housed a leading family and offered refuge, but interpretation remains open. It was abandoned sometime after 100 CE, with later occupation changing the site. Marine foods formed part of the local economy. The ninth-century Viking burial belongs to a separate historical episode and supplies no costume for the earlier inhabitants.[^gurness]
 
@@ -98,20 +98,36 @@ For Open Legend, useful optional settings include a fenced farming community, a 
 
 ## Sources
 
-[^hodde]: C. J. Becker, [“Farms and Villages in Denmark from the Late Bronze Age to the Viking Period”](https://www.thebritishacademy.ac.uk/documents/2355/73p069.pdf), *Proceedings of the British Academy* 73 (1987), especially pp. 83–85. Primary archaeological synthesis discussing Steen Hvass's excavation; its caution about titles and estimates is retained.
+[^hodde]: C. J. Becker, [“Farms and Villages in Denmark from the Late Bronze Age to the Viking Period”](https://www.thebritishacademy.ac.uk/documents/2355/73p069.pdf), _Proceedings of the British Academy_ 73 (1987), especially pp. 83–85. Primary archaeological synthesis discussing Steen Hvass's excavation; its caution about titles and estimates is retained.
+
 [^wierde]: Lower Saxony Institute for Historical Coastal Research, [“Feddersen Wierde”](https://nihk.de/en/research/completed-projects/feddersen-wierde). Settlement sequence, excavations, and occupation hiatus.
+
 [^wierdemuseum]: Museum Burg Bederkesa, [“Feddersen Wierde”](https://www.burg-bederkesa.de/archaeologie-im-museum/feddersen-wierde). Building layout, mound raising, crops, and husbandry; capacity estimates are not exact livestock counts.
-[^forsand]: Trond Løken, [*Bronze Age and Early Iron Age house and settlement development at Forsandmoen, south-western Norway*](https://journals.uis.no/index.php/AmS-Skrifter/article/view/377), *AmS-Skrifter* 28 (2020). Distinguishes house phases and interpretations of contraction.
-[^norwaycrops]: [“Agricultural Resilience during the 6th Century Crisis: Exploring Strategies and Adaptations Using Plant-Macrofossil Data from Hove-Sørbø and Forsandmoen…”](https://doi.org/10.1080/00293652.2022.2071331), *Norwegian Archaeological Review* (2022). Local crop contrast and proposed explanations; later centuries are comparative evidence.
+
+[^forsand]: Trond Løken, [_Bronze Age and Early Iron Age house and settlement development at Forsandmoen, south-western Norway_](https://journals.uis.no/index.php/AmS-Skrifter/article/view/377), _AmS-Skrifter_ 28 (2020). Distinguishes house phases and interpretations of contraction.
+
+[^norwaycrops]: [“Agricultural Resilience during the 6th Century Crisis: Exploring Strategies and Adaptations Using Plant-Macrofossil Data from Hove-Sørbø and Forsandmoen…”](https://doi.org/10.1080/00293652.2022.2071331), _Norwegian Archaeological Review_ (2022). Local crop contrast and proposed explanations; later centuries are comparative evidence.
+
 [^huldredate]: National Museum of Denmark, [“What did they wear?”](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/what-did-they-wear/). Huldremose ensemble dated to the final two centuries BCE; distinct from a separately found tubular garment also associated with Huldremose.
+
 [^huldreclothes]: National Museum of Denmark, [“The Huldremose woman's clothes”](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-woman-from-huldremose/the-huldremose-womans-clothes/). Garments, repairs, traces of plant fiber, color analysis, and cautiously interpreted sewn-in objects.
+
 [^hjortboat]: National Museum of Denmark, [“The Hjortspring Boat”](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-army-from-hjortspring-bog/the-hjortspring-boat/). Construction, propulsion, and modern display support.
+
 [^hjortarmy]: National Museum of Denmark, [“The army from Hjortspring Bog”](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-army-from-hjortspring-bog/). The battle narrative is treated as reconstruction from a deposit.
+
 [^hoby]: National Museum of Denmark, [“The silver cups from Hoby”](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-chieftains-grave-from-hoby/the-silver-cups-from-hoby/). Maker, imagery, and uncertain transfer history.
+
 [^gudme]: National Museum of Denmark, [“Gudme—gold, gods and people”](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-late-iron-age/gudme-gold-gods-and-people/). Archaeological setting; inferred taxation and royal status are not adopted as documented fact.
-[^gudmecraft]: [“Gudme-Lundeborg on Funen as a model for northern Europe?”](https://www.academia.edu/8981485/Gudme_Lundeborg_on_Funen_as_a_model_for_northern_Europe_2011_In_Oliver_Grimm_and_Alexandra_Pesch_eds_The_Gudme_Gudhem_phenomenon_papers_presented_at_a_workshop_organized_by_the_Centre_for_Baltic_and_Scandinavian_Archaeology_ZBSA_Schleswig_April_26th_and_27th_2010), in *The Gudme/Gudhem Phenomenon* (2011). Author-hosted archaeological research on craft farms and central-place organization.
-[^tacitus]: Tacitus, [*Germania* 25](https://scaife.perseus.org/reader/urn:cts:latinLit:phi1351.phi002.perseus-eng1:25), Church and Brodribb translation; [Perseus catalog](https://catalog.perseus.tufts.edu/catalog/urn%3Acts%3AlatinLit%3Aphi1351.phi002.perseus-eng1). A Roman literary account, not local household testimony.
+
+[^gudmecraft]: [“Gudme-Lundeborg on Funen as a model for northern Europe?”](https://www.academia.edu/8981485/Gudme_Lundeborg_on_Funen_as_a_model_for_northern_Europe_2011_In_Oliver_Grimm_and_Alexandra_Pesch_eds_The_Gudme_Gudhem_phenomenon_papers_presented_at_a_workshop_organized_by_the_Centre_for_Baltic_and_Scandinavian_Archaeology_ZBSA_Schleswig_April_26th_and_27th_2010), in _The Gudme/Gudhem Phenomenon_ (2011). Author-hosted archaeological research on craft farms and central-place organization.
+
+[^tacitus]: Tacitus, [_Germania_ 25](https://scaife.perseus.org/reader/urn:cts:latinLit:phi1351.phi002.perseus-eng1:25), Church and Brodribb translation; [Perseus catalog](https://catalog.perseus.tufts.edu/catalog/urn%3Acts%3AlatinLit%3Aphi1351.phi002.perseus-eng1). A Roman literary account, not local household testimony.
+
 [^gurness]: Historic Environment Scotland, [“Broch of Gurness: History and stories”](https://www.historicenvironment.scot/visit/all/broch-of-gurness/history-and-stories/). Chronology, interiors, diet, and later reuse.
+
 [^corlea]: Office of Public Works / Heritage Ireland, [“Corlea Iron Age Roadway”](https://heritageireland.ie/places-to-visit/corlea-iron-age-roadway/) and excavator's [1986 report](https://excavations.ie/report/1986/Longford/0000690/). Dendrochronological date and surviving structure distinguished from proposed route symbolism.
+
 [^horn]: National Museum of Ireland, [“Loughnashade Horn”](https://source.museum.ie/en-IE/Collections-Research/Collection/The-Treasury/Artefact/Loughnashade-Horn/8178d988-064f-4640-8fe1-4171e226955f). First-century-BCE date, manufacture, repairs, and early find account.
+
 [^irishlater]: National Museum of Ireland, [“Early Medieval”](https://source.museum.ie/en-ie/collections-research/irish-antiquities-division-collections/collections-list-%281%29/early-medieval). Christian-era changes and later object dates; not evidence for an unchanged Iron Age religion.

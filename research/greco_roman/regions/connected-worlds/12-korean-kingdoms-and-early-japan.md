@@ -6,14 +6,14 @@
 
 “Three Kingdoms Korea” is a useful period name, but Goguryeo, Baekje, and Silla did not exhaust the peninsula's political possibilities. Gaya communities in the Nakdong basin retained distinct centers and alliances; their relationships changed over time. Nor should conventional foundation dates be mistaken for dates on which fully formed territorial states suddenly appeared. The National Museum of Korea distinguishes an earlier Gaya focus around Gimhae from the later prominence of Daegaya around Goryeong.[^gaya]
 
-| Setting | Useful local focus | What the evidence can show |
-|---|---|---|
-| Goguryeo, northern Korea and northeastern China | Fortified capitals and aristocratic tombs | Defensive landscapes, elite architecture, clothing, hunting, ceremonies, and cosmological images |
-| Baekje, southwestern Korea | Ungjin/Gongju, 475–538; Sabi/Buyeo, from 538 | Changing capitals, royal institutions, Buddhist building, and exchanges with China and Japan |
-| Silla, southeastern Korea | Gyeongju and surrounding burial grounds | Concentrated wealth, gold ornament, specialized pottery, and increasingly elaborate court culture |
-| Gaya, southern Korea | Gimhae, Haman, Goryeong, and the Nakdong corridor | Iron production, agricultural tools, river and maritime exchange, and differentiated local elites |
-| Northern Kyushu, Japan | Yoshinogari, especially its later Yayoi occupation | Moated settlement, grain storage, domestic food preparation, and growing political inequality |
-| Kofun-period Japan | Yamato and other regional centers | Monumental burial, ceramic figures, mounted and armored elites, and new kiln technologies |
+| Setting                                         | Useful local focus                                 | What the evidence can show                                                                        |
+| ----------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Goguryeo, northern Korea and northeastern China | Fortified capitals and aristocratic tombs          | Defensive landscapes, elite architecture, clothing, hunting, ceremonies, and cosmological images  |
+| Baekje, southwestern Korea                      | Ungjin/Gongju, 475–538; Sabi/Buyeo, from 538       | Changing capitals, royal institutions, Buddhist building, and exchanges with China and Japan      |
+| Silla, southeastern Korea                       | Gyeongju and surrounding burial grounds            | Concentrated wealth, gold ornament, specialized pottery, and increasingly elaborate court culture |
+| Gaya, southern Korea                            | Gimhae, Haman, Goryeong, and the Nakdong corridor  | Iron production, agricultural tools, river and maritime exchange, and differentiated local elites |
+| Northern Kyushu, Japan                          | Yoshinogari, especially its later Yayoi occupation | Moated settlement, grain storage, domestic food preparation, and growing political inequality     |
+| Kofun-period Japan                              | Yamato and other regional centers                  | Monumental burial, ceramic figures, mounted and armored elites, and new kiln technologies         |
 
 The table deliberately places different kinds of evidence beside one another. A painted tomb is unusually informative about aristocratic self-presentation; a shell midden is more direct evidence of meals and refuse. Neither alone represents an entire population.[^koguryo][^baekje]
 
@@ -37,7 +37,7 @@ In Silla, spectacular gold regalia should be placed beside less dazzling but hig
 
 ![Silla covered stoneware dish on a pierced pedestal](https://images.metmuseum.org/CRDImages/as/original/1991_423_12ab.jpg)
 
-*Covered pedestal dish, Silla, fifth–sixth century CE; stoneware, 25.2 cm high. The Metropolitan Museum of Art, 1991.423.12a, b; Public Domain/CC0. Its form is evidence of ceramic design, not a complete table setting or a typical household's possessions.*
+_Covered pedestal dish, Silla, fifth–sixth century CE; stoneware, 25.2 cm high. The Metropolitan Museum of Art, 1991.423.12a, b; Public Domain/CC0. Its form is evidence of ceramic design, not a complete table setting or a typical household's possessions._
 
 Baekje offers a different route into court life. Its surviving capital landscapes around Gongju and Buyeo document changing royal centers, while Buddhist buildings and associated crafts show extensive cultural exchange. The UNESCO property covers 475–660 CE, so some of its best-known remains fall after this chapter's main endpoint. A seventh-century monument must not be silently inserted into a fifth-century street.[^baekje]
 
@@ -53,11 +53,11 @@ Reconstructed storehouses sometimes use later Japanese evidence to suggest how g
 
 ## Kofun Japan: workshops, monuments, and represented people
 
-Large burial mounds reveal major commitments of labor and political competition. The ceramic figures called *haniwa* placed around them include cylinders, buildings, animals, and people. They are valuable for equipment and architectural ideas, yet were made for funerary landscapes rather than as neutral surveys of society. A house-shaped example at the Met has a broad third–seventh-century catalog date; it should not be assigned a precise fifth-century setting merely because that would be convenient.[^haniwahouse]
+Large burial mounds reveal major commitments of labor and political competition. The ceramic figures called _haniwa_ placed around them include cylinders, buildings, animals, and people. They are valuable for equipment and architectural ideas, yet were made for funerary landscapes rather than as neutral surveys of society. A house-shaped example at the Met has a broad third–seventh-century catalog date; it should not be assigned a precise fifth-century setting merely because that would be convenient.[^haniwahouse]
 
 ![Earthenware haniwa in the form of a house](https://images.metmuseum.org/CRDImages/as/original/17_229_24_44814.jpg)
 
-*House-shaped haniwa, Japan, cataloged third–seventh century CE; earthenware, 83.8 cm high. The Metropolitan Museum of Art, 17.229.24; Public Domain/CC0. The museum's monochrome photograph shows a model, not a surviving full-size dwelling. Roof and opening details are useful; the broad date crosses this chapter's endpoint.*
+_House-shaped haniwa, Japan, cataloged third–seventh century CE; earthenware, 83.8 cm high. The Metropolitan Museum of Art, 17.229.24; Public Domain/CC0. The museum's monochrome photograph shows a model, not a surviving full-size dwelling. Roof and opening details are useful; the broad date crosses this chapter's endpoint._
 
 Changes in pottery made ordinary material life part of this international history. From approximately the middle fifth century, Sue ware was produced with the potter's wheel and high-temperature tunnel kilns associated with Korean technological connections. Compared with lower-fired earthenware, the resulting gray stoneware changed the possibilities for durable vessels and specialized production. The transmission involved know-how about clay, firing, atmosphere, and kiln construction; owning an imported pot was not the same thing as being able to reproduce it.[^kofun]
 
@@ -65,7 +65,7 @@ A sixth-century armored haniwa illustrates another social distinction. Modeled a
 
 ![Sixth-century armored warrior haniwa](https://images.metmuseum.org/CRDImages/as/original/DT222.jpg)
 
-*Head of a warrior haniwa, Japan, sixth century CE; earthenware. The Metropolitan Museum of Art, 1975.268.414; Public Domain/CC0. A funerary representation of status and military equipment, not a portrait of the average inhabitant.*
+_Head of a warrior haniwa, Japan, sixth century CE; earthenware. The Metropolitan Museum of Art, 1975.268.414; Public Domain/CC0. A funerary representation of status and military equipment, not a portrait of the average inhabitant._
 
 ## Belief and skilled people moving together
 
@@ -84,19 +84,35 @@ For Open Legend, an optional useful combination is a southern river community wh
 ## Sources
 
 [^gaya]: National Museum of Korea, [“Gaya Confederacy”](https://www.museum.go.kr/ENG/contents/E0201030700.do?showHallId=760&showroomCode=DM0007). Museum overview of changing centers and material culture; traditional political dates require caution.
+
 [^gayalife]: Gimhae National Museum, [“Lives of Gaya People”](https://gimhae.museum.go.kr/en/html/sub02/020106.html). Agricultural tools, food remains, textiles, and Gimhae settlement evidence.
+
 [^gayairon]: Gimhae National Museum, [“Gaya, the Kingdom of Iron”](https://gimhae.museum.go.kr/en/html/sub02/020108.html). Production, tools, ingots, and external exchange; value in exchange does not imply a universal coinage.
+
 [^ingot]: National Museum of Korea, [iron ingots from Dohang-ri Tomb 10, Haman](https://www.museum.go.kr/ENG/contents/E0201030700.do?relicId=27005&schM=view&showHallId=760).
+
 [^koguryo]: UNESCO World Heritage Centre, [“Complex of Koguryo Tombs”](https://whc.unesco.org/en/list/1091/) and [conservation program](https://whc.unesco.org/en/koguryotombs/). Elite funerary art and its preservation, not a representative household census.
+
 [^capitals]: UNESCO World Heritage Centre, [“Capital Cities and Tombs of the Ancient Koguryo Kingdom”](https://whc.unesco.org/en/list/1135/).
+
 [^baekje]: UNESCO World Heritage Centre, [“Baekje Historic Areas”](https://whc.unesco.org/en/list/1477/); National Museum of Korea, [“Baekje Historic Areas of World Heritage”](https://www.museum.go.kr/ENG/contents/E0202030000.do?exhiSpThemId=113856&listType=list&menuId=past&schM=view). The property includes seventh-century evidence beyond the core period.
+
 [^silladish]: Metropolitan Museum of Art, [“Covered pedestal dish,” 1991.423.12a, b](https://www.metmuseum.org/art/collection/search/42262).
+
 [^yoshihistory]: Yoshinogari Historical Park, [settlement history](https://www.yoshinogari.jp/en/introduction/history/). The park's phased local narrative should not substitute for the contested chronology of the whole Yayoi period.
+
 [^yoshirestore]: Yoshinogari Historical Park, [Southern Inner Enclosure](https://www.yoshinogari.jp/en/introduction/restore/minaminaikaku/). Building functions are reconstruction interpretations.
+
 [^yoshifood]: Yoshinogari Historical Park, [Yayoi food and diet](https://www.yoshinogari.jp/g/en/index_19.html). Distinguishes archaeological finds and interpretations from historical textual accounts.
+
 [^yoshistore]: Yoshinogari Historical Park, [grain storehouse interpretation](https://www.yoshinogari.jp/g/en/index_51.html). Includes later comparative evidence.
+
 [^haniwahouse]: Metropolitan Museum of Art, [“Haniwa in the Form of a House,” 17.229.24](https://www.metmuseum.org/art/collection/search/45843).
+
 [^kofun]: Metropolitan Museum of Art, [“Kofun Period”](https://www.metmuseum.org/essays/kofun-period-ca-3rd-century-538). Used for Sue-ware technology; political unification and period boundaries are more complex than an older museum overview can capture.
+
 [^warrior]: Metropolitan Museum of Art, [“Head of a Warrior Clay Tomb Sculpture (Haniwa),” 1975.268.414](https://www.metmuseum.org/art/collection/search/44833).
-[^asukadera]: Nara National Research Institute for Cultural Properties, [*The Excavation of Asuka-dera, the Earliest Buddhist Temple in Japan*](https://www.nabunken.go.jp/english/monograph/5.html). Archaeological report summary; differentiates recorded dates, excavated layout, and uncertain superstructure.
-[^templepaper]: “Tracing the Origin of Japan's First Buddhist Temple: A Comparative Study of Asukadera and Wanghŭngsa,” *Religions* 13 (2022), [article](https://www.mdpi.com/2077-1444/13/9/846). A comparative interpretation of architectural transmission, not certainty about every element.
+
+[^asukadera]: Nara National Research Institute for Cultural Properties, [_The Excavation of Asuka-dera, the Earliest Buddhist Temple in Japan_](https://www.nabunken.go.jp/english/monograph/5.html). Archaeological report summary; differentiates recorded dates, excavated layout, and uncertain superstructure.
+
+[^templepaper]: “Tracing the Origin of Japan's First Buddhist Temple: A Comparative Study of Asukadera and Wanghŭngsa,” _Religions_ 13 (2022), [article](https://www.mdpi.com/2077-1444/13/9/846). A comparative interpretation of architectural transmission, not certainty about every element.

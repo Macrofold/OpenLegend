@@ -4,7 +4,7 @@
 
 ## Roman continuity, locally different lives
 
-Constantine inaugurated Constantinople as a new imperial capital in 330. The label *Byzantine* is a later historical convention for an empire whose inhabitants continued to claim Roman identity. Roman government and law, Greek cultural traditions, and Christianity developed together, but that combination did not erase the empire's varied languages or local histories.[^byzantium]
+Constantine inaugurated Constantinople as a new imperial capital in 330. The label _Byzantine_ is a later historical convention for an empire whose inhabitants continued to claim Roman identity. Roman government and law, Greek cultural traditions, and Christianity developed together, but that combination did not erase the empire's varied languages or local histories.[^byzantium]
 
 The distinction between the capital and its provinces is fundamental. An imperial monument, a provincial workshop, a rural bath, and a landlord's papers reveal different kinds of power and daily experience. In the evidence below, investment could mean repairing an old portico, installing a new reception room, maintaining a water system, or securing a family's claim to land. Architectural splendor and ordinary legal transactions belong to the same period without describing the same social position.
 
@@ -18,7 +18,7 @@ Imperial imagery could enter less monumental settings. A fifth-century steelyard
 
 ![Copper-alloy steelyard weight shaped as an elaborately dressed woman, with a suspension hook](https://collectionapi.metmuseum.org/api/collection/v1/iiif/466060/947704/main-image)
 
-*Steelyard weight and hook, c. 400–450 CE; copper alloy with lead filling and a brass hook. The Metropolitan Museum of Art, 1980.416a, b; Public Domain. Visually inspected. The modeled jewelry and dress represent imperial status; the woman's identity and the object's original place of use are uncertain.*[^weight]
+_Steelyard weight and hook, c. 400–450 CE; copper alloy with lead filling and a brass hook. The Metropolitan Museum of Art, 1980.416a, b; Public Domain. Visually inspected. The modeled jewelry and dress represent imperial status; the woman's identity and the object's original place of use are uncertain._[^weight]
 
 ## Crowds, spectacle, and religious building
 
@@ -83,22 +83,39 @@ The surviving record is selective: imperial representations emphasize authority,
 ## Sources and image provenance
 
 [^byzantium]: Sarah T. Brooks, Metropolitan Museum of Art, [“Byzantium (ca. 330–1453)”](https://www.metmuseum.org/essays/byzantium-ca-330-1453). Used for the capital, Roman identity, and long chronology, not as evidence for a uniform provincial culture.
-[^water]: Kate Ward, James Crow, and Martin Crapper, [“Water-supply infrastructure of Byzantine Constantinople”](https://www.research.ed.ac.uk/en/publications/water-supply-infrastructure-of-byzantine-constantinople/), *Journal of Roman Archaeology* 30 (2017), 175–195. Author-posted abstract consulted for the system's changing composition and long duration.
-[^water-politics]: James Crow, [“Water and Late Antique Constantinople”](https://www.research.ed.ac.uk/en/publications/water-and-late-antique-constantinople-it-would-be-abominable-for-/), in *Two Romes* (2012). Author-posted abstract on infrastructure, maintenance, and civic expenditure.
+
+[^water]: Kate Ward, James Crow, and Martin Crapper, [“Water-supply infrastructure of Byzantine Constantinople”](https://www.research.ed.ac.uk/en/publications/water-supply-infrastructure-of-byzantine-constantinople/), _Journal of Roman Archaeology_ 30 (2017), 175–195. Author-posted abstract consulted for the system's changing composition and long duration.
+
+[^water-politics]: James Crow, [“Water and Late Antique Constantinople”](https://www.research.ed.ac.uk/en/publications/water-and-late-antique-constantinople-it-would-be-abominable-for-/), in _Two Romes_ (2012). Author-posted abstract on infrastructure, maintenance, and civic expenditure.
+
 [^weight]: Metropolitan Museum of Art, [steelyard weight 1980.416a, b](https://www.metmuseum.org/art/collection/search/466060); [source-hosted photograph](https://collectionapi.metmuseum.org/api/collection/v1/iiif/466060/947704/main-image). The record's differing mass statements are not repeated here.
-[^nika]: Procopius, *Wars* I.24, [Dewing translation at LacusCurtius, University of Chicago](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Procopius/Wars/1F%2A.html). Contemporary narrative, with the author's hostile characterization of factions distinguished from observed events.
+
+[^nika]: Procopius, _Wars_ I.24, [Dewing translation at LacusCurtius, University of Chicago](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Procopius/Wars/1F%2A.html). Contemporary narrative, with the author's hostile characterization of factions distinguished from observed events.
+
 [^sophia]: Emma Wegner, Metropolitan Museum of Art, [“Hagia Sophia, 532–37”](https://www.metmuseum.org/essays/hagia-sophia-532-37). Foundation, reconstruction, dome replacement, and later decoration distinguished; its dated account is not used for the building's present institutional status.
+
 [^aphrodisias]: Aphrodisias Excavations Project, [“Late Antiquity: AD 300–600”](https://aphrodisias-excavations.com/late-antiquity/). Local political role, repair, reuse, and religious transformation.
+
 [^houses]: Aphrodisias Excavations Project, [“Houses”](https://aphrodisias-excavations.com/houses/). Differences in residence size and the Atrium House's successive phases.
+
 [^shops]: Archaeological Exploration of Sardis, [“The Byzantine Shops”](https://sardisexpedition.org/en/essays/about-byzshops). Room functions and religious associations retain the excavators' qualifications.
+
 [^lamp]: Archaeological Exploration of Sardis, [lion lamp, LATW 223](https://sardisexpedition.org/en/artifacts/latw-223), Manisa Museum 4342, from E5. Construction, brass analysis, provenance, and broad date.
+
 [^villages]: UNESCO World Heritage Centre, [Ancient Villages of Northern Syria](https://whc.unesco.org/en/list/1348/). Historical landscape synthesis; its older descriptions of preservation are not treated as a present-day condition survey.
-[^serjilla]: Georges Tate and colleagues, [*Serǧilla, village d'Apamène*, I](https://archimede.unistra.fr/activites-de-recherche/chantiers-et-missions-archeologiques/le-massif-calcaire-de-la-syrie-du-nord/sergilla-village-dapamene/) (2013), University of Strasbourg project abstract and contents. Full volumes were not consulted.
-[^baths]: Gérard Charpentier, [“Les bains de Sergilla”](https://www.persee.fr/doc/syria_0039-7946_1994_num_71_1_7369), *Syria* 71 (1994), 113–142, especially the methodological introduction on p. 113.
+
+[^serjilla]: Georges Tate and colleagues, [_Serǧilla, village d'Apamène_, I](https://archimede.unistra.fr/activites-de-recherche/chantiers-et-missions-archeologiques/le-massif-calcaire-de-la-syrie-du-nord/sergilla-village-dapamene/) (2013), University of Strasbourg project abstract and contents. Full volumes were not consulted.
+
+[^baths]: Gérard Charpentier, [“Les bains de Sergilla”](https://www.persee.fr/doc/syria_0039-7946_1994_num_71_1_7369), _Syria_ 71 (1994), 113–142, especially the methodological introduction on p. 113.
+
 [^petra]: American Center of Research, [The Petra Papyri](https://acorjordan.org/the-petra-papyri/), Barbara A. Porter's overview, updated 2020. Family archive, languages, legal connections, and the accusation in Petra Papyrus 6.
-[^slavery]: Marja Vierros, [“Slaves in Sixth-Century Palestine in the Light of Papyrological Evidence”](https://researchportal.helsinki.fi/en/publications/slaves-in-sixth-century-palestine-in-the-light-of-papyrological-e/), in *Slavery in the Late Antique World, 150–700 CE* (2022), 191–209. Author-posted abstract consulted; no numerical estimate inferred.
+
+[^slavery]: Marja Vierros, [“Slaves in Sixth-Century Palestine in the Light of Papyrological Evidence”](https://researchportal.helsinki.fi/en/publications/slaves-in-sixth-century-palestine-in-the-light-of-papyrological-e/), in _Slavery in the Late Antique World, 150–700 CE_ (2022), 191–209. Author-posted abstract consulted; no numerical estimate inferred.
+
 [^ring]: Walters Art Museum, [marriage ring 57.1715](https://art.thewalters.org/object/57.1715/). Sixth-century gold object; record consulted, but its image could not be retrieved for visual inspection and is not reproduced.
-[^negev]: Daniel Fuks and colleagues, [“The rise and fall of viticulture in the Late Antique Negev Highlands”](https://doi.org/10.1073/pnas.1922200117), *PNAS* 117 (2020), 19780–19791. Primary archaeobotanical and ceramic analysis; proposed causes distinguished from observations.
-[^wine-debate]: Daniel Fuks, Gideon Avni, and Guy Bar-Oz, [“The Debate on Negev Viticulture and Gaza Wine in Late Antiquity”](https://www.repository.cam.ac.uk/items/fdead1df-7f2f-4cb4-9d1a-8c70ba3867ee), *Tel Aviv* 48 (2021). Author-deposited abstract consulted to identify the disagreement, not to claim it has been resolved.
+
+[^negev]: Daniel Fuks and colleagues, [“The rise and fall of viticulture in the Late Antique Negev Highlands”](https://doi.org/10.1073/pnas.1922200117), _PNAS_ 117 (2020), 19780–19791. Primary archaeobotanical and ceramic analysis; proposed causes distinguished from observations.
+
+[^wine-debate]: Daniel Fuks, Gideon Avni, and Guy Bar-Oz, [“The Debate on Negev Viticulture and Gaza Wine in Late Antiquity”](https://www.repository.cam.ac.uk/items/fdead1df-7f2f-4cb4-9d1a-8c70ba3867ee), _Tel Aviv_ 48 (2021). Author-deposited abstract consulted to identify the disagreement, not to claim it has been resolved.
 
 See the [Roman image register](../../reference/roman-image-register.md). The externally hosted steelyard photograph is a verified research illustration; candidate Sardis and Walters images that could not be inspected are excluded.

@@ -22,13 +22,13 @@ The Domus of the Stone Carpets preserves a sixth-century residence with fourteen
 
 ![Three surviving figures from the Seasons mosaic, including a hooded figure, holding hands in a dance](https://www.turismo.ra.it/wp-content/uploads/2020/12/ravenna-domus_tappeti_pietra-ph.ravennantica.jpg)
 
-*Detail of the sixth-century Seasons mosaic, Ravenna. Photograph © Fondazione RavennAntica, hosted by Ravenna Turismo; visually inspected. Allegorical figures supply evidence for an elite decorative program, not a literal record of a household dance or a complete survey of everyday clothing.*[^domus]
+_Detail of the sixth-century Seasons mosaic, Ravenna. Photograph © Fondazione RavennAntica, hosted by Ravenna Turismo; visually inspected. Allegorical figures supply evidence for an elite decorative program, not a literal record of a household dance or a complete survey of everyday clothing._[^domus]
 
 This distinction matters for visual research. A cloak, patterned border, or bodily gesture can be carefully observed while its represented context remains symbolic. An expensive floor also does not establish that occupants shared the same legal standing. Before turning such a residence into a scene, ask where food was prepared, who maintained the surfaces, and which rooms visitors could enter. Those questions are necessary even where this particular overview cannot answer them.
 
 ## Paper, work, and fractional property in 572
 
-A Latin deed made at Ravenna on 3 June 572 records Domninus, described as an *agellarius* or hayward from Cesena, selling property shares to the court officer Deusdedit. The sale comprised five-twelfths of one estate and two-twelfths of a farmhouse, for five gold solidi. A named notary and five witnesses participated. The surviving papyrus preserves different handwriting, including the professional cursive of the notary.[^deed]
+A Latin deed made at Ravenna on 3 June 572 records Domninus, described as an _agellarius_ or hayward from Cesena, selling property shares to the court officer Deusdedit. The sale comprised five-twelfths of one estate and two-twelfths of a farmhouse, for five gold solidi. A named notary and five witnesses participated. The surviving papyrus preserves different handwriting, including the professional cursive of the notary.[^deed]
 
 This is a more precise social picture than an undifferentiated population of “peasants and nobles.” An occupation, an official position, fractional ownership, a monetary price, and documentary expertise all meet in one transaction. It does not prove that Domninus was prosperous in every respect or that most rural people owned land. It does show why an estate cannot always be mapped as a single household's exclusive possession. The document's survival in the archbishop's archive also makes preservation history part of the evidence.[^deed]
 
@@ -54,7 +54,7 @@ Reuse here is particularly important. Previously quarried or carved material cou
 
 ![Colored cut-stone and glass decoration from the late antique villa at Faragola](https://www.penn.museum/sites/expedition/files/2011/07/opus_sectile_cut_marble_windows.jpg)
 
-*Late antique inlay, Faragola; Giuliano Volpe's 2011 excavation overview, Penn Museum. Photographer not separately identified; no production reuse permission asserted. Visually inspected: surviving decoration, not a reconstructed interior.*[^landscape]
+_Late antique inlay, Faragola; Giuliano Volpe's 2011 excavation overview, Penn Museum. Photographer not separately identified; no production reuse permission asserted. Visually inspected: surviving decoration, not a reconstructed interior._[^landscape]
 
 The Celone valley provides a useful counterpart. Field survey identified numerous late antique villas, villages, and smaller farms. At San Giusto, excavated facilities included wine production, grain storage, wool processing, and pottery manufacture; a substantial fifth–sixth-century church complex developed there, with residential space and a small bath. The excavators connect this religious center with a rural bishopric and an imperial estate.[^landscape]
 
@@ -77,15 +77,25 @@ These examples deliberately retain different kinds of uncertainty. The Ravenna p
 ## Sources and image provenance
 
 [^ravenna]: UNESCO World Heritage Centre, [Early Christian Monuments of Ravenna](https://whc.unesco.org/en/list/788/). Political sequence and differentiated fifth–sixth-century monument histories. Later architectural additions should not be backdated from present-day appearance.
+
 [^classe]: Comune di Ravenna, [Ancient Port of Classe](https://www.turismo.ra.it/en/culture-and-history/archaeology/ancient-port-of-classe/). Port reorganization, warehouses, and the distinction between excavated fabric and modern visual reconstructions.
-[^glass]: Sarah Maltoni and colleagues, [“Archaeological and archaeometric study of the glass finds from the ancient harbour of Classe”](https://www.research.unipd.it/bitstream/11577/3146761/2/HerSc_Maltoni_etal2015.pdf), *Heritage Science* 3 (2015), DOI [10.1186/s40494-015-0034-5](https://doi.org/10.1186/s40494-015-0034-5). Primary chemical and archaeological study; conclusions apply to its analyzed assemblage.
+
+[^glass]: Sarah Maltoni and colleagues, [“Archaeological and archaeometric study of the glass finds from the ancient harbour of Classe”](https://www.research.unipd.it/bitstream/11577/3146761/2/HerSc_Maltoni_etal2015.pdf), _Heritage Science_ 3 (2015), DOI [10.1186/s40494-015-0034-5](https://doi.org/10.1186/s40494-015-0034-5). Primary chemical and archaeological study; conclusions apply to its analyzed assemblage.
+
 [^domus]: Comune di Ravenna, [Domus of the Stone Carpets](https://www.turismo.ra.it/en/culture-and-history/archaeology/domus-stone-carpets/), with credited source photograph. Residence chronology and separate earlier mosaic phase.
+
 [^deed]: British Library, [Add MS 5412, the Ravenna Papyrus](https://searcharchives.bl.uk/catalog/032-002029029), P.Ital. II 35, TM 114818. The catalogue describes the transaction, witnesses, scripts, and archival provenance.
-[^mills]: Procopius, *Wars* V.19.8–22, [Dewing translation at LacusCurtius, University of Chicago](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Procopius/Wars/5C%2A.html). A literary account of the siege; no estimate of mill output or number of inhabitants is inferred.
+
+[^mills]: Procopius, _Wars_ V.19.8–22, [Dewing translation at LacusCurtius, University of Chicago](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Procopius/Wars/5C%2A.html). A literary account of the siege; no estimate of mill output or number of inhabitants is inferred.
+
 [^antiqua]: Parco archeologico del Colosseo, [Santa Maria Antiqua: history and reuse](https://colosseo.it/education/a-zonzo-con-tarpea-la-chiesa-di-s-maria-antiqua/) and [monument guide](https://colosseo.it/en/marvels/santa-maria-antiqua-with-the-oratory-of-the-forty-martyrs-and-the-ramp-of-domitian/). Sixth-century foundation distinguished from later paintings.
+
 [^ostia]: Parco archeologico di Ostia antica, [The Coastal Districts and the Maritime Domus](https://ostiaantica.cultura.gov.it/en/educational-panels-and-maps/the-coastal-districts-and-the-maritime-domus/). The possible residence's interpretation remains qualified.
+
 [^faragola]: Comune di Ascoli Satriano, [Parco Archeologico di Faragola](https://www.comune.ascolisatriano.fg.it/vivere_il_comune/luoghi/luogo_2.html). Excavation account of residential decoration, reused materials, water, and productive installations.
-[^landscape]: Giuliano Volpe, [“Rediscovering the Heel”](https://www.penn.museum/sites/expedition/rediscovering-the-heel/), *Expedition* 53.2 (2011). Excavator's overview of northern Apulian landscapes; also source for the illustrated Faragola inlay.
-[^transition]: Giuliano Volpe and Maria Turchiano, [“La villa tardoantica e l'abitato altomedievale di Faragola”](https://ricerca.uniba.it/handle/11586/257623), *Römische Mitteilungen* 118 (2012), 455–491; author-deposited abstract consulted for the villa-to-village chronology.
+
+[^landscape]: Giuliano Volpe, [“Rediscovering the Heel”](https://www.penn.museum/sites/expedition/rediscovering-the-heel/), _Expedition_ 53.2 (2011). Excavator's overview of northern Apulian landscapes; also source for the illustrated Faragola inlay.
+
+[^transition]: Giuliano Volpe and Maria Turchiano, [“La villa tardoantica e l'abitato altomedievale di Faragola”](https://ricerca.uniba.it/handle/11586/257623), _Römische Mitteilungen_ 118 (2012), 455–491; author-deposited abstract consulted for the villa-to-village chronology.
 
 See the [Roman image register](../../reference/roman-image-register.md) for direct image URLs, credits, and evidential limits. Images are externally hosted research references, not bundled production assets.

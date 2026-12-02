@@ -6,7 +6,7 @@ This chapter asks how artistic skill and leisure entered people's lives. The [re
 
 ## Images in use, and the people who made them
 
-Greek painted pottery combined an image with a working vessel. An amphora could store liquid; a *kylix* was a drinking cup; a *hydria* carried water. Fine decorated pottery was only part of ceramic production. Much ordinary cooking and storage equipment lacked elaborate figure scenes. At Athens, black-figure painters applied a clay slip that darkened in firing and scratched details into it. Red-figure painting, introduced around 530 BCE, left bodies the colour of the clay against a dark background and used brushwork for internal details. These were controlled ceramic technologies, not black paint applied to a finished orange jar.[^vases]
+Greek painted pottery combined an image with a working vessel. An amphora could store liquid; a _kylix_ was a drinking cup; a _hydria_ carried water. Fine decorated pottery was only part of ceramic production. Much ordinary cooking and storage equipment lacked elaborate figure scenes. At Athens, black-figure painters applied a clay slip that darkened in firing and scratched details into it. Red-figure painting, introduced around 530 BCE, left bodies the colour of the clay against a dark background and used brushwork for internal details. These were controlled ceramic technologies, not black paint applied to a finished orange jar.[^vases]
 
 An artist's signature and a modern attribution are different kinds of evidence. The prize amphora below names its potter, Nikias; its painting is attributed by modern scholarship to the Sikelos Painter. Neither identification gives us a census of the workshop. A famous name can conceal the preparation of clay, handling of fuel, transport, and other work needed to deliver a saleable pot. These operations connect art to the material economy described in [technology and materials](01-technology-energy-and-materials.md), rather than to an isolated modern idea of the solitary artist.[^amphora]
 
@@ -20,13 +20,13 @@ Roman engagement with Greek sculpture included precise copies, adaptations, comb
 
 Greek music accompanied weddings, funerals, worship, and drinking gatherings. Inscriptions recording prizes and payments show that performance was also work. Instrument fragments, images, and written descriptions survive much more plentifully than complete melodies. They establish the presence and setting of music more securely than they recover the sound of an ordinary evening. Athens' fifth-century BCE Odeion, a roofed performance building associated with Perikles, demonstrates substantial public investment in musical activity.[^music]
 
-A lyre and a *kithara* were plucked string instruments; an *aulos* normally comprised two reed pipes played together. Calling the latter a flute gives the wrong impression of how it produced sound. More elaborate Hellenistic auloi had mechanisms that extended available notes. Modern experimental playing can investigate such instruments, but reconstruction of a pipe does not automatically recover its performer's phrasing, tuning choices, or entire repertoire.[^aulos]
+A lyre and a _kithara_ were plucked string instruments; an _aulos_ normally comprised two reed pipes played together. Calling the latter a flute gives the wrong impression of how it produced sound. More elaborate Hellenistic auloi had mechanisms that extended available notes. Modern experimental playing can investigate such instruments, but reconstruction of a pipe does not automatically recover its performer's phrasing, tuning choices, or entire repertoire.[^aulos]
 
 Learning and enjoyment overlapped. The Ure Museum's instruments and painted vessels connect music with children, household teaching, and dance. Its exhibition also places Aristotle's criticism of the aulos beside evidence for the instrument's continuing popularity. A philosopher's preferred educational programme was not a prohibition obeyed by every musician. Girls' choruses and household instruction complicate a story built only around formally educated boys, although access to expensive instruments and sustained lessons remained unequal. A clay rattle and a professional player's elaborate instrument belonged to very different levels of investment.[^education]
 
 ## Theatre, dance, and the status of performers
 
-In fifth-century BCE Athens, dramatic competition formed part of festivals for Dionysos, alongside procession and sacrifice. Tragedy drew heavily on heroic stories; Aeschylus' *Persians*, produced in 472 BCE, instead treated a recent war. Old Comedy could mock gods, public figures, and bodily behaviour. Later fourth-century New Comedy, associated with Menander, gave greater prominence to household tensions and romantic complications. A performance included the sung and danced contribution of the chorus, not merely spoken dialogue between individual actors.[^theatre]
+In fifth-century BCE Athens, dramatic competition formed part of festivals for Dionysos, alongside procession and sacrifice. Tragedy drew heavily on heroic stories; Aeschylus' _Persians_, produced in 472 BCE, instead treated a recent war. Old Comedy could mock gods, public figures, and bodily behaviour. Later fourth-century New Comedy, associated with Menander, gave greater prominence to household tensions and romantic complications. A performance included the sung and danced contribution of the chorus, not merely spoken dialogue between individual actors.[^theatre]
 
 The buildings also changed. A surviving stone theatre may embody several centuries of rebuilding. The great theatre at Epidauros, dated around 330 BCE, is not a ready-made plan of the space used for Aeschylus' first productions. Sets, entrances, seating, and sightlines need a particular site's archaeological history; the familiar semicircular ruin cannot settle every question about earlier staging.[^theatre]
 
@@ -36,11 +36,11 @@ Public standing differed between performance traditions. Men played the roles in
 
 The best-known Greek athletic festivals were part of religious calendars. Their schedules differed: Olympia and Delphi held major games every four years, Nemea and Isthmia every two. Nemea was a sanctuary and festival centre rather than an ordinary city-state. Competitors and spectators moved between venues, so the festival circuit connected otherwise separate communities. The calendar itself makes clear why “the ancient Olympics” cannot stand for every Greek contest.[^circuit][^nemea]
 
-Athletic prizes also differed. A crown at one sanctuary and valuable olive oil at Athens were not interchangeable rewards. Panathenaic prize amphoras link a civic religious festival to agricultural wealth, pottery production, and an athlete's success. The pictured example shows a *stadion* footrace. Its stylised runners communicate the event and its competitive energy; their appearance is not a measurement of a particular race or proof that every athletic category had identical conditions.[^amphora][^prizes]
+Athletic prizes also differed. A crown at one sanctuary and valuable olive oil at Athens were not interchangeable rewards. Panathenaic prize amphoras link a civic religious festival to agricultural wealth, pottery production, and an athlete's success. The pictured example shows a _stadion_ footrace. Its stylised runners communicate the event and its competitive energy; their appearance is not a measurement of a particular race or proof that every athletic category had identical conditions.[^amphora][^prizes]
 
 ![Black-figure amphora showing three running men.](https://collectionapi.metmuseum.org/api/collection/v1/iiif/255627/541452/main-image)
 
-*Panathenaic prize amphora, Attica, c. 560–550 BCE; signed by Nikias as potter, attributed to the Sikelos Painter. This view shows the footrace side; Athena appears on the other. Ancient representation, photographed in a modern museum. Metropolitan Museum of Art, 1978.11.13, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/255627).*
+_Panathenaic prize amphora, Attica, c. 560–550 BCE; signed by Nikias as potter, attributed to the Sikelos Painter. This view shows the footrace side; Athena appears on the other. Ancient representation, photographed in a modern museum. Metropolitan Museum of Art, 1978.11.13, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/255627)._
 
 Gender rules depended on the activity. The Spartan royal woman Kyniska received Olympic victories in 396 and 392 BCE as the owner of victorious four-horse teams, rather than as their driver. Her case demonstrates both an opening for women and the enormous advantage of wealth. A woman owning a team did not make the men's running and combat events open to women. The separate Heraia at Olympia included girls' races: it would be equally misleading to describe every form of Greek athletics as male-only.[^kyniska][^heraia]
 
@@ -58,9 +58,9 @@ Small-scale leisure is easier to overlook. At sites around Hadrian's Wall, archa
 
 ![Stone gaming board with counters, dice, and cylindrical gaming equipment from Corbridge.](https://www.english-heritage.org.uk/siteassets/home/learn/board-games/roman_board_2.jpg)
 
-*Gaming equipment from Corbridge, Roman Britain; English Heritage dates the displayed group to the second–third centuries CE. This is a modern arrangement of ancient objects, not an excavated game frozen in progress. English Heritage / The Trustees of the Corbridge Excavation Fund; rights retained by English Heritage. [Collection record](https://artsandculture.google.com/asset/gaming-board-with-counters-die-and-shaker/jAEST4BSjCqZmQ?hl=en).*
+_Gaming equipment from Corbridge, Roman Britain; English Heritage dates the displayed group to the second–third centuries CE. This is a modern arrangement of ancient objects, not an excavated game frozen in progress. English Heritage / The Trustees of the Corbridge Excavation Fund; rights retained by English Heritage. [Collection record](https://artsandculture.google.com/asset/gaming-board-with-counters-die-and-shaker/jAEST4BSjCqZmQ?hl=en)._
 
-Identifying the pieces does not always recover the game. A fragment may not preserve a board's original dimensions, and rules for *ludus latrunculorum*, commonly associated with strategic counter play, are incompletely known. Modern playable reconstructions should be labelled as reconstructions. A Roman grid is not evidence for chess, and the presence of dice does not prove that every game in that room used the same rules or involved money.[^board]
+Identifying the pieces does not always recover the game. A fragment may not preserve a board's original dimensions, and rules for _ludus latrunculorum_, commonly associated with strategic counter play, are incompletely known. Modern playable reconstructions should be labelled as reconstructions. A Roman grid is not evidence for chess, and the presence of dice does not prove that every game in that room used the same rules or involved money.[^board]
 
 ## Festivals and the changing year
 
@@ -79,25 +79,47 @@ A useful adaptation gives a festival both visible attractions and a working popu
 ## Sources and evidence notes
 
 [^vases]: Metropolitan Museum of Art, [Athenian Vase Painting: Black- and Red-Figure Techniques](https://www.metmuseum.org/essays/athenian-vase-painting-black-and-red-figure-techniques), on forming, decorating, and firing vessels and their different functions. The two techniques coexisted; introduction of red-figure did not instantly end black-figure production.
+
 [^amphora]: Metropolitan Museum of Art, [terracotta Panathenaic prize amphora, 1978.11.13](https://www.metmuseum.org/art/collection/search/255627). The catalogue distinguishes the signed potter from the attributed painter and identifies the race scene and Athena. The discussion of otherwise unnamed workshop labour is an interpretation of the object's production requirements.
-[^workshops]: Maxwell L. Anderson, [Pompeian Frescoes in The Metropolitan Museum of Art](https://resources.metmuseum.org/resources/metpublications/pdf/Pompeian_Frescoes_in_the_Metropolitan_Museum_of_Art_The_Metropolitan_Museum_of_Art_Bulletin_v_45_no_3_Winter_1987_1988.pdf), *Metropolitan Museum of Art Bulletin* 45.3 (1987–88), on probable cooperative workshops. This is a reconstruction of organisation, not a roster of the workers in every house.
+
+[^workshops]: Maxwell L. Anderson, [Pompeian Frescoes in The Metropolitan Museum of Art](https://resources.metmuseum.org/resources/metpublications/pdf/Pompeian_Frescoes_in_the_Metropolitan_Museum_of_Art_The_Metropolitan_Museum_of_Art_Bulletin_v_45_no_3_Winter_1987_1988.pdf), _Metropolitan Museum of Art Bulletin_ 45.3 (1987–88), on probable cooperative workshops. This is a reconstruction of organisation, not a roster of the workers in every house.
+
 [^painting]: Metropolitan Museum of Art, [Roman Painting](https://www.metmuseum.org/essays/roman-painting), on painted interiors, the Campanian evidence, and the conventional chronological styles. These classifications are particularly grounded in Italian survival.
+
 [^colour]: J. Paul Getty Museum, [The Color of Life](https://www.getty.edu/art/exhibitions/color_of_life/), especially “Reconstructing Ancient Color.” The museum explicitly describes modern colour reconstructions as hypothetical.
+
 [^copies]: Metropolitan Museum of Art, [Roman Copies of Greek Statues](https://www.metmuseum.org/essays/roman-copies-of-greek-statues), on copies, variants, adaptations, and Roman commissions.
+
 [^music]: Colette and Seán Hemingway, [Music in Ancient Greece](https://www.metmuseum.org/essays/music-in-ancient-greece), Metropolitan Museum of Art. Evidence for practice is richer than surviving notation; this chapter does not adopt a numerical claim about how many Greek men could play an instrument.
+
 [^aulos]: Stefan Hagel, Austrian Academy of Sciences, [The Aulos](https://www.oeaw.ac.at/kal/agm/aulos/index.htm), including experimental recordings and the distinction between earlier instruments and elaborate Hellenistic mechanisms.
+
 [^education]: Ure Museum, University of Reading, [The Well-tempered Lyre: Music Education in Ancient Greece](https://collections.reading.ac.uk/ure-museum/explore/online-exhibitions/well-tempered-lyre/), including children's instruments, teaching scenes, Aristotle's preferences, and girls' choruses. The exhibit identifies its playable instrument replicas as modern.
+
 [^theatre]: Colette Hemingway, [Theater in Ancient Greece](https://www.metmuseum.org/essays/theater-in-ancient-greece), Metropolitan Museum of Art, for festival context, genres, and the problem of later rebuilding.
-[^actors]: *The Cambridge Dictionary of Classical Civilization*, [“Actors and Actresses”](https://assets.cambridge.org/97805214/83131/excerpt/9780521483131_excerpt.htm), on Greek competitions, professional associations, mime actresses, and the differing status of performers. Occupational *infamia* should not be mistaken for the proposition that every performer was enslaved.
+
+[^actors]: _The Cambridge Dictionary of Classical Civilization_, [“Actors and Actresses”](https://assets.cambridge.org/97805214/83131/excerpt/9780521483131_excerpt.htm), on Greek competitions, professional associations, mime actresses, and the differing status of performers. Occupational _infamia_ should not be mistaken for the proposition that every performer was enslaved.
+
 [^circuit]: Open University, [The Broader Context: Other Athletic Festivals in Ancient Greece](https://www.open.edu/openlearn/history-the-arts/the-ancient-olympics-bridging-past-and-present/content-section-3), on the four-festival circuit and differing schedules.
+
 [^nemea]: Nemea Center for Classical Archaeology, University of California, Berkeley, [Nemea: A Guide to the Site and Museum](https://nemeacenter.berkeley.edu/publications/nemea-guide-site-and-museum), on the sanctuary's function and biennial festival.
-[^prizes]: American School of Classical Studies at Athens, [*The Games at Athens*, Agora Picture Book 25](https://www.agathe.gr/file?field=PDF&id=Agora%3APublication%3AAgora+Picture+Book+25&path=%2FAgora%2FPDFs%2FPicture+Books%2FAgora+Picture+Book+25.pdf), on athletic prizes and the distinction between Panathenaic oil and crown contests.
+
+[^prizes]: American School of Classical Studies at Athens, [_The Games at Athens_, Agora Picture Book 25](https://www.agathe.gr/file?field=PDF&id=Agora%3APublication%3AAgora+Picture+Book+25&path=%2FAgora%2FPDFs%2FPicture+Books%2FAgora+Picture+Book+25.pdf), on athletic prizes and the distinction between Panathenaic oil and crown contests.
+
 [^kyniska]: International Olympic Committee, [The All-time Greats of the Ancient Olympic Games](https://www.olympics.com/ioc/ancient-olympic-games/all-time-greats), “Kyniska of Sparta.” Only the dated ownership victories are used here; colourful legends about other athletes are not treated as established biography.
+
 [^heraia]: Foundation of the Hellenic World, [The Heraia](https://www.ime.gr/olympics/ancient/en/204a.html), on the girls' races reported by Pausanias and women's equestrian ownership. Different festivals had different eligibility rules.
+
 [^chariots]: University of British Columbia teaching sourcebook, [The Charioteers, the Teams and the Horses](https://pressbooks.bccampus.ca/spectaclesintheromanworldsourcebook/chapter/the-charioteers-the-teams-and-the-horses/), with ancient passages on factions and fandom. Statements about stable work describe the supporting requirements of racing, not a calculated employment total.
+
 [^gladiators]: Marlee Miller, [Gladiators: Types and Training](https://www.metmuseum.org/essays/gladiators-types-and-training), Metropolitan Museum of Art, on equipment, training, personnel, and organisation. The legal discussion here is deliberately narrower than the essay's rhetorical description of loss of “personhood.”
+
 [^arena]: Museum of Art and Archaeology, University of Missouri, [The Roman Games](https://maa.missouri.edu/sites/default/files/file-uploads/2022-06/The%20Roman%20Games.pdf), distinguishing arena events and explaining that gladiatorial combat did not invariably end in death.
+
 [^board]: English Heritage, [History of Board Games](https://www.english-heritage.org.uk/learn/histories/board-games/), section on Roman gaming finds and the uncertainty of rules; [Corbridge collection record](https://artsandculture.google.com/asset/gaming-board-with-counters-die-and-shaker/jAEST4BSjCqZmQ?hl=en) supplies the displayed group's date, materials, and credit. Neither source identifies a preserved game in progress.
-[^saturnalia]: Ancient accounts assembled in James Grout's [Saturnalia](https://penelope.uchicago.edu/encyclopaedia_romana/calendar/saturnalia.html), hosted by the University of Chicago, especially Macrobius 1.10, Seneca *Letters* 18, and Petronius 58. Their literary settings and different dates matter; no direct derivation of Christmas is asserted here.
-[^tokens]: Clare Rowan, [Cult, Euergetism and the Imagery of Festivals](https://www.cambridge.org/core/books/tokens-and-social-life-in-roman-imperial-italy/cult-euergetism-and-the-imagery-of-festivals/D141905AB96C24EC0F85DEFC45ABAB72), in *Tokens and Social Life in Roman Imperial Italy* (2023), on material associations and the limits of identifying particular festival uses.
+
+[^saturnalia]: Ancient accounts assembled in James Grout's [Saturnalia](https://penelope.uchicago.edu/encyclopaedia_romana/calendar/saturnalia.html), hosted by the University of Chicago, especially Macrobius 1.10, Seneca _Letters_ 18, and Petronius 58. Their literary settings and different dates matter; no direct derivation of Christmas is asserted here.
+
+[^tokens]: Clare Rowan, [Cult, Euergetism and the Imagery of Festivals](https://www.cambridge.org/core/books/tokens-and-social-life-in-roman-imperial-italy/cult-euergetism-and-the-imagery-of-festivals/D141905AB96C24EC0F85DEFC45ABAB72), in _Tokens and Social Life in Roman Imperial Italy_ (2023), on material associations and the limits of identifying particular festival uses.
+
 [^ravenna]: UNESCO World Heritage Centre, [Early Christian Monuments of Ravenna](https://whc.unesco.org/en/list/788/), for fifth- and sixth-century buildings and their artistic connections. The surviving monuments have later alterations and conservation histories.

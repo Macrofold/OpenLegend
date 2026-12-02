@@ -8,12 +8,12 @@ Western Han ruled from **Chang'an**, in the Guanzhong basin; Eastern Han, establ
 
 The capital was only one social world:
 
-| Setting | Distinctive concerns |
-|---|---|
-| Chang'an and Luoyang | Palaces, officials, formal markets, elite households, and substantial demands for supplies |
-| Guanzhong farming country | Millet harvests, storage, household labor, taxes, and access to tools |
-| Changsha in the south | A regional aristocratic environment exceptionally visible through the Mawangdui tombs |
-| Dunhuang and the northwestern military corridor | Garrisons, documents, transport, animal care, desert conditions, and imported supplies |
+| Setting                                            | Distinctive concerns                                                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Chang'an and Luoyang                               | Palaces, officials, formal markets, elite households, and substantial demands for supplies           |
+| Guanzhong farming country                          | Millet harvests, storage, household labor, taxes, and access to tools                                |
+| Changsha in the south                              | A regional aristocratic environment exceptionally visible through the Mawangdui tombs                |
+| Dunhuang and the northwestern military corridor    | Garrisons, documents, transport, animal care, desert conditions, and imported supplies               |
 | Xiongnu territories beyond and across the frontier | Mobile herding, political alliances, their own production systems, and selective use of traded goods |
 
 These distinctions prevent a silken court robe or an official's advice from becoming a description of every Han subject.[^millet][^food][^wood][^xiongnu]
@@ -34,7 +34,7 @@ Archaeobotanical analysis of model granaries from a late Western Han tomb at **L
 
 ![A ceramic model of a cylindrical granary with a roof and raised feet](https://images.metmuseum.org/CRDImages/as/original/40798.jpg)
 
-*Han granary model, first–second century CE, green lead-glazed earthenware; the supplied museum photograph is monochrome. It shows the importance of storage in funerary provision, not the dimensions of a real granary. Met 93.1.247; Public Domain / CC0.*[^granary]
+_Han granary model, first–second century CE, green lead-glazed earthenware; the supplied museum photograph is monochrome. It shows the importance of storage in funerary provision, not the dimensions of a real granary. Met 93.1.247; Public Domain / CC0._[^granary]
 
 Burial models also depict wells, farmyards, animal pens, and multistory estate towers. Their makers drew upon recognizable structures, but the miniature farm was intended to support or express a dead person's continuing prosperity. These are especially informative about elite aspirations and building forms; they cannot be scaled up mechanically into ordinary village plans.[^models]
 
@@ -50,7 +50,7 @@ Han family life included hierarchy and obligations to ancestors, but actual law 
 
 ![Three painted ceramic figures: a dancer and two seated musicians](https://images.metmuseum.org/CRDImages/as/original/DP-46741-001.jpg)
 
-*Dancer and Musicians, first century BCE–first century CE. The Met identifies the performance as the “seven dish dance”; only one original dish survives. These funerary figures show movement, long sleeves, seated music-making, and remaining pigment, not a complete reconstruction of a performance. Met 1994.605.85a–c; Public Domain / CC0.*[^dance]
+_Dancer and Musicians, first century BCE–first century CE. The Met identifies the performance as the “seven dish dance”; only one original dish survives. These funerary figures show movement, long sleeves, seated music-making, and remaining pigment, not a complete reconstruction of a performance. Met 1994.605.85a–c; Public Domain / CC0._[^dance]
 
 Entertainment required trained bodies and repeated practice. Dance, instrumental music, and clapping could be represented as desirable provision for the afterlife. Such figures help recover performers and textile movement that a list of dynasties would miss.[^dance]
 
@@ -79,23 +79,43 @@ Compare the later [Hangzhou dossier](../../../world_history/profiles/east-asia-a
 ## Sources and further reading
 
 [^han]: Metropolitan Museum, [Han Dynasty](https://www.metmuseum.org/essays/han-dynasty-206-b-c-220-a-d), chronology and capitals. Its broad comparison between ancient and modern boundaries is not adopted here.
+
 [^smithsonian]: Smithsonian National Museum of Asian Art, [Han dynasty](https://asia-archive.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-dynasty/han-dynasty/), chronology and institutions.
-[^recruitment]: Hans Bielenstein, [“Civil service recruitment”](https://www.cambridge.org/core/books/abs/bureaucracy-of-han-times/civil-service-recruitment/9334C1BD771968D5690197868D38DF38), in *The Bureaucracy of Han Times*, 1980; publisher's extract consulted.
-[^markets]: Michael Nylan and Griet Vankeerberghen, eds., [*Chang'an 26 BCE: An Augustan Age in China*](https://api.pageplace.de/preview/DT0400.9780295806419_A26577264/preview-9780295806419_A26577264.pdf), accessible indexed publisher-preview passage on markets.
+
+[^recruitment]: Hans Bielenstein, [“Civil service recruitment”](https://www.cambridge.org/core/books/abs/bureaucracy-of-han-times/civil-service-recruitment/9334C1BD771968D5690197868D38DF38), in _The Bureaucracy of Han Times_, 1980; publisher's extract consulted.
+
+[^markets]: Michael Nylan and Griet Vankeerberghen, eds., [_Chang'an 26 BCE: An Augustan Age in China_](https://api.pageplace.de/preview/DT0400.9780295806419_A26577264/preview-9780295806419_A26577264.pdf), accessible indexed publisher-preview passage on markets.
+
 [^taxes]: [“Economic Institutions in the Qin and Han Dynasties: the Governance of a Unified Empire”](https://doi.org/10.1163/23521341-12340212), 2026; indexed discussion of excavated tax evidence consulted.
+
 [^agriculture]: Francesca Bray, [“Agricultural Technology and Agrarian Change in Han China”](https://www.cambridge.org/core/journals/early-china/article/agricultural-technology-and-agrarian-change-in-han-china/8E295AB5A3E7688752C352A171070664), abstract consulted; an influential social interpretation, not a uniform regional timetable.
+
 [^millet]: Jingwen Liao and colleagues, [“The Millet of the Matter”](https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2022.929047/full), 2022, original plant-remains analysis.
+
 [^granary]: Metropolitan Museum, [Model of a granary](https://www.metmuseum.org/art/collection/search/51229), 93.1.247.
+
 [^models]: Metropolitan Museum, [“Modeling the World”](https://www.metmuseum.org/it/perspectives/modeling-the-world-ancient-architectural-models), architectural models and their interpretive context.
-[^food]: Smithsonian, [*Art and Archaeology of Ancient China*](https://asia-archive.si.edu/wp-content/uploads/2020/05/Art-and-Archaeology-of-Ancient-China.pdf), food and Mawangdui sections. Modern retrospective diagnoses are not needed for this account.
+
+[^food]: Smithsonian, [_Art and Archaeology of Ancient China_](https://asia-archive.si.edu/wp-content/uploads/2020/05/Art-and-Archaeology-of-Ancient-China.pdf), food and Mawangdui sections. Modern retrospective diagnoses are not needed for this account.
+
 [^gowns]: Hunan Provincial Department of Culture and Tourism, [curator's description of the Mawangdui gauze gowns](https://whhlyt.hunan.gov.cn/whhlyt/english/News/Updates/202406/t20240614_33327960.html), 2024.
+
 [^family]: Anne Behnke Kinney, [“Husbands and Wives in Qin and Han-Dynasty Bamboo Legal Texts”](https://www.cambridge.org/core/journals/journal-of-chinese-history/article/abs/husbands-and-wives-in-qin-and-handynasty-bamboo-legal-texts/6331B92A252A6F8523BFF820F9E96E04), 2022; abstract consulted.
-[^banzhao]: Columbia University, [excerpts from Ban Zhao's *Admonitions for Women*](https://miscredirect-prod.cc.columbia.edu/main_pop/ps/ps_china-banzhao-admonitions.htm), translated primary text and introduction.
+
+[^banzhao]: Columbia University, [excerpts from Ban Zhao's _Admonitions for Women_](https://miscredirect-prod.cc.columbia.edu/main_pop/ps/ps_china-banzhao-admonitions.htm), translated primary text and introduction.
+
 [^dance]: Metropolitan Museum, [Dancer and Musicians](https://www.metmuseum.org/art/collection/search/44386), 1994.605.85a–c.
+
 [^iron]: Donald B. Wagner, [“Technology as seen through the case of ferrous metallurgy in Han China”](https://www.donwagner.dk/EncIt/EncIt.html), archaeology, production processes, and monopoly debates.
+
 [^crossbow]: Henan Museum, [Crossbow Trigger Mechanism](https://english.chnmus.net/en/collection/details.html?id=418119599454061502), excavated Xinye object.
+
 [^wood]: British Library / International Dunhuang Programme, [“Beyond Paper: Wood”](https://idp.bl.uk/blog/beyond-paper-3000-years-of-chinese-writing-wood/), the 59 BCE almanac.
+
 [^paper]: University of Oxford, [Origins of paper](https://www.cabinet.ox.ac.uk/origins-paper), archaeological evidence and Cai Lun tradition.
+
 [^xiongnu]: [“Prehistoric Mongolian Archaeology in the Early 21st Century”](https://doi.org/10.1007/s10814-020-09152-y), 2021, synthesis of Xiongnu settlement, production, and exchange research.
-[^weilue]: Yu Huan, [*Weilue: The Peoples of the West*](https://depts.washington.edu/silkroad/texts/weilue/weilue.html), third-century text, John E. Hill's annotated draft translation, University of Washington; includes discussion of the *Hou Hanshu* embassy report.
+
+[^weilue]: Yu Huan, [_Weilue: The Peoples of the West_](https://depts.washington.edu/silkroad/texts/weilue/weilue.html), third-century text, John E. Hill's annotated draft translation, University of Washington; includes discussion of the _Hou Hanshu_ embassy report.
+
 [^northern]: Metropolitan Museum, [Period of the Northern and Southern Dynasties](https://www.metmuseum.org/ja/essays/period-of-the-northern-and-southern-dynasties-386-589), regional artistic and religious changes.

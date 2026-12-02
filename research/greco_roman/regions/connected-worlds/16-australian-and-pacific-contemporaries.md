@@ -40,7 +40,7 @@ Phase 4 spans approximately 2,000–1,100 years ago. Narrow field ditches connec
 
 ![Excavated Phase 4 field ditch at Kuk](https://press-files.anu.edu.au/downloads/press/n2540/html/image/fig1403.jpg)
 
-*Kuk Phase 4 ditch, partly recut; Murray Woods, 1972, Kuk archive, ANU Press figure 14.3. The phase extends beyond 600 CE. A later Phase 6 house floor lies above; an earlier Phase 3 ditch crosses the foreground. External reference; image reuse permission not assumed.*
+_Kuk Phase 4 ditch, partly recut; Murray Woods, 1972, Kuk archive, ANU Press figure 14.3. The phase extends beyond 600 CE. A later Phase 6 house floor lies above; an earlier Phase 3 ditch crosses the foreground. External reference; image reuse permission not assumed._
 
 The practical implication is sustained work: moving water, reopening channels, and deciding when to fallow. These works required cooperation without identifying a king. The excavators distinguish archaeology from ethnographic estimates of gender, labor, and yields; modern experiments are not measured ancient harvests.[^kukfour]
 
@@ -78,22 +78,40 @@ For Open Legend, the strongest optional inspirations are relationships demonstra
 
 ## Sources
 
-[^tarkine]: Australian Heritage Council, [*The Tarkine: final assessment*](https://www.dcceew.gov.au/sites/default/files/env/pages/d3456005-87a2-4c69-beb9-3223499797bf/files/final-assessment.pdf), pp. 26–27. Distinguishes the broader occupation from upper hut depressions and discusses seasonal faunal evidence. Population and calorie estimates are models, not adopted here as counts.
+[^tarkine]: Australian Heritage Council, [_The Tarkine: final assessment_](https://www.dcceew.gov.au/sites/default/files/env/pages/d3456005-87a2-4c69-beb9-3223499797bf/files/final-assessment.pdf), pp. 26–27. Distinguishes the broader occupation from upper hut depressions and discusses seasonal faunal evidence. Population and calorie estimates are models, not adopted here as counts.
+
 [^westpoint]: Australian Government DCCEEW, [“Western Tasmania Aboriginal Cultural Landscape”](https://www.dcceew.gov.au/parks-heritage/heritage/places/national/western-tasmania). Regional heritage synthesis, not a single-phase house plan.
-[^westcollection]: Sarah Phear and Mary Clare Swete Kelly, [*Rescuing the Remains: the Archaeology and Natural History Stores in Weston*, part 1](https://www.museum-sos.org/docs/WestonStoreReportPart1.pdf), section “West Point excavation.” Firsthand collections assessment of Rhys Jones's excavated material.
+
+[^westcollection]: Sarah Phear and Mary Clare Swete Kelly, [_Rescuing the Remains: the Archaeology and Natural History Stores in Weston_, part 1](https://www.museum-sos.org/docs/WestonStoreReportPart1.pdf), section “West Point excavation.” Firsthand collections assessment of Rhys Jones's excavated material.
+
 [^mounds]: First Peoples–State Relations, Victoria, [“Aboriginal mounds”](https://www.firstpeoplesrelations.vic.gov.au/fact-sheet-aboriginal-mounds). Broad chronology and formation processes; individual sites require individual dating.
-[^ovens]: [“Re-Creating an Aboriginal Earth Oven with Clayey Heating Elements: Experimental Archaeology and Paleodietary Implications”](https://af.exarc.net/issue-2018-2/ea/re-creating-aboriginal-earth-oven-clayey-heating-elements-experimental-archaeology-and-paleodietary), *EXARC Journal* (2018). Experimental and archaeological evidence distinguished from nineteenth-century descriptions.
-[^muldoons]: Ian J. McNiven et al., [“Dating Aboriginal stone-walled fishtraps at Lake Condah, southeast Australia”](https://doi.org/10.1016/j.jas.2011.09.007), *Journal of Archaeological Science* (2012). The early channel and later walls have different dates.
-[^redevelopment]: Ian J. McNiven et al., [“Phased redevelopment of an ancient Gunditjmara fish trap over the past 800 years: Muldoons Trap Complex…”](https://doi.org/10.1080/03122417.2015.11682064), *Australian Archaeology* (2015). Long hiatus, later barrier, and staged elaboration; local site history is not a claim of regional abandonment.
+
+[^ovens]: [“Re-Creating an Aboriginal Earth Oven with Clayey Heating Elements: Experimental Archaeology and Paleodietary Implications”](https://af.exarc.net/issue-2018-2/ea/re-creating-aboriginal-earth-oven-clayey-heating-elements-experimental-archaeology-and-paleodietary), _EXARC Journal_ (2018). Experimental and archaeological evidence distinguished from nineteenth-century descriptions.
+
+[^muldoons]: Ian J. McNiven et al., [“Dating Aboriginal stone-walled fishtraps at Lake Condah, southeast Australia”](https://doi.org/10.1016/j.jas.2011.09.007), _Journal of Archaeological Science_ (2012). The early channel and later walls have different dates.
+
+[^redevelopment]: Ian J. McNiven et al., [“Phased redevelopment of an ancient Gunditjmara fish trap over the past 800 years: Muldoons Trap Complex…”](https://doi.org/10.1080/03122417.2015.11682064), _Australian Archaeology_ (2015). Long hiatus, later barrier, and staged elaboration; local site history is not a claim of regional abandonment.
+
 [^kukoverview]: UNESCO, [“Kuk Early Agricultural Site”](https://whc.unesco.org/en/list/887/). Long agricultural antecedents.
-[^kukthree]: Tim Denham, Jack Golson, and Philip Hughes, [“Phase 3: The Emergence of Ditches”](https://press-files.anu.edu.au/downloads/press/n2540/html/ch13.xhtml), in *Ten Thousand Years of Cultivation at Kuk Swamp* (ANU Press, 2017). Includes regional digging-stick dates and uncertainty in particular channels.
+
+[^kukthree]: Tim Denham, Jack Golson, and Philip Hughes, [“Phase 3: The Emergence of Ditches”](https://press-files.anu.edu.au/downloads/press/n2540/html/ch13.xhtml), in _Ten Thousand Years of Cultivation at Kuk Swamp_ (ANU Press, 2017). Includes regional digging-stick dates and uncertainty in particular channels.
+
 [^kukfour]: Tim Bayliss-Smith, Jack Golson, and Philip Hughes, [“Phase 4: Major Disposal Channels, Slot-Like Ditches and Grid-Patterned Fields”](https://press-files.anu.edu.au/downloads/press/n2540/html/ch14.xhtml), same volume. Field archaeology is distinguished from crop, labor, and social reconstructions; figure 14.3 supplies the illustration.
-[^talasiu]: Geoffrey Clark et al., [“Early settlement and subsistence on Tongatapu… insights from a 2700–2650 cal BP midden deposit”](https://researchonline.jcu.edu.au/40313/), *Journal of Archaeological Science: Reports* 3 (2015), [DOI](https://doi.org/10.1016/j.jasrep.2015.08.005). Mixed foods and changing lagoon ecology.
-[^tongapottery]: David V. Burley, Sean P. Connaughton, and Geoffrey Clark, [“Early cessation of ceramic production for ancestral Polynesian society in Tonga”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0193166), *PLOS ONE* (2018). A specific chronological argument; not a pan-Pacific ceramic endpoint.
+
+[^talasiu]: Geoffrey Clark et al., [“Early settlement and subsistence on Tongatapu… insights from a 2700–2650 cal BP midden deposit”](https://researchonline.jcu.edu.au/40313/), _Journal of Archaeological Science: Reports_ 3 (2015), [DOI](https://doi.org/10.1016/j.jasrep.2015.08.005). Mixed foods and changing lagoon ecology.
+
+[^tongapottery]: David V. Burley, Sean P. Connaughton, and Geoffrey Clark, [“Early cessation of ceramic production for ancestral Polynesian society in Tonga”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0193166), _PLOS ONE_ (2018). A specific chronological argument; not a pan-Pacific ceramic endpoint.
+
 [^tattoo]: Geoffrey Clark and Michelle Langley, [“Ancient Tattooing in Polynesia”](https://doi.org/10.1080/15564894.2018.1561558), published online 2019; [ANU research record](https://researchportalplus.anu.edu.au/en/publications/ancient-tattooing-in-polynesia/). AMS dating and use-trace analysis of Tongatapu combs.
+
 [^tattooreport]: Griffith University, [“Tools in world's oldest tattoo kit made from human bone”](https://news.griffith.edu.au/2019/03/05/tools-in-worlds-oldest-tattoo-kit-made-from-human-bone/) (2019). Researchers' descriptions of materials, repair, and missing container; its broad superlative is not necessary to the chapter's claim.
-[^talasiuritual]: Frédérique Valentin et al., [“Mortuary practices of the first Polynesians…”](https://doi.org/10.15184/aqy.2020.89), *Antiquity* 94 (2020). Early and later mortuary evidence compared, without assuming identical institutions.
-[^toaga]: Fiona Petchey and Patrick V. Kirch, [“The importance of shell: Redating of the To‘aga site…”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0211990), *PLOS ONE* (2019). Dates are modeled probability ranges, not exact founding years.
-[^samoaceramics]: Ethan E. Cochrane et al., [“Plainware ceramics from Sāmoa: Insights into ceramic chronology, cultural transmission, and selection among colonizing populations”](https://www.sciencedirect.com/science/article/pii/S0278416513000500), *Journal of Anthropological Archaeology* (2013). Local ceramic variation.
+
+[^talasiuritual]: Frédérique Valentin et al., [“Mortuary practices of the first Polynesians…”](https://doi.org/10.15184/aqy.2020.89), _Antiquity_ 94 (2020). Early and later mortuary evidence compared, without assuming identical institutions.
+
+[^toaga]: Fiona Petchey and Patrick V. Kirch, [“The importance of shell: Redating of the To‘aga site…”](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0211990), _PLOS ONE_ (2019). Dates are modeled probability ranges, not exact founding years.
+
+[^samoaceramics]: Ethan E. Cochrane et al., [“Plainware ceramics from Sāmoa: Insights into ceramic chronology, cultural transmission, and selection among colonizing populations”](https://www.sciencedirect.com/science/article/pii/S0278416513000500), _Journal of Anthropological Archaeology_ (2013). Local ceramic variation.
+
 [^samoalater]: Timothy Rieth and David Addison, [“How Dark Are They? The Sāmoan Dark Ages, ~1500–1000 BP”](https://www.academia.edu/37628963/Rieth_and_Addison_2008_Samoa_Dark_Ages_pdf) (2008). Author-hosted research on Tutuila's first-millennium-CE sequence and ceramic endpoint; “Dark Ages” describes archaeological visibility, not cultural incapacity.
-[^eastpolynesia]: Janet M. Wilmshurst et al., [“High-precision radiocarbon dating shows recent and rapid initial human colonization of East Polynesia”](https://doi.org/10.1073/pnas.1015876108), *PNAS* (2011), together with the [published chronological critique](https://pmc.ncbi.nlm.nih.gov/articles/PMC3111300/). The later settlement horizon is relevant here; exact island dates are not treated as unanimously fixed.
+
+[^eastpolynesia]: Janet M. Wilmshurst et al., [“High-precision radiocarbon dating shows recent and rapid initial human colonization of East Polynesia”](https://doi.org/10.1073/pnas.1015876108), _PNAS_ (2011), together with the [published chronological critique](https://pmc.ncbi.nlm.nih.gov/articles/PMC3111300/). The later settlement horizon is relevant here; exact island dates are not treated as unanimously fixed.

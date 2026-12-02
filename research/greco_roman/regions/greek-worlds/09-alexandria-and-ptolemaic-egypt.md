@@ -14,7 +14,7 @@ The **Pharos**, built in the third century BCE, linked royal display to maritime
 
 ![Painted limestone funerary slab of Isidoros, with a standing cloaked man and two smaller figures](https://collectionapi.metmuseum.org/api/collection/v1/iiif/247109/1368574/main-image)
 
-*Isidoros's funerary slab, second half of the third century BCE, limestone and paint, 41.9 cm high. Met 04.17.4, [object record](https://www.metmuseum.org/art/collection/search/247109), Public Domain. The paint is faint; the scene is an ancient commemoration, not a modern illustration of a typical family.*[^5]
+_Isidoros's funerary slab, second half of the third century BCE, limestone and paint, 41.9 cm high. Met 04.17.4, [object record](https://www.metmuseum.org/art/collection/search/247109), Public Domain. The paint is faint; the scene is an ancient commemoration, not a modern illustration of a typical family._[^5]
 
 The slab reportedly comes from Alexandria's eastern cemetery at Hadra. Its inscription identifies **Isidoros as a Galatian**, while his name invokes the Egyptian goddess Isis. He wears a cloak in a Greek pictorial idiom. These details can coexist in one person's memorial; they do not permit us to assign him a simple modern nationality or infer his spoken languages from his clothes. The Met describes a soldier with two small female figures who may be his children; the ISAW exhibition offers a different interpretation of those figures. Their exact relationship should remain open.[^5][^6]
 
@@ -52,7 +52,7 @@ The standing **temple of Horus at Edfu** began in **237 BCE**, with its final wo
 
 ![Large painted pottery jar from a Ptolemaic burial at Thebes, with a bowl used as a lid](https://collectionapi.metmuseum.org/api/collection/v1/iiif/571626/1213946/main-image)
 
-*Painted jar, late third–second century BCE, from a burial in the Asasif at Thebes; the jar is 62 cm high. Met 13.180.34a, [object record](https://www.metmuseum.org/art/collection/search/571626), Public Domain. The bowl shown above it served as a lid. Modern metal supports are museum equipment.*[^13]
+_Painted jar, late third–second century BCE, from a burial in the Asasif at Thebes; the jar is 62 cm high. Met 13.180.34a, [object record](https://www.metmuseum.org/art/collection/search/571626), Public Domain. The bowl shown above it served as a lid. Modern metal supports are museum equipment._[^13]
 
 This jar combines a substantial storage form with painted plant motifs. It came from a Ptolemaic burial, so it should not be captioned as a kitchen vessel found beside a cooking hearth. Comparable large jars in these tombs held food offerings or materials associated with mummification; the record does not establish this jar's exact original contents. Practical ceramic forms could participate in funerary provision, and a vessel's archaeological setting matters as much as its appearance.[^13]
 
@@ -73,15 +73,27 @@ A coastal capital and an inland estate village can share a ruler while offering 
 Sources checked 2 December 2026. Papyri and excavated objects offer unusually close views of particular transactions; their survival is geographically and socially uneven. The two linked museum images were downloaded temporarily and visually inspected; provenance and reuse cautions are recorded in the [Greek image register](../../reference/greek-image-register.md).
 
 [^1]: Marsha Hill, Met, [“Egypt in the Ptolemaic Period”](https://www.metmuseum.org/essays/egypt-in-the-ptolemaic-period), political chronology, regional religious centers, and context-dependent royal representation.
+
 [^2]: Centre d'Études Alexandrines, [“The water system of Alexandria”](https://www.cealex.org/research/ancient-studies/the-water-system-of-alexandria/), archaeological distinction between Ptolemaic galleries/wells and later cistern systems. Substantive indexed project text was accessible; the direct page presented an access-verification screen.
+
 [^3]: Centre d'Études Alexandrines, [Pharos project](https://pharos.cealex.org/home/) and [research project description](https://pharos.cealex.org/the-pharos-project/). Surviving components are distinguished here from complete reconstructions.
+
 [^4]: Centre d'Études Alexandrines, [“The necropoleis”](https://www.cealex.org/research/excavations-in-the-process-of-being-published/the-necropoleis/), indexed project description and excavated eastern/western cemeteries.
+
 [^5]: Met, [“Painted limestone funerary slab with a soldier standing at ease,” 04.17.4](https://www.metmuseum.org/art/collection/search/247109), dating, material, surviving costume, and qualified identification of the smaller figures.
+
 [^6]: Institute for the Study of the Ancient World, NYU, [“Funerary Stela of Isidoros”](https://isaw.nyu.edu/exhibitions/wgre/highlights/funerary-stela-of-isidoros), Hadra provenance and inscription. Its proposed interpretation of the smaller figures differs from the Met's; neither is presented as certain.
+
 [^7]: UCL Digital Egypt, [Ptolemaic-period guided tour](https://www.ucl.ac.uk/museums-static/digitalegypt/main/guideptolemaic.html), scripts and material culture. Its statement dating Alexander's conquest to 323 BCE is erroneous; the chronology used here follows the Met's 332 BCE.
+
 [^8]: University of Michigan Library, [“Snapshots of Daily Life: The Zenon Archive”](https://apps.lib.umich.edu/files/collections/papyrus/exhibits/snapshots/Zenon%20Archive/zenon.html), estate management, personal connections, and the archive's scope. Older biographical conjectures about the later fate of Apollonios are not adopted.
+
 [^9]: [Letters from the Zenon Archive, 256–252 BCE](https://www.attalus.org/docs/zenon_2.html), primary documents in translations including C. C. Edgar: P.Cair.Zen. 59155–59156 on cultivation and plants, 59125 on plantings, 59421 on grain measurement, 59025 on supplies, and 59019 on bone gaming pieces. Editorial reconstruction of individual circumstances is distinguished from the letters' wording; no universal price schedule is inferred.
+
 [^10]: Anna Monte, Berlin Papyrus Collection, [“Marriage contract”](https://berlpap.smb.museum/ehevertrag/?lang=en), P.Eleph. 1, P. 13500, dated 310 BCE in the collection's account; physical document, witnesses, dowry, and contractual provisions.
+
 [^11]: Foy Scalf, American Research Center in Egypt, [“The Rosetta Stone: Unlocking the Ancient Egyptian Language”](https://arce.org/resource/rosetta-stone-unlocking-ancient-egyptian-language/), Memphis decree, royal-priestly exchange, and the Upper Egyptian revolt.
+
 [^12]: Egyptian Ministry of Tourism and Antiquities, [Temple of Edfu](https://egymonuments.gov.eg/en/monuments/temple-of-edfu/); Yale Egyptology, [“Overview of Other Edfu Monuments”](https://egyptology.yale.edu/expeditions/current-expeditions/tell-edfu-project/overview-other-edfu-monuments), earlier cult and construction chronology. The coordination of crafts is an inference from the kinds of work preserved in the building.
+
 [^13]: Met, [“Jar from a tomb,” 13.180.34a](https://www.metmuseum.org/art/collection/search/571626), dimensions, dating, excavation context, lid, and possible functions of this class of funerary vessel.

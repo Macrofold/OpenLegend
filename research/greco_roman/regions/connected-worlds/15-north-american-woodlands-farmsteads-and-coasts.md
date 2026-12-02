@@ -14,7 +14,7 @@ Mound City illustrates a sequence of making and remaking sacred space. Timber bu
 
 ![Nineteenth-century plan of Mound City earthworks](https://www.nps.gov/hocu/learn/historyculture/images/Mound-City-450.jpg?autorotate=false&maxwidth=650)
 
-*Mound City plan published by Ephraim Squier and Edwin Davis, c. 1848, reproduced by the U.S. National Park Service. It records a first-millennium-CE ceremonial complex as understood in the nineteenth century. This is a historical survey drawing, not an ancient plan or a modern photograph; much of the site has subsequently been reconstructed.*
+_Mound City plan published by Ephraim Squier and Edwin Davis, c. 1848, reproduced by the U.S. National Park Service. It records a first-millennium-CE ceremonial complex as understood in the nineteenth century. This is a historical survey drawing, not an ancient plan or a modern photograph; much of the site has subsequently been reconstructed._
 
 ## Food came from a managed woodland
 
@@ -46,7 +46,7 @@ Basketmaker II houses varied across the region. In its western part, shallow pit
 
 ![Modern cutaway reconstruction of a western Mesa Verde Basketmaker II pithouse](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/images/BMII_housing.jpg)
 
-*Modern interpretive drawing of a Basketmaker II house from the western Mesa Verde region, with nearby storage pits. Illustration by Joyce Heuman Kramer; copyright Crow Canyon Archaeological Center, external research reference only. The cutaway explains inferred construction and interior organization; it is not a surviving complete house or a pattern for every southwestern community.*
+_Modern interpretive drawing of a Basketmaker II house from the western Mesa Verde region, with nearby storage pits. Illustration by Joyce Heuman Kramer; copyright Crow Canyon Archaeological Center, external research reference only. The cutaway explains inferred construction and interior organization; it is not a surviving complete house or a pattern for every southwestern community._
 
 Hearths, internal divisions, access routes, and storage are the useful interior details. Later Basketmaker III examples commonly included larger and smaller chambers, more storage, and deeper construction. Their full forms should not simply be copied into a first-century setting. Earth covering could moderate temperature, but it also required substantial wood, labor, maintenance, and choices about smoke and airflow.[^bmthree]
 
@@ -74,7 +74,7 @@ Old Bering Sea traditions are related to this northern setting but are not simpl
 
 ![Engraved Old Bering Sea ivory fragment](https://collectionapi.metmuseum.org/api/collection/v1/iiif/751543/1789106/main-image)
 
-*Possible handle fragment, Old Bering Sea II, Alaska, 100–300 CE; walrus ivory, 26 cm long. Metropolitan Museum of Art, 2019.456.14; Public Domain/CC0. Engraved ornament and a mask-like face are visible; its original function is unresolved. It is not an Ipiutak object or a later ethnographic carving.*
+_Possible handle fragment, Old Bering Sea II, Alaska, 100–300 CE; walrus ivory, 26 cm long. Metropolitan Museum of Art, 2019.456.14; Public Domain/CC0. Engraved ornament and a mask-like face are visible; its original function is unresolved. It is not an Ipiutak object or a later ethnographic carving._
 
 ## Later comparisons without a timeless continent
 
@@ -85,19 +85,35 @@ For Open Legend, useful optional inspirations include a dispersed population cap
 ## Sources
 
 [^ohio]: U.S. National Park Service, [“Ohio's Prehistoric Past”](https://www.nps.gov/articles/000/ohio-s-prehistoric-past.htm), especially the Middle Woodland section. Used for domestic settlement and material movement; broad period summaries are not precise dates for individual sites.
+
 [^moundcity]: U.S. National Park Service, [“Mound City Group”](https://www.nps.gov/hocu/learn/historyculture/mound-city-group.htm). Construction sequence, gathering spaces, and modern restoration are distinguished.
+
 [^farming]: U.S. National Park Service, [“Hopewell Farming”](https://www.nps.gov/hocu/learn/historyculture/hopewell-farming.htm). Eastern Agricultural Complex and mixed subsistence.
+
 [^woodland]: U.S. National Park Service, [“Eastern Woodland Habitat”](https://www.nps.gov/places/woodland-habitat.htm). Forest resources, management, housing materials, and hunting equipment.
+
 [^travel]: U.S. National Park Service, [“Travel or Trade?”](https://www.nps.gov/teachers/classrooms/travel-or-trade.htm) and [map of Hopewell materials](https://www.nps.gov/npgallery/GetAsset/4664cb55-2221-4fc3-89d6-7e819ba8f2a3). Source locations do not establish a single mechanism of exchange.
+
 [^seip]: U.S. National Park Service, [“Seip Earthworks”](https://www.nps.gov/hocu/learn/historyculture/seip-earthworks.htm). Textile preservation, geometry, and restored portions; the page's older phrasing about descendants is not adopted.
+
 [^bmfood]: Crow Canyon Archaeological Center, [“Basketmaker II: Food”](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_II_food.php).
+
 [^beans]: Crow Canyon Archaeological Center, [“Basketmaker III: Food”](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_III_food.php). Explicitly distinguishes Mesa Verde's chronology from the wider Southwest.
+
 [^bmpottery]: Crow Canyon Archaeological Center, [“Basketmaker III: Artifacts”](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_III_artifacts.php) and [overview](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_III_overview.php). The phase continues after 600 CE.
+
 [^bmhousing]: Crow Canyon Archaeological Center, [“Basketmaker II: Housing”](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_II_housing.php). Regional variation and credited reconstruction.
+
 [^bmthree]: Crow Canyon Archaeological Center, [“Basketmaker III: Housing”](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_III_housing.php). Comparative later phase; not every illustrated feature is securely pre-600.
+
 [^bmartifacts]: Crow Canyon Archaeological Center, [“Basketmaker II: Artifacts”](https://crowcanyon.org/EducationProducts/peoples_mesa_verde/basketmaker_II_artifacts.php). Basketry, clothing fragments, grinding equipment, and hunting technology.
-[^hoko]: Dale R. Croes, [“The Significance of the 3000 B.P. Hoko River Waterlogged Fishing Camp…”](https://www.academia.edu/40393242/THE_SIGNIFICANCE_OF_THE_3000_B_P_HOKO_RIVER_WATERLOGGED_FISHING_CAMP_IN_OUR_OVERALL_UNDERSTANDING_OF_SOUTHERN_NORTHWEST_COAST_CULTURAL_EVOLUTION), in *Wet Site Archaeology* (1988), [DOI](https://doi.org/10.1201/9781351077750-10). Author-hosted primary research; the early wet/dry camp and later rockshelter must be separated.
-[^hokostyle]: Dale R. Croes, [“Prehistoric ethnicity on the Northwest Coast of North America: An evaluation of style in basketry and lithics”](https://www.sciencedirect.com/science/article/pii/0278416589900214), *Journal of Anthropological Archaeology* (1989). A comparison of material traditions, not automatic ethnic identification.
+
+[^hoko]: Dale R. Croes, [“The Significance of the 3000 B.P. Hoko River Waterlogged Fishing Camp…”](https://www.academia.edu/40393242/THE_SIGNIFICANCE_OF_THE_3000_B_P_HOKO_RIVER_WATERLOGGED_FISHING_CAMP_IN_OUR_OVERALL_UNDERSTANDING_OF_SOUTHERN_NORTHWEST_COAST_CULTURAL_EVOLUTION), in _Wet Site Archaeology_ (1988), [DOI](https://doi.org/10.1201/9781351077750-10). Author-hosted primary research; the early wet/dry camp and later rockshelter must be separated.
+
+[^hokostyle]: Dale R. Croes, [“Prehistoric ethnicity on the Northwest Coast of North America: An evaluation of style in basketry and lithics”](https://www.sciencedirect.com/science/article/pii/0278416589900214), _Journal of Anthropological Archaeology_ (1989). A comparison of material traditions, not automatic ethnic identification.
+
 [^ipiutak]: U.S. National Park Service, [“Ipiutak National Historic Landmark”](https://home.nps.gov/places/ipiutak-site.htm). Cumulative settlement remains and later population peak are explicitly separated here.
-[^arctic]: Owen K. Mason, [“From the Norton Culture to the Ipiutak Cult in Northwest Alaska”](https://academic.oup.com/edited-volume/34554/chapter-abstract/293195224), in *The Oxford Handbook of the Prehistoric Arctic* (2016). Regional synthesis extending beyond the core period; political and ritual models remain interpretive.
+
+[^arctic]: Owen K. Mason, [“From the Norton Culture to the Ipiutak Cult in Northwest Alaska”](https://academic.oup.com/edited-volume/34554/chapter-abstract/293195224), in _The Oxford Handbook of the Prehistoric Arctic_ (2016). Regional synthesis extending beyond the core period; political and ritual models remain interpretive.
+
 [^ivory]: Metropolitan Museum of Art, [“Handle fragment (?)”, 2019.456.14](https://www.metmuseum.org/art/collection/search/751543). The uncertainty in the title is part of the evidence.

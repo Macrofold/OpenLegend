@@ -18,7 +18,7 @@ This fortified settlement overlooked a Euphrates crossing. The excavators identi
 
 ![Archaeological plan of the excavated housing block at Jebel Khalid, showing irregular house divisions inside a long block](https://jebelkhalid.arts.unimelb.edu.au/areas/HousingInsulaPlan1.2011.jpg)
 
-*Housing insula at Jebel Khalid, principally mid-third–early first century BCE. B. Rowney's 2011 plan of the excavated state, hosted by the Australian Mission's [housing project](https://jebelkhalid.arts.unimelb.edu.au/areas/Insula.html). This is a modern archaeological plan, with rooms, walls, trenches, and unexcavated areas; it does not show one completely restored household at a single date. No open reuse licence is stated.*[^6]
+_Housing insula at Jebel Khalid, principally mid-third–early first century BCE. B. Rowney's 2011 plan of the excavated state, hosted by the Australian Mission's [housing project](https://jebelkhalid.arts.unimelb.edu.au/areas/Insula.html). This is a modern archaeological plan, with rooms, walls, trenches, and unexcavated areas; it does not show one completely restored household at a single date. No open reuse licence is stated._[^6]
 
 The houses used local limestone and tiled roofs. Courts supplied light and circulation. Only two of the excavated houses had rock-cut cisterns; the excavator consequently infers substantial water carrying from the river during dry summers. Proximity to a river did not mean water arrived effortlessly at a hilltop kitchen.[^7]
 
@@ -46,7 +46,7 @@ Royal patronage could also use local forms. The **Antiochus Cylinder of 268 BCE*
 
 ![Clay tablet covered in cuneiform signs, preserving part of a lament for the goddess Inanna or Ishtar](https://collectionapi.metmuseum.org/api/collection/v1/iiif/321910/1825362/main-image)
 
-*Tablet containing a lament to Inanna/Ishtar, c. second–first century BCE, probably Babylon; Met 86.11.286a, [object record](https://www.metmuseum.org/art/collection/search/321910), Public Domain. The museum assigns it to the Seleucid or Parthian period. The object is 10 cm high; its precise findspot and political-period attribution are uncertain.*[^14]
+_Tablet containing a lament to Inanna/Ishtar, c. second–first century BCE, probably Babylon; Met 86.11.286a, [object record](https://www.metmuseum.org/art/collection/search/321910), Public Domain. The museum assigns it to the Seleucid or Parthian period. The object is 10 cm high; its precise findspot and political-period attribution are uncertain._[^14]
 
 The tablet preserves Sumerian text with Akkadian translation, continuing a much older literary tradition. Its lament concerns devastated shrines and cities and belonged to a musical ritual tradition. It is valuable evidence for transmission and performance, without providing a recoverable melody or proving that the language of ritual was the language people normally spoke at home.[^14]
 
@@ -73,18 +73,33 @@ A river crossing, a tax office, a prestigious reception room, and a temple famil
 Sources checked 2 December 2026. The Jebel Khalid plan and Met tablet image were downloaded temporarily and visually inspected; see the [Greek image register](../../reference/greek-image-register.md). Antioch's ordinary Seleucid housing and clothing remain less directly documented here than Jebel Khalid's houses or Babylonian written practice.
 
 [^1]: Met Department of Ancient Near Eastern Art, [“The Seleucid Empire (323–64 B.C.)”](https://www.metmuseum.org/essays/the-seleucid-empire-323-64-b-c), broad political framework and the different endings of Seleucid power in Mesopotamia and Syria. Its compressed narrative is not used as a detailed chronology of every province or campaign.
+
 [^2]: Getty, [“Antioch and the Bath of Apolausis”](https://www.getty.edu/publications/romanmosaics/catalogue/excavations-antioch/); Kathleen M. Coleman, Institute for Advanced Study, [“Late Roman Mosaics at the Institute for Advanced Study”](https://www.ias.edu/ideas/coleman-mosaics). Used for foundation, geography, excavation history, and Roman mosaic dates; the latter's very high population estimate is not adopted.
+
 [^3]: Oxford Classical Dictionary, [“Daphne, a park near Antioch”](https://academic.oup.com/edited-volume/61673/chapter-abstract/548725837), indexed entry on springs, royal sanctuary, and the festival of 166 BCE. Effects on service labor are an inference, not a surviving employment count.
-[^4]: Andrea U. De Giorgi, ed., [*Antioch on the Orontes*, publisher excerpt](https://assets.cambridge.org/97811088/33998/excerpt/9781108833998_excerpt.pdf), introduction and source survey. Used for evidence limits, not for reconstructing a complete Seleucid house.
+
+[^4]: Andrea U. De Giorgi, ed., [_Antioch on the Orontes_, publisher excerpt](https://assets.cambridge.org/97811088/33998/excerpt/9781108833998_excerpt.pdf), introduction and source survey. Used for evidence limits, not for reconstructing a complete Seleucid house.
+
 [^5]: Graeme W. Clarke, ANU Classics Museum, [“Material from the Hellenistic site Jebel Khalid”](https://slll.cass.anu.edu.au/classics-museum/catalogue/collections/material-hellenistic-site-jebel-khalid), excavation context and settlement layout.
+
 [^6]: Australian Mission to Jebel Khalid, [“The Housing Insula”](https://jebelkhalid.arts.unimelb.edu.au/areas/Insula.html), chronology, extent, and B. Rowney's 2011 plan.
-[^7]: Heather Jackson, [“The Housing Insula at Jebel Khalid on the Euphrates”](https://neaf.sydney.edu.au/wp-content/uploads/2021/05/neaf_bulletin_54_october_2010.pdf), *Near Eastern Archaeology Foundation Bulletin* 54 (2010), 11–12. Water carrying, portable sanitation, room function, and the complete painted frieze are interpretations from the excavated evidence, with different degrees of certainty.
+
+[^7]: Heather Jackson, [“The Housing Insula at Jebel Khalid on the Euphrates”](https://neaf.sydney.edu.au/wp-content/uploads/2021/05/neaf_bulletin_54_october_2010.pdf), _Near Eastern Archaeology Foundation Bulletin_ 54 (2010), 11–12. Water carrying, portable sanitation, room function, and the complete painted frieze are interpretations from the excavated evidence, with different degrees of certainty.
+
 [^8]: Heather Jackson, ANU Classics Museum, [“Large Commonware Deep Bowl or Mortarium,” 2012.04](https://slll.cass.anu.edu.au/classics-museum/catalogue/objects/large-commonware-deep-bowl-or-mortarium-201204), Jebel Khalid Area S, third–second century BCE; its functional uncertainty is retained.
+
 [^9]: University of Michigan Kelsey Museum, [“Seleucia-on-the-Tigris, Iraq”](https://lsa.umich.edu/kelsey/research/past-field-projects/seleucia-tigris-iraq-1927-32-1936-37.html), river/canal setting, excavation levels, and distinction between Seleucid and Parthian materials. Older civilizational language in the account is not adopted.
-[^10]: Vito Messina, [“The Salt Traders of Seleucid Babylonia”](https://anetoday.org/messina-salt-traders-seleucid-babylonia/), *The Ancient Near East Today* 11.1 (2023), archive, sealings, routes, and uncertainties in reconstructing tax administration. His estimate of salt's relative economic importance is not treated as a measured share of the whole economy.
+
+[^10]: Vito Messina, [“The Salt Traders of Seleucid Babylonia”](https://anetoday.org/messina-salt-traders-seleucid-babylonia/), _The Ancient Near East Today_ 11.1 (2023), archive, sealings, routes, and uncertainties in reconstructing tax administration. His estimate of salt's relative economic importance is not treated as a measured share of the whole economy.
+
 [^11]: Gerd Graßhoff, [“Globalization of Ancient Knowledge: From Babylonian Observations to Scientific Regularities”](https://www.mprl-series.mpg.de/studies/1/11/index.html), Max Planck Research Library (2012), especially the diaries and their empirical contents; [FWF research project and digital-edition description](https://www.fwf.ac.at/en/research-radar/10.55776/P30311).
-[^12]: Céline Debourse and Michael Jursa, [“Conceptualizing a Priestly World: Past, Present, and Future in Hellenistic Babylon”](https://www.mdpi.com/2077-1444/16/6/731), *Religions* 16.6 (2025), 731, especially introduction and temple-community discussion. Their account concerns a specific priestly intellectual milieu.
+
+[^12]: Céline Debourse and Michael Jursa, [“Conceptualizing a Priestly World: Past, Present, and Future in Hellenistic Babylon”](https://www.mdpi.com/2077-1444/16/6/731), _Religions_ 16.6 (2025), 731, especially introduction and temple-community discussion. Their account concerns a specific priestly intellectual milieu.
+
 [^13]: Irving Finkel, R. J. van der Spek, and Reinhard Pirngruber, [Antiochus Cylinder, edition and translation hosted by Livius](https://www.livius.org/sources/content/mesopotamian-chronicles-content/antiochus-cylinder/), BM 36277, 268 BCE. The inscription's royal claims are not independent proof that each advertised act occurred exactly as stated.
+
 [^14]: Met, [“Cuneiform tablet: a-she-er gi-ta, balag to Innin/Ishtar,” 86.11.286a](https://www.metmuseum.org/art/collection/search/321910), text, probable provenance, and broad dating. The catalogue's precise proposed history of spoken Akkadian is not necessary to this account and is not adopted.
-[^15]: Paola Corò, [*Seleucid Tablets from Uruk in the British Museum*](https://edizionicafoscari.unive.it/en/edizioni/libri/978-88-6969-247-5/) (2018), chapters [5, “Urban Properties”](https://edizionicafoscari.unive.it/en/edizioni4/libri/978-88-6969-247-5/urban-properties/) and [6, “Prebends”](https://edizionicafoscari.unive.it/en/edizioni4/libri/978-88-6969-247-5/prebends/); open chapter PDFs read for property descriptions and the range of documented rights and services.
+
+[^15]: Paola Corò, [_Seleucid Tablets from Uruk in the British Museum_](https://edizionicafoscari.unive.it/en/edizioni/libri/978-88-6969-247-5/) (2018), chapters [5, “Urban Properties”](https://edizionicafoscari.unive.it/en/edizioni4/libri/978-88-6969-247-5/urban-properties/) and [6, “Prebends”](https://edizionicafoscari.unive.it/en/edizioni4/libri/978-88-6969-247-5/prebends/); open chapter PDFs read for property descriptions and the range of documented rights and services.
+
 [^16]: Rolf Strootman, Encyclopaedia Iranica, [“Seleucid Era”](https://www.iranicaonline.org/articles/seleucid-era/), continuous numbering, calendar conversion, and later survival.

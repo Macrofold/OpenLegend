@@ -30,7 +30,7 @@ Tableware adds another scale of connection. A water jar dated to the second–fi
 
 ![Painted wooden portrait of an older woman with gray curls, earrings, a reddish garment, and traces of a gold wreath](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547859/1151918/main-image)
 
-*Portrait of an elderly woman with a gold wreath, Egypt, c. 100–125 CE; encaustic on limewood, 34 × 18.4 cm. The Metropolitan Museum of Art, 09.181.5, Rogers Fund, 1909; Public Domain. Exact findspot is not supplied. The photograph was visually inspected. The wreath belongs to a funerary representation, not evidence that women habitually wore gold wreaths at work.*[^portrait]
+_Portrait of an elderly woman with a gold wreath, Egypt, c. 100–125 CE; encaustic on limewood, 34 × 18.4 cm. The Metropolitan Museum of Art, 09.181.5, Rogers Fund, 1909; Public Domain. Exact findspot is not supplied. The photograph was visually inspected. The wreath belongs to a funerary representation, not evidence that women habitually wore gold wreaths at work._[^portrait]
 
 Her gray curls, garment, and jewelry provide specific visual references. The museum distinguishes her hair from contemporary imperial coiffures: fashionable models did not produce uniform appearance. The portrait does not identify her language, ancestry, or household organization.[^portrait]
 
@@ -46,7 +46,7 @@ Entertainment also survives in small traces. A third-century papyrus illustrates
 
 ![Small ivory die from Oxyrhynchus with circular pips on three visible faces](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547956/2176543/main-image)
 
-*Ivory die from Oxyrhynchus, broadly dated 30 BCE–330 CE, approximately 0.9 cm on each side. The Metropolitan Museum of Art, 97.4.118, Gift of the Egypt Exploration Fund, 1897; Public Domain. Excavated in the 1896–97 season; photograph visually inspected. Its enlarged appearance here should not obscure its tiny scale. The object alone does not identify a particular game or prove that money was wagered.*[^die]
+_Ivory die from Oxyrhynchus, broadly dated 30 BCE–330 CE, approximately 0.9 cm on each side. The Metropolitan Museum of Art, 97.4.118, Gift of the Egypt Exploration Fund, 1897; Public Domain. Excavated in the 1896–97 season; photograph visually inspected. Its enlarged appearance here should not obscure its tiny scale. The object alone does not identify a particular game or prove that money was wagered._[^die]
 
 The contrast between the die and a formal document is useful. A town's life included activities that left no substantial building and possessions that could disappear in a palm. Monumental architecture is not the natural measure of cultural importance.
 
@@ -82,18 +82,30 @@ Dry preservation privileges Egypt within the wider ancient Mediterranean. Excava
 
 ## Sources and image provenance
 
-[^imperial]: Metropolitan Museum of Art, [*Ancient Faces: Mummy Portraits from Roman Egypt*](https://www.metmuseum.org/exhibitions/listings/2000/mummy-portraits). Used selectively for the Roman conquest, economic connections, funerary context, and geographical limits of “Fayum.” Its older shorthand describing Egypt as the emperor's personal estate is not adopted here as a constitutional explanation.
+[^imperial]: Metropolitan Museum of Art, [_Ancient Faces: Mummy Portraits from Roman Egypt_](https://www.metmuseum.org/exhibitions/listings/2000/mummy-portraits). Used selectively for the Roman conquest, economic connections, funerary context, and geographical limits of “Fayum.” Its older shorthand describing Egypt as the emperor's personal estate is not adopted here as a constitutional explanation.
+
 [^houses]: Kelsey Museum of Archaeology, [“Domestic Life at Karanis”](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Karanis83/KaranisExcavation/domesticlife2.html). Buildings, furnishings, and the 189 CE census declaration; fractional ownership is distinguished from inferred household composition.
+
 [^food]: Kelsey Museum, [“Feeding Karanis”](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Food/text/karanis.html). Agricultural settlement and wider food supply; this older exhibition's abbreviated occupation dates are not used to assign an absolute abandonment date.
+
 [^farming]: Kelsey Museum, [“Farming at Karanis”](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Food/text/farm.html). Excavated implements and plant remains. Modern photographs on that page illustrate comparisons, not ancient events.
+
 [^cooking]: Kelsey Museum, [“Storage and Cooking”](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Food/text/store.html). Storage-bin association and ceramic production; a site assemblage does not establish universal meals or labor roles.
+
 [^eating]: Kelsey Museum, [“Serving and Eating”](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Food/text/serve.html). Filter jar, stored glass, and separately dated African red-slip vessels.
+
 [^portrait]: Metropolitan Museum of Art, [portrait 09.181.5](https://www.metmuseum.org/art/collection/search/547859). Date, material, dimensions, appearance, and provenance; [source-hosted image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547859/1151918/main-image).
+
 [^oxford]: University of Oxford, [Oxyrhynchus Papyri project](https://oxyrhynchus.site.ox.ac.uk/). Collection chronology, languages, excavation history, and scholarly context.
+
 [^daily]: University of Oxford, [“Daily Life”](https://oxyrhynchus.site.ox.ac.uk/daily-life): P.Oxy. 3094 (delivery directions), 4339 (invitation), 2331 (illustrated Heracles), and 2707 (circus program). The different dates are retained; these are selected documents, not a representative survey of all inhabitants.
+
 [^die]: Metropolitan Museum of Art, [die 97.4.118](https://www.metmuseum.org/art/collection/search/547956); [source-hosted image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547956/2176543/main-image).
+
 [^berenike]: Berenike Project, [project overview](https://www.berenike.pcma.uw.edu.pl/). Excavating mission's account of the site's duration, maritime connections, workshops, writing, and religious evidence.
-[^transactions]: Emilia Smagur, [“Everyday transactions in transit”](https://www.cambridge.org/core/journals/journal-of-roman-archaeology/article/everyday-transactions-in-transit-contextualizing-coins-in-the-ports-of-berenike-and-myos-hormos/7B2DFED328126B2AB4E97797128A0B37), *Journal of Roman Archaeology* 38.2, 558–592, online 2026. Primary archaeological analysis of these two ports.
+
+[^transactions]: Emilia Smagur, [“Everyday transactions in transit”](https://www.cambridge.org/core/journals/journal-of-roman-archaeology/article/everyday-transactions-in-transit-contextualizing-coins-in-the-ports-of-berenike-and-myos-hormos/7B2DFED328126B2AB4E97797128A0B37), _Journal of Roman Archaeology_ 38.2, 558–592, online 2026. Primary archaeological analysis of these two ports.
+
 [^shenoute]: Yale Monastic Archaeology Project, [“Shenoute and the History of the Monastic Federation”](https://egyptology.yale.edu/expeditions/current-expeditions/yale-monastic-archaeology-project-south-ymap-south/shenoute-and). Institutional organization and material history; rules express prescribed conduct, not proof that everyone always obeyed them.
 
 Image-use details are consolidated in the [Roman image register](../../reference/roman-image-register.md). External illustrations remain attributed research references; no image binaries are stored in this repository.

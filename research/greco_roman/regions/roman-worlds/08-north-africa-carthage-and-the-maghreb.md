@@ -20,10 +20,10 @@ Recent research associates Bulla's celebrated underground houses especially with
 
 ## 3. Timgad and Cuicul: two Algerian urban landscapes
 
-| Place | Particular history and form | Useful distinction |
-|---|---|---|
+| Place                  | Particular history and form                                                                                             | Useful distinction                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **Timgad / Thamugadi** | Founded under Trajan in **100 CE** as a military colony near the Aurès; its initial orthogonal plan is especially clear | A planned foundation is one Roman urban type, not the template for every African settlement |
-| **Cuicul / Djémila** | A town approximately 900 m above sea level whose public buildings and houses adapted to a mountain site | Slope, access, and local topography mattered alongside civic ambition |
+| **Cuicul / Djémila**   | A town approximately 900 m above sea level whose public buildings and houses adapted to a mountain site                 | Slope, access, and local topography mattered alongside civic ambition                       |
 
 Both preserve institutions familiar elsewhere in the empire—public assembly spaces, religious buildings, entertainment, bathing, and houses—but their layouts respond to different starting conditions. “African” should not become a synonym for a hot, level, sandy city.[^timgad][^djemila]
 
@@ -35,7 +35,7 @@ This is self-presentation by a successful individual, not a statistical account 
 
 ![Latin epitaph of the Harvester of Mactar](https://collections.louvre.fr/media/cache/large/0000000021/0000275883/0000628381_OG.JPG)
 
-*Limestone epitaph, c. 260–270 CE, Mactaris; Louvre **MNC 953 / Ma 1872**. The inscription preserves an exceptional success story and is damaged at the top. Photograph © 2012 GrandPalaisRmn (musée du Louvre) / Stéphane Maréchalle; reference illustration, not a licensed game asset.*[^harvester]
+_Limestone epitaph, c. 260–270 CE, Mactaris; Louvre **MNC 953 / Ma 1872**. The inscription preserves an exceptional success story and is damaged at the top. Photograph © 2012 GrandPalaisRmn (musée du Louvre) / Stéphane Maréchalle; reference illustration, not a licensed game asset._[^harvester]
 
 A practical social reading separates several positions: great estate owners, civic families, smaller proprietors, tenants, seasonal wage workers, and enslaved people. The harvester's trajectory cannot stand for all of them. Seasonal labor also helps explain why a rural road could fill with travelers without implying an invasion or permanent migration.
 
@@ -43,7 +43,7 @@ A practical social reading separates several positions: great estate owners, civ
 
 **Leptis Magna**, in modern Libya, was enlarged magnificently by its locally born emperor Septimius Severus. Its harbor, shops, storehouses, markets, and residential areas matter as much as its grand public monuments: the city was a working commercial organism.[^leptis]
 
-The market's dedication of **8 BCE** names **Annobal Tapapius Rufus** as a financier and records civic and religious titles, including *sufes*, a magistracy with Punic roots. A Latin public inscription could therefore express local political inheritance and loyalty to Augustus together. This is a more accurate model of cultural mixing than giving everyone an interchangeable Roman name and assuming that earlier institutions immediately disappeared.[^market]
+The market's dedication of **8 BCE** names **Annobal Tapapius Rufus** as a financier and records civic and religious titles, including _sufes_, a magistracy with Punic roots. A Latin public inscription could therefore express local political inheritance and loyalty to Augustus together. This is a more accurate model of cultural mixing than giving everyone an interchangeable Roman name and assuming that earlier institutions immediately disappeared.[^market]
 
 The city's inscriptions also document officials associated with market equipment and fines. They reveal regulated exchange and civic oversight, while leaving important uncertainties about how specific offices divided their responsibilities. A beautiful marketplace required rules, maintenance, inspectors, and relationships between wealthy donors and the people using it.[^offices]
 
@@ -61,7 +61,7 @@ The settlement's life extended beyond imperial rule. Its later connection with *
 
 ## 8. School, ambition, families, and religion
 
-Augustine's *Confessions* recalls study at **Madaura**, a return to **Thagaste**, and the family's efforts to finance further education at **Carthage** in the fourth century. He presents his father's ambition for his rhetorical success beside his mother's concerns about his sexual conduct and future. This is a retrospective Christian autobiography with a moral purpose, but it offers a concrete glimpse of educational expense, parental expectations, adolescence, and the status attached to persuasive speech. The family was financially constrained within an education-seeking milieu; it should not be equated with the poorest agricultural households.[^augustine]
+Augustine's _Confessions_ recalls study at **Madaura**, a return to **Thagaste**, and the family's efforts to finance further education at **Carthage** in the fourth century. He presents his father's ambition for his rhetorical success beside his mother's concerns about his sexual conduct and future. This is a retrospective Christian autobiography with a moral purpose, but it offers a concrete glimpse of educational expense, parental expectations, adolescence, and the status attached to persuasive speech. The family was financially constrained within an education-seeking milieu; it should not be equated with the poorest agricultural households.[^augustine]
 
 Late-antique Christianity did not create a single harmonious public culture. Donatist and Catholic competition, and later Catholic–Homoian rivalry under Vandal rule, involved competing churches and claims to legitimate Christianity. These disputes were social and institutional as well as doctrinal. “Vandal” rule should not be equated with a society without churches, literature, or skilled production.[^religion]
 
@@ -78,22 +78,41 @@ The Vandals took Carthage in **439 CE**; Eastern Roman forces conquered their ki
 ## Sources and evidence notes
 
 [^carthage]: UNESCO, [Archaeological Site of Carthage](https://whc.unesco.org/en/list/37/), Punic foundation, destruction, and Roman rebuilding.
-[^mosaics]: Alexis Belis, [North Africa](https://www.getty.edu/publications/romanmosaics/catalogue/northafrica/), *Roman Mosaics in the J. Paul Getty Museum* (2016). Its broad statements about “Roman influence” should be read alongside site-specific evidence for local institutions.
+
+[^mosaics]: Alexis Belis, [North Africa](https://www.getty.edu/publications/romanmosaics/catalogue/northafrica/), _Roman Mosaics in the J. Paul Getty Museum_ (2016). Its broad statements about “Roman influence” should be read alongside site-specific evidence for local institutions.
+
 [^dougga]: UNESCO, [Dougga / Thugga](https://whc.unesco.org/en/list/794/), surviving Numidian fabric and later monuments.
+
 [^bulla]: Boutheina Ayari, Institut National du Patrimoine, [Bulla Regia](https://www.inp2020.tn/en/2021/05/28/_bulla_regia/) (2021; main text in French), house plans, tube vaults, and Memmian baths. The site's [court photograph](https://www.inp2020.tn/wp-content/uploads/2021/05/Cour_portique-_maison_chasse-679x1024.jpg) is a useful further visual reference but was not available for independent pixel inspection in this research run and is not counted as a verified illustration.
-[^mobility]: E. Nikita and colleagues, [Isotopic evidence for human mobility in late antique Bulla Regia (Tunisia)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10041345/), *Journal of Archaeological Science: Reports* 47 (2023). Small samples and overlapping isotope signatures limit geographic precision.
+
+[^mobility]: E. Nikita and colleagues, [Isotopic evidence for human mobility in late antique Bulla Regia (Tunisia)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10041345/), _Journal of Archaeological Science: Reports_ 47 (2023). Small samples and overlapping isotope signatures limit geographic precision.
+
 [^timgad]: UNESCO, [Timgad](https://whc.unesco.org/en/list/194/).
+
 [^djemila]: UNESCO, [Djémila](https://whc.unesco.org/en/list/191/).
+
 [^harvester]: Louvre, [Moissonneur de Mactar](https://collections.louvre.fr/en/ark:/53355/cl010275883), object record, inscription, dating, and photographic credit. Distinguish the main text from inscriptions on the sides.
+
 [^leptis]: UNESCO, [Archaeological Site of Leptis Magna](https://whc.unesco.org/en/list/183/).
-[^market]: *Inscriptions of Roman Tripolitania*, [IRT 319](https://inslib.kcl.ac.uk/irt2009/IRT319.html), inscription, titulature-based date, and find context.
-[^offices]: *Inscriptions of Roman Tripolitania*, [Lepcis Magna introduction](https://inslib.kcl.ac.uk/irt2009/introductions/I3_lepcismagna.html), discussion of magistracies and market-related texts. This older synthesis identifies uncertainties as well as reconstructions.
-[^wadi]: D. D. Gilbertson and N. W. T. Chisholm, [Manipulating the Desert Environment](https://doi.org/10.1017/S0263718900002375), *Libyan Studies* 27 (1996), 17–52; publicly available abstract and research description consulted.
+
+[^market]: _Inscriptions of Roman Tripolitania_, [IRT 319](https://inslib.kcl.ac.uk/irt2009/IRT319.html), inscription, titulature-based date, and find context.
+
+[^offices]: _Inscriptions of Roman Tripolitania_, [Lepcis Magna introduction](https://inslib.kcl.ac.uk/irt2009/introductions/I3_lepcismagna.html), discussion of magistracies and market-related texts. This older synthesis identifies uncertainties as well as reconstructions.
+
+[^wadi]: D. D. Gilbertson and N. W. T. Chisholm, [Manipulating the Desert Environment](https://doi.org/10.1017/S0263718900002375), _Libyan Studies_ 27 (1996), 17–52; publicly available abstract and research description consulted.
+
 [^ghirza]: Libya's submission to UNESCO, [Archaeological site of Ghirza](https://whc.unesco.org/en/tentativelists/6486/). This is a tentative-list nomination, not an independently adjudicated World Heritage listing; its military-centered framing should be treated critically.
+
 [^volubilis]: UNESCO/ICOMOS, [Volubilis evaluation](https://whc.unesco.org/document/154403), settlement, oil production, municipal status, and restoration.
+
 [^volubilis-site]: UNESCO, [Archaeological Site of Volubilis](https://whc.unesco.org/en/list/836/), long chronology and later Islamic connections.
-[^augustine]: Augustine, [*Confessions* II.3](https://www.newadvent.org/fathers/110102.htm), nineteenth-century English translation. Personal recollection is mediated by literary and religious aims.
-[^religion]: Robin Whelan, [African Controversy: The Inheritance of the Donatist Schism in Vandal Africa](https://www.cambridge.org/core/journals/journal-of-ecclesiastical-history/article/african-controversy-the-inheritance-of-the-donatist-schism-in-vandal-africa/5CA6E3A3C99011D169593F74AF822AC8), *Journal of Ecclesiastical History* (2014), published research discussion.
+
+[^augustine]: Augustine, [_Confessions_ II.3](https://www.newadvent.org/fathers/110102.htm), nineteenth-century English translation. Personal recollection is mediated by literary and religious aims.
+
+[^religion]: Robin Whelan, [African Controversy: The Inheritance of the Donatist Schism in Vandal Africa](https://www.cambridge.org/core/journals/journal-of-ecclesiastical-history/article/african-controversy-the-inheritance-of-the-donatist-schism-in-vandal-africa/5CA6E3A3C99011D169593F74AF822AC8), _Journal of Ecclesiastical History_ (2014), published research discussion.
+
 [^lamp]: Princeton University Art Museum, [Lamp with Jesus Triumphant, y61](https://artmuseum.princeton.edu/art/collections/objects/34143), Tunisia, second half of fifth century. The catalogue's broad “Byzantine” art-period label does not mean Tunisia was under Constantinople's government when the lamp was made.
-[^political]: Jonathan Conant, [*Staying Roman*, introductory excerpt](https://assets.cambridge.org/97805211/96970/excerpt/9780521196970_excerpt.pdf), Cambridge University Press (2012), conquest chronology and continuing identities.
-[^economy]: [The Countryside in Late Antique North Africa](https://doi.org/10.1017/9781009535113.013), *Cambridge Encyclopaedia of Late Antique Art and Archaeology* (2025), publicly available chapter summary. The summary's apparent erroneous date “539” for reconquest is not adopted; the verified chronology above is 533–534.
+
+[^political]: Jonathan Conant, [_Staying Roman_, introductory excerpt](https://assets.cambridge.org/97805211/96970/excerpt/9780521196970_excerpt.pdf), Cambridge University Press (2012), conquest chronology and continuing identities.
+
+[^economy]: [The Countryside in Late Antique North Africa](https://doi.org/10.1017/9781009535113.013), _Cambridge Encyclopaedia of Late Antique Art and Archaeology_ (2025), publicly available chapter summary. The summary's apparent erroneous date “539” for reconquest is not adopted; the verified chronology above is 533–534.

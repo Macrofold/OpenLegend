@@ -20,7 +20,7 @@ The **toga** was an enveloping woollen garment associated with male citizenship 
 
 ![Headless marble figure displaying a deeply folded toga over a tunic](https://collectionapi.metmuseum.org/api/collection/v1/iiif/247105/1612916/main-image)
 
-*Roman togatus, **first century CE**, Met **04.15**. Ancient marble statue with its separately made head and arms missing, displayed on a modern support. The folds show formal dress; the unpainted surviving surface does not establish the original garment's colour. Photograph: Metropolitan Museum of Art, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/247105).*
+_Roman togatus, **first century CE**, Met **04.15**. Ancient marble statue with its separately made head and arms missing, displayed on a modern support. The folds show formal dress; the unpainted surviving surface does not establish the original garment's colour. Photograph: Metropolitan Museum of Art, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/247105)._
 
 Stripes, borders, ornaments, and particular kinds of dress could express rank. Yet the evidence needs care: the width of a stripe in a painted scene is not an infallible key to its wearer's legal position. An educational survey of Roman art notes variation over time and the use of marked garments by people attached to elite households. Clothing was a language with conventions and exceptions, not an archaeological identity card.[^aia]
 
@@ -42,7 +42,7 @@ Modern demonstrations of Roman makeup are experiments assembled from written rec
 
 ![Painted portrait of a young woman with dark curls, a gold wreath, earrings, necklace, and a red tunic](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547860/2565807/main-image)
 
-*Egyptian funerary portrait, **90–120 CE**, Met **09.181.6**, encaustic on limewood with gold leaf. The curls, red garment, and jewellery belong to a carefully presented funerary image; the gold wreath also has mortuary significance. This is neither a photograph nor a complete wardrobe inventory. Photograph: Metropolitan Museum of Art, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/547860).*
+_Egyptian funerary portrait, **90–120 CE**, Met **09.181.6**, encaustic on limewood with gold leaf. The curls, red garment, and jewellery belong to a carefully presented funerary image; the gold wreath also has mortuary significance. This is neither a photograph nor a complete wardrobe inventory. Photograph: Metropolitan Museum of Art, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/547860)._
 
 The portrait illustrates a connected cultural world: a person in Roman-period Egypt could participate in metropolitan fashion while being commemorated through an Egyptian burial practice. That combination need not mean an equal three-way division of personal identity. Nor does facial appearance alone establish ancestry, spoken language, or self-description. The most useful evidence concerns visible choices in a specific commemorative setting.[^portrait][^gallery]
 
@@ -65,20 +65,37 @@ The strongest reconstructions combine several kinds of evidence: a dated picture
 ## Sources and evidence notes
 
 [^greek]: Metropolitan Museum of Art, [Ancient Greek Dress](https://www.metmuseum.org/essays/ancient-greek-dress), garment forms and colour evidence.
+
 [^fitz]: Fitzwilliam Museum, [Ancient Greek clothing](https://fitzmuseum.cam.ac.uk/dept/education/learningresources/factsheets/ancientgreeks/fs_clothing.pdf), educational reconstruction and terminology cautions.
+
 [^weaving]: Metropolitan Museum of Art, [Terracotta lekythos, Amasis Painter, 31.11.10](https://www.metmuseum.org/art/collection/search/253348), represented stages of textile manufacture; household scenes are selective images.
+
 [^ysma]: Acropolis Restoration Service, [Ancient Greek Dress museum kit](https://www.ysma.gr/en/educational-actions/educational-resources/museum-kits/ancient-greek-dress/), reconstructed garment range.
+
 [^aia]: Shelby Brown, Archaeological Institute of America, [Clothing in Roman Art](https://www.archaeological.org/wp-content/uploads/2024/08/Clothing-in-Roman-Art.pdf), varied pictorial evidence. The handout contains a confused parenthesis identifying a tunic with toga terminology; that wording is not followed here.
+
 [^matron]: R. D. Milns Antiquities Museum, University of Queensland, [The Roman Matron](https://uqantiquitiesonlineexhibitions.omeka.net/exhibits/show/uselessbeauty/romanmatron), ideal dress and ceremonial presentation.
+
 [^togatus]: Met, [Togatus, 04.15](https://www.metmuseum.org/art/collection/search/247105), date, construction, and Augustan civic associations.
+
 [^brooches]: Corinium Museum, [Brooches](https://coriniummuseum.org/schools/resources/brooches/), regional forms and chronological changes.
+
 [^shoes]: English Heritage, [Roman socks and sandals](https://www.english-heritage.org.uk/visit/inspire-me/socks-and-sandals/), archaeological and pictorial footwear evidence.
+
 [^vindolanda]: Vindolanda Trust, [Outstanding Quality](https://www.vindolanda.com/outstanding-quality), preserved textiles and surviving complete objects.
+
 [^soldiers]: English Heritage, [Life as a Roman soldier in Britain](https://production.english-heritage.org.uk/visit/inspire-me/life-as-a-roman-soldier-in-britain/), individual variation in equipment and dress.
+
 [^egypt]: Maria Mossakowska-Gaubert, [Tunics Worn in Egypt in Roman and Byzantine Times: The Greek Vocabulary](https://digitalcommons.unl.edu/texterm/20/) (2017), institutional abstract consulted; construction, sleeves, and chronological changes.
+
 [^hair]: Getty, [Hair Loss and Hairstyle in Ancient Rome](https://www.getty.edu/news/no-pain-no-rogaine-hair-loss-and-hairstyle-in-ancient-rome/), tools, expertise, status, and portrait evidence.
+
 [^cosmetics]: Getty, [Ancient Rome at Home: Style](https://www.getty.edu/education/college/ancient_rome_at_home/style.html), explicitly modern experiments in cosmetics and hair.
+
 [^portrait]: Met, [Portrait of a young woman in red, 09.181.6](https://www.metmuseum.org/art/collection/search/547860), date, material, visual details, and funerary gilding.
+
 [^gallery]: National Gallery, [A Young Woman, NG3931](https://www.nationalgallery.org.uk/paintings/greco-roman-a-young-woman), a separate Roman-Egyptian portrait illustrating combined dress and burial practices.
+
 [^jewellery]: Met, [Hellenistic Jewelry](https://www.metmuseum.org/essays/hellenistic-jewelry), materials, forms, and elite patronage.
+
 [^parure]: Met, [Necklace and earrings, 1994.230.4–.6](https://www.metmuseum.org/art/collection/search/256194), first-century BCE set and its fastening.

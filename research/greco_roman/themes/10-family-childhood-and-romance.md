@@ -16,7 +16,7 @@ This distinction changes how evidence should be read. A rule about a guardian is
 
 In Classical Athens, marriage involved the woman's **kyrios**, normally her father or another male relative acting as guardian. The arrangement connected households and established claims concerning children and property. Citizenship and recognized descent made marriage a public concern as well as an intimate relationship. Rules governing citizen marriage should not be assumed to describe every relationship among residents, foreigners, or enslaved people.[^greeklaw][^archippe]
 
-Elite prescriptions often imagined a young wife learning domestic management from an older husband. In Xenophon's fourth-century BCE *Oeconomicus*, Ischomachus describes a wife who had not yet reached fifteen when she married. He represents their household as a partnership while assigning unequal roles and presenting himself as her instructor. This is a crafted male account of a desirable household, not a survey of ages at marriage or testimony from the wife herself. It also depends on enslaved labour.[^xenophon]
+Elite prescriptions often imagined a young wife learning domestic management from an older husband. In Xenophon's fourth-century BCE _Oeconomicus_, Ischomachus describes a wife who had not yet reached fifteen when she married. He represents their household as a partnership while assigning unequal roles and presenting himself as her instructor. This is a crafted male account of a desirable household, not a survey of ages at marriage or testimony from the wife herself. It also depends on enslaved labour.[^xenophon]
 
 Women's domestic responsibilities could coexist with public religious participation, visits to family tombs, and work or errands outside the house. Clothing, ritual, and age marked transitions without creating a single universal female life course. A prosperous household's ideal of seclusion was especially difficult to apply to people whose livelihood required selling, carrying water, or working for others. Compare [women's work](05-work-status-and-slavery.md) and the [Athens dossier](../regions/greek-worlds/01-athens-and-attica.md).[^women]
 
@@ -40,7 +40,7 @@ The same settlement preserves toys, including wooden horses, rattles, and miniat
 
 ![Greek marble grave relief of a young girl holding two doves](https://collectionapi.metmuseum.org/api/collection/v1/iiif/252890/538342/main-image)
 
-*Grave stele of a little girl, **c. 450–440 BCE**, Greek, Parian marble, Met **27.45**. The child holds two birds close to her body. This is an ancient funerary representation, not a modern reconstruction or a record of an identified child's daily routine. Metropolitan Museum of Art, Public Domain; [object record](https://www.metmuseum.org/art/collection/search/252890).*
+_Grave stele of a little girl, **c. 450–440 BCE**, Greek, Parian marble, Met **27.45**. The child holds two birds close to her body. This is an ancient funerary representation, not a modern reconstruction or a record of an identified child's daily routine. Metropolitan Museum of Art, Public Domain; [object record](https://www.metmuseum.org/art/collection/search/252890)._
 
 The relief makes a child's tenderness visible through a commemorative convention. It also reminds us that images survive because adults chose to commemorate a death. Funerary inscriptions likewise combine recognizable conventions with assertions of affection, grief, pride, or disappointment. Their formulaic language does not prove emotional emptiness; equally, an epitaph cannot be read as an unfiltered account of the relationship it praises.[^girl][^inscriptions]
 
@@ -79,25 +79,47 @@ Compare the [later family chapter](../../world_history/themes/06-family-romance-
 ## Sources and evidence notes
 
 [^saller]: Richard Saller, [Familia and domus: defining and representing the Roman family and household](https://www.cambridge.org/core/books/abs/patriarchy-property-and-death-in-the-roman-family/familia-and-domus-defining-and-representing-the-roman-family-and-household/5DE2BB6222F25C16765166FDCE4A8798), accessible scholarly chapter summary, terminology and household variability.
-[^riggsby]: Andrew Riggsby, [Family Law](https://www.cambridge.org/core/books/abs/roman-law-and-the-legal-world-of-the-romans/family-law/E24A157380857A38F77047326CE56385), chapter summary in *Roman Law and the Legal World of the Romans*, 2010.
+
+[^riggsby]: Andrew Riggsby, [Family Law](https://www.cambridge.org/core/books/abs/roman-law-and-the-legal-world-of-the-romans/family-law/E24A157380857A38F77047326CE56385), chapter summary in _Roman Law and the Legal World of the Romans_, 2010.
+
 [^greeklaw]: Oxford Classical Dictionary, [Marriage law, Greek](https://academic.oup.com/edited-volume/61673/chapter-abstract/549656838?login=false), legal vocabulary. The chapter avoids treating changes in citizenship and marriage restrictions as one timeless rule.
-[^archippe]: [Women and Naturalisation in Fourth-Century Athens: The Case of Archippe](https://www.cambridge.org/core/journals/classical-quarterly/article/abs/women-and-naturalisation-in-fourthcentury-athens-the-case-of-archippe/368E95937D524D458D2EE1DA099F7E49), *Classical Quarterly*, indexed scholarly discussion.
-[^xenophon]: Xenophon, [*Oeconomicus* 7](https://faculty.fairfield.edu/classicalstudies/ruffini/cl115/xen.%20econ.%207.htm), translated primary text hosted by Fairfield University; its narrated ideal and unequal perspective are part of the evidence.
+
+[^archippe]: [Women and Naturalisation in Fourth-Century Athens: The Case of Archippe](https://www.cambridge.org/core/journals/classical-quarterly/article/abs/women-and-naturalisation-in-fourthcentury-athens-the-case-of-archippe/368E95937D524D458D2EE1DA099F7E49), _Classical Quarterly_, indexed scholarly discussion.
+
+[^xenophon]: Xenophon, [_Oeconomicus_ 7](https://faculty.fairfield.edu/classicalstudies/ruffini/cl115/xen.%20econ.%207.htm), translated primary text hosted by Fairfield University; its narrated ideal and unequal perspective are part of the evidence.
+
 [^women]: Met, [Women in Classical Greece](https://www.metmuseum.org/essays/women-in-classical-greece), household tasks, tomb visiting, and religious participation. Its sweeping statements about seclusion, citizenship, and average marriage age are not adopted as universal facts.
-[^gaius]: Gaius, [*Institutes* 1.108–115, marriage and manus](https://droitromain.univ-grenoble-alpes.fr/Francogallica/Gaius13_fran.htm), primary legal text in French translation, Université Grenoble Alpes.
+
+[^gaius]: Gaius, [_Institutes_ 1.108–115, marriage and manus](https://droitromain.univ-grenoble-alpes.fr/Francogallica/Gaius13_fran.htm), primary legal text in French translation, Université Grenoble Alpes.
+
 [^divorce]: [Divorce and Remarriage](https://academic.oup.com/book/46926/chapter-abstract/422637664), Oxford University Press, indexed discussion of late Republican marriage.
-[^violence]: [“Why doesn't she just leave?” Roman divorce as a deterrent to intimate partner violence](https://doi.org/10.1093/bics/qbae018), *Bulletin of the Institute of Classical Studies* (2024), constraints on the practical use of divorce.
+
+[^violence]: [“Why doesn't she just leave?” Roman divorce as a deterrent to intimate partner violence](https://doi.org/10.1093/bics/qbae018), _Bulletin of the Institute of Classical Studies_ (2024), constraints on the practical use of divorce.
+
 [^reproduction]: [The Ancient Family and the Law](https://www.cambridge.org/core/books/abs/reproduction/ancient-family-and-the-law/F3406FC8891E697E6C10C1BA81603E00), scholarly summary on descent, remarriage, adoption, and inheritance.
-[^egypt]: [The Family](https://academic.oup.com/edited-volume/28112/chapter-abstract/212250674), *The Oxford Handbook of Roman Egypt*, indexed summary of documentary evidence.
+
+[^egypt]: [The Family](https://academic.oup.com/edited-volume/28112/chapter-abstract/212250674), _The Oxford Handbook of Roman Egypt_, indexed summary of documentary evidence.
+
 [^children]: Kelsey Museum, University of Michigan, [Children in Roman Egypt](https://exhibitions.kelsey.lsa.umich.edu/archaeologies-of-childhood/children.php), clothing and nursing contract P.Mich. inv. 151. The exhibition's modern dollar conversion and unquantified claim that abandonment increased are not used.
+
 [^toys]: Kelsey Museum, [Toys and Games](https://exhibitions.kelsey.lsa.umich.edu/archaeologies-of-childhood/toys.php), Karanis objects and the qualified interpretation of a toy assemblage.
+
 [^girl]: Met, [Grave stele of a little girl, 27.45](https://www.metmuseum.org/art/collection/search/252890), date, material, and visual subject.
+
 [^inscriptions]: Emily Hemelrijk, [Family Life](https://www.cambridge.org/core/books/women-and-society-in-the-roman-world/family-life/EFE1C5D89AF35D1AFD466EA66DDA44F0), accessible summary of inscriptional evidence for attachment, marriage, parenthood, and bereavement.
+
 [^protection]: Kelsey Museum, [Protection of Children](https://exhibitions.kelsey.lsa.umich.edu/archaeologies-of-childhood/protection.php), religious protective practices and P.Mich. inv. 281.
-[^exposure]: Diotima, [Exposure of a Female Child, P.Oxy. 744](https://diotima-doctafemina.org/translations/anthologies/womens-life-in-greece-and-rome-selections/vii-private-life/249-exposure-of-a-female-child/), translated document; [Whose Baby? A Note on P.Oxy. 744](https://www.uni-koeln.de/phil-fak/ifa/zpe/downloads/1998/121pdf/121167.pdf), *Zeitschrift für Papyrologie und Epigraphik* 121 (1998), interpretive debate.
-[^sexualities]: Aven McMaster, [Sex in Rome in the First Century BCE and the First Century CE](https://www.cambridge.org/core/books/abs/cambridge-world-history-of-sexualities/sex-in-rome-in-the-first-century-bce-and-the-first-century-ce/068575D984810FC67E2473A8B457D8F6), *Cambridge World History of Sexualities* (2024), accessible summary.
-[^desire]: Allison Glazebrook, [Discourses of Desire in Ancient Greece and Rome](https://www.cambridge.org/core/books/abs/cambridge-world-history-of-sexualities/discourses-of-desire-in-ancient-greece-and-rome/EB494BE74AEBA3C1F86C5EEBC528A582), *Cambridge World History of Sexualities* (2024), evidence, status, and normative diversity.
+
+[^exposure]: Diotima, [Exposure of a Female Child, P.Oxy. 744](https://diotima-doctafemina.org/translations/anthologies/womens-life-in-greece-and-rome-selections/vii-private-life/249-exposure-of-a-female-child/), translated document; [Whose Baby? A Note on P.Oxy. 744](https://www.uni-koeln.de/phil-fak/ifa/zpe/downloads/1998/121pdf/121167.pdf), _Zeitschrift für Papyrologie und Epigraphik_ 121 (1998), interpretive debate.
+
+[^sexualities]: Aven McMaster, [Sex in Rome in the First Century BCE and the First Century CE](https://www.cambridge.org/core/books/abs/cambridge-world-history-of-sexualities/sex-in-rome-in-the-first-century-bce-and-the-first-century-ce/068575D984810FC67E2473A8B457D8F6), _Cambridge World History of Sexualities_ (2024), accessible summary.
+
+[^desire]: Allison Glazebrook, [Discourses of Desire in Ancient Greece and Rome](https://www.cambridge.org/core/books/abs/cambridge-world-history-of-sexualities/discourses-of-desire-in-ancient-greece-and-rome/EB494BE74AEBA3C1F86C5EEBC528A582), _Cambridge World History of Sexualities_ (2024), evidence, status, and normative diversity.
+
 [^sappho]: Center for Hellenic Studies, [Selections from Sappho](https://chs.harvard.edu/primary-source/sappho-sb/), translated primary poetry, especially song 31; literary voice is not automatically autobiographical testimony.
+
 [^severa]: [Tab. Vindol. 291](https://romaninscriptionsofbritain.org/inscriptions/TabVindol291), edition, dating, translation, and handwriting commentary.
+
 [^arjava]: Antti Arjava, [Women and Law in Late Antiquity](https://academic.oup.com/book/47166), scholarly abstract, especially caution concerning causal claims about Christianity.
-[^guardianship]: Arjava, [The End of Tutela Mulierum](https://www.cambridge.org/core/journals/journal-of-roman-studies/article/end-of-tutela-mulierum/893480017AD050374B0ABDBD218050AB), *Journal of Roman Studies*, property and legal capacity in late antiquity.
+
+[^guardianship]: Arjava, [The End of Tutela Mulierum](https://www.cambridge.org/core/journals/journal-of-roman-studies/article/end-of-tutela-mulierum/893480017AD050374B0ABDBD218050AB), _Journal of Roman Studies_, property and legal capacity in late antiquity.

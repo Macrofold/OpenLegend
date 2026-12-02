@@ -12,7 +12,7 @@ Early imported glass helped establish regional consumption, while local workshop
 
 ![Cologne Roman glass flask with multicolored applied decoration](https://www.roemisch-germanisches-museum.de/medien/abb/662/1103__140622_1353907.jpg)
 
-*Third-century CE glass flask, 27.5 cm high, found in a Cologne sarcophagus in 1893. Its burial context selects for a special possession; this is not every household's tableware. Römisch-Germanisches Museum; modern photograph, reuse rights not established.*[^cologne]
+_Third-century CE glass flask, 27.5 cm high, found in a Cologne sarcophagus in 1893. Its burial context selects for a special possession; this is not every household's tableware. Römisch-Germanisches Museum; modern photograph, reuse rights not established._[^cologne]
 
 ## 2. Augusta Raurica: a bakery below a workshop
 
@@ -36,13 +36,13 @@ The reconstructed **House of Lucius** takes its name from an inscription mention
 
 ![Modern reconstruction of a comfortable domestic room at Carnuntum](https://noeku.on.damlivery.com/s/6614baa64545280b8b3c7063afc45e26/noeku/750153/rm:fit/h:3200/w:3200/q:90/rs:originalSizePng/f:webp/g:fp:0.5:0.5)
 
-*Modern experimental reconstruction in the House of Lucius, Carnuntum: painted plaster, movable furnishings, textiles, and wickerwork make the interior legible. The furnishings are interpretations, not an ancient room found with its contents intact. Photograph © RSV, hosted by Carnuntum; reference use only.*[^lucius]
+_Modern experimental reconstruction in the House of Lucius, Carnuntum: painted plaster, movable furnishings, textiles, and wickerwork make the interior legible. The furnishings are interpretations, not an ancient room found with its contents intact. Photograph © RSV, hosted by Carnuntum; reference use only._[^lucius]
 
 ## 5. Aquincum: civic government, religious offerings, and music
 
 At Aquincum, in modern Budapest, the Roman town developed in a landscape previously occupied by the Eravisci, whose first-century BCE center lay on Gellért Hill. A permanent legionary base followed in **89 CE**. Aquincum became the seat of Lower Pannonia in **106**, and its civilian settlement received municipal status around **124**. An altar naming a municipal councillor and magistrate records an offering to Jupiter: local government and religious patronage were closely joined.[^aquincum]
 
-In **228 CE**, Gaius Julius Viatorinus donated an organ to the local *collegium centonariorum*. The association linked textile trades with collective sociability and civic responsibilities, including fire protection. Its meeting hall hosted communal occasions and provided members with burial support. The instrument's remains were found after its building had burned. Its four rows of metal pipes demonstrate a sophisticated local musical culture. Scholars have debated how its air pressure was regulated; calling it a *hydraulis* does not settle every technical detail. An organ was not inherently a medieval church instrument.[^organ]
+In **228 CE**, Gaius Julius Viatorinus donated an organ to the local _collegium centonariorum_. The association linked textile trades with collective sociability and civic responsibilities, including fire protection. Its meeting hall hosted communal occasions and provided members with burial support. The instrument's remains were found after its building had burned. Its four rows of metal pipes demonstrate a sophisticated local musical culture. Scholars have debated how its air pressure was regulated; calling it a _hydraulis_ does not settle every technical detail. An organ was not inherently a medieval church instrument.[^organ]
 
 This setting accommodates several social worlds at once: military salaries, municipal office, craft membership, women and children in households, and people excluded from those privileges. One inscription or instrument cannot tell us how many residents could read or afford music lessons.
 
@@ -56,12 +56,12 @@ The employment contract's surviving wording concerns paid mining work, a term en
 
 ## 7. Reading the social landscape
 
-| Position | What these sites reveal | What remains uncertain |
-|---|---|---|
-| Wealthy officer or civic notable | Gift silver, prestigious dining, municipal dedication, elaborate house | Wealth may depend on office, inheritance, business, or several sources |
-| Prosperous craft or commercial household | Shop frontage, working rooms, durable furnishings, association membership | “Middle class” is a modern shorthand, not a common Roman legal rank |
-| Wage worker or small trader | Contractual labor, repair, baking, transport, seasonal dependence | Documentary survivors are exceptional and often omit women and dependants |
-| Enslaved or very poor resident | Labor was embedded in households and production | A small room, tool, or plain grave alone does not prove legal status |
+| Position                                 | What these sites reveal                                                   | What remains uncertain                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Wealthy officer or civic notable         | Gift silver, prestigious dining, municipal dedication, elaborate house    | Wealth may depend on office, inheritance, business, or several sources    |
+| Prosperous craft or commercial household | Shop frontage, working rooms, durable furnishings, association membership | “Middle class” is a modern shorthand, not a common Roman legal rank       |
+| Wage worker or small trader              | Contractual labor, repair, baking, transport, seasonal dependence         | Documentary survivors are exceptional and often omit women and dependants |
+| Enslaved or very poor resident           | Labor was embedded in households and production                           | A small room, tool, or plain grave alone does not prove legal status      |
 
 The contrast is therefore not a colorful south against an austere north. Local crafts, mixed urban populations, and institutions created sophisticated material cultures in several climates. These examples also caution against making every craftworker literate or every frontier inhabitant a soldier.
 
@@ -74,16 +74,29 @@ The later [Prague–Kraków–Buda–Vilnius chapter](../../../world_history/pro
 ## Sources and evidence notes
 
 [^cologne]: Römisch-Germanisches Museum, [Permanent Exhibition](https://www.roemisch-germanisches-museum.de/Permanent-Exhibition), collection descriptions and object captions. The photographed flask is identified as the “Masterpiece.”
+
 [^glass]: Römisch-Germanisches Museum, [Zerbrechlicher Luxus](https://www.roemisch-germanisches-museum.de/Zerbrechlicher-Luxus), exhibition research on Roman glass and its later transformations.
+
 [^taberna]: Augusta Raurica, [Taberna](https://www.augustaraurica.ch/en/visit/taberna), building interpretation; the upper-floor function is explicitly uncertain.
+
 [^silver]: Augusta Raurica, [Silver treasure](https://www.augustaraurica.ch/en/visit/silver-treasure), burial context, objects, and interpretation of ownership.
+
 [^magdalensberg]: RETOLD museum network, [Magdalensberg](https://retold.eu/venues/magdalensberg-at), archaeological park profile and economic setting.
+
 [^paint]: Austrian Federal Monuments Office, [Magdalensberg: Amtsgebäude, römische Wandmalerei](https://www.bda.gv.at/themen/publikationen/wiederhergestellt/wiederhergestellt-108-magdalensberg-amtsgebaeude-roemische-wandmalerei.html), with its conservation report by Heimo Dolenz and Desirée Ebner-Baur (2024).
-[^diet]: Kordula Gostencnik, [Die Stadt auf dem Magdalensberg und ihre Eliten](https://www.academia.edu/37969834/Kordula_GOSTENCNIK_Die_Stadt_auf_dem_Magdalensberg_und_ihre_Eliten_Carinthia_I_208_2018_11_38), *Carinthia I* 208 (2018), 11–38; publicly available research summary consulted for the evidence categories.
+
+[^diet]: Kordula Gostencnik, [Die Stadt auf dem Magdalensberg und ihre Eliten](https://www.academia.edu/37969834/Kordula_GOSTENCNIK_Die_Stadt_auf_dem_Magdalensberg_und_ihre_Eliten_Carinthia_I_208_2018_11_38), _Carinthia I_ 208 (2018), 11–38; publicly available research summary consulted for the evidence categories.
+
 [^living]: Carnuntum, Nisa Iduna Kirchengast, [Living in antiquity](https://www.carnuntum.at/en/living-in-antiquity), archaeological interpretation of settlement and housing types. Modern class terminology is descriptive, not an ancient legal category.
+
 [^lucius]: Carnuntum, [House of Lucius](https://www.carnuntum.at/en/houseoflucius), reconstruction, inscription, and domestic facilities.
+
 [^aquincum]: Aquincum Museum, [A short history of Aquincum](https://www.aquincum.hu/en/muzeumtori/aquincum-tortenete-roviden/), dated milestones and illustrated inscriptions.
+
 [^organ]: Aquincum Museum, [The Aquincum organ](https://www.aquincum.hu/en/muzeumtori/az-aquincumi-orgona/), donation, association, excavation, and mechanical uncertainty. The museum's ancient-document discussion is used, not unrelated material that may appear in its webpage footer.
+
 [^mines]: UNESCO, [Roșia Montană Mining Landscape](https://whc.unesco.org/en/list/1552/), archaeological significance and chronology. Broad ancient gold-output estimates are omitted because their precision requires separate assessment.
+
 [^tablets]: National History Museum of Romania, [Tăblițele cerate de la Alburnus Maior](https://www.mnir.ro/tablitele-cerate-de-la-alburnus-maior-exponatul-lunii-noiembrie-2015/), objects and individuals in the preserved documents.
+
 [^contract]: Mihaela Simion's discussion and translation, reproduced in the [DANUrB regional heritage volume](https://interreg-danube.eu/uploads/media/approved_project_output/0001/56/9ebfb73a61ce186ff5a54575f62db75047ef7cbf.pdf), p. 37. Precise modern conversion of the wage would be misleading without local prices, payment conditions, and comparative earnings.
