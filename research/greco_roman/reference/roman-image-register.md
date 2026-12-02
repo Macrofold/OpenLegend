@@ -75,3 +75,11 @@ Both images were downloaded outside the repository and visually inspected.
 |---|---|---|---|
 | Ravenna Seasons mosaic detail | Sixth-century residence; allegorical dancers, not a documented household performance. | Photo © Fondazione RavennAntica, as credited by Ravenna Turismo; no production reuse permission asserted. | [Record](https://www.turismo.ra.it/en/culture-and-history/archaeology/domus-stone-carpets/) · [Image](https://www.turismo.ra.it/wp-content/uploads/2020/12/ravenna-domus_tappeti_pietra-ph.ravennantica.jpg) |
 | Faragola dining-complex inlay | Late antique colored decorative surfaces; surviving material, not a furnished-interior reconstruction. | Giuliano Volpe's 2011 excavation overview, Penn Museum; individual photographer not separately identified on web page, no production reuse permission asserted. | [Record](https://www.penn.museum/sites/expedition/rediscovering-the-heel/) · [Image](https://www.penn.museum/sites/expedition/files/2011/07/opus_sectile_cut_marble_windows.jpg) |
+
+## Eastern empire, c. 300–600 CE
+
+The steelyard photograph was downloaded outside the repository and visually inspected. Candidate Sardis, Walters, and Negev-study photographs could not be downloaded for inspection and are not embedded in the dossier.
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Empress-shaped steelyard weight | c. 400–450 CE; imperial representation on a measuring instrument. Exact sitter and original place of use uncertain. | Metropolitan Museum of Art, 1980.416a, b, Public Domain. Purchase by exchange and Rogers Fund, 1980; full named donor credit in linked record. | [Record](https://www.metmuseum.org/art/collection/search/466060) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/466060/947704/main-image) |
