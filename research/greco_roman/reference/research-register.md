@@ -1,6 +1,6 @@
 # Research register: Greco-Roman worlds
 
-**Status:** reviewed expansion, 2 December 2026; full prior-chat reconciliation remains outstanding. **Started:** 1 December 2026. **Scope owner:** [collection index](../README.md).
+**Status:** final cross-collection review in progress, 2 December 2026; full prior-chat reconciliation remains outstanding. **Started:** 1 December 2026. **Scope owner:** [collection index](../README.md).
 
 This register is the resumable account of coverage, evidence, decisions, and remaining work. It records a broad historical research collection rather than claiming that the history of antiquity can be exhausted.
 
@@ -73,7 +73,7 @@ The collection contains **64 Markdown files**: ten Greek/Hellenistic local dossi
 
 ## Remaining work and context boundary
 
-The planned expansion, independent review, navigation reconciliation, and Markdown verification are complete. Git history records the saved checkpoints on the named research branch. The remaining context task is the complete prior-chat review described below.
+The earlier expansion is saved. The current review is rereading both collections, strengthening useful local detail, checking factual and thematic gaps, and reconciling navigation and evidence records. Git history records the saved checkpoints on the shared research branch. The complete prior-chat review remains limited as described below.
 
 The global contemporary chapters are selected local studies. They do not provide detailed surveys of all Micronesia, island Melanesia, northern/interior Australia, or every African subregion. The Australian/Pacific and African chapters identify those limits explicitly; later regional research should extend the named evidence rather than fill gaps with anachronistic material.
 
@@ -83,4 +83,4 @@ The scoped collection is ready when its local and comparative chapters, provenan
 
 ## Repository checkpoint
 
-Work branch: `research/greco-roman-history-2026-12-01`, created from the completed medieval collection at `1391724a628cdbadb27b6d7c558faca22cdeae9d` on `research/world-history-2026-11-29`. Git history records the periodic saved checkpoints. No game implementation or merge is part of this research task.
+Work branch: `research/world-history-2026-11-29`. The medieval and Greco-Roman collections remain in separate folders on this single research branch. Git history preserves their earlier research and periodic saved checkpoints; the research does not change game implementation.

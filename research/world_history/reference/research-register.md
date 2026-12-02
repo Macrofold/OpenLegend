@@ -1,6 +1,6 @@
 # Research register
 
-**Current state:** final substantive review completed, 30 November 2026; ready for reading. The collection covers the broad educational brief through dated regional surveys, detailed local settings, comparative explanations, and illustrated evidence. Identified gaps and corrections have been integrated with the indexes and source records. Branch: `research/world-history-2026-11-29`.
+**Current state:** final cross-collection review in progress, 2 December 2026. The review is checking every regional, local, and comparative chapter against the broad educational brief, adding useful local depth and correcting material gaps. Both historical collections are maintained on `research/world-history-2026-11-29`, in separate folders.
 
 This is the current coverage record for the broad research brief. It records what the collection contains and how to build on it; it is not an activity diary or a claim to exhaust all human history.
 
