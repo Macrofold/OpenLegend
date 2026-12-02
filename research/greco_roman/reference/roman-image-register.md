@@ -57,3 +57,12 @@ These are historical reference illustrations, not a licensed game-asset pack. Ea
 | Image | Historical subject and limit | Credit and rights | Source and direct image |
 |---|---|---|---|
 | Harvester of Mactar epitaph | Limestone, c. 260–270 CE; damaged main epitaph presents an exceptional life of agricultural work and advancement. Names on other faces do not securely restore the harvester's lost name. | Louvre MNC 953 / Ma 1872; photograph © 2012 GrandPalaisRmn (musée du Louvre) / Stéphane Maréchalle. Reference-only illustration; no production license asserted. | [Record](https://collections.louvre.fr/en/ark:/53355/cl010275883) · [Image](https://collections.louvre.fr/media/cache/large/0000000021/0000275883/0000628381_OG.JPG) |
+
+## Roman Egypt: Nile and Red Sea
+
+Both photographs below were downloaded to temporary research storage outside the repository and visually inspected. Catalog dates and archaeological provenance are retained separately from what the pictures themselves show.
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Older woman with gold wreath | Egypt, c. 100–125 CE, encaustic on limewood, 34 × 18.4 cm; precise findspot unknown. Gray curls, earrings, garment, and funerary wreath are visible. Appearance does not establish ancestry, language, or an everyday use for the wreath. | The Metropolitan Museum of Art, 09.181.5; Rogers Fund, 1909. Public Domain, as marked on the museum record. | [Record](https://www.metmuseum.org/art/collection/search/547859) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547859/1151918/main-image) |
+| Ivory die from Oxyrhynchus | Broadly dated 30 BCE–330 CE; 0.9 cm cube, excavated 1896–97. The enlarged photograph shows pips, not the rules of a particular game or evidence that money was wagered. | The Metropolitan Museum of Art, 97.4.118; Gift of the Egypt Exploration Fund, 1897. Public Domain, as marked on the museum record. | [Record](https://www.metmuseum.org/art/collection/search/547956) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547956/2176543/main-image) |

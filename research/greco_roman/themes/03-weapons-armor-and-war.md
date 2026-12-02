@@ -81,7 +81,7 @@ The comparisons are more revealing when separated by function:
 | How were places defended or attacked? | Walls, terrain, blockade, engineering, artillery, and coordinated labor | The particular castle, town, siege machine, and later gunpowder context |
 | What does an image prove? | The appearance of a surviving object or a dated representation | Whether its function, prevalence, condition, and reconstruction have been established |
 
-The medieval [warfare chapter](../../world_history/themes/03-weapons-armor-war-and-soldiers.md) supplies later examples where available; the [collection index](../../world_history/README.md) routes particular regions. No simple equipment ladder places all ancient forces below all medieval forces. Comparisons must hold the question steady while allowing institutions and local conditions to change.
+The medieval [warfare chapter](../../world_history/themes/02-weapons-armor-and-war.md) supplies later examples where available; the [collection index](../../world_history/README.md) routes particular regions. No simple equipment ladder places all ancient forces below all medieval forces. Comparisons must hold the question steady while allowing institutions and local conditions to change.
 
 ## Open Legend notes — optional interpretation
 
