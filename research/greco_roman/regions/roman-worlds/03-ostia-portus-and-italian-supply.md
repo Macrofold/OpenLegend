@@ -18,10 +18,6 @@ Portus handled more than food: the research project identifies marble, luxury go
 
 At Ostia's **Grandi Horrea**, successive rebuilding increased storage capacity and altered access. Raised floors insulated grain from damp. The important principle is practical: harvests and successful voyages did not guarantee edible bread months later. Storage required buildings, inspection, labor, and maintenance. The earliest date of this warehouse remains debated; late second- and early third-century rebuilding is distinct from its initial establishment.[^horrea]
 
-![Reconstruction drawing of the Grandi Horrea storage complex](https://ostiaantica.cultura.gov.it/wp-content/uploads/2026/01/804_30-1-img001683.webp)
-
-*Italo Gismondi's reconstruction of the Grandi Horrea, viewed from the north, published by the archaeological park. Modern reconstruction drawing; reuse rights not established. It helps explain circulation and storage cells, while restored upper portions remain interpretive. [Building record](https://ostiaantica.cultura.gov.it/en/educational-panels-and-maps/larea-del-teatro/grandi-horrea/).*
-
 The park's study of the building notes narrow openings and differences in level that favor movement by **saccarii**, sack-carrying porters, rather than carts within the warehouse. Terracotta figures depict such workers. Monumental brick construction and hard bodily labor belonged to the same system; sophisticated architecture did not imply mechanized handling at every stage.[^porters]
 
 The **mensores frumentarii** measured grain. Mosaic representations connect workers, measuring containers, and the checking of deliveries. Their role makes quantity and quality visible as occupations in their own right. A useful conceptual chain is: arrive, unload, measure, store, redistribute, mill, bake. It summarizes several linked activities, not one surviving ancient operating manual.[^mensores]
@@ -41,10 +37,6 @@ Nearby blocks integrated dwellings, shops, and baths. The archaeological park as
 ## Families and livelihoods in the cemetery
 
 The **Isola Sacra necropolis**, used mainly from the late first through fourth centuries, preserves brick tombs, inscriptions, and occupational reliefs. Representations include a midwife, a medical practitioner, metalworking, and grain trading. Greek and Latin inscriptions specify owners, family relationships, burial entitlements, and rules for use. Death involved property, membership, and ongoing obligations as well as affection.[^necropolis]
-
-![Brick facade and inscription of tomb 78 at Isola Sacra](https://ostiaantica.cultura.gov.it/wp-content/uploads/2025/03/001606_29-img000416.webp)
-
-*Isola Sacra, tomb 78, naming **T. Claudius Eutychus**. Modern site photograph; Parco archeologico di Ostia antica, rights not independently established. Surviving tomb fronts disproportionately represent people able to obtain durable commemoration. [Site record](https://ostiaantica.cultura.gov.it/en/sites/necropolis-of-portus-in-the-isola-sacra/).*
 
 Commercial success, manumission, and professional identity are prominent in this evidence. The cemetery does not enumerate all laborers: simple graves, missing monuments, and people commemorated by others require separate consideration. Even a richly documented harbor town leaves many inhabitants unnamed.[^necropolis]
 

@@ -18,3 +18,16 @@ These are historical reference illustrations, not a licensed game-asset pack. Ea
 |---|---|---|---|
 | Civita Giuliana sleeping/storage room | Room buried in 79 CE, interpreted as enslaved workers' accommodation; overhead modern photograph includes plaster casts recording lost beds and fittings. Family relationship of occupants is unproved. | Parco archeologico di Pompei; individual photograph reuse rights not established. | [Record](https://pompeiisites.org/en/comunicati/the-room-of-the-slaves-the-latest-discovery-at-civita-giuliana/) · [Image](https://pompeiisites.org/wp-content/uploads/6_pompei_civita_mgravili.jpg) |
 | Boscoreale bedroom | Fresco, c. 50–40 BCE; ancient wall surfaces in a modern museum room installation, not an intact ancient interior or a literal landscape view. | Met **03.14.13a–g**, Rogers Fund, 1903; **Public Domain**. | [Record](https://www.metmuseum.org/art/collection/search/247017) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/247017/536525/main-image) |
+
+## Ostia and Portus
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Portus reconstruction | Modern reconstruction of the mid-to-late fifth-century CE harbor; visible buildings and waterfront organization are archaeological interpretation, not a surviving ancient picture. | Portus Project/Artas Media, hosted by the University of Southampton; rights not independently established. | [Research account](https://www.southampton.ac.uk/news/2019/06/portus-diet.page) · [Image](https://www.southampton.ac.uk/assets/imported/transforms/site/news-release/PageThumbnail/988CA5C960AC46BAACE85860796650C0/19_64%20Reconstruction%20image%20showing%20Portus%20in%20mid%20to%20late%205th%20c%20AD_Credit_Portus%20Project_Artas%20Media_web.jpg_SIA_JPG_fit_to_width_INLINE.jpg) |
+
+## Iberia
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Els Munts villa | Modern painted reconstruction of the imperial villa and garden, with substantial second-century elaborations; interpretive architecture and planting. | MNAT; artist attribution and reuse rights not established. | [Record](https://www.mnat.cat/en/the-roman-villa-of-els-munts/) · [Image](https://www.mnat.cat/fotografies/13264historia-munts3.jpg) |
+| Tarraco articulated doll | Ivory, third–fourth century CE, from a child's burial; original clothing no longer survives on the doll. | MNAT **P-12906**; museum photograph, rights not established. | [Record](https://www.mnat.cat/en/artwork/24/articulated-ivory-doll/) · [Image](https://www.mnat.cat/fotografies/mitjanes/65177nina-articulada.jpg) |
