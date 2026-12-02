@@ -20,7 +20,7 @@ In the third century BCE, **Archimedes of Syracuse** worked on mathematics and m
 
 ## Selinunte and Morgantina: different Sicilian urban settings
 
-**Selinunte**, near Sicily's southwestern coast, combined productive farmland with exceptionally ambitious temples. Archaeology recovers more than a skyline. Deposits associated with **Temple R's sixth-century BCE foundation** include loom weights, spearheads, ornaments, Corinthian perfume vessels and parts of a bone *aulos*. These are selected offerings: they connect worship to textile work, warfare, personal display and music, without making the temple an ordinary mixed workshop.[^selinunte]
+**Selinunte**, near Sicily's southwestern coast, combined productive farmland with exceptionally ambitious temples. Archaeology recovers more than a skyline. Deposits associated with **Temple R's sixth-century BCE foundation** include loom weights, spearheads, ornaments, Corinthian perfume vessels and parts of a bone *aulos*. These are selected offerings: they connect worship to textile work, warfare, personal display and music, without making the temple an ordinary mixed workshop.[^selinunte][^selinunte2022]
 
 The city's destruction by Carthaginian forces in **409 BCE** did not end all occupation. A mould for a bronze spear-butt belongs to a subsequent rebuilding context. The same site can therefore preserve a Greek foundation, violent disruption and later activity under altered political conditions. Calling all ruins “the Greek city before its fall” would erase that sequence.[^selinunte2022]
 

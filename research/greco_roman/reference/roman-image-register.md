@@ -44,3 +44,16 @@ These are historical reference illustrations, not a licensed game-asset pack. Ea
 | Image | Historical subject and limit | Credit and rights | Source and direct image |
 |---|---|---|---|
 | Regina's tombstone | Second-century CE monument from South Shields, combining seated figure, household imagery, and Latin/Palmyrene inscriptions; face damaged, not a basis for biological appearance reconstruction. | Arbeia Roman Fort and Museum; photograph © Arbeia South Shields Roman Fort, hosted by RIB. No production reuse permission asserted. | [Record](https://romaninscriptionsofbritain.org/inscriptions/1065) · [Image](https://romaninscriptionsofbritain.org/imggal/RIB001065-color-TWCMSa.png) |
+
+## Rhine, Alps, and Danube
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Cologne decorated glass flask | Third-century CE, 27.5 cm high, from a sarcophagus found in 1893; an exceptional burial possession rather than representative everyday tableware. | Römisch-Germanisches Museum; photograph rights not established. | [Record](https://www.roemisch-germanisches-museum.de/Permanent-Exhibition) · [Image](https://www.roemisch-germanisches-museum.de/medien/abb/662/1103__140622_1353907.jpg) |
+| Carnuntum House of Lucius interior | Modern experimental reconstruction of an imperial-period domestic room, with interpretive furnishings and colors; not an intact ancient interior. | © RSV, Carnuntum; no production reuse permission asserted. | [Record](https://www.carnuntum.at/en/houseoflucius) · [Image](https://noeku.on.damlivery.com/s/6614baa64545280b8b3c7063afc45e26/noeku/750153/rm:fit/h:3200/w:3200/q:90/rs:originalSizePng/f:webp/g:fp:0.5:0.5) |
+
+## North Africa
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Harvester of Mactar epitaph | Limestone, c. 260–270 CE; damaged main epitaph presents an exceptional life of agricultural work and advancement. Names on other faces do not securely restore the harvester's lost name. | Louvre MNC 953 / Ma 1872; photograph © 2012 GrandPalaisRmn (musée du Louvre) / Stéphane Maréchalle. Reference-only illustration; no production license asserted. | [Record](https://collections.louvre.fr/en/ark:/53355/cl010275883) · [Image](https://collections.louvre.fr/media/cache/large/0000000021/0000275883/0000628381_OG.JPG) |
