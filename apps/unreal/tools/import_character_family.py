@@ -222,13 +222,13 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
             else:
                 skm.set_editor_property("post_process_anim_blueprint", None)
 
-            # Default `recomputeTangents=True` whenever a PostProcess AnimBlueprint (e.g. MetaHuman RBF) is active
-            # so GPU SkinCache always recomputes deformed normals/tangents cleanly under extreme shoulder poses.
-            recompute_tan = bool(entry.get("recomputeTangents", bool(ppbp_path)))
-            if recompute_tan and hasattr(skm_sub, "set_section_recompute_tangent"):
+            # Keep `recomputeTangents=False` by default so UE5 preserves Blender's welded continuous MikkTSpace
+            # normals across x=0 sternum/belly and limb UV seams (GPU SkinCache RecomputeTangents splits UV seams!).
+            recompute_tan = bool(entry.get("recomputeTangents", False))
+            if hasattr(skm_sub, "set_section_recompute_tangent"):
                 for l_i in range(skm_sub.get_lod_count(skm)):
                     for s_i in range(skm_sub.get_num_sections(skm, l_i)):
-                        skm_sub.set_section_recompute_tangent(skm, l_i, s_i, True)
+                        skm_sub.set_section_recompute_tangent(skm, l_i, s_i, recompute_tan)
 
             # Pad imported bounds on morph-driven SkeletalMeshes so lean Basis meshes (e.g. linenBriefs, garments)
             # are NEVER HZB occlusion-culled inside heavy M100-F100 body builds when morphed outward!
@@ -266,6 +266,7 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
                     "path": skm.get_path_name(),
                     "skeleton": skel.get_path_name() if skel else None,
                     "postProcessAnimBlueprint": str(skm.get_editor_property("post_process_anim_blueprint") or ""),
+                    "recomputeTangents": recompute_tan,
                     "lodCount": lod_count,
                     "lod0Verts": lod0_verts,
                     "lod0Sections": lod0_sections,
@@ -277,25 +278,58 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
             )
 
     # ------------------------------------------------------------------
-    # 1b. Optional Static Meshes (e.g. high-res donor bare-clay audit references)
+    # 1b. Optional Static Meshes (e.g. high-res donor bare-clay & unmodified Stage-B GLB audit references)
     # ------------------------------------------------------------------
     for entry in manifest.get("staticMeshes", []):
         dest_folder = entry["destFolder"]
         asset_name = entry.get("assetName", "")
-        pipe = _make_base_pipeline(import_materials=bool(entry.get("importMaterials", False)))
+        src_str = str(entry["source"])
+        is_gltf = src_str.lower().endswith((".glb", ".gltf"))
+        pipe = _make_base_pipeline(
+            import_materials=bool(entry.get("importMaterials", False)),
+            flip_normal_green=bool(entry.get("flipNormalGreen", is_gltf)),
+        )
         pipe.mesh_pipeline.import_skeletal_meshes = False
         pipe.mesh_pipeline.import_static_meshes = True
-        objs = _import_with_pipeline(entry["source"], dest_folder, pipe, destination_name=asset_name)
+        if hasattr(pipe.common_meshes_properties, "force_all_mesh_as_type") and hasattr(
+            unreal, "InterchangeForceMeshType"
+        ):
+            pipe.common_meshes_properties.force_all_mesh_as_type = unreal.InterchangeForceMeshType.IFMT_STATIC_MESH
+        if entry.get("combineStaticMeshes", False):
+            # UE 5.8 replaced deprecated `combine_static_meshes` bool with `combine_static_meshes_behavior` enum.
+            if hasattr(pipe.mesh_pipeline, "combine_static_meshes_behavior"):
+                beh_cur = pipe.mesh_pipeline.get_editor_property("combine_static_meshes_behavior")
+                beh_cls = type(beh_cur)
+                for cand in ("COMBINE_ALL", "ALL_STATIC_MESHES", "COMBINE_STATIC_MESHES", "ALL"):
+                    if hasattr(beh_cls, cand):
+                        pipe.mesh_pipeline.set_editor_property("combine_static_meshes_behavior", getattr(beh_cls, cand))
+                        break
+        if entry.get("importTextures", False) and pipe.material_pipeline.texture_pipeline is not None:
+            pipe.material_pipeline.texture_pipeline.import_textures = True
+        objs = _import_with_pipeline(src_str, dest_folder, pipe, destination_name=asset_name)
         st_meshes = [o for o in objs if isinstance(o, unreal.StaticMesh)]
         if not st_meshes and asset_name:
             direct = unreal.load_asset(f"{dest_folder.rstrip('/')}/{asset_name}")
             if isinstance(direct, unreal.StaticMesh):
                 st_meshes = [direct]
         if not st_meshes:
-            raise RuntimeError(f"No StaticMesh imported from {entry['source']} into {dest_folder}")
+            raise RuntimeError(f"No StaticMesh imported from {src_str} into {dest_folder}")
+        # Save all companion textures & materials created in dest_folder alongside the StaticMesh(es)
+        for dep_path in sorted(assets.list_assets(dest_folder, recursive=True)):
+            dep_obj = unreal.load_asset(dep_path)
+            if dep_obj is not None:
+                assets.save_loaded_asset(dep_obj, False)
         for sm in st_meshes:
             assets.save_loaded_asset(sm, False)
-            receipt["staticMeshes"].append({"path": sm.get_path_name()})
+            b = sm.get_bounds()
+            receipt["staticMeshes"].append(
+                {
+                    "path": sm.get_path_name(),
+                    "boundsOriginCm": [round(b.origin.x, 2), round(b.origin.y, 2), round(b.origin.z, 2)],
+                    "boundsExtentCm": [round(b.box_extent.x, 2), round(b.box_extent.y, 2), round(b.box_extent.z, 2)],
+                    "numMaterials": len(sm.static_materials) if hasattr(sm, "static_materials") else 0,
+                }
+            )
 
     # ------------------------------------------------------------------
     # 2. Standalone Animations bound onto the shared USkeleton

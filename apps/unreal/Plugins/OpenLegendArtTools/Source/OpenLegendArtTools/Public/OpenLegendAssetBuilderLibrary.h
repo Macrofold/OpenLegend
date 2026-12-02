@@ -4,9 +4,11 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "OpenLegendAssetBuilderLibrary.generated.h"
 
+class UAnimBlueprint;
 class UMaterialInterface;
 class UPhysicsAsset;
 class USkeletalMesh;
+class USkeleton;
 
 /**
  * Editor-only Blueprint/Python helper library for programmatically authoring and compiling
@@ -111,4 +113,44 @@ public:
         FName ReferenceBoneName = FName(TEXT("spine_05")),
         float MaxDistanceScaleCm = 45.0f,
         float AirDamping = 0.045f);
+
+    /**
+     * Populate a UPhysicsAsset with bone-anchored kinematic capsules (for RBAN / ChaosCloth collision)
+     * and return "bodySetupCount|capsuleCount".
+     */
+    UFUNCTION(BlueprintCallable, Category = "OpenLegend|Physics")
+    static FString PopulateWardrobePhysicsAsset(
+        UPhysicsAsset* PhysAsset,
+        USkeletalMesh* PreviewMesh,
+        const TArray<FName>& BoneNames,
+        const TArray<float>& RadiiCm,
+        const TArray<float>& LengthsCm);
+
+    /**
+     * Create and compile a Post-Process UAnimBlueprint wired with RBAN (UAnimGraphNode_RigidBody)
+     * and/or AnimDynamics (UAnimGraphNode_AnimDynamics) with LODThreshold=1 so LOD2+ crowds drop sim.
+     */
+    UFUNCTION(BlueprintCallable, Category = "OpenLegend|Physics")
+    static UObject* CreateWardrobePostProcessAnimBP(
+        const FString& PackagePath,
+        const FString& AssetName,
+        USkeleton* TargetSkeleton,
+        UPhysicsAsset* OverridePhysicsAsset,
+        bool bUseRBAN,
+        const TArray<FName>& AnimDynamicsBones);
+
+    /**
+     * Read back actual saved USkeletalMesh properties ("maxInfluences|useMikkTSpace|allLodsRemapMorphs|postProcessAnimBP").
+     */
+    UFUNCTION(BlueprintCallable, Category = "OpenLegend|SkeletalMesh")
+    static FString GetSkeletalMeshAuditInfo(USkeletalMesh* SkelMesh);
+
+    /**
+     * Weld coincident-position UV-seam vertices across every LOD and recompute C1-continuous welded
+     * FMorphTargetDelta::TangentZDelta (with exact X=0 midline normal symmetry) so morph targets never
+     * split shading normals across UV seams (such as the MetaHuman front lower-belly or back-spine seam).
+     * Returns total welded morph-target delta entries updated across all LODs.
+     */
+    UFUNCTION(BlueprintCallable, Category = "OpenLegend|SkeletalMesh")
+    static int32 WeldSkeletalMeshMorphAndSeamNormals(USkeletalMesh* SkelMesh, float PosTolCm = 0.05f);
 };

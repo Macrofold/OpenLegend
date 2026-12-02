@@ -2327,6 +2327,23 @@ def _cycles_bake_donor_to_lod0(
     for poly in me.polygons:
         poly.use_smooth = True
     me.update()
+    # Compute EXACT C1-WELDED smooth vertex normals across ALL UV seams (including MetaHuman's 40 front
+    # lower-belly x=0 split vertices & full back-spine seam!) on posed_fit so Cycles bakes tangent-space
+    # normals with 0.0000 deg discontinuity across every seam!
+    me.calc_loop_triangles()
+    b_ltris = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in me.loop_triangles], dtype=np.int32)
+    w_tris_b = ue_inv[b_ltris]
+    posed_w = posed_fit_old_bl[old_rep][ue_to_old]
+    n_wb = len(posed_w)
+    fn_b = np.cross(posed_w[w_tris_b[:, 1]] - posed_w[w_tris_b[:, 0]], posed_w[w_tris_b[:, 2]] - posed_w[w_tris_b[:, 0]])
+    vn_wb = np.zeros((n_wb, 3), dtype=np.float64)
+    for c_i in range(3):
+        np.add.at(vn_wb, w_tris_b[:, c_i], fn_b)
+    vn_wb[np.abs(posed_w[:, 0]) < 1.2e-3, 0] = 0.0
+    vn_wb /= np.maximum(np.linalg.norm(vn_wb, axis=1, keepdims=True), 1e-12)
+    vn_raw_b = vn_wb[ue_inv]
+    me.normals_split_custom_set_from_vertices([tuple(float(c) for c in row) for row in vn_raw_b])
+    me.update()
 
     # Import registered 420k-tri Meshy Donor and apply exact `receipt.json['rigidRegistration']`
     before = set(bpy.context.scene.objects)
@@ -2679,94 +2696,107 @@ def bake_ue5_4k_skin_and_linen_maps(
         w_in = (1.0 - smootherstep((r_px - (r_in_1k * 0.55)) / max(r_in_1k * 0.65, 2.0))).astype(np.float32)
         img_4k[y0 : y1 + 1, x0 : x1 + 1] = patch * (1.0 - w_in[:, :, None]) + fill_col[None, None, :] * w_in[:, :, None]
 
-    # 1) Erase `0.png`'s stale too-low nipples (`v=0.7306`) & stale upper navel (`0.501, 0.645`)
-    _inpaint_disk_ring(body_col_4k, 0.4246, 0.7306, r_in_1k=19.0, r_ring_1k=27.0)
-    _inpaint_disk_ring(body_col_4k, 0.5754, 0.7306, r_in_1k=19.0, r_ring_1k=27.0)
-    _inpaint_disk_ring(body_col_4k, 0.5005, 0.6450, r_in_1k=14.0, r_ring_1k=22.0)
+    # Keep `0.png`'s true registered anatomical nipple landmarks (`v=0.7306`) intact across all builds (including
+    # heavy M100-F100 pectoral hang); cleanly inpaint old neutral navel mark so M100-F100 has zero ghost dot above its real navel!
+    _inpaint_disk_ring(body_col_4k, 0.5005, 0.6450, r_in_1k=20.0, r_ring_1k=32.0)
 
-    # 2) Paint subtle, cleanly rounded rose-tan areolae & papillae on the pectorals (`v=0.758`, cleanly above heavy F100 fold!)
-    for u_nc, v_nc in ((0.4260, 0.7580), (0.5740, 0.7580)):
-        cx = u_nc * skin_res
-        cy = v_nc * skin_res
-        rad_win = int(round(18.0 * s_fac))
-        x0 = max(0, int(np.floor(cx - rad_win)))
-        x1 = min(skin_res - 1, int(np.ceil(cx + rad_win)))
-        y0 = max(0, int(np.floor(cy - rad_win)))
-        y1 = min(skin_res - 1, int(np.ceil(cy + rad_win)))
-        if x1 >= x0 and y1 >= y0:
-            gx, gy = np.meshgrid(np.arange(x0, x1 + 1, dtype=np.float32) + 0.5, np.arange(y0, y1 + 1, dtype=np.float32) + 0.5)
-            r_px = np.hypot(gx - cx, gy - cy) / s_fac
-            w_ar = (1.0 - smootherstep((r_px - 5.4) / 5.2)).astype(np.float32)
-            w_pp = np.exp(-0.5 * ((r_px / 2.6) ** 2)).astype(np.float32)
-            mul_rgb = (
-                1.0
-                - w_ar[:, :, None] * np.array([0.085, 0.145, 0.175], dtype=np.float32)[None, None, :]
-                - w_pp[:, :, None] * np.array([0.080, 0.120, 0.140], dtype=np.float32)[None, None, :]
-            )
-            body_col_4k[y0 : y1 + 1, x0 : x1 + 1] = np.clip(body_col_4k[y0 : y1 + 1, x0 : x1 + 1] * mul_rgb, 0.0, 1.0)
-
-    # 3) Multi-scale epidermal mottling + 3D world-space sun-weathered freckles across clavicles, trapezius, deltoids & chest
-    #    matching Head's weathered neck skin continuously across the entire 360° collar boundary!
+    # 3) Clean low-frequency torso unification + subtle epidermal grain (eliminates cloudy mottling & sharp upper-chest band!)
     rng_g = np.random.default_rng(20261130)
     for target_arr in (head_col_4k, body_col_4k):
         fg = _box_blur_rgb(rng_g.standard_normal((skin_res // 4, skin_res // 4, 1)).astype(np.float32), radius=1, passes=1)
         fg_up = _resize_bilinear_hwc(fg, skin_res, skin_res)
-        target_arr[:] = np.clip(target_arr + fg_up * np.array([0.0115, 0.0088, 0.0074], dtype=np.float32)[None, None, :], 0.0, 1.0)
+        target_arr[:] = np.clip(target_arr + fg_up * np.array([0.0085, 0.0068, 0.0058], dtype=np.float32)[None, None, :], 0.0, 1.0)
 
     mottle_lo = _resize_bilinear_hwc(
         _box_blur_rgb(rng_g.standard_normal((256, 256, 3)).astype(np.float32), radius=3, passes=2), skin_res, skin_res
     )
-    body_col_4k = np.clip(body_col_4k + mottle_lo * np.array([0.015, 0.012, 0.010], dtype=np.float32)[None, None, :], 0.0, 1.0)
+    body_col_4k = np.clip(body_col_4k + mottle_lo * np.array([0.0035, 0.0028, 0.0024], dtype=np.float32)[None, None, :], 0.0, 1.0)
 
-    # True 3D upper-torso/shoulder/trapezius mask (pz_512 > 1.32 m covers front chest, clavicles, delts & back trapezius!)
+    # Compute exact 3D geodesic distance from BOTH Body UV pixels AND Head UV pixels to the ACTUAL ordered
+    # 92-edge mid-neck collar loop (~1.70 m) for a 100% symmetric 3.5 cm low-frequency collar weld!
+    with np.load(grid_npz) as gz_c:
+        ue_wtris_c = gz_c["ue_wtris"].astype(np.int32)
+    he_c: dict[tuple[int, int], int] = {}
+    for a_c, b_c, c_c in ue_wtris_c:
+        he_c[(int(a_c), int(b_c))] = 1
+        he_c[(int(b_c), int(c_c))] = 1
+        he_c[(int(c_c), int(a_c))] = 1
+    col_v_ids = sorted({u for (u, v) in he_c if (v, u) not in he_c})
+    col_pts_3d = body_neutral_w[col_v_ids].astype(np.float32)  # (92, 3)
+    d_col_512 = np.linalg.norm(xyz_512[:, :, None, :] - col_pts_3d[None, None, :, :], axis=3).min(axis=2).astype(np.float32)
+    # 3.6 cm symmetric feather on Body side (0.0 over clavicles/pecs, 1.0 strictly at the 92-edge weld)
+    collar_ring_512 = (1.0 - smootherstep((d_col_512 - 0.002) / 0.034)).astype(np.float32)
+    collar_3d_w = _resize_bilinear_hwc(collar_ring_512[:, :, None], skin_res, skin_res)[:, :, 0]
+    # 3.6 cm symmetric feather on Head side (`d_hcol_512`)
+    d_hcol_512 = np.linalg.norm(hxyz_512[:, :, None, :] - col_pts_3d[None, None, :, :], axis=3).min(axis=2).astype(np.float32)
+    hcollar_ring_512 = np.where(hcov_512, 1.0 - smootherstep((d_hcol_512 - 0.002) / 0.034), 0.0).astype(np.float32)
+    hcollar_3d_w = _resize_bilinear_hwc(hcollar_ring_512[:, :, None], skin_res, skin_res)[:, :, 0]
+
     pz_4k = _resize_bilinear_hwc(pz_512[:, :, None].astype(np.float32), skin_res, skin_res)[:, :, 0]
-    upper_3d_w = smootherstep((pz_4k - 1.30) / 0.28).astype(np.float32)
-    collar_3d_w = smootherstep((pz_4k - 1.535) / 0.115).astype(np.float32)
-
-    # Fine + medium organic adult freckles on shoulders/clavicles/trapezius/upper chest matching Head's neck density!
-    f_fine = rng_g.random((skin_res // 4, skin_res // 4), dtype=np.float32)
-    f_med = rng_g.random((skin_res // 8, skin_res // 8), dtype=np.float32)
-    sp1 = _box_blur_rgb(np.where(f_fine > 0.986, (f_fine - 0.986) / 0.014, 0.0).astype(np.float32)[:, :, None], radius=1, passes=1)[:, :, 0]
-    sp2 = _box_blur_rgb(np.where(f_med > 0.990, (f_med - 0.990) / 0.010, 0.0).astype(np.float32)[:, :, None], radius=1, passes=1)[:, :, 0]
-    f_spots_4k = np.clip(
-        _resize_bilinear_hwc(sp1[:, :, None], skin_res, skin_res)[:, :, 0]
-        + 0.85 * _resize_bilinear_hwc(sp2[:, :, None], skin_res, skin_res)[:, :, 0],
-        0.0,
-        1.0,
-    )
-    f_mask = np.clip(f_spots_4k * (0.18 + 0.80 * upper_3d_w + 0.35 * collar_3d_w), 0.0, 0.32)
-    body_col_4k = np.clip(body_col_4k * (1.0 - f_mask[:, :, None] * np.array([0.14, 0.22, 0.28], dtype=np.float32)[None, None, :]), 0.0, 1.0)
-
-    # 4) Natural Multi-Tone Physiological Skin Albedo + Smooth Collar Weld!
-    # Preserves authentic warm/cool physiological skin variation (subtle vascular rosy warmth on upper chest,
-    # delts, joints, cheeks, nose & ears vs golden-tan muscle bellies) while welding chromaticity smoothly ONLY
-    # across the narrow 360° collar transition band!
-    b_chest_m = (pz_4k > 1.48) & (pz_4k < 1.66)
-    b_chest_med = np.median(body_col_4k[b_chest_m], axis=0).astype(np.float32) if np.any(b_chest_m) else np.array([0.565, 0.415, 0.340], dtype=np.float32)
-    b_chest_sum = float(np.sum(b_chest_med))
-    c_ref = b_chest_med / max(b_chest_sum, 1e-4)  # exact warm weathered tan chromaticity (r, g, b summing to 1)
-
-    # Subtle physiological body zoning (rosy vascular upper chest/delts/elbows/knees vs golden-tan muscle bellies)
     px_4k = _resize_bilinear_hwc(px_512[:, :, None].astype(np.float32), skin_res, skin_res)[:, :, 0]
     py_4k = _resize_bilinear_hwc(py_512[:, :, None].astype(np.float32), skin_res, skin_res)[:, :, 0]
-    vasc_chest = smootherstep((pz_4k - 1.32) / 0.16) * (1.0 - smootherstep((pz_4k - 1.56) / 0.10)) * (1.0 - smootherstep((py_4k - 0.04) / 0.08))
+
+    # Very subtle organic skin freckles uniformly across shoulders/back/upper chest (NO sharp Z step!)
+    f_fine = rng_g.random((skin_res // 4, skin_res // 4), dtype=np.float32)
+    sp1 = _box_blur_rgb(np.where(f_fine > 0.988, (f_fine - 0.988) / 0.012, 0.0).astype(np.float32)[:, :, None], radius=1, passes=1)[:, :, 0]
+    f_spots_4k = np.clip(_resize_bilinear_hwc(sp1[:, :, None], skin_res, skin_res)[:, :, 0], 0.0, 1.0)
+    upper_soft_w = smootherstep((pz_4k - 1.15) / 0.45).astype(np.float32)
+    f_mask = np.clip(f_spots_4k * (0.05 + 0.07 * upper_soft_w), 0.0, 0.10)
+    body_col_4k = np.clip(body_col_4k * (1.0 - f_mask[:, :, None] * np.array([0.12, 0.18, 0.24], dtype=np.float32)[None, None, :]), 0.0, 1.0)
+
+    # 4) Natural Multi-Tone Physiological Skin Albedo + Smooth Torso Continuity + Symmetric Collar Weld!
+    b_chest_m = (pz_4k > 1.38) & (pz_4k < 1.62) & (np.abs(px_4k) < 0.22)
+    b_chest_med = np.median(body_col_4k[b_chest_m], axis=0).astype(np.float32) if np.any(b_chest_m) else np.array([0.565, 0.415, 0.340], dtype=np.float32)
+    b_chest_sum = float(np.sum(b_chest_med))
+    c_ref = b_chest_med / max(b_chest_sum, 1e-4)
+
+    # Gently pull low-frequency upper-chest/neck blotchiness in `0.png` toward `b_chest_med` (excluding hands & feet)
+    # so there is ZERO straight horizontal band across the upper chest while preserving 100% of pores & fine tone!
+    hf_mask_4k = (
+        smootherstep((np.abs(px_4k) - 0.40) / 0.05) * (1.0 - smootherstep((pz_4k - 1.36) / 0.05))
+        + (1.0 - smootherstep((pz_4k - 0.12) / 0.04))
+    )
+    torso_limb_w = np.clip(1.0 - hf_mask_4k, 0.0, 1.0).astype(np.float32)
+    body_lo_wide = _box_blur_rgb(body_col_4k, radius=32, passes=2)
+    body_col_4k = np.clip(body_col_4k + (b_chest_med[None, None, :] - body_lo_wide) * (0.42 * torso_limb_w[:, :, None]), 0.0, 1.0)
+
+    # Subtle physiological joint warmth (knees/elbows/deltoids — NO sharp horizontal chest Z-band!)
     vasc_joints = (
-        np.exp(-(((pz_4k - 0.56) / 0.09) ** 2))  # knees
-        + np.exp(-(((np.abs(px_4k) - 0.34) / 0.08) ** 2 + ((pz_4k - 1.24) / 0.10) ** 2))  # elbows
-        + 0.7 * np.exp(-(((np.abs(px_4k) - 0.22) / 0.09) ** 2 + ((pz_4k - 1.50) / 0.11) ** 2))  # deltoids
+        0.55 * np.exp(-(((pz_4k - 0.56) / 0.10) ** 2))  # knees
+        + 0.55 * np.exp(-(((np.abs(px_4k) - 0.34) / 0.09) ** 2 + ((pz_4k - 1.24) / 0.11) ** 2))  # elbows
+        + 0.40 * np.exp(-(((np.abs(px_4k) - 0.22) / 0.10) ** 2 + ((pz_4k - 1.52) / 0.12) ** 2))  # deltoids
     ).astype(np.float32)
-    vasc_b = np.clip((0.65 * vasc_chest + 0.55 * vasc_joints) * (1.0 - collar_3d_w), 0.0, 1.0)
-    belly_tan = np.clip((1.0 - vasc_b) * (1.0 - collar_3d_w) * smootherstep((pz_4k - 0.65) / 0.35), 0.0, 1.0)
+    vasc_b = np.clip(vasc_joints * (1.0 - collar_3d_w), 0.0, 0.65)
     body_col_4k = np.clip(
-        body_col_4k
-        * (
-            1.0
-            + vasc_b[:, :, None] * np.array([+0.026, -0.016, -0.022], dtype=np.float32)[None, None, :]
-            + belly_tan[:, :, None] * np.array([+0.014, +0.010, -0.008], dtype=np.float32)[None, None, :]
-        ),
+        body_col_4k * (1.0 + vasc_b[:, :, None] * np.array([+0.020, -0.012, -0.016], dtype=np.float32)[None, None, :]),
         0.0,
         1.0,
     )
+
+    # Paint subtle, realistic anatomical male areolae & nipple papillae strictly at the EXACT measured donor
+    # normal-map chest peaks (`u = 0.50 +/- 0.0715, v = 0.7834`, verified `score=1.059` dead-center on the
+    # lower-outer pectoral quadrant across all builds — matching `c15/c16/c22` naturally!)
+    gx_n, gy_n = np.meshgrid(uu_4k, vv_4k)
+    nip_tint = b_chest_med * np.array([0.85, 0.71, 0.66], dtype=np.float32)
+    pap_tint = b_chest_med * np.array([0.79, 0.63, 0.58], dtype=np.float32)
+    for u_nip in (0.5000 - 0.0715, 0.5000 + 0.0715):
+        v_nip = 0.7834
+        du = (gx_n - u_nip) / 0.0096
+        dv = (gy_n - v_nip) / 0.0094
+        r_areola = np.hypot(du, dv)
+        # Soft organic Gaussian feathering so areola blends into surrounding pectoral skin naturally
+        w_areola = np.exp(-0.5 * (r_areola / 0.70) ** 2) * (1.0 - smootherstep((r_areola - 0.65) / 0.65))
+        w_papilla = np.exp(-0.5 * (r_areola / 0.25) ** 2)
+        body_col_4k = np.clip(
+            body_col_4k * (1.0 - 0.44 * w_areola[:, :, None]) + nip_tint[None, None, :] * (0.44 * w_areola[:, :, None]),
+            0.0,
+            1.0,
+        )
+        body_col_4k = np.clip(
+            body_col_4k * (1.0 - 0.30 * w_papilla[:, :, None]) + pap_tint[None, None, :] * (0.30 * w_papilla[:, :, None]),
+            0.0,
+            1.0,
+        )
 
     # Equalize Head overall luminance/RGB to Body upper-chest median without destroying facial color zones
     h_face_band = head_col_4k[int(0.42 * skin_res) : int(0.72 * skin_res), int(0.28 * skin_res) : int(0.72 * skin_res)]
@@ -2774,16 +2804,16 @@ def bake_ue5_4k_skin_and_linen_maps(
     h_global_gain = np.clip(b_chest_med / np.maximum(h_face_med, 1e-4), 0.88, 1.12).astype(np.float32)
     head_col_4k = np.clip(head_col_4k * h_global_gain[None, None, :], 0.0, 1.0)
 
-    # Frequency-separate Head albedo: retain 100% pores & rich natural mid-frequency tone (`mid_keep = 0.58`),
-    # smoothing only harsh lower-neck transition blotches.
-    h_lo = _box_blur_rgb(head_col_4k, radius=14, passes=2)
+    # Frequency-separate Head albedo: retain 100% pores while balancing ruddy cheek blotches (`mid_keep = 0.42`)
+    # so Face, Neck, and Torso share one cohesive living skin frequency!
+    h_lo = _box_blur_rgb(head_col_4k, radius=16, passes=2)
     h_hi_base = _box_blur_rgb(head_col_4k, radius=2, passes=1)
     h_pores = head_col_4k - h_hi_base
     h_mid_mottle = h_hi_base - h_lo
     protect_feat = np.clip(np.maximum(lip_4k, lid_4k), 0.0, 1.0)[:, :, None]
     w_neck_m = (1.0 - smootherstep((vv_4k - 0.14) / 0.24)).astype(np.float32)[:, None, None]
-    mid_keep = (1.0 - protect_feat) * (0.58 - 0.26 * w_neck_m) + protect_feat * 1.0
-    head_col_4k = np.clip(h_lo + mid_keep * h_mid_mottle + 0.92 * h_pores, 0.0, 1.0)
+    mid_keep = (1.0 - protect_feat) * (0.42 - 0.22 * w_neck_m) + protect_feat * 1.0
+    head_col_4k = np.clip(h_lo + mid_keep * h_mid_mottle + 0.88 * h_pores, 0.0, 1.0)
 
     # Lift witness `0.png`'s baked dark-brown raccoon-eye orbital pigmentation cleanly toward warm skin (leaving a
     # subtle, crisp natural lash-margin shadow strictly along the narrow `lid_4k` slit so blinks look realistic!)
@@ -2792,12 +2822,12 @@ def bake_ue5_4k_skin_and_linen_maps(
     head_col_4k = np.clip(head_col_4k * (1.0 - orb_lift[:, :, None]) + b_chest_med[None, None, :] * orb_lift[:, :, None], 0.0, 1.0)
     head_col_4k = np.clip(head_col_4k * (1.0 - 0.12 * lid_4k[:, :, None]), 0.0, 1.0)
 
-    # Gentle chromaticity balance on face (`0.34`) preserving natural rosy cheeks/ears/nose vs cooler brow/jaw,
-    # ramping up to `0.88` strictly across the narrow lower-neck collar band so Head welds invisibly to Body!
-    w_hcol = (1.0 - smootherstep((vv_4k - 0.008) / 0.165)).astype(np.float32)[:, None, None]
+    # Chromaticity balance on face (`0.42`) preserving natural cheek/ear/nose warmth while matching Body hue cleanly,
+    # ramping up to `0.95` across the lower neck so Head welds invisibly to Body!
+    w_hcol = (1.0 - smootherstep((vv_4k - 0.008) / 0.185)).astype(np.float32)[:, None, None]
     h_sum = np.maximum(np.sum(head_col_4k, axis=2, keepdims=True), 1e-4)
     h_chr = head_col_4k / h_sum
-    w_chr_pull = np.clip((0.34 + 0.54 * w_hcol[:, :, 0]) * (1.0 - 0.85 * lip_4k), 0.0, 0.88)
+    w_chr_pull = np.clip((0.42 + 0.53 * w_hcol[:, :, 0]) * (1.0 - 0.85 * lip_4k), 0.0, 0.95)
     h_chr_clean = (1.0 - w_chr_pull[:, :, None]) * h_chr + w_chr_pull[:, :, None] * c_ref[None, None, :]
     head_col_4k = np.clip(h_chr_clean * h_sum, 0.0, 1.0)
 
@@ -2818,16 +2848,16 @@ def bake_ue5_4k_skin_and_linen_maps(
         * (1.0 - smootherstep((hz_512 - (hz_max - 0.072)) / 0.012))
     ).astype(np.float32)
     ear_warm_4k = _resize_bilinear_hwc(_box_blur_rgb(ear_warm_512[:, :, None], radius=4, passes=2), skin_res, skin_res)[:, :, 0]
-    h_vasc = np.clip((0.75 * cheek_4k + 0.65 * ear_warm_4k) * (1.0 - w_hcol[:, :, 0]), 0.0, 1.0)
+    h_vasc = np.clip((0.55 * cheek_4k + 0.50 * ear_warm_4k) * (1.0 - w_hcol[:, :, 0]), 0.0, 1.0)
     head_col_4k = np.clip(
-        head_col_4k * (1.0 + h_vasc[:, :, None] * np.array([+0.032, -0.018, -0.024], dtype=np.float32)[None, None, :]),
+        head_col_4k * (1.0 + h_vasc[:, :, None] * np.array([+0.024, -0.014, -0.018], dtype=np.float32)[None, None, :]),
         0.0,
         1.0,
     )
 
     # Final post-balance luminance lock of Head directly to Body upper-chest median
     h_post_med = np.median(head_col_4k[int(0.14 * skin_res) : int(0.66 * skin_res), int(0.28 * skin_res) : int(0.72 * skin_res)], axis=(0, 1)).astype(np.float32)
-    head_col_4k = np.clip(head_col_4k * np.clip(b_chest_med / np.maximum(h_post_med, 1e-4), 0.92, 1.08)[None, None, :], 0.0, 1.0)
+    head_col_4k = np.clip(head_col_4k * np.clip(b_chest_med / np.maximum(h_post_med, 1e-4), 0.90, 1.10)[None, None, :], 0.0, 1.0)
 
     # Soften stark dark lip parting crease gently toward warm weathered adult lip tone
     nat_lip = b_chest_med * np.array([0.92, 0.78, 0.76], dtype=np.float32)
@@ -2835,15 +2865,23 @@ def bake_ue5_4k_skin_and_linen_maps(
     lip_blend = np.clip(lip_4k * (0.22 + 0.36 * dark_lip), 0.0, 0.56)
     head_col_4k = np.clip(head_col_4k * (1.0 - lip_blend[:, :, None]) + nat_lip[None, None, :] * lip_blend[:, :, None], 0.0, 1.0)
 
-    collar_avg = b_chest_med.copy()
-
-    # Smoothly cross-blend strictly across the narrow collar band (`V < 0.16` Head & `pz > 1.54` Body)
-    head_col_4k = (1.0 - 0.90 * w_hcol) * head_col_4k + (0.90 * w_hcol) * collar_avg[None, None, :]
-    body_col_4k = (1.0 - 0.88 * collar_3d_w[:, :, None]) * body_col_4k + (0.88 * collar_3d_w[:, :, None]) * collar_avg[None, None, :]
-    neck_f_h = np.clip(f_spots_4k * (0.28 * w_hcol[:, :, 0]), 0.0, 0.14)
-    neck_f_b = np.clip(f_spots_4k * (0.28 * collar_3d_w), 0.0, 0.14)
-    head_col_4k = np.clip(head_col_4k * (1.0 - neck_f_h[:, :, None] * np.array([0.10, 0.15, 0.20], dtype=np.float32)[None, None, :]), 0.0, 1.0)
-    body_col_4k = np.clip(body_col_4k * (1.0 - neck_f_b[:, :, None] * np.array([0.10, 0.15, 0.20], dtype=np.float32)[None, None, :]), 0.0, 1.0)
+    # 100% SYMMETRIC 3.5 cm 3D geodesic low-frequency collar weld across BOTH Head lower neck (`hcollar_3d_w`)
+    # and Body upper neck (`collar_3d_w`): converges BOTH sides cleanly to their shared midpoint seam RGB (`1.00`
+    # at the 92-edge boundary) so ZERO horizontal necklace brightness/color line can ever appear, while preserving
+    # 100% of high-frequency pores, neck tendons, and clavicles!
+    h_seam_m = hcollar_3d_w > 0.65
+    b_seam_m = collar_3d_w > 0.65
+    h_seam_med = np.median(head_col_4k[h_seam_m], axis=0).astype(np.float32) if np.any(h_seam_m) else b_chest_med
+    b_seam_med = np.median(body_col_4k[b_seam_m], axis=0).astype(np.float32) if np.any(b_seam_m) else b_chest_med
+    collar_avg = (0.50 * h_seam_med + 0.50 * b_seam_med).astype(np.float32)
+    w_hcol_narrow = np.maximum(
+        (1.0 - smootherstep((vv_4k - 0.008) / 0.085)).astype(np.float32)[:, None],
+        hcollar_3d_w,
+    )[:, :, None]
+    head_lo_col = _box_blur_rgb(head_col_4k, radius=24, passes=2)
+    body_lo_col = _box_blur_rgb(body_col_4k, radius=24, passes=2)
+    head_col_4k = np.clip(head_col_4k + (collar_avg[None, None, :] - head_lo_col) * w_hcol_narrow, 0.0, 1.0)
+    body_col_4k = np.clip(body_col_4k + (collar_avg[None, None, :] - body_lo_col) * collar_3d_w[:, :, None], 0.0, 1.0)
 
     receipt["textures"]["headBaseColor"] = _save_png_float(head_col_4k, output_dir / "T_HumanMale_Head_BaseColor.png", is_srgb=True)
     receipt["textures"]["bodyBaseColor"] = _save_png_float(body_col_4k, output_dir / "T_HumanMale_Body_BaseColor.png", is_srgb=True)
@@ -2860,26 +2898,24 @@ def bake_ue5_4k_skin_and_linen_maps(
         out[:, :, 1] = 1.0 - out[:, :, 1]
         return out
 
-    # Head Normal 4K (from witness head normal map + crisp DirectX -Y conversion + 100% neutral lower-neck collar fade)
+    # Head Normal 4K (narrow 3% lower-neck seam fade only — preserves full neck tendon & facial normal detail!)
     head_n_dx = _resize_bilinear_hwc(_gl_to_dx(head_n0_gl), skin_res, skin_res)
     neutral_n = np.array([0.5, 0.5, 1.0], dtype=np.float32)
-    w_hnfade = (1.0 - smootherstep((vv_4k - 0.025) / 0.095)).astype(np.float32)[:, None, None]
+    w_hnfade = (1.0 - smootherstep((vv_4k - 0.004) / 0.030)).astype(np.float32)[:, None, None]
     head_n_dx = (1.0 - w_hnfade) * head_n_dx + w_hnfade * neutral_n[None, None, :]
     hn_v = head_n_dx * 2.0 - 1.0
     hn_v /= np.maximum(np.linalg.norm(hn_v, axis=2, keepdims=True), 1e-6)
     head_n_dx = np.clip(0.5 * hn_v + 0.5, 0.0, 1.0).astype(np.float32)
     receipt["textures"]["headNormal"] = _save_png_float(head_n_dx, output_dir / "T_HumanMale_Head_Normal.png", is_srgb=False)
 
-    # Head SkinMasks 4K (`R=Roughness 0.38..0.48` living satin skin, `G=Cycles Self-AO [0.56, 1.0]`, `B=SSS 0.14 solid / 1.00 thin ear`)
+    # Head SkinMasks 4K (`R=Roughness 0.54..0.64` dry-satin parity across UE5 & Cycles, `G=Cavity [0.70, 1.0]`, `B=SSS 0.44 face / 0.56 ear`)
     head_ao_2k = _cycles_bake_self_ao(head_fbx, slot_keep=0, res=2048, shift_u_minus1=False)
     head_ao_4k = _resize_bilinear_hwc(head_ao_2k[:, :, None], skin_res, skin_res)[:, :, 0]
     head_ao_norm = np.clip((head_ao_4k - 0.25) / 0.72, 0.0, 1.0)
-    head_cav = np.clip(0.56 + 0.44 * np.power(head_ao_norm, 1.30), 0.56, 1.0).astype(np.float32)
+    head_cav = np.clip(0.70 + 0.30 * np.power(head_ao_norm, 1.05), 0.70, 1.0).astype(np.float32)
     gx_h, gy_h = np.meshgrid(uu_4k, vv_4k)
-    # T-zone (nose/brow/cheekbones/lips) natural athletic satin (0.38); jaw/scalp satin-matte (0.46), rougher in creases
     tzone = np.exp(-(((gx_h - 0.50) / 0.16) ** 2 + ((gy_h - 0.48) / 0.18) ** 2)).astype(np.float32)
-    head_rough = np.clip(0.46 - 0.08 * tzone + 0.08 * (1.0 - head_cav), 0.36, 0.56)
-    # Tight solid skull/neck SSS (`0.14` matching Body collar `0.13-0.14`!) with vivid `1.00` ear cartilage for backlit firelight!
+    head_rough = np.clip(0.60 - 0.05 * tzone + 0.06 * (1.0 - head_cav), 0.54, 0.66)
     ear_512 = (
         hcov_512.astype(np.float32)
         * smootherstep((np.abs(hx_512) - 0.068) / 0.012)
@@ -2899,39 +2935,44 @@ def bake_ue5_4k_skin_and_linen_maps(
     ).astype(np.float32)
     nose_512 = _box_blur_rgb(nose_512[:, :, None], radius=4, passes=2)[:, :, 0]
     nose_4k = _resize_bilinear_hwc(nose_512[:, :, None], skin_res, skin_res)[:, :, 0]
-    head_sss = np.clip(0.14 + 0.86 * ear_4k + 0.48 * nose_4k + 0.30 * lip_4k, 0.12, 1.00).astype(np.float32)
-    # Match Head collar ring SkinMasks (`Roughness=0.42, Cavity=0.92, SSS=0.14`) identically to Body collar ring!
-    w_hc2d = w_hcol[:, :, 0]
-    head_rough = np.clip((1.0 - w_hc2d) * head_rough + w_hc2d * 0.42, 0.36, 0.56).astype(np.float32)
-    head_cav = np.clip((1.0 - w_hc2d) * head_cav + w_hc2d * 0.92, 0.56, 1.0).astype(np.float32)
-    head_sss = np.clip((1.0 - w_hc2d) * head_sss + w_hc2d * 0.14, 0.12, 1.00).astype(np.float32)
+    # Natural physiological human dermis SSS (`0.44` face/neck matching Body `0.44`, subtle `0.56` thin ear pinna!)
+    head_sss = np.clip(0.44 + 0.12 * ear_4k + 0.12 * nose_4k + 0.10 * lip_4k, 0.40, 0.58).astype(np.float32)
+    w_hc2d = w_hcol_narrow[:, :, 0]
+    head_rough = np.clip((1.0 - w_hc2d) * head_rough + w_hc2d * 0.58, 0.54, 0.66).astype(np.float32)
+    head_cav = np.clip((1.0 - w_hc2d) * head_cav + w_hc2d * 0.94, 0.70, 1.0).astype(np.float32)
+    head_sss = np.clip((1.0 - w_hc2d) * head_sss + w_hc2d * 0.44, 0.40, 0.60).astype(np.float32)
     head_masks = np.stack([head_rough, head_cav, head_sss], axis=2)
     receipt["textures"]["headSkinMasks"] = _save_png_float(head_masks, output_dir / "T_HumanMale_Head_SkinMasks.png", is_srgb=False)
 
     # Extract Body high-pass pore & knuckle detail from `1.png` right half (DirectX -Y!)
+    # Mask out `1.png`'s baked neutral M050 navel depression (`u=0.5005, v=0.6450`) so M100-F100 never inherits
+    # a ghost second navel ring above its real lower donor navel!
     body_n0_dx = _gl_to_dx(body_n0_gl)
     body_n0_macro = _box_blur_rgb(body_n0_dx, radius=4, passes=2)
     body_hp_1k = np.clip(neutral_n[None, None, :] + (body_n0_dx - body_n0_macro), 0.05, 0.95)
     body_hp_4k = _resize_bilinear_hwc(body_hp_1k, skin_res, skin_res)
+    r_hp_nav = np.hypot((gx_n - 0.5005) / 0.028, (gy_n - 0.6450) / 0.028)
+    w_hp_nav = (1.0 - smootherstep((r_hp_nav - 0.55) / 0.55)).astype(np.float32)
+    body_hp_4k = body_hp_4k * (1.0 - w_hp_nav[:, :, None]) + neutral_n[None, None, :] * w_hp_nav[:, :, None]
 
     # ------------------------------------------------------------------
-    # 3. Rest-Space Body Exclusions + Cycles 4096² Selected-to-Active Donor NORMAL + AO per Build!
+    # 3. Rest-Space Body Exclusions + Direct Cycles 4096² Selected-to-Active Donor NORMAL + AO for ALL 6 Builds!
     # ------------------------------------------------------------------
-    # (xyz_512 / px_512 / py_512 / pz_512 already rasterized above for 360° 3D collar welding!)
-
-    # Exact `export_covered_glb.py` exclusions (briefs, hands, feet/ankles, narrow axilla web, collar ring) on native 203.38 cm rest frame!
     phi_br_512 = _eval_brief_level_set_bl(xyz_512.reshape(-1, 3)).reshape(512, 512)
     brief_ex_512 = smootherstep((phi_br_512 + 0.015) / 0.025)
     hand_ex_512 = smootherstep((np.abs(px_512) - 0.40) / 0.04) * (1.0 - smootherstep((pz_512 - 1.35) / 0.05))
     foot_ex_512 = 1.0 - smootherstep((pz_512 - 0.115) / 0.035)
-    collar_ex_512 = smootherstep((pz_512 - 1.635) / 0.035)
-    # Narrow armpit web mask ONLY (never blurs anterior pec-delt groove or posterior lat-triceps crease!)
+    # Narrow 1.4 cm fade strictly at the ordered mid-neck boundary (`d_col_512`) -> preserves 100% of clavicles & SCM tendons!
+    collar_ex_512 = (1.0 - smootherstep((d_col_512 - 0.002) / 0.012)).astype(np.float32)
+    # True native 203.38 cm armpit / anterior axillary fold mask (`z = 1.44..1.65 m`, `|x| = 0.14..0.285 m`):
+    # masks out corrupted Meshy A-pose underarm ray-miss normals AND gives recessed armpits dry matte shading
+    # (`rough=0.78, ao=0.84`) so 90-deg T-Pose and 135-deg Overhead Reach never show a white glare streak!
     ax_ex_512 = (
-        smootherstep((np.abs(px_512) - 0.145) / 0.026)
+        smootherstep((np.abs(px_512) - 0.135) / 0.028)
         * (1.0 - smootherstep((np.abs(px_512) - 0.285) / 0.035))
-        * smootherstep((pz_512 - 1.37) / 0.032)
-        * (1.0 - smootherstep((pz_512 - 1.54) / 0.030))
-        * smootherstep((py_512 + 0.075) / 0.032)
+        * smootherstep((pz_512 - 1.44) / 0.035)
+        * (1.0 - smootherstep((pz_512 - 1.65) / 0.032))
+        * smootherstep((py_512 + 0.100) / 0.035)
         * (1.0 - smootherstep((py_512 - 0.135) / 0.030))
     )
     donor_keep_512 = np.clip(
@@ -2941,131 +2982,157 @@ def bake_ue5_4k_skin_and_linen_maps(
     ).astype(np.float32)
     donor_keep_4k = _resize_bilinear_hwc(donor_keep_512[:, :, None], skin_res, skin_res)[:, :, 0]
     hand_foot_4k = _resize_bilinear_hwc(np.maximum(hand_ex_512, foot_ex_512)[:, :, None].astype(np.float32), skin_res, skin_res)[:, :, 0]
+    ax_ex_4k = _resize_bilinear_hwc(ax_ex_512[:, :, None].astype(np.float32), skin_res, skin_res)[:, :, 0]
 
-    # Navel mask on 512 -> 4K for physiological cavity accentuation
-    r_nav_512 = np.hypot(px_512 / 0.024, (pz_512 - 1.205) / 0.024)
-    nav_m_4k = _resize_bilinear_hwc(
-        ((1.0 - smootherstep((r_nav_512 - 0.65) / 0.50)) * smootherstep((-py_512 - 0.10) / 0.04))[:, :, None].astype(np.float32),
-        skin_res,
-        skin_res,
-    )[:, :, 0]
+    # Lateral serratus rib softening mask (prevents over-carved Meshy charcoal rib stripes on M050-F000 while keeping crisp relief!)
+    serr_512 = (
+        smootherstep((np.abs(px_512) - 0.105) / 0.028)
+        * (1.0 - smootherstep((np.abs(px_512) - 0.185) / 0.028))
+        * smootherstep((pz_512 - 1.24) / 0.035)
+        * (1.0 - smootherstep((pz_512 - 1.44) / 0.035))
+        * (1.0 - smootherstep((py_512 - 0.03) / 0.04))
+    ).astype(np.float32)
+    serr_4k = _resize_bilinear_hwc(serr_512[:, :, None], skin_res, skin_res)[:, :, 0]
 
-    baked_donor_nrm: dict[str, np.ndarray] = {}
-    baked_donor_ao: dict[str, np.ndarray] = {}
-    donor_builds_needed = [b for b in builds if b != "M050-F000"]
-    if "M050-F000" in builds:
-        for req_b in ("M100-F000", "M000-F000"):
-            if req_b not in donor_builds_needed:
-                donor_builds_needed.append(req_b)
+    # Exclude static A-pose inter-limb contact zones (medial inner thighs & inner-arm/lateral-rib contact)
+    # from static baked AO so heavy F=1.0 builds never bake dark inter-thigh shadow stains or bright `nz_valid=0`
+    # ray-miss oval holes that show up when thighs/arms separate in dynamic poses like SplitLunge!
+    inner_thigh_ex_512 = (
+        (1.0 - smootherstep((np.abs(px_512) - 0.105) / 0.055))
+        * smootherstep((pz_512 - 0.56) / 0.08)
+        * (1.0 - smootherstep((pz_512 - 0.98) / 0.06))
+    ).astype(np.float32)
+    arm_rib_ex_512 = (
+        smootherstep((np.abs(px_512) - 0.145) / 0.045)
+        * (1.0 - smootherstep((np.abs(px_512) - 0.310) / 0.055))
+        * smootherstep((pz_512 - 1.18) / 0.06)
+        * (1.0 - smootherstep((pz_512 - 1.56) / 0.05))
+    ).astype(np.float32)
+    contact_ao_ex_512 = np.clip(np.maximum(inner_thigh_ex_512, arm_rib_ex_512), 0.0, 1.0)
+    contact_ao_ex_4k = _resize_bilinear_hwc(contact_ao_ex_512[:, :, None], skin_res, skin_res)[:, :, 0]
 
-    for bid in donor_builds_needed:
+    # Every one of the 6 independent support builds (including M050-F000!) bakes directly from its OWN 3D donor scan
+    # (`donors/<bid>/model.glb` + `fits/<bid>/lod0.npz` + `fits/<bid>/receipt.json`). Zero cross-build averaging!
+    for bid in builds:
         fdir = sb_fam / "fits" / bid
         donor_glb = sb_fam / "donors" / bid / "model.glb"
+        if not donor_glb.is_file() or not (fdir / "lod0.npz").is_file():
+            raise FileNotFoundError(f"Missing real 3D donor or solved LOD0 fit for {bid}: {donor_glb}, {fdir}")
         rec_b = json.loads((fdir / "receipt.json").read_text(encoding="utf-8"))
         with np.load(fdir / "lod0.npz") as l0:
             posed_fit = l0["posedFit"].astype(np.float64)
         nrm_raw, ao_raw = _cycles_bake_donor_to_lod0(
             body_fbx, posed_fit, old_rep, ue_to_old, ue_inv, donor_glb, rec_b["rigidRegistration"], skin_res
         )
-        # Mask ONLY genuine inverted/webbed ray misses (`tangent Z < 0.35`, i.e. encoded Z < 0.675 in [0,1] -> wait:
-        # `nrm_raw` is tangent normal encoded in [0,1] where 0.5 = 0.0 and 1.0 = +1.0! So tangent Z = 2*nrm_raw.z - 1!).
-        # Mask strictly where true tangent Z < 0.35 (encoded < 0.675) so ALL steep anatomical muscle valleys up to 69° stay 100% crisp!
         tz_raw = nrm_raw[:, :, 2] * 2.0 - 1.0
         nz_valid = smootherstep((tz_raw - 0.30) / 0.12).astype(np.float32)
         nz_valid = np.minimum(nz_valid, _box_blur_rgb(nz_valid[:, :, None], radius=3, passes=1)[:, :, 0])
         is_full = bid.endswith("F100")
-        ant_ad_512 = (
-            (1.0 - smootherstep((py_512 - 0.025) / 0.050)) * smootherstep((pz_512 - 1.02) / 0.06)
-            if is_full
-            else np.zeros_like(py_512)
-        )
-        ant_ad_4k = _resize_bilinear_hwc(ant_ad_512[:, :, None].astype(np.float32), skin_res, skin_res)[:, :, 0]
-        # Keep heavy F100 anterior pectorals & belly rounded while retaining full back/limb muscle relief
-        w_nrm = donor_keep_4k * nz_valid * (1.0 - 0.85 * ant_ad_4k)
-
+        # Full donor normal relief across all builds, gently easing extreme Meshy serratus rib troughs on M050-F000
+        w_nrm = donor_keep_4k * nz_valid
+        if bid == "M050-F000":
+            w_nrm = w_nrm * (1.0 - 0.28 * serr_4k)
         nrm_masked = (1.0 - w_nrm[:, :, None]) * neutral_n[None, None, :] + w_nrm[:, :, None] * nrm_raw
-        nrm_comp = _reoriented_normal_blend_dx(nrm_masked, body_hp_4k, strength=0.85)
-        baked_donor_nrm[bid] = nrm_comp
+        nrm_comp = _reoriented_normal_blend_dx(nrm_masked, body_hp_4k, strength=0.65)
+        # Smooth any residual sub-pixel seam strictly along `u=0.50` midline (front & back torso)
+        mid_u_px = skin_res // 2
+        half_band = max(4, skin_res // 512)
+        u_dist = np.abs(np.arange(skin_res, dtype=np.float32) - (mid_u_px - 0.5))
+        w_mid_u = np.clip(1.0 - u_dist / float(half_band), 0.0, 1.0)[None, :, None]
+        nrm_blur_mid = _box_blur_rgb(nrm_comp[:, mid_u_px - 3 * half_band : mid_u_px + 3 * half_band, :], radius=half_band, passes=2)
+        sl_mid = slice(mid_u_px - 3 * half_band, mid_u_px + 3 * half_band)
+        nrm_comp[:, sl_mid, :] = (1.0 - w_mid_u[:, sl_mid, :]) * nrm_comp[:, sl_mid, :] + w_mid_u[:, sl_mid, :] * nrm_blur_mid
+        nv_c = nrm_comp * 2.0 - 1.0
+        nv_c /= np.maximum(np.linalg.norm(nv_c, axis=2, keepdims=True), 1e-6)
+        nrm_comp = np.clip(0.5 * nv_c + 0.5, 0.0, 1.0).astype(np.float32)
 
-        # Un-bleached deep sculptural sulcus cavity (`[0.48, 1.0]`): combines Cycles donor sulcus AO with
-        # local normal-map valley slope so pec undersides, linea alba, abs, serratus, spinal furrow & scapular
-        # grooves hold crisp photographic contrast without black armpit blotches!
-        w_ao = donor_keep_4k * nz_valid * (1.0 - 0.82 * ant_ad_4k)
-        ao_clean = (1.0 - w_ao) * 0.96 + w_ao * ao_raw
-        ao_stretched = np.clip((ao_clean - 0.32) / 0.64, 0.0, 1.0)
-        # Subtle normal-groove micro-cavity from high-slope donor valleys (steep muscle sulci darken naturally!)
+        w_ao = donor_keep_4k * nz_valid * (1.0 - contact_ao_ex_4k)
+        # Replace any remaining sharp `nz_valid < 1` ray-miss patch with smooth local AO (zero bright oval holes!)
+        ao_fill = _box_blur_rgb(ao_raw[:, :, None], radius=max(8, skin_res // 128), passes=3)[:, :, 0]
+        ao_valid_mix = nz_valid * ao_raw + (1.0 - nz_valid) * ao_fill
+        ao_clean = (1.0 - w_ao) * 0.96 + w_ao * ao_valid_mix
+        # Smooth out any abrupt residual AO boundary on heavy F=1.0 inner thighs/axilla
+        if is_full:
+            ao_clean = (1.0 - 0.85 * contact_ao_ex_4k) * ao_clean + (0.85 * contact_ao_ex_4k) * 0.96
+        ao_stretched = np.clip((ao_clean - 0.34) / 0.62, 0.0, 1.0)
         nrm_tz = np.clip(nrm_masked[:, :, 2] * 2.0 - 1.0, 0.0, 1.0)
-        groove_dip = np.clip((0.975 - nrm_tz) / 0.22, 0.0, 1.0) * w_ao
+        groove_dip = np.clip((0.975 - nrm_tz) / 0.24, 0.0, 1.0) * w_ao
+        # Soft living skin cavity `[0.72, 1.0]` (zero dark charcoal rib stripes & zero hardcoded lower-belly navel smudge!)
         ao_cav = np.clip(
-            (0.48 + 0.52 * np.power(ao_stretched, 1.35)) * (1.0 - 0.24 * groove_dip),
-            0.48,
+            (0.72 + 0.28 * np.power(ao_stretched, 1.05)) * (1.0 - 0.06 * groove_dip),
+            0.72,
             1.0,
         ).astype(np.float32)
-        # Blend narrow 360° collar ring cavity cleanly to `0.92` matching Head collar identically!
-        ao_cav = np.clip((1.0 - collar_3d_w) * ao_cav + collar_3d_w * 0.92, 0.48, 1.0).astype(np.float32)
-        if not is_full:
-            ao_cav = np.minimum(ao_cav, 1.0 - 0.42 * nav_m_4k)
-        baked_donor_ao[bid] = ao_cav
+        if bid == "M050-F000":
+            ao_cav = np.clip(ao_cav * (1.0 - 0.45 * serr_4k) + 0.92 * (0.45 * serr_4k), 0.74, 1.0).astype(np.float32)
+        # Keep recessed axillary hollow cleanly matte & gently shaded (`0.78` AO, `0.88` rough) so 135-deg
+        # Overhead Reach never shows a glaring pale specular streak inside the armpit!
+        ao_cav = np.clip((1.0 - 0.85 * ax_ex_4k) * ao_cav + (0.85 * ax_ex_4k) * 0.78, 0.72, 1.0).astype(np.float32)
+        ao_cav = np.clip((1.0 - collar_3d_w) * ao_cav + collar_3d_w * 0.94, 0.72, 1.0).astype(np.float32)
 
-        if bid in builds:
-            tag = bid.replace("-", "_")
-            # Athletic satin skin roughness: `0.38-0.44` on convex muscle crests (`0.42-0.48` heavy F100),
-            # rising naturally up to `0.52-0.56` inside pores and deep muscle sulci!
-            r_base = 0.43 if is_full else 0.39
-            b_rough = np.clip(r_base + 0.14 * (1.0 - ao_cav), 0.37, 0.58).astype(np.float32)
-            b_rough = np.clip((1.0 - collar_3d_w) * b_rough + collar_3d_w * 0.42, 0.37, 0.58).astype(np.float32)
-            # Tight torso/limb Burley SSS (`0.13-0.14` torso/back/limbs, `<= 0.22` fingers/toes) — zero waxy blur!
-            b_sss = np.clip(0.13 + 0.09 * hand_foot_4k, 0.12, 0.24).astype(np.float32)
-            b_sss = np.clip((1.0 - collar_3d_w) * b_sss + collar_3d_w * 0.14, 0.12, 0.24).astype(np.float32)
-            b_masks = np.stack([b_rough, ao_cav, b_sss], axis=2)
-            receipt["textures"][f"bodyNormal_{tag}"] = _save_png_float(
-                nrm_comp, output_dir / f"T_HumanMale_Body_Normal_{tag}.png", is_srgb=False
-            )
-            receipt["textures"][f"bodySkinMasks_{tag}"] = _save_png_float(
-                b_masks, output_dir / f"T_HumanMale_Body_SkinMasks_{tag}.png", is_srgb=False
-            )
-
-    # Synthesize neutral athletic `M050-F000` Body Normal & SkinMasks cleanly from `M100-F000` + `M000-F000` (ZERO `donorRaw`!)
-    if "M050-F000" in builds:
-        n_blend = 0.48 * baked_donor_nrm["M100-F000"] + 0.52 * baked_donor_nrm["M000-F000"]
-        n_m050 = (1.0 - 0.68) * body_hp_4k + 0.68 * n_blend
-        nv = n_m050 * 2.0 - 1.0
-        nv /= np.maximum(np.linalg.norm(nv, axis=2, keepdims=True), 1e-6)
-        n_m050 = np.clip(0.5 * nv + 0.5, 0.0, 1.0).astype(np.float32)
-        ao_m050 = np.clip(
-            0.76 * (0.48 * baked_donor_ao["M100-F000"] + 0.52 * baked_donor_ao["M000-F000"]) + 0.24 * 0.95,
-            0.52,
-            1.0,
-        ).astype(np.float32)
-        ao_m050 = np.clip((1.0 - collar_3d_w) * ao_m050 + collar_3d_w * 0.92, 0.52, 1.0).astype(np.float32)
-        ao_m050 = np.minimum(ao_m050, 1.0 - 0.38 * nav_m_4k)
-        r_m050 = np.clip(0.41 + 0.12 * (1.0 - ao_m050), 0.38, 0.56).astype(np.float32)
-        r_m050 = np.clip((1.0 - collar_3d_w) * r_m050 + collar_3d_w * 0.42, 0.38, 0.56).astype(np.float32)
-        b_sss = np.clip(0.13 + 0.09 * hand_foot_4k, 0.12, 0.24).astype(np.float32)
-        b_sss = np.clip((1.0 - collar_3d_w) * b_sss + collar_3d_w * 0.14, 0.12, 0.24).astype(np.float32)
-        masks_m050 = np.stack([r_m050, ao_m050, b_sss], axis=2)
-        receipt["textures"]["bodyNormal_M050_F000"] = _save_png_float(
-            n_m050, output_dir / "T_HumanMale_Body_Normal_M050_F000.png", is_srgb=False
+        tag = bid.replace("-", "_")
+        # True dry-satin Head/Body roughness parity (`0.56..0.66`, matching Head `0.58` at collar -> identical across UE5 & Cycles!)
+        # Gently lift deep axillary-hollow roughness (`ax_ex_4k -> 0.88`) so grazing overhead sunlight never flashes white!
+        r_base = 0.60 if is_full else 0.57
+        b_rough = np.clip(r_base + 0.08 * (1.0 - ao_cav) + 0.30 * ax_ex_4k, 0.55, 0.90).astype(np.float32)
+        b_rough = np.clip((1.0 - collar_3d_w) * b_rough + collar_3d_w * 0.58, 0.55, 0.90).astype(np.float32)
+        # Natural living human dermis Burley SSS across torso & limbs (`0.44` body, `0.54` fingers/toes)
+        b_sss = np.clip(0.44 + 0.10 * hand_foot_4k, 0.40, 0.56).astype(np.float32)
+        b_sss = np.clip((1.0 - collar_3d_w) * b_sss + collar_3d_w * 0.44, 0.40, 0.56).astype(np.float32)
+        b_masks = np.stack([b_rough, ao_cav, b_sss], axis=2)
+        receipt["textures"][f"bodyNormal_{tag}"] = _save_png_float(
+            nrm_comp, output_dir / f"T_HumanMale_Body_Normal_{tag}.png", is_srgb=False
         )
-        receipt["textures"]["bodySkinMasks_M050_F000"] = _save_png_float(
-            masks_m050, output_dir / "T_HumanMale_Body_SkinMasks_M050_F000.png", is_srgb=False
+        receipt["textures"][f"bodySkinMasks_{tag}"] = _save_png_float(
+            b_masks, output_dir / f"T_HumanMale_Body_SkinMasks_{tag}.png", is_srgb=False
         )
-        # Also write default aliases pointing to M050_F000
-        receipt["textures"]["bodyNormal"] = _save_png_float(n_m050, output_dir / "T_HumanMale_Body_Normal.png", is_srgb=False)
-        receipt["textures"]["bodySkinMasks"] = _save_png_float(masks_m050, output_dir / "T_HumanMale_Body_SkinMasks.png", is_srgb=False)
+        if bid == "M050-F000":
+            receipt["textures"]["bodyNormal"] = _save_png_float(nrm_comp, output_dir / "T_HumanMale_Body_Normal.png", is_srgb=False)
+            receipt["textures"]["bodySkinMasks"] = _save_png_float(b_masks, output_dir / "T_HumanMale_Body_SkinMasks.png", is_srgb=False)
 
     # ------------------------------------------------------------------
-    # 4. Seamless Tiling 1024² Micro-Pore DetailNormal, Natural Eye Map, & 2048² Woven LinenBriefs Maps!
+    # 4. Seamless Tiling 1024² Cellular/Voronoi Physiological Skin Micro-Pore DetailNormal, Eye & Linen Maps!
     # ------------------------------------------------------------------
+    def _periodic_voronoi_skin_height(sz_p: int, n_cells: int, seed_v: int) -> tuple[np.ndarray, np.ndarray]:
+        """Exact tileable 2D jittered-grid periodic Voronoi returning `(F1, F2 - F1)` in cell units."""
+        rng_v = np.random.default_rng(seed_v)
+        jx = rng_v.uniform(0.14, 0.86, size=(n_cells, n_cells)).astype(np.float32)
+        jy = rng_v.uniform(0.14, 0.86, size=(n_cells, n_cells)).astype(np.float32)
+        coords = (np.arange(sz_p, dtype=np.float32) + 0.5) * (float(n_cells) / float(sz_p))
+        gx_p, gy_p = np.meshgrid(coords, coords)
+        cx_i = np.floor(gx_p).astype(np.int32)
+        cy_i = np.floor(gy_p).astype(np.int32)
+        fx_p = gx_p - cx_i
+        fy_p = gy_p - cy_i
+        d1 = np.full((sz_p, sz_p), 9.0, dtype=np.float32)
+        d2 = np.full((sz_p, sz_p), 9.0, dtype=np.float32)
+        for oy in (-1, 0, 1):
+            ny_i = (cy_i + oy) % n_cells
+            for ox in (-1, 0, 1):
+                nx_i = (cx_i + ox) % n_cells
+                dx = (ox + jx[ny_i, nx_i]) - fx_p
+                dy = (oy + jy[ny_i, nx_i]) - fy_p
+                dist = np.sqrt(dx * dx + dy * dy)
+                closer = dist < d1
+                d2 = np.where(closer, d1, np.minimum(d2, dist))
+                d1 = np.where(closer, dist, d1)
+        return d1, (d2 - d1)
+
     p_sz = 1024
-    rng_p = np.random.default_rng(20261201)
-    h_p = _box_blur_rgb(rng_p.standard_normal((p_sz, p_sz, 1)).astype(np.float32), radius=2, passes=2)[:, :, 0]
-    h_p += 0.45 * _box_blur_rgb(rng_p.standard_normal((p_sz, p_sz, 1)).astype(np.float32), radius=5, passes=2)[:, :, 0]
+    # Primary epidermal micro-islands & Langer micro-furrows (`64x64` cellular Voronoi) + subtle secondary pore dimples (`128x128`)
+    f1_a, ed_a = _periodic_voronoi_skin_height(p_sz, 64, 20261202)
+    f1_b, _ = _periodic_voronoi_skin_height(p_sz, 128, 20261203)
+    # Soft domed epidermal micro-platelets separated by shallow Langer micro-creases + subtle round pore pits
+    island_dome = smootherstep(np.clip(ed_a / 0.24, 0.0, 1.0)).astype(np.float32)
+    pore_pit_a = np.exp(-((f1_a / 0.14) ** 2)).astype(np.float32)
+    pore_pit_b = np.exp(-((f1_b / 0.16) ** 2)).astype(np.float32)
+    h_p = 0.55 * island_dome - 0.42 * pore_pit_a - 0.20 * pore_pit_b
+    h_p = _box_blur_rgb(h_p[:, :, None], radius=1, passes=1)[:, :, 0]
     dhx = 0.5 * (np.roll(h_p, -1, axis=1) - np.roll(h_p, 1, axis=1))
     dhy = 0.5 * (np.roll(h_p, -1, axis=0) - np.roll(h_p, 1, axis=0))
-    nx_p = np.clip(-3.2 * dhx, -0.35, 0.35)
-    ny_p = np.clip(+3.2 * dhy, -0.35, 0.35)  # DirectX -Y!
-    nz_p = np.sqrt(np.maximum(1.0 - nx_p * nx_p - ny_p * ny_p, 0.3))
+    nx_p = np.clip(-1.65 * dhx, -0.22, 0.22)
+    ny_p = np.clip(+1.65 * dhy, -0.22, 0.22)  # DirectX -Y!
+    nz_p = np.sqrt(np.maximum(1.0 - nx_p * nx_p - ny_p * ny_p, 0.5))
     pore_nrm = np.stack([0.5 + 0.5 * nx_p, 0.5 + 0.5 * ny_p, 0.5 + 0.5 * nz_p], axis=2)
     receipt["textures"]["skinMicroPoreDetailNormal"] = _save_png_float(
         pore_nrm, output_dir / "T_SkinMicroPore_DetailNormal.png", is_srgb=False

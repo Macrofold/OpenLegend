@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class OpenLegendArtTools : ModuleRules
@@ -5,6 +6,8 @@ public class OpenLegendArtTools : ModuleRules
     public OpenLegendArtTools(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+
+        PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source", "CustomizableObject", "Internal"));
 
         PublicDependencyModuleNames.AddRange(new[]
         {
@@ -15,12 +18,21 @@ public class OpenLegendArtTools : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new[]
         {
+            "AnimGraph",
+            "AnimGraphRuntime",
             "AssetRegistry",
+            "BlueprintGraph",
             "Chaos",
             "ChaosClothAsset",
             "ChaosClothAssetEngine",
             "CustomizableObject",
             "CustomizableObjectEditor",
+            "Kismet",
+            "KismetCompiler",
+            "MeshDescription",
+            "SkeletalMeshDescription",
+            "SkeletalMeshUtilitiesCommon",
+            "StaticMeshDescription",
             "UnrealEd"
         });
     }

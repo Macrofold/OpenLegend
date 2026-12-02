@@ -169,6 +169,11 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
             pause_at_t = False
             is_head_sync = False
             if isinstance(comp, unreal.SkeletalMeshComponent):
+                for cap_prop in ("cast_capsule_direct_shadow", "cast_capsule_indirect_shadow"):
+                    try:
+                        comp.set_editor_property(cap_prop, False)
+                    except Exception:
+                        pass
                 if m_idx == 0:
                     leader_actor_ed = actor
                     rest_head_xf = comp.get_socket_transform("head", unreal.RelativeTransformSpace.RTS_WORLD)
@@ -397,6 +402,8 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
             "r.Shadow.Virtual.Enable 1",
             "r.ContactShadows 1",
         ]
+        if not state["active_grooms"]:
+            cmds.append(f"r.HairStrands.Strands {1 if use_lumen else 0}")
         if supersample > 1:
             cmds.append("r.AntiAliasingMethod 0")
         for c in cmds:
@@ -474,8 +481,8 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     if lbl_l == "Daylight_KeySun":
                         lc.set_intensity(2.35)
                         for kp, vp in (
-                            ("light_source_angle", 8.5),
-                            ("contact_shadow_length", 0.025),
+                            ("light_source_angle", 4.5),
+                            ("contact_shadow_length", 0.015),
                             ("shadow_bias", 0.30),
                             ("shadow_slope_bias", 0.65),
                         ):
@@ -792,6 +799,13 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                         inst_m = co_obj.create_instance()
                         if inst_m is None:
                             raise RuntimeError(f"Failed creating Mutable instance from {mut_asset_path}")
+                        enum_params = dict(meta["shot"].get("mutableIntParams", {}))
+                        enum_params.update(meta["shot"].get("mutableEnumParams", {}))
+                        for k_i, v_i in enum_params.items():
+                            try:
+                                inst_m.set_enum_parameter_selected_option(str(k_i), str(v_i))
+                            except Exception:
+                                inst_m.set_int_parameter_selected_option(str(k_i), str(v_i))
                         for k_f, v_f in meta["shot"].get("mutableFloatParams", {}).items():
                             inst_m.set_float_parameter_selected_option(str(k_f), float(v_f))
                         for k_c, v_c in meta["shot"].get("mutableColorParams", {}).items():
@@ -880,7 +894,14 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                                 break
                             gen_info[spec["label"]] = (mc_name, gen_skm)
                         if all_ready and gen_info:
-                            mut_rec = {}
+                            lib_m = getattr(unreal, "OpenLegendAssetBuilderLibrary", None)
+                            mut_rec = {
+                                "asset": meta["shot"].get("mutableAsset"),
+                                "enumParams": dict(meta["shot"].get("mutableIntParams", {})),
+                                "floatParams": dict(meta["shot"].get("mutableFloatParams", {})),
+                                "colorParams": dict(meta["shot"].get("mutableColorParams", {})),
+                                "components": {},
+                            }
                             spec_by_lbl = {sp["label"]: sp for sp in meta["items"]}
                             for lbl_m, (mc_name, gen_skm) in gen_info.items():
                                 act_m = state["by_label"][lbl_m]
@@ -907,10 +928,18 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                                         comp_m.play_animation(anim_m, not sp_m.get("pauseAtAnimTime", False))
                                         comp_m.set_position(float(sp_m.get("animTimeSec", 0.0)), False)
                                 sec0_mat = comp_m.get_material(0)
-                                mut_rec[mc_name] = {
+                                lod_cnt = int(comp_m.get_num_lods())
+                                lod0_s = int(comp_m.get_num_materials())
+                                max_inf_m = 0
+                                if lib_m is not None:
+                                    ap_m = str(lib_m.get_skeletal_mesh_audit_info(gen_skm)).split("|")
+                                    if ap_m and ap_m[0].isdigit():
+                                        max_inf_m = int(ap_m[0])
+                                mut_rec["components"][mc_name] = {
                                     "meshName": gen_skm.get_name(),
-                                    "lodCount": int(comp_m.get_num_lods()),
-                                    "materialCount": int(comp_m.get_num_materials()),
+                                    "lodCount": lod_cnt,
+                                    "allLodsMaterialSlots": lod0_s,
+                                    "maxBoneInfluences": max_inf_m,
                                     "section0Material": sec0_mat.get_name() if sec0_mat else None,
                                 }
                             receipt.setdefault("mutableRuntime", {})[meta["shot"]["id"]] = mut_rec
@@ -918,7 +947,10 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                         else:
                             pending_mutable = True
                 state["wait_ticks"] -= 1
-                if state["wait_ticks"] <= 0 and (not pending_mutable or state["wait_ticks"] < -45):
+                if state["wait_ticks"] <= 0 and (not pending_mutable or state["wait_ticks"] < -1500):
+                    if pending_mutable:
+                        pending_ids = [m["shot"]["id"] for m in shot_meta if m.get("mutable_instance") is not None and not m.get("mutable_applied")]
+                        raise RuntimeError(f"Mutable async update did not complete for shots: {pending_ids}")
                     # Park all pre-spawned shots off-screen underground (keeping GroomActors attached & unhidden
                     # so UE 5.8 never tears down HairStrands GPU proxies while strictly 1 shot enters frustum!).
                     for s_i, meta in enumerate(shot_meta):

@@ -166,11 +166,10 @@ def _ue_build_human_base(args_json: Path) -> None:
     p_undertone = _add_color_param("UndertoneTint", (1.0, 1.0, 1.0, 1.0), -1600, -100)
     p_iris = _add_color_param("IrisTint", (0.72, 0.86, 0.94, 1.0), -1600, 0)
 
-    # Compression morph parameters (`compress_under_briefs` defaults to 1.0 while baseline LinenBriefs is worn; 0.0 bare!)
+    # Compression morph parameters (all default to 0.0 so LinenBriefs sit cleanly outside natural anatomy!)
     comp_params = {}
     for idx, cname in enumerate((*BODY_COMPRESSION_MORPHS, *HEAD_COMPRESSION_MORPHS)):
-        default_c = 1.0 if cname == "compress_under_briefs" else 0.0
-        comp_params[cname] = _add_float_param(cname, default_c, -1600, 140 + idx * 90)
+        comp_params[cname] = _add_float_param(cname, 0.0, -1600, 140 + idx * 90)
 
     # Build weight parameters for direct 6-support + F=0.5 briefs midpoint Mutable morph mixing
     build_params = {}
@@ -460,7 +459,7 @@ def _ue_build_human_base(args_json: Path) -> None:
             # Verify DefaultMutable.ini Eight-influence compile flag and test live non-zero morph + pigment writes
             try:
                 inst.set_float_parameter_selected_option("BuildWeight_M100_F000", 1.0)
-                inst.set_float_parameter_selected_option("compress_under_briefs", 1.0)
+                inst.set_float_parameter_selected_option("compress_under_briefs", 0.0)
                 inst.set_float_parameter_selected_option("stature", 0.0)
                 inst.set_color_parameter_selected_option("MelaninTint", unreal.LinearColor(0.68, 0.56, 0.48, 1.0))
                 inst.set_color_parameter_selected_option("IrisTint", unreal.LinearColor(0.22, 0.85, 0.42, 1.0))
@@ -469,7 +468,7 @@ def _ue_build_human_base(args_json: Path) -> None:
                     "updateAsyncDispatched": True,
                     "testedParams": {
                         "BuildWeight_M100_F000": 1.0,
-                        "compress_under_briefs": 1.0,
+                        "compress_under_briefs": 0.0,
                         "stature": 0.0,
                         "MelaninTint": [0.68, 0.56, 0.48, 1.0],
                         "IrisTint": [0.22, 0.85, 0.42, 1.0],

@@ -1,6 +1,15 @@
 #include "OpenLegendAssetBuilderLibrary.h"
 
 #if WITH_EDITOR
+#include "AnimGraphNode_AnimDynamics.h"
+#include "AnimGraphNode_ComponentToLocalSpace.h"
+#include "AnimGraphNode_LinkedInputPose.h"
+#include "AnimGraphNode_LocalToComponentSpace.h"
+#include "AnimGraphNode_RigidBody.h"
+#include "AnimGraphNode_Root.h"
+#include "Animation/AnimBlueprint.h"
+#include "Animation/MorphTarget.h"
+#include "Animation/Skeleton.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "ChaosClothAsset/ClothAsset.h"
 #include "ChaosClothAsset/ClothEngineTools.h"
@@ -11,14 +20,22 @@
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraph/EdGraphSchema.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshLODSettings.h"
+#include "Factories/AnimBlueprintFactory.h"
 #include "GeometryCollection/ManagedArrayCollection.h"
+#include "Interfaces/ITargetPlatformManagerModule.h"
+#include "Kismet2/KismetEditorUtilities.h"
+#include "LODUtilities.h"
 #include "Materials/MaterialInterface.h"
+#include "MeshDescription.h"
 #include "MuCO/CustomizableObject.h"
 #include "MuCOE/CustomizableObjectEditorFunctionLibrary.h"
 #include "MuCOE/Nodes/CustomizableObjectNode.h"
 #include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 #include "Rendering/SkeletalMeshLODRenderData.h"
 #include "Rendering/SkeletalMeshRenderData.h"
+#include "SkeletalMeshAttributes.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 #include "UObject/UnrealType.h"
@@ -648,8 +665,10 @@ bool UOpenLegendAssetBuilderLibrary::ConfigureSkeletalMeshLodReduction(
         return false;
     }
     SkelMesh->Modify();
+    SkelMesh->SetLODSettings(nullptr);
     if (FSkeletalMeshLODInfo* Lod0 = SkelMesh->GetLODInfo(0))
     {
+        Lod0->BuildSettings.bUseMikkTSpace = true;
         if (bRecomputeNormals)
         {
             Lod0->BuildSettings.bRecomputeNormals = true;
@@ -676,6 +695,7 @@ bool UOpenLegendAssetBuilderLibrary::ConfigureSkeletalMeshLodReduction(
             Info->ReductionSettings.bRemapMorphTargets = bRemapMorphTargets ? 1 : 0;
             Info->ReductionSettings.bLockEdges = bLockEdges ? 1 : 0;
             Info->ReductionSettings.BaseLOD = 0;
+            Info->BuildSettings.bUseMikkTSpace = true;
             if (bRecomputeNormals)
             {
                 Info->BuildSettings.bRecomputeNormals = true;
@@ -684,6 +704,26 @@ bool UOpenLegendAssetBuilderLibrary::ConfigureSkeletalMeshLodReduction(
         }
     }
     SkelMesh->PostEditChange();
+    FLODUtilities::RegenerateDependentLODs(SkelMesh, 0, GetTargetPlatformManagerRef().GetRunningTargetPlatform());
+    SkelMesh->Build();
+    // Re-assert settings post-Build if any LOD info was refreshed, and log verification
+    if (FSkeletalMeshLODInfo* Lod0After = SkelMesh->GetLODInfo(0))
+    {
+        Lod0After->BuildSettings.bUseMikkTSpace = true;
+    }
+    for (int32 i = 1; i < SkelMesh->GetLODNum(); ++i)
+    {
+        if (FSkeletalMeshLODInfo* InfoAfter = SkelMesh->GetLODInfo(i))
+        {
+            InfoAfter->ReductionSettings.bRemapMorphTargets = bRemapMorphTargets ? 1 : 0;
+            InfoAfter->BuildSettings.bUseMikkTSpace = true;
+        }
+    }
+    UE_LOG(LogTemp, Display, TEXT("OpenLegendAssetBuilder: ConfigureLOD %s -> Lods=%d MikkT=%d RemapL1=%d"),
+        *SkelMesh->GetName(),
+        SkelMesh->GetLODNum(),
+        (SkelMesh->GetLODInfo(0) && SkelMesh->GetLODInfo(0)->BuildSettings.bUseMikkTSpace) ? 1 : 0,
+        (SkelMesh->GetLODNum() > 1 && SkelMesh->GetLODInfo(1) && SkelMesh->GetLODInfo(1)->ReductionSettings.bRemapMorphTargets) ? 1 : 0);
     return true;
 #else
     return false;
@@ -894,5 +934,712 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     return ClothAsset;
 #else
     return nullptr;
+#endif
+}
+
+FString UOpenLegendAssetBuilderLibrary::PopulateWardrobePhysicsAsset(
+    UPhysicsAsset* PhysAsset,
+    USkeletalMesh* PreviewMesh,
+    const TArray<FName>& BoneNames,
+    const TArray<float>& RadiiCm,
+    const TArray<float>& LengthsCm)
+{
+#if WITH_EDITOR
+    if (!PhysAsset || !PreviewMesh)
+    {
+        return TEXT("0|0");
+    }
+    const FReferenceSkeleton& RefSkel = PreviewMesh->GetRefSkeleton();
+    PhysAsset->SetPreviewMesh(PreviewMesh);
+    PhysAsset->SkeletalBodySetups.Reset();
+    PhysAsset->ConstraintSetup.Reset();
+    PhysAsset->CollisionDisableTable.Empty();
+
+    const int32 Count = FMath::Min3(BoneNames.Num(), RadiiCm.Num(), LengthsCm.Num());
+    for (int32 i = 0; i < Count; ++i)
+    {
+        const FName BoneName = BoneNames[i];
+        if (RefSkel.FindBoneIndex(BoneName) == INDEX_NONE)
+        {
+            continue;
+        }
+        USkeletalBodySetup* BS = NewObject<USkeletalBodySetup>(PhysAsset, NAME_None, RF_Transactional);
+        BS->BoneName = BoneName;
+        BS->PhysicsType = PhysType_Kinematic;
+        BS->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
+        FKSphylElem Cap(FMath::Max(2.0f, RadiiCm[i]), FMath::Max(4.0f, LengthsCm[i]));
+        Cap.SetName(BoneName);
+        BS->AggGeom.SphylElems.Add(Cap);
+        BS->CreatePhysicsMeshes();
+        PhysAsset->SkeletalBodySetups.Add(BS);
+    }
+
+    PhysAsset->UpdateBodySetupIndexMap();
+    PhysAsset->UpdateBoundsBodiesArray();
+    PhysAsset->MarkPackageDirty();
+    SaveAssetObject(PhysAsset);
+
+    int32 TotalCapsules = 0;
+    for (const TObjectPtr<USkeletalBodySetup>& BS : PhysAsset->SkeletalBodySetups)
+    {
+        if (BS)
+        {
+            TotalCapsules += BS->AggGeom.SphylElems.Num();
+        }
+    }
+    return FString::Printf(TEXT("%d|%d"), PhysAsset->SkeletalBodySetups.Num(), TotalCapsules);
+#else
+    return TEXT("0|0");
+#endif
+}
+
+UObject* UOpenLegendAssetBuilderLibrary::CreateWardrobePostProcessAnimBP(
+    const FString& PackagePath,
+    const FString& AssetName,
+    USkeleton* TargetSkeleton,
+    UPhysicsAsset* OverridePhysicsAsset,
+    bool bUseRBAN,
+    const TArray<FName>& AnimDynamicsBones)
+{
+#if WITH_EDITOR
+    if (!TargetSkeleton)
+    {
+        return nullptr;
+    }
+    const FString CleanPath = PackagePath.EndsWith(TEXT("/")) ? PackagePath.LeftChop(1) : PackagePath;
+    const FString PkgName = FString::Printf(TEXT("%s/%s"), *CleanPath, *AssetName);
+    UPackage* Pkg = CreatePackage(*PkgName);
+    if (!Pkg)
+    {
+        return nullptr;
+    }
+
+    UAnimBlueprint* AnimBP = FindObject<UAnimBlueprint>(Pkg, *AssetName);
+    if (!AnimBP)
+    {
+        UAnimBlueprintFactory* Factory = NewObject<UAnimBlueprintFactory>();
+        Factory->TargetSkeleton = TargetSkeleton;
+        Factory->BlueprintType = BPTYPE_Normal;
+        AnimBP = Cast<UAnimBlueprint>(Factory->FactoryCreateNew(
+            UAnimBlueprint::StaticClass(), Pkg, FName(*AssetName), RF_Public | RF_Standalone, nullptr, GWarn));
+        if (AnimBP)
+        {
+            FAssetRegistryModule::AssetCreated(AnimBP);
+        }
+    }
+    if (!AnimBP)
+    {
+        return nullptr;
+    }
+
+    UEdGraph* AnimGraph = nullptr;
+    UAnimGraphNode_Root* RootNode = nullptr;
+    for (UEdGraph* Graph : AnimBP->FunctionGraphs)
+    {
+        if (!Graph)
+        {
+            continue;
+        }
+        for (UEdGraphNode* Nd : Graph->Nodes)
+        {
+            if (UAnimGraphNode_Root* R = Cast<UAnimGraphNode_Root>(Nd))
+            {
+                AnimGraph = Graph;
+                RootNode = R;
+                break;
+            }
+        }
+        if (RootNode)
+        {
+            break;
+        }
+    }
+    if (!AnimGraph || !RootNode)
+    {
+        return nullptr;
+    }
+
+    // Clear any non-root nodes so re-runs stay idempotent
+    TArray<UEdGraphNode*> ToRemove;
+    for (UEdGraphNode* Nd : AnimGraph->Nodes)
+    {
+        if (Nd && Nd != RootNode)
+        {
+            ToRemove.Add(Nd);
+        }
+    }
+    for (UEdGraphNode* Nd : ToRemove)
+    {
+        AnimGraph->RemoveNode(Nd);
+    }
+
+    auto SpawnNode = [&](UClass* NodeClass, int32 X, int32 Y) -> UEdGraphNode*
+    {
+        UEdGraphNode* Nd = NewObject<UEdGraphNode>(AnimGraph, NodeClass, NAME_None, RF_Transactional);
+        Nd->CreateNewGuid();
+        AnimGraph->AddNode(Nd, false, false);
+        Nd->NodePosX = X;
+        Nd->NodePosY = Y;
+        Nd->AllocateDefaultPins();
+        return Nd;
+    };
+
+    auto FindPosePin = [](UEdGraphNode* Nd, EEdGraphPinDirection Dir) -> UEdGraphPin*
+    {
+        for (UEdGraphPin* Pin : Nd->Pins)
+        {
+            if (Pin && Pin->Direction == Dir &&
+                (Pin->PinType.PinCategory == TEXT("struct") || Pin->PinName.ToString().Contains(TEXT("Pose"))))
+            {
+                return Pin;
+            }
+        }
+        return nullptr;
+    };
+
+    auto* InPose = Cast<UAnimGraphNode_LinkedInputPose>(SpawnNode(UAnimGraphNode_LinkedInputPose::StaticClass(), -700, 0));
+    auto* L2C = Cast<UAnimGraphNode_LocalToComponentSpace>(SpawnNode(UAnimGraphNode_LocalToComponentSpace::StaticClass(), -480, 0));
+    auto* C2L = Cast<UAnimGraphNode_ComponentToLocalSpace>(SpawnNode(UAnimGraphNode_ComponentToLocalSpace::StaticClass(), 300, 0));
+
+    UEdGraphPin* PrevOut = FindPosePin(InPose, EGPD_Output);
+    if (UEdGraphPin* L2CIn = FindPosePin(L2C, EGPD_Input); PrevOut && L2CIn)
+    {
+        PrevOut->MakeLinkTo(L2CIn);
+        PrevOut = FindPosePin(L2C, EGPD_Output);
+    }
+
+    int32 CurX = -240;
+    if (bUseRBAN && OverridePhysicsAsset)
+    {
+        auto* RBNode = Cast<UAnimGraphNode_RigidBody>(SpawnNode(UAnimGraphNode_RigidBody::StaticClass(), CurX, 0));
+        RBNode->Node.OverridePhysicsAsset = OverridePhysicsAsset;
+        RBNode->Node.bDefaultToSkeletalMeshPhysicsAsset = true;
+        RBNode->Node.SimulationSpace = ESimulationSpace::ComponentSpace;
+        RBNode->Node.LODThreshold = 1;
+        RBNode->ReconstructNode();
+        if (UEdGraphPin* RBIn = FindPosePin(RBNode, EGPD_Input); PrevOut && RBIn)
+        {
+            PrevOut->MakeLinkTo(RBIn);
+            PrevOut = FindPosePin(RBNode, EGPD_Output);
+        }
+        CurX += 260;
+    }
+
+    for (const FName& DynBone : AnimDynamicsBones)
+    {
+        if (TargetSkeleton->GetReferenceSkeleton().FindBoneIndex(DynBone) == INDEX_NONE)
+        {
+            continue;
+        }
+        auto* ADNode = Cast<UAnimGraphNode_AnimDynamics>(SpawnNode(UAnimGraphNode_AnimDynamics::StaticClass(), CurX, 0));
+        ADNode->Node.BoundBone.BoneName = DynBone;
+        ADNode->Node.bLinearSpring = false;
+        ADNode->Node.bAngularSpring = true;
+        ADNode->Node.AngularSpringConstant = 95.0f;
+        ADNode->Node.LODThreshold = 1;
+        ADNode->ReconstructNode();
+        if (UEdGraphPin* ADIn = FindPosePin(ADNode, EGPD_Input); PrevOut && ADIn)
+        {
+            PrevOut->MakeLinkTo(ADIn);
+            PrevOut = FindPosePin(ADNode, EGPD_Output);
+        }
+        CurX += 260;
+    }
+
+    C2L->NodePosX = CurX;
+    RootNode->NodePosX = CurX + 260;
+    if (UEdGraphPin* C2LIn = FindPosePin(C2L, EGPD_Input); PrevOut && C2LIn)
+    {
+        PrevOut->MakeLinkTo(C2LIn);
+        PrevOut = FindPosePin(C2L, EGPD_Output);
+    }
+    if (UEdGraphPin* RootIn = FindPosePin(RootNode, EGPD_Input); PrevOut && RootIn)
+    {
+        PrevOut->MakeLinkTo(RootIn);
+    }
+
+    FKismetEditorUtilities::CompileBlueprint(AnimBP);
+    AnimBP->MarkPackageDirty();
+    SaveAssetObject(AnimBP);
+    return AnimBP;
+#else
+    return nullptr;
+#endif
+}
+
+FString UOpenLegendAssetBuilderLibrary::GetSkeletalMeshAuditInfo(USkeletalMesh* SkelMesh)
+{
+#if WITH_EDITOR
+    if (!SkelMesh)
+    {
+        return TEXT("0|0|0|");
+    }
+    int32 MaxInf = 0;
+    if (const FSkeletalMeshRenderData* RD = SkelMesh->GetResourceForRendering())
+    {
+        if (RD->LODRenderData.Num() > 0)
+        {
+            MaxInf = static_cast<int32>(RD->LODRenderData[0].GetVertexBufferMaxBoneInfluences());
+        }
+    }
+    bool bMikkT = false;
+    const int32 NumLods = SkelMesh->GetLODNum();
+    bool bAllRemap = (NumLods > 1);
+    if (const FSkeletalMeshLODInfo* L0 = SkelMesh->GetLODInfo(0))
+    {
+        bMikkT = (L0->BuildSettings.bUseMikkTSpace != 0);
+    }
+    for (int32 i = 1; i < NumLods; ++i)
+    {
+        if (const FSkeletalMeshLODInfo* Li = SkelMesh->GetLODInfo(i))
+        {
+            if (!Li->ReductionSettings.bRemapMorphTargets)
+            {
+                bAllRemap = false;
+            }
+        }
+    }
+    const FString PostBP = SkelMesh->GetPostProcessAnimBlueprint()
+        ? SkelMesh->GetPostProcessAnimBlueprint()->GetPathName()
+        : FString();
+    return FString::Printf(TEXT("%d|%d|%d|%s"), MaxInf, bMikkT ? 1 : 0, bAllRemap ? 1 : 0, *PostBP);
+#else
+    return TEXT("0|0|0|");
+#endif
+}
+
+int32 UOpenLegendAssetBuilderLibrary::WeldSkeletalMeshMorphAndSeamNormals(USkeletalMesh* SkelMesh, float PosTolCm)
+{
+#if WITH_EDITOR
+    if (!SkelMesh)
+    {
+        return 0;
+    }
+    SkelMesh->WaitForPendingInitOrStreaming();
+    const float Tol = FMath::Max(PosTolCm, 1e-4f);
+    const float TolSq = Tol * Tol;
+    const float InvCell = 1.0f / Tol;
+
+    auto ComputeWeldedNormals = [](
+        const TArray<FVector3f>& WPos,
+        const TArray<FIntVector3>& WTris,
+        float Sign,
+        float MidTol,
+        TArray<FVector3f>& OutNrm)
+    {
+        const int32 NW = WPos.Num();
+        OutNrm.Init(FVector3f::ZeroVector, NW);
+        for (const FIntVector3& T : WTris)
+        {
+            const FVector3f E1 = WPos[T.Y] - WPos[T.X];
+            const FVector3f E2 = WPos[T.Z] - WPos[T.X];
+            const FVector3f FN = FVector3f::CrossProduct(E1, E2) * Sign;
+            OutNrm[T.X] += FN;
+            OutNrm[T.Y] += FN;
+            OutNrm[T.Z] += FN;
+        }
+        for (int32 w = 0; w < NW; ++w)
+        {
+            FVector3f N = OutNrm[w];
+            if (FMath::Abs(WPos[w].X) < MidTol)
+            {
+                N.X = 0.0f;
+            }
+            OutNrm[w] = N.GetSafeNormal(1e-8f, FVector3f::UpVector);
+        }
+    };
+
+    // Pass 1: Weld authoritative UE 5.8 FMeshDescription base normals AND per-morph
+    // VertexInstanceMorphNormalDelta attributes so DDC rebuilds, asset save/reload, LOD generation,
+    // and Mutable compilation NEVER regenerate unwelded per-UV-island normals across x=0 or chest seams!
+    int32 MeshDescWeldedTotal = 0;
+    bool bCommittedAnyMeshDesc = false;
+    SkelMesh->Modify();
+    const int32 NumLodInfos = SkelMesh->GetLODNum();
+    for (int32 LodIdx = 0; LodIdx < NumLodInfos; ++LodIdx)
+    {
+        FMeshDescription* MD = SkelMesh->GetMeshDescription(LodIdx);
+        if (!MD || MD->Vertices().Num() <= 0 || MD->Triangles().Num() <= 0)
+        {
+            continue;
+        }
+        FSkeletalMeshAttributes Attrs(*MD);
+        TVertexAttributesConstRef<FVector3f> VPos = Attrs.GetVertexPositions();
+        TVertexInstanceAttributesRef<FVector3f> VINrm = Attrs.GetVertexInstanceNormals();
+        if (!VPos.IsValid() || !VINrm.IsValid())
+        {
+            continue;
+        }
+
+        TMap<FVertexID, int32> VidToWeld;
+        VidToWeld.Reserve(MD->Vertices().Num());
+        TArray<FVector3f> WRestPos;
+        TMap<FIntVector, TArray<int32>> Grid;
+        Grid.Reserve(MD->Vertices().Num());
+        for (const FVertexID Vid : MD->Vertices().GetElementIDs())
+        {
+            const FVector3f P = VPos[Vid];
+            const FIntVector C(
+                FMath::FloorToInt(P.X * InvCell),
+                FMath::FloorToInt(P.Y * InvCell),
+                FMath::FloorToInt(P.Z * InvCell));
+            int32 FoundW = INDEX_NONE;
+            for (int32 dx = -1; dx <= 1 && FoundW == INDEX_NONE; ++dx)
+            {
+                for (int32 dy = -1; dy <= 1 && FoundW == INDEX_NONE; ++dy)
+                {
+                    for (int32 dz = -1; dz <= 1 && FoundW == INDEX_NONE; ++dz)
+                    {
+                        if (const TArray<int32>* Bucket = Grid.Find(FIntVector(C.X + dx, C.Y + dy, C.Z + dz)))
+                        {
+                            for (int32 WIdx : *Bucket)
+                            {
+                                if (FVector3f::DistSquared(P, WRestPos[WIdx]) <= TolSq)
+                                {
+                                    FoundW = WIdx;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (FoundW == INDEX_NONE)
+            {
+                FoundW = WRestPos.Add(P);
+                Grid.FindOrAdd(C).Add(FoundW);
+            }
+            VidToWeld.Add(Vid, FoundW);
+        }
+        const int32 NW = WRestPos.Num();
+
+        TArray<FIntVector3> WTris;
+        WTris.Reserve(MD->Triangles().Num());
+        for (const FTriangleID Tid : MD->Triangles().GetElementIDs())
+        {
+            TArrayView<const FVertexInstanceID> VIs = MD->GetTriangleVertexInstances(Tid);
+            if (VIs.Num() == 3)
+            {
+                const int32 W0 = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VIs[0]));
+                const int32 W1 = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VIs[1]));
+                const int32 W2 = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VIs[2]));
+                if (W0 != W1 && W1 != W2 && W2 != W0)
+                {
+                    WTris.Add(FIntVector3(W0, W1, W2));
+                }
+            }
+        }
+
+        TArray<FVector3f> TestNrm;
+        ComputeWeldedNormals(WRestPos, WTris, 1.0f, Tol, TestNrm);
+        double DotSum = 0.0;
+        for (const FVertexInstanceID VI : MD->VertexInstances().GetElementIDs())
+        {
+            const int32 W = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VI));
+            DotSum += static_cast<double>(FVector3f::DotProduct(TestNrm[W], VINrm[VI].GetSafeNormal()));
+        }
+        const float WindingSign = (DotSum < 0.0) ? -1.0f : 1.0f;
+        TArray<FVector3f> WRestNrm;
+        ComputeWeldedNormals(WRestPos, WTris, WindingSign, Tol, WRestNrm);
+
+        // Enforce 100% welded base VertexInstanceNormals across all UV seams
+        for (const FVertexInstanceID VI : MD->VertexInstances().GetElementIDs())
+        {
+            const int32 W = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VI));
+            VINrm[VI] = WRestNrm[W];
+        }
+
+        // Enforce 100% welded position & normal deltas for EVERY morph target in FMeshDescription
+        const TArray<FName> MorphNames = Attrs.GetMorphTargetNames();
+        for (const FName MorphName : MorphNames)
+        {
+            TVertexAttributesConstRef<FVector3f> SrcPosDelta = Attrs.GetVertexMorphPositionDelta(MorphName);
+            if (!SrcPosDelta.IsValid())
+            {
+                continue;
+            }
+            TArray<FVector3f> SumDelta;
+            TArray<int32> CntDelta;
+            SumDelta.Init(FVector3f::ZeroVector, NW);
+            CntDelta.Init(0, NW);
+            for (const FVertexID Vid : MD->Vertices().GetElementIDs())
+            {
+                const int32 W = VidToWeld.FindRef(Vid);
+                SumDelta[W] += SrcPosDelta[Vid];
+                CntDelta[W] += 1;
+            }
+            TArray<FVector3f> AvgDelta;
+            AvgDelta.Init(FVector3f::ZeroVector, NW);
+            TArray<FVector3f> MorphedPos = WRestPos;
+            for (int32 w = 0; w < NW; ++w)
+            {
+                if (CntDelta[w] > 0)
+                {
+                    FVector3f Ad = SumDelta[w] / static_cast<float>(CntDelta[w]);
+                    if (FMath::Abs(WRestPos[w].X) < Tol)
+                    {
+                        Ad.X = 0.0f;
+                    }
+                    AvgDelta[w] = Ad;
+                    MorphedPos[w] = WRestPos[w] + Ad;
+                }
+            }
+            TArray<FVector3f> MorphedNrm;
+            ComputeWeldedNormals(MorphedPos, WTris, WindingSign, Tol, MorphedNrm);
+
+            if (!Attrs.HasMorphTargetNormalsAttribute(MorphName))
+            {
+                Attrs.UnregisterMorphTargetAttribute(MorphName);
+                Attrs.RegisterMorphTargetAttribute(MorphName, true);
+            }
+            TVertexAttributesRef<FVector3f> DstPosDelta = Attrs.GetVertexMorphPositionDelta(MorphName);
+            TVertexInstanceAttributesRef<FVector3f> DstNrmDelta = Attrs.GetVertexInstanceMorphNormalDelta(MorphName);
+            if (DstPosDelta.IsValid())
+            {
+                for (const FVertexID Vid : MD->Vertices().GetElementIDs())
+                {
+                    DstPosDelta[Vid] = AvgDelta[VidToWeld.FindRef(Vid)];
+                }
+            }
+            if (DstNrmDelta.IsValid())
+            {
+                for (const FVertexInstanceID VI : MD->VertexInstances().GetElementIDs())
+                {
+                    const int32 W = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VI));
+                    DstNrmDelta[VI] = MorphedNrm[W] - WRestNrm[W];
+                    ++MeshDescWeldedTotal;
+                }
+            }
+        }
+
+        if (FSkeletalMeshLODInfo* LodInfo = SkelMesh->GetLODInfo(LodIdx))
+        {
+            LodInfo->BuildSettings.bRecomputeNormals = false;
+            LodInfo->BuildSettings.bRecomputeTangents = false;
+            LodInfo->BuildSettings.bUseHighPrecisionTangentBasis = true;
+        }
+        USkeletalMesh::FCommitMeshDescriptionParams CommitParams;
+        CommitParams.bMarkPackageDirty = true;
+        SkelMesh->CommitMeshDescription(LodIdx, CommitParams);
+        bCommittedAnyMeshDesc = true;
+    }
+
+    if (bCommittedAnyMeshDesc)
+    {
+        SkelMesh->Build();
+        SkelMesh->WaitForPendingInitOrStreaming();
+    }
+
+    // Pass 2: Also verify & weld runtime UMorphTarget::MorphLODModels against exact OrigNrms[Src]
+    // so any LOD without FMeshDescription (e.g. reduced LOD1..LOD3) is also 100.000% welded!
+    FSkeletalMeshRenderData* RenderData = SkelMesh->GetResourceForRendering();
+    if (!RenderData || RenderData->LODRenderData.Num() == 0)
+    {
+        SkelMesh->InitResources();
+        RenderData = SkelMesh->GetResourceForRendering();
+    }
+    if (!RenderData || RenderData->LODRenderData.Num() == 0)
+    {
+        return MeshDescWeldedTotal;
+    }
+
+    const int32 NumLods = RenderData->LODRenderData.Num();
+
+    struct FLodWeldData
+    {
+        int32 NumVerts = 0;
+        int32 NumWelded = 0;
+        TArray<int32> WeldOf;
+        TArray<FVector3f> OrigNrms;
+        TArray<FVector3f> WeldedRestPos;
+        TArray<FVector3f> WeldedRestNrm;
+        TArray<FIntVector3> WeldedTris;
+        float WindingSign = 1.0f;
+    };
+
+    TArray<FLodWeldData> LodData;
+    LodData.SetNum(NumLods);
+
+    float MaxBaseSeamDeg = 0.0f;
+    for (int32 LodIdx = 0; LodIdx < NumLods; ++LodIdx)
+    {
+        const FSkeletalMeshLODRenderData& Lod = RenderData->LODRenderData[LodIdx];
+        const int32 NV = static_cast<int32>(Lod.StaticVertexBuffers.PositionVertexBuffer.GetNumVertices());
+        if (NV <= 0)
+        {
+            continue;
+        }
+        FLodWeldData& D = LodData[LodIdx];
+        D.NumVerts = NV;
+        D.WeldOf.Init(INDEX_NONE, NV);
+        D.OrigNrms.SetNum(NV);
+
+        TMap<FIntVector, TArray<int32>> Grid;
+        Grid.Reserve(NV);
+        for (int32 v = 0; v < NV; ++v)
+        {
+            const FVector3f P = Lod.StaticVertexBuffers.PositionVertexBuffer.VertexPosition(v);
+            const FVector4f TZ = Lod.StaticVertexBuffers.StaticMeshVertexBuffer.VertexTangentZ(v);
+            D.OrigNrms[v] = FVector3f(TZ.X, TZ.Y, TZ.Z).GetSafeNormal();
+            const FIntVector C(
+                FMath::FloorToInt(P.X * InvCell),
+                FMath::FloorToInt(P.Y * InvCell),
+                FMath::FloorToInt(P.Z * InvCell));
+            int32 FoundW = INDEX_NONE;
+            for (int32 dx = -1; dx <= 1 && FoundW == INDEX_NONE; ++dx)
+            {
+                for (int32 dy = -1; dy <= 1 && FoundW == INDEX_NONE; ++dy)
+                {
+                    for (int32 dz = -1; dz <= 1 && FoundW == INDEX_NONE; ++dz)
+                    {
+                        if (const TArray<int32>* Bucket = Grid.Find(FIntVector(C.X + dx, C.Y + dy, C.Z + dz)))
+                        {
+                            for (int32 WIdx : *Bucket)
+                            {
+                                if (FVector3f::DistSquared(P, D.WeldedRestPos[WIdx]) <= TolSq)
+                                {
+                                    FoundW = WIdx;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (FoundW == INDEX_NONE)
+            {
+                FoundW = D.WeldedRestPos.Add(P);
+                Grid.FindOrAdd(C).Add(FoundW);
+            }
+            D.WeldOf[v] = FoundW;
+        }
+        D.NumWelded = D.WeldedRestPos.Num();
+
+        TArray<uint32> RawIndices;
+        Lod.MultiSizeIndexContainer.GetIndexBuffer(RawIndices);
+        const int32 NumTris = RawIndices.Num() / 3;
+        D.WeldedTris.Reserve(NumTris);
+        for (int32 t = 0; t < NumTris; ++t)
+        {
+            const int32 I0 = static_cast<int32>(RawIndices[t * 3 + 0]);
+            const int32 I1 = static_cast<int32>(RawIndices[t * 3 + 1]);
+            const int32 I2 = static_cast<int32>(RawIndices[t * 3 + 2]);
+            if (I0 < NV && I1 < NV && I2 < NV)
+            {
+                const int32 W0 = D.WeldOf[I0];
+                const int32 W1 = D.WeldOf[I1];
+                const int32 W2 = D.WeldOf[I2];
+                if (W0 != W1 && W1 != W2 && W2 != W0)
+                {
+                    D.WeldedTris.Add(FIntVector3(W0, W1, W2));
+                }
+            }
+        }
+
+        TArray<FVector3f> TestNrm;
+        ComputeWeldedNormals(D.WeldedRestPos, D.WeldedTris, 1.0f, Tol, TestNrm);
+        double DotSum = 0.0;
+        for (int32 v = 0; v < NV; ++v)
+        {
+            DotSum += static_cast<double>(FVector3f::DotProduct(TestNrm[D.WeldOf[v]], D.OrigNrms[v]));
+        }
+        D.WindingSign = (DotSum < 0.0) ? -1.0f : 1.0f;
+        ComputeWeldedNormals(D.WeldedRestPos, D.WeldedTris, D.WindingSign, Tol, D.WeldedRestNrm);
+
+        if (LodIdx == 0)
+        {
+            TArray<FVector3f> FirstNrm;
+            FirstNrm.Init(FVector3f::ZeroVector, D.NumWelded);
+            for (int32 v = 0; v < NV; ++v)
+            {
+                const int32 W = D.WeldOf[v];
+                if (FirstNrm[W].IsNearlyZero())
+                {
+                    FirstNrm[W] = D.OrigNrms[v];
+                }
+                else
+                {
+                    const float Dot = FMath::Clamp(FVector3f::DotProduct(FirstNrm[W], D.OrigNrms[v]), -1.0f, 1.0f);
+                    const float Deg = FMath::RadiansToDegrees(FMath::Acos(Dot));
+                    if (Deg > MaxBaseSeamDeg)
+                    {
+                        MaxBaseSeamDeg = Deg;
+                    }
+                }
+            }
+        }
+    }
+
+    int32 TotalUpdated = 0;
+    for (TObjectPtr<UMorphTarget>& MT : SkelMesh->GetMorphTargets())
+    {
+        if (!MT)
+        {
+            continue;
+        }
+        MT->Modify();
+        TArray<FMorphTargetLODModel>& MorphLods = MT->GetMorphLODModels();
+        for (int32 LodIdx = 0; LodIdx < MorphLods.Num() && LodIdx < NumLods; ++LodIdx)
+        {
+            const FLodWeldData& D = LodData[LodIdx];
+            FMorphTargetLODModel& ML = MorphLods[LodIdx];
+            if (D.NumVerts <= 0 || ML.Vertices.Num() == 0)
+            {
+                continue;
+            }
+            TArray<FVector3f> SumDelta;
+            TArray<int32> CntDelta;
+            SumDelta.Init(FVector3f::ZeroVector, D.NumWelded);
+            CntDelta.Init(0, D.NumWelded);
+            for (const FMorphTargetDelta& Vd : ML.Vertices)
+            {
+                const int32 Src = static_cast<int32>(Vd.SourceIdx);
+                if (Src >= 0 && Src < D.NumVerts)
+                {
+                    const int32 W = D.WeldOf[Src];
+                    SumDelta[W] += Vd.PositionDelta;
+                    CntDelta[W] += 1;
+                }
+            }
+            TArray<FVector3f> MorphedPos = D.WeldedRestPos;
+            TArray<FVector3f> AvgDelta;
+            AvgDelta.Init(FVector3f::ZeroVector, D.NumWelded);
+            for (int32 w = 0; w < D.NumWelded; ++w)
+            {
+                if (CntDelta[w] > 0)
+                {
+                    FVector3f Ad = SumDelta[w] / static_cast<float>(CntDelta[w]);
+                    if (FMath::Abs(D.WeldedRestPos[w].X) < Tol)
+                    {
+                        Ad.X = 0.0f;
+                    }
+                    AvgDelta[w] = Ad;
+                    MorphedPos[w] = D.WeldedRestPos[w] + Ad;
+                }
+            }
+            TArray<FVector3f> MorphedNrm;
+            ComputeWeldedNormals(MorphedPos, D.WeldedTris, D.WindingSign, Tol, MorphedNrm);
+            for (FMorphTargetDelta& Vd : ML.Vertices)
+            {
+                const int32 Src = static_cast<int32>(Vd.SourceIdx);
+                if (Src >= 0 && Src < D.NumVerts)
+                {
+                    const int32 W = D.WeldOf[Src];
+                    Vd.PositionDelta = AvgDelta[W];
+                    // Subtract ACTUAL base render normal OrigNrms[Src] so OrigNrms[Src] + TangentZDelta == MorphedNrm[W] identically!
+                    Vd.TangentZDelta = MorphedNrm[W] - D.OrigNrms[Src];
+                    ++TotalUpdated;
+                }
+            }
+        }
+    }
+
+    SkelMesh->InitMorphTargetsAndRebuildRenderData();
+    SkelMesh->MarkPackageDirty();
+    SaveAssetObject(SkelMesh);
+    UE_LOG(LogTemp, Display, TEXT("OpenLegendAssetBuilder: Welded %d MeshDesc + %d MorphLOD normal deltas across %d LODs on %s (LOD0 MaxBaseSeamDeg=%.3f)"), MeshDescWeldedTotal, TotalUpdated, NumLods, *SkelMesh->GetName(), MaxBaseSeamDeg);
+    return MeshDescWeldedTotal + TotalUpdated;
+#else
+    return 0;
 #endif
 }

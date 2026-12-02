@@ -209,6 +209,10 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
         # Remove stale LODs first so repeated runs stay idempotent
         if skm_sub.get_lod_count(skm) > 1:
             skm_sub.remove_lods(skm, list(range(1, skm_sub.get_lod_count(skm))))
+        # Weld LOD0 FMeshDescription base & morph normals BEFORE LOD1..LOD3 generation so decimated
+        # LODs inherit continuous C1 normals across x=0 and all UV seams!
+        if builder_lib is not None and hasattr(builder_lib, "weld_skeletal_mesh_morph_and_seam_normals"):
+            builder_lib.weld_skeletal_mesh_morph_and_seam_normals(skm, 0.05)
         # Generate 4 LODs (LOD0..LOD3), configure ReductionSettings with bRemapMorphTargets=True via C++ helper,
         # then regenerate all LODs so LOD1..LOD3 carry every body/head/briefs Morph Target cleanly!
         ok = skm_sub.regenerate_lod(skm, 4, False, False)
@@ -232,6 +236,10 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
                 for s_i in range(skm_sub.get_num_sections(skm, l_i)):
                     skm_sub.set_section_recompute_tangent(skm, l_i, s_i, bool(recompute_tangents))
 
+        welded_morph_deltas = 0
+        if hasattr(builder_lib, "weld_skeletal_mesh_morph_and_seam_normals"):
+            welded_morph_deltas = int(builder_lib.weld_skeletal_mesh_morph_and_seam_normals(skm, 0.05))
+
         assets.save_loaded_asset(skm, False)
         lc = skm_sub.get_lod_count(skm)
         verts_by_lod = [int(skm_sub.get_num_verts(skm, i)) for i in range(lc)]
@@ -243,6 +251,7 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
             "morphTargetCount": len(morphs),
             "morphTargets": morphs,
             "remapMorphTargets": True,
+            "weldedMorphNormalDeltas": welded_morph_deltas,
         }
 
     # Keep Body LOD1-LOD3 pelvis smooth enough (`~3.8k` verts at LOD3) and Briefs (`~2.3k` verts) uncollapsed

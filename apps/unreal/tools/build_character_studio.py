@@ -221,11 +221,16 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         color_mod = _custom(
             mat,
             "float3 c = baseCol;"
-            "c = lerp(c, c * primaryDye, saturate(mask.r));"
-            "c = lerp(c, c * trimDye, saturate(mask.g));"
+            "float lum = dot(c, float3(0.299, 0.587, 0.114));"
+            "float d1 = saturate(max(abs(primaryDye.r - 1.0), max(abs(primaryDye.g - 1.0), abs(primaryDye.b - 1.0))) * 2.5);"
+            "float3 c1 = lerp(c * primaryDye, max(lum, 0.08) * 1.18 * primaryDye, d1 * 0.55);"
+            "c = lerp(c, c1, saturate(mask.r));"
+            "float d2 = saturate(max(abs(trimDye.r - 1.0), max(abs(trimDye.g - 1.0), abs(trimDye.b - 1.0))) * 2.5);"
+            "float3 c2 = lerp(c * trimDye, max(lum, 0.08) * 1.18 * trimDye, d2 * 0.55);"
+            "c = lerp(c, c2, saturate(mask.g));"
             "float w = saturate(mask.b * wearAmt);"
             "c = lerp(c, c * wearTint, w);"
-            "c *= lerp(1.0, 0.62, saturate(wetness));"
+            "c *= lerp(1.0, 0.68, saturate(wetness));"
             "c *= lerp(0.55, 1.0, saturate(orm.r));"
             "return c;",
             ["baseCol", "orm", "mask", "primaryDye", "trimDye", "wearTint", "wearAmt", "wetness"],
@@ -273,7 +278,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     }
 
     # ------------------------------------------------------------------
-    # 0. Shared Subsurface Profile for Human Skin (Crisp MetaHuman Burley MFP + Backlit Ear Transmission)
+    # 0. Shared Subsurface Profile for Human Skin (Living Physiological Burley MFP + Backlit Ear Transmission)
     # ------------------------------------------------------------------
     sp_skin = _fresh_asset("SP_CharacterSkin", MATERIALS_ROOT, unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory())
     try:
@@ -281,14 +286,12 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         settings.set_editor_property("enable_burley", True)
         settings.set_editor_property("enable_mean_free_path", True)
         settings.set_editor_property("world_unit_scale", 0.10)
-        # Tight physical ear-selective Burley SSS: thick torso/back/limbs (`SkinMasks.B = 0.12-0.16`) preserve
-        # razor-sharp normal/cavity cuts without waxy orange blur, while thin ear cartilage (`SkinMasks.B = 1.00`)
-        # transmits vivid backlit firelight glow.
-        settings.set_editor_property("mean_free_path_distance", 1.75)
-        settings.set_editor_property("mean_free_path_color", unreal.LinearColor(1.0, 0.17, 0.028, 1.0))
-        settings.set_editor_property("transmission_tint_color", unreal.LinearColor(1.0, 0.14, 0.012, 1.0))
-        settings.set_editor_property("extinction_scale", 0.30)
-        settings.set_editor_property("normal_scale", 0.12)
+        # Natural living human dermis Burley SSS (`1.35` cm physiological MFP — warm shadow terminators, zero LED ear!)
+        settings.set_editor_property("mean_free_path_distance", 1.35)
+        settings.set_editor_property("mean_free_path_color", unreal.LinearColor(1.0, 0.28, 0.10, 1.0))
+        settings.set_editor_property("transmission_tint_color", unreal.LinearColor(0.85, 0.22, 0.06, 1.0))
+        settings.set_editor_property("extinction_scale", 0.85)
+        settings.set_editor_property("normal_scale", 0.22)
         settings.set_editor_property("surface_albedo", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
         sp_skin.set_editor_property("settings", settings)
     except Exception as exc:
@@ -297,7 +300,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     receipt["subsurfaceProfile"] = sp_skin.get_path_name()
 
     # ------------------------------------------------------------------
-    # 1. MM_CharacterSkin (Substrate Dual-Lobe Dielectric Specular + Crisp Burley SSS + DetailNormal)
+    # 1. MM_CharacterSkin (Substrate Physiological Dual-Lobe Dielectric Specular + Burley SSS + Cellular Micro-Pore)
     # ------------------------------------------------------------------
     m_skin = _fresh_asset("MM_CharacterSkin", MATERIALS_ROOT, unreal.Material, unreal.MaterialFactoryNew())
     try:
@@ -308,22 +311,22 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     norm_skin = _tex_param(m_skin, "Normal", is_normal=True)
     masks_skin = _tex_param(m_skin, "SkinMasks", linear=True)  # R=Roughness, G=Cavity, B=SSS Thickness
     detail_skin = _tex_param(m_skin, "DetailNormal", is_normal=True)
-    _wire(_tiled_uv(m_skin, "DetailNormalTile", 24.0), "", detail_skin, "")
+    _wire(_tiled_uv(m_skin, "DetailNormalTile", 28.0), "", detail_skin, "")
 
-    melanin = _vector(m_skin, "MelaninTint", (1.0, 1.0, 1.0, 1.0))
+    melanin = _vector(m_skin, "MelaninTint", (1.07, 1.08, 1.10, 1.0))
     undertone = _vector(m_skin, "UndertoneTint", (1.0, 1.0, 1.0, 1.0))
-    cavity_str = _scalar(m_skin, "CavityStrength", 0.85)
+    cavity_str = _scalar(m_skin, "CavityStrength", 0.40)
     rough_scale_s = _scalar(m_skin, "RoughnessScale", 1.00)
-    sss_scale = _scalar(m_skin, "SSSThicknessScale", 1.0)
-    detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.30)
+    sss_scale = _scalar(m_skin, "SSSThicknessScale", 0.75)
+    detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.08)
     muscle_param = _scalar(m_skin, "MuscleMass", 0.5)
     full_param = _scalar(m_skin, "Fullness", 0.0)
-    atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.35)
+    atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.25)
 
     skin_albedo = _custom(
         m_skin,
         "float3 col = baseCol * melanin * undertone;"
-        "float cav = lerp(1.0, saturate(masks.g), saturate(cavStr));"
+        "float cav = lerp(1.0, clamp(masks.g, 0.55, 1.0), saturate(cavStr));"
         "return col * cav;",
         ["baseCol", "masks", "melanin", "undertone", "cavStr"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT3,
@@ -339,7 +342,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     skin_rough = _custom(
         m_skin,
-        "return clamp(masks.r * roughScale, 0.48, 0.88);",
+        "return clamp(masks.r * roughScale, 0.28, 0.85);",
         ["masks", "roughScale"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -348,7 +351,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     skin_sss = _custom(
         m_skin,
-        "return clamp(masks.b * sssScale, 0.08, 2.00);",
+        "return clamp(masks.b * sssScale, 0.20, 2.00);",
         ["masks", "sssScale"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -357,7 +360,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     macro_norm_atten = _custom(
         m_skin,
-        "float k = saturate(1.0 - saturate(fullness) * saturate(atten)) * lerp(0.85, 1.15, saturate(muscle));"
+        "float k = saturate(1.0 - saturate(fullness) * saturate(atten)) * lerp(0.88, 1.12, saturate(muscle));"
         "return normalize(float3(macroN.xy * k, max(macroN.z, 1e-4)));",
         ["macroN", "muscle", "fullness", "atten"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT3,
@@ -380,10 +383,10 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     zero_metal = graph.create_material_expression(m_skin, unreal.MaterialExpressionConstant)
     zero_metal.set_editor_property("r", 0.0)
-    # Natural dry matte-satin dielectric skin (`Specular = 0.34`, subtle `0.50` micro-sheen — ZERO wet oil coat!)
-    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.34, zero_metal, "")
-    sec_rough_s = _scalar(m_skin, "SecondRoughness", 0.50)
-    sec_weight_s = _scalar(m_skin, "SecondRoughnessWeight", 0.04)
+    # Physiological dielectric dry-satin human epidermis (`Specular = 0.30`, whisper-subtle dual-lobe sheen, zero oil glare!)
+    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.30, zero_metal, "")
+    sec_rough_s = _scalar(m_skin, "SecondRoughness", 0.44)
+    sec_weight_s = _scalar(m_skin, "SecondRoughnessWeight", 0.03)
 
     slab_skin = graph.create_material_expression(m_skin, unreal.MaterialExpressionSubstrateSlabBSDF)
     slab_skin.set_editor_property("subsurface_profile", sp_skin)
@@ -481,7 +484,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     c_det_r_str = _scalar(m_cloth, "DetailRoughnessStrength", 0.15)
     c_rough = _custom(
         m_cloth,
-        "return clamp(baseR + (detR - 0.5) * 2.0 * str, 0.35, 0.98);",
+        "return clamp(baseR + (detR - 0.5) * 2.0 * str, 0.52, 0.98);",
         ["baseR", "detR", "str"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -563,16 +566,21 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     patina_tint = _vector(m_metal, "PatinaTint", (0.42, 0.45, 0.40, 1.0))
     patina_amt = _scalar(m_metal, "PatinaAmount", 0.0)
     scratch_amt = _scalar(m_metal, "ScratchAmount", 0.15)
+    mt_wear = _scalar(m_metal, "WearAmount", 0.0)
+    mt_wet = _scalar(m_metal, "Wetness", 0.0)
     mt_rough_scale = _scalar(m_metal, "RoughnessScale", 1.0)
     mt_metal_scale = _scalar(m_metal, "MetallicScale", 1.0)
 
     mt_col = _custom(
         m_metal,
+        "float pAmt = saturate(patinaAmt + wearAmt * 0.85);"
+        "float sAmt = saturate(scratchAmt + wearAmt * 0.65);"
         "float3 c = baseCol * lerp(0.55, 1.0, saturate(orm.r));"
-        "c = lerp(c, c * patinaTint, saturate(mask.r * patinaAmt));"
-        "c = lerp(c, min(c * 1.25 + 0.08, 0.95), saturate(mask.g * scratchAmt));"
+        "c = lerp(c, c * patinaTint, saturate(mask.r * pAmt));"
+        "c = lerp(c, min(c * 1.25 + 0.08, 0.95), saturate(mask.g * sAmt));"
+        "c *= lerp(1.0, 0.78, saturate(wetness));"
         "return c;",
-        ["baseCol", "orm", "mask", "patinaTint", "patinaAmt", "scratchAmt"],
+        ["baseCol", "orm", "mask", "patinaTint", "patinaAmt", "scratchAmt", "wearAmt", "wetness"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT3,
     )
     for s, p, nm in (
@@ -582,16 +590,21 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         (patina_tint, "", "patinaTint"),
         (patina_amt, "", "patinaAmt"),
         (scratch_amt, "", "scratchAmt"),
+        (mt_wear, "", "wearAmt"),
+        (mt_wet, "", "wetness"),
     ):
         _wire(s, p, mt_col, nm)
 
     mt_rough = _custom(
         m_metal,
+        "float pAmt = saturate(patinaAmt + wearAmt * 0.85);"
+        "float sAmt = saturate(scratchAmt + wearAmt * 0.65);"
         "float r = clamp(orm.g * roughScale, 0.12, 0.88);"
-        "r = lerp(r, min(r + 0.25, 0.92), saturate(mask.r * patinaAmt + mask.b * 0.35));"
-        "r = lerp(r, max(r * 0.55, 0.10), saturate(mask.g * scratchAmt));"
+        "r = lerp(r, min(r + 0.25, 0.92), saturate(mask.r * pAmt + mask.b * (0.35 + wearAmt * 0.35)));"
+        "r = lerp(r, max(r * 0.55, 0.10), saturate(mask.g * sAmt));"
+        "r = lerp(r, max(r * 0.35, 0.08), saturate(wetness));"
         "return r;",
-        ["orm", "mask", "roughScale", "patinaAmt", "scratchAmt"],
+        ["orm", "mask", "roughScale", "patinaAmt", "scratchAmt", "wearAmt", "wetness"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
     for s, p, nm in (
@@ -600,14 +613,17 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         (mt_rough_scale, "", "roughScale"),
         (patina_amt, "", "patinaAmt"),
         (scratch_amt, "", "scratchAmt"),
+        (mt_wear, "", "wearAmt"),
+        (mt_wet, "", "wetness"),
     ):
         _wire(s, p, mt_rough, nm)
 
     mt_metal = _custom(
         m_metal,
+        "float pAmt = saturate(patinaAmt + wearAmt * 0.85);"
         "float m = saturate(orm.b * metalScale);"
-        "return lerp(m, m * 0.35, saturate(mask.r * patinaAmt));",
-        ["orm", "mask", "metalScale", "patinaAmt"],
+        "return lerp(m, m * 0.35, saturate(mask.r * pAmt));",
+        ["orm", "mask", "metalScale", "patinaAmt", "wearAmt"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
     for s, p, nm in (
@@ -615,6 +631,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         (mt_mask, "RGB", "mask"),
         (mt_metal_scale, "", "metalScale"),
         (patina_amt, "", "patinaAmt"),
+        (mt_wear, "", "wearAmt"),
     ):
         _wire(s, p, mt_metal, nm)
 
@@ -830,7 +847,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     sun.light_component.set_editor_property("cast_shadows", True)
     for k_prop, v_prop in (
         ("light_source_angle", 4.5),
-        ("contact_shadow_length", 0.025),
+        ("contact_shadow_length", 0.015),
         ("contact_shadow_length_in_ws", False),
         ("shadow_bias", 0.30),
         ("shadow_slope_bias", 0.65),
@@ -882,21 +899,19 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     bounce_day.light_component.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
     bounce_day.light_component.set_editor_property("cast_shadows", False)
 
-    # Preset 2: Lumen Cool Shade & Warm Local Firelight (close-behind-ear tight 14° SpotLight aimed strictly
-    # through the +X ear cartilage at scaled 178 cm ear height Z=166.0 cm — glowing ear SSS, zero skull/cheek spill!)
+    # Preset 2: Lumen Cool Shade & Warm Local Firelight (natural soft amber campfire key casting warm dermal
+    # illumination & gentle ear rim glow — ZERO clipped neon-orange LED hotspot!)
     fire_key = actor_sub.spawn_actor_from_class(
-        unreal.SpotLight, unreal.Vector(8.4, -13.0, 166.0), unreal.Rotator(pitch=0.0, yaw=88.8, roll=0.0)
+        unreal.PointLight, unreal.Vector(-135.0, -145.0, 120.0)
     )
     fire_key.set_actor_label("ShadeFire_WarmFirelight")
     fire_key.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
     fire_key.light_component.set_editor_property("use_inverse_squared_falloff", False)
     fire_key.light_component.set_editor_property("light_falloff_exponent", 2.0)
-    fire_key.light_component.set_intensity(95.0)
-    fire_key.light_component.set_light_color(unreal.LinearColor(1.0, 0.24, 0.03, 1.0))
-    fire_key.light_component.set_editor_property("attenuation_radius", 24.0)
-    fire_key.light_component.set_editor_property("inner_cone_angle", 6.0)
-    fire_key.light_component.set_editor_property("outer_cone_angle", 14.0)
-    fire_key.light_component.set_editor_property("source_radius", 0.8)
+    fire_key.light_component.set_intensity(3.4)
+    fire_key.light_component.set_light_color(unreal.LinearColor(1.0, 0.62, 0.30, 1.0))
+    fire_key.light_component.set_editor_property("attenuation_radius", 900.0)
+    fire_key.light_component.set_editor_property("source_radius", 28.0)
     fire_key.light_component.set_editor_property("cast_shadows", True)
     fire_key.light_component.set_transmission(True)
     fire_key.set_actor_hidden_in_game(True)
