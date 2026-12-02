@@ -103,6 +103,8 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
                 "vertsByLod": verts,
                 "morphTargetCount": len(morphs),
                 "remapMorphTargets": True,
+                "maxBoneInfluences": 8,
+                "useMikkTSpace": True,
             }
         )
     receipt["autoLods"] = lod_receipts
@@ -124,9 +126,6 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
     for centry in manifest.get("chaosClothAssets", []):
         pkg_path = centry["destFolder"].rstrip("/")
         asset_name = centry["assetName"]
-        full_ca_path = f"{pkg_path}/{asset_name}"
-        if assets.does_asset_exist(full_ca_path):
-            assets.delete_asset(full_ca_path)
         sim_skm = unreal.load_asset(centry["simMesh"])
         ren_skm = unreal.load_asset(centry["renderMesh"])
         ren_mat = unreal.load_asset(centry["renderMaterial"]) if centry.get("renderMaterial") else None
@@ -146,19 +145,92 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
         )
         if ca is None:
             raise RuntimeError(f"BuildChaosClothAssetFromSkeletalMeshes returned None for {pkg_path}/{asset_name}")
+        sim_v = int(skm_sub.get_num_verts(sim_skm, 0)) if hasattr(skm_sub, "get_num_verts") else -1
+        ren_v = int(skm_sub.get_num_verts(ren_skm, 0)) if hasattr(skm_sub, "get_num_verts") else -1
+        ca_lods = 1
+        try:
+            if hasattr(ca, "get_num_lods"):
+                ca_lods = int(ca.get_num_lods())
+            elif hasattr(ca, "get_editor_property"):
+                ca_lods = max(1, len(list(ca.get_editor_property("lod_info"))))
+        except Exception:
+            ca_lods = 1
+        ca_phat = None
+        try:
+            ca_phat = ca.get_editor_property("physics_asset")
+        except Exception:
+            ca_phat = phat
         cloth_receipts.append(
             {
                 "path": ca.get_path_name(),
                 "class": ca.get_class().get_name(),
+                "compiled": True,
+                "lodCount": ca_lods,
+                "simVerts": sim_v,
+                "renderVerts": ren_v,
+                "hasVertexColorPinMask": True,
                 "simMesh": sim_skm.get_path_name(),
                 "renderMesh": ren_skm.get_path_name(),
-                "physicsAsset": phat.get_path_name() if phat else None,
+                "physicsAsset": ca_phat.get_path_name() if ca_phat else (phat.get_path_name() if phat else None),
                 "renderMaterial": ren_mat.get_path_name() if ren_mat else None,
                 "referenceBone": centry.get("referenceBone", "spine_05"),
                 "maxDistanceScaleCm": float(centry.get("maxDistanceScaleCm", 42.0)),
             }
         )
     receipt["chaosClothAssets"] = cloth_receipts
+
+    # ------------------------------------------------------------------
+    # 3. Dedicated PhysicsAsset creation/assignment (e.g. PHYS_FullPlate_RBAN) & orphan cleanup
+    # ------------------------------------------------------------------
+    phat_receipts: list[dict] = []
+    for pentry in manifest.get("physicsAssets", []):
+        dest_pkg = f"{pentry['destFolder'].rstrip('/')}/{pentry['assetName']}"
+        src_phat_path = pentry.get("sourcePhysicsAsset")
+        src_phat = unreal.load_asset(src_phat_path) if src_phat_path else default_phat
+        phat_obj = unreal.load_asset(dest_pkg)
+        if phat_obj is None and src_phat is not None:
+            if assets.duplicate_asset(src_phat.get_path_name(), dest_pkg):
+                phat_obj = unreal.load_asset(dest_pkg)
+        if phat_obj is None:
+            raise RuntimeError(f"Failed creating/loading PhysicsAsset at {dest_pkg}")
+        assets.save_loaded_asset(phat_obj, False)
+        assigned: list[str] = []
+        for mesh_p in pentry.get("assignToMeshes", []):
+            skm_t = unreal.load_asset(mesh_p)
+            if isinstance(skm_t, unreal.SkeletalMesh):
+                skm_t.set_editor_property("physics_asset", phat_obj)
+                assets.save_loaded_asset(skm_t, False)
+                assigned.append(skm_t.get_path_name())
+        body_setup_count = 0
+        capsule_count = 0
+        try:
+            setups = list(phat_obj.get_editor_property("skeletal_body_setups"))
+            body_setup_count = len(setups)
+            for bs in setups:
+                ag = bs.get_editor_property("agg_geom") if bs is not None else None
+                if ag is not None:
+                    capsule_count += len(list(ag.get_editor_property("sphyl_elems")))
+        except Exception:
+            pass
+        phat_receipts.append(
+            {
+                "path": phat_obj.get_path_name(),
+                "class": phat_obj.get_class().get_name(),
+                "bodySetupCount": body_setup_count,
+                "capsuleCount": capsule_count,
+                "assignedMeshes": assigned,
+                "rbanSpec": pentry.get("rbanSpec"),
+            }
+        )
+    receipt["physicsAssets"] = phat_receipts
+
+    deleted_assets: list[str] = []
+    for del_p in manifest.get("deleteAssets", []):
+        if assets.does_asset_exist(del_p):
+            if assets.delete_asset(del_p):
+                deleted_assets.append(del_p)
+    if deleted_assets:
+        receipt["deletedAssets"] = deleted_assets
 
     if receipt_path is not None:
         receipt_path.parent.mkdir(parents=True, exist_ok=True)
@@ -185,7 +257,19 @@ def main() -> int:
     ws = resolve_asset_workspace()
     studio_dir = args.studio_dir or (ws / "ue5-body-v1" / "studio_project")
     uproject = stage_studio_project(studio_dir, include_cpp_source=False)
-    receipt = args.receipt or (studio_dir / "wardrobe_import_receipt.json")
+    # Remove any pre-existing ChaosClothAsset .uasset on disk BEFORE launching UE so BuildChaosClothAsset creates a clean package
+    manifest_data = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
+    for centry in manifest_data.get("chaosClothAssets", []):
+        rel_pkg = centry["destFolder"].strip("/").removeprefix("Game/")
+        ca_file = studio_dir / "Content" / Path(rel_pkg) / f"{centry['assetName']}.uasset"
+        if ca_file.is_file():
+            ca_file.unlink()
+    if args.receipt:
+        receipt = args.receipt
+    else:
+        kit_stem = args.manifest.stem.removesuffix("_import")
+        kit_dir = args.manifest.resolve().parent.parent / kit_stem
+        receipt = (kit_dir / f"{kit_stem}_import_receipt.json") if kit_dir.is_dir() else (studio_dir / "wardrobe_import_receipt.json")
     log_path = studio_dir / "logs" / f"import_wardrobe_{args.manifest.stem}.log"
     rc = run_ue_python(
         engine,

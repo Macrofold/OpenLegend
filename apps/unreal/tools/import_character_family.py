@@ -111,6 +111,8 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
         cm.use_high_precision_tangent_basis = True
         cm.use_full_precision_u_vs = True
         cm.import_lods = True
+        if hasattr(cm, "vertex_color_import_option") and hasattr(unreal, "InterchangeVertexColorImportOption"):
+            cm.vertex_color_import_option = unreal.InterchangeVertexColorImportOption.IVCIO_REPLACE
 
         mp = pipe.mesh_pipeline
         mp.import_static_meshes = False

@@ -514,25 +514,41 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
             # head and transmitting warm rosy-amber subsurface light through the thin ear pinna (zero washed-out front!).
             if is_fire and a.get_actor_label() == "ShadeFire_WarmFirelight":
                 try:
-                    # Close-behind-ear tight 14° SpotLight (`11.5 cm` behind `+X` ear cartilage at `X = +8.4 cm`,
-                    # `Y = -13.0 cm`, `Z = 166.0 cm`, aimed at `(8.8, +6.0, 166.0)` with `24 cm` attenuation radius):
-                    # hits ONLY the back face of the thin protruding ear (`X = 7.5..9.0 cm`), making the ear glow vivid
-                    # translucent ruby-orange while keeping the occipital skull behind it AND the cheek cool-shaded!
-                    spot_pos = unreal.Vector(8.4, -13.0, 166.0)
-                    ear_tgt = unreal.Vector(8.8, 6.0, 166.0)
-                    spot_rot = unreal.MathLibrary.find_look_at_rotation(spot_pos, ear_tgt)
-                    a.set_actor_location_and_rotation(spot_pos, spot_rot, False, False)
-                    a.light_component.set_intensity(95.0)
-                    a.light_component.set_editor_property("attenuation_radius", 24.0)
-                    a.light_component.set_editor_property("inner_cone_angle", 6.0)
-                    a.light_component.set_editor_property("outer_cone_angle", 14.0)
-                    a.light_component.set_light_color(unreal.LinearColor(1.0, 0.24, 0.03, 1.0))
-                    a.light_component.set_editor_property("source_radius", 0.8)
-                    a.light_component.set_editor_property("cast_shadows", True)
-                    a.light_component.set_transmission(True)
-                    a.light_component.set_editor_property("shadow_bias", 0.03)
-                    a.light_component.set_editor_property("shadow_slope_bias", 0.08)
-                    a.light_component.set_editor_property("shadow_resolution_scale", 3.0)
+                    cur_s = shot_meta[state["shot_idx"]]["shot"] if state["shot_idx"] < len(shot_meta) else {}
+                    if cur_s.get("firelightMode") == "full_body":
+                        # Warm ember key-rim aimed from front-right 3/4 onto full torso/armor so anisotropic steel glows!
+                        spot_pos = unreal.Vector(135.0, 125.0, 118.0)
+                        chest_tgt = unreal.Vector(0.0, 0.0, 124.0)
+                        a.set_actor_location_and_rotation(
+                            spot_pos, unreal.MathLibrary.find_look_at_rotation(spot_pos, chest_tgt), False, False
+                        )
+                        a.light_component.set_intensity(7.5)
+                        a.light_component.set_editor_property("attenuation_radius", 650.0)
+                        a.light_component.set_editor_property("inner_cone_angle", 24.0)
+                        a.light_component.set_editor_property("outer_cone_angle", 56.0)
+                        a.light_component.set_light_color(unreal.LinearColor(1.0, 0.52, 0.18, 1.0))
+                        a.light_component.set_editor_property("source_radius", 18.0)
+                        a.light_component.set_editor_property("cast_shadows", True)
+                    else:
+                        # Close-behind-ear tight 14° SpotLight (`11.5 cm` behind `+X` ear cartilage at `X = +8.4 cm`,
+                        # `Y = -13.0 cm`, `Z = 166.0 cm`, aimed at `(8.8, +6.0, 166.0)` with `24 cm` attenuation radius):
+                        # hits ONLY the back face of the thin protruding ear (`X = 7.5..9.0 cm`), making the ear glow vivid
+                        # translucent ruby-orange while keeping the occipital skull behind it AND the cheek cool-shaded!
+                        spot_pos = unreal.Vector(8.4, -13.0, 166.0)
+                        ear_tgt = unreal.Vector(8.8, 6.0, 166.0)
+                        spot_rot = unreal.MathLibrary.find_look_at_rotation(spot_pos, ear_tgt)
+                        a.set_actor_location_and_rotation(spot_pos, spot_rot, False, False)
+                        a.light_component.set_intensity(95.0)
+                        a.light_component.set_editor_property("attenuation_radius", 24.0)
+                        a.light_component.set_editor_property("inner_cone_angle", 6.0)
+                        a.light_component.set_editor_property("outer_cone_angle", 14.0)
+                        a.light_component.set_light_color(unreal.LinearColor(1.0, 0.24, 0.03, 1.0))
+                        a.light_component.set_editor_property("source_radius", 0.8)
+                        a.light_component.set_editor_property("cast_shadows", True)
+                        a.light_component.set_transmission(True)
+                        a.light_component.set_editor_property("shadow_bias", 0.03)
+                        a.light_component.set_editor_property("shadow_slope_bias", 0.08)
+                        a.light_component.set_editor_property("shadow_resolution_scale", 3.0)
                 except Exception:
                     pass
             elif is_fire and a.get_actor_label() == "ShadeFire_CoolShadeRim":

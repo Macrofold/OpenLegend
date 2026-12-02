@@ -244,12 +244,17 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
             create_ms = (time.perf_counter() - t0) * 1000.0
             param_ms = []
             if inst is not None:
+                pnames_m = {str(co.get_parameter_name(i)) for i in range(int(co.get_parameter_count()))}
+                p_a = "muscleMass" if "muscleMass" in pnames_m else ("WearAmount" if "WearAmount" in pnames_m else None)
+                p_b = "fullness" if "fullness" in pnames_m else ("Wetness" if "Wetness" in pnames_m else None)
                 for k in range(sweep_count):
                     v = float(k) / max(sweep_count - 1, 1)
                     ts = time.perf_counter()
                     try:
-                        inst.set_float_parameter_selected_option("muscleMass", v)
-                        inst.set_float_parameter_selected_option("fullness", 1.0 - v)
+                        if p_a:
+                            inst.set_float_parameter_selected_option(p_a, v)
+                        if p_b:
+                            inst.set_float_parameter_selected_option(p_b, 1.0 - v)
                     except Exception:
                         pass
                     param_ms.append((time.perf_counter() - ts) * 1000.0)

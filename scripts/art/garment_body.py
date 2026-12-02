@@ -551,12 +551,15 @@ def strip_group_faces_copy(src_obj, name: str, exclude_prefixes: tuple[str, ...]
     dup.data = src_obj.data.copy()
     dup.name = name
     bpy.context.collection.objects.link(dup)
+    eff_prefixes = tuple(exclude_prefixes)
+    if any(p.lower() in ('upperarm', 'lowerarm', 'hand') for p in eff_prefixes):
+        eff_prefixes = eff_prefixes + ('thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'wrist', 'elbow', 'bicep', 'tricep', 'forearm')
     ex_g = {
         vg.index for vg in dup.vertex_groups
-        if any(vg.name.lower().startswith(p.lower()) for p in exclude_prefixes)
+        if any(vg.name.lower().startswith(p.lower()) for p in eff_prefixes)
     }
     if ex_g:
-        ex_v = {v.index for v in dup.data.vertices if sum(g.weight for g in v.groups if g.group in ex_g) > 0.30}
+        ex_v = {v.index for v in dup.data.vertices if sum(g.weight for g in v.groups if g.group in ex_g) > 0.25}
         if ex_v:
             bm = bmesh.new()
             bm.from_mesh(dup.data)

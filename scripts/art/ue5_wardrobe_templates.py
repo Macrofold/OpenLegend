@@ -91,16 +91,16 @@ def build_trousers_mesh(
     hip_span = float((th_l - th_r).length)
     mid_x = float(pelvis.x)
 
-    z_waist = float(pelvis.z + torso_len * 0.145)
-    z_crotch = float(th_l.z - leg_len * 0.135)
+    z_waist = float(pelvis.z + torso_len * 0.115)
+    z_crotch = float(th_l.z - leg_len * 0.165)
     z_ankle = float(fo_l.z + leg_len * 0.025)
     z_knee = float(ca_l.z)
 
-    # Separate left-leg, right-leg, and torso BVHs so inner-thigh rays never jump across the midline!
-    bvh_full = _bvh_from_mesh(body_obj)
+    # Separate left-leg, right-leg, and torso-only BVHs so waist/thigh rays NEVER hit A-pose hands or cross midline!
+    bvh_full = wc.build_torso_only_bvh(body_obj, jpos)
     rig_bones = {vg.name for vg in body_obj.vertex_groups}
-    leg_l_o = wc._keep_bone_subset_copy(body_obj, '_tr_ll', lambda n: n in rig_bones and n.endswith('_l') and n.startswith(('thigh', 'calf', 'foot', 'knee', 'ankle')))
-    leg_r_o = wc._keep_bone_subset_copy(body_obj, '_tr_lr', lambda n: n in rig_bones and n.endswith('_r') and n.startswith(('thigh', 'calf', 'foot', 'knee', 'ankle')))
+    leg_l_o = wc._keep_bone_subset_copy(body_obj, '_tr_ll', lambda n: n in rig_bones and n.endswith('_l') and any(k in n.lower() for k in ('thigh', 'calf', 'foot', 'knee', 'ankle', 'toe')))
+    leg_r_o = wc._keep_bone_subset_copy(body_obj, '_tr_lr', lambda n: n in rig_bones and n.endswith('_r') and any(k in n.lower() for k in ('thigh', 'calf', 'foot', 'knee', 'ankle', 'toe')))
     bvh_l = _bvh_from_mesh(leg_l_o)
     bvh_r = _bvh_from_mesh(leg_r_o)
     bpy.data.objects.remove(leg_l_o, do_unlink=True)
@@ -111,16 +111,16 @@ def build_trousers_mesh(
     nv_pelv = 18
     nu_pelv = nu_leg * 2 - 4
 
-    # 1. Sample pelvic brief/seat tube from z_crotch -> z_waist
+    # 1. Sample snug pelvic waistband/seat tube (`r_min=0.06` so front pelvis stays flush under tunic skirts!)
     pelv_pts = np.zeros((nv_pelv + 1, nu_pelv, 3), dtype=np.float64)
     for r in range(nv_pelv + 1):
         t = r / float(nv_pelv)
         z = z_crotch + (z_waist - z_crotch) * t
         cx, cy = gp.spine_center(z, jpos)
-        ease = 0.014 * (1.0 - 0.35 * t)
+        ease = 0.0065 * (1.0 - 0.35 * t)
         for c in range(nu_pelv):
             ang = -math.pi + (2.0 * math.pi * c / float(nu_pelv))
-            pt = _sample_cyl_radius(bvh_full, Vector((cx, cy, z)), ang, ease, hip_span * 0.55, hip_span * 2.4)
+            pt = _sample_cyl_radius(bvh_full, Vector((cx, cy, z)), ang, ease, 0.06, hip_span * 2.4)
             pelv_pts[r, c] = (pt.x, pt.y, pt.z)
 
     # Smooth pelvic shell gently & symmetrize
@@ -173,23 +173,26 @@ def build_trousers_mesh(
             l_pts = nxt
         l_grid = [[bm.verts.new(Vector(l_pts[r, c].tolist())) for c in range(nu_leg)] for r in range(nv_leg + 1)]
 
-        # Precompute tucked-in-boots radial compression below knee for `tucked_in_boots` shape key!
-        z_boot_top = float(fo_l.z + (ca_l.z - fo_l.z) * 0.72)
+        # Smooth tucked-in-boots radial compression ABOVE g04 sculpted boot cuff rim (`Z=0.415`) so full folded cuff sits outside!
+        z_boot_top = 0.440
         for r in range(nv_leg + 1):
             z = float(l_pts[r, 0, 2])
-            if z < z_boot_top + 0.08:
+            if z < z_boot_top + 0.06:
                 ctr = _leg_axis_point(z, jpos, side)
                 for c in range(nu_leg):
                     v = l_grid[r][c]
                     rad = Vector((v.co.x - ctr.x, v.co.y - ctr.y, 0.0))
                     if rad.length > 1e-4:
-                        if z <= z_boot_top:
-                            w_in = min(max((z_boot_top - z) / 0.05, 0.0), 1.0)
-                            tuck_deltas[id(v)] = -rad.normalized() * (0.0175 * w_in)
+                        if z <= z_boot_top - 0.004:
+                            # Pull tucked shin cleanly inside slim sculpted boot shaft (scale radius to 58%!)
+                            t_in = min(max((z_boot_top - 0.004 - z) / 0.045, 0.0), 1.0)
+                            w_in = t_in * t_in * (3.0 - 2.0 * t_in)
+                            pull_m = min(0.044, max(rad.length - 0.036, 0.015))
+                            tuck_deltas[id(v)] = -rad.normalized() * (pull_m * w_in)
                         else:
-                            # Subtle realistic trouser blousing right above the folded boot cuff!
-                            w_bl = math.sin(math.pi * min(max((z - z_boot_top) / 0.08, 0.0), 1.0))
-                            tuck_deltas[id(v)] = rad.normalized() * (0.0075 * w_bl)
+                            # Soft natural blousing right above the folded boot cuff
+                            w_bl = math.sin(math.pi * min(max((z - (z_boot_top - 0.004)) / 0.064, 0.0), 1.0))
+                            tuck_deltas[id(v)] = rad.normalized() * (0.0060 * w_bl)
 
         isl_front, isl_back = [], []
         q_n = nu_leg // 4
@@ -278,7 +281,8 @@ def build_boot_pair_mesh(
     foot_len = max(float((ba_l - fo_l).length) * 1.65, 0.25)
 
     rig_bones = {vg.name for vg in body_obj.vertex_groups}
-    fl_obj = wc._keep_bone_subset_copy(body_obj, '_bt_fl', lambda n: n in rig_bones and n.endswith('_l') and n.startswith(('calf', 'foot', 'ball', 'toe', 'ankle')))
+    # Include ALL 10 MetaHuman toe bones (`bigtoe_*`, `indextoe_*`, `middletoe_*`, `ringtoe_*`, `littletoe_*`)!
+    fl_obj = wc._keep_bone_subset_copy(body_obj, '_bt_fl', lambda n: n in rig_bones and n.endswith('_l') and any(k in n.lower() for k in ('calf', 'foot', 'ball', 'toe', 'ankle')))
     bvh_fl = _bvh_from_mesh(fl_obj)
     fl_pts = np.array([(fl_obj.matrix_world @ v.co)[:] for v in fl_obj.data.vertices], dtype=np.float64)
     bpy.data.objects.remove(fl_obj, do_unlink=True)
@@ -286,10 +290,10 @@ def build_boot_pair_mesh(
     sole_z = float(fl_pts[:, 2].min()) if len(fl_pts) else 0.0
     foot_mask = fl_pts[:, 2] < fo_l.z + 0.03
     f_pts = fl_pts[foot_mask] if np.any(foot_mask) else fl_pts
-    y_toe = float(f_pts[:, 1].min()) - 0.024
-    y_heel = float(f_pts[:, 1].max()) + 0.014
+    y_toe = float(f_pts[:, 1].min()) - 0.028
+    y_heel = float(f_pts[:, 1].max()) + 0.016
     x_ctr = float(0.5 * (f_pts[:, 0].min() + f_pts[:, 0].max()))
-    half_w_ball = max(float(f_pts[:, 0].max() - f_pts[:, 0].min()) * 0.58, 0.062)
+    half_w_ball = max(float(f_pts[:, 0].max() - f_pts[:, 0].min()) * 0.55, 0.058)
 
     bm = bmesh.new()
     # Material slots: 0 = MM_Leather (boot upper + cuff + strap), 1 = MM_Metal (ankle buckle + rivets)
@@ -361,21 +365,21 @@ def build_boot_pair_mesh(
                 ctr_a = _leg_axis_point(z_ankle, jpos, 'l')
                 p_ank = _sample_cyl_radius(bvh_fl, ctr_a, ang, 0.014, 0.048, 0.14)
                 if sy < 0.0:
-                    # Keep full toe-box envelope well ahead of all 5 toes up to u=0.45, then curve smoothly up instep!
-                    u_y = max(0.0, (u - 0.22) / 0.78) ** 1.35
+                    # Keep full toe-box envelope well ahead of all 5 toes up to u=0.52, then curve smoothly up instep!
+                    u_y = max(0.0, (u - 0.28) / 0.72) ** 1.45
                     px = p0.x * (1.0 - u_y) + p_ank.x * u_y
                     py = p0.y * (1.0 - u_y) + p_ank.y * u_y
-                    toe_roof = 0.042 * math.sin(min(u / 0.55, 1.0) * math.pi * 0.5) * (-sy)
+                    toe_roof = 0.048 * math.sin(min(u / 0.52, 1.0) * math.pi * 0.5) * (-sy)
                     pz = p0.z + (p_ank.z - p0.z) * (u ** 1.05) + toe_roof
                     p = Vector((px, py, pz))
                 else:
                     p = p0.lerp(p_ank, u ** 0.85)
-                # Strict outward push against foot BVH so ZERO toes or heel skin can ever poke through the boot!
+                # Strict outward push against full foot+toes BVH so ZERO toes or heel skin can ever poke through!
                 hit_f, nrm_f, _, _ = bvh_fl.find_nearest(p)
                 if hit_f is not None and nrm_f is not None:
                     sd_f = float((p - hit_f).dot(nrm_f))
-                    if sd_f < 0.0085:
-                        p = hit_f + nrm_f.normalized() * 0.011
+                    if sd_f < 0.012:
+                        p = hit_f + nrm_f.normalized() * 0.014
                 row.append(bm.verts.new(p))
             else:
                 # Mid-calf leather shaft + stepped folded top cuff!
@@ -386,7 +390,7 @@ def build_boot_pair_mesh(
                 cuff_step = 0.0085 * (1.0 - 0.15 * ((z - z_cuff_bot) / max(z_top - z_cuff_bot, 1e-4))) if is_cuff else 0.0
                 # Slight ankle strap ridge right above ankle
                 strap_bump = 0.0042 * math.exp(-((z - (z_ankle + shin_len * 0.12)) / 0.012) ** 2)
-                pt = _sample_cyl_radius(bvh_fl, ctr, ang, 0.013 + cuff_step + strap_bump, 0.048, 0.16)
+                pt = _sample_cyl_radius(bvh_fl, ctr, ang, 0.017 + cuff_step + strap_bump, 0.048, 0.16)
                 row.append(bm.verts.new(pt))
         upper_grid.append(row)
 
@@ -489,29 +493,29 @@ def build_cloak_pair_meshes(
             v = r / float(nv)  # 0 = collar yoke, 1 = hem
             z = z_collar * (1.0 - v) + z_hem * v
             cx, cy = gp.spine_center(max(z, float(pel.z)), jpos)
-            # Natural gravity mantle flare: draped smoothly OVER shoulders & arms -> sweeping flared hem!
+            # Natural gravity mantle drape: shoulders -> straight vertical sides with modest hem sweep (matching Set-A!)
             yoke_w = 1.0 - min(v / 0.16, 1.0)
-            rx_base = sh_span * (0.24 + 0.64 * (1.0 - (1.0 - min(v / 0.24, 1.0)) ** 1.9) + 0.54 * (v ** 1.08))
-            ry_base = sh_span * (0.22 + 0.42 * (1.0 - (1.0 - min(v / 0.25, 1.0)) ** 1.9) + 0.36 * (v ** 1.12))
-            # Open front V-split widening gradually from throat clasp (`12 deg`) to wide open chest/front (`44 deg`)
-            half_gap = math.radians(10.0 + 36.0 * (v ** 0.72))
+            rx_base = sh_span * (0.24 + 0.54 * (1.0 - (1.0 - min(v / 0.22, 1.0)) ** 1.8) + 0.28 * (v ** 1.08))
+            ry_base = sh_span * (0.22 + 0.34 * (1.0 - (1.0 - min(v / 0.24, 1.0)) ** 1.8) + 0.24 * (v ** 1.12))
+            # Open front V-split widening gradually from throat clasp (`10 deg`) to wide open chest/front (`48 deg`)
+            half_gap = math.radians(10.0 + 38.0 * (v ** 0.72))
             row = []
             for c in range(nu + 1):
                 u = c / float(nu)
                 # ang=0 is straight front (-Y), ang=pi is straight back (+Y)
                 ang = half_gap + (2.0 * math.pi - 2.0 * half_gap) * u
                 dx, dy = math.sin(ang), -math.cos(ang)
-                # Subtle organic vertical gravity pleats fading in smoothly below shoulder yoke (matching g05-setB!)
-                pleat = (0.022 * (v ** 1.35)) * (0.55 * math.cos(ang * 5.0) + 0.30 * math.cos(ang * 9.0))
+                # Sculptural vertical wool gravity pleats fading in smoothly below shoulder yoke (matching Set-A Back!)
+                pleat = (0.034 * (v ** 1.18)) * (0.60 * math.cos(ang * 7.0) + 0.35 * math.cos(ang * 11.0))
                 px = cx + dx * (rx_base + pleat)
-                py = cy + dy * (ry_base + pleat) + 0.045 * (v ** 1.1)  # drape hangs naturally behind shoulders!
+                py = cy + dy * (ry_base + pleat) + 0.048 * (v ** 1.1)  # drape hangs naturally behind shoulders!
                 pz = z
-                # Clear body/arms comfortably at shoulder yoke & upper arms (+22 mm minimum over tunic/vest!)
-                p_vec = Vector((px, py, pz))
+                # Clear body/arms + g02 rolled leather shoulder straps comfortably at shoulder yoke (`+52 mm` min!)
+                p_vec = Vector((px, py, pz + 0.026 * yoke_w))
                 loc, bn, _, dist = bvh_b.find_nearest(p_vec)
-                if loc is not None and dist < 0.06:
+                if loc is not None and dist < 0.095:
                     sd = float((p_vec - loc).dot(bn))
-                    clr = 0.018 + 0.014 * (1.0 - yoke_w)
+                    clr = 0.052 * yoke_w + 0.028 * (1.0 - yoke_w)
                     if sd < clr:
                         p_vec = loc + bn.normalized() * clr
                 row.append(bm.verts.new(p_vec))
@@ -555,24 +559,24 @@ def build_cloak_pair_meshes(
             all_isls.extend([inner_isl, strip_l, strip_r, strip_h])
 
         if add_hood_and_clasp:
-            # Sculpted lowered folded wool hood draping over upper back (matching g05-setB-back!)
-            nh_u, nh_v = 20, 14
+            # Soft rounded lowered wool hood resting FLUSH on the upper cloak back (zero floating fin in side view!)
+            nh_u, nh_v = 24, 16
             h_grid = []
             for rv in range(nh_v + 1):
-                tv = rv / float(nh_v)  # 0=neck collar, 1=lowered hood point on upper back
+                tv = rv / float(nh_v)
                 row_h = []
                 for cu in range(nh_u + 1):
                     tu = cu / float(nh_u)
-                    ang = math.radians(52.0) + (2.0 * math.pi - math.radians(104.0)) * tu
-                    # Folded cowl profile: rests gracefully behind neck and drops ~24 cm down back shoulder blades
-                    r_lat = sh_span * (0.21 + 0.14 * math.sin(math.pi * tv)) * (1.0 - 0.55 * (tv ** 1.8))
+                    ang = math.radians(54.0) + (2.0 * math.pi - math.radians(108.0)) * tu
+                    # Hug cloak shoulder back at tv=0 and sit visibly over upper cloak back at tv=1!
+                    r_lat = sh_span * (0.36 + 0.12 * math.sin(math.pi * tv)) * (math.cos(0.45 * math.pi * tv) ** 0.68)
                     px = mid_x + math.sin(ang) * r_lat
-                    py = float(neck.y) + 0.045 + 0.125 * math.sin(math.pi * 0.5 * tv) + 0.032 * math.sin(math.pi * tv) * (-math.cos(ang))
-                    pz = z_collar + 0.038 * math.sin(math.pi * 0.6 * tv) - 0.245 * (tv ** 1.45)
-                    pv = Vector((px, py, pz))
+                    back_y = float(neck.y) + 0.082 + 0.118 * (tv ** 0.78) + 0.032 * math.sin(math.pi * tv) * (-math.cos(ang))
+                    pz = z_collar + 0.036 * math.sin(math.pi * 0.45 * tv) - 0.265 * (tv ** 1.15)
+                    pv = Vector((px, back_y, pz))
                     loc, bn, _, dist = bvh_b.find_nearest(pv)
-                    if loc is not None and dist < 0.06 and float((pv - loc).dot(bn)) < 0.028:
-                        pv = loc + bn.normalized() * 0.028
+                    if loc is not None and dist < 0.075 and float((pv - loc).dot(bn)) < 0.042:
+                        pv = loc + bn.normalized() * 0.042
                     row_h.append(bm.verts.new(pv))
                 h_grid.append(row_h)
             hood_isl = []
@@ -584,9 +588,9 @@ def build_cloak_pair_meshes(
                     hood_isl.append((f, [(cu / nh_u * 0.34, rv / nh_v * 0.26), ((cu + 1) / nh_u * 0.34, rv / nh_v * 0.26), ((cu + 1) / nh_u * 0.34, (rv + 1) / nh_v * 0.26), (cu / nh_u * 0.34, (rv + 1) / nh_v * 0.26)]))
             all_isls.append(hood_isl)
 
-            # Antique brass penannular ring clasp + pin at throat center (material_index=1 -> MM_Metal!)
+            # Antique brass penannular ring clasp at throat center (material_index=1 -> MM_Metal, 1 single UV island!)
             p_l, p_r = grid[1][0].co, grid[1][nu].co
-            c_clasp = 0.5 * (p_l + p_r) - Vector((0.0, 0.010, 0.0))
+            c_clasp = 0.5 * (p_l + p_r) - Vector((0.0, 0.012, 0.0))
             clasp_isl = []
             n_seg, n_tube = 20, 8
             r_maj, r_min = 0.024, 0.0038
@@ -595,10 +599,7 @@ def build_cloak_pair_meshes(
                 ph = 2.0 * math.pi * i / n_seg
                 rc = c_clasp + Vector((math.cos(ph) * r_maj, 0.0, math.sin(ph) * r_maj))
                 rad_v = Vector((math.cos(ph), 0.0, math.sin(ph)))
-                ring = []
-                for j in range(n_tube):
-                    th = 2.0 * math.pi * j / n_tube
-                    ring.append(bm.verts.new(rc + rad_v * (r_min * math.cos(th)) + Vector((0.0, r_min * math.sin(th), 0.0))))
+                ring = [bm.verts.new(rc + rad_v * (r_min * math.cos(2.0 * math.pi * j / n_tube)) + Vector((0.0, r_min * math.sin(2.0 * math.pi * j / n_tube), 0.0))) for j in range(n_tube)]
                 rings.append(ring)
             for i in range(n_seg):
                 r0, r1 = rings[i], rings[(i + 1) % n_seg]
