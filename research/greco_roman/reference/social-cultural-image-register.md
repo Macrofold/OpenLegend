@@ -1,0 +1,8 @@
+# Social and cultural chapters: image sources and limits
+
+These are third-party museum or archaeological reference images, embedded through the host's own HTTPS URL. They are historical teaching references, not an Open Legend production-asset release. No image payload is stored in this repository. Inspection downloads remain outside the repository and are disposable working copies. Dates describe the ancient object unless stated otherwise. “Public Domain” is the hosting museum's image designation, not a licence claim about unrelated website text.
+
+| Chapter / image | Ancient object and representation | Source, image URL, and rights | Inspection |
+| --- | --- | --- | --- |
+| Dress: togatus | Roman marble statue, first century CE; missing separately made head and arms, modern support; formal dress rather than an ordinary street snapshot | Met 04.15, [record](https://www.metmuseum.org/art/collection/search/247105), [image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/247105/1612916/main-image); Metropolitan Museum of Art, Public Domain | Downloaded outside repository and visually inspected, 2026-12-02; deep folded toga over tunic, head/arms absent, modern base confirmed |
+| Dress: woman in red | Roman Egypt, 90–120 CE; encaustic and gold on limewood, funerary representation | Met 09.181.6, [record](https://www.metmuseum.org/art/collection/search/547860), [image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547860/2565807/main-image); Metropolitan Museum of Art, Public Domain | Downloaded outside repository and visually inspected, 2026-12-02; red garment, curls, wreath, earrings, necklace confirmed |
