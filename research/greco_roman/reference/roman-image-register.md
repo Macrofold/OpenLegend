@@ -31,3 +31,16 @@ These are historical reference illustrations, not a licensed game-asset pack. Ea
 |---|---|---|---|
 | Els Munts villa | Modern painted reconstruction of the imperial villa and garden, with substantial second-century elaborations; interpretive architecture and planting. | MNAT; artist attribution and reuse rights not established. | [Record](https://www.mnat.cat/en/the-roman-villa-of-els-munts/) · [Image](https://www.mnat.cat/fotografies/13264historia-munts3.jpg) |
 | Tarraco articulated doll | Ivory, third–fourth century CE, from a child's burial; original clothing no longer survives on the doll. | MNAT **P-12906**; museum photograph, rights not established. | [Record](https://www.mnat.cat/en/artwork/24/articulated-ivory-doll/) · [Image](https://www.mnat.cat/fotografies/mitjanes/65177nina-articulada.jpg) |
+
+## Gaul
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Lyon Tablet detail | Bronze public inscription preserving part of Claudius's speech of 48 CE; detail rather than complete surviving tablet. | © Lugdunum; modern photograph, no production reuse asserted. | [Record](https://lugdunum.grandlyon.com/en/a-museum-of-sites/lugdunum-in-10-secrets/a-speech-for-eternity) · [Image](https://lugdunum.grandlyon.com/var/site/storage/images/9/3/6/2/2639-1-fre-FR/9_tableclaudienne.jpg) |
+| Bliesbruck working quarter | Conserved rooms and road frontage from the Roman town, shown with modern protective shelters and surfacing. | Moselle Culture; photographer and reuse rights not established. | [Record](https://moselle-culture.fr/site/parc-archeologique-europeen-de-bliesbruck-reinheim/) · [Image](https://moselle-culture.fr/app/uploads/2026/01/Bliesbruck_illustr_008-scaled.jpg) |
+
+## Britain
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Regina's tombstone | Second-century CE monument from South Shields, combining seated figure, household imagery, and Latin/Palmyrene inscriptions; face damaged, not a basis for biological appearance reconstruction. | Arbeia Roman Fort and Museum; photograph © Arbeia South Shields Roman Fort, hosted by RIB. No production reuse permission asserted. | [Record](https://romaninscriptionsofbritain.org/inscriptions/1065) · [Image](https://romaninscriptionsofbritain.org/imggal/RIB001065-color-TWCMSa.png) |

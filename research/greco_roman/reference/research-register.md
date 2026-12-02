@@ -16,6 +16,10 @@ This register is the resumable account of coverage, evidence, decisions, and rem
 | Comparative interpretation | Specific ancient–medieval connections, transmission, local losses and survivals, later developments, optional Open Legend ideas | Research underway |
 | Reading and verification | Geographic finder, chronology, evidence guidance, image registers, full content review, citations and link checks | Awaiting completed drafts |
 
+## Saved draft inventory
+
+Checkpoint inventory: 6 Greek local dossiers, 6 Roman local dossiers, 8 connected-world dossiers, and 4 comparative themes are drafted. Drafting continues for the remaining named regions and themes. The [collection index](../README.md#chapters-available-at-this-checkpoint) links the files available at this checkpoint. Image registers record visually inspected references; content and navigation review remain active.
+
 ## Editorial decisions
 
 - Keep this collection in `research/greco_roman/`, separate from `research/world_history/`, with links between related subjects.

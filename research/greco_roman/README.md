@@ -25,6 +25,46 @@ The regional work is organized into **Greek worlds**, **Roman worlds**, and **co
 
 Sources favor archaeological projects, museums, universities, heritage authorities, and translated primary evidence. Footnotes accompany factual clusters. Captions identify what an image actually shows and distinguish ancient objects from later representations and modern reconstructions. Reference images remain at their credited external hosts; an image in this collection is not a grant of production-art rights.
 
+## Chapters available at this checkpoint
+
+These drafts are being researched and reviewed; the register records the remaining work.
+
+### Comparative themes
+
+- [Technology, energy, and materials: capability was not universal access](themes/01-technology-energy-and-materials.md)
+- [Buildings, water, and interiors](themes/02-buildings-water-and-interiors.md)
+- [Markets, money, supply chains, and resource management](themes/07-markets-money-and-supply-chains.md)
+- [Food, farming, and environments](themes/08-food-farming-and-environments.md)
+
+### Greek local worlds
+
+- [Athens and Attica: citizenship, workshops and the household economy](regions/greek-worlds/01-athens-and-attica.md)
+- [Sparta and the Peloponnese: unequal land, public discipline and sacred landscapes](regions/greek-worlds/02-sparta-and-the-peloponnese.md)
+- [Corinth, Delphi and Olympia: commerce, pilgrimage and festival networks](regions/greek-worlds/03-corinth-delphi-and-olympia.md)
+- [Macedonia, Thrace and northern households](regions/greek-worlds/04-macedonia-thrace-and-northern-households.md)
+- [Aegean islands, Crete and Cyprus](regions/greek-worlds/05-aegean-islands-crete-and-cyprus.md)
+- [Ionia, Pergamon and western Anatolia](regions/greek-worlds/06-ionia-pergamon-and-western-anatolia.md)
+
+### Roman local worlds
+
+- [Rome and Latium: an imperial capital built around unequal households](regions/roman-worlds/01-rome-and-latium.md)
+- [Campania: Pompeii, Herculaneum, and the farms beneath Vesuvius](regions/roman-worlds/02-campania-pompeii-and-herculaneum.md)
+- [Ostia and Portus: the people and machinery of an imperial food system](regions/roman-worlds/03-ostia-portus-and-italian-supply.md)
+- [Roman Iberia: oil rivers, fishing towns, mining mountains, and provincial households](regions/roman-worlds/04-iberia-provinces-and-local-worlds.md)
+- [Roman Gaul: provincial elites, working towns, pottery districts, and changing estates](regions/roman-worlds/05-gaul-rivers-workshops-and-countryside.md)
+- [Roman Britain: ports, farms, hot springs, and frontier families](regions/roman-worlds/06-britain-towns-frontiers-and-farms.md)
+
+### Connected and contemporary worlds
+
+- [Etruria and the peoples of early Italy](regions/connected-worlds/01-etruria-and-italic-italy.md)
+- [Phoenician ports and Punic communities](regions/connected-worlds/02-phoenician-and-punic-communities.md)
+- [Achaemenid Iran: provinces, palaces, and working households](regions/connected-worlds/03-achaemenid-iran-and-imperial-households.md)
+- [Parthian and Sasanian worlds](regions/connected-worlds/04-parthian-and-sasanian-worlds.md)
+- [Judaea, Galilee, and Jewish diasporas](regions/connected-worlds/05-judaea-galilee-and-jewish-diasporas.md)
+- [Nabataea and Arabian water worlds](regions/connected-worlds/06-nabataea-and-arabian-water-worlds.md)
+- [Kush, Aksum, and Saharan oases](regions/connected-worlds/07-kush-aksum-and-saharan-oases.md)
+- [Bactria, Gandhara, and Kushan worlds](regions/connected-worlds/08-bactria-gandhara-and-kushan-worlds.md)
+
 ## Project context
 
 [Base-world documentation](../../docs/worlds/base/README.md) owns the game's existing authored content. The [creative brief](../../art-direction/final-board/creative-brief.md) supplies visual and experiential context. This research teaches historical possibilities and does not alter either owner.
