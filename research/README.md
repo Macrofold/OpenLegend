@@ -1,10 +1,12 @@
 # Research
 
-Maintained research index, updated November 30, 2026. This index links world history, server economics, engine/platform studies and persistent MMORPG foundation research; the browser-first milestone remains the selected next delivery.
+Maintained research index, updated December 2, 2026. This index links world history, server economics, engine/platform studies and persistent MMORPG foundation research; the browser-first milestone remains the selected next delivery.
 
 ## World history and cultural inspiration
 
 [World history for Open Legend](world_history/README.md) is an illustrated comparative reference to societies, material life, technologies, environments and beliefs across the globe, mainly c. 800–1600. Historical evidence is separated from optional game ideas; its [research register](world_history/reference/research-register.md) tracks coverage and evidence limits.
+
+[Greco-Roman worlds for Open Legend](greco_roman/README.md) is the separate illustrated companion for c. 800 BCE–600 CE. It connects Greek, Hellenistic, Roman, neighboring, and contemporary local worlds with everyday institutions, technology, and specific ancient–medieval comparisons. Start with its [geographic finder](greco_roman/reference/geographic-and-cultural-finder.md) or [chronology and reading routes](greco_roman/reference/chronology-and-reading-routes.md); the [research register](greco_roman/reference/research-register.md) records coverage and review.
 
 ## Server economics
 

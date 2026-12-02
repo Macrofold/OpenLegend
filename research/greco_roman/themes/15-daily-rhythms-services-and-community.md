@@ -22,13 +22,13 @@ Artificial light required a vessel or fixture, fuel, a wick or other combustible
 
 Fetching water connected homes with wells, fountains, queues, vessels, and carrying labor. Athenian vase paintings of women at fountain houses put this activity into a public setting. Those images are composed representations, and the legal status of their figures is not always recoverable. Household wealth, period, and access to enslaved labor affected who did the work. A formal ideal of female seclusion cannot simply describe everyone's daily movement.[^water]
 
-The same general principle applies to preparing food, maintaining clothes, caring for dependents, shopping, and repairs: a household could perform work internally, buy a service, or combine both. For specific evidence, see [food and farming](08-food-farming-and-environments.md), [markets](07-markets-money-and-supply-chains.md), and [family and households](10-family-romance-and-households.md). The boundary between “home” and “workplace” varied with the building, occupation, and household.
+The same general principle applies to preparing food, maintaining clothes, caring for dependents, shopping, and repairs: a household could perform work internally, buy a service, or combine both. For specific evidence, see [food and farming](08-food-farming-and-environments.md), [markets](07-markets-money-and-supply-chains.md), and [family and households](10-family-childhood-and-romance.md). The boundary between “home” and “workplace” varied with the building, occupation, and household.
 
 ## Workshops created social worlds
 
 Roman **fullers** treated garments and textiles; their establishments ranged in scale and organization. Miko Flohr's study compares workshops, archaeological installations, inscriptions, and literary accounts in Italian towns. It finds meaningful differences in working lives between cities such as Pompeii, Ostia, and Rome. The arrangement of a worksite affected supervision, interaction, bodily effort, and the social relationships of its occupants.[^fullers]
 
-That example encourages a more precise view of occupations. “Artisan” can include an independent owner, a hired specialist, an apprentice, a dependent household worker, or an enslaved laborer. Wealth, freedom, skill, and authority are separate variables. See [Status, work, and slavery](05-status-work-and-slavery.md) for the wider comparison.
+That example encourages a more precise view of occupations. “Artisan” can include an independent owner, a hired specialist, an apprentice, a dependent household worker, or an enslaved laborer. Wealth, freedom, skill, and authority are separate variables. See [Status, work, and slavery](05-work-status-and-slavery.md) for the wider comparison.
 
 **Interpretive questions for a particular shop:** where do materials enter; where is water obtained; what work needs light or heat; who can watch the work; where does waste go; and can workers rest or live on site? These questions make an occupation visible without assuming that every craft shared the same shop plan.
 

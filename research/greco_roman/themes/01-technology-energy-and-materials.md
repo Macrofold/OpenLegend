@@ -56,7 +56,7 @@ Research at an unfinished **Pompeian construction site buried in 79 CE** identif
 | Was an intricate ancient device normal equipment? | Separate a documented specialist capability from frequency, cost, and access. Antikythera supplies no ancient ownership survey.[^antikythera] |
 | Does a familiar tool imply an unchanged society? | Compare who used it, who owned the workshop, where materials came from, and what labor relationships surrounded it. |
 | Does a later technique make every earlier one obsolete? | Glass casting and blowing, or manual and powered milling, show why technologies can coexist.[^glass][^milling] |
-| Can knowledge travel without an empire surviving? | Hero's Arabic transmission demonstrates one route; [later transitions](16-antiquity-and-the-medieval-worlds.md) distinguishes translation from physical infrastructure and craft practice.[^hero] |
+| Can knowledge travel without an empire surviving? | Hero's Arabic transmission demonstrates one route; [later transitions](16-antiquity-and-medieval-connections.md) distinguishes translation from physical infrastructure and craft practice.[^hero] |
 
 ## Open Legend — interpretation
 

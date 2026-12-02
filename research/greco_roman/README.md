@@ -2,7 +2,7 @@
 
 An illustrated historical companion to [World history for Open Legend](../world_history/README.md), focused on Greek, Hellenistic, Roman, and neighboring societies. Its purpose is historical education and creative inspiration, not the selection of game canon.
 
-**Research status:** in progress, 1 December 2026. The [research register](reference/research-register.md) records the current coverage and remaining work. Completed chapters will be indexed here as they are researched and reviewed.
+**Research status:** expanded collection under final review, 2 December 2026. The [research register](reference/research-register.md) records coverage, evidence limits, verification, and remaining work.
 
 ## Scope
 
@@ -25,18 +25,34 @@ The regional work is organized into **Greek worlds**, **Roman worlds**, and **co
 
 Sources favor archaeological projects, museums, universities, heritage authorities, and translated primary evidence. Footnotes accompany factual clusters. Captions identify what an image actually shows and distinguish ancient objects from later representations and modern reconstructions. Reference images remain at their credited external hosts; an image in this collection is not a grant of production-art rights.
 
-## Chapters available at this checkpoint
+## Start here
 
-These drafts are being researched and reviewed; the register records the remaining work.
+- [Geographic and cultural finder](reference/geographic-and-cultural-finder.md): named cities, communities, regions, and practical subjects.
+- [Chronology and reading routes](reference/chronology-and-reading-routes.md): period distinctions, evidence guidance, and coherent paths through the collection.
+- [Antiquity and medieval connections](themes/16-antiquity-and-medieval-connections.md): specific continuities, disruptions, translations, and later developments.
+- [Research register](reference/research-register.md): scope, coverage, review status, and maintenance.
+
+## Chapters
 
 ### Comparative themes
 
 - [Technology, energy, and materials: capability was not universal access](themes/01-technology-energy-and-materials.md)
 - [Buildings, water, and interiors](themes/02-buildings-water-and-interiors.md)
+- [Weapons, armor, armies, and the work of war](themes/03-weapons-armor-and-war.md)
+- [Dress, grooming, and adornment: bodies at work and on display](themes/04-dress-grooming-and-adornment.md)
+- [Work, status, and slavery: who performed the labour?](themes/05-work-status-and-slavery.md)
+- [Government, law, and citizenship: membership, authority, and access](themes/06-government-law-and-citizenship.md)
 - [Markets, money, supply chains, and resource management](themes/07-markets-money-and-supply-chains.md)
 - [Food, farming, and environments](themes/08-food-farming-and-environments.md)
+- [Travel, ships, roads, and communications](themes/09-travel-ships-roads-and-communications.md)
+- [Family, childhood, and romance: affection within unequal households](themes/10-family-childhood-and-romance.md)
+- [Health, medicine, disability, and care](themes/11-health-medicine-disability-and-care.md)
+- [Language, writing, and education: learning to speak, read, and act](themes/12-language-writing-and-education.md)
+- [Religion, myth, and philosophy: practices, stories, and arguments](themes/13-religion-myth-and-philosophy.md)
+- [Daily rhythms, services, and community](themes/15-daily-rhythms-services-and-community.md)
+- [Antiquity and medieval worlds: continuity, disruption, and new possibilities](themes/16-antiquity-and-medieval-connections.md)
 
-### Greek local worlds
+### Greek and Hellenistic local worlds
 
 - [Athens and Attica: citizenship, workshops and the household economy](regions/greek-worlds/01-athens-and-attica.md)
 - [Sparta and the Peloponnese: unequal land, public discipline and sacred landscapes](regions/greek-worlds/02-sparta-and-the-peloponnese.md)
@@ -44,8 +60,12 @@ These drafts are being researched and reviewed; the register records the remaini
 - [Macedonia, Thrace and northern households](regions/greek-worlds/04-macedonia-thrace-and-northern-households.md)
 - [Aegean islands, Crete and Cyprus](regions/greek-worlds/05-aegean-islands-crete-and-cyprus.md)
 - [Ionia, Pergamon and western Anatolia](regions/greek-worlds/06-ionia-pergamon-and-western-anatolia.md)
+- [Sicily and southern Italy: Greek, Italic and Punic neighbours](regions/greek-worlds/07-sicily-and-southern-italy.md)
+- [Black Sea communities: coastal cities, Scythian households and Colchis](regions/greek-worlds/08-black-sea-colonies-and-steppe-neighbours.md)
+- [Alexandria and Ptolemaic Egypt: a royal harbor and many Nile worlds](regions/greek-worlds/09-alexandria-and-ptolemaic-egypt.md)
+- [Seleucid Syria and Mesopotamia: capitals, courtyard houses, and temple families](regions/greek-worlds/10-seleucid-syria-and-mesopotamia.md)
 
-### Roman local worlds
+### Roman provincial and local worlds
 
 - [Rome and Latium: an imperial capital built around unequal households](regions/roman-worlds/01-rome-and-latium.md)
 - [Campania: Pompeii, Herculaneum, and the farms beneath Vesuvius](regions/roman-worlds/02-campania-pompeii-and-herculaneum.md)
@@ -53,8 +73,12 @@ These drafts are being researched and reviewed; the register records the remaini
 - [Roman Iberia: oil rivers, fishing towns, mining mountains, and provincial households](regions/roman-worlds/04-iberia-provinces-and-local-worlds.md)
 - [Roman Gaul: provincial elites, working towns, pottery districts, and changing estates](regions/roman-worlds/05-gaul-rivers-workshops-and-countryside.md)
 - [Roman Britain: ports, farms, hot springs, and frontier families](regions/roman-worlds/06-britain-towns-frontiers-and-farms.md)
+- [Rhine, Alps, and Danube: glassworkers, miners, and frontier households](regions/roman-worlds/07-rhine-alps-and-danube.md)
+- [Roman North Africa: Carthage, the Maghreb, and Tripolitania](regions/roman-worlds/08-north-africa-carthage-and-the-maghreb.md)
+- [Roman Egypt: Nile households, paper towns, and Red Sea ports](regions/roman-worlds/09-roman-egypt-nile-and-red-sea.md)
+- [Late antique Italy: Ravenna, Rome, and changing rural worlds](regions/roman-worlds/10-late-antique-italy-and-ravenna.md)
 
-### Connected and contemporary worlds
+### Connected civilizations and independent contemporaries
 
 - [Etruria and the peoples of early Italy](regions/connected-worlds/01-etruria-and-italic-italy.md)
 - [Phoenician ports and Punic communities](regions/connected-worlds/02-phoenician-and-punic-communities.md)
@@ -64,8 +88,25 @@ These drafts are being researched and reviewed; the register records the remaini
 - [Nabataea and Arabian water worlds](regions/connected-worlds/06-nabataea-and-arabian-water-worlds.md)
 - [Kush, Aksum, and Saharan oases](regions/connected-worlds/07-kush-aksum-and-saharan-oases.md)
 - [Bactria, Gandhara, and Kushan worlds](regions/connected-worlds/08-bactria-gandhara-and-kushan-worlds.md)
+- [Gangetic kingdoms, central Indian sanctuaries, and Deccan societies](regions/connected-worlds/09-gangetic-kingdoms-and-deccan-societies.md)
+- [Tamil south India, Sri Lanka, and the Indian Ocean](regions/connected-worlds/10-tamil-south-india-and-indian-ocean.md)
+- [Han China, the eastern Silk Routes, and the centuries after Han](regions/connected-worlds/11-han-china-and-eastern-silk-routes.md)
+- [Korean kingdoms and early Japanese communities](regions/connected-worlds/12-korean-kingdoms-and-early-japan.md)
+- [Southeast Asian farms, ports, and islands](regions/connected-worlds/13-southeast-asian-farms-ports-and-islands.md)
+- [Mesoamerican and Andean contemporaries](regions/connected-worlds/14-mesoamerican-and-andean-contemporaries.md)
+- [North American woodlands, farmsteads, and coasts](regions/connected-worlds/15-north-american-woodlands-farmsteads-and-coasts.md)
+- [Australian and Pacific contemporaries](regions/connected-worlds/16-australian-and-pacific-contemporaries.md)
+
+## Image provenance
+
+Reference images stay at their credited source hosts. Each register records the object or scene, date, image URL, attribution, and rights or limits. Ancient originals, later representations, and modern reconstructions are distinguished.
+
+- [Greek and Hellenistic images](reference/greek-image-register.md)
+- [Roman images](reference/roman-image-register.md)
+- [Connected and contemporary worlds](reference/connected-image-register.md)
+- [Material and comparative themes](reference/comparative-image-register.md)
+- [Social and cultural themes](reference/social-cultural-image-register.md)
 
 ## Project context
 
 [Base-world documentation](../../docs/worlds/base/README.md) owns the game's existing authored content. The [creative brief](../../art-direction/final-board/creative-brief.md) supplies visual and experiential context. This research teaches historical possibilities and does not alter either owner.
-
