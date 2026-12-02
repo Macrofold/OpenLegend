@@ -280,14 +280,15 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         settings = sp_skin.get_editor_property("settings")
         settings.set_editor_property("enable_burley", True)
         settings.set_editor_property("enable_mean_free_path", True)
-        settings.set_editor_property("world_unit_scale", 0.14)
-        # Physical ear-selective Burley SSS: solid 15 cm skull/neck/shoulder remain 100% opaque (SkinMasks.B=0.26,
-        # extinction=0.28 -> exp(-15*0.28/0.28)=0), while thin 0.8 cm ear cartilage (SkinMasks.B=1.00) glows red-orange!
-        settings.set_editor_property("mean_free_path_distance", 2.05)
-        settings.set_editor_property("mean_free_path_color", unreal.LinearColor(1.0, 0.16, 0.025, 1.0))
-        settings.set_editor_property("transmission_tint_color", unreal.LinearColor(1.0, 0.14, 0.01, 1.0))
-        settings.set_editor_property("extinction_scale", 0.28)
-        settings.set_editor_property("normal_scale", 0.08)
+        settings.set_editor_property("world_unit_scale", 0.10)
+        # Tight physical ear-selective Burley SSS: thick torso/back/limbs (`SkinMasks.B = 0.12-0.16`) preserve
+        # razor-sharp normal/cavity cuts without waxy orange blur, while thin ear cartilage (`SkinMasks.B = 1.00`)
+        # transmits vivid backlit firelight glow.
+        settings.set_editor_property("mean_free_path_distance", 1.75)
+        settings.set_editor_property("mean_free_path_color", unreal.LinearColor(1.0, 0.17, 0.028, 1.0))
+        settings.set_editor_property("transmission_tint_color", unreal.LinearColor(1.0, 0.14, 0.012, 1.0))
+        settings.set_editor_property("extinction_scale", 0.30)
+        settings.set_editor_property("normal_scale", 0.12)
         settings.set_editor_property("surface_albedo", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
         sp_skin.set_editor_property("settings", settings)
     except Exception as exc:
@@ -296,9 +297,13 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     receipt["subsurfaceProfile"] = sp_skin.get_path_name()
 
     # ------------------------------------------------------------------
-    # 1. MM_CharacterSkin (Substrate SSS + micro-pore DetailNormal + (M,F) attenuation)
+    # 1. MM_CharacterSkin (Substrate Dual-Lobe Dielectric Specular + Crisp Burley SSS + DetailNormal)
     # ------------------------------------------------------------------
     m_skin = _fresh_asset("MM_CharacterSkin", MATERIALS_ROOT, unreal.Material, unreal.MaterialFactoryNew())
+    try:
+        m_skin.set_editor_property("subsurface_profile", sp_skin)
+    except Exception:
+        pass
     base_skin = _tex_param(m_skin, "BaseColor")
     norm_skin = _tex_param(m_skin, "Normal", is_normal=True)
     masks_skin = _tex_param(m_skin, "SkinMasks", linear=True)  # R=Roughness, G=Cavity, B=SSS Thickness
@@ -308,9 +313,9 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     melanin = _vector(m_skin, "MelaninTint", (1.0, 1.0, 1.0, 1.0))
     undertone = _vector(m_skin, "UndertoneTint", (1.0, 1.0, 1.0, 1.0))
     cavity_str = _scalar(m_skin, "CavityStrength", 0.85)
-    rough_scale_s = _scalar(m_skin, "RoughnessScale", 0.96)
+    rough_scale_s = _scalar(m_skin, "RoughnessScale", 1.00)
     sss_scale = _scalar(m_skin, "SSSThicknessScale", 1.0)
-    detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.28)
+    detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.30)
     muscle_param = _scalar(m_skin, "MuscleMass", 0.5)
     full_param = _scalar(m_skin, "Fullness", 0.0)
     atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.35)
@@ -334,7 +339,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     skin_rough = _custom(
         m_skin,
-        "return clamp(masks.r * roughScale, 0.38, 0.90);",
+        "return clamp(masks.r * roughScale, 0.48, 0.88);",
         ["masks", "roughScale"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -343,7 +348,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     skin_sss = _custom(
         m_skin,
-        "return clamp(masks.b * sssScale, 0.15, 2.00);",
+        "return clamp(masks.b * sssScale, 0.08, 2.00);",
         ["masks", "sssScale"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -375,13 +380,18 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     zero_metal = graph.create_material_expression(m_skin, unreal.MaterialExpressionConstant)
     zero_metal.set_editor_property("r", 0.0)
-    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.26, zero_metal, "")
+    # Natural dry matte-satin dielectric skin (`Specular = 0.34`, subtle `0.50` micro-sheen — ZERO wet oil coat!)
+    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.34, zero_metal, "")
+    sec_rough_s = _scalar(m_skin, "SecondRoughness", 0.50)
+    sec_weight_s = _scalar(m_skin, "SecondRoughnessWeight", 0.04)
 
     slab_skin = graph.create_material_expression(m_skin, unreal.MaterialExpressionSubstrateSlabBSDF)
     slab_skin.set_editor_property("subsurface_profile", sp_skin)
     _wire(skin_conv, "DiffuseAlbedo", slab_skin, "Diffuse Albedo")
     _wire(skin_conv, "F0", slab_skin, "F0")
     _wire(skin_rough, "", slab_skin, "Roughness")
+    _wire(sec_rough_s, "", slab_skin, "Second Roughness")
+    _wire(sec_weight_s, "", slab_skin, "Second Roughness Weight")
     _wire(skin_norm, "", slab_skin, "Normal")
     _wire(skin_sss, "", slab_skin, "SSS MFP Scale")
     _wire_root(slab_skin, "", unreal.MaterialProperty.MP_FRONT_MATERIAL)
@@ -778,6 +788,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     floor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     floor.static_mesh_component.set_static_mesh(plane_mesh)
     floor.static_mesh_component.set_material(0, m_floor)
+    floor.static_mesh_component.set_editor_property("cast_shadow", False)
     floor.set_actor_scale3d(unreal.Vector(20.0, 20.0, 1.0))
 
     sphere_mesh = unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")
@@ -808,19 +819,26 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     pp_s.set_editor_property("vignette_intensity", 0.0)
     ppv.set_editor_property("settings", pp_s)
 
-    # Preset 1: Lumen Hero Midday Daylight (balanced 4-point with soft upward floor bounce — zero crushed armpits/underarms!)
+    # Preset 1: Lumen Hero Midday Daylight (balanced sculptural 3/4 raking softbox key + crisp VSM & contact shadows)
     sun = actor_sub.spawn_actor_from_class(
         unreal.DirectionalLight, unreal.Vector(0.0, 0.0, 350.0), unreal.Rotator(pitch=-26.0, yaw=-124.0, roll=0.0)
     )
     sun.set_actor_label("Daylight_KeySun")
     sun.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    sun.light_component.set_intensity(2.35)
-    sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.98, 0.96, 1.0))
+    sun.light_component.set_intensity(2.85)
+    sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.985, 0.96, 1.0))
     sun.light_component.set_editor_property("cast_shadows", True)
-    try:
-        sun.light_component.set_editor_property("light_source_angle", 12.0)
-    except Exception:
-        pass
+    for k_prop, v_prop in (
+        ("light_source_angle", 4.5),
+        ("contact_shadow_length", 0.025),
+        ("contact_shadow_length_in_ws", False),
+        ("shadow_bias", 0.30),
+        ("shadow_slope_bias", 0.65),
+    ):
+        try:
+            sun.light_component.set_editor_property(k_prop, v_prop)
+        except Exception:
+            pass
 
     sky = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0.0, 0.0, 420.0))
     sky.set_actor_label("Studio_SkyLight")
@@ -831,36 +849,37 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     if studio_cube is not None:
         sky.light_component.set_editor_property("cubemap", studio_cube)
     sky.light_component.set_editor_property("lower_hemisphere_is_black", False)
-    sky.light_component.set_light_color(unreal.LinearColor(0.97, 0.98, 1.0, 1.0))
-    sky.light_component.set_intensity(1.18)
+    sky.light_component.set_lower_hemisphere_color(unreal.LinearColor(0.14, 0.15, 0.17, 1.0))
+    sky.light_component.set_light_color(unreal.LinearColor(0.96, 0.98, 1.0, 1.0))
+    sky.light_component.set_intensity(0.72)
 
     fill_day = actor_sub.spawn_actor_from_class(
         unreal.DirectionalLight, unreal.Vector(-180.0, 180.0, 150.0), unreal.Rotator(pitch=-6.0, yaw=-32.0, roll=0.0)
     )
     fill_day.set_actor_label("Daylight_CoolFill")
     fill_day.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    fill_day.light_component.set_intensity(1.55)
-    fill_day.light_component.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
+    fill_day.light_component.set_intensity(0.65)
+    fill_day.light_component.set_light_color(unreal.LinearColor(0.90, 0.95, 1.0, 1.0))
     fill_day.light_component.set_editor_property("cast_shadows", False)
 
-    # Gentle natural studio rim (`0.60` — zero armpit/nail/lip specular blowout! Back views orbit key+fill cleanly!)
+    # Crisp edge-separating rim (`0.42`; rotates camera-relative across Front, Side, and Back turnarounds!)
     rim_day = actor_sub.spawn_actor_from_class(
-        unreal.DirectionalLight, unreal.Vector(0.0, -240.0, 210.0), unreal.Rotator(pitch=-18.0, yaw=72.0, roll=0.0)
+        unreal.DirectionalLight, unreal.Vector(0.0, -240.0, 210.0), unreal.Rotator(pitch=-18.0, yaw=68.0, roll=0.0)
     )
     rim_day.set_actor_label("Daylight_Rim")
     rim_day.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    rim_day.light_component.set_intensity(0.60)
+    rim_day.light_component.set_intensity(0.42)
     rim_day.light_component.set_light_color(unreal.LinearColor(0.99, 0.98, 0.96, 1.0))
     rim_day.light_component.set_editor_property("cast_shadows", False)
 
-    # Soft shadowless upward studio floor bounce (gentle 0.35 fill — never over-brightens raised armpits!)
+    # Gentle studio floor bounce (`0.20` — lifts crushed under-eye/chin blacks while keeping muscle valleys sculpted!)
     bounce_day = actor_sub.spawn_actor_from_class(
         unreal.DirectionalLight, unreal.Vector(0.0, 0.0, -120.0), unreal.Rotator(pitch=56.0, yaw=-90.0, roll=0.0)
     )
     bounce_day.set_actor_label("Daylight_FloorBounce")
     bounce_day.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-    bounce_day.light_component.set_intensity(0.35)
-    bounce_day.light_component.set_light_color(unreal.LinearColor(0.96, 0.97, 1.0, 1.0))
+    bounce_day.light_component.set_intensity(0.20)
+    bounce_day.light_component.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
     bounce_day.light_component.set_editor_property("cast_shadows", False)
 
     # Preset 2: Lumen Cool Shade & Warm Local Firelight (close-behind-ear tight 14° SpotLight aimed strictly

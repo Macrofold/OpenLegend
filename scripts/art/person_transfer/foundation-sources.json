@@ -17,21 +17,19 @@
     "promptSummary": "minimal, close-fitting, high-cut unbleached raw off-white linen pelvic briefs along the natural inguinal crease with zero short legs extending down the thighs, zero raised waistband ridge, zero drawstrings, zero modern elastic, and zero cloth folds (never baggy knee-length braies)"
   },
   "activeBodyFamily": {
-    "familyId": "peacock-masculine-adult-v3",
-    "assetId": "peacock-body-family-descriptor",
-    "revisionId": "body-family-20261113-b1df98d9ff27",
-    "manifestSha256": "a3e6afb8f409ffd3f4136797067cd22ce852ca711c5f27078ef935bcaa511408",
+    "familyId": "ue5-human-male-lod0-v1",
+    "assetId": "ue5-human-male-lod0-body-family",
+    "revisionId": "ue5-lod0-body-family-20261201-v1",
+    "manifestSha256": "1cfab42a4c0399ffd8431a6c94b076a9d63bb5ece7ae4a346a22790b22423837",
     "archiveIndex": "art-direction/studies/2026-11-12-body-reference-family/stage-b-6support.index.json",
     "archiveReleaseRevision": "stage-b-6support-20261121-9735f8c1b217",
-    "archiveKitPrefix": "family-20261113/stages/stage-b-6support-package-final/kit/",
-    "compiledBytes": 29865649,
-    "compiledSha256": "f36b34f0c7a31a8079bcdcdaf1bc4854d2e47ddef37893fb8fdebd04b192773d",
-    "masterSha256": "b1df98d9ff2710262cd939236ceae48fe278247d91aa5cea2eba8ad463bbe927",
-    "profileSha256": "e142e860db8732d6c1e0b6ec0d1e6be894bf6491f8521258efd650220745c7b0",
+    "archiveKitPrefix": "ue5-body-v1/body_family_package/",
+    "compiledBytes": 47018993,
+    "compiledSha256": "c5e5129d3ee1b710a7fd3a60a83d71551d6403ceb03813557108314805fb110f",
+    "masterSha256": "0b8ad13b250aef53041baaee5a6bb3f954c8bf59413b547001b79c2d419d17df",
+    "profileSha256": "22cd11665301c3e3c50e12d124ff43832b1e975dd6919f80ea900cceaeaa973c",
     "workspaceCandidates": [
-      "2026-11-12-body-reference-family/stage-b-6support/family-20261113/stages/stage-b-6support-package-final/kit/family.json",
-      "2026-11-25-garment-authoring-proof/v2/base-family-pkg/family.json",
-      "person-transfer-foundation/v2/body-family-20261113-b1df98d9ff27/family.json"
+      "ue5-body-v1/body_family_package/family.json"
     ],
     "requiredControls": ["muscleMass", "fullness"],
     "retiredControls": ["definition"],

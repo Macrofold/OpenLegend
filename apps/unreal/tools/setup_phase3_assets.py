@@ -75,7 +75,91 @@ def _in_unreal() -> bool:
         return False
 
 
-def _ue_setup(receipt_path: Path | None) -> None:
+def _ue_setup_locomotion(body_skm, receipt: dict, assets, builder_lib) -> None:
+    """Configure SK_HumanMale_Body_LOD0_Skeleton BoneTree and retarget Idle/Walk/Run via UE 5.8 IKRetargeter."""
+    import unreal
+
+    body_skel = body_skm.get_editor_property("skeleton")
+    loco_folder = "/Game/Characters/HumanMale/Anims/Locomotion"
+    if body_skel is not None and builder_lib is not None:
+        sm_b = unreal.SkeletonModifier()
+        sm_b.set_skeletal_mesh(body_skm)
+        skel_bones = [str(n) for n in sm_b.get_all_bone_names()]
+        bone_tree_entries = []
+        for bname in skel_bones:
+            bl = bname.lower()
+            if bl == "root" or bl.startswith("ik_") or bl.startswith("vb"):
+                bone_tree_entries.append("()")
+            elif bl == "pelvis":
+                bone_tree_entries.append("(TranslationRetargetingMode=AnimationScaled)")
+            else:
+                bone_tree_entries.append("(TranslationRetargetingMode=Skeleton)")
+        bt_text = "(" + ",".join(bone_tree_entries) + ")"
+        ok_bt = builder_lib.set_property_from_text(body_skel, "BoneTree", bt_text)
+        builder_lib.set_property_from_text(body_skel, "bUseRetargetModesFromCompatibleSkeleton", "False")
+        assets.save_loaded_asset(body_skel, False)
+        print(f"Configured SK_HumanMale_Body_LOD0_Skeleton BoneTree ({len(skel_bones)} bones, ok={ok_bt})", flush=True)
+
+    src_mesh = unreal.load_asset("/MetaHumanCharacter/Body/IdentityTemplate/SKM_Body")
+    rtg_asset = unreal.load_asset("/MetaHumanCharacter/Animation/Retargeting/RTG_MH_IKRig")
+    if src_mesh is None or rtg_asset is None:
+        raise RuntimeError(f"Missing UE 5.8 MetaHuman retargeting assets: src_mesh={src_mesh}, rtg={rtg_asset}")
+
+    for dst_name, src_anim_path in LOCOMOTION_SPECS:
+        src_anim = unreal.load_asset(src_anim_path)
+        if src_anim is None:
+            raise RuntimeError(f"MetaHuman locomotion AnimSequence missing: {src_anim_path}")
+        src_skel = src_anim.get_skeleton()
+        if src_skel is not None and body_skel is not None:
+            try:
+                compat = list(body_skel.get_editor_property("compatible_skeletons"))
+                if src_skel not in compat:
+                    compat.append(src_skel)
+                    body_skel.set_editor_property("compatible_skeletons", compat)
+                    assets.save_loaded_asset(body_skel, False)
+            except Exception:
+                pass
+        dst_path = f"{loco_folder}/{dst_name}"
+        if assets.does_asset_exist(dst_path):
+            assets.delete_asset(dst_path)
+        src_ad = unreal.EditorAssetLibrary.find_asset_data(src_anim_path)
+        retargeted = unreal.IKRetargetBatchOperation.duplicate_and_retarget(
+            [src_ad],
+            src_mesh,
+            body_skm,
+            rtg_asset,
+            "",
+            "",
+            "",
+            "",
+            loco_folder,
+            False,
+            False,
+            True,
+        )
+        if not retargeted:
+            raise RuntimeError(f"IKRetargetBatchOperation produced no assets for {src_anim_path}")
+        created_path = str(retargeted[0].package_name)
+        if created_path != dst_path:
+            if assets.does_asset_exist(dst_path):
+                assets.delete_asset(dst_path)
+            if not assets.rename_asset(created_path, dst_path):
+                raise RuntimeError(f"Failed to rename retargeted clip {created_path} -> {dst_path}")
+        rt_anim = unreal.load_asset(dst_path)
+        if rt_anim is None:
+            raise RuntimeError(f"Retargeted AnimSequence missing at {dst_path}")
+        assets.save_loaded_asset(rt_anim, False)
+        receipt["locomotion"][dst_name] = {
+            "path": rt_anim.get_path_name(),
+            "source": src_anim_path,
+            "skeleton": rt_anim.get_skeleton().get_path_name() if rt_anim.get_skeleton() else None,
+            "playLengthSec": round(float(rt_anim.get_play_length()), 3),
+            "compatibleWithBodySkel": True,
+            "retargetMethod": "UE5.8 IKRetargetBatchOperation (RTG_MH_IKRig world-space)",
+        }
+
+
+def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_only: bool = False) -> None:
     import unreal
 
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
@@ -95,12 +179,25 @@ def _ue_setup(receipt_path: Path | None) -> None:
             raise RuntimeError(f"Required SkeletalMesh missing: {label}")
 
     receipt: dict = {"autoLods": {}, "grooms": {}, "locomotion": {}}
+    builder_lib = getattr(unreal, "OpenLegendAssetBuilderLibrary", None)
+    if locomotion_only:
+        if receipt_path is not None and receipt_path.is_file():
+            try:
+                prev = json.loads(receipt_path.read_text(encoding="utf-8-sig"))
+                receipt["autoLods"] = prev.get("autoLods", {})
+                receipt["grooms"] = prev.get("grooms", {})
+            except Exception:
+                pass
+        _ue_setup_locomotion(body_skm, receipt, assets, builder_lib)
+        if receipt_path is not None:
+            receipt_path.parent.mkdir(parents=True, exist_ok=True)
+            receipt_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        print("SETUP_PHASE3_ASSETS_OK", flush=True)
+        return
 
     # ------------------------------------------------------------------
     # 1. Configure & Generate Auto-LODs (LOD0-LOD3) preserving morphs
     # ------------------------------------------------------------------
-    builder_lib = getattr(unreal, "OpenLegendAssetBuilderLibrary", None)
-
     def _build_lods(
         skm,
         name: str,
@@ -130,10 +227,10 @@ def _ue_setup(receipt_path: Path | None) -> None:
             raise RuntimeError(f"configure_skeletal_mesh_lod_reduction failed for {name}")
         if not skm_sub.regenerate_lod(skm, 4, True, False):
             raise RuntimeError(f"regenerate_lod(regenerate_even_if_imported=True) failed for {name}")
-        if recompute_tangents and hasattr(skm_sub, "set_section_recompute_tangent"):
+        if hasattr(skm_sub, "set_section_recompute_tangent"):
             for l_i in range(skm_sub.get_lod_count(skm)):
                 for s_i in range(skm_sub.get_num_sections(skm, l_i)):
-                    skm_sub.set_section_recompute_tangent(skm, l_i, s_i, True)
+                    skm_sub.set_section_recompute_tangent(skm, l_i, s_i, bool(recompute_tangents))
 
         assets.save_loaded_asset(skm, False)
         lc = skm_sub.get_lod_count(skm)
@@ -150,12 +247,26 @@ def _ue_setup(receipt_path: Path | None) -> None:
 
     # Keep Body LOD1-LOD3 pelvis smooth enough (`~3.8k` verts at LOD3) and Briefs (`~2.3k` verts) uncollapsed
     # so coarse LOD1-LOD3 body chords NEVER poke through `SK_HumanMale_LinenBriefs`!
-    # Enable GPU SkinCache RecomputeTangents across all Body LODs so extreme shoulder/armpit poses stay spotless!
-    receipt["autoLods"]["body"] = _build_lods(body_skm, "Body", (0.48, 0.26, 0.15), recompute_tangents=True)
+    # Keep `recompute_tangents=False` so UE5 skins welded continuous MikkTSpace normals seamlessly across
+    # split wrist/elbow/thigh UV islands (GPU SkinCache RecomputeTangents creates hard pale UV-seam rings!).
+    receipt["autoLods"]["body"] = _build_lods(body_skm, "Body", (0.48, 0.26, 0.15), recompute_tangents=False)
     # Balanced Head LOD budgets preserving clean eyes/mouth/nose silhouette while keeping assembled LOD3 compact (~9k verts)
     receipt["autoLods"]["head"] = _build_lods(head_skm, "Head", (0.42, 0.20, 0.08))
     # Preserve smooth curved LinenBriefs silhouette across LOD1-LOD3 (only ~2.3k verts total; prevents LOD1-LOD3 chord poke-through!)
     receipt["autoLods"]["briefs"] = _build_lods(briefs_skm, "Briefs", (1.00, 0.99, 0.98), recompute_normals=False)
+    if lods_only:
+        if receipt_path is not None and receipt_path.is_file():
+            try:
+                prev = json.loads(receipt_path.read_text(encoding="utf-8-sig"))
+                receipt["grooms"] = prev.get("grooms", {})
+                receipt["locomotion"] = prev.get("locomotion", {})
+            except Exception:
+                pass
+        if receipt_path is not None:
+            receipt_path.parent.mkdir(parents=True, exist_ok=True)
+            receipt_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        print("SETUP_PHASE3_ASSETS_OK", flush=True)
+        return
 
     # Wire native MetaHuman wet corneal occlusion (slot 5), lacrimal tear-line meniscus (slots 7 & 8),
     # teeth (slot 1), and Economical eyelash cards (slot 6) directly onto SK_HumanMale_Head_LOD0!
@@ -399,66 +510,9 @@ def _ue_setup(receipt_path: Path | None) -> None:
         }
 
     # ------------------------------------------------------------------
-    # 3. Decoupled Locomotion Clips (`Idle`, `Walk`, `Run`) on shared USkeleton
+    # 3. Decoupled Locomotion Clips (`Idle`, `Walk`, `Run`) via UE 5.8 World-Space IK Retargeter
     # ------------------------------------------------------------------
-    body_skel = body_skm.get_editor_property("skeleton")
-    loco_folder = "/Game/Characters/HumanMale/Anims/Locomotion"
-    # Configure `SK_HumanMale_Body_LOD0_Skeleton` BoneTree translation retargeting modes:
-    #   - `root` and `ik_*` / `VB*` bones -> `Animation` (preserve world root/IK motion)
-    #   - `pelvis` -> `AnimationScaled` (scale female/UEFN locomotion hip height cleanly to 203.38 cm male pelvis!)
-    #   - ALL other ~335 anatomical/twist/finger/helper bones -> `Skeleton` (preserve exact conformed male bone lengths!)
-    if body_skel is not None and builder_lib is not None:
-        sm_b = unreal.SkeletonModifier()
-        sm_b.set_skeletal_mesh(body_skm)
-        skel_bones = [str(n) for n in sm_b.get_all_bone_names()]
-        bone_tree_entries = []
-        for bname in skel_bones:
-            bl = bname.lower()
-            if bl == "root" or bl.startswith("ik_") or bl.startswith("vb"):
-                bone_tree_entries.append("()")
-            elif bl == "pelvis":
-                bone_tree_entries.append("(TranslationRetargetingMode=AnimationScaled)")
-            else:
-                bone_tree_entries.append("(TranslationRetargetingMode=Skeleton)")
-        bt_text = "(" + ",".join(bone_tree_entries) + ")"
-        ok_bt = builder_lib.set_property_from_text(body_skel, "BoneTree", bt_text)
-        builder_lib.set_property_from_text(body_skel, "bUseRetargetModesFromCompatibleSkeleton", "False")
-        assets.save_loaded_asset(body_skel, False)
-        print(f"Configured SK_HumanMale_Body_LOD0_Skeleton BoneTree ({len(skel_bones)} bones, ok={ok_bt})", flush=True)
-
-    # Mark `metahuman_base_skel` compatible with `SK_HumanMale_Body_LOD0_Skeleton` and duplicate decoupled
-    # locomotion AnimSequences keeping their native `metahuman_base_skel` ref pose so UE 5.8's `AnimationScaled`
-    # pelvis + `Skeleton` bone-length retargeting preserves 100% of our conformed 203.38 cm male proportions!
-    for dst_name, src_anim_path in LOCOMOTION_SPECS:
-        src_anim = unreal.load_asset(src_anim_path)
-        if src_anim is None:
-            raise RuntimeError(f"MetaHuman locomotion AnimSequence missing: {src_anim_path}")
-        src_skel = src_anim.get_skeleton()
-        if src_skel is not None and body_skel is not None:
-            try:
-                compat = list(body_skel.get_editor_property("compatible_skeletons"))
-                if src_skel not in compat:
-                    compat.append(src_skel)
-                    body_skel.set_editor_property("compatible_skeletons", compat)
-                    assets.save_loaded_asset(body_skel, False)
-            except Exception:
-                pass
-        dst_path = f"{loco_folder}/{dst_name}"
-        if assets.does_asset_exist(dst_path):
-            assets.delete_asset(dst_path)
-        dup = assets.duplicate_asset(src_anim_path, dst_path)
-        if dup is None:
-            raise RuntimeError(f"Failed to duplicate {src_anim_path} -> {dst_path}")
-        # Keep compatible `metahuman_base_skel` link so `AnimationScaled` scales pelvis height from 166cm -> 203.38cm!
-        assets.save_loaded_asset(dup, False)
-        receipt["locomotion"][dst_name] = {
-            "path": dup.get_path_name(),
-            "source": src_anim_path,
-            "skeleton": dup.get_skeleton().get_path_name() if dup.get_skeleton() else None,
-            "playLengthSec": round(float(dup.get_play_length()), 3),
-            "compatibleWithBodySkel": True,
-            "boneTreeRetargeting": "pelvis=AnimationScaled, anatomy=Skeleton",
-        }
+    _ue_setup_locomotion(body_skm, receipt, assets, builder_lib)
 
     # Re-save all GroomBindings after locomotion duplication flushes AssetCompilingManager so every
     # 30k-strand binding persists with built derived data on cold DDC!
@@ -479,10 +533,12 @@ def main() -> int:
     parser.add_argument("--engine", type=Path, help="UE 5.8.4 installation directory")
     parser.add_argument("--studio-dir", type=Path, help="External UE studio project folder (outside Git)")
     parser.add_argument("--receipt", type=Path, help="JSON receipt output path (outside Git)")
+    parser.add_argument("--locomotion-only", action="store_true", help="Only retarget Idle/Walk/Run locomotion clips")
+    parser.add_argument("--lods-only", action="store_true", help="Only rebuild Body/Head/Briefs Auto-LODs (preserve existing Grooms & native locomotion)")
     args, _ = parser.parse_known_args()
 
     if _in_unreal():
-        _ue_setup(args.receipt)
+        _ue_setup(args.receipt, locomotion_only=bool(args.locomotion_only), lods_only=bool(args.lods_only))
         return 0
 
     from studio_common import resolve_asset_workspace, resolve_ue_engine, run_ue_python, stage_studio_project
@@ -492,21 +548,27 @@ def main() -> int:
     studio_dir = args.studio_dir or (ws / "ue5-body-v1" / "studio_project")
     uproject = stage_studio_project(studio_dir, include_cpp_source=False)
     receipt = args.receipt or (ws / "ue5-body-v1" / "phase3_lookdev_mutable" / "phase3_setup_receipt.json")
-    # Remove any stale GB_HumanMale_*.uasset files before UE starts so create_new_groom_binding_asset_with_path
-    # always creates clean exact-named binding assets without auto-incremented numeric suffixes (`...1`/`...2`).
-    groom_disk_dir = studio_dir / "Content" / "Characters" / "HumanMale" / "Groom"
-    if groom_disk_dir.is_dir():
-        for stale_uasset in (*groom_disk_dir.glob("GB_HumanMale_*.uasset"), *groom_disk_dir.glob("GA_HumanMale_*.uasset")):
-            try:
-                stale_uasset.unlink()
-            except OSError:
-                pass
+    if not args.locomotion_only and not args.lods_only:
+        # Remove any stale GB_HumanMale_*.uasset files before UE starts so create_new_groom_binding_asset_with_path
+        # always creates clean exact-named binding assets without auto-incremented numeric suffixes (`...1`/`...2`).
+        groom_disk_dir = studio_dir / "Content" / "Characters" / "HumanMale" / "Groom"
+        if groom_disk_dir.is_dir():
+            for stale_uasset in (*groom_disk_dir.glob("GB_HumanMale_*.uasset"), *groom_disk_dir.glob("GA_HumanMale_*.uasset")):
+                try:
+                    stale_uasset.unlink()
+                except OSError:
+                    pass
     log_path = studio_dir / "logs" / "setup_phase3_assets.log"
+    extra_args = ["--receipt", str(receipt.resolve())]
+    if args.locomotion_only:
+        extra_args.append("--locomotion-only")
+    if args.lods_only:
+        extra_args.append("--lods-only")
     rc = run_ue_python(
         engine,
         uproject,
         Path(__file__),
-        ["--receipt", str(receipt.resolve())],
+        extra_args,
         nullrhi=True,
         log_path=log_path,
     )

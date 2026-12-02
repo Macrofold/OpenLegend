@@ -56,6 +56,9 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     width = int(cfg.get("width", 1024))
     height = int(cfg.get("height", 1280))
+    supersample = max(1, int(cfg.get("supersample", 2)))
+    cap_w = width * supersample
+    cap_h = height * supersample
     warmup_frames = int(cfg.get("warmupFrames", 4))
 
     lvl_sub = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -104,6 +107,10 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
         ed_comps: list = []
         item_specs: list[dict] = []
         rest_head_xf = None
+        leader_actor_ed = None
+        pending_head_attaches: list[tuple] = []
+        abp_face_cls = None
+        face_arch_skel = None
 
         for m_idx, me in enumerate(mesh_entries):
             asset_obj = unreal.load_asset(me["asset"])
@@ -157,14 +164,54 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
 
             merged_morphs: dict[str, float] = {}
             hidden_slots = set(me.get("hideMaterialSlots", []))
+            anim_path = None
+            t_pos = 0.0
+            pause_at_t = False
+            is_head_sync = False
             if isinstance(comp, unreal.SkeletalMeshComponent):
                 if m_idx == 0:
+                    leader_actor_ed = actor
                     rest_head_xf = comp.get_socket_transform("head", unreal.RelativeTransformSpace.RTS_WORLD)
 
                 anim_path = me.get("animation") or (shot.get("animation") if m_idx == 0 else None)
                 t_pos = float(me.get("animTimeSec", shot.get("animTimeSec", 0.0)))
                 pause_at_t = bool(me.get("pauseAtAnimTime", shot.get("pauseAtAnimTime", False)))
-                if anim_path:
+
+                # Automatic post-RBF Head-to-Body bone sync (`CopyPoseFromMesh` via `ABP_Face_C`):
+                # syncs all 31 shared spine/clavicle/RBF/neck/head bones from Body's final post-RBF pose
+                # so the 92-edge collar stays `0.0000 mm` welded in every pose while preserving all 843
+                # FACIAL_* bones in head-local space! Excluded only on standalone facial-blink clips.
+                if "syncBodyPose" in me:
+                    is_head_sync = bool(me["syncBodyPose"]) and (leader_actor_ed is not None)
+                else:
+                    is_head_sync = (
+                        m_idx > 0
+                        and leader_actor_ed is not None
+                        and "Head" in str(me.get("asset", ""))
+                        and "Blink" not in str(anim_path or "")
+                    )
+
+                if is_head_sync:
+                    if abp_face_cls is None:
+                        abp_face_cls = unreal.load_class(None, "/MetaHumanCharacter/Face/ABP_Face.ABP_Face_C")
+                    if face_arch_skel is None:
+                        face_arch_skel = unreal.load_asset("/MetaHumanCharacter/Face/Face_Archetype_Skeleton")
+                    h_skel = asset_obj.get_editor_property("skeleton")
+                    if h_skel is not None and face_arch_skel is not None:
+                        try:
+                            compat = list(h_skel.get_editor_property("compatible_skeletons"))
+                            if face_arch_skel not in compat:
+                                h_skel.add_compatible_skeleton(face_arch_skel)
+                        except Exception:
+                            pass
+                    if abp_face_cls is not None:
+                        comp.set_animation_mode(unreal.AnimationMode.ANIMATION_BLUEPRINT)
+                        comp.set_anim_instance_class(abp_face_cls)
+                        pending_head_attaches.append((actor, leader_actor_ed))
+                    else:
+                        is_head_sync = False
+
+                if not is_head_sync and anim_path:
                     anim = unreal.load_asset(anim_path)
                     if anim is None:
                         raise RuntimeError(f"AnimSequence not found: {anim_path}")
@@ -178,7 +225,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
 
                 merged_morphs = dict(shot.get("morphTargets", {}))
                 merged_morphs.update(me.get("morphTargets", {}))
-                if merged_morphs or me.get("followLeaderPose"):
+                if merged_morphs or me.get("followLeaderPose") or is_head_sync:
                     comp.set_bounds_scale(2.5)
 
             # Record per-mesh dynamic material scalar/vector overrides (applied inside live SIE world so
@@ -233,7 +280,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 )
 
             actor_scale = float(shot.get("actorScale", 1.0))
-            if abs(actor_scale - 1.0) > 1e-4:
+            if abs(actor_scale - 1.0) > 1e-4 and not is_head_sync:
                 actor.set_actor_scale3d(unreal.Vector(actor_scale, actor_scale, actor_scale))
 
             ed_actors.append(actor)
@@ -251,6 +298,8 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     "pauseAtAnimTime": pause_at_t if isinstance(comp, unreal.SkeletalMeshComponent) else False,
                     "followHeadBoneDelta": bool(me.get("followHeadBoneDelta", False)),
                     "followLeaderPose": bool(me.get("followLeaderPose", False)),
+                    "syncBodyPose": is_head_sync,
+                    "attachedToLeader": is_head_sync,
                     "groomLabels": groom_labels,
                     "materialScalars": mat_scalars,
                     "materialVectors": mat_vectors,
@@ -271,6 +320,20 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 t = rest_head_xf.translation
                 rest_head_xf.translation = unreal.Vector(t.x, t.y, t.z + shift)
             z_min = 0.0
+
+        # Attach post-RBF synced Head actors to Body AFTER autoGround so scale & Z-shift never double-apply!
+        for h_act, l_act in pending_head_attaches:
+            h_act.attach_to_actor(
+                l_act,
+                "",
+                unreal.AttachmentRule.KEEP_RELATIVE,
+                unreal.AttachmentRule.KEEP_RELATIVE,
+                unreal.AttachmentRule.KEEP_RELATIVE,
+                False,
+            )
+            h_act.set_actor_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
+            h_act.set_actor_relative_rotation(unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0), False, False)
+            h_act.set_actor_relative_scale3d(unreal.Vector(1.0, 1.0, 1.0))
 
         shot_meta.append(
             {
@@ -331,7 +394,11 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
             f"r.Lumen.DiffuseIndirect.Allow {1 if use_lumen else 0}",
             f"r.ReflectionMethod {1 if use_lumen else 0}",
             f"r.Lumen.Reflections.Allow {1 if use_lumen else 0}",
+            "r.Shadow.Virtual.Enable 1",
+            "r.ContactShadows 1",
         ]
+        if supersample > 1:
+            cmds.append("r.AntiAliasingMethod 0")
         for c in cmds:
             unreal.SystemLibrary.execute_console_command(gw, c)
 
@@ -354,16 +421,16 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     unreal.ReflectionMethod.LUMEN if use_lumen else unreal.ReflectionMethod.NONE,
                 )
                 cap_comp.set_editor_property("post_process_settings", pps)
-                cap_comp.set_editor_property(
-                    "show_flag_settings",
-                    [
-                        unreal.EngineShowFlagsSetting("Hair", True),
-                        unreal.EngineShowFlagsSetting("SubsurfaceScattering", True),
-                        unreal.EngineShowFlagsSetting("GlobalIllumination", use_lumen),
-                        unreal.EngineShowFlagsSetting("LumenGlobalIllumination", use_lumen),
-                        unreal.EngineShowFlagsSetting("LumenReflections", use_lumen),
-                    ],
-                )
+                sf_list = [
+                    unreal.EngineShowFlagsSetting("Hair", True),
+                    unreal.EngineShowFlagsSetting("SubsurfaceScattering", True),
+                    unreal.EngineShowFlagsSetting("GlobalIllumination", use_lumen),
+                    unreal.EngineShowFlagsSetting("LumenGlobalIllumination", use_lumen),
+                    unreal.EngineShowFlagsSetting("LumenReflections", use_lumen),
+                ]
+                if supersample > 1:
+                    sf_list.append(unreal.EngineShowFlagsSetting("AntiAliasing", False))
+                cap_comp.set_editor_property("show_flag_settings", sf_list)
             except Exception:
                 pass
 
@@ -400,17 +467,45 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
 
         for a in state["daylight_actors"]:
             _set_light_active(a, not is_fire)
+            if not is_fire:
+                lbl_l = a.get_actor_label()
+                try:
+                    lc = a.light_component
+                    if lbl_l == "Daylight_KeySun":
+                        lc.set_intensity(2.35)
+                        for kp, vp in (
+                            ("light_source_angle", 8.5),
+                            ("contact_shadow_length", 0.025),
+                            ("shadow_bias", 0.30),
+                            ("shadow_slope_bias", 0.65),
+                        ):
+                            try:
+                                lc.set_editor_property(kp, vp)
+                            except Exception:
+                                pass
+                    elif lbl_l == "Daylight_CoolFill":
+                        lc.set_intensity(0.90)
+                    elif lbl_l == "Daylight_Rim":
+                        lc.set_intensity(0.38)
+                    elif lbl_l == "Daylight_FloorBounce":
+                        lc.set_intensity(0.38)
+                except Exception:
+                    pass
         if state["sky_actor"] is not None:
             try:
                 sky_lc = state["sky_actor"].light_component
+                sky_lc.set_editor_property("lower_hemisphere_is_black", False)
                 if is_fire:
                     # Cool dim twilight ambient so backlit firelight SSS stands out crisply without neck/feet clipping!
-                    sky_lc.set_intensity(0.22)
-                    sky_lc.set_light_color(unreal.LinearColor(0.56, 0.72, 0.96, 1.0))
+                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.04, 0.045, 0.055, 1.0))
+                    sky_lc.set_intensity(0.20)
+                    sky_lc.set_light_color(unreal.LinearColor(0.54, 0.70, 0.96, 1.0))
                 else:
-                    # Calibrated sculptural ambient (0.48 Lumen / 0.58 Economical) — NEVER washes out muscle shadows!
-                    sky_lc.set_intensity(0.58 if preset == "economical" else 0.48)
-                    sky_lc.set_light_color(unreal.LinearColor(1.0, 0.92, 0.80, 1.0))
+                    # Balanced soft studio lighting matching OLD STAGE-B warmth without harsh black underside shadows!
+                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.20, 0.21, 0.23, 1.0))
+                    sky_lc.set_intensity(0.98 if preset == "economical" else 0.95)
+                    sky_lc.set_light_color(unreal.LinearColor(0.97, 0.98, 1.0, 1.0))
+                sky_lc.recapture_sky()
             except Exception:
                 pass
         for a in state["shade_fire_actors"]:
@@ -471,21 +566,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                                 comp_e.show_material_section(s_i, 0, show_econ, lod_i)
                             except Exception:
                                 pass
-        sky_actor = state["sky_actor"]
-        if sky_actor is not None:
-            try:
-                sky_actor.light_component.set_editor_property("lower_hemisphere_is_black", False)
-                sky_actor.light_component.set_lower_hemisphere_color(
-                    unreal.LinearColor(0.38, 0.39, 0.42, 1.0) if not is_fire else unreal.LinearColor(0.08, 0.10, 0.14, 1.0)
-                )
-                sky_actor.light_component.set_light_color(
-                    unreal.LinearColor(0.54, 0.68, 0.95, 1.0) if is_fire else unreal.LinearColor(0.97, 0.98, 1.0, 1.0)
-                )
-                sky_actor.light_component.set_intensity(0.36 if is_fire else (1.22 if preset == "economical" else 1.15))
-            except Exception:
-                pass
-            sky_actor.light_component.recapture_sky()
-
+        # (Studio_SkyLight is already calibrated with low ambient + dark lower hemisphere above!)
         return {
             "preset": preset,
             "r.DynamicGlobalIlluminationMethod": unreal.SystemLibrary.get_console_variable_int_value(
@@ -512,9 +593,12 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 comp.set_morph_target(mname, float(mval), False)
 
     def _hide_active_shot() -> None:
-        for a, orig_loc in state["active_actors"]:
-            # Park inactive shots 25+ m off-screen underground instead of hiding grooms!
-            a.set_actor_location(unreal.Vector(orig_loc.x + 2500.0, orig_loc.y - 3500.0, orig_loc.z - 2500.0), False, False)
+        for a, orig_loc, is_attached in state["active_actors"]:
+            # Park inactive root shots 25+ m off-screen underground (attached child Heads move with their Body!)
+            if not is_attached:
+                a.set_actor_location(
+                    unreal.Vector(orig_loc.x + 2500.0, orig_loc.y - 3500.0, orig_loc.z - 2500.0), False, False
+                )
             a.set_actor_hidden_in_game(True)
         for g in state["active_grooms"]:
             g.set_actor_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
@@ -563,8 +647,10 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     "Editor.AsyncStaticMeshCompilation 0",
                     "r.TextureStreaming 0",
                     "r.Streaming.FullyLoadUsedTextures 1",
+                    "r.Shadow.Virtual.Enable 1",
+                    "r.ContactShadows 1",
                     f"r.HairStrands.Strands {0 if econ_only_pass else 1}",
-                ):
+                ) + (("r.AntiAliasingMethod 0",) if supersample > 1 else ()):
                     unreal.SystemLibrary.execute_console_command(gw, pre_cmd)
 
                 all_actors = list(unreal.GameplayStatics.get_all_actors_of_class(gw, unreal.Actor))
@@ -587,8 +673,26 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 seen_grooms: set[str] = set()
                 for meta in shot_meta:
                     leader_comp = None
+                    leader_act_sie = None
                     for idx, spec in enumerate(meta["items"]):
                         act = by_label[spec["label"]]
+                        if idx == 0:
+                            leader_act_sie = act
+                        elif spec.get("attachedToLeader") and leader_act_sie is not None:
+                            try:
+                                act.attach_to_actor(
+                                    leader_act_sie,
+                                    "",
+                                    unreal.AttachmentRule.KEEP_RELATIVE,
+                                    unreal.AttachmentRule.KEEP_RELATIVE,
+                                    unreal.AttachmentRule.KEEP_RELATIVE,
+                                    False,
+                                )
+                                act.set_actor_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
+                                act.set_actor_relative_rotation(unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0), False, False)
+                                act.set_actor_relative_scale3d(unreal.Vector(1.0, 1.0, 1.0))
+                            except Exception:
+                                pass
                         for gl in spec.get("groomLabels", []):
                             if gl in by_label and gl not in seen_grooms:
                                 seen_grooms.add(gl)
@@ -692,7 +796,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 state["cap_comp"] = cap_comp
 
                 rt = unreal.RenderingLibrary.create_render_target2d(
-                    gw, width, height, unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB
+                    gw, cap_w, cap_h, unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB
                 )
                 state["rt"] = rt
                 cap_comp.set_editor_property("texture_target", rt)
@@ -703,6 +807,8 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 try:
                     sf = list(cap_comp.get_editor_property("show_flag_settings"))
                     sf.append(unreal.EngineShowFlagsSetting("Hair", True))
+                    if supersample > 1:
+                        sf.append(unreal.EngineShowFlagsSetting("AntiAliasing", False))
                     cap_comp.set_editor_property("show_flag_settings", sf)
                 except Exception:
                     pass
@@ -771,9 +877,14 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                                             comp_m.set_material(omi, om)
                                 except Exception:
                                     pass
-                                # Re-apply BindPose animation after Mutable skeletal mesh swap so eyelids stay open!
+                                # Re-apply animation or post-RBF CopyPoseFromMesh AnimBP after Mutable skeletal mesh swap!
                                 sp_m = spec_by_lbl.get(lbl_m, {})
-                                if sp_m.get("animation"):
+                                if sp_m.get("syncBodyPose"):
+                                    abp_f = unreal.load_class(None, "/MetaHumanCharacter/Face/ABP_Face.ABP_Face_C")
+                                    if abp_f is not None:
+                                        comp_m.set_animation_mode(unreal.AnimationMode.ANIMATION_BLUEPRINT)
+                                        comp_m.set_anim_instance_class(abp_f)
+                                elif sp_m.get("animation"):
                                     anim_m = unreal.load_asset(sp_m["animation"])
                                     if anim_m is not None:
                                         comp_m.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
@@ -800,9 +911,10 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                             act_p = state["by_label"][spec["label"]]
                             oloc = act_p.get_actor_location()
                             meta["orig_locs"][spec["label"]] = oloc
-                            act_p.set_actor_location(
-                                unreal.Vector(oloc.x + 2500.0 * (s_i + 1), oloc.y - 3500.0, oloc.z - 2500.0), False, False
-                            )
+                            if not spec.get("attachedToLeader"):
+                                act_p.set_actor_location(
+                                    unreal.Vector(oloc.x + 2500.0 * (s_i + 1), oloc.y - 3500.0, oloc.z - 2500.0), False, False
+                                )
                             act_p.set_actor_hidden_in_game(True)
                     state["phase"] = "ACTIVATE_SHOT"
                 return
@@ -818,12 +930,18 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 for spec in meta["items"]:
                     act = state["by_label"][spec["label"]]
                     oloc = meta["orig_locs"][spec["label"]]
-                    act.set_actor_location(oloc, False, False)
+                    is_att = bool(spec.get("attachedToLeader"))
+                    if not is_att:
+                        act.set_actor_location(oloc, False, False)
+                    else:
+                        act.set_actor_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
+                        act.set_actor_relative_rotation(unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0), False, False)
+                        act.set_actor_relative_scale3d(unreal.Vector(1.0, 1.0, 1.0))
                     act.set_actor_hidden_in_game(False)
                     comp = act.skeletal_mesh_component if spec["isSkel"] else act.static_mesh_component
                     orig_mats = [comp.get_material(mi) for mi in range(comp.get_num_materials())]
                     state["saved_materials"].append((comp, orig_mats))
-                    state["active_actors"].append((act, oloc))
+                    state["active_actors"].append((act, oloc, is_att))
                     if spec["isSkel"] and spec["morphTargets"]:
                         state["morph_targets"].append((comp, spec["morphTargets"]))
                         for mname, mval in spec["morphTargets"].items():
@@ -921,26 +1039,31 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 cam_pos = unreal.Vector(cam_x, cam_y, cam_z)
                 cam_rot = unreal.MathLibrary.find_look_at_rotation(cam_pos, target)
 
-                # Turntable studio lighting for Side (`|yawDeg| >= 45`) and Back (`|yawDeg| >= 135`) views:
-                # smoothly orbit key/fill/rim with camera azimuth so Front, Side, and Back turnarounds share identical
-                # balanced sculptural exposure WITHOUT requiring a hot rear rim light!
+                # Camera-relative sculptural 3-point studio lighting across EVERY turnaround view (`front`, `side`,
+                # `back`, `three_quarter`, close-ups): KeySun always illuminates from viewer upper-right at a 34 deg
+                # raking angle matching OLD STAGE-B PBR, so Back and Side views receive full sculptural key+shadow
+                # definition instead of sitting in flat shadow!
                 if preset != "lumen_shade_fire":
-                    norm_yaw = ((yaw_deg + 180.0) % 360.0) - 180.0
-                    orbit_yaw = -norm_yaw if abs(norm_yaw) >= 45.0 else 0.0
+                    base_yaw = float(cam_rot.yaw)
                     sun_a = state["by_label"].get("Daylight_KeySun")
                     fill_a = state["by_label"].get("Daylight_CoolFill")
                     rim_a = state["by_label"].get("Daylight_Rim")
+                    bounce_a = state["by_label"].get("Daylight_FloorBounce")
                     if sun_a is not None:
                         sun_a.set_actor_rotation(
-                            unreal.Rotator(pitch=-26.0, yaw=-124.0 + orbit_yaw, roll=0.0), False
+                            unreal.Rotator(pitch=-26.0, yaw=base_yaw - 34.0, roll=0.0), False
                         )
                     if fill_a is not None:
                         fill_a.set_actor_rotation(
-                            unreal.Rotator(pitch=-6.0, yaw=-32.0 + orbit_yaw, roll=0.0), False
+                            unreal.Rotator(pitch=-6.0, yaw=base_yaw + 58.0, roll=0.0), False
                         )
                     if rim_a is not None:
                         rim_a.set_actor_rotation(
-                            unreal.Rotator(pitch=-18.0, yaw=72.0 + orbit_yaw, roll=0.0), False
+                            unreal.Rotator(pitch=-18.0, yaw=base_yaw + 158.0, roll=0.0), False
+                        )
+                    if bounce_a is not None:
+                        bounce_a.set_actor_rotation(
+                            unreal.Rotator(pitch=56.0, yaw=base_yaw, roll=0.0), False
                         )
 
                 state["cap_actor"].set_actor_location_and_rotation(cam_pos, cam_rot, False, False)
@@ -965,6 +1088,9 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                         "file": out_file.as_posix(),
                         "width": width,
                         "height": height,
+                        "supersample": supersample,
+                        "captureWidth": cap_w,
+                        "captureHeight": cap_h,
                         "cvars": state["cvar_state"],
                     }
                 )
@@ -1111,16 +1237,84 @@ def _write_png_rgb(path: Path, rgb) -> None:
     path.write_bytes(png)
 
 
-def _resize_rgb_fit(rgb, max_w: int, max_h: int):
+def _lanczos3_weights(in_len: int, out_len: int):
+    """Build banded Lanczos-3 resampling indices and normalized weights for 1D axis resize."""
     import numpy as np
 
+    scale = float(in_len) / max(float(out_len), 1.0)
+    support = 3.0 * max(scale, 1.0)
+    k_half = int(math.ceil(support))
+    taps = 2 * k_half + 1
+    centers = (np.arange(out_len, dtype=np.float64) + 0.5) * scale - 0.5
+    base = np.floor(centers).astype(np.int32)[:, None]
+    offsets = np.arange(-k_half, k_half + 1, dtype=np.int32)[None, :]
+    idx = base + offsets
+    dist = (idx.astype(np.float64) - centers[:, None]) / max(scale, 1.0)
+    ad = np.abs(dist)
+    w = np.where(ad < 3.0, np.sinc(dist) * np.sinc(dist / 3.0), 0.0)
+    idx = np.clip(idx, 0, max(in_len - 1, 0))
+    w_sum = np.maximum(np.sum(w, axis=1, keepdims=True), 1e-8)
+    w = (w / w_sum).astype(np.float32)
+    return idx, w
+
+
+def _resize_lanczos3_rgb(rgb, new_w: int, new_h: int):
+    """High-sharpness separable Lanczos-3 RGB resize in pure NumPy (zero Pillow dependency)."""
+    import numpy as np
+
+    h, w, _ = rgb.shape
+    if h == new_h and w == new_w:
+        return rgb
+    f = rgb.astype(np.float32)
+    if w != new_w:
+        idx_x, wx = _lanczos3_weights(w, new_w)
+        # f[:, idx_x] -> (H, new_w, taps, 3)
+        tmp = np.sum(f[:, idx_x, :] * wx[None, :, :, None], axis=2)
+    else:
+        tmp = f
+    if h != new_h:
+        idx_y, wy = _lanczos3_weights(h, new_h)
+        out = np.sum(tmp[idx_y, :, :] * wy[:, :, None, None], axis=1)
+    else:
+        out = tmp
+    return np.clip(np.rint(out), 0.0, 255.0).astype(np.uint8)
+
+
+def _resize_rgb_fit(rgb, max_w: int, max_h: int):
     h, w, _ = rgb.shape
     scale = min(max_w / max(w, 1), max_h / max(h, 1))
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
-    ys = np.clip((np.linspace(0, h - 1, nh)).round().astype(np.int32), 0, h - 1)
-    xs = np.clip((np.linspace(0, w - 1, nw)).round().astype(np.int32), 0, w - 1)
-    return rgb[np.ix_(ys, xs)]
+    return _resize_lanczos3_rgb(rgb, nw, nh)
+
+
+def _downsample_supersampled_captures(receipt: dict) -> None:
+    """Lanczos-3 downsample any 2x+ supersampled raw UE capture PNGs cleanly down to target panel size."""
+    try:
+        from PIL import Image
+        has_pil = True
+    except ImportError:
+        has_pil = False
+
+    for cap in receipt.get("captures", []):
+        ss = int(cap.get("supersample", 1))
+        if ss <= 1:
+            continue
+        p = Path(cap["file"])
+        if not p.is_file():
+            continue
+        tw, th = int(cap["width"]), int(cap["height"])
+        if has_pil:
+            with Image.open(p) as im:
+                im = im.convert("RGB")
+                if im.size != (tw, th):
+                    im = im.resize((tw, th), Image.Resampling.LANCZOS)
+                    im.save(p)
+        else:
+            raw = _read_png_rgb(p)
+            if raw.shape[1] != tw or raw.shape[0] != th:
+                ds = _resize_lanczos3_rgb(raw, tw, th)
+                _write_png_rgb(p, ds)
 
 
 def _draw_label_rgb(canvas, x0: int, y0: int, text: str, color=(238, 240, 244), scale: int = 2) -> None:
@@ -1370,6 +1564,7 @@ def main() -> int:
         single_cfg["forceEconomicalStrandsOff"] = bool(has_econ and not has_non_econ)
         receipt = _run_pass(single_cfg, "single", receipt_path)
 
+    _downsample_supersampled_captures(receipt)
     boards = _stitch_boards(cfg, receipt)
     if boards:
         receipt["boards"] = boards

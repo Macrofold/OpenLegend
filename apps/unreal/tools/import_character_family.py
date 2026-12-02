@@ -240,6 +240,18 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
             assets.save_loaded_asset(skm, False)
             skel = skm.get_editor_property("skeleton")
             if skel is not None:
+                compat_paths = list(entry.get("compatibleSkeletons", []))
+                if "Head" in str(skm.get_name()) and "/MetaHumanCharacter/Face/Face_Archetype_Skeleton" not in compat_paths:
+                    compat_paths.append("/MetaHumanCharacter/Face/Face_Archetype_Skeleton")
+                for cp in compat_paths:
+                    cs = unreal.load_asset(cp)
+                    if cs is not None:
+                        try:
+                            cur_c = list(skel.get_editor_property("compatible_skeletons"))
+                            if cs not in cur_c:
+                                skel.add_compatible_skeleton(cs)
+                        except Exception:
+                            pass
                 assets.save_loaded_asset(skel, False)
             imported_skeletons.append(skel)
 
