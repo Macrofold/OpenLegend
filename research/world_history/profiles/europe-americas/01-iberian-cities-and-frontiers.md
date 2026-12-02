@@ -20,7 +20,7 @@ Water connected the monumental and productive landscapes. The Sultan's Canal bro
 
 ![Court of the Lions at the Alhambra, showing columns, arcades, and fountain](https://upload.wikimedia.org/wikipedia/commons/3/35/Alhambra_-_Court_of_the_Lions.jpg)
 
-*The Alhambra's Court of the Lions, Granada; modern photograph by **Mervat**, 5 March 2018. Surviving Nasrid palace architecture, maintained and restored over subsequent centuries. [Image record](https://commons.wikimedia.org/wiki/File:Alhambra_-_Court_of_the_Lions.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified reference.*
+_The Alhambra's Court of the Lions, Granada; modern photograph by **Mervat**, 5 March 2018. Surviving Nasrid palace architecture, maintained and restored over subsequent centuries. [Image record](https://commons.wikimedia.org/wiki/File:Alhambra_-_Court_of_the_Lions.jpg); [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified reference._
 
 ### Houses and possessions
 
@@ -30,7 +30,7 @@ The **Partal houses**, probably dating to the early fourteenth century, are a co
 
 ![Long red silk curtain with bands of script and geometric and vegetal panels](https://images.metmuseum.org/CRDImages/is/original/DP217912.jpg)
 
-*Silk curtain, fifteenth century, probably Spain; attribution between Spain and North Africa remains uncertain. Metropolitan Museum of Art, **52.20.14**, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/451094). Luxury silk hangings furnished wealthy households; this is an original textile, not a reconstructed room.*
+_Silk curtain, fifteenth century, probably Spain; attribution between Spain and North Africa remains uncertain. Metropolitan Museum of Art, **52.20.14**, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/451094). Luxury silk hangings furnished wealthy households; this is an original textile, not a reconstructed room._
 
 ### Food, farming, and cost
 
@@ -64,7 +64,7 @@ Lusterware production linked Nasrid centers including Málaga with **Manises nea
 
 ![Eight-pointed star-shaped tile with brown and gold vegetal ornament](https://images.metmuseum.org/CRDImages/is/original/DP212532.jpg)
 
-*Luster-painted earthenware tile, first half of the fifteenth century, probably Málaga; Metropolitan Museum of Art, **41.165.41**, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/450457). The grapevine and radiating plant decoration belong to a particular production tradition; the metallic-looking surface is ceramic luster, not solid gold.*
+_Luster-painted earthenware tile, first half of the fifteenth century, probably Málaga; Metropolitan Museum of Art, **41.165.41**, Public Domain. [Object record](https://www.metmuseum.org/art/collection/search/450457). The grapevine and radiating plant decoration belong to a particular production tradition; the metallic-looking surface is ceramic luster, not solid gold._
 
 Fifteenth-century **Castile also looked north**. Burgos merchants helped import Netherlandish paintings, sculpture, and tapestries, while immigrant artists worked for local patrons. Iberian taste was therefore not a closed choice between “Christian Gothic” and “Islamic ornament”: northern European objects and workshop practices entered the same environment.[^flanders]
 
@@ -76,13 +76,13 @@ Portuguese monarchy had its own institutional history: Afonso Henriques used the
 
 ### Mértola: a household in the western Andalusi world
 
-For a more intimate setting, turn to **Mértola in the late twelfth and early thirteenth centuries**. This town on the Guadiana, in present-day southern Portugal, belonged to the western Andalusi world, or *Gharb al-Andalus*. Its river port connected an inland settlement to wider commercial routes, including the movement of metals from the surrounding mining districts. Its history belongs beside the development of the Portuguese kingdom, rather than being treated as a preliminary chapter before “Portuguese history” begins.[^mertola-port]
+For a more intimate setting, turn to **Mértola in the late twelfth and early thirteenth centuries**. This town on the Guadiana, in present-day southern Portugal, belonged to the western Andalusi world, or _Gharb al-Andalus_. Its river port connected an inland settlement to wider commercial routes, including the movement of metals from the surrounding mining districts. Its history belongs beside the development of the Portuguese kingdom, rather than being treated as a preliminary chapter before “Portuguese history” begins.[^mertola-port]
 
 The excavated Almohad residential quarter makes that world unusually tangible. Narrow lanes led to houses whose rooms opened inward around a courtyard. The University of Évora's site guide emphasizes the courtyard's light, the shelter offered by narrow streets, and the privacy provided by entrances that did not align. A person arriving from the lane passed through an entrance space into a household containing cooking, storage, sleeping and living areas, together with a latrine. This is a specific urban arrangement: it should not become a universal plan for every Muslim household or rural dwelling.[^mertola-layout]
 
 ![Archaeological plan of house 10 at Mértola, showing rooms around an interior court and a latrine near the entrance](https://mdpi-res.com/arts/arts-07-00077/article_deploy/html/images/arts-07-00077-g005-550.jpg)
 
-*Mértola, house 10: a modern archaeological plan of a dwelling in the twelfth–thirteenth-century quarter. The numbered key identifies the entrance, latrine, courtyard, two living rooms and divided kitchen. Plan by Santiago Macias, figure 5 in [his 2018 study](https://www.mdpi.com/2076-0752/7/4/77), CC BY 4.0. The drawing records excavated architecture and its interpretation; it is not a medieval picture of an intact house.*
+_Mértola, house 10: a modern archaeological plan of a dwelling in the twelfth–thirteenth-century quarter. The numbered key identifies the entrance, latrine, courtyard, two living rooms and divided kitchen. Plan by Santiago Macias, figure 5 in [his 2018 study](https://www.mdpi.com/2076-0752/7/4/77), CC BY 4.0. The drawing records excavated architecture and its interpretation; it is not a medieval picture of an intact house._
 
 Shared house forms did not mean equal resources. Differences in floor area and finish distinguish better-resourced homes from simpler ones. Work tools, musical instruments, gaming pieces and kitchen vessels also survive from the quarter. They widen the scene beyond worship and warfare: this was somewhere to repair things, prepare meals, spend time together and play. The finds establish these activities without identifying every room's occupants or assigning each task to a particular gender.[^mertola-quarter]
 
@@ -100,29 +100,55 @@ The conquest of **1238** changed political and religious authority. Mértola's m
 ## Sources
 
 [^leon]: UNESCO, [The Decreta of León of 1188](https://www.unesco.org/en/memory-world/decreta-leon-1188-oldest-documentary-manifestation-european-parliamentary-system). The institutional evidence is more useful here than competitive claims about Europe's “first parliament.”
+
 [^corts]: Parliament of Catalonia, [Corts Generals de Catalunya](https://www.parlament.cat/pcat/parlament/historia-del-parlament/corts-generals-de-catalunya/), especially the 1283 agreement, three estates, and exclusions.
+
 [^nasrid]: Metropolitan Museum of Art, [The Art of the Nasrid Period, 1232–1492](https://www.metmuseum.org/essays/the-art-of-the-nasrid-period-1232-1492).
+
 [^crowns]: Spanish Official State Gazette, scholarly collection [Estudios de Historia del Derecho](https://www.boe.es/biblioteca_juridica/abrir_pdf.php?id=PUB-DH-2016-35), discussion of the personal union of Castile and Aragon and their retained institutions.
+
 [^urban]: Patronato de la Alhambra y Generalife, [Urban Structure](https://www.alhambra-patronato.es/en/edificios-lugares/estructura-urbana).
+
 [^water]: Patronato de la Alhambra y Generalife, [Water Ponds](https://www.alhambra-patronato.es/en/edificios-lugares/water-ponds).
+
 [^house]: Purificación Marinetto Sánchez, Patronato de la Alhambra y Generalife, [Household Items in the Nasrid Era](https://www.alhambra-patronato.es/en/disfrutar/household-items-in-the-nasrid-era).
+
 [^partal]: Patronato de la Alhambra y Generalife, [The Houses of the Partal](https://www.alhambra-patronato.es/en/elemento-del-mes/the-houses-of-the-partal).
+
 [^food]: Patronato de la Alhambra y Generalife, [La cocina nazarí](https://www.alhambra-patronato.es/la-cocina-nazari), 2015.
+
 [^irrigation]: Patronato de la Alhambra y Generalife, [Irrigation Systems in the City and the Vega of Granada](https://www.alhambra-patronato.es/en/disfrutar/irrigation-systems-in-the-city-and-the-vega-of-granada).
-[^translation]: Charles Burnett, [The Coherence of the Arabic-Latin Translation Program in Toledo in the Twelfth Century](https://www.cambridge.org/core/journals/science-in-context/article/abs/coherence-of-the-arabiclatin-translation-program-in-toledo-in-the-twelfth-century/E898FAE696E4D7EA152616BEB6D92345), *Science in Context* 14.
+
+[^translation]: Charles Burnett, [The Coherence of the Arabic-Latin Translation Program in Toledo in the Twelfth Century](https://www.cambridge.org/core/journals/science-in-context/article/abs/coherence-of-the-arabiclatin-translation-program-in-toledo-in-the-twelfth-century/E898FAE696E4D7EA152616BEB6D92345), _Science in Context_ 14.
+
 [^synagogue]: Spanish Ministry of Culture, [Museo Sefardí: architectural history](https://www.cultura.gob.es/cultura/areas/museos/mc/arquitectura-museos/mapa-museos/museostoledo1/14-museo-sefardi0.html).
+
 [^toledo]: Castilla-La Mancha heritage service, [Judería de Toledo](https://www.turismocastillalamancha.es/es/cultura-y-patrimonio/monumentos/toledo/juderia-de-toledo).
+
 [^shipyard]: Museu Marítim de Barcelona, [Royal Shipyards of Barcelona](https://www.mmb.cat/en/visit/discover/shipyards-barcelona/).
+
 [^work]: Sarah Ifft Decker, [The Fruit of Her Hands: Jewish and Christian Women's Work in Medieval Catalan Cities](https://www.psupress.org/books/titles/978-0-271-09330-7.html), Penn State University Press, 2022.
-[^land]: Sarah Ifft Decker, [Minding the Manors: Gender, Acculturation, and Jewish Women's Landholding in Medieval Catalonia](https://jstudies.huji.ac.il/sites/default/files/jstudies/files/hispania_judaica_-_14_-_archive_-_e_02_-_dacker.pdf), *Hispania Judaica* 14.
-[^marriage]: Sarah Ifft Decker, [Between Two Cities: Jewish Women and Exogamous Marriage in Medieval Catalonia](https://www.academia.edu/87837220/Between_two_cities_Jewish_women_and_exogamous_marriage_in_medieval_Catalonia), author-posted version; *Journal of Medieval History* 45, 2019, DOI [10.1080/03044181.2019.1626270](https://doi.org/10.1080/03044181.2019.1626270).
+
+[^land]: Sarah Ifft Decker, [Minding the Manors: Gender, Acculturation, and Jewish Women's Landholding in Medieval Catalonia](https://jstudies.huji.ac.il/sites/default/files/jstudies/files/hispania_judaica_-_14_-_archive_-_e_02_-_dacker.pdf), _Hispania Judaica_ 14.
+
+[^marriage]: Sarah Ifft Decker, [Between Two Cities: Jewish Women and Exogamous Marriage in Medieval Catalonia](https://www.academia.edu/87837220/Between_two_cities_Jewish_women_and_exogamous_marriage_in_medieval_Catalonia), author-posted version; _Journal of Medieval History_ 45, 2019, DOI [10.1080/03044181.2019.1626270](https://doi.org/10.1080/03044181.2019.1626270).
+
 [^mudejar]: UNESCO World Heritage Centre, [Mudéjar Architecture of Aragon](https://whc.unesco.org/en/list/378/).
+
 [^flanders]: Ronda Kasl, [The Making of Hispano-Flemish Style: Art, Commerce, and Politics in Fifteenth-Century Castile](https://www.rijksmuseum.nl/en/collection/publication/The-making-of-Hispano-Flemish-style-art-commerce-and-politics-in-fifteenth-century-Castile--ad79d8047c0f15471b2c9e12c3b1b540), Rijksmuseum publication record and summary.
+
 [^cantigas]: University of Oxford, Centre for the Study of the Cantigas de Santa Maria, [Introduction](https://csm.mml.ox.ac.uk/?p=intro).
+
 [^portugal]: University of Coimbra, [Séculos XIII a XVI](https://www.uc.pt/sobrenos/historia/xiii-a-xvi/), institutional chronology.
-[^kingdom]: Arquivo Municipal Alfredo Pimenta, [Afonso Henriques, the county and the kingdom](https://www.amap.pt/p/hist-afonso-henriques-dux-que-se-fez-rei-2), documentary exhibition including the 1143 *Claves Regni* and the 1179 *Manifestis probatum*.
+
+[^kingdom]: Arquivo Municipal Alfredo Pimenta, [Afonso Henriques, the county and the kingdom](https://www.amap.pt/p/hist-afonso-henriques-dux-que-se-fez-rei-2), documentary exhibition including the 1143 _Claves Regni_ and the 1179 _Manifestis probatum_.
+
 [^mertola-port]: Museum With No Frontiers, [Archaeological Area and Museum of Mértola](https://explore.museumwnf.org/themes/t-2/c-pt/l-120/m-173), river-port setting, nearby mining districts and the 1238 conquest.
-[^mertola-layout]: University of Évora, *Roteiros Arqueológicos do Alentejo*, [The Islamic Neighbourhood](https://roteirosarqueologicosdoalentejo.uevora.pt/en/bairro-islamico/), site guide and bibliography prepared with the Mértola archaeological project.
+
+[^mertola-layout]: University of Évora, _Roteiros Arqueológicos do Alentejo_, [The Islamic Neighbourhood](https://roteirosarqueologicosdoalentejo.uevora.pt/en/bairro-islamico/), site guide and bibliography prepared with the Mértola archaeological project.
+
 [^mertola-quarter]: Santiago Macias, Museum With No Frontiers, [Islamic quarter, Mértola](https://islamicart.museumwnf.org/database_item.php?id=monument%3BISL%3Bpt%3BMon01%3B9%3Ben), Almohad dating, differences between houses and evidence of work and recreation.
-[^mertola-food]: Santiago Macias, [Houses and Daily Life in Islamic Portugal (12th–13th Century): Mértola in the Context of Gharb](https://www.mdpi.com/2076-0752/7/4/77), *Arts* 7(4), 77 (2018), especially §§3–4. Use its excavated foods and architecture; proposals about direct continuities with modern regional dishes are a separate interpretive question.
-[^mertola-mosque]: *Visit Al-Andalus*, [Mértola / Martulah](https://www.visitalandalus.org/en/mertola-martulah/), mosque conversion and the later architectural changes.
+
+[^mertola-food]: Santiago Macias, [Houses and Daily Life in Islamic Portugal (12th–13th Century): Mértola in the Context of Gharb](https://www.mdpi.com/2076-0752/7/4/77), _Arts_ 7(4), 77 (2018), especially §§3–4. Use its excavated foods and architecture; proposals about direct continuities with modern regional dishes are a separate interpretive question.
+
+[^mertola-mosque]: _Visit Al-Andalus_, [Mértola / Martulah](https://www.visitalandalus.org/en/mertola-martulah/), mosque conversion and the later architectural changes.

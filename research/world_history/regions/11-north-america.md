@@ -1,19 +1,19 @@
 # North America: cities, longhouses, desert towns, and northern sea hunters
 
-**Scope:** principally c. 800–1600 CE, north of Mesoamerica. The names below identify particular regions and historical traditions, not a single “Native American culture.” Archaeological labels such as *Mississippian*, *Ancestral Pueblo*, and *Thule* are not interchangeable with the names of present-day nations. Living Indigenous accounts are identified where they explain continuing institutions; they do not automatically date every practice to 1200.
+**Scope:** principally c. 800–1600 CE, north of Mesoamerica. The names below identify particular regions and historical traditions, not a single “Native American culture.” Archaeological labels such as _Mississippian_, _Ancestral Pueblo_, and _Thule_ are not interchangeable with the names of present-day nations. Living Indigenous accounts are identified where they explain continuing institutions; they do not automatically date every practice to 1200.
 
 ## 1. Several different worlds at the same time
 
-| Region and approximate focus | Settlement and livelihood | Useful distinction |
-|---|---|---|
-| Mississippi and tributaries, c. 1000–1400 | Agricultural towns, monumental earthworks, river transport and far-reaching exchange | Cahokia was an unusually large center, not the settlement pattern of the whole continent. |
-| Southwest Florida, especially c.1300–1500s | Calusa shell-mound towns, canals, fisheries and tribute networks | Intensive estuary management supported a powerful polity without a cereal-farming foundation. |
-| Northeast, especially c. 1400–1600 | Palisaded farming villages, extended-family longhouses, hunting and fishing | Haudenosaunee nations had related but distinct languages and political identities. |
-| Southwest, c. 850–1450 | Masonry room blocks, plazas, irrigation or dry farming, trade in cotton and turquoise | Chaco, the Rio Grande pueblos, and Sonoran canal communities had different environments and histories. |
-| Northwest Coast | Maritime villages, cedar buildings and canoes, seasonal harvesting places | Rich fisheries supported large settlements without dependence on cereal agriculture. |
-| California and interior basins | Highly local plant, seed, nut, fish and game economies | Gathering could involve skilled, deliberate landscape management. |
-| Plains | Farming villages along rivers as well as mobile hunting communities | The famous equestrian societies belong primarily to the centuries after 1600. |
-| Arctic | Seasonal sea-mammal hunting settlements, skin boats, specialized winter clothing | Snow houses were only one architectural solution; substantial turf-and-bone houses also existed. |
+| Region and approximate focus               | Settlement and livelihood                                                             | Useful distinction                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Mississippi and tributaries, c. 1000–1400  | Agricultural towns, monumental earthworks, river transport and far-reaching exchange  | Cahokia was an unusually large center, not the settlement pattern of the whole continent.              |
+| Southwest Florida, especially c.1300–1500s | Calusa shell-mound towns, canals, fisheries and tribute networks                      | Intensive estuary management supported a powerful polity without a cereal-farming foundation.          |
+| Northeast, especially c. 1400–1600         | Palisaded farming villages, extended-family longhouses, hunting and fishing           | Haudenosaunee nations had related but distinct languages and political identities.                     |
+| Southwest, c. 850–1450                     | Masonry room blocks, plazas, irrigation or dry farming, trade in cotton and turquoise | Chaco, the Rio Grande pueblos, and Sonoran canal communities had different environments and histories. |
+| Northwest Coast                            | Maritime villages, cedar buildings and canoes, seasonal harvesting places             | Rich fisheries supported large settlements without dependence on cereal agriculture.                   |
+| California and interior basins             | Highly local plant, seed, nut, fish and game economies                                | Gathering could involve skilled, deliberate landscape management.                                      |
+| Plains                                     | Farming villages along rivers as well as mobile hunting communities                   | The famous equestrian societies belong primarily to the centuries after 1600.                          |
+| Arctic                                     | Seasonal sea-mammal hunting settlements, skin boats, specialized winter clothing      | Snow houses were only one architectural solution; substantial turf-and-bone houses also existed.       |
 
 These contrasts are developed in the regional sources below. “Technology level” is especially misleading here: irrigation engineering, complex textiles, ocean hunting, botanical knowledge and monumental urban planning did not require the same package of draft animals, iron tools and wheeled carts found in Eurasia.
 
@@ -29,7 +29,7 @@ Cahokia, near present-day St. Louis, expanded dramatically around the eleventh c
 
 ![Present-day grassy terraces of Monks Mound at Cahokia](https://www.nps.gov/articles/000/images/E1D9C714-0309-5FCD-186D6A46708BC5C6Original.jpg?autorotate=false&maxwidth=650)
 
-*Modern photograph of the surviving earthwork at Cahokia, Illinois; the summit buildings and populous surroundings are no longer present. Credit: National Park Service. [Source and context](https://www.nps.gov/articles/000/cahokia-mounds-state-historic-site-world-heritage-site.htm).*
+_Modern photograph of the surviving earthwork at Cahokia, Illinois; the summit buildings and populous surroundings are no longer present. Credit: National Park Service. [Source and context](https://www.nps.gov/articles/000/cahokia-mounds-state-historic-site-world-heritage-site.htm)._
 
 Farming households grew maize and other crops while also fishing, hunting deer and gathering nuts and fruits. Chert hoes, pottery, baskets and storage facilities were indispensable everyday technologies. Permanent agriculture did not eliminate wild foods. River valleys joined ecological zones and communities rather than merely separating political territories.[^3]
 
@@ -85,7 +85,7 @@ Between the ninth and twelfth centuries, Chaco Canyon developed large planned ma
 
 ![Pueblo Bonito's curving masonry room blocks seen from above](https://home.nps.gov/chcu/learn/historyculture/images/Pueblo-Bonito_Kearns.jpg?autorotate=false&maxwidth=650)
 
-*Pueblo Bonito, Chaco Canyon, photographed from the Pueblo Alto trail. The ruins preserve parts of a building developed during the Chacoan period; missing roofs and upper stories change its appearance considerably. Photograph: Andrew Kearns, published by NPS; reuse rights not independently established. [Context](https://home.nps.gov/chcu/learn/historyculture/index.htm).*
+_Pueblo Bonito, Chaco Canyon, photographed from the Pueblo Alto trail. The ruins preserve parts of a building developed during the Chacoan period; missing roofs and upper stories change its appearance considerably. Photograph: Andrew Kearns, published by NPS; reuse rights not independently established. [Context](https://home.nps.gov/chcu/learn/historyculture/index.htm)._
 
 Pueblo of Pojoaque's Poeh Cultural Center describes early fiber technologies including braiding, knotting and finger weaving with plant fibers, fur and feathers. By around 1000, Pueblo farmers grew cotton and spun thread on wooden spindles, weaving with upright and backstrap looms. Precontact paintings show decorated garments. A wool blanket in a Southwestern scene needs a separate chronology: sheep arrived through European colonization. Cotton and feather textiles offer historically grounded alternatives.[^12]
 
@@ -95,15 +95,15 @@ Music survives archaeologically in flutes, whistles, shell trumpets, rattles and
 
 ![Rattle assembled from perforated walnut shells and fiber](https://www.nps.gov/articles/images/anasaziMusicWalnutRattle.jpg?autorotate=false&maxwidth=650)
 
-*Arizona walnut-shell rattle from Antelope House, Canyon de Chelly. Original archaeological object; the source does not give an individual date. Western Archeological and Conservation Center collection; photograph Emily Brown, NPS publication. Photograph rights not independently established. [Source](https://www.nps.gov/articles/musical-instruments-from-ancestral-puebloan-sites.htm).*
+_Arizona walnut-shell rattle from Antelope House, Canyon de Chelly. Original archaeological object; the source does not give an individual date. Western Archeological and Conservation Center collection; photograph Emily Brown, NPS publication. Photograph rights not independently established. [Source](https://www.nps.gov/articles/musical-instruments-from-ancestral-puebloan-sites.htm)._
 
 ### Sonoran irrigation communities
 
-In the Salt and Gila river valleys, communities often grouped under the archaeological term *Hohokam* built extensive canal systems. NPS uses “ancestral Sonoran Desert people” to emphasize the relationship with living peoples and the limits of a single label. Irrigation supported maize, beans, squash and cotton; mesquite, agave and cactus foods also mattered. Earlier pit houses and later aboveground earthen construction represent change over time.[^15]
+In the Salt and Gila river valleys, communities often grouped under the archaeological term _Hohokam_ built extensive canal systems. NPS uses “ancestral Sonoran Desert people” to emphasize the relationship with living peoples and the limits of a single label. Irrigation supported maize, beans, squash and cotton; mesquite, agave and cactus foods also mattered. Earlier pit houses and later aboveground earthen construction represent change over time.[^15]
 
 ![Diagram showing branching ancient irrigation canals in the Gila River valley](https://www.nps.gov/cagr/learn/historyculture/images/Brochure-canal_system_276x137_1.jpg?autorotate=false&maxwidth=650)
 
-*Modern interpretive diagram of ancestral canal networks in the Gila valley, not an ancient map. Illustration credited by NPS to Rebecca Leer. [Source](https://www.nps.gov/cagr/learn/historyculture/the-ancestral-sonoran-desert-people.htm). Reuse rights not independently established.*
+_Modern interpretive diagram of ancestral canal networks in the Gila valley, not an ancient map. Illustration credited by NPS to Rebecca Leer. [Source](https://www.nps.gov/cagr/learn/historyculture/the-ancestral-sonoran-desert-people.htm). Reuse rights not independently established._
 
 Shell, turquoise, obsidian and other materials linked these settlements to distant places. Imports included copper bells and parrots from farther south. The late fourteenth and early fifteenth centuries brought major settlement changes. Climatic stress, flooding, social changes and other pressures have been investigated; a single certain “collapse cause” exceeds the evidence.[^15][^16]
 
@@ -156,31 +156,57 @@ Political rank likewise does not form one lower–middle–upper–royal ladder.
 Sources accessed 29 November 2026; Calusa additions checked 1 December 2026. Modern community explanations are evidence about living traditions and their own historical interpretation; archaeological reconstructions carry the qualifications given above.
 
 [^1]: Cahokia Mounds State Historic Site, [site brochure](https://cahokiamounds.org/wpress/wp-content/uploads/2015/09/Site-Brochure-8-13.pdf).
+
 [^2]: National Park Service, [Cahokia Mounds State Historic Site World Heritage Site](https://www.nps.gov/articles/000/cahokia-mounds-state-historic-site-world-heritage-site.htm).
+
 [^3]: Milwaukee Public Museum, [Middle Mississippian culture and Aztalan](https://www.mpm.org/research-collections/anthropology/online-collections-research/aztalan-collection/middle).
+
 [^4]: Illinois State Museum, [Mississippian residences in the American Bottom](https://www.museum.state.il.us/RiverWeb/landings/Ambot/prehistory/mississippian/technology/fac-residence.html).
+
 [^5]: Matthew H. Robb, Kemper Art Museum, [Wulfing Repoussé Plaques, c. 1200–1400](https://www.kemperartmuseum.wustl.edu/research/artwork-essays/unknown-wulfing-repousse-plaques-c-12001400).
+
 [^6]: Illinois State Museum, [Hamlets: summer activities and chunkey](https://www.museum.state.il.us/RiverWeb/landings/Ambot/prehistory/mississippian/society/set-hamletsummer2.html).
+
 [^7]: New York State Museum, [Haudenosaunee Longhouse](https://nysm.nysed.gov/mohawk-haudenosaunee-village/haudenosaunee-longhouse) and [Mohawk Haudenosaunee Village](https://nysm.nysed.gov/mohawk-haudenosaunee-village).
+
 [^8]: Onondaga Nation, [Homes](https://www.onondaganation.org/culture/homes/) and [Culture](https://www.onondaganation.org/culture/).
+
 [^9]: National Museum of the American Indian, [Haudenosaunee Guide for Educators](https://americanindian.si.edu/sites/1/files/pdf/education/haudenosauneeguide.pdf), developed with Haudenosaunee scholars and community members; especially language, confederacy, seasonal life and wampum sections.
+
 [^10]: Onondaga Nation, [Clan Mothers](https://www.onondaganation.org/government/clan-mothers/).
+
 [^11]: National Park Service, [Chaco history and culture](https://home.nps.gov/chcu/learn/historyculture/index.htm).
+
 [^12]: Poeh Cultural Center, Pueblo of Pojoaque, [Exhibition of Pueblo Textiles & Pottery](https://poehcenter.org/exhibits/exhibition-of-pueblo-textiles-pottery/).
+
 [^13]: National Park Service, Aztec Ruins, [Resources Near and Far](https://home.nps.gov/azru/learn/nature/resources-near-and-far.htm).
+
 [^14]: National Park Service, [Making Prehistoric Music: Musical Instruments from Ancestral Puebloan Sites](https://www.nps.gov/articles/musical-instruments-from-ancestral-puebloan-sites.htm), reporting Emily Brown's research; its interpretations are not all settled consensus.
+
 [^15]: National Park Service, [The Ancestral Sonoran Desert People](https://www.nps.gov/cagr/learn/historyculture/the-ancestral-sonoran-desert-people.htm).
+
 [^16]: Arizona State Museum, [Hohokam](https://statemuseum.arizona.edu/online-exhibit/culture-history-southern-arizona/hohokam).
-[^17]: Nancy J. Turner and colleagues, [From taking to tending: learning about Indigenous land and resource management on the Pacific Northwest Coast](https://academic.oup.com/icesjms/article/77/7-8/2472/5905140), *ICES Journal of Marine Science* 77 (2020).
+
+[^17]: Nancy J. Turner and colleagues, [From taking to tending: learning about Indigenous land and resource management on the Pacific Northwest Coast](https://academic.oup.com/icesjms/article/77/7-8/2472/5905140), _ICES Journal of Marine Science_ 77 (2020).
+
 [^18]: National Museum of the American Indian, [Infinity of Nations: Northwest Coast](https://americanindian.si.edu/exhibitions/infinityofnations/northwest-coast.html).
+
 [^19]: National Park Service, with Amah Mutsun Tribal Band participation, [Native Peoples of Pinnacles](https://home.nps.gov/pinn/learn/historyculture/native-peoples.htm).
-[^20]: University of Nebraska–Lincoln, *Encyclopedia of the Great Plains*, [Earth Lodges](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.019.html).
+
+[^20]: University of Nebraska–Lincoln, _Encyclopedia of the Great Plains_, [Earth Lodges](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.019.html).
+
 [^21]: National Park Service, [Knife River: Early Village Life on the Plains](https://home.nps.gov/articles/knife-river-early-village-life-on-the-plains-teaching-with-historic-places.htm) and [Earthlodge](https://www.nps.gov/knri/learn/historyculture/earthlodge.htm).
-[^22]: William T. T. Taylor and colleagues, [Early dispersal of domestic horses into the Great Plains and northern Rockies](https://doi.org/10.1126/science.adc9691), *Science* (2023).
+
+[^22]: William T. T. Taylor and colleagues, [Early dispersal of domestic horses into the Great Plains and northern Rockies](https://doi.org/10.1126/science.adc9691), _Science_ (2023).
+
 [^23]: National Museum of Denmark, [Thule](https://natmus.dk/organisation/forskning-og-kulturarv/nyere-tid-og-verdens-kulturer/etnografisk-samling/arktisk-forskning/prehistory-of-greenland/thule/); compare the more recent archaeological discussion, [The Thule Migration: A Culture in a Hurry?](https://www.degruyterbrill.com/document/doi/10.1515/opar-2022-0326/html).
-[^24]: [Thule Winter Site Demography in the High Arctic](https://www.cambridge.org/core/journals/american-antiquity/article/abs/thule-winter-site-demography-in-the-high-arctic/452E9F518C008C38246E27B22D1C8049), *American Antiquity*; Memorial University of Newfoundland, [Inuit land use and life](https://www.heritage.nf.ca/articles/indigenous/inuit-land-use.php).
+
+[^24]: [Thule Winter Site Demography in the High Arctic](https://www.cambridge.org/core/journals/american-antiquity/article/abs/thule-winter-site-demography-in-the-high-arctic/452E9F518C008C38246E27B22D1C8049), _American Antiquity_; Memorial University of Newfoundland, [Inuit land use and life](https://www.heritage.nf.ca/articles/indigenous/inuit-land-use.php).
+
 [^25]: Memorial University of Newfoundland's Heritage Newfoundland and Labrador, [Precontact Innu Land Use](https://www.heritage.nf.ca/articles/indigenous/innu-land-use.php), distinguishing evidence and hypotheses about ancestral archaeological groups.
+
 [^moundville]: Vernon James Knight, University of Alabama Museums, [Ancient Site: Moundville](https://moundville.museums.ua.edu/ancient-site/). Settlement form and changing functions; exact mound counts differ between institutional summaries and are omitted here.
 
 [^calusa-life]: Florida Museum of Natural History, [Investigating the Calusa](https://www.floridamuseum.ufl.edu/science/investigating-the-calusa/), reporting the Mound Key excavations and distinguishing archaeological remains from Spanish descriptions.
-[^calusa-water]: Florida Museum of Natural History, [Sophisticatedly engineered “watercourts” stored live fish, fueling Florida's Calusa kingdom](https://www.floridamuseum.ufl.edu/science/watercourts-stored-live-fish-fueling-floridas-calusa/), researchers' explanation of the evidence and its limits; underlying study: Victor D. Thompson and colleagues, [Ancient engineering of fish capture and storage in southwest Florida](https://doi.org/10.1073/pnas.1921708117), *PNAS* (2020).
+
+[^calusa-water]: Florida Museum of Natural History, [Sophisticatedly engineered “watercourts” stored live fish, fueling Florida's Calusa kingdom](https://www.floridamuseum.ufl.edu/science/watercourts-stored-live-fish-fueling-floridas-calusa/), researchers' explanation of the evidence and its limits; underlying study: Victor D. Thompson and colleagues, [Ancient engineering of fish capture and storage in southwest Florida](https://doi.org/10.1073/pnas.1921708117), _PNAS_ (2020).

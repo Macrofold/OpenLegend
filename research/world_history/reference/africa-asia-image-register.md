@@ -2,6 +2,8 @@
 
 **Verified:** 29–30 November 2026. **Purpose:** externally linked historical research illustrations. No image binaries have been copied into this repository. Each rendering URL was reached from a museum object record or verified Wikimedia file page and opened successfully during research. The captions identify the age of the represented artifact separately from the modern photograph or digitization. These references are not an adopted game-asset collection.
 
+**Addition verified 2 December 2026:** AA44 only. Its source record and image pixels were reviewed by the task team; the earlier verification dates above remain unchanged.
+
 “Public Domain” below reproduces the status displayed by the museum on the individual object page. Wikimedia's release is separately specified. For any later production use, retain the canonical record, attribution, and applicable rights information; an object's age alone does not establish the rights in every photograph of it.
 
 ## 04 — North Africa and West Asia
@@ -94,7 +96,7 @@
 ### AA10 — Laila and Majnun at school
 
 - **Used in:** [06-central-asia-and-steppe.md](../regions/06-central-asia-and-steppe.md).
-- **Object/date/place:** “Laila and Majnun at School,” from a *Khamsa* of Nizami, Herat, present-day Afghanistan, 1431–32; ink, opaque watercolour, and gold on paper. Calligrapher Ja'far Baisunghuri. Met 1994.232.4.
+- **Object/date/place:** “Laila and Majnun at School,” from a _Khamsa_ of Nizami, Herat, present-day Afghanistan, 1431–32; ink, opaque watercolour, and gold on paper. Calligrapher Ja'far Baisunghuri. Met 1994.232.4.
 - **Image type:** Modern digitization of an original Timurid manuscript image, illustrating a literary story; not a photographic record of an ordinary classroom.
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/455041).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/455041/892003/main-image>.
@@ -114,7 +116,7 @@
 ### AA12 — Mughal sandstone screen
 
 - **Used in:** [07-south-asia.md](../regions/07-south-asia.md).
-- **Object/date/place:** Pierced Window Screen (*Jali*), India, second half of the 16th century; red sandstone. Met 1993.67.2.
+- **Object/date/place:** Pierced Window Screen (_Jali_), India, second half of the 16th century; red sandstone. Met 1993.67.2.
 - **Image type:** Modern museum image of original architectural element; explicitly an early modern reference.
 - **Canonical source:** [Met collection record](https://www.metmuseum.org/art/collection/search/453344).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/453344/888099/main-image>.
@@ -391,7 +393,7 @@
 - **Used in:** [09-tamil-temple-towns-vijayanagara-and-malabar.md](../profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md).
 - **Place/date:** Mahanavami platform, Hampi, Karnataka, developed during the fourteenth–sixteenth centuries; photograph 1 April 2014. No exact year is assigned to the individual relief.
 - **Image type:** Modern photograph of a historical stone frieze; ceremonial representation rather than candid documentation of everyday dress.
-- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg).
+- **Canonical source:** [Wikimedia Commons file record](<https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg>).
 - **Rendering URL:** <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg/960px-Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg>.
 - **Rights/credit:** Jean-Pierre Dalbéra, **CC BY 2.0**, verified in the Commons file record; unmodified external reference.
 
@@ -416,8 +418,20 @@
 ### AA43 — Gujarati ceremonial dress and furnishings
 
 - **Used in:** [South Asia](../regions/07-south-asia.md).
-- **Object/date/place:** *King Siddharta Being Anointed: Folio from a Kalpasutra Manuscript*, Gujarat, fifteenth century; Met 55.121.38.6.
+- **Object/date/place:** _King Siddharta Being Anointed: Folio from a Kalpasutra Manuscript_, Gujarat, fifteenth century; Met 55.121.38.6.
 - **Image type:** Digitization of a stylized sacred narrative; elite ceremonial display, not an everyday-life portrait.
 - **Canonical source:** [Met object record](https://www.metmuseum.org/art/collection/search/74981).
 - **Rendering URL:** <https://collectionapi.metmuseum.org/api/collection/v1/iiif/74981/156733/main-image>.
 - **Rights/credit:** Public Domain; Rogers Fund, 1955. Source and image pixels checked 30 November 2026 (US Eastern).
+
+## Dated profile — Ani, Dvin, Dmanisi, and the Kasakh Valley
+
+### AA44 — Saint Gregory of Tigran Honents at Ani
+
+- **Used in:** [11-caucasus-ani-dvin-and-dmanisi.md](../profiles/africa-west-and-south-asia/11-caucasus-ani-dvin-and-dmanisi.md).
+- **Place/date:** Ani, eastern Türkiye; church founded in 1215. Photograph taken 19 April 2011.
+- **Image type:** Modern photograph of surviving architecture, showing carved stone arcades, a painted porch wall, and modern protective work; not the complete medieval appearance.
+- **Canonical source:** [Wikimedia Commons file record](https://commons.wikimedia.org/wiki/File:20110419_Saint_Gregory_%28Tigran_Honents%29_Ani_Turkey.jpg).
+- **Rendering URL:** <https://upload.wikimedia.org/wikipedia/commons/1/1d/20110419_Saint_Gregory_%28Tigran_Honents%29_Ani_Turkey.jpg>.
+- **Rights/credit:** **Georgios Giannopoulos / Ggia**, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); unmodified external reference.
+- **Verification:** Task team checked the source metadata and downloaded and visually inspected the image on **2 December 2026**.

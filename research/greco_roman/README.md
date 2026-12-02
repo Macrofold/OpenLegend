@@ -21,7 +21,7 @@ The creative brief remains a human, culturally mixed, romanticized low-fantasy w
 
 ## Research organization
 
-The regional work is organized into **Greek worlds**, **Roman worlds**, and **connected worlds**. The comparative chapters cover technologies, architecture and interiors, warfare, dress and appearance, social status and labor, government and law, markets and supply chains, agriculture and environments, travel and communications, family and romance, health and care, language and education, religion, art and popular culture, and transitions into later societies.
+The regional work is organized into **11 Greek local chapters**, **11 Roman local chapters**, and **20 connected-world and contemporary chapters**, alongside **16 comparative themes**. The comparative chapters cover technologies, architecture and interiors, warfare, dress and appearance, social status and labor, government and law, markets and supply chains, agriculture and environments, travel and communications, family and romance, health and care, language and education, religion, art and popular culture, and transitions into later societies.
 
 Sources favor archaeological projects, museums, universities, heritage authorities, and translated primary evidence. Footnotes accompany factual clusters. Captions identify what an image actually shows and distinguish ancient objects from later representations and modern reconstructions. Reference images remain at their credited external hosts; an image in this collection is not a grant of production-art rights.
 
@@ -65,6 +65,7 @@ Sources favor archaeological projects, museums, universities, heritage authoriti
 - [Black Sea communities: coastal cities, Scythian households and Colchis](regions/greek-worlds/08-black-sea-colonies-and-steppe-neighbours.md)
 - [Alexandria and Ptolemaic Egypt: a royal harbor and many Nile worlds](regions/greek-worlds/09-alexandria-and-ptolemaic-egypt.md)
 - [Seleucid Syria and Mesopotamia: capitals, courtyard houses, and temple families](regions/greek-worlds/10-seleucid-syria-and-mesopotamia.md)
+- [Boeotia, Thessaly and Epirus: fields, households and regional communities](regions/greek-worlds/11-boeotia-thessaly-and-epirus.md)
 
 ### Roman provincial and local worlds
 
@@ -99,7 +100,9 @@ Sources favor archaeological projects, museums, universities, heritage authoriti
 - [North American woodlands, farmsteads, and coasts](regions/connected-worlds/15-north-american-woodlands-farmsteads-and-coasts.md)
 - [Australian and Pacific contemporaries](regions/connected-worlds/16-australian-and-pacific-contemporaries.md)
 - [Northern Europe beyond Roman rule](regions/connected-worlds/17-northern-europe-beyond-roman-rule.md)
-- [Western, central, and southern African communities](regions/connected-worlds/18-western-central-and-southern-african-communities.md)
+- [Western and central Africa, the Great Lakes, and southern Africa](regions/connected-worlds/18-western-central-and-southern-african-communities.md)
+- [Assyria and Babylonia: capitals, canals, workshops, and households](regions/connected-worlds/19-assyria-and-babylonia.md)
+- [The Caucasus: Urartu, Armenia, Iberia, and the Caspian passage](regions/connected-worlds/20-caucasus-urartu-armenia-and-iberia.md)
 
 ## Image provenance
 

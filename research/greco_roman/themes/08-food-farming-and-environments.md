@@ -6,12 +6,12 @@
 
 At Pompeii, plant remains reveal several wheats, barley, millets, pulses, fruits, and nuts. Broad beans, lentils, chickpeas, and peas supplied food alongside cereals; figs and grapes could be eaten fresh or preserved. Archaeobotany complements elite literature, whose judgments about desirable food do not reliably measure what ordinary people consumed. Preservation also matters: a charred seed, pollen grain, painted fruit, and storage vessel offer different evidence.[^plants]
 
-| Food or resource | What it required | What it reveals about society |
-| --- | --- | --- |
-| Grain and bread | Fields, harvesting, threshing, storage, milling, fuel, baking | A loaf embodies rural work and urban infrastructure; buying bread and grinding grain at home are different household arrangements. |
-| Pulses and vegetables | Suitable soils, seed, seasonal labor; gardens sometimes needed supplementary water | Ordinary meals could contain substantial plant food without resembling a modern standardized diet. |
-| Grapes and wine | Long-term investment in vines, pruning, processing, containers, transport | A vineyard tied land use to credit, markets, and future harvests. |
-| Fruit, nuts, herbs, and flowers | Orchards or gardens, specialist knowledge, harvesting and preservation | Productive greenery supplied food, perfumes, garlands, and ritual consumption as well as decoration. |
+| Food or resource                | What it required                                                                   | What it reveals about society                                                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Grain and bread                 | Fields, harvesting, threshing, storage, milling, fuel, baking                      | A loaf embodies rural work and urban infrastructure; buying bread and grinding grain at home are different household arrangements. |
+| Pulses and vegetables           | Suitable soils, seed, seasonal labor; gardens sometimes needed supplementary water | Ordinary meals could contain substantial plant food without resembling a modern standardized diet.                                 |
+| Grapes and wine                 | Long-term investment in vines, pruning, processing, containers, transport          | A vineyard tied land use to credit, markets, and future harvests.                                                                  |
+| Fruit, nuts, herbs, and flowers | Orchards or gardens, specialist knowledge, harvesting and preservation             | Productive greenery supplied food, perfumes, garlands, and ritual consumption as well as decoration.                               |
 
 The table combines the Pompeian botanical evidence with the garden and trade studies below. It describes dependencies, not a uniform ancient farm plan.[^plants][^gardens][^negev]
 
@@ -19,16 +19,16 @@ In Roman Britain, wheat, barley, peas, and beans had pre-conquest histories. Imp
 
 ## A Greek agricultural year: work timed to weather and living signs
 
-**Earlier foundation:** Hesiod's Archaic *Works and Days* looks toward a farming household at Ascra in Boeotia. Its instructions connect stars, birds, plants, weather, and labor. This is a landholder's didactic poem, including work imposed on servants and enslaved people, rather than a diary of every Greek farmer.[^hesiod-year]
+**Earlier foundation:** Hesiod's Archaic _Works and Days_ looks toward a farming household at Ascra in Boeotia. Its instructions connect stars, birds, plants, weather, and labor. This is a landholder's didactic poem, including work imposed on servants and enslaved people, rather than a diary of every Greek farmer.[^hesiod-year]
 
-| Seasonal signal in the poem | Work to organize |
-| --- | --- |
-| The crane's call and approaching rainy winter | Prepare and feed the oxen; have equipment ready for plowing. A neighbor may need his own team at the same moment. |
-| The returning swallow in early spring | Finish pruning vines before its arrival. |
-| Heat and the beginning of grain harvest | Sharpen sickles and start work early; later, winnow on a breezy threshing floor, measure grain into jars, and gather animal fodder. |
+| Seasonal signal in the poem                         | Work to organize                                                                                                                       |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The crane's call and approaching rainy winter       | Prepare and feed the oxen; have equipment ready for plowing. A neighbor may need his own team at the same moment.                      |
+| The returning swallow in early spring               | Finish pruning vines before its arrival.                                                                                               |
+| Heat and the beginning of grain harvest             | Sharpen sickles and start work early; later, winnow on a breezy threshing floor, measure grain into jars, and gather animal fodder.    |
 | Stellar signs of grape harvest and returning autumn | Harvest and process grapes, then turn back to plowing; stormy weather also calls for bringing ships ashore and storing their fittings. |
 
-The sequence comes from *Works and Days* 448–478 and 564–640.[^hesiod-year] **Reading the system:** harvest is a deadline shared by crops, draft animals, workers, storage, and transport. A household's ability to hire help or borrow equipment changes what the same weather means for it. Do not transplant this schedule unchanged to Nile flood farming or a distant Greek colony.
+The sequence comes from _Works and Days_ 448–478 and 564–640.[^hesiod-year] **Reading the system:** harvest is a deadline shared by crops, draft animals, workers, storage, and transport. A household's ability to hire help or borrow equipment changes what the same weather means for it. Do not transplant this schedule unchanged to Nile flood farming or a distant Greek colony.
 
 ## Meals, households, and status
 
@@ -36,7 +36,7 @@ The sequence comes from *Works and Days* 448–478 and 564–640.[^hesiod-year] 
 
 **Elite entertainment was a particular institution.** In Greek symposia, privileged men reclined, drank mixed wine, talked, and enjoyed performances and games. Specialized vessels helped organize the gathering. Enslaved attendants and entertainers made the event possible. The symposium's social exclusions are as important as its attractive couches, cups, and music; it was not an ordinary family supper.[^symposium]
 
-**Wealth changed choice, labor, and display.** Affluent diners could command ingredients, serving vessels, preparation time, and other people's work. Yet a rich recipe collection is not a population survey. The surviving *Apicius* compilation took shape in late antiquity and represents an elevated culinary repertoire; it should not be dated wholesale to the early imperial author whose name it carries.[^plants]
+**Wealth changed choice, labor, and display.** Affluent diners could command ingredients, serving vessels, preparation time, and other people's work. Yet a rich recipe collection is not a population survey. The surviving _Apicius_ compilation took shape in late antiquity and represents an elevated culinary repertoire; it should not be dated wholesale to the early imperial author whose name it carries.[^plants]
 
 For food purchasing, credit, quantities, storage losses, and provisioning institutions, see [Markets, money, and supply chains](07-markets-money-and-supply-chains.md). The useful class distinction is often who controls land, equipment, storage, and labor—not simply who eats meat.
 
@@ -62,7 +62,7 @@ Research on refuse deposits and pottery at three Negev sites links rising grape 
 
 ![Ancient stone mosaic with birds, including long-tailed birds, scattered across a pale field.](https://media.artmuseum.princeton.edu/iiif/3/collection/y1965-213_EXH/full/!1024,1024/0/default.jpg)
 
-*Bird mosaic from the Antioch area, late second century CE; Princeton University Art Museum, y1965-213. Ancient stone mosaic, modern museum photograph. The decorative composition is evidence of how people represented living things, not a census of species at the site. Public-domain image offered by the museum.*[^birds]
+_Bird mosaic from the Antioch area, late second century CE; Princeton University Art Museum, y1965-213. Ancient stone mosaic, modern museum photograph. The decorative composition is evidence of how people represented living things, not a census of species at the site. Public-domain image offered by the museum._[^birds]
 
 **Climate varied within the period and across regions.** Tree rings, lake sediments, ice cores, and documentary evidence measure different things at different resolutions. A favorable growing season in one district need not mean reliable rainfall in another. McCormick and colleagues' synthesis places Roman and post-Roman societies within changing environmental conditions, but climatic labels cannot explain an empire's political history by themselves.[^climate]
 
@@ -74,13 +74,13 @@ Large volcanic eruptions and marked cooling affected the sixth century. Büntgen
 
 ## Connections with medieval worlds
 
-| Ancient evidence | Connection or difference worth following |
-| --- | --- |
-| Grain, pulses, vines, orchards, livestock, and garden labor | Many practices and foods continued, but ownership, taxation, institutions, crop varieties, and trade volumes changed locally. |
-| Productive gardens inside Pompeii | Urban cultivation is compatible with sophisticated town life; medieval town gardens need not represent a technological reversal. |
-| Irrigation-dependent Egyptian and desert agriculture | The survival of a technique depends on maintenance, access, cooperation, and demand as well as knowledge. |
-| Export viticulture in the Negev | An industry's contraction may reflect lost customers or changed risk, rather than an inability to produce. |
-| Roman and later introductions of fallow deer to Britain | A similar-looking later landscape may have a discontinuous history. |
+| Ancient evidence                                            | Connection or difference worth following                                                                                         |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Grain, pulses, vines, orchards, livestock, and garden labor | Many practices and foods continued, but ownership, taxation, institutions, crop varieties, and trade volumes changed locally.    |
+| Productive gardens inside Pompeii                           | Urban cultivation is compatible with sophisticated town life; medieval town gardens need not represent a technological reversal. |
+| Irrigation-dependent Egyptian and desert agriculture        | The survival of a technique depends on maintenance, access, cooperation, and demand as well as knowledge.                        |
+| Export viticulture in the Negev                             | An industry's contraction may reflect lost customers or changed risk, rather than an inability to produce.                       |
+| Roman and later introductions of fallow deer to Britain     | A similar-looking later landscape may have a discontinuous history.                                                              |
 
 These are comparisons drawn from the cases above, not claims that every ancient practice survived everywhere. Continue with the medieval [food, farming, nature, and climate](../../world_history/themes/07-food-farming-nature-and-climate.md) and [landscapes, wildlife, and seasons](../../world_history/themes/11-landscapes-wildlife-and-seasons.md) chapters.
 
@@ -93,16 +93,29 @@ For an earlier civilization, place its former commercial crops around the ruins:
 ## Sources and evidence notes
 
 [^plants]: C. Murphy, [“Pompeii, a fully urban society: charting diachronic social and economic changes in the environmental evidence”](https://discovery.ucl.ac.uk/id/eprint/1561569/1/Pompeii_a_fully_urban_society_2017.pdf) (2017), especially the food inventory and preservation discussion. Its stronger city/countryside generalizations should be read against subsequent garden research.
+
 [^britain]: English Heritage, [Romans: Food and Health](https://www.english-heritage.org.uk/learn/story-of-england/romans/food-and-health/). Used for regional food and husbandry change, not its sweeping comparison of ancient cleanliness with all other premodern periods.
+
 [^diet]: Silvia Soncin et al., [“High-resolution dietary reconstruction of victims of the 79 CE Vesuvius eruption at Herculaneum by compound-specific isotope analysis”](https://pmc.ncbi.nlm.nih.gov/articles/PMC8386925/) (2021), DOI: 10.1126/sciadv.abg5791.
+
 [^symposium]: Metropolitan Museum of Art, [The Symposium in Ancient Greece](https://www.metmuseum.org/essays/the-symposium-in-ancient-greece) (2002).
+
 [^gardens]: Jessica Venner, [“Rise and vine: the phenomenon of opportunistic agricultural gardens in post-earthquake Pompeii, 62–79 CE”](https://doi.org/10.1017/S1047759425100573), published online 13 April 2026. Ancient evidence and modern interpretation are distinguished in the article.
-[^egypt]: Brendan Haug, [“Agriculture in Roman Egypt”](https://doi.org/10.1002/9781118970959.ch25), in *A Companion to Ancient Agriculture* (2020), publisher's public summary consulted.
+
+[^egypt]: Brendan Haug, [“Agriculture in Roman Egypt”](https://doi.org/10.1002/9781118970959.ch25), in _A Companion to Ancient Agriculture_ (2020), publisher's public summary consulted.
+
 [^fayum]: Sabine R. Huebner, [“Climate Change in the Breadbasket of the Roman Empire”](https://edoc.unibas.ch/entities/publication/7fb97567-2803-4a77-8843-d4add9095043) (2020), DOI: 10.1525/sla.2020.4.4.486; repository abstract consulted.
+
 [^negev]: Daniel Fuks et al., [“The rise and fall of viticulture in the Late Antique Negev Highlands reconstructed from archaeobotanical and ceramic data”](https://www.pnas.org/doi/10.1073/pnas.1922200117) (2020).
+
 [^birds]: Princeton University Art Museum, [Mosaic: birds, y1965-213](https://artmuseum.princeton.edu/art/collections/objects/29577). The collection records the Antioch excavation context, date, dimensions, and image access statement.
+
 [^climate]: Michael McCormick et al., [“Climate Change during and after the Roman Empire”](https://phuybers.sites.fas.harvard.edu/Doc/McCormick_JIH2012.pdf) (2012), DOI: 10.1162/JINH_a_00379.
+
 [^cooling]: Ulf Büntgen et al., [“Cooling and societal change during the Late Antique Little Ice Age from 536 to around 660 AD”](https://www.repository.cam.ac.uk/items/072ba4aa-014e-4f87-8fc7-334ebf876f1f) (2016), DOI: 10.1038/ngeo2652; repository abstract consulted.
+
 [^cooling-debate]: Samuli Helama et al., [“Limited Late Antique cooling”](https://doi.org/10.1038/ngeo2926) (2017); indexed discussion consulted for the geographic and chronological qualification.
-[^deer]: University of Exeter research team, [Genetic analysis and archaeological insight combine to reveal the ancient origins of the fallow deer](https://news.exeter.ac.uk/faculty-of-humanities-arts-and-social-sciences/genetic-analysis-and-archaeological-insight-combine-to-reveal-the-ancient-origins-of-the-fallow-deer/) (2024), reporting *The 10,000-year biocultural history of fallow deer and its implications for conservation policy*.
-[^hesiod-year]: Hesiod, [*Works and Days*](https://chs.harvard.edu/primary-source/hesiod-works-and-days-sb/), translated by Gregory Nagy, Center for Hellenic Studies, especially 448–478 and 564–640; compared with [Hugh G. Evelyn-White's translation](https://www.theoi.com/Text/HesiodWorksDays.html). The seasonal cues are ancient; fixed modern month labels supplied by an editor are not reproduced.
+
+[^deer]: University of Exeter research team, [Genetic analysis and archaeological insight combine to reveal the ancient origins of the fallow deer](https://news.exeter.ac.uk/faculty-of-humanities-arts-and-social-sciences/genetic-analysis-and-archaeological-insight-combine-to-reveal-the-ancient-origins-of-the-fallow-deer/) (2024), reporting _The 10,000-year biocultural history of fallow deer and its implications for conservation policy_.
+
+[^hesiod-year]: Hesiod, [_Works and Days_](https://chs.harvard.edu/primary-source/hesiod-works-and-days-sb/), translated by Gregory Nagy, Center for Hellenic Studies, especially 448–478 and 564–640; compared with [Hugh G. Evelyn-White's translation](https://www.theoi.com/Text/HesiodWorksDays.html). The seasonal cues are ancient; fixed modern month labels supplied by an editor are not reproduced.

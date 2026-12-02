@@ -26,7 +26,7 @@ The **Uvs Nuur basin**, shared by Mongolia and Tuva, contains a saline lake, fre
 
 ![Open shore and water at Uvs Nuur beneath a broad sky](https://upload.wikimedia.org/wikipedia/commons/d/de/Uvs_nuur.jpg)
 
-*Uvs Nuur, modern photograph by Oschtan, uploaded 2010; exact capture date unspecified. Ecological reference, not a medieval reconstruction. [File record](https://commons.wikimedia.org/wiki/File:Uvs_nuur.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); unmodified image.*
+_Uvs Nuur, modern photograph by Oschtan, uploaded 2010; exact capture date unspecified. Ecological reference, not a medieval reconstruction. [File record](https://commons.wikimedia.org/wiki/File:Uvs_nuur.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); unmodified image._
 
 ## 5. Mountain routes cross vegetation zones
 
@@ -50,17 +50,17 @@ A 2017 study compared archaeological sites with the distribution of woody specie
 
 ## 9. Australian drylands: plants are habitat and tool materials
 
-Parks Australia's Aṉangu-informed account describes **spinifex** hummocks as shelter for small mammals and reptiles and as a source of resin used to make *kiti*, an adhesive for tools. Aṉangu also burn dense old spinifex to open patches of landscape. Australian curriculum materials explain that plant resins could bind, seal, waterproof, and be reheated for repairs; particular source plants differed by country and community. These are documented Indigenous knowledge traditions, not a claim that every described practice is independently dated to 1000 CE.[^13]
+Parks Australia's Aṉangu-informed account describes **spinifex** hummocks as shelter for small mammals and reptiles and as a source of resin used to make _kiti_, an adhesive for tools. Aṉangu also burn dense old spinifex to open patches of landscape. Australian curriculum materials explain that plant resins could bind, seal, waterproof, and be reheated for repairs; particular source plants differed by country and community. These are documented Indigenous knowledge traditions, not a claim that every described practice is independently dated to 1000 CE.[^13]
 
 ![Rounded spinifex hummocks growing among red rocks at Uluru](https://uluru.gov.au/static/a29f7f9e009140c2e642c6e8cb98415f/d4ac0/uktnp-hero-image-spinifex-credit-ellen-forsyth-cc-h.jpg)
 
-*Spinifex at Uluṟu, modern photograph by Ellen Forsyth, published by Parks Australia. A botanical and material reference. [Source](https://uluru.gov.au/discover/nature/plants/spinifex/), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/); unmodified image.*
+_Spinifex at Uluṟu, modern photograph by Ellen Forsyth, published by Parks Australia. A botanical and material reference. [Source](https://uluru.gov.au/discover/nature/plants/spinifex/), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/); unmodified image._
 
 ## 10. Pacific islands and Aotearoa: distinct resources and changing fauna
 
 Low coral islands can hold a **freshwater lens** above saline groundwater. Research in the Marshall Islands shows how rainfall and seawater overwash change salinity. This is modern hydrological evidence for a physical constraint, not a medieval climate reconstruction. A low atoll's water problem differs from that of a steep, stream-fed volcanic island.[^14]
 
-In Aotearoa, Māori cultivated varieties of **harakeke** for clothing, nets, bindings, baskets, and mats. Inner fiber, *muka*, and whole leaves provided different materials. Te Papa describes harvesting protocols that protect the central shoot, with variation among iwi. This is cultivated expertise rather than an interchangeable “jungle fiber.”[^15]
+In Aotearoa, Māori cultivated varieties of **harakeke** for clothing, nets, bindings, baskets, and mats. Inner fiber, _muka_, and whole leaves provided different materials. Te Papa describes harvesting protocols that protect the central shoot, with variation among iwi. This is cultivated expertise rather than an interchangeable “jungle fiber.”[^15]
 
 Moa provide a dated warning about animal lists. Radiocarbon models place their extinction in the South Island in the early–mid fifteenth century, with uncertainty around precise endpoints. A New Zealand-inspired landscape set before human settlement, around 1300, or after 1500 would therefore have different fauna. The extinct birds should not be added to a later historical scene simply because they are iconic.[^16]
 
@@ -91,23 +91,43 @@ Global paleoclimate research finds that preindustrial warm and cold intervals we
 Sources consulted 29 November–2 December 2026. Ecological reference pages are used for habitat relationships, while historical claims rely on archaeology, documented practice, or dated research. These are local case studies, not complete historical species inventories; a production setting still needs its own location, date, and habitat evidence.
 
 [^1]: UK Government forestry guidance, [Identifying and protecting woodland archaeology](https://www.gov.uk/government/publications/identifying-and-protecting-archaeological-features-in-woodland/identifying-and-protecting-woodland-archaeology). No precise medieval woodland-cover percentage is adopted.
-[^2]: Natural History Museum, [From aurochs to burgers](https://www.nhm.ac.uk/discover/from-aurochs-to-burgers.html); Maiken Hemme Bro-Jørgensen et al., [“Ancient DNA analysis of Scandinavian medieval drinking horns and the horn of the last aurochs bull,” *Journal of Archaeological Science* 99 (2018), 47–54](https://www.sciencedirect.com/science/article/pii/S0305440318304989), also [catalogued with abstract by the Technical University of Denmark](https://orbit.dtu.dk/en/publications/ancient-dna-analysis-of-scandinavian-medieval-drinking-horns-and-/).
-[^3]: Royal Botanic Gardens, Kew, [*Quercus suber*, species profile](https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A296785-1/general-information). Ancient uses and modern botanical/ecological description are distinguished.
+
+[^2]: Natural History Museum, [From aurochs to burgers](https://www.nhm.ac.uk/discover/from-aurochs-to-burgers.html); Maiken Hemme Bro-Jørgensen et al., [“Ancient DNA analysis of Scandinavian medieval drinking horns and the horn of the last aurochs bull,” _Journal of Archaeological Science_ 99 (2018), 47–54](https://www.sciencedirect.com/science/article/pii/S0305440318304989), also [catalogued with abstract by the Technical University of Denmark](https://orbit.dtu.dk/en/publications/ancient-dna-analysis-of-scandinavian-medieval-drinking-horns-and-/).
+
+[^3]: Royal Botanic Gardens, Kew, [_Quercus suber_, species profile](https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A296785-1/general-information). Ancient uses and modern botanical/ecological description are distinguished.
+
 [^4]: UNESCO, [Aïr and Ténéré Natural Reserves](https://whc.unesco.org/en/list/573). Modern conservation synthesis, not a historical abundance census.
+
 [^5]: UNESCO, [Comoé National Park](https://whc.unesco.org/en/list/227/). Modern reference for river-mediated forest–savanna transition.
+
 [^6]: UNESCO, [Uvs Nuur Basin](https://whc.unesco.org/en/list/769/). Habitat diversity, migratory connections, and pastoral history.
+
 [^7]: UNEP-WCMC, [Sagarmatha National Park: World Heritage datasheet](https://world-heritage-datasheets.unep-wcmc.org/datasheet/output/site/sagarmatha-national-park/). Based on modern ecological surveys; older population counts and taxonomic names are not adopted as current or medieval inventories.
-[^8]: Brendan M. Buckley et al., [“Climate as a contributing factor in the demise of Angkor, Cambodia,” *PNAS* 107 (2010), 6748–6752](https://pmc.ncbi.nlm.nih.gov/articles/PMC2872380/), [doi:10.1073/pnas.0910827107](https://doi.org/10.1073/pnas.0910827107).
+
+[^8]: Brendan M. Buckley et al., [“Climate as a contributing factor in the demise of Angkor, Cambodia,” _PNAS_ 107 (2010), 6748–6752](https://pmc.ncbi.nlm.nih.gov/articles/PMC2872380/), [doi:10.1073/pnas.0910827107](https://doi.org/10.1073/pnas.0910827107).
+
 [^9]: SFO Museum, [Portable Craft: Chinese Woven Baskets and Containers](https://www.sfomuseum.org/exhibitions/portable-craft-chinese-baskets/gallery). Historical material overview; displayed baskets largely nineteenth–twentieth century.
+
 [^10]: National Park Service, [Yosemite fire history](https://www.nps.gov/yose/learn/nature/firehistory.htm).
+
 [^11]: National Park Service, [Bison: Basic Facts](https://www.nps.gov/subjects/bison/bison-facts.htm) and [Back Home on the Range](https://www.nps.gov/articles/bison-bellows-1-7-16.htm). Historical range margins are qualified; no precise prehistoric population total is inferred.
-[^12]: Carolina Levis et al., [“Persistent effects of pre-Columbian plant domestication on Amazonian forest composition,” *Science* 355 (2017), 925–931](https://scholars.duke.edu/publication/1241960), [doi:10.1126/science.aal0157](https://doi.org/10.1126/science.aal0157); Crystal H. McMichael et al., [technical comment](https://pubmed.ncbi.nlm.nih.gov/29051349/), [doi:10.1126/science.aan8347](https://doi.org/10.1126/science.aan8347). The disagreement is retained.
+
+[^12]: Carolina Levis et al., [“Persistent effects of pre-Columbian plant domestication on Amazonian forest composition,” _Science_ 355 (2017), 925–931](https://scholars.duke.edu/publication/1241960), [doi:10.1126/science.aal0157](https://doi.org/10.1126/science.aal0157); Crystal H. McMichael et al., [technical comment](https://pubmed.ncbi.nlm.nih.gov/29051349/), [doi:10.1126/science.aan8347](https://doi.org/10.1126/science.aan8347). The disagreement is retained.
+
 [^13]: Parks Australia, [Spinifex](https://uluru.gov.au/discover/nature/plants/spinifex/); Australian Curriculum, [First Nations resin technologies](https://www.australiancurriculum.edu.au/support-resources/background-information/science_teacher_background_information_AC9S6U04_E6/).
+
 [^14]: US Geological Survey, [Atoll groundwater movement and its response to climatic and sea-level fluctuations](https://www.usgs.gov/publications/atoll-groundwater-movement-and-its-response-climatic-and-sea-level-fluctuations) (2017).
+
 [^15]: Museum of New Zealand Te Papa Tongarewa, [Harakeke—New Zealand flax](https://collections.tepapa.govt.nz/topic/3623). Specific customary practices are described by the museum; later commercial exports are outside this entry's use.
-[^16]: Richard N. Holdaway et al., [“An extremely low-density human population exterminated New Zealand moa,” *Nature Communications* 5 (2014), 5436](https://www.nature.com/articles/ncomms6436). Model-based extinction intervals are distinguished from observation of the last bird; settlement-date and demographic assumptions are not adopted as settled here.
-[^17]: Raphael Neukom et al., [“No evidence for globally coherent warm and cold periods over the preindustrial Common Era,” *Nature* 571 (2019), 550–554](https://doi.org/10.1038/s41586-019-1401-2).
+
+[^16]: Richard N. Holdaway et al., [“An extremely low-density human population exterminated New Zealand moa,” _Nature Communications_ 5 (2014), 5436](https://www.nature.com/articles/ncomms6436). Model-based extinction intervals are distinguished from observation of the last bird; settlement-date and demographic assumptions are not adopted as settled here.
+
+[^17]: Raphael Neukom et al., [“No evidence for globally coherent warm and cold periods over the preindustrial Common Era,” _Nature_ 571 (2019), 550–554](https://doi.org/10.1038/s41586-019-1401-2).
+
 [^kujataa]: UNESCO World Heritage Centre, [Kujataa Greenland: Norse and Inuit Farming at the Edge of the Ice Cap](https://whc.unesco.org/en/list/1536/). The listing distinguishes tenth–fifteenth-century Norse farming from Inuit farming beginning in the late eighteenth century.
-[^norse-diet]: Jette Arneborg, Niels Lynnerup, and Jan Heinemeier, [“Human Diet and Subsistence Patterns in Norse Greenland AD c.980–AD c.1450: Archaeological Interpretations”](https://researchprofiles.ku.dk/en/publications/human-diet-and-subsistence-patterns-in-norse-greenland-ad-c980-ad/), *Journal of the North Atlantic*, special volume 3 (2012), 119–133, institutional abstract and indexed article text consulted; National Museum of Denmark, [Greenland Isotope Project](https://natmus.dk/organisation/forskning-og-kulturarv/nyere-tid-og-verdens-kulturer/etnografisk-samling/arktisk-forskning/previous-projects/isotope-project/), for what the method measures.
+
+[^norse-diet]: Jette Arneborg, Niels Lynnerup, and Jan Heinemeier, [“Human Diet and Subsistence Patterns in Norse Greenland AD c.980–AD c.1450: Archaeological Interpretations”](https://researchprofiles.ku.dk/en/publications/human-diet-and-subsistence-patterns-in-norse-greenland-ad-c980-ad/), _Journal of the North Atlantic_, special volume 3 (2012), 119–133, institutional abstract and indexed article text consulted; National Museum of Denmark, [Greenland Isotope Project](https://natmus.dk/organisation/forskning-og-kulturarv/nyere-tid-og-verdens-kulturer/etnografisk-samling/arktisk-forskning/previous-projects/isotope-project/), for what the method measures.
+
 [^thule]: National Museum of Denmark, [Thule](https://natmus.dk/organisation/forskning-og-kulturarv/nyere-tid-og-verdens-kulturer/etnografisk-samling/arktisk-forskning/prehistory-of-greenland/thule/). Archaeological chronology, settlement, resources, and subsistence. Its later examples of trading expeditions and colonial-period household organization are not used as medieval evidence.
-[^quilcapampa]: Mallory A. Melton et al., [“Reconstructing Middle Horizon Camelid Diets and Foddering Practices: Microbotanical and Isotope Analyses of Dental Remains from Quilcapampa, Peru”](https://www.cambridge.org/core/journals/latin-american-antiquity/article/reconstructing-middle-horizon-camelid-diets-and-foddering-practices-microbotanical-and-isotope-analyses-of-dental-remains-from-quilcapampa-peru/B031B689C1BF79FA3CC074FCCA2CAD6A), *Latin American Antiquity* 34 (2023), 783–803, [doi:10.1017/laq.2022.80](https://doi.org/10.1017/laq.2022.80). The local occupation dates, environmental description, and results are distinguished from the wider Middle Horizon and modern herding comparisons.
+
+[^quilcapampa]: Mallory A. Melton et al., [“Reconstructing Middle Horizon Camelid Diets and Foddering Practices: Microbotanical and Isotope Analyses of Dental Remains from Quilcapampa, Peru”](https://www.cambridge.org/core/journals/latin-american-antiquity/article/reconstructing-middle-horizon-camelid-diets-and-foddering-practices-microbotanical-and-isotope-analyses-of-dental-remains-from-quilcapampa-peru/B031B689C1BF79FA3CC074FCCA2CAD6A), _Latin American Antiquity_ 34 (2023), 783–803, [doi:10.1017/laq.2022.80](https://doi.org/10.1017/laq.2022.80). The local occupation dates, environmental description, and results are distinguished from the wider Middle Horizon and modern herding comparisons.

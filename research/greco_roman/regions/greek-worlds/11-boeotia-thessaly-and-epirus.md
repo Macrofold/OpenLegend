@@ -8,13 +8,13 @@ Read alongside [Athens and Attica](01-athens-and-attica.md), [Sparta and the Pel
 
 ## Get oriented: several landscapes and political scales
 
-| Local setting | Useful window | What brings the place into focus |
-| --- | --- | --- |
-| Tanagra and Thespiai, Boeotia | Classical and Hellenistic periods | Town residents working nearby fields; farmsteads, pottery scatters and burial grounds |
-| Thebes and the Boeotian regional state | Especially 386–378 BCE and the following decades | Cooperation between communities, contested autonomy and the power of the strongest member |
-| Halos and the Almyros–Sourpi plains, Thessaly | Classical countryside; New Halos around 300–265 BCE | Storage, food processing and textile work in rural and urban homes |
-| Dodona, Epirus | Lead questions from the sixth to mid-second century BCE | Religious consultation about practical decisions and personal uncertainty |
-| Kassope, also spelled Cassope, Epirus | Fourth–first centuries BCE | Planned streets, drainage, houses that changed with their occupants' resources, and eventual displacement |
+| Local setting                                 | Useful window                                           | What brings the place into focus                                                                          |
+| --------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Tanagra and Thespiai, Boeotia                 | Classical and Hellenistic periods                       | Town residents working nearby fields; farmsteads, pottery scatters and burial grounds                     |
+| Thebes and the Boeotian regional state        | Especially 386–378 BCE and the following decades        | Cooperation between communities, contested autonomy and the power of the strongest member                 |
+| Halos and the Almyros–Sourpi plains, Thessaly | Classical countryside; New Halos around 300–265 BCE     | Storage, food processing and textile work in rural and urban homes                                        |
+| Dodona, Epirus                                | Lead questions from the sixth to mid-second century BCE | Religious consultation about practical decisions and personal uncertainty                                 |
+| Kassope, also spelled Cassope, Epirus         | Fourth–first centuries BCE                              | Planned streets, drainage, houses that changed with their occupants' resources, and eventual displacement |
 
 The sections below distinguish these windows. A Classical labor system, a house abandoned in the early Hellenistic period and a second-century remodeling are not one simultaneous “Greek village.”
 
@@ -30,15 +30,15 @@ For an inhabited landscape, imagine several distances rather than an isolated st
 
 ### Regional government did not erase local interests
 
-Boeotian communities also acted through a regional political organization, often called a **koinon**, or common body. Its existence was contested. In **386 BCE**, Sparta used the autonomy provisions of the King's Peace to break up the Boeotian confederacy, including its chief executive office, the *boiōtarchia*. Regional institutions were re-established in the period **379/8–378 BCE**. Ancient descriptions can obscure this history: Xenophon's language stresses Theban domination, whereas the *Hellenica Oxyrhynchia* preserves a more explicit account of the earlier federal structure.[^boeotia-politics]
+Boeotian communities also acted through a regional political organization, often called a **koinon**, or common body. Its existence was contested. In **386 BCE**, Sparta used the autonomy provisions of the King's Peace to break up the Boeotian confederacy, including its chief executive office, the _boiōtarchia_. Regional institutions were re-established in the period **379/8–378 BCE**. Ancient descriptions can obscure this history: Xenophon's language stresses Theban domination, whereas the _Hellenica Oxyrhynchia_ preserves a more explicit account of the earlier federal structure.[^boeotia-politics]
 
-Both cooperation and unequal power belong in the picture. Emily Mackil emphasizes the increasing concentration of authority at Thebes after 379. The practical tension is therefore between a community's local independence and decisions made for a wider region, with the strongest city capable of dominating the arrangement. A *koinon* should not be imagined as a modern nation-state or as a promise of equal influence to all its members.[^boeotia-centralization]
+Both cooperation and unequal power belong in the picture. Emily Mackil emphasizes the increasing concentration of authority at Thebes after 379. The practical tension is therefore between a community's local independence and decisions made for a wider region, with the strongest city capable of dominating the arrangement. A _koinon_ should not be imagined as a modern nation-state or as a promise of equal influence to all its members.[^boeotia-centralization]
 
 ### Tanagra figurines: dress, craft and selected images of people
 
 ![Terracotta woman with arranged hair, a diagonally wrapped cloak and a long pleated garment](https://collectionapi.metmuseum.org/api/collection/v1/iiif/248166/538347/main-image)
 
-*Standing woman, late fourth–early third century BCE; Greek, probably Boeotian. Terracotta, 16.4 cm high. Metropolitan Museum of Art, Rogers Fund, 1909, accession 09.221.28; photograph public domain. [Object record](https://www.metmuseum.org/art/collection/search/248166). The wrapped cloak, contrasting folds and arranged hair are visible; the object is an artistic representation, not a complete record of everyday working dress.*
+_Standing woman, late fourth–early third century BCE; Greek, probably Boeotian. Terracotta, 16.4 cm high. Metropolitan Museum of Art, Rogers Fund, 1909, accession 09.221.28; photograph public domain. [Object record](https://www.metmuseum.org/art/collection/search/248166). The wrapped cloak, contrasting folds and arranged hair are visible; the object is an artistic representation, not a complete record of everyday working dress._
 
 The small terracottas called **Tanagra figurines** offer a closer view of appearance: draped cloaks, elaborate hair, and, across the wider class of objects, hats, fans, girls, boys and people at play. The name comes from discoveries at Tanagra, but such figures were made across a much larger Greek world. They occur in houses, sanctuaries and graves. Their elegant bodies and clothing cannot simply be assigned to the poorest farm workers, nor does a tomb find tell us that the figure portrayed its dead owner.[^tanagra-object]
 
@@ -74,7 +74,7 @@ This material makes religion part of practical life. A household's hopes for a c
 
 ![Inscribed lead strip from Dodona with a central fold and overlapping lines of Greek writing](https://www.namuseum.gr/wp-content/uploads/2025/12/%CE%9A%CE%91%CE%A1865-1-front-1-scaled-1920x1280.jpg)
 
-*Oracular tablet from Dodona, fourth–third century BCE, 10.5 cm wide; National Archaeological Museum, Athens, Kar. 865/1. Modern photograph of the ancient object, supplied by the museum; reference illustration, with no open reuse license stated. [Object discussion](https://www.namuseum.gr/en/monthly_artefact/seeking-answers-from-the-gods/). Wear and a fold complicate the writing, and both sides preserve multiple inscriptions.*
+_Oracular tablet from Dodona, fourth–third century BCE, 10.5 cm wide; National Archaeological Museum, Athens, Kar. 865/1. Modern photograph of the ancient object, supplied by the museum; reference illustration, with no open reuse license stated. [Object discussion](https://www.namuseum.gr/en/monthly_artefact/seeking-answers-from-the-gods/). Wear and a fold complicate the writing, and both sides preserve multiple inscriptions._
 
 One surviving question on that tablet asks whether the enquirer should keep traveling wherever profit appears possible, trading while continuing his craft. This is a merchant or craftworker weighing a future livelihood, not a king requesting a verdict before a famous battle. The museum dates the object to the fourth–third centuries BCE. It also explains that lead could be erased and reused, while a question might be written by the enquirer or dictated to a scribe.[^dodona-person]
 
@@ -106,17 +106,31 @@ The comparisons also ask different questions of different evidence. A figurine s
 ## Sources and further reading
 
 [^boeotia-survey]: John Bintliff, [Cities in the Greek World](https://www.universiteitleiden.nl/binaries/content/assets/archeologie/legacy/cities-in-the-greek-world.pdf), Leiden University project account, especially pp. 5–7, on pottery scatters, settlement and town residents cultivating nearby land. Its population totals and proposed causes of later decline are interpretations, not needed for the household reconstruction here.
-[^boeotia-politics]: John Buckler and Hans Beck, [The re-establishment of the *boiōtarchia* (378 BC)](https://www.cambridge.org/core/books/abs/central-greece-and-the-politics-of-power-in-the-fourth-century-bc/reestablishment-of-the-boiotarchia-378-bc/EBF9823B4435D87AC68686BED918C4BC), in *Central Greece and the Politics of Power in the Fourth Century BC*, Cambridge University Press, 2008; compare the dated entries in [Chronological Overview of Atheno-Boiotian Relations](https://www.cambridge.org/core/books/athens-and-boiotia/chronological-overview-of-athenoboiotian-relations/BAA092168DDC6085E3B0420A83BD6421).
-[^boeotia-centralization]: Emily Mackil, [The Fourth Century](https://academic.oup.com/california-scholarship-online/book/35541/chapter-abstract/305856877), in *Creating a Common Polity: Religion, Economy, and Politics in the Making of the Greek Koinon* (2013), publisher's chapter summary on regional institutions, autonomy and Theban centralization.
+
+[^boeotia-politics]: John Buckler and Hans Beck, [The re-establishment of the _boiōtarchia_ (378 BC)](https://www.cambridge.org/core/books/abs/central-greece-and-the-politics-of-power-in-the-fourth-century-bc/reestablishment-of-the-boiotarchia-378-bc/EBF9823B4435D87AC68686BED918C4BC), in _Central Greece and the Politics of Power in the Fourth Century BC_, Cambridge University Press, 2008; compare the dated entries in [Chronological Overview of Atheno-Boiotian Relations](https://www.cambridge.org/core/books/athens-and-boiotia/chronological-overview-of-athenoboiotian-relations/BAA092168DDC6085E3B0420A83BD6421).
+
+[^boeotia-centralization]: Emily Mackil, [The Fourth Century](https://academic.oup.com/california-scholarship-online/book/35541/chapter-abstract/305856877), in _Creating a Common Polity: Religion, Economy, and Politics in the Making of the Greek Koinon_ (2013), publisher's chapter summary on regional institutions, autonomy and Theban centralization.
+
 [^tanagra-object]: Metropolitan Museum of Art, [Terracotta statuette of a standing woman, 09.221.28](https://www.metmuseum.org/art/collection/search/248166), object record, distribution and contexts of Tanagra-type figures. The specific object's attribution is “probably Boeotian.”
+
 [^tanagra-making]: Metropolitan Museum of Art, [Tanagra Figurines](https://www.metmuseum.org/essays/tanagra-figurines), 2004, manufacture in separate molds, attachments, slip and paint.
+
 [^halos-rural]: Vladimir Stissi, [The countryside of Classical-Hellenistic Halos (and Tanagra): a comparative approach](https://pure.uva.nl/ws/files/2245960/147242_Stissi_3rd_AETHSE_S.pdf), 2012, pp. 393–404, especially pp. 396–399. The distinction between an observed assemblage and its interpretation as a farmstead is integral to the study.
+
 [^halos-housing]: H. R. Reinders and Wietske Prummel, [Housing in New Halos: A Hellenistic Town in Thessaly, Greece](https://www.routledge.com/Housing-in-New-Halos/Reinders-Prummel/p/book/9789058095404), 2003, publisher's description of the six excavated houses and the town's short occupation.
+
 [^halos-tub]: Reinder Reinders, Marloes Bergmans, Tamara Dijkstra and Wietske Prummel, [The House of the Tub in Hellenistic Halos: A horseman's household](https://research.rug.nl/en/publications/the-house-of-the-tub-in-hellenistic-halos-a-horsemans-household/), Groningen Archaeological Studies 45, 2026. The University of Groningen research record supplies the authors' published summary of room use, wealth and the military interpretation; the full monograph has not been independently reviewed for this account.
-[^penestai-lewis]: David M. Lewis, [The local slave systems of Ancient Greece](https://www.research.ed.ac.uk/en/publications/the-local-slave-systems-of-ancient-greece/), in *Voiceless, Invisible, and Countless: The Experience of Subordinates in Greece, 800–300 BC* (2024), pp. 155–183; author/repository summary of the evidence and argument.
-[^penestai-hodkinson]: Stephen Hodkinson, [Self-Reproducing Slaveries in Classical Greece: Similarities and Differences](https://academic.oup.com/edited-volume/40302/chapter-abstract/512484321), *The Oxford Handbook of Greek and Roman Slaveries* (2025), chapter summary. The comparison concerns several distinct local systems, not a single pan-Greek legal status.
+
+[^penestai-lewis]: David M. Lewis, [The local slave systems of Ancient Greece](https://www.research.ed.ac.uk/en/publications/the-local-slave-systems-of-ancient-greece/), in _Voiceless, Invisible, and Countless: The Experience of Subordinates in Greece, 800–300 BC_ (2024), pp. 155–183; author/repository summary of the evidence and argument.
+
+[^penestai-hodkinson]: Stephen Hodkinson, [Self-Reproducing Slaveries in Classical Greece: Similarities and Differences](https://academic.oup.com/edited-volume/40302/chapter-abstract/512484321), _The Oxford Handbook of Greek and Roman Slaveries_ (2025), chapter summary. The comparison concerns several distinct local systems, not a single pan-Greek legal status.
+
 [^dodona-corpus]: UNESCO International Centre for Documentary Heritage, [The lead tablets of the Dodona Oracle](https://www.unescoicdh.org/eng/sub.php?code1=00000004&code2=00000057&listCnt=10&menukey=289&mod=view&no=117519), Memory of the World register entry, dates, corpus, topics and language variation.
+
 [^dodona-person]: Sapfo Athanasopoulou, National Archaeological Museum, Athens, [Seeking answers from the Gods](https://www.namuseum.gr/en/monthly_artefact/seeking-answers-from-the-gods/), December 2025; tablet Kar. 865/1, provenance, measurements, date and paraphrase of the principal question. The consultation procedure remains a separate interpretive question.
+
 [^kassope-setting]: Municipality of Preveza, [Archaeological site of Cassope](https://discoverpreveza.gr/archeological-site-cassope/?lang=en), setting, foundation, civic buildings and regional connections.
-[^kassope-history]: *Oxford Classical Dictionary*, [Cassope](https://academic.oup.com/edited-volume/61673/chapter-abstract/548508728), historical outline of alliance and league membership, Roman reprisals, continued occupation and incorporation into Nicopolis.
+
+[^kassope-history]: _Oxford Classical Dictionary_, [Cassope](https://academic.oup.com/edited-volume/61673/chapter-abstract/548508728), historical outline of alliance and league membership, Roman reprisals, continued occupation and incorporation into Nicopolis.
+
 [^kassope-houses]: Ephorate of Antiquities of Preveza, [The Archaeological Site of Kassope](https://www.culture.gov.gr/DocLib/%CE%9A%CE%91%CE%A3%CE%A3%CE%A3%CE%A9%CE%A0%CE%97-%CE%9F%CE%94%CE%97%CE%93%CE%9F%CE%A3.pdf), 2015, especially pp. 37–45 for house construction, remodeling, craft activity and drainage. The guide's room labels are archaeological interpretations, and household use could change.

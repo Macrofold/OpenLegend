@@ -8,13 +8,13 @@ This profile extends [Byzantium and the connected Mediterranean](../../regions/0
 
 ## Get oriented
 
-| Local setting | Useful window | A way into everyday life |
-| --- | --- | --- |
-| Ragusa/Dubrovnik, on today's Croatian coast | Fourteenth–fifteenth centuries | Water collection, cloth production, household service and a restricted governing elite |
-| Konavle and Vitaljina, southeast of Ragusa | First half of the fifteenth century | Village roads, ponds, land registers and changes in ownership |
-| Novo Brdo, in present-day Kosovo, under medieval Serbian rulers | Fourteenth century–1455 | Mining expertise, food supply, small debts and cooking equipment |
-| Cherven, above the Cherni Lom in today's Bulgaria | Especially thirteenth–fourteenth centuries | A rocky urban site, workshops, water passages and church institutions |
-| Tarnovo, today's Veliko Tarnovo, Bulgaria | Especially the fourteenth century | Locally made tableware and a named scribe working in Slavonic and Cyrillic |
+| Local setting                                                   | Useful window                              | A way into everyday life                                                               |
+| --------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Ragusa/Dubrovnik, on today's Croatian coast                     | Fourteenth–fifteenth centuries             | Water collection, cloth production, household service and a restricted governing elite |
+| Konavle and Vitaljina, southeast of Ragusa                      | First half of the fifteenth century        | Village roads, ponds, land registers and changes in ownership                          |
+| Novo Brdo, in present-day Kosovo, under medieval Serbian rulers | Fourteenth century–1455                    | Mining expertise, food supply, small debts and cooking equipment                       |
+| Cherven, above the Cherni Lom in today's Bulgaria               | Especially thirteenth–fourteenth centuries | A rocky urban site, workshops, water passages and church institutions                  |
+| Tarnovo, today's Veliko Tarnovo, Bulgaria                       | Especially the fourteenth century          | Locally made tableware and a named scribe working in Slavonic and Cyrillic             |
 
 ## 1. Ragusa: public water, private households and unequal freedom
 
@@ -84,7 +84,7 @@ The finds give cooking and cleaning a place beside extraction and commerce. They
 
 ![Aerial view of Cherven's excavated buildings and standing tower on a narrow rocky ridge above wooded river bends](https://www.museumruse.com/wp-content/uploads/2021/07/cherven2-800x533.jpg)
 
-*Cherven, a major thirteenth–fourteenth-century center of the Second Bulgarian Empire. Modern photograph supplied by the Regional History Museum, Ruse; no individual photographer or open reuse license is stated. Reference illustration only. [Museum account and gallery](https://www.museumruse.com/portfolio-items/cherven/). The exposed foundations, standing tower, protective roof and visitor paths belong to the site's present appearance; the surrounding gorge makes the constraints of the location visible.*
+_Cherven, a major thirteenth–fourteenth-century center of the Second Bulgarian Empire. Modern photograph supplied by the Regional History Museum, Ruse; no individual photographer or open reuse license is stated. Reference illustration only. [Museum account and gallery](https://www.museumruse.com/portfolio-items/cherven/). The exposed foundations, standing tower, protective roof and visitor paths belong to the site's present appearance; the surrounding gorge makes the constraints of the location visible._
 
 **Cherven**, above the **Cherni Lom**, spread across a rocky plateau and its foot. The fortified upper area contained the residence of a local lord; residences and workshops made the settlement more than a military enclosure. Ironworking, goldsmithing and building crafts formed part of its economy. After **1235**, it was an episcopal center, connected with rock monasteries in the surrounding landscape.[^cherven-museum]
 
@@ -121,20 +121,36 @@ To understand a family living through a change of rule, ask several connected qu
 
 ## Sources and further reading
 
-[^ragusa-water]: Irena Ipšić and Ivana Lazarević, [Water in the urban space of Dubrovnik](https://hrcak.srce.hr/en/clanak/329152), *Povijesni prilozi* 38, no. 56 (2019), pp. 181–198, DOI 10.22586/pp.v56i1.8405. [Full text](https://hrcak.srce.hr/en/file/329152), on shortages, transport, cloth production, fountains and urban geography.
+[^ragusa-water]: Irena Ipšić and Ivana Lazarević, [Water in the urban space of Dubrovnik](https://hrcak.srce.hr/en/clanak/329152), _Povijesni prilozi_ 38, no. 56 (2019), pp. 181–198, DOI 10.22586/pp.v56i1.8405. [Full text](https://hrcak.srce.hr/en/file/329152), on shortages, transport, cloth production, fountains and urban geography.
+
 [^ragusa-aqueduct]: Vodovod Dubrovnik, [Povijest vodovoda](https://vodovod-dubrovnik.hr/povijest-vodovoda/), municipal water supplier's history, spring source, designer and the 1438 water system. Distinguish operation of the aqueduct from contracts and completion dates for individual fountains.
-[^ragusa-council]: Nenad Vekarić, [The Proportion of the Ragusan Nobility at the Closing of the Major Council in 1332](https://hrcak.srce.hr/en/87492), *Dubrovnik Annals* 16 (2012), pp. 7–22. The article's numerical reconstruction of the noble population is not required for the institutional point used here.
-[^ragusa-servants]: Paola Pinelli, [From Dubrovnik (Ragusa) to Florence: Observations on the Recruiting of Domestic Servants in the Fifteenth Century](https://hrcak.srce.hr/file/50677), *Dubrovnik Annals* 12 (2008), pp. 57–71, especially pp. 61–63 and 69–70. The 1416 regulation and subsequent restrictions must be read alongside continuing transactions. Vukosava's case is recorded through the people arranging her purchase and transport.
-[^konavle]: Niko Kapetanić, [The Distribution of Land in Vitaljina in the Fifteenth Century](https://hrcak.srce.hr/en/clanak/18156), *Anali Zavoda za povijesne znanosti HAZU u Dubrovniku* 37 (1999), pp. 9–31, English summary of the land-register study.
+
+[^ragusa-council]: Nenad Vekarić, [The Proportion of the Ragusan Nobility at the Closing of the Major Council in 1332](https://hrcak.srce.hr/en/87492), _Dubrovnik Annals_ 16 (2012), pp. 7–22. The article's numerical reconstruction of the noble population is not required for the institutional point used here.
+
+[^ragusa-servants]: Paola Pinelli, [From Dubrovnik (Ragusa) to Florence: Observations on the Recruiting of Domestic Servants in the Fifteenth Century](https://hrcak.srce.hr/file/50677), _Dubrovnik Annals_ 12 (2008), pp. 57–71, especially pp. 61–63 and 69–70. The 1416 regulation and subsequent restrictions must be read alongside continuing transactions. Vukosava's case is recorded through the people arranging her purchase and transport.
+
+[^konavle]: Niko Kapetanić, [The Distribution of Land in Vitaljina in the Fifteenth Century](https://hrcak.srce.hr/en/clanak/18156), _Anali Zavoda za povijesne znanosti HAZU u Dubrovniku_ 37 (1999), pp. 9–31, English summary of the land-register study.
+
 [^novo-archaeology]: Marko Popović and Gordana Simić, [Fortifications of the Medieval Town of Novo Brdo](https://www.academia.edu/44499764/Utvrdjenja_srednjovekovnog_grada_Novog_Brda_Fortifications_of_the_Medieval_Town_of_Novo_Brdo_2020_), Institute for the Protection of Cultural Monuments of Serbia, Studies and Monographs 20 (2020), ISBN 978-86-6299-038-9, historical introduction and discussion of the settlement and churches. Specific sections, rather than the entire volume, inform this profile.
+
 [^novo-economy]: Desanka Kovačević-Kojić and Srđan Rudić, [Trade and Economy in Medieval Serbia](https://www.iib.ac.rs/ZR/assets/files/ZR9788677431600.R033.pdf), pp. 33–54, DOI 10.34298/ZR9788677431600.R033, especially the discussion of mining-town markets, regulations and agricultural exchange.
-[^novo-experts]: Miloš Ivanović, [“Boni Homines” of Despot Stefan Lazarević's Novo Brdo Legal Codes](https://www.ceeol.com/search/article-detail?id=421091), *Istorijski časopis* 64 (2015), pp. 159–187, accessible research summary. Different legal contexts used the designation for different kinds of authoritative people.
+
+[^novo-experts]: Miloš Ivanović, [“Boni Homines” of Despot Stefan Lazarević's Novo Brdo Legal Codes](https://www.ceeol.com/search/article-detail?id=421091), _Istorijski časopis_ 64 (2015), pp. 159–187, accessible research summary. Different legal contexts used the designation for different kinds of authoritative people.
+
 [^novo-code]: Andreja Katančević, [Dating of Mining Law of Despot Stefan and Contents of Its Cyrillic Manuscript](https://www.ceeol.com/search/article-detail?id=544160), 2016, accessible research summary; compare the dating discussion in the [regional overview](../../regions/03-byzantium-and-the-connected-mediterranean.md#novo-brdo-specialists-mining-law-and-urban-authority).
+
 [^novo-debt]: Miloš Ivanović, [A Contribution to the Study of Incomes and Prices in Medieval Serbia (14th and 15th Centuries)](https://www.iib.ac.rs/ZR/assets/files/ZR9788677431600.I129.pdf), pp. 129–168, DOI 10.34298/ZR9788677431600.I129, especially pp. 156–157 on Lukarević's account book, debtors and guarantors, and changes in debt regulation. “More than 1,200” counts both debtors and guarantors, not 1,200 separate mining households.
-[^novo-pottery]: Vesna Bikić, “Pottery from Novo Brdo: A View at Pottery Technology, Use and Style in the Late Middle Ages,” in Popović and Simić, *Fortifications of the Medieval Town of Novo Brdo* (2020), especially pp. 318–322, accessible in the [same volume](https://www.academia.edu/44499764/Utvrdjenja_srednjovekovnog_grada_Novog_Brda_Fortifications_of_the_Medieval_Town_of_Novo_Brdo_2020_). Shape and residues support interpretations of heating and food consistency, not a complete menu.
+
+[^novo-pottery]: Vesna Bikić, “Pottery from Novo Brdo: A View at Pottery Technology, Use and Style in the Late Middle Ages,” in Popović and Simić, _Fortifications of the Medieval Town of Novo Brdo_ (2020), especially pp. 318–322, accessible in the [same volume](https://www.academia.edu/44499764/Utvrdjenja_srednjovekovnog_grada_Novog_Brda_Fortifications_of_the_Medieval_Town_of_Novo_Brdo_2020_). Shape and residues support interpretations of heating and food consistency, not a complete menu.
+
 [^cherven-museum]: Regional History Museum, Ruse, [Medieval town of Cherven](https://www.museumruse.com/portfolio-items/cherven/), Bulgarian museum account of the settlement, crafts, episcopal status and excavation; also the source of the modern aerial photograph.
+
 [^cherven-tourism]: Ministry of Tourism, Bulgaria, [Medieval Fortified Town of Cherven](https://www.tourism.government.bg/en/tourist-destinations/2804/5514), routes, settlement topography, water passages and continued administrative functions after 1388.
-[^bulgarian-pottery]: Georgi Sengalevich, [The Bulgarian group of sgraffito ceramics with underglaze monograms: characteristics and problems](https://publications.naim.bg/index.php/CBA/article/view/261), *Contributions to Bulgarian Archaeology* 10 (2020), pp. 185–208; accessible research abstract on production, forms, distribution and institutional assemblages. The inference about restricted circulation concerns this particular marked ceramic group, not all Bulgarian glazed pottery.
-[^cherven-pottery]: Georgi Sengalevich, [Glazed ceramics with sgraffito decoration of underglaze monograms from the medieval Bulgarian town of Cherven](https://publications.naim.bg/index.php/CBA/article/view/548), *Contributions to Bulgarian Archaeology* 15 (2025), pp. 107–126, DOI 10.53250/cba15.107-126; published summary. The readings of the monograms and the identification of a monastery and episcopal residence are expressly tentative.
+
+[^bulgarian-pottery]: Georgi Sengalevich, [The Bulgarian group of sgraffito ceramics with underglaze monograms: characteristics and problems](https://publications.naim.bg/index.php/CBA/article/view/261), _Contributions to Bulgarian Archaeology_ 10 (2020), pp. 185–208; accessible research abstract on production, forms, distribution and institutional assemblages. The inference about restricted circulation concerns this particular marked ceramic group, not all Bulgarian glazed pottery.
+
+[^cherven-pottery]: Georgi Sengalevich, [Glazed ceramics with sgraffito decoration of underglaze monograms from the medieval Bulgarian town of Cherven](https://publications.naim.bg/index.php/CBA/article/view/548), _Contributions to Bulgarian Archaeology_ 15 (2025), pp. 107–126, DOI 10.53250/cba15.107-126; published summary. The readings of the monograms and the identification of a monastery and episcopal residence are expressly tentative.
+
 [^tarnovo-gospels]: British Library, [Add MS 39627: Gospels of Tsar Ivan Alexander](https://searcharchives.bl.uk/catalog/040-002059249), catalogue description, date, script, language, colophon, decoration and named scribe; compare the [UNESCO Memory of the World nomination](https://media.unesco.org/sites/default/files/webform/mow001/bulgariauk_gospels_eng.pdf), especially pp. 3–5.
-[^ragusa-transition]: Piotr Wróbel, [Selected aspects of the economic activity of the citizens of Dubrovnik (Ragusa) in the territories of the Ottoman Empire in the fifteenth and early sixteenth centuries](https://pressto.amu.edu.pl/index.php/bp/article/view/31728), *Balcanica Posnaniensia. Acta et studia* 29 (2022), research summary of differing trajectories in metals, salt, grain and regional commerce.
+
+[^ragusa-transition]: Piotr Wróbel, [Selected aspects of the economic activity of the citizens of Dubrovnik (Ragusa) in the territories of the Ottoman Empire in the fifteenth and early sixteenth centuries](https://pressto.amu.edu.pl/index.php/bp/article/view/31728), _Balcanica Posnaniensia. Acta et studia_ 29 (2022), research summary of differing trajectories in metals, salt, grain and regional commerce.

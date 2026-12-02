@@ -6,13 +6,13 @@ Read this profile beside [Iran and Anatolian craft cities](03-iran-and-anatolian
 
 ## Get oriented: different places, different useful evidence
 
-| Local setting | Main window used here | A useful way into its history |
-| --- | --- | --- |
-| Ani, above the Akhurian / Arpa River | Tenth–fourteenth centuries | Changing rulers, a defensible commercial city, and religious gifts funded through very practical assets |
-| Dvin, in the Ararat plain | Eleventh–fourteenth centuries, within a longer urban history | Fields and orchards, ceramics, built interiors, food preparation, and changing occupation |
-| Dmanisi, in Kvemo Kartli | Twelfth–fourteenth centuries | Crafts, river access, Georgian royal rule, multilingual memorials, and neighboring religious communities |
-| Ambroyi and Arai-Bazarjugh, Kasakh Valley | Thirteenth–fourteenth centuries | Village ovens, stores, adornment, and the work that supported travelers at an adjoining inn |
-| Georgian literary culture | Around 1200 | Friendship, romantic love, royal patronage, and a vernacular epic with Persian literary connections |
+| Local setting                             | Main window used here                                        | A useful way into its history                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Ani, above the Akhurian / Arpa River      | Tenth–fourteenth centuries                                   | Changing rulers, a defensible commercial city, and religious gifts funded through very practical assets  |
+| Dvin, in the Ararat plain                 | Eleventh–fourteenth centuries, within a longer urban history | Fields and orchards, ceramics, built interiors, food preparation, and changing occupation                |
+| Dmanisi, in Kvemo Kartli                  | Twelfth–fourteenth centuries                                 | Crafts, river access, Georgian royal rule, multilingual memorials, and neighboring religious communities |
+| Ambroyi and Arai-Bazarjugh, Kasakh Valley | Thirteenth–fourteenth centuries                              | Village ovens, stores, adornment, and the work that supported travelers at an adjoining inn              |
+| Georgian literary culture                 | Around 1200                                                  | Friendship, romantic love, royal patronage, and a vernacular epic with Persian literary connections      |
 
 ## 1. Ani: a commercial city under successive powers
 
@@ -26,7 +26,7 @@ In **1215**, Tigran Honents endowed the church and monastery of Saint Gregory. H
 
 ![Saint Gregory of Tigran Honents at Ani, with carved stone arcades and surviving painted surfaces](https://upload.wikimedia.org/wikipedia/commons/1/1d/20110419_Saint_Gregory_%28Tigran_Honents%29_Ani_Turkey.jpg)
 
-*Saint Gregory of Tigran Honents, Ani; founded in 1215, photographed on 19 April 2011 by Georgios Giannopoulos / Ggia. [Source and credit](https://commons.wikimedia.org/wiki/File:20110419_Saint_Gregory_%28Tigran_Honents%29_Ani_Turkey.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), image unmodified. The photograph shows the surviving building with later alterations and modern protective work, not its complete medieval appearance.*
+Saint Gregory of Tigran Honents, Ani; founded in 1215, photographed on 19 April 2011 by Georgios Giannopoulos / Ggia. [Source and credit](https://commons.wikimedia.org/wiki/File:20110419_Saint_Gregory_%28Tigran_Honents%29_Ani_Turkey.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), image unmodified. The photograph shows the surviving building with later alterations and modern protective work, not its complete medieval appearance.
 
 This makes “wealth from trade” concrete. Wealth could mean a claim on a building's use, a portion of a productive facility, or recurring income from an activity. A monastery's support came through people who worked land, served guests, processed produce, or occupied shops. The inscriptions speak from donors' perspectives, but they expose a larger network of labor and obligations around a named building.
 
@@ -98,14 +98,14 @@ Read a literary work for its ideals, tensions, and imaginative possibilities. It
 
 ## What these local worlds help explain
 
-| Everyday relationship | What the cases reveal |
-| --- | --- |
-| City and countryside | Orchards, grain, livestock, and village labor supported urban consumption and movement |
-| Trade and ownership | Income could come through shares, recurring rights, shops, inns, and productive facilities |
-| Religion and resources | Gifts and memorials joined spiritual concerns to property, labor, construction, and family remembrance |
-| Local and distant craftsmanship | Households could use local cooking vessels alongside objects or styles moving through wider networks |
+| Everyday relationship                 | What the cases reveal                                                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| City and countryside                  | Orchards, grain, livestock, and village labor supported urban consumption and movement                                  |
+| Trade and ownership                   | Income could come through shares, recurring rights, shops, inns, and productive facilities                              |
+| Religion and resources                | Gifts and memorials joined spiritual concerns to property, labor, construction, and family remembrance                  |
+| Local and distant craftsmanship       | Households could use local cooking vessels alongside objects or styles moving through wider networks                    |
 | Political authority and cultural life | A change of ruler did not automatically erase languages, craft traditions, religious communities, or existing buildings |
-| Travel and hospitality | People who stayed in one place helped make other people's journeys possible |
+| Travel and hospitality                | People who stayed in one place helped make other people's journeys possible                                             |
 
 ## Open Legend notes — interpretation, not historical claims
 
@@ -119,13 +119,23 @@ Read a literary work for its ideals, tensions, and imaginative possibilities. It
 ## Sources and further reading
 
 [^ani]: UNESCO World Heritage Centre, [Archaeological Site of Ani](https://whc.unesco.org/en/list/1518/), statement of significance and archaeological components. The site's long decline is distinguished from a single destructive event.
-[^franklin]: Kate Franklin, [*Everyday Cosmopolitanisms: Living the Silk Road in Medieval Armenia*](https://www.ucpress.edu/book/9780520380929/everyday-cosmopolitanisms), University of California Press, 2021; [open-access full text](https://webfiles.ucpress.edu/oa/9780520380936_WEB.pdf), especially pp. 55–61 and 118–119. Relevant text read in the publisher's PDF, including the endowment and village–inn comparison.
-[^dvin-farming]: Ruben Hovsepyan, [Preliminary observations on the agricultural economy of Dvin](https://archaeopresspublishing.com/ojs/index.php/aramazd/article/view/3301), *ARAMAZD* 19 (2025), 237–245, [doi:10.32028/ajnes-vol-19-pp.237-245](https://doi.org/10.32028/ajnes-vol-19-pp.237-245). Public abstract consulted; evidence from several periods does not fix the economic share of farming in a single year.
-[^dvin-ceramics]: Anna Ballian, entries 17–18 in Helen C. Evans, ed., [*Armenia: Art, Religion, and Trade in the Middle Ages*](https://resources.metmuseum.org/resources/metpublications/pdf/Armenia_Art_Religion_and_Trade_in_the_Middle_Ages.pdf), Metropolitan Museum of Art, 2018, pp. 63–65; compare the [exhibition object record](https://www.metmuseum.org/art/collection/search/738015), History Museum of Armenia 2197-246. Excavation at Dvin is not equated with proven local manufacture.
-[^dvin-2023]: Hamlet Petrosyan et al., [The Armenian-Italian Joint Expedition to Dvin: Report of 2023 Activities](https://edizionicafoscari.unive.it/en/edizioni4/riviste/armeniaca/2024/1/the-armenian-italian-joint-expedition-to-dvin/), *Armeniaca* 3 (2024), 199–268, [doi:10.30687/arm/2974-6051/2024/01/007](https://doi.org/10.30687/arm/2974-6051/2024/01/007), especially pp. 232–234 and 249–251. Relevant building and faunal sections read in the full report; the worked ankle bone is not assigned an unproven gaming function.
-[^dvin-reorganization]: Elisa Pruno, [Studying ceramics according to the stratigraphic method: Some examples from the Dvin case-study](https://flore.unifi.it/handle/2158/1448274), *ARAMAZD* 19 (2025), 351–365, [doi:10.32028/ajnes-vol-19-pp.351-365](https://doi.org/10.32028/ajnes-vol-19-pp.351-365). Public abstract and research scope; planned work is not treated as a completed result.
+
+[^franklin]: Kate Franklin, [_Everyday Cosmopolitanisms: Living the Silk Road in Medieval Armenia_](https://www.ucpress.edu/book/9780520380929/everyday-cosmopolitanisms), University of California Press, 2021; [open-access full text](https://webfiles.ucpress.edu/oa/9780520380936_WEB.pdf), especially pp. 55–61 and 118–119. Relevant text read in the publisher's PDF, including the endowment and village–inn comparison.
+
+[^dvin-farming]: Ruben Hovsepyan, [Preliminary observations on the agricultural economy of Dvin](https://archaeopresspublishing.com/ojs/index.php/aramazd/article/view/3301), _ARAMAZD_ 19 (2025), 237–245, [doi:10.32028/ajnes-vol-19-pp.237-245](https://doi.org/10.32028/ajnes-vol-19-pp.237-245). Public abstract consulted; evidence from several periods does not fix the economic share of farming in a single year.
+
+[^dvin-ceramics]: Anna Ballian, entries 17–18 in Helen C. Evans, ed., [_Armenia: Art, Religion, and Trade in the Middle Ages_](https://resources.metmuseum.org/resources/metpublications/pdf/Armenia_Art_Religion_and_Trade_in_the_Middle_Ages.pdf), Metropolitan Museum of Art, 2018, pp. 63–65; compare the [exhibition object record](https://www.metmuseum.org/art/collection/search/738015), History Museum of Armenia 2197-246. Excavation at Dvin is not equated with proven local manufacture.
+
+[^dvin-2023]: Hamlet Petrosyan et al., [The Armenian-Italian Joint Expedition to Dvin: Report of 2023 Activities](https://edizionicafoscari.unive.it/en/edizioni4/riviste/armeniaca/2024/1/the-armenian-italian-joint-expedition-to-dvin/), _Armeniaca_ 3 (2024), 199–268, [doi:10.30687/arm/2974-6051/2024/01/007](https://doi.org/10.30687/arm/2974-6051/2024/01/007), especially pp. 232–234 and 249–251. Relevant building and faunal sections read in the full report; the worked ankle bone is not assigned an unproven gaming function.
+
+[^dvin-reorganization]: Elisa Pruno, [Studying ceramics according to the stratigraphic method: Some examples from the Dvin case-study](https://flore.unifi.it/handle/2158/1448274), _ARAMAZD_ 19 (2025), 351–365, [doi:10.32028/ajnes-vol-19-pp.351-365](https://doi.org/10.32028/ajnes-vol-19-pp.351-365). Public abstract and research scope; planned work is not treated as a completed result.
+
 [^dmanisi]: Georgian National Academy of Sciences, [Dmanisi Archaeological Site](https://georgianencyclopedia.ge/index.php/en/form_eng/731), site history, excavated infrastructure, and crafts. Later raids and occupation are retained rather than adopting an absolute fourteenth-century abandonment.
-[^dmanisi-epigraphy]: Jimsher Chkhvimiani, Harutyun Khudanyan, and Vladimer Kekelia, [Dmanisi medieval necropolis—new epigraphic evidence](https://archaeopresspublishing.com/ojs/index.php/aramazd/article/view/3294), *ARAMAZD* 19 (2025), 89–111, [doi:10.32028/ajnes-vol-19-pp.89-111](https://doi.org/10.32028/ajnes-vol-19-pp.89-111); [author-deposited text](https://www.academia.edu/150256249/Dmanisi_medieval_necropolis_new_epigraphic_evidence), especially pp. 92–108. Proposed ethnic and confessional identifications are distinguished from inscriptions and excavated structures.
+
+[^dmanisi-epigraphy]: Jimsher Chkhvimiani, Harutyun Khudanyan, and Vladimer Kekelia, [Dmanisi medieval necropolis—new epigraphic evidence](https://archaeopresspublishing.com/ojs/index.php/aramazd/article/view/3294), _ARAMAZD_ 19 (2025), 89–111, [doi:10.32028/ajnes-vol-19-pp.89-111](https://doi.org/10.32028/ajnes-vol-19-pp.89-111); [author-deposited text](https://www.academia.edu/150256249/Dmanisi_medieval_necropolis_new_epigraphic_evidence), especially pp. 92–108. Proposed ethnic and confessional identifications are distinguished from inscriptions and excavated structures.
+
 [^ambroyi]: Frina Babayan, Kathryn Franklin, and Tasha Vorderstrasse, “Ambroyi, Armenia,” [Oriental Institute Annual Report 2014–2015](https://isac.uchicago.edu/publications/annual-report-2014-2015), pp. 14–20. The institute's current publication page provides the report download. Thirteenth–fourteenth-century deposits are separated from nearby seventeenth–eighteenth-century remains; storage functions and workshop organization remain archaeological interpretations.
+
 [^rustaveli-unesco]: UNESCO, [Manuscript Collection of Shota Rustaveli's Poem “Knight in the Panther's Skin”](https://www.unesco.org/en/memory-world/manuscript-collection-shota-rustavelis-poem-knight-panthers-skin); UK National Commission for UNESCO, [collection entry](https://unesco.org.uk/our-network/memory-of-the-world/knight-in-the-panthers-skin). The work's medieval composition is distinct from the dates of its surviving copies.
-[^rustaveli-study]: Dianne Ecklund Farrell, [Courtly Love in the Caucasus: Rustaveli's Georgian Epic, *The Knight in the Panther Skin*](https://carlbeckpapers.pitt.edu/ojs/cbp/article/view/191), *The Carl Beck Papers* 2205 (2012), [doi:10.5195/cbp.2012.191](https://doi.org/10.5195/cbp.2012.191). Public abstract consulted; the comparative explanation is the author's argument, not an established universal origin for courtly love.
+
+[^rustaveli-study]: Dianne Ecklund Farrell, [Courtly Love in the Caucasus: Rustaveli's Georgian Epic, _The Knight in the Panther Skin_](https://carlbeckpapers.pitt.edu/ojs/cbp/article/view/191), _The Carl Beck Papers_ 2205 (2012), [doi:10.5195/cbp.2012.191](https://doi.org/10.5195/cbp.2012.191). Public abstract consulted; the comparative explanation is the author's argument, not an established universal origin for courtly love.

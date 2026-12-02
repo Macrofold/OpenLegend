@@ -10,15 +10,15 @@ For a closer look at Venetian institutions and daily infrastructure, see [Floren
 
 The [Iberian cities and frontiers profile](../profiles/europe-americas/01-iberian-cities-and-frontiers.md) adds the western Mediterranean's Nasrid households, Catalan shipbuilding, religious communities, and institutions.
 
-Byzantium was the continuing eastern Roman state. Its inhabitants could call themselves *Rhomaioi*, Romans; “Byzantine” is the later historian's label. Constantinople connected the Black Sea with the Mediterranean and retained an imperial court, Christian institutions and Roman legal inheritance. The empire's territory changed enormously. A sixth-century mosaic from Egypt, an eleventh-century Constantinopolitan casket and a fourteenth-century Balkan church do not describe one unchanged society.[^1]
+Byzantium was the continuing eastern Roman state. Its inhabitants could call themselves _Rhomaioi_, Romans; “Byzantine” is the later historian's label. Constantinople connected the Black Sea with the Mediterranean and retained an imperial court, Christian institutions and Roman legal inheritance. The empire's territory changed enormously. A sixth-century mosaic from Egypt, an eleventh-century Constantinopolitan casket and a fourteenth-century Balkan church do not describe one unchanged society.[^1]
 
 Three settings are especially useful to compare:
 
-| Setting | Historical character | What distinguishes it visually and socially |
-| --- | --- | --- |
-| Middle Byzantine towns and countryside, c. 843–1204 | Imperial administration alongside villages, estates, monasteries and trading centers | Domed churches, brick and stone, painted or mosaic interiors, seals, layered garments and a strong distinction between expensive portable art and ordinary household goods |
-| Norman Sicily, 1130–1194 | A Latin Christian monarchy employing and patronizing different cultural traditions | Western, Islamic and Byzantine spatial and decorative forms appear within the same courtly building complexes; Arabic, Greek and Latin cultural histories intersect |
-| Venice and eastern Mediterranean ports, later Middle Ages | A maritime republic negotiating trade, war and privileges with neighboring powers | Ships, warehouses, trading lodgings, interpreters, imported textiles and objects assembled into local tastes |
+| Setting                                                   | Historical character                                                                 | What distinguishes it visually and socially                                                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Middle Byzantine towns and countryside, c. 843–1204       | Imperial administration alongside villages, estates, monasteries and trading centers | Domed churches, brick and stone, painted or mosaic interiors, seals, layered garments and a strong distinction between expensive portable art and ordinary household goods |
+| Norman Sicily, 1130–1194                                  | A Latin Christian monarchy employing and patronizing different cultural traditions   | Western, Islamic and Byzantine spatial and decorative forms appear within the same courtly building complexes; Arabic, Greek and Latin cultural histories intersect        |
+| Venice and eastern Mediterranean ports, later Middle Ages | A maritime republic negotiating trade, war and privileges with neighboring powers    | Ships, warehouses, trading lodgings, interpreters, imported textiles and objects assembled into local tastes                                                               |
 
 The first row draws on Byzantine material culture; Sicily and Venice are distinct cases, not provinces of the same “Mediterranean culture.”[^2][^3]
 
@@ -45,7 +45,7 @@ Household descriptions and surviving objects include beds and bedding, tables, s
 
 ![An eleventh-century Byzantine cross base in the shape of a small domed church](https://images.metmuseum.org/CRDImages/md/original/DT209321.jpg)
 
-*A portable cross base, eleventh century, attributed tentatively to Constantinople or Asia Minor; copper alloy. It miniaturizes a domed, equal-armed church plan. This is a ritual object, not a scale survey of all Byzantine buildings. The Met, 62.10.8, Public Domain.*[^8]
+_A portable cross base, eleventh century, attributed tentatively to Constantinople or Asia Minor; copper alloy. It miniaturizes a domed, equal-armed church plan. This is a ritual object, not a scale survey of all Byzantine buildings. The Met, 62.10.8, Public Domain._[^8]
 
 **Architecture to notice:** exterior mass and interior experience can differ sharply. A small brick-and-stone church might hold intense painted color, lamps and reflective surfaces. Enamel offered another kind of richness: glass fused to metal compartments. A study of ninth–twelfth-century Byzantine enamel treats the rare technical skill of making it as part of its political and cultural prestige.[^9]
 
@@ -73,7 +73,7 @@ Christian devotional images, saints and monasteries were central, while argument
 
 ![Byzantine ivory casket with carved figures](https://images.metmuseum.org/CRDImages/md/original/DP-424-001.jpg)
 
-*Casket with Warriors and Dancers, Constantinople, eleventh century; ivory and bone with gilded copper mounts. Its classical imagery recalls Dionysian traditions within a Christian imperial setting. The Met, 17.190.239, Public Domain.*[^15]
+_Casket with Warriors and Dancers, Constantinople, eleventh century; ivory and bone with gilded copper mounts. Its classical imagery recalls Dionysian traditions within a Christian imperial setting. The Met, 17.190.239, Public Domain._[^15]
 
 Byzantine sacred chant was fundamentally vocal and monophonic: an elaborated melody is not the same thing as several independent melodic parts. Living chant traditions provide evidence of inheritance and continuing change, not a recording of medieval performance. Church music survives much more clearly in notation and institutional transmission than ordinary secular music.[^16]
 
@@ -83,7 +83,7 @@ Religious festivals could gather traders, pilgrims, neighbors and entertainers. 
 
 ![An ivory rook represented by two mounted figures](https://images.metmuseum.org/CRDImages/is/original/DT10736.jpg)
 
-*Chess rook, eleventh–twelfth century, ivory. The Met discusses chess's transmission to Spain through Islamic lands and its use across religious communities; many Islamic pieces were abstract, while this one is figural. The Met, 1974.207, Public Domain. The collection record, rather than the photograph alone, supplies the dating and interpretation.*[^18]
+_Chess rook, eleventh–twelfth century, ivory. The Met discusses chess's transmission to Spain through Islamic lands and its use across religious communities; many Islamic pieces were abstract, while this one is figural. The Met, 1974.207, Public Domain. The collection record, rather than the photograph alone, supplies the dating and interpretation._[^18]
 
 Merchants, soldiers, diplomats, pilgrims, students and displaced people traveled for different reasons. A passenger might negotiate space on a trading vessel rather than buy passage on a dedicated passenger service. Weather, supplies, repairs and intermediate stops shaped the journey. Do not turn a single historical travel account into a universal daily movement speed.[^19]
 
@@ -119,13 +119,13 @@ These cases broaden the setting beyond a single eastern/western divide: coastal 
 
 ## Events that change the setting
 
-| Date or period | Why it matters |
-| --- | --- |
-| 843 | Restoration of icons marks a conventional beginning of the Middle Byzantine period. |
-| 1130–1194 | Norman Sicily's monumental ensemble offers a particularly visible case of combined artistic traditions. |
-| 1204 | The Fourth Crusade captures Constantinople; the subsequent Latin occupation changes the region's political geography. |
-| 1261 | Byzantine imperial rule returns to Constantinople, with a much reduced and contested territorial base. |
-| 1453 | Ottoman conquest of Constantinople ends that imperial state; artistic and religious traditions continue beyond it. |
+| Date or period | Why it matters                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 843            | Restoration of icons marks a conventional beginning of the Middle Byzantine period.                                   |
+| 1130–1194      | Norman Sicily's monumental ensemble offers a particularly visible case of combined artistic traditions.               |
+| 1204           | The Fourth Crusade captures Constantinople; the subsequent Latin occupation changes the region's political geography. |
+| 1261           | Byzantine imperial rule returns to Constantinople, with a much reduced and contested territorial base.                |
+| 1453           | Ottoman conquest of Constantinople ends that imperial state; artistic and religious traditions continue beyond it.    |
 
 These landmarks summarize the chronological sources above; they are not a claim that daily customs changed overnight.[^1][^2]
 
@@ -141,29 +141,53 @@ These landmarks summarize the chronological sources above; they are not a claim 
 The chapter draws on material culture and institutional summaries more heavily than population-wide social data. Surviving elite art is overrepresented. Oxford chapter abstracts are used only for the claims visible in their summaries; they do not stand in for a full reading of the books.
 
 [^1]: Sarah T. Brooks, The Met, [Byzantium (ca. 330–1453)](https://www.metmuseum.org/essays/byzantium-ca-330-1453). Used for identity and political/art-historical chronology, not a complete social survey.
+
 [^2]: UNESCO, [Arab-Norman Palermo and the Cathedral Churches of Cefalú and Monreale](https://whc.unesco.org/en/list/1487/). Monumental evidence for cultural combination; its celebratory heritage language does not establish universal equality or permanent peaceful coexistence.
+
 [^3]: Elizabeth Marwell, Trinita Kennedy and Stefano Carboni, The Met, [Venice and the Islamic World: Commercial Exchange, Diplomacy, and Religious Difference](https://www.metmuseum.org/essays/commercial-exchange-diplomacy-and-religious-difference-between-venice-and-the-islamic-world).
+
 [^4]: Barber Institute, [Byzantine Seals](https://barber.org.uk/byzantine-seals/); Dumbarton Oaks, [Museum collections](https://museum.doaks.org/index-tree/tree/1243).
+
 [^5]: Alan Harvey, Cambridge University Press, [Economic Expansion in the Byzantine Empire, 900–1200](https://www.cambridge.org/core/books/economic-expansion-in-the-byzantine-empire-9001200/D9F35883AC7AD37EF9A33BC7E8625BB2/listing), publisher's chapter summaries.
+
 [^6]: Exploring Byzantium, [The Private and the Public](https://exploringbyzantium.gr/EKBMM/Page?id=42&lang=en&level=3&name=meleti). Used for household objects and differentiated dress; broad generalizations about all homes are not adopted.
+
 [^7]: Oxford Handbook of Byzantine Art and Architecture, [Secular Architecture: Domestic](https://academic.oup.com/edited-volume/37173/chapter-abstract/323752455), abstract.
+
 [^8]: The Met, [Base for a Cross, 62.10.8](https://www.metmuseum.org/art/collection/search/468588); museum Open Access API supplies the image and public-domain flag.
+
 [^9]: Bryn Mawr College, [Byzantine Enamel and the Aesthetics of Technological Power, Ninth to Twelfth Centuries](https://repository.brynmawr.edu/dissertations/213/), dissertation abstract.
+
 [^10]: The Met, [Byzantium and Islam](https://www.metmuseum.org/exhibitions/listings/2012/byzantium-and-islam), Dress section; earlier than much of this chapter's core window.
+
 [^11]: Exploring Byzantium, [The Private and the Public](https://exploringbyzantium.gr/EKBMM/Page?id=42&lang=en&level=3&name=meleti), diet summary. This chapter's combined use of this page is deliberately brief.
+
 [^12]: Exploring Byzantium, [Marriage](https://exploringbyzantium.gr/EKBMM/Page?id=26&lang=en&level=3&name=ypomeleti&sub=380). Legal prescription is distinguished from customary behavior.
-[^13]: Alice-Mary Talbot, [Searching for Women on Mt. Athos: Insights from the Archives of the Holy Mountain](https://www.journals.uchicago.edu/doi/10.1017/S0038713412003132), *Speculum* (2012), accessible text excerpt.
+
+[^13]: Alice-Mary Talbot, [Searching for Women on Mt. Athos: Insights from the Archives of the Holy Mountain](https://www.journals.uchicago.edu/doi/10.1017/S0038713412003132), _Speculum_ (2012), accessible text excerpt.
+
 [^14]: Oxford Handbook of Byzantine Studies, [Education](https://academic.oup.com/edited-volume/29470/chapter-abstract/247165196), abstract.
+
 [^15]: The Met, [Casket with Warriors and Dancers, 17.190.239](https://www.metmuseum.org/art/collection/search/464239).
+
 [^16]: UNESCO, [Byzantine chant](https://ich.unesco.org/en/RL/byzantine-chant-01508); Greek Orthodox Archdiocese School of Byzantine Music, [A Brief Survey of the History of Byzantine and Post-Byzantine Chant](https://sbm.goarch.org/a-brief-survey-of-the-history-of-byzantine-and-post-byzantine-chant/). These distinguish melodic elaboration from polyphony.
+
 [^17]: Exploring Byzantium, [Fairs](https://exploringbyzantium.gr/EKBMM/Page?id=33&lang=en&level=3&name=ypomeleti&sub=524).
+
 [^18]: The Met, [Chess Piece, Rook](https://www.metmuseum.org/art/collection/search/452619).
+
 [^19]: Exploring Byzantium, [Travelling](https://exploringbyzantium.gr/EKBMM/Page?id=41&lang=en&level=3&name=ypomeleti&sub=536). Useful for travel arrangements; absolute statements that pleasure travel was unknown are not adopted.
+
 [^20]: Exploring Byzantium, [Weapons](https://exploringbyzantium.gr/EKBMM/Page?id=29&lang=en&level=3&name=ypomeleti&sub=497). Used for broad equipment categories; precise performance claims require separate evidence.
+
 [^21]: The Met, [Glass Ornaments in Late Antiquity and Early Islam (ca. 500–1000)](https://www.metmuseum.org/essays/glass-ornaments-in-late-antiquity-and-early-islam-ca-500-1000).
 
-[^22]: Piotr Wróbel, [“Selected aspects of the economic activity of the inhabitants of Dubrovnik in the lands occupied by the Turks in the second half of the 15th and the beginning of the 16th century”](https://pressto.amu.edu.pl/index.php/bp/article/view/31728), *Balcanica Posnaniensia* 29 (2022), 117–130; accessible research abstract. Its broad evaluative language about conquest is not adopted as a description of every local experience.
-[^23]: Gordan Ravančić, [“Dubrovnik's Invention of the Quarantine and the Transfer of Knowledge about the Spread of Epidemics”](https://hrcak.srce.hr/en/file/398280), *Radovi Zavoda za hrvatsku povijest* 53 (2021), especially 82–84, quoting the *Liber viridis* ordinance. Used for the dated rule and its provisions, not a universal claim about the first isolation practice in human history.
-[^24]: Miloš Ivanović, [“Boni Homines” of Despot Stefan Lazarević's Novo Brdo Legal Codes](https://www.ceeol.com/search/article-detail?id=421091), *Istorijski časopis* 64 (2015), 159–187; accessible research abstract.
-[^25]: Andreja Katančević, [Dating of the Mining Law of Despot Stefan and Contents of Its Cyrillic Manuscript](https://www.ceeol.com/search/article-detail?id=544160), *Srpska politička misao* 1 (2016), 221–237; accessible abstract. Its proposed revision is attributed rather than presented as settled consensus.
+[^22]: Piotr Wróbel, [“Selected aspects of the economic activity of the inhabitants of Dubrovnik in the lands occupied by the Turks in the second half of the 15th and the beginning of the 16th century”](https://pressto.amu.edu.pl/index.php/bp/article/view/31728), _Balcanica Posnaniensia_ 29 (2022), 117–130; accessible research abstract. Its broad evaluative language about conquest is not adopted as a description of every local experience.
+
+[^23]: Gordan Ravančić, [“Dubrovnik's Invention of the Quarantine and the Transfer of Knowledge about the Spread of Epidemics”](https://hrcak.srce.hr/en/file/398280), _Radovi Zavoda za hrvatsku povijest_ 53 (2021), especially 82–84, quoting the _Liber viridis_ ordinance. Used for the dated rule and its provisions, not a universal claim about the first isolation practice in human history.
+
+[^24]: Miloš Ivanović, [“Boni Homines” of Despot Stefan Lazarević's Novo Brdo Legal Codes](https://www.ceeol.com/search/article-detail?id=421091), _Istorijski časopis_ 64 (2015), 159–187; accessible research abstract.
+
+[^25]: Andreja Katančević, [Dating of the Mining Law of Despot Stefan and Contents of Its Cyrillic Manuscript](https://www.ceeol.com/search/article-detail?id=544160), _Srpska politička misao_ 1 (2016), 221–237; accessible abstract. Its proposed revision is attributed rather than presented as settled consensus.
+
 [^26]: UNESCO, [Stećci Medieval Tombstone Graveyards](https://whc.unesco.org/en/list/1504/), chronology, distribution and inter-confessional use.

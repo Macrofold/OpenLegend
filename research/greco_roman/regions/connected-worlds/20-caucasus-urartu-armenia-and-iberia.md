@@ -8,7 +8,7 @@ This chapter follows several scales of life: a fortress collecting agricultural 
 
 Urartu's kings ruled from **Tushpa, beside Lake Van**, across territory now divided among eastern Türkiye, Armenia, and northwestern Iran. Fortifications on conspicuous rock outcrops made authority visible in the landscape. Their rivalry with Assyria did not prevent artists from adapting Assyrian imagery to local purposes.[^medallion]
 
-In the Ararat plain, **Erebuni** combined religious, administrative, and residential functions. Its inscriptions record royal building projects, including granaries; storage halls contained large ceramic jars, or *pithoi*. Painted plaster added religious and geometric imagery to interiors. The fortress was consequently more than a wall around soldiers: it connected worship, record keeping, supplies, and elite residence.[^yerevan]
+In the Ararat plain, **Erebuni** combined religious, administrative, and residential functions. Its inscriptions record royal building projects, including granaries; storage halls contained large ceramic jars, or _pithoi_. Painted plaster added religious and geometric imagery to interiors. The fortress was consequently more than a wall around soldiers: it connected worship, record keeping, supplies, and elite residence.[^yerevan]
 
 **Teishebaini at Karmir Blur**, founded under Rusa II in the first half of the seventh century BCE, supplies another local example. A fortress stood above an outer town near the Hrazdan River. Excavators recovered storerooms, large jars, cuneiform tablets, metalwork, and textile remains. Mudbrick superstructures survived as burnt debris. The concentration of stores and records makes the movement and control of goods a central part of understanding the settlement, even where the precise allocation of each room remains uncertain.[^yerevan]
 
@@ -22,7 +22,7 @@ The practical relationship is easy to miss when looking only at masonry: produci
 
 ![Urartian silver medallion with surviving gold foil, showing a seated deity facing a worshiper](https://collectionapi.metmuseum.org/api/collection/v1/iiif/327409/711803/main-image)
 
-*Urartian medallion, eighth–seventh century BCE; silver with gold foil, 6.1 cm across. The Metropolitan Museum of Art, 1989.281.20, Gift of Norbert Schimmel Trust, 1989. Modern museum photograph, public domain under the Met's Open Access policy; [object record](https://www.metmuseum.org/art/collection/search/327409).*
+_Urartian medallion, eighth–seventh century BCE; silver with gold foil, 6.1 cm across. The Metropolitan Museum of Art, 1989.281.20, Gift of Norbert Schimmel Trust, 1989. Modern museum photograph, public domain under the Met's Open Access policy; [object record](https://www.metmuseum.org/art/collection/search/327409)._
 
 The medallion's worshiper raises his hands before a deity seated on a lion-supported throne. Long fringed garments and a horned divine headdress communicate rank and reverence. Such medallions may have served as insignia of authority. They give concrete evidence of metalworking and represented dress, while leaving an agricultural worker's everyday clothes largely out of view.[^medallion]
 
@@ -78,14 +78,14 @@ The walls' logic was to control movement through a constrained landscape. Their 
 
 ## 7. Reading these places together
 
-| Place and dated setting | A useful question for understanding daily life |
-| --- | --- |
-| Urartian fortress and agricultural hinterland, eighth–seventh centuries BCE | How do water, stored harvests, written records, worship, and military authority connect? |
-| A highland village encountered in 401–400 BCE | How do shelter and food reserves support a household, and expose it to an army? |
-| Hellenistic and early imperial Artaxata | How does a capital depend on its farms, and what happens when a large public project stops? |
-| Second-century Iberian court circles | How do office, marriage, wealth, grief, and multiple languages appear in one family's record? |
-| Christian Artaxata and fifth-century Armenian scholarship | How do new buildings, teachers, scripts, and translations change cultural life? |
-| Sasanian Derbent | How does a natural bottleneck turn walls and access into durable sources of power? |
+| Place and dated setting                                                     | A useful question for understanding daily life                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Urartian fortress and agricultural hinterland, eighth–seventh centuries BCE | How do water, stored harvests, written records, worship, and military authority connect?      |
+| A highland village encountered in 401–400 BCE                               | How do shelter and food reserves support a household, and expose it to an army?               |
+| Hellenistic and early imperial Artaxata                                     | How does a capital depend on its farms, and what happens when a large public project stops?   |
+| Second-century Iberian court circles                                        | How do office, marriage, wealth, grief, and multiple languages appear in one family's record? |
+| Christian Artaxata and fifth-century Armenian scholarship                   | How do new buildings, teachers, scripts, and translations change cultural life?               |
+| Sasanian Derbent                                                            | How does a natural bottleneck turn walls and access into durable sources of power?            |
 
 **Optional Open Legend use:** a fortress storekeeper, canal worker, traveler needing a local guide, translator, grieving court family, or builder left with an unfinished commission can each reveal a different part of a society. These are creative starting points derived from the relationships above. Keep the local dates and evidence visible when combining them.
 
@@ -94,17 +94,31 @@ The walls' logic was to control movement through a constrained landscape. Their 
 ## Sources
 
 [^medallion]: The Metropolitan Museum of Art, [Medallion with a seated deity and a male worshiper](https://www.metmuseum.org/art/collection/search/327409), 1989.281.20. Object date, materials, iconography, dimensions, credit, and image rights checked; the proposed insignia function remains an interpretation.
+
 [^yerevan]: Republic of Armenia, [The Urartian Heritage of Yerevan](https://whc.unesco.org/en/tentativelists/6809/), submitted to the UNESCO Tentative List in 2025. Used for the excavated Erebuni and Karmir Blur settings; this is a state nomination, not a World Heritage inscription. Its broader claims of direct modern cultural continuity are not adopted here.
-[^water]: Nazarij Buławka, Krzysztof Jakubiak, and Inessa Karapetyan, [The water management around the Urartian fortress of Argishtikhinili, Armenia](https://www.cambridge.org/core/journals/antiquity/article/water-management-around-the-urartian-fortress-of-argishtikhinili-armenia/137974774D303DE4F7AE91B8581EAB7D), *Antiquity* 100 (2026), e40, [doi:10.15184/aqy.2026.10344](https://doi.org/10.15184/aqy.2026.10344). Royal inscriptions and remotely identified features are different forms of evidence; the latter still require tighter dating.
-[^xenophon]: Xenophon, *Anabasis* 4.5.24–35, [Perseids / Perseus text and Carleton L. Brownson translation](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.5.24-4.5.35), indexed text consulted; [Book IV text](https://cais-soas.com/CAIS/History/hakhamaneshian/xenophon/anabasis/xeno_anbs_book_4.htm) supplies the surrounding narrative. A participant's retrospective military narrative, not a neutral survey of all Armenian households.
-[^tsaghkahovit]: Lori Khatchadourian, [Empire in the Everyday: A Preliminary Report on the 2008–2011 Excavations at Tsaghkahovit, Armenia](https://ajaonline.org/field-report/1714/), *American Journal of Archaeology* 118.1 (2014), 137–169, [doi:10.3764/aja.118.1.0137](https://doi.org/10.3764/aja.118.1.0137). Public field-report abstract consulted; detailed room functions are not reconstructed from the abstract.
-[^artaxata]: Achim Lichtenberger, Mkrtich H. Zardaryan, Torben Schreiber, Ute Hamer, and Andrea Orendi, [The Armenian-German Artaxata Project: preliminary report on the excavations in Artashat 2019](https://www.archaeopresspublishing.com/ojs/index.php/aramazd/article/view/981), *ARAMAZD* 14 (2020), 184–228, [doi:10.32028/ajnes.v14i1-2.981](https://doi.org/10.32028/ajnes.v14i1-2.981). Published abstract consulted for the city's foundation and topography; the later phase interpretation follows the 2026 study below.
-[^crops]: Andrea Orendi, [The agricultural landscape of Hellenistic Artaxata](https://archaeopresspublishing.com/ojs/index.php/aramazd/article/view/2821), *ARAMAZD* 18 (2024), 188–208, published online in 2025, [doi:10.32028/ajnes-vol-18-pp.188-208](https://doi.org/10.32028/ajnes-vol-18-pp.188-208). Published abstract and sampling scope consulted.
-[^aqueduct]: Achim Lichtenberger, Mkrtich H. Zardaryan, and Torben Schreiber, [Failed Roman Imperialism: An Unfinished Roman Aqueduct at Artaxata in Armenia](https://publications.dainst.org/journals/aa/article/view/3402), *Archäologischer Anzeiger* 2021/1, [doi:10.34780/8f82-fyw2](https://doi.org/10.34780/8f82-fyw2). Excavation report abstract; unfinished foundations are distinguished from an operating water supply.
+
+[^water]: Nazarij Buławka, Krzysztof Jakubiak, and Inessa Karapetyan, [The water management around the Urartian fortress of Argishtikhinili, Armenia](https://www.cambridge.org/core/journals/antiquity/article/water-management-around-the-urartian-fortress-of-argishtikhinili-armenia/137974774D303DE4F7AE91B8581EAB7D), _Antiquity_ 100 (2026), e40, [doi:10.15184/aqy.2026.10344](https://doi.org/10.15184/aqy.2026.10344). Royal inscriptions and remotely identified features are different forms of evidence; the latter still require tighter dating.
+
+[^xenophon]: Xenophon, _Anabasis_ 4.5.24–35, [Perseids / Perseus text and Carleton L. Brownson translation](https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/4.5.24-4.5.35), indexed text consulted; [Book IV text](https://cais-soas.com/CAIS/History/hakhamaneshian/xenophon/anabasis/xeno_anbs_book_4.htm) supplies the surrounding narrative. A participant's retrospective military narrative, not a neutral survey of all Armenian households.
+
+[^tsaghkahovit]: Lori Khatchadourian, [Empire in the Everyday: A Preliminary Report on the 2008–2011 Excavations at Tsaghkahovit, Armenia](https://ajaonline.org/field-report/1714/), _American Journal of Archaeology_ 118.1 (2014), 137–169, [doi:10.3764/aja.118.1.0137](https://doi.org/10.3764/aja.118.1.0137). Public field-report abstract consulted; detailed room functions are not reconstructed from the abstract.
+
+[^artaxata]: Achim Lichtenberger, Mkrtich H. Zardaryan, Torben Schreiber, Ute Hamer, and Andrea Orendi, [The Armenian-German Artaxata Project: preliminary report on the excavations in Artashat 2019](https://www.archaeopresspublishing.com/ojs/index.php/aramazd/article/view/981), _ARAMAZD_ 14 (2020), 184–228, [doi:10.32028/ajnes.v14i1-2.981](https://doi.org/10.32028/ajnes.v14i1-2.981). Published abstract consulted for the city's foundation and topography; the later phase interpretation follows the 2026 study below.
+
+[^crops]: Andrea Orendi, [The agricultural landscape of Hellenistic Artaxata](https://archaeopresspublishing.com/ojs/index.php/aramazd/article/view/2821), _ARAMAZD_ 18 (2024), 188–208, published online in 2025, [doi:10.32028/ajnes-vol-18-pp.188-208](https://doi.org/10.32028/ajnes-vol-18-pp.188-208). Published abstract and sampling scope consulted.
+
+[^aqueduct]: Achim Lichtenberger, Mkrtich H. Zardaryan, and Torben Schreiber, [Failed Roman Imperialism: An Unfinished Roman Aqueduct at Artaxata in Armenia](https://publications.dainst.org/journals/aa/article/view/3402), _Archäologischer Anzeiger_ 2021/1, [doi:10.34780/8f82-fyw2](https://doi.org/10.34780/8f82-fyw2). Excavation report abstract; unfinished foundations are distinguished from an operating water supply.
+
 [^armazi-site]: Georgian National Tourism Administration, [Great Mtskheta State Archaeological Museum-Reserve](https://georgia.travel/great-mtskheta-state-archaeological-museum-reserve) and [Armaziskhevi Archaeological Site](https://georgia.travel/armaziskhevi-archaeological-site), institutional site descriptions. The texts encompass multiple periods; only explicitly dated elite contexts are treated as second–third-century evidence.
+
 [^serapeitis]: K. Tsereteli, Georgian National Academy of Sciences, [Bilingual Inscription of Armazi](https://georgianencyclopedia.ge/en/form_eng/240), scholarly entry and bibliography. Greek and Aramaic wording, relationships, and age; local Aramaic writing is not treated as proof of a separate spoken “Armazic” language.
+
 [^church]: University of Münster / Armenian-German Artaxata Project, [Archäologen entdecken älteste Kirche Armeniens](https://www.uni-muenster.de/news/view.php?cmdid=14321), 11 October 2024. Excavators' announcement; architectural interpretation and the radiocarbon result are distinguished from later conversion traditions.
-[^alphabet]: Michael Pifer, [Mesrop Maštocʿ](https://www.iranicaonline.org/articles/mesrop-mastoc%CA%BF/), *Encyclopaedia Iranica* (2021), including discussion of Koriwn's fifth-century biography and its religious purpose.
+
+[^alphabet]: Michael Pifer, [Mesrop Maštocʿ](https://www.iranicaonline.org/articles/mesrop-mastoc%CA%BF/), _Encyclopaedia Iranica_ (2021), including discussion of Koriwn's fifth-century biography and its religious purpose.
+
 [^derbent]: UNESCO World Heritage Centre, [Citadel, Ancient City and Fortress Buildings of Derbent](https://whc.unesco.org/en/list/1070/), description and statement of significance. Fifth–sixth-century fortification is separated from the much later standing urban fabric.
-[^plaster]: Marta Lorenzon et al., [Technological aspects of painted plaster production at Artaxata, Armenia](https://www.nature.com/articles/s40494-025-02269-7), *npj Heritage Science* 14 (2026), 261, [doi:10.1038/s40494-025-02269-7](https://doi.org/10.1038/s40494-025-02269-7). The introduction distinguishes the sanctuary and later domestic phases; the material study documents layered plaster and varied recipes. The later-phase sample is limited.
-[^church-study]: Christiyani Gabriel et al., [Geophysical Prospection of the South-Western Quarter of the Hellenistic Capital Artaxata in the Ararat Plain](https://www.degruyterbrill.com/document/doi/10.1515/opar-2025-0042/html), *Open Archaeology* 11 (2025), 20250042, [doi:10.1515/opar-2025-0042](https://doi.org/10.1515/opar-2025-0042). Section 5.2.2.3, Area 10, and the conclusion retain the provisional status of the early Christian interpretation and building chronology.
+
+[^plaster]: Marta Lorenzon et al., [Technological aspects of painted plaster production at Artaxata, Armenia](https://www.nature.com/articles/s40494-025-02269-7), _npj Heritage Science_ 14 (2026), 261, [doi:10.1038/s40494-025-02269-7](https://doi.org/10.1038/s40494-025-02269-7). The introduction distinguishes the sanctuary and later domestic phases; the material study documents layered plaster and varied recipes. The later-phase sample is limited.
+
+[^church-study]: Christiyani Gabriel et al., [Geophysical Prospection of the South-Western Quarter of the Hellenistic Capital Artaxata in the Ararat Plain](https://www.degruyterbrill.com/document/doi/10.1515/opar-2025-0042/html), _Open Archaeology_ 11 (2025), 20250042, [doi:10.1515/opar-2025-0042](https://doi.org/10.1515/opar-2025-0042). Section 5.2.2.3, Area 10, and the conclusion retain the provisional status of the early Christian interpretation and building chronology.

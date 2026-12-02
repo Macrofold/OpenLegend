@@ -56,7 +56,7 @@ This is primarily evidence for cultivation. A field plan cannot supply the missi
 
 ## Babeldaob, Palau: villages within an engineered earthwork landscape
 
-Palau in western Micronesia adds another kind of island settlement. On volcanic **Babeldaob**, people reshaped hills and ridges into stepped terraces, platforms, ditches, and prominent raised features called *crowns*. Construction began around 500 BCE; a particularly active period of terrace and village building falls around **150 BCE–500 CE**. The broader earthwork history continued beyond this chapter's endpoint.[^palausettlement]
+Palau in western Micronesia adds another kind of island settlement. On volcanic **Babeldaob**, people reshaped hills and ridges into stepped terraces, platforms, ditches, and prominent raised features called _crowns_. Construction began around 500 BCE; a particularly active period of terrace and village building falls around **150 BCE–500 CE**. The broader earthwork history continued beyond this chapter's endpoint.[^palausettlement]
 
 In **Ngaraard**, investigators identified several associated villages. Earth platforms preserve traces of wooden buildings, with occasional stone paths or facings and dense deposits of discarded food and objects. Food refuse ties the platforms to meals and daily work. The villages stood on hillsides and ridgelines inland from the later coastal stonework settlements. Their timber buildings belong to an earlier setting than the painted meeting houses and stone platforms familiar from later Palauan history.[^palausettlement]
 
@@ -66,7 +66,7 @@ For everyday life, the useful question is how a household reached its cultivated
 
 ## Western Efate, Vanuatu: changing pots in a coastal community
 
-The **Mangaasi–Arapus** excavations on western Efate provide a locally detailed island Melanesian sequence extending across the first millennium BCE and early centuries CE. The settlement shifted with a changing shoreline while remaining close to a stream. Archaeological phases called *Erueti* and *Mangaasi* identify successive developments within this local history.[^efatesettlement]
+The **Mangaasi–Arapus** excavations on western Efate provide a locally detailed island Melanesian sequence extending across the first millennium BCE and early centuries CE. The settlement shifted with a changing shoreline while remaining close to a stream. Archaeological phases called _Erueti_ and _Mangaasi_ identify successive developments within this local history.[^efatesettlement]
 
 Early Erueti-style assemblages included many plain cooking pots with outward-turning rims and notched lips. Later potters favored more rounded, inward-rimmed vessels and increasingly elaborate decoration, including incised patterns and added clay bands. Mineral inclusions and clay waste indicate local manufacture. Shell rings and beads added another form of personal craftsmanship. The history of appearance therefore includes changing household containers and small ornaments alongside ceremonial architecture.[^efatematerial]
 
@@ -112,7 +112,7 @@ For Open Legend, the strongest optional inspirations are relationships demonstra
 
 [^palauearthworks]: Jolie Liston, [“Practical defensive features in Palau's earthwork landscape”](https://press-files.anu.edu.au/downloads/press/n9214/html/ch07.xhtml), in _Archaeological Perspectives on Conflict and Warfare in Australia and the Pacific_ (ANU Press, 2022). Differentiates crowns, levelled hills, ditches, water-management features, and competing functional interpretations.
 
-[^efatesettlement]: Matthew Spriggs, [*Summary Report to the Vanuatu Government on Archaeological Research and Training Program at Mangaasi, West Efate 1997–1999*](https://portal.univ.edu.vu/en/search/88-humanities-social-sciences/6786), National University of Vanuatu research-portal record and project summary (1999). Settlement movement, stream access, and stratigraphic sequence.
+[^efatesettlement]: Matthew Spriggs, [_Summary Report to the Vanuatu Government on Archaeological Research and Training Program at Mangaasi, West Efate 1997–1999_](https://portal.univ.edu.vu/en/search/88-humanities-social-sciences/6786), National University of Vanuatu research-portal record and project summary (1999). Settlement movement, stream access, and stratigraphic sequence.
 
 [^efatematerial]: Stuart Bedford, _Pieces of the Vanuatu Puzzle: Archaeology of the North, South and Centre_, _Terra Australis_ 23, [ANU Press edition](https://press.anu.edu.au/publications/series/terra-australis/pieces-vanuatu-puzzle) (online 2007), chapters [6, “Efate ceramics”](https://press-files.anu.edu.au/downloads/press/p75731/pdf/ch0657.pdf), and [9, “Non-Ceramic material culture”](https://press-files.anu.edu.au/downloads/press/p75731/pdf/ch0941.pdf). Vessel forms, local production, and shell rings/beads from the Erueti and Mangaasi horizons; a change of ceramic style does not automatically identify population replacement.
 

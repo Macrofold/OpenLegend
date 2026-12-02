@@ -6,12 +6,12 @@
 
 Assyria and Babylonia shared languages, writing practices, deities, and intellectual traditions while maintaining different cities and political identities. Assyrian kings sought recognition in Babylon, fought its rebellions, and also rebuilt its temples. Sennacherib's destruction of Babylon in 689 BCE and Esarhaddon's restoration demonstrate how political domination could coexist with reverence for a city's gods. The Neo-Babylonian Empire, conventionally 626–539 BCE, subsequently ruled a large part of the former Assyrian imperial world.[^babylon][^imperial]
 
-| Local setting | Places followed here | A useful everyday connection |
-|---|---|---|
-| Assyrian river country | Kalhu/Nimrud and Nineveh | Fields, canal water, workshops, and royal institutions |
+| Local setting                 | Places followed here                                             | A useful everyday connection                                                 |
+| ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Assyrian river country        | Kalhu/Nimrud and Nineveh                                         | Fields, canal water, workshops, and royal institutions                       |
 | Babylon and its neighborhoods | Palaces, processional routes, and the Merkes residential quarter | Monumental construction beside households managing rooms, property, and work |
-| Northern Babylonia | Sippar and its canal-linked countryside | Date gardens, grain fields, boats, and obligations to institutions |
-| Southern Babylonia | Uruk and the Eanna temple | Textile production, worship, accounts, and exchanges with other cities |
+| Northern Babylonia            | Sippar and its canal-linked countryside                          | Date gardens, grain fields, boats, and obligations to institutions           |
+| Southern Babylonia            | Uruk and the Eanna temple                                        | Textile production, worship, accounts, and exchanges with other cities       |
 
 ## Kalhu: a capital needed repair shops and drinking water
 
@@ -31,7 +31,7 @@ One ninth–eighth-century plaque shows a bearded man in layered, fringed garmen
 
 Sennacherib's inscriptions describe canals bringing water toward Nineveh and irrigating grain, sesame, vineyards, and orchards. They present the king as the maker of abundance, contrasting his achievements with supposedly water-starved earlier fields. Read through that rhetoric, the practical system joins upland water sources, channels, cultivated plots, and urban consumption. Digging a canal also created continuing tasks: managing its course, keeping water moving, and coordinating users.[^canalsnorth]
 
-At Kalhu, **Ezida**, the temple of Nabu, linked worship with scholarship. Its eighth-century shrines and later remodeling housed learned tablets and activities led by royal *āšipu* specialists, whose work combined healing and ritual expertise. The temple's records also document short-term grain loans in Nabu's name and gifts of land and enslaved people. A sacred institution could be a lender, landholder, workplace, and scholarly center at the same time.[^ezida]
+At Kalhu, **Ezida**, the temple of Nabu, linked worship with scholarship. Its eighth-century shrines and later remodeling housed learned tablets and activities led by royal _āšipu_ specialists, whose work combined healing and ritual expertise. The temple's records also document short-term grain loans in Nabu's name and gifts of land and enslaved people. A sacred institution could be a lender, landholder, workplace, and scholarly center at the same time.[^ezida]
 
 At seventh-century Nineveh, Ashurbanipal's collections included a medical compendium organized through parts of the body. Prescriptions, diagnostic traditions, substances, incantations, and ritual belonged within a connected field of expertise. Copying and organizing this material required learned specialists and sustained resources. These texts reveal systematic inquiry within their own intellectual framework; their survival does not establish how readily an ordinary household could obtain expert treatment.[^medicine]
 
@@ -67,7 +67,7 @@ This was an entrepreneurial household, not a representative sample of everyone i
 
 ![A small clay tablet covered with horizontal lines of wedge-shaped cuneiform signs](https://collectionapi.metmuseum.org/api/collection/v1/iiif/321533/2018894/main-image)
 
-*A contract from the Egibi archive, Babylon, approximately 554 BCE, recording an arrangement to purchase an enslaved person. The clay tablet is only 4.4 × 5.6 × 2.1 cm: a portable legal document linking writing, property claims, and coercion. This modern museum photograph shows an ancient object, not a reconstruction. Metropolitan Museum of Art, 79.7.11, Purchase, 1879; image public domain. [Object record and image](https://www.metmuseum.org/art/collection/search/321533).*[^slave]
+_A contract from the Egibi archive, Babylon, approximately 554 BCE, recording an arrangement to purchase an enslaved person. The clay tablet is only 4.4 × 5.6 × 2.1 cm: a portable legal document linking writing, property claims, and coercion. This modern museum photograph shows an ancient object, not a reconstruction. Metropolitan Museum of Art, 79.7.11, Purchase, 1879; image public domain. [Object record and image](https://www.metmuseum.org/art/collection/search/321533)._[^slave]
 
 ## Uruk: worship required textiles, food, metals, and payment
 
@@ -117,7 +117,7 @@ Cyrus's conquest in **539 BCE** changed imperial rule without ending Babylon's u
 
 [^marriage]: ORACC State Archives of Assyria Online, [SAA 19 018, “Wives for Aramean Troops”](https://oracc2.museum.upenn.edu/saao/saa19/P224476), letter of Aššur-matka-tera to the king, reign of Tiglath-pileser III. The surviving document records officials and fathers, not the women's own accounts.
 
-[^houses]: Olof Pedersén, [*Babylon: The Great City*](https://www.zaphon.de/WebRoot/Store28/Shops/83179382/MediaGallery/Pedersen-Babylon-Zaphon-2021-100dpi.pdf) (2021), chapter 6, especially the separately identified Neo-Babylonian residences. Later Achaemenid and Hellenistic building phases are not silently merged with these houses.
+[^houses]: Olof Pedersén, [_Babylon: The Great City_](https://www.zaphon.de/WebRoot/Store28/Shops/83179382/MediaGallery/Pedersen-Babylon-Zaphon-2021-100dpi.pdf) (2021), chapter 6, especially the separately identified Neo-Babylonian residences. Later Achaemenid and Hellenistic building phases are not silently merged with these houses.
 
 [^baker]: Heather D. Baker, [“House size and household structure: quantitative data in the study of Babylonian urban living conditions”](https://www.academia.edu/4272158/Baker_H_D_2014_House_size_and_household_structure_quantitative_data_in_the_study_of_Babylonian_urban_living_conditions) (2014), author-deposited research. Courtyard plans, property division, and the limitations of deriving household size from building area.
 
@@ -129,7 +129,7 @@ Cyrus's conquest in **539 BCE** changed imperial rule without ending Babylon's u
 
 [^slave]: Metropolitan Museum of Art, [proxy contract for the purchase of a slave, Egibi archive, 79.7.11](https://www.metmuseum.org/art/collection/search/321533), approximately 554 BCE. The object establishes a specific transaction, not the prevalence of slavery across every occupation.
 
-[^crafts]: Yuval Levavi and Elizabeth E. Payne, [*Late Babylonian Administrative and Legal Texts, Concerning Craftsmen, from the Eanna Archive*](https://elischolar.library.yale.edu/yos/2/), Yale Oriental Series, Yale University Press (2024). Edition of 315 documents concerning textile and metal workers during the Neo-Babylonian period.
+[^crafts]: Yuval Levavi and Elizabeth E. Payne, [_Late Babylonian Administrative and Legal Texts, Concerning Craftsmen, from the Eanna Archive_](https://elischolar.library.yale.edu/yos/2/), Yale Oriental Series, Yale University Press (2024). Edition of 315 documents concerning textile and metal workers during the Neo-Babylonian period.
 
 [^garments]: NaBuCCo/DigEanna, [NCBT 02327](https://nabucco.acdh.oeaw.ac.at/archiv/tablet/detail/5229), garment list dated to 541 BCE and naming Bēl-iddin and Rēmūtu. A cultic production context rather than a typical household wardrobe.
 
