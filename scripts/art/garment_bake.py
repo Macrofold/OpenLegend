@@ -450,7 +450,7 @@ def bake_clean_quad_2k_maps(obj, desc: dict, out_dir: Path) -> dict:
         cal = wool_shaded * (1.0 - lf[:, :, None]) + leath_shaded * lf[:, :, None]
         ao_val = np.clip(
             ao_val * (1.0 - 0.28 * valley * (1.0 - lf) - 0.16 * leath_stitch - 0.22 * inner_groove),
-            0.54, 1.0,
+            0.55, 1.0,
         )
 
         # Tangent-space height-to-normal (masked cleanly per island type so zero edge spikes cross UV boundaries!)
@@ -719,3 +719,77 @@ def render_gate1_boards(retopo_obj, pbr_mat, maps: dict, out_dir: Path, sleevele
     maps_sheet = out_dir / 'gate1-maps-sheet.png'
     save_rgba_png(m_board, maps_sheet, 'sRGB')
     return board_path, closeups_path, maps_sheet
+
+
+def check_contiguous_uv_charts(obj, *, max_islands: int = 32, min_fill: float = 0.70) -> dict:
+    """Gate 1 UV confetti & fill probe: reject Smart UV micro-islands, out-of-bounds charts, and sparse packing."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    uv_lay = bm.loops.layers.uv.active
+    if uv_lay is None:
+        bm.free()
+        raise ValueError(f'{obj.name} has no active UV layer.')
+    bm.faces.index_update()
+    # Connect faces across shared edges whose UV endpoints match within 1e-4
+    visited = set()
+    islands = 0
+    total_uv_area = 0.0
+    oob_verts = 0
+    for f in bm.faces:
+        ls = list(f.loops)
+        pts = [l[uv_lay].uv for l in ls]
+        for p in pts:
+            if p.x < -1e-3 or p.x > 1.001 or p.y < -1e-3 or p.y > 1.001:
+                oob_verts += 1
+        for k in range(1, len(pts) - 1):
+            a, b, c = pts[0], pts[k], pts[k + 1]
+            total_uv_area += 0.5 * abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y))
+        if f.index in visited:
+            continue
+        islands += 1
+        st = [f]
+        visited.add(f.index)
+        while st:
+            cur = st.pop()
+            c_uv = {l.vert.index: l[uv_lay].uv for l in cur.loops}
+            for e in cur.edges:
+                if e.seam:
+                    continue
+                v0, v1 = e.verts[0].index, e.verts[1].index
+                for nb in e.link_faces:
+                    if nb.index in visited:
+                        continue
+                    n_uv = {l.vert.index: l[uv_lay].uv for l in nb.loops}
+                    if v0 in n_uv and v1 in n_uv:
+                        if (c_uv[v0] - n_uv[v0]).length < 1e-3 and (c_uv[v1] - n_uv[v1]).length < 1e-3:
+                            visited.add(nb.index)
+                            st.append(nb)
+    bm.free()
+    fill = round(float(total_uv_area), 4)
+    passed = (islands <= max_islands) and (fill >= min_fill) and (oob_verts == 0)
+    return {
+        'islandCount': islands,
+        'maxAllowedIslands': max_islands,
+        'uvAreaFill': fill,
+        'minRequiredFill': min_fill,
+        'outOfBoundsLoops': oob_verts,
+        'passed': passed,
+    }
+
+
+def bake_rgb_dye_wear_mask(
+    out_path: Path,
+    *,
+    res: int = 2048,
+    ao_arr: np.ndarray | None = None,
+    trim_mask: np.ndarray | None = None,
+    wear_boost: float = 0.65,
+) -> Path:
+    """Author linear RGB DyeWearMask (`R=primary dye`, `G=trim dye`, `B=wear/crease/dirt`) for UE5 Substrate MIs."""
+    trim = np.clip(trim_mask.astype(np.float32), 0.0, 1.0) if trim_mask is not None else np.zeros((res, res), dtype=np.float32)
+    prim = np.clip(1.0 - trim, 0.0, 1.0)
+    ao = np.clip(ao_arr.astype(np.float32), 0.0, 1.0) if ao_arr is not None else np.ones((res, res), dtype=np.float32)
+    wear = np.clip((1.0 - ao) * 2.4 * wear_boost + 0.12, 0.0, 1.0)
+    rgba = np.stack([prim, trim, wear, np.ones((res, res), dtype=np.float32)], axis=-1)
+    save_rgba_png(rgba, out_path, 'Non-Color')
+    return out_path

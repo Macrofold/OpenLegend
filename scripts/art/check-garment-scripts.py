@@ -62,19 +62,51 @@ def inspect_file(path: Path, max_lines: int) -> list[dict]:
             'detail': f'Script has {len(lines)} lines (limit {max_lines}); keep garment fitters generic and modifier-driven.',
         })
 
-    # AST check for exec() / compile() string-replace monkey-patching.
+    # AST checks: forbid exec/eval, Smart UV Project, DIFFUSE baking, and mesh FBX exports missing use_tspace=True.
     try:
         tree = ast.parse(text, filename=str(path))
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ('exec', 'eval'):
-                lineno = getattr(node, 'lineno', 1)
-                if not _has_allow_comment(lines[lineno - 1], 'no-exec-patch'):
+            if not isinstance(node, ast.Call):
+                continue
+            lineno = getattr(node, 'lineno', 1)
+            line_txt = lines[lineno - 1] if 1 <= lineno <= len(lines) else ''
+            if isinstance(node.func, ast.Name) and node.func.id in ('exec', 'eval'):
+                if not _has_allow_comment(line_txt, 'no-exec-patch'):
                     findings.append({
-                        'file': str(path),
-                        'line': lineno,
-                        'rule': 'no-exec-patch',
+                        'file': str(path), 'line': lineno, 'rule': 'no-exec-patch',
                         'detail': f'Dynamic {node.func.id}() call is forbidden in art authoring scripts.',
                     })
+            elif isinstance(node.func, ast.Attribute):
+                attr = node.func.attr
+                if attr == 'smart_project' and not _has_allow_comment(line_txt, 'no-smart-uv-project'):
+                    findings.append({
+                        'file': str(path), 'line': lineno, 'rule': 'no-smart-uv-project',
+                        'detail': 'uv.smart_project() creates UV confetti; unwrap contiguous tailoring/hard-surface charts.',
+                    })
+                elif attr == 'bake' and not _has_allow_comment(line_txt, 'no-diffuse-bake'):
+                    for kw in node.keywords:
+                        if kw.arg == 'type' and isinstance(kw.value, ast.Constant) and kw.value.value == 'DIFFUSE':
+                            findings.append({
+                                'file': str(path), 'line': lineno, 'rule': 'no-diffuse-bake',
+                                'detail': "Cycles bake(type='DIFFUSE') is forbidden; use direct-socket EMIT + MikkTSpace NORMAL + AO.",
+                            })
+                elif attr == 'fbx' and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == 'export_scene':
+                    if not _has_allow_comment(line_txt, 'require-tspace-fbx'):
+                        kw_map = {kw.arg: kw.value for kw in node.keywords if kw.arg}
+                        obj_t = kw_map.get('object_types')
+                        arm_only = (
+                            isinstance(obj_t, ast.Set)
+                            and len(obj_t.elts) == 1
+                            and isinstance(obj_t.elts[0], ast.Constant)
+                            and obj_t.elts[0].value == 'ARMATURE'
+                        )
+                        ts = kw_map.get('use_tspace')
+                        has_ts = isinstance(ts, ast.Constant) and ts.value is True
+                        if not arm_only and not has_ts:
+                            findings.append({
+                                'file': str(path), 'line': lineno, 'rule': 'require-tspace-fbx',
+                                'detail': 'Mesh FBX export for UE5 requires use_tspace=True for MikkTSpace tangents.',
+                            })
     except SyntaxError as err:
         findings.append({
             'file': str(path),

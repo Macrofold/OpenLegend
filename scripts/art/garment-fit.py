@@ -513,6 +513,7 @@ def _export_ue5(objs: list, rig_obj, out_dir: Path, garment_id: str, fmt: str) -
             object_types={'ARMATURE', 'MESH'},
             use_mesh_modifiers=False,
             mesh_smooth_type='FACE',
+            use_tspace=True,
             add_leaf_bones=False,
             use_armature_deform_only=True,
             bake_anim=False,
@@ -567,14 +568,25 @@ def cmd_fit(args) -> int:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pose_path = Path(args.pose_json).expanduser().resolve() if args.pose_json else None
     pose_doc = json.loads(pose_path.read_text()) if (pose_path and pose_path.is_file()) else None
-    rig_obj, _, body_posed_obj, jpos, _, applied_comp = garment_body.build_rig_and_body(
-        pkg['compiled'],
-        muscle=args.muscle,
-        fullness=args.fullness,
-        pose_json=pose_path,
-        compression_specs=doc.get('bodyCompression', []),
-        include_shorts=(doc.get('layerOrder', 1) == 1),
-    )
+    if args.ue5_master_fbx:
+        comp_w = {c['target']: float(c.get('weight', 1.0)) for c in doc.get('bodyCompression', [])}
+        rig_obj, _, body_posed_obj, jpos, _ = garment_body.load_ue5_master_body(
+            Path(args.ue5_master_fbx).expanduser().resolve(),
+            muscle=args.muscle,
+            fullness=args.fullness,
+            compression_weights=comp_w,
+            pose_json=pose_path,
+        )
+        applied_comp = [{'target': k, 'weight': v} for k, v in sorted(comp_w.items())]
+    else:
+        rig_obj, _, body_posed_obj, jpos, _, applied_comp = garment_body.build_rig_and_body(
+            pkg['compiled'],
+            muscle=args.muscle,
+            fullness=args.fullness,
+            pose_json=pose_path,
+            compression_specs=doc.get('bodyCompression', []),
+            include_shorts=(doc.get('layerOrder', 1) == 1),
+        )
 
     collider_obj = body_posed_obj
     weight_source_obj = body_posed_obj
@@ -682,11 +694,23 @@ def cmd_fit(args) -> int:
     export_objs = [garment_obj] + ([hw_obj] if hw_obj is not None else [])
     tri_count = sum(sum(max(len(p.vertices) - 2, 0) for p in o.data.polygons) for o in export_objs)
     exported_files = _export_ue5(export_objs, rig_obj, out_dir, doc['garmentId'], args.format)
+    clip_proxy_path = None
+    if args.export_clip_proxy:
+        proxy_obj = garment_body.build_mutable_clip_proxy(garment_obj, body_posed_obj, rim_inset_m=0.040)
+        bpy.ops.object.select_all(action='DESELECT')
+        proxy_obj.select_set(True)
+        bpy.context.view_layer.objects.active = proxy_obj
+        cp_fbx = out_dir / f"{doc['garmentId']}_ClipProxy.fbx"
+        bpy.ops.export_scene.fbx(filepath=str(cp_fbx), use_selection=True, object_types={'MESH'}, use_tspace=True, bake_anim=False)
+        clip_proxy_path = str(cp_fbx)
+        bpy.data.objects.remove(proxy_obj, do_unlink=True)
 
     bpy.ops.file.pack_all()
     blend_path = out_dir / f"{doc['garmentId']}-fit.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
+    import garment_bake
+    uv_audit = garment_bake.check_contiguous_uv_charts(garment_obj) if garment_obj.data.uv_layers else None
     receipt = {
         'status': 'ok',
         'garmentId': doc['garmentId'],
@@ -703,6 +727,8 @@ def cmd_fit(args) -> int:
         'triangles': tri_count,
         'ue5Lod0Target': UE5_GARMENT_LOD0_TRIS_TARGET,
         'visibleClearance': clearance_stats,
+        'uvAudit': uv_audit,
+        'clipProxy': clip_proxy_path,
         'exports': exported_files,
         'blend': str(blend_path),
     }
@@ -740,6 +766,8 @@ def build_parser() -> argparse.ArgumentParser:
     pf.add_argument('--allow-unpinned-body', action='store_true')
     pf.add_argument('--max-influences', type=int, default=UE5_DEFAULT_MAX_INFLUENCES)
     pf.add_argument('--clearance-mm', type=float, default=None)
+    pf.add_argument('--ue5-master-fbx', default=None, help='Pinned UE 5.8 LOD0 SK_HumanMale_Body_LOD0.fbx.')
+    pf.add_argument('--export-clip-proxy', action='store_true', help='Also export watertight Mutable Clip Mesh proxy FBX.')
     pf.add_argument('--format', choices=['fbx', 'glb', 'both'], default='both')
     return p
 

@@ -34,7 +34,10 @@ def spine_center(z: float, jpos: dict[str, Vector]) -> tuple[float, float]:
 
 def build_dress_form_bvh(body_obj, strip_groups: tuple[str, ...] = ('upperarm', 'lowerarm', 'hand')):
     """Build a watertight smooth tailor's dress-form BVH (sealing stripped arm/neck openings so rays never miss!)."""
-    src = garment_body.strip_group_faces_copy(body_obj, '_DressFormTmp', strip_groups) if strip_groups else body_obj
+    eff_strip = tuple(strip_groups)
+    if any(g in ('hand', 'lowerarm', 'upperarm') for g in eff_strip):
+        eff_strip = eff_strip + ('thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'wrist')
+    src = garment_body.strip_group_faces_copy(body_obj, '_DressFormTmp', eff_strip) if eff_strip else body_obj
     bm = bmesh.new()
     bm.from_mesh(src.data)
     bm.verts.ensure_lookup_table()
