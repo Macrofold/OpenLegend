@@ -124,6 +124,8 @@ Persian poetry and illustrated books flourished under Timurid patronage, especia
 
 ## 8. Caucasus comparison: mountain households and manuscript communities
 
+For urban and village settings, continue to [Ani, Dvin, Dmanisi, and the Kasakh Valley](../profiles/africa-west-and-south-asia/11-caucasus-ani-dvin-and-dmanisi.md): workshops, gardens, household meals, religious gifts, memorials, and the settled work supporting travelers.
+
 The Caucasus is a connected neighbouring region with its own histories, not a western extension of Mongolian society. **Upper Svaneti, in Georgia**, preserves mountain villages with defensive tower-houses. This offers a different relationship between household, defence, and steep terrain from either an open steppe camp or an oasis courtyard.[^28]
 
 **Armenian Haghpat and Sanahin, chiefly 10th–13th centuries**, joined churches to spaces for writing, eating, burial, and teaching. Queen Khosrovanush founded Haghpat in 976. Sanahin was known for manuscript illumination and calligraphy; its eleventh-century book repository used wall niches. Such complexes were working institutions whose multiple buildings accumulated over time.[^29]

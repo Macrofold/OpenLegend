@@ -2,7 +2,7 @@
 
 An illustrated, comparative reference for a human, romanticized medieval world with extensive cultural exchange. This collection teaches historical possibilities; it does not establish game canon or implementation requirements.
 
-**Research status:** final review completed, 30 November 2026; ready for reading. The collection contains 12 regional surveys, 31 local profiles, and 15 comparative chapters. The [research register](reference/research-register.md) records coverage, evidence limits, and verification.
+**Research status:** final review completed, 2 December 2026; ready for reading. The collection contains 12 regional surveys, 33 local profiles, and 15 comparative chapters. The [research register](reference/research-register.md) records coverage, evidence limits, and verification.
 
 ## The creative question
 
@@ -34,11 +34,15 @@ The [base-world documents](../../docs/worlds/base/README.md) own existing game c
 
 To look up a country, city, or historical society, use the [geographic and cultural finder](reference/geographic-and-cultural-finder.md). Modern country names there are navigation aids, not medieval political boundaries.
 
+The separate [ancient companion](../greco_roman/README.md) explores Greek, Roman, and connected worlds. The [c. 600–800 bridge](../greco_roman/themes/16-antiquity-and-medieval-connections.md#7-the-bridge-between-the-collections-c-600800) connects the collections through dated regional changes and continuities.
+
 For a first browse, read [technology and chronology](themes/01-technology-and-chronology.md), [cultural exchange](themes/10-trade-travel-and-cultural-exchange.md), and two contrasting regional surveys. Then use [parallel chronology and reading routes](reference/chronology-and-reading-routes.md) to move through a port, household, festival, traveling group, or landscape.
 
 For local immersion, try [Hangzhou](profiles/east-asia-and-oceania/01-hangzhou-southern-song.md), [Cairo and Damascus](profiles/africa-west-and-south-asia/02-mamluk-cairo-and-damascus.md), [Pueblo and Wendat households](profiles/europe-americas/04-pueblo-and-wendat-households.md), or [Budj Bim, Mabuyag, and Kuk](profiles/east-asia-and-oceania/06-budj-bim-mabuyag-and-kuk.md). Each connects material things with people, work, and institutions.
 
 To see how much varies within a broad region, compare [Britain, Ireland, and the Isles](profiles/europe-americas/06-britain-ireland-and-the-isles.md) with [Prague, Kraków, Buda, and Vilnius](profiles/europe-americas/08-prague-krakow-buda-and-vilnius.md); [southern Indian towns](profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md) with [Bengal, Odisha, and Sri Lanka](profiles/africa-west-and-south-asia/06-bengal-odisha-and-sri-lanka.md); or [Muisca and Tairona communities](profiles/europe-americas/12-muisca-and-tairona-colombia.md) with [Aztec and Inka households](profiles/europe-americas/05-households-under-aztec-and-inka-rule.md). These are distinct social worlds, not interchangeable regional styles.
+
+For another close comparison, follow [Ragusa, Novo Brdo, Cherven, and Tarnovo](profiles/europe-americas/13-adriatic-and-balkan-local-worlds.md) through water, domestic service, mining, credit, and craft; then [Ani, Dvin, Dmanisi, and the Kasakh Valley](profiles/africa-west-and-south-asia/11-caucasus-ani-dvin-and-dmanisi.md) through shops, meals, village hospitality, memorials, and stories.
 
 For practical invention, [clothing and appearance](themes/03-clothing-appearance-and-materials.md), [buildings and interiors](themes/04-buildings-interiors-and-settlements.md), and [food and farming](themes/07-food-farming-nature-and-climate.md) provide useful comparative vocabulary. The [family, education, and health chapter](themes/06-family-romance-education-and-health.md) and [work and government](themes/05-work-class-law-and-government.md) explain people and institutions around the objects.
 
@@ -79,6 +83,7 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Chumash, Makah and Yup’ik coastal worlds](profiles/europe-americas/10-chumash-makah-and-yupik-coastal-worlds.md)
 - [Mayapán, Mixtec Oaxaca and the Purépecha lake country](profiles/europe-americas/11-mayapan-mixtec-and-purepecha-worlds.md)
 - [Muisca highlands and Tairona mountain towns](profiles/europe-americas/12-muisca-and-tairona-colombia.md)
+- [Adriatic and Balkan local worlds: Ragusa, Novo Brdo, Cherven and Tarnovo](profiles/europe-americas/13-adriatic-and-balkan-local-worlds.md)
 
 #### Africa, West Asia, and South Asia
 
@@ -92,6 +97,7 @@ These entries connect multiple parts of life within a named setting. Dates and t
 - [Songo Mnara and Great Zimbabwe: island households and plateau homesteads](profiles/africa-west-and-south-asia/08-songo-mnara-and-great-zimbabwe.md)
 - [Tamil temple towns, Vijayanagara, and Malabar: three southern Indian worlds](profiles/africa-west-and-south-asia/09-tamil-temple-towns-vijayanagara-and-malabar.md)
 - [Panjikent, Merv, and Karakorum: households behind the caravan routes](profiles/africa-west-and-south-asia/10-panjikent-merv-and-karakorum.md)
+- [Caucasian local worlds: Ani, Dvin, Dmanisi, and the Kasakh Valley](profiles/africa-west-and-south-asia/11-caucasus-ani-dvin-and-dmanisi.md)
 
 #### East Asia, Southeast Asia, and Oceania
 

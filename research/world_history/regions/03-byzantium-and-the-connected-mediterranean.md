@@ -97,6 +97,8 @@ The Mediterranean also contained specialized glassworking, textile production an
 
 ## Balkan connections beyond the imperial capital
 
+For the local scale, continue to [Ragusa, Konavle, Novo Brdo, Cherven and Tarnovo](../profiles/europe-americas/13-adriatic-and-balkan-local-worlds.md): water collection, village land, household service, mining-town meals, credit, pottery and manuscript work.
+
 ### Ragusa/Dubrovnik: a port facing a productive hinterland
 
 Dubrovnik's late-medieval commerce connected the Adriatic with inland Balkan production. Research on the fifteenth and early sixteenth centuries follows its merchants in silver and lead extraction and trade, salt, grain, and other rural goods. Ottoman conquest disrupted particular businesses and routes, but merchants also reorganized supply and continued commerce with Bosnian and Serbian hinterlands. A political frontier could alter a trading system without making all exchange cease.[^22]

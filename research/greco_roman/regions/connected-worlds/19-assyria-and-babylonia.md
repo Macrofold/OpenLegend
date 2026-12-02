@@ -65,6 +65,10 @@ Babylon's **Egibi family** left an extensive archive spanning several generation
 
 This was an entrepreneurial household, not a representative sample of everyone in Babylon. Its business also relied on enslaved agents and the purchase of people. A surviving Egibi proxy contract dated approximately **554 BCE** records an arrangement to buy an enslaved person. Literacy and sophisticated contracts could protect a purchaser's claims while formalizing another person's unfreedom.[^egibi][^slave]
 
+![A small clay tablet covered with horizontal lines of wedge-shaped cuneiform signs](https://collectionapi.metmuseum.org/api/collection/v1/iiif/321533/2018894/main-image)
+
+*A contract from the Egibi archive, Babylon, approximately 554 BCE, recording an arrangement to purchase an enslaved person. The clay tablet is only 4.4 × 5.6 × 2.1 cm: a portable legal document linking writing, property claims, and coercion. This modern museum photograph shows an ancient object, not a reconstruction. Metropolitan Museum of Art, 79.7.11, Purchase, 1879; image public domain. [Object record and image](https://www.metmuseum.org/art/collection/search/321533).*[^slave]
+
 ## Uruk: worship required textiles, food, metals, and payment
 
 At **Eanna**, Ishtar's temple in Uruk, records place textile and metal workers within a large institutional economy. A modern edition of 315 documents from the Neo-Babylonian period brings out deliveries, work assignments, materials, and the administration of crafts. One garment account from **541 BCE** names the weavers **Bēl-iddin and Rēmūtu** and tallies clothing associated with several deities. Dressing divine images required skilled human work, materials, and accountability.[^crafts][^garments]
