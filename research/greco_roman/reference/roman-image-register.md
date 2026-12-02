@@ -66,3 +66,12 @@ Both photographs below were downloaded to temporary research storage outside the
 |---|---|---|---|
 | Older woman with gold wreath | Egypt, c. 100–125 CE, encaustic on limewood, 34 × 18.4 cm; precise findspot unknown. Gray curls, earrings, garment, and funerary wreath are visible. Appearance does not establish ancestry, language, or an everyday use for the wreath. | The Metropolitan Museum of Art, 09.181.5; Rogers Fund, 1909. Public Domain, as marked on the museum record. | [Record](https://www.metmuseum.org/art/collection/search/547859) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547859/1151918/main-image) |
 | Ivory die from Oxyrhynchus | Broadly dated 30 BCE–330 CE; 0.9 cm cube, excavated 1896–97. The enlarged photograph shows pips, not the rules of a particular game or evidence that money was wagered. | The Metropolitan Museum of Art, 97.4.118; Gift of the Egypt Exploration Fund, 1897. Public Domain, as marked on the museum record. | [Record](https://www.metmuseum.org/art/collection/search/547956) · [Image](https://collectionapi.metmuseum.org/api/collection/v1/iiif/547956/2176543/main-image) |
+
+## Late antique Italy
+
+Both images were downloaded outside the repository and visually inspected.
+
+| Image | Historical subject and limit | Credit and rights | Source and direct image |
+|---|---|---|---|
+| Ravenna Seasons mosaic detail | Sixth-century residence; allegorical dancers, not a documented household performance. | Photo © Fondazione RavennAntica, as credited by Ravenna Turismo; no production reuse permission asserted. | [Record](https://www.turismo.ra.it/en/culture-and-history/archaeology/domus-stone-carpets/) · [Image](https://www.turismo.ra.it/wp-content/uploads/2020/12/ravenna-domus_tappeti_pietra-ph.ravennantica.jpg) |
+| Faragola dining-complex inlay | Late antique colored decorative surfaces; surviving material, not a furnished-interior reconstruction. | Giuliano Volpe's 2011 excavation overview, Penn Museum; individual photographer not separately identified on web page, no production reuse permission asserted. | [Record](https://www.penn.museum/sites/expedition/rediscovering-the-heel/) · [Image](https://www.penn.museum/sites/expedition/files/2011/07/opus_sectile_cut_marble_windows.jpg) |
