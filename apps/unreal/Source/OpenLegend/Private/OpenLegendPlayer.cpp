@@ -1,6 +1,7 @@
 #include "OpenLegendPlayer.h"
 #include "Framework/Application/IMenu.h"
 #include "OpenLegendActions.h"
+#include "OpenLegendArt.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendWorldHud.h"
 #include "OpenLegendMenuStyle.h"
@@ -48,6 +49,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Views/SListView.h"
 
 using namespace OpenLegend;
 
@@ -151,7 +153,16 @@ void AOpenLegendPlayer::BeginPlay()
 void AOpenLegendPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
     if (FSlateApplication::IsInitialized())
+    {
         FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(ActivationListener);
+        // These menus have their own viewport attachment. Dismiss them before
+        // detaching the HUD, without sending focus back to the retiring player.
+        const auto Popup = ContextPopup.Pin();
+        ContextPopup.Reset();
+        ContextContent.Reset();
+        if (Popup) Popup->Dismiss();
+        if (QuickSlots && QuickSlots.Get() != &SNullWidget::NullWidget.Get()) DismissOpenLegendQuickSlotPicker(*QuickSlots);
+    }
     ReleaseInput();
     SaveCameraPreferences();
     if (Attack) Attack->Cancel();
@@ -296,6 +307,7 @@ bool AOpenLegendPlayer::WouldUseKeyboard() const
     if (Focus && (Focus->GetType() == TEXT("SEditableText") || Focus->GetType() == TEXT("SMultiLineEditableText"))) return false;
     return bWasActive && !bComposerOpen && (!Composer || !Composer->HasKeyboardFocus())
         && (!ReadingPanel || !ReadingPanel->HasFocusedDescendants())
+        && (!ReadingPanel || ReadingPanel.Get() == &SNullWidget::NullWidget.Get() || !OpenLegendInventoryWindowOwnsFocus(*ReadingPanel))
         && (!TradePanel || !TradePanel->HasFocusedDescendants())
         && (!NotesPanel || !NotesPanel->HasFocusedDescendants())
         && (!PlacesPanel || !PlacesPanel->HasFocusedDescendants())
@@ -408,6 +420,7 @@ void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
 {
     if (bWasActive == bActive) return;
     bWasActive = bActive;
+    if (bActive) RefreshSystemGlassMotion();
     if (!bActive)
     {
         LastWorldAimCursor.Reset();
@@ -577,9 +590,7 @@ void AOpenLegendPlayer::ApplyView()
         CancelPick();
         bAttackPointerHeld = false;
         Outcome.Reset();
-        ++AllowanceRequest;
         ++BuildRequest;
-        AllowanceText.Reset();
         BuildDefinition.Reset();
         bPickingBuildSite = false;
         if (BuildChoices) BuildChoices->ClearChildren();
@@ -593,10 +604,11 @@ void AOpenLegendPlayer::ApplyView()
         SelectionScope = Scope;
         PrivateDraftScope = String(Access, TEXT("privateDraftScope"));
         ClearSelection();
+        ClearContactList();
         bComposerOpen = false;
         ResetWorldHover();
     }
-    if (bScopeChanged && View && MenuPage == EOpenLegendMenuPage::Allowance) ReadAllowance();
+    UpdateAllowanceScope(View);
     if (bScopeChanged && View && MenuPage == EOpenLegendMenuPage::Building) ReadBuildChoices();
     UpdateDeathNotice(View);
     UpdateRecentSpeech(View);
@@ -736,6 +748,8 @@ void AOpenLegendPlayer::Escape()
     else if (bComposerOpen) CloseWorldComposer();
     else if (PlacesPanel && PlacesPanel.Get() != &SNullWidget::NullWidget.Get()
         && DismissOpenLegendPlacesLayer(*PlacesPanel)) return;
+    else if (ReadingPanel && ReadingPanel.Get() != &SNullWidget::NullWidget.Get()
+        && DismissOpenLegendInventoryLayer(*ReadingPanel)) return;
     else if (MenuPage != EOpenLegendMenuPage::Closed) ShowMenu(EOpenLegendMenuPage::Closed);
     else if (Attack && (Attack->IsAttackMode() || Attack->CanCancel()))
     {
@@ -1006,8 +1020,6 @@ void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
     ++SelectionGeneration;
     ++ComposerGeneration;
     bChoosingContact = false;
-    ListedContacts.Reset();
-    ListedEntityRows.Reset();
     CatalogueKey.Reset();
     CatalogueContacts.Reset();
     CheckedCatalogueView.Reset();
@@ -1047,39 +1059,51 @@ void AOpenLegendPlayer::BrowseContacts()
     ClearSelection(true);
     bChoosingContact = true;
     RefreshContactChoices(Owner->GetView());
-    if (Choices && !ListedContacts.IsEmpty())
+    if (VisibleContacts && !ListedContacts.IsEmpty())
     {
-        FSlateApplication::Get().SetKeyboardFocus(Choices->GetChildren()->GetChildAt(0), EFocusCause::Navigation);
+        if (VisibleContacts->GetNumItemsSelected() == 0) VisibleContacts->SetSelection(ListedContacts[0]);
+        FSlateApplication::Get().SetKeyboardFocus(VisibleContacts, EFocusCause::Navigation);
     }
+}
+
+void AOpenLegendPlayer::ClearContactList()
+{
+    ListedContacts.Reset();
+    ListedEntityRows.Reset();
+    if (VisibleContacts) VisibleContacts->RequestListRefresh();
 }
 
 void AOpenLegendPlayer::RefreshContactChoices(const FObject& View)
 {
-    if (!Choices || !Scene || !View) return;
+    if (!VisibleContacts || !Scene || !View) return;
     const auto Rows = View->TryGetField(TEXT("entities"));
     if (Rows && Rows == ListedEntityRows.Pin()) return;
     ListedEntityRows = Rows;
-    auto Current = Scene->ContactChoices();
-    const bool bSame = Algo::Compare(Current, ListedContacts, [](const auto& A, const auto& B)
-    {
-        return A.Key.Equals(B.Key, ESearchCase::CaseSensitive) && A.Value.Equals(B.Value, ESearchCase::CaseSensitive);
-    });
-    if (bSame) return;
-    ListedContacts = MoveTemp(Current);
-    Choices->ClearChildren();
+
+    // Use the scene's visible projections. Keep row identity while a name,
+    // status or stack quantity changes so keyboard focus and scrolling survive.
+    TWireStringMap<FVisibleContactRow> Previous;
+    Previous.Reserve(ListedContacts.Num());
+    for (const auto& Contact : ListedContacts) Previous.Add(Contact->Id, Contact);
+    TArray<FVisibleContactRow> Current;
     const auto& Style = FMenuStyle::Get();
-    for (const auto& Entry : ListedContacts)
+    for (const auto& Entry : Scene->ContactChoices())
     {
-        const FText Label = FText::FromString(Entry.Value.IsEmpty() ? TEXT("Unidentified contact") : Entry.Value);
-        Choices->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[
-            SNew(SButton).ButtonStyle(&Style.Tile).ContentPadding(FMargin(8, 6)).HAlign(HAlign_Left).AccessibleText(Label)
-            .OnClicked_Lambda([this, Id = Entry.Key]
-            {
-                if (bChoosingContact && Steering.CanControl()) OpenOffers(Id);
-                return Done();
-            })[
-                SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true).Text(Label)]];
+        const auto Body = Scene->CurrentContact(Entry.Key);
+        double Quantity = 0;
+        const FText Count = Number(Body, TEXT("quantity"), Quantity) && Quantity > 1
+            ? FText::AsNumber(Quantity) : FText::GetEmpty();
+        const auto Icon = Style.Icon(*String(Body, TEXT("icon")).Replace(TEXT("."), TEXT("-")));
+        const auto* Existing = Previous.Find(Entry.Key);
+        auto Contact = Existing ? *Existing : MakeShared<FVisibleContact>();
+        *Contact = {Entry.Key, Entry.Value.IsEmpty() ? NSLOCTEXT("OpenLegend", "InViewUnidentified", "Unidentified contact")
+            : FText::FromString(Entry.Value), FText::FromString(String(Body, TEXT("status"))), Count,
+            Icon->DrawAs == ESlateBrushDrawType::NoDrawType ? Style.Icon(TEXT("ui-inview")) : Icon};
+        Current.Add(MoveTemp(Contact));
     }
+    if (Current == ListedContacts) return;
+    ListedContacts = MoveTemp(Current);
+    VisibleContacts->RequestListRefresh();
 }
 
 void AOpenLegendPlayer::BrowseActions()
@@ -1171,22 +1195,36 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
     const uint64 Selection = SelectionGeneration;
     Choices->ClearChildren();
     const auto Subject = Scene ? Scene->CurrentContact(Target) : nullptr;
-    const auto AddDetail = [this](const FString& Detail)
+    if (Subject)
     {
-        if (!Detail.IsEmpty()) Choices->AddSlot().AutoHeight().Padding(0, 2)[
-            SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Detail)).AutoWrapText(true)];
-    };
-    AddDetail(String(Subject, TEXT("description")));
-    AddDetail(String(Subject, TEXT("status")));
-    for (const auto& Entry : Array(Subject, TEXT("traits")))
-    {
-        const auto Trait = Record(Entry);
-        AddDetail(String(Trait, TEXT("name")) + TEXT(" — ") + String(Trait, TEXT("description")));
-    }
-    for (const auto& Entry : Array(Subject, TEXT("contents")))
-    {
-        const auto Item = Record(Entry);
-        AddDetail(String(Item, TEXT("name")) + TEXT(" × ") + FText::AsNumber(NumberOr(Item, TEXT("quantity"), 0)).ToString());
+        const auto& Style = FMenuStyle::Get();
+        const auto Release = Object(RequestView, TEXT("presentationRelease"));
+        const auto Portrait = Object(Subject, TEXT("portrait"));
+        const auto Art = InstalledIllustrationPath(String(Portrait, TEXT("path")), Release).IsEmpty()
+            ? MakeItemArt(Subject, IsInstalledArtRelease(Release), 48, false, TEXT("ui-inview"))
+            : MakePlayerPortrait(Portrait, Release, 56);
+        const auto Description = SNew(SVerticalBox);
+        const auto AddText = [&](const FString& Words, const FSlateFontInfo& Font, const FLinearColor& Ink) {
+            if (!Words.IsEmpty()) Description->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[
+                SNew(STextBlock).Font(Font).ColorAndOpacity(Ink).AutoWrapText(true).Text(FText::FromString(Words))];
+        };
+        AddText(String(Subject, TEXT("status")), Style.Body(9.75f), Style.Gold);
+        AddText(String(Subject, TEXT("description")), Style.Body(10.5f), Style.Ink);
+        for (const auto& Entry : Array(Subject, TEXT("traits")))
+        {
+            const auto Trait = Record(Entry);
+            AddText(String(Trait, TEXT("name")) + TEXT(" — ") + String(Trait, TEXT("description")), Style.Body(9.75f), Style.Muted);
+        }
+        for (const auto& Entry : Array(Subject, TEXT("contents")))
+        {
+            const auto Item = Record(Entry);
+            AddText(String(Item, TEXT("name")) + TEXT(" × ") + FText::AsNumber(NumberOr(Item, TEXT("quantity"), 0)).ToString(),
+                Style.Body(9.75f), Style.Muted);
+        }
+        Choices->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 0, 12, 0)[Art]
+            + SHorizontalBox::Slot().FillWidth(1)[Description]];
     }
     const auto Weak = TWeakObjectPtr(this);
     const auto Current = [Weak, Selection] {

@@ -16,6 +16,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
+#include "Styling/SlateStyle.h"
 
 namespace
 {
@@ -246,6 +247,13 @@ void SOpenLegendMap::Focus(FVector2D Point)
     PanTo(Normalized(Point));
 }
 
+void SOpenLegendMap::SetMinimapNight(bool bNight)
+{
+    if (bMinimapNight == bNight) return;
+    bMinimapNight = bNight;
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
 void SOpenLegendMap::ZoomBy(double Factor)
 {
     Zoom = bMini ? FMath::Clamp(Zoom + (Factor > 1 ? 1 : -1), 1., 3.) : FMath::Clamp(Zoom + (Factor > 1 ? .25 : -.25), .75, 4.);
@@ -294,21 +302,31 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         const auto At = Normalized(*Player);
         const FVector2D First(FMath::Clamp(At.X, Half.X, 1. - Half.X) - Half.X,
             FMath::Clamp(At.Y, Half.Y, 1. - Half.Y) - Half.Y);
-        const FSlateRoundedBoxBrush Rim(FLinearColor(0.40f, 0.34f, 0.18f), float(Diameter / 2.),
-            FLinearColor(0.84f, 0.76f, 0.51f), 1.f);
-        Box(Layer, (Size - FVector2D(Diameter)) * 0.5, FVector2D(Diameter), &Rim, FLinearColor::White);
-        FSlateRoundedBoxBrush Map(Texture ? FLinearColor::White : FLinearColor(0.22f, 0.22f, 0.14f));
+        const auto RimOrigin = (Size - FVector2D(Diameter)) * .5;
+        static const FSlateRoundedBoxBrush Shadow(FLinearColor(0, 0, 0, .33f));
+        static const FSlateStyleSet& RimArt = []() -> const FSlateStyleSet& {
+            static FSlateStyleSet Art(TEXT("OpenLegend.Gildmoss.Minimap"));
+            const auto Root = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss");
+            Art.Set(TEXT("Rim"), new FSlateImageBrush(Root / TEXT("hud-map-rim.png"), FVector2f(206)));
+            Art.Set(TEXT("CompactRim"), new FSlateImageBrush(Root / TEXT("hud-map-rim-compact.png"), FVector2f(160)));
+            FSlateApplication::Get().GetRenderer()->LoadStyleResources(Art);
+            return Art;
+        }();
+        Box(Layer, RimOrigin + FVector2D(-2, 2), FVector2D(Diameter + 4), &Shadow, FLinearColor::White);
+        Box(Layer + 1, RimOrigin, FVector2D(Diameter), RimArt.GetBrush(Diameter < 183 ? TEXT("CompactRim") : TEXT("Rim")), FLinearColor::White);
+        const auto Ground = Texture ? FLinearColor::White : FLinearColor(.22f, .22f, .14f);
+        FSlateRoundedBoxBrush Map(Ground);
         Map.SetResourceObject(Picture.GetResourceObject());
         Map.SetUVRegion(FBox2d(First, First + Window));
-        Box(Layer + 1, Inset, MapSize, &Map, FLinearColor::White);
+        Box(Layer + 2, Inset, MapSize, &Map, bMinimapNight ? FLinearColor(.64f, .68f, .77f) : FLinearColor::White);
         const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
         const auto DrawPin = [&](const FMapPin& Pin)
         {
             const auto Location = Pixel(Pin.Point);
             if ((Location - Size * .5).Size() + 8 > MapSize.X * .5) return;
-            Box(Layer + 2, Location - FVector2D(8), FVector2D(16), &Disc, FLinearColor::White);
+            Box(Layer + 3, Location - FVector2D(8), FVector2D(16), &Disc, FLinearColor::White);
             const auto* Glyph = Menu.Icon(Pin.bMarker ? *Pin.Icon : TEXT("ui-places"));
-            Box(Layer + 3, Location - FVector2D(6), FVector2D(12), Glyph, FLinearColor::White);
+            Box(Layer + 4, Location - FVector2D(6), FVector2D(12), Glyph, FLinearColor::White);
         };
         for (const auto& Pin : Pins) DrawPin(Pin);
         for (const auto& Pin : MinimapMarkers) DrawPin(Pin);
@@ -318,17 +336,31 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
             const auto Marker = Pixel(*Player);
             const double Angle = FMath::Atan2(FMath::Sin(Heading) / (Max.X - Min.X),
                 -FMath::Cos(Heading) / ((Max.Y - Min.Y) * Aspect));
-            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 4, Geometry.ToPaintGeometry(FVector2D(22),
+            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 5, Geometry.ToPaintGeometry(FVector2D(22),
                 FSlateLayoutTransform(Marker - FVector2D(11))), &Arrow, ESlateDrawEffect::None, Angle);
         }
-        return Layer + 4;
+        return Layer + 5;
     }
-    Box(Layer, FVector2D::ZeroVector, Size, White, FLinearColor(0.035, 0.047, 0.046));
+    static const FSlateRoundedBoxBrush MapGround(FLinearColor(0.035, 0.047, 0.046), 10.f);
+    Box(Layer, FVector2D::ZeroVector, Size, &MapGround, FLinearColor::White);
     if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return Layer;
     const auto Extent = PictureSize(Size);
     const auto TopLeft = Size * 0.5 - Center * Extent;
     Elements.PushClip(FSlateClippingZone(Geometry));
-    if (Picture.GetResourceObject()) Box(Layer + 1, TopLeft, Extent, &Picture, FLinearColor::White);
+    if (Picture.GetResourceObject())
+    {
+        // Draw the visible part in its own rounded viewport. The UVs preserve
+        // the same world-to-screen transform used by pins, pan and zoom.
+        const auto Start = FVector2D::Max(TopLeft, FVector2D::ZeroVector);
+        const auto End = FVector2D::Min(TopLeft + Extent, Size);
+        if (Start.X < End.X && Start.Y < End.Y)
+        {
+            FSlateRoundedBoxBrush Map(FLinearColor::White, 10.f);
+            Map.SetResourceObject(Picture.GetResourceObject());
+            Map.SetUVRegion(FBox2d((Start - TopLeft) / Extent, (End - TopLeft) / Extent));
+            Box(Layer + 1, Start, End - Start, &Map, FLinearColor::White);
+        }
+    }
     else
     {
         Box(Layer + 1, TopLeft, Extent, White, FLinearColor(0.13, 0.17, 0.16));

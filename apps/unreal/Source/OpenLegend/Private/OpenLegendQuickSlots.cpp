@@ -1,4 +1,5 @@
 #include "OpenLegendWorldHud.h"
+#include "OpenLegendHotbarStyle.h"
 #include "OpenLegendSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -23,7 +24,7 @@
 namespace
 {
 using namespace OpenLegend;
-class SSlotButton final : public SButton
+class SSlotButton final : public SMenuToggleButton
 {
 public:
     FSimpleDelegate Choose;
@@ -65,13 +66,16 @@ public:
             auto& Slot=Slots[I];
             const FString Number=FString::FromInt((I+1)%10);
             Bar->AddSlot().AutoWidth().Padding(2,0)[SNew(SBox).WidthOverride_Lambda([]{return QuickSlotSize().X;}).HeightOverride_Lambda([]{return QuickSlotSize().Y;})[
-                SAssignNew(Slot.Button,SSlotButton).ButtonStyle(&S.Tile).ContentPadding(3)
+                SAssignNew(Slot.Button,SSlotButton).ButtonStyle(&HotbarTile(true)).ContentPadding(4)
                     .ToolTip(MakeJadeToolTip(TAttribute<FText>::CreateLambda([this,I]{return Hint(I);}))).AccessibleText_Lambda([this,I]{return Hint(I);})
                     .OnClicked_Lambda([this,I]{Activate(I);return FReply::Handled();})[
                         SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[SAssignNew(Slot.Art,SBox)]
-                        +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)[SNew(STextBlock).Font(S.Body(10))
-                            .ColorAndOpacity(S.Gold).Text(FText::FromString(Number))]
-                        +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)[SAssignNew(Slot.Quantity,STextBlock).Font(S.Body(10)).ColorAndOpacity(S.Ink)]]]];
+                        +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)[SNew(STextBlock).Font(S.Eyebrow(8.25f))
+                            .ColorAndOpacity(S.Muted).Text(FText::FromString(Number))]
+                        +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[
+                            SAssignNew(Slot.Held,SBox).WidthOverride(10).HeightOverride(10).Visibility(EVisibility::Collapsed)[
+                                SNew(SImage).Image(S.Icon(TEXT("ui-act"), true))]]
+                        +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)[SAssignNew(Slot.Quantity,STextBlock).Font(S.Eyebrow(9)).ColorAndOpacity(S.Ink)]]]];
             Slot.Button->Choose=FSimpleDelegate::CreateSP(SharedThis(this),&SQuickSlots::Choose,I);
         }
         ChildSlot[Bar];Args._Session->OnViewChanged.AddSP(SharedThis(this),&SQuickSlots::Refresh);Refresh();
@@ -83,18 +87,24 @@ public:
         else Choose(I);
         return true;
     }
+    void DismissForHudRemoval()
+    {
+        const auto Popup = Menu.Pin();
+        Menu.Reset();
+        if (Popup) Popup->Dismiss();
+        ClosePicker();
+    }
 private:
     static FVector2D QuickSlotSize()
     {
         if (!GEngine || !GEngine->GameViewport) return FVector2D(52,52);
-        FVector2D Size;
-        GEngine->GameViewport->GetViewportSize(Size);
+        const FVector2D Size = OpenLegendHudViewportSize(*GEngine->GameViewport);
         const float Scale = OpenLegendHudScale(Size);
         const double Width = Size.X / Scale;
         if (Width < 720 || Size.Y / Scale <= 600) return FVector2D(FMath::Clamp((Width - 60.) / 10., 28., 48.),40);
         return Width < 1200 ? FVector2D(40,44) : FVector2D(52,52);
     }
-    struct FSlot {FString Id;FObject Item;TSharedPtr<SSlotButton> Button;TSharedPtr<SBox> Art;TSharedPtr<STextBlock> Quantity;};
+    struct FSlot {FString Id;FObject Item;TSharedPtr<SSlotButton> Button;TSharedPtr<SBox> Art,Held;TSharedPtr<STextBlock> Quantity;};
     FText Hint(int32 I)const
     {
         const auto& Slot=Slots[I];const auto Name=String(Slot.Item,TEXT("name"));
@@ -102,6 +112,8 @@ private:
     }
     void PaintSlot(FSlot& Slot)
     {
+        Slot.Button->SetButtonStyle(&HotbarTile(Slot.Id.IsEmpty()));
+        Slot.Held->SetVisibility(Bool(Slot.Item, TEXT("equipped")) ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
         if(Slot.Item) Slot.Art->SetContent(MakeItemArt(Slot.Item,bShowItemArt,44));
         else if(!Scope.IsEmpty() && !Slot.Id.IsEmpty())
             Slot.Art->SetContent(SNew(SBox).WidthOverride(20).HeightOverride(20)[SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-unavailable")))]);
@@ -198,13 +210,17 @@ private:
         if(auto Timer=SearchTimer.Pin())UnRegisterActiveTimer(Timer.ToSharedRef());
         SearchTimer.Reset();
         if(auto Popup=Menu.Pin())Popup->Dismiss();
-        Menu.Reset();Editing=INDEX_NONE;Rows.Reset();Grid.Reset();Selection.Reset();++PageGeneration;
+        Menu.Reset();Editing=INDEX_NONE;Rows.Reset();Grid.Reset();Selection.Reset();NextButton.Reset();++PageGeneration;
     }
     void Choose(int32 I)
     {
         if(Scope.IsEmpty()||!Session.IsValid())return;
         ClosePicker();Editing=I;Selection=Slots[I].Item;
         Container.Reset();Query.Reset();Filter.Reset();Sort.Reset();
+        auto* Viewport=GEngine ? GEngine->GameViewport.Get() : nullptr;
+        if(!Viewport){ClosePicker();return;}
+        const FVector2D Available = OpenLegendHudViewportSize(*Viewport);
+        const float Scale=OpenLegendHudScale(Available);
         const auto& S=FMenuStyle::Get();
         auto Filters = SNew(SHorizontalBox);
         struct FFilter { const TCHAR* Value; const TCHAR* Label; const TCHAR* Icon; };
@@ -219,21 +235,29 @@ private:
         TArray<FMenuChoice> Order{{TEXT(""),TEXT("Default order")},{TEXT("name-asc"),TEXT("Name A–Z")},{TEXT("name-desc"),TEXT("Name Z–A")},{TEXT("quantity-desc"),TEXT("Quantity high–low")}};
         Filters->AddSlot().AutoWidth().Padding(3,0)[SNew(SMenuChoice).Name(TEXT("Sort your belongings")).Options(MoveTemp(Order))
             .Current([this]{return Sort;}).Change([this](FString V){if(Sort!=V){Sort=MoveTemp(V);ReadPage({},false);}})];
-        const auto Window=FSlateApplication::Get().FindWidgetWindow(SharedThis(this));
-        const FVector2D Available=Window ? FVector2D(Window->GetClientSizeInScreen()) : FVector2D(1280,800);
-        const float Scale=OpenLegendHudScale(Available);
-        auto Panel=SNew(SBox).WidthOverride(FMath::Min(560.,Available.X/Scale-32)).MaxDesiredHeight(FMath::Min(535.,Available.Y/Scale-32))[SNew(SJadePane).Padding(20)[SNew(SVerticalBox)
+        TSharedPtr<SEditableTextBox> SearchField;
+        const auto SearchLabel=FText::FromString(TEXT("Search inventory"));
+        auto Panel=SNew(SBox).WidthOverride(FMath::Clamp(Available.X/Scale-32,1.,560.))
+            .HeightOverride(FMath::Clamp(Available.Y/Scale-32,1.,535.))[SNew(SJadePane).Padding(20)[SNew(SVerticalBox)
             +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(S.Title(18)).ColorAndOpacity(S.Ink)
                 .Text(FText::FromString(FString::Printf(TEXT("Quick slot %d"),(I+1)%10)))]
             +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(STextBlock).Font(S.Title(16)).ColorAndOpacity(S.Ink).Text(FText::FromString(TEXT("Your belongings")))]
-            +SVerticalBox::Slot().AutoHeight()[SNew(SEditableTextBox).Style(&S.Field).HintText(FText::FromString(TEXT("Search inventory")))
+            +SVerticalBox::Slot().AutoHeight()[SAssignNew(SearchField,SEditableTextBox).Style(&S.Field)
+                .HintText(SearchLabel).AccessibleText(SearchLabel).ClearKeyboardFocusOnCommit(false)
+                .OnKeyDownHandler(FOnKeyDown::CreateLambda([this](const FGeometry&,const FKeyEvent& Event) {
+                    if (Event.GetKey()!=EKeys::Escape) return FReply::Unhandled();
+                    ClosePicker();
+                    return FReply::Handled();
+                }))
                 .OnTextChanged_Lambda([this](const FText& V){
                     Query=V.ToString().Left(160);
                     if(auto Timer=SearchTimer.Pin())UnRegisterActiveTimer(Timer.ToSharedRef());
                     SearchTimer=RegisterActiveTimer(.2f,FWidgetActiveTimerDelegate::CreateSP(SharedThis(this),&SQuickSlots::Search));
                 })]
             +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Filters]
-            +SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(265)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)+SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]]
+            +SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox).ScrollBarStyle(&S.ScrollBar)
+                .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
+                +SScrollBox::Slot()[SAssignNew(Rows,SVerticalBox)]]
             +SVerticalBox::Slot().AutoHeight().Padding(0,4)[SNew(STextBlock).TextStyle(&S.Label).Text_Lambda([this]{
                 return Selection?FText::FromString(TEXT("Selected: ")+String(Selection,TEXT("name"))):FText::GetEmpty();})]
             +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
@@ -243,18 +267,13 @@ private:
                     .OnClicked_Lambda([this]{Assign({});return FReply::Handled();})]
                 +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label).Text(FText::FromString(TEXT("Cancel")))
                     .OnClicked_Lambda([this]{ClosePicker();return FReply::Handled();})]]]];
-        const auto& G=Slots[I].Button->GetCachedGeometry();
-        FVector2D Anchor=G.GetAbsolutePosition();
-        if(Window)
-        {
-            const FSlateRect Rect=Window->GetClientRectInScreen();
-            Panel->SlatePrepass(G.Scale);
-            Anchor=FVector2D((Rect.Left+Rect.Right)*.5,(Rect.Top+Rect.Bottom)*.5)-FVector2D(Panel->GetDesiredSize())*(G.Scale*.5);
-        }
-        auto Popup=FSlateApplication::Get().PushMenu(Slots[I].Button.ToSharedRef(),FWidgetPath(),Panel,Anchor,
-            FPopupTransitionEffect(FPopupTransitionEffect::TypeInPopup),true,FVector2D::ZeroVector,EPopupMethod::UseCurrentWindow);
+        const auto Popup=PushHostedGlassMenu(*Viewport,Slots[I].Button.ToSharedRef(),Panel,
+            FPopupTransitionEffect(FPopupTransitionEffect::TypeInPopup));
         Menu=Popup;
-        if(Popup){Popup->GetOnMenuDismissed().AddSP(SharedThis(this),&SQuickSlots::Dismissed);ReadPage({},false);}
+        if(!Popup){ClosePicker();return;}
+        Popup->GetOnMenuDismissed().AddSP(SharedThis(this),&SQuickSlots::Dismissed);
+        FSlateApplication::Get().SetKeyboardFocus(SearchField,EFocusCause::SetDirectly);
+        ReadPage({},false);
     }
     EActiveTimerReturnType Search(double, float)
     {
@@ -265,12 +284,16 @@ private:
     void Dismissed(TSharedRef<IMenu> Which)
     {
         if (Menu.Pin()!=Which) return;
-        Menu.Reset(); Editing=INDEX_NONE; Rows.Reset(); Grid.Reset(); Selection.Reset(); ++PageGeneration;
-        RegisterActiveTimer(0,FWidgetActiveTimerDelegate::CreateLambda([](double,float)
+        const auto Trigger=Editing==INDEX_NONE ? TWeakPtr<SSlotButton>() : TWeakPtr<SSlotButton>(Slots[Editing].Button);
+        Menu.Reset(); ClosePicker();
+        RegisterActiveTimer(0,FWidgetActiveTimerDelegate::CreateLambda([Trigger](double,float)
         {
             auto& Slate=FSlateApplication::Get();
             if (!Slate.AnyMenusVisible() && !Slate.GetKeyboardFocusedWidget())
-                Slate.SetAllUserFocusToGameViewport();
+            {
+                if (const auto Button=Trigger.Pin()) Slate.SetKeyboardFocus(Button,EFocusCause::SetDirectly);
+                else Slate.SetAllUserFocusToGameViewport();
+            }
             return EActiveTimerReturnType::Stop;
         }));
     }
@@ -299,7 +322,7 @@ private:
             const auto& Items=Array(Page,TEXT("items"));
             if(!bAppend)
             {
-                Self->Grid=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4,4));
+                Self->Grid=SNew(SWrapBox).PreferredSize(480).UseAllottedSize(true).InnerSlotPadding(FVector2D(4,4));
                 Self->Rows->AddSlot().AutoHeight()[Self->Grid.ToSharedRef()];
                 Self->Cells=0;
             }
@@ -308,12 +331,12 @@ private:
                 const auto Item=Record(Value);const auto Name=String(Item,TEXT("name"));const auto Id=String(Item,TEXT("id"));if(Id.IsEmpty())continue;
                 ++Self->Cells;
                 TSharedPtr<SSlotButton> Tile;
-                Self->Grid->AddSlot()[SNew(SBox).WidthOverride(42).HeightOverride(42)[
-                    SAssignNew(Tile,SSlotButton).ButtonStyle(&S.Tile).ContentPadding(2)
+                Self->Grid->AddSlot()[SNew(SBox).WidthOverride(48).HeightOverride(48)[
+                    SAssignNew(Tile,SSlotButton).ButtonStyle(&S.ItemSlot()).ContentPadding(2)
                     .AccessibleText(FText::FromString(Name)).ToolTip(MakeJadeToolTip(FText::FromString(Name)))
                     .ButtonColorAndOpacity_Lambda([Weak,Id]{const auto P=Weak.Pin();return P&&SameWireText(String(P->Selection,TEXT("id")),Id)?FMenuStyle::Get().Gold:FLinearColor::White;})
                     .OnClicked_Lambda([Weak,Item]{if(auto P=Weak.Pin())P->Selection=Item;return FReply::Handled();})[
-                        MakeItemArt(Item,bInstalled,38)]]];
+                        MakeItemArt(Item,bInstalled,40)]]];
                 Tile->Choose=FSimpleDelegate::CreateLambda([Weak,Item,Id]{
                     if(auto P=Weak.Pin()){
                         P->Selection=Item;
@@ -326,7 +349,7 @@ private:
                 .Text(FText::FromString(TEXT("More belongings"))).OnClicked_Lambda([Weak,Next]{if(auto P=Weak.Pin())P->ReadPage(Next,true);return FReply::Handled();})];
             if(Next.IsEmpty())
                 for(int32 Empty=Self->Cells;Empty<36;++Empty)
-                    Self->Grid->AddSlot()[SNew(SBox).WidthOverride(42).HeightOverride(42)[SNew(SImage).Image(&S.Tile.Normal).ColorAndOpacity(FLinearColor(.7,.7,.7,.65))]];
+                    Self->Grid->AddSlot()[SNew(SBox).WidthOverride(48).HeightOverride(48)[SNew(SImage).Image(&S.ItemSlot(false).Normal)]];
             if(Items.IsEmpty()&&!bAppend)Self->AddText(Self->Query.IsEmpty()?TEXT("No items here."):TEXT("Nothing matches this search."));
         });
     }
@@ -352,3 +375,4 @@ private:
 TSharedRef<SWidget> MakeOpenLegendQuickSlots(UOpenLegendSession& Session,TFunction<void(const FString&, const FString&)> OpenItemActions)
 { return SNew(SQuickSlots).Session(&Session).OpenItem(MoveTemp(OpenItemActions)); }
 bool ActivateOpenLegendQuickSlot(SWidget& Widget,int32 Index) { return static_cast<SQuickSlots&>(Widget).Activate(Index); }
+void DismissOpenLegendQuickSlotPicker(SWidget& Widget) { static_cast<SQuickSlots&>(Widget).DismissForHudRemoval(); }

@@ -13,6 +13,8 @@ class ACameraActor;
 class AOpenLegendScene;
 class SBox;
 class SButton;
+class SScrollBox;
+template<typename ItemType> class SListView;
 class SMultiLineEditableTextBox;
 class SInputKeySelector;
 struct FInputChord;
@@ -57,9 +59,25 @@ private:
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
     TSharedPtr<SWidget> Hud, QuickSlots, CheckpointsPanel, SettingsPanel;
-    FString AllowanceText;
+    struct FAllowanceScope
+    {
+        FString World, Timeline, Actor, Access;
+        double Control = -1., Limit = 0.;
+        bool bConfigured = false;
+        bool operator==(const FAllowanceScope& Other) const
+        {
+            return OpenLegend::SameWireText(World, Other.World) && OpenLegend::SameWireText(Timeline, Other.Timeline)
+                && OpenLegend::SameWireText(Actor, Other.Actor) && OpenLegend::SameWireText(Access, Other.Access)
+                && Control == Other.Control && Limit == Other.Limit && bConfigured == Other.bConfigured;
+        }
+    };
+    FAllowanceScope AllowanceScope;
+    FString AllowanceText, AllowanceError;
+    TOptional<float> AllowanceFraction;
     uint64 AllowanceRequest = 0;
-    void ReadAllowance();
+    double AllowanceStarted = 0.;
+    void UpdateAllowanceScope(const OpenLegend::FObject& View);
+    void ReadAllowance(bool bRefresh = false);
     FText Opportunities;
     TSharedPtr<const FJsonValue> MilestoneRows;
     UPROPERTY(Transient)
@@ -91,7 +109,16 @@ private:
     void ReviewBuildSite(const FVector& Position, const FString& Support);
     TSharedPtr<SVerticalBox> Choices;
     bool bChoosingContact = false;
-    TArray<TPair<FString, FString>> ListedContacts;
+    struct FVisibleContact
+    {
+        FString Id;
+        FText Name, Status, Count;
+        const FSlateBrush* Icon = nullptr;
+    };
+    using FVisibleContactRow = TSharedPtr<FVisibleContact>;
+    TArray<FVisibleContactRow> ListedContacts;
+    TSharedPtr<SListView<FVisibleContactRow>> VisibleContacts;
+    void ClearContactList();
     TWeakPtr<FJsonValue> ListedEntityRows;
     struct FCatalogueKey
     {
@@ -118,6 +145,9 @@ private:
     FVector CameraFocus = FVector::ZeroVector;
     FString CameraWorld, CameraTimeline, CameraBody, CameraPrivateOwner;
     TWeakPtr<SWidget> MenuOpener;
+    TSharedPtr<SButton> GameReturnButton;
+    TSharedPtr<SScrollBox> WorkspaceTabScroll;
+    TMap<EOpenLegendMenuPage, TSharedRef<SWidget>> WorkspaceTabs;
     TSharedPtr<SButton> CameraDisclosure;
     bool bExtraCamera = false, bCameraPreferencesDirty = false;
     FTimerHandle CameraSaveTimer;
@@ -247,6 +277,8 @@ private:
     TOptional<FOpenLegendAim> AimFromHit(const FSelectionHit& Hit) const;
     bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
+    void OpenContextForHit(const FSelectionHit& Hit, bool bSelf, const FVector2D& Cursor,
+        const FVector2D& ScreenPosition, bool bFromList);
 #if UE_BUILD_DEVELOPMENT
     struct FPointerCheck
     {

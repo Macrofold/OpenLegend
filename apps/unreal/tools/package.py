@@ -300,11 +300,12 @@ def prepare_current_art(work, project, editor, revision, env, log):
     skin = "apps/client/src/design-system/gildmoss"
     kit_source = recipe["menuKit"]
     add_input(kit_source, "application/json")
-    crest = {state: str(PurePosixPath(kit_source).parent / f"crest/button-{state}@1x.png")
+    crest = {state: str(PurePosixPath(kit_source).parent / f"crest/button-{state}@2x.png")
              for state in ("normal", "hover", "pressed", "unavailable")}
+    crest_ornament = str(PurePosixPath(kit_source).parent / "crest/button-label-ornament@2x.png")
     filigree = str(PurePosixPath(kit_source).parent / "filigree/frame@1x.png")
     add_input(filigree, "image/png")
-    for source in crest.values():
+    for source in (*crest.values(), crest_ornament):
         add_input(source, "image/png")
     menu_icons = {
         f"{tone}/{icon}.svg": f"{skin}/icons/svg/{tone}/{icon}.svg"
@@ -411,7 +412,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
         # Preserve the release's own coordinates; no per-style UI code or copies of the artwork.
         positions = layout["layout"]
         entry.update(portrait=positions["portrait"], lockButton=positions["lockButton"], needs=positions["glass"]["needs"],
-                     statuses=positions["glass"]["statuses"], rows=positions["needs"]["rows"])
+                     statuses=positions["glass"]["statuses"], statusLayout=positions["statuses"], rows=positions["needs"]["rows"])
     request = importer / "art-request.json"
     request.write_text(json.dumps({
         "contacts": {source: str(workspace / source) for source in contact_sources},
@@ -484,42 +485,56 @@ def prepare_current_art(work, project, editor, revision, env, log):
     glass_recipe.write_text(capture("git", "-C", REPO, "show",
                                     f"{revision}:apps/client/src/design-system/jade-glass-material.ts"), encoding="utf-8")
     hud_tokens = work / "hud-gradients.json"
-    theme = json.loads(capture("git", "-C", REPO, "show",
-                               f"{revision}:apps/client/src/design-system/tokens/tokens.json"))["themes"]["gildmoss"]["variables"]
-    hud_tokens.write_text(json.dumps({key: theme[key] for key in (
-        "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky"
-    )}), encoding="utf-8")
+    tokens = json.loads(capture("git", "-C", REPO, "show",
+                                f"{revision}:apps/client/src/design-system/tokens/tokens.json"))
+    theme = tokens["themes"]["gildmoss"]
+    glass_tokens = {key: theme["variables"][key] for key in (
+        "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky", "shadow-panel", "shadow-tooltip",
+    )}
+    glass_tokens.update({key: theme["night"][key] for key in ("primary-glow", "selected-glow")})
+    glass_tokens.update({token["name"]: token["value"]["gildmoss"] for token in tokens["color"]["tokens"]
+                         if token["name"] in ("canvas", "highlight-quiet")})
+    hud_tokens.write_text(json.dumps(glass_tokens), encoding="utf-8")
+    def kit_image(part, density, source):
+        image = part["files"][density]
+        if (image["path"].removeprefix("exports/") != source
+                or any(image[field] != inputs[source][field] for field in ("sha256", "bytes"))):
+            raise ValueError(f"The selected interface release differs from its kit at {source}.")
+        return image
+
     frame = kit["parts"]["filigree.frame"]
-    if frame["files"]["1x"]["path"].removeprefix("exports/") != filigree:
-        raise ValueError("Filigree frame differs from the selected kit.")
+    kit_image(frame, "1x", filigree)
     shutil.copyfile(workspace / filigree, interface / "filigree.png")
     crest_bindings = []
-    crest_images = {}
+    crest_design_height = kit["parts"]["crest.button-normal"]["designSize"][1]
     for state, source in crest.items():
         part = kit["parts"][f"crest.button-{state}"]
-        if part["files"]["1x"]["path"].removeprefix("exports/") != source:
-            raise ValueError(f"The released Crest {state} button differs from its kit.")
+        released = kit_image(part, "2x", source)
         width, height = part["size"]
         top, right, bottom, left = part["slice"]
         margins = (left / width, top / height, right / width, bottom / height)
-        # Slate measures nine-slice corners in actual texture pixels. Match the
-        # browser's 32-pixel control to the kit's designed face before slicing.
-        scale = 32 / kit["parts"]["crest.button-normal"]["designSize"][1]
-        size = [round(width * scale), round(height * scale)]
-        crest_images[state] = {"path": str(workspace / source), "size": size}
-        crest_bindings.append("|".join((state, *(str(value) for value in (*size, *margins)))))
-    crest_plan = work / "crest-images.json"
-    crest_plan.write_text(json.dumps(crest_images), encoding="utf-8")
+        top, right, bottom, left = part["outset"]
+        # Keep the selected two-density artwork intact. Slate paints each slice
+        # at the actual control's scale, including the space outside its hit box.
+        shutil.copyfile(workspace / source, interface / f"crest-{state}.png")
+        crest_bindings.append("|".join(map(str, (
+            state, released["width"], released["height"], *margins, left, top, right, bottom,
+        ))))
+    ornament = kit["parts"]["crest.button-label-ornament"]
+    kit_image(ornament, "2x", crest_ornament)
+    shutil.copyfile(workspace / crest_ornament, interface / "crest-ornament.png")
     with log.open("ab") as output:
-        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens),
-                        str(crest_plan)], cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
-                       check=True, timeout=120)
-    for family, source in menu_fonts.items():
-        with TTFont(workspace / source) as font:
+        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens)],
+                       cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=120)
+    font_faces = {
+        "gelasio": ("gelasio", 600), "gelasio-italic": ("gelasio-italic", 400),
+        "figtree": ("figtree", 500), "figtree-semibold": ("figtree", 600),
+        "figtree-bold": ("figtree", 700),
+    }
+    for face, (family, weight) in font_faces.items():
+        with TTFont(workspace / menu_fonts[family]) as font:
             font.flavor = None
-            # These are the title and control weights selected in the Gildmoss theme.
-            native_font = instantiateVariableFont(font, {"wght": {"gelasio": 600, "gelasio-italic": 400, "figtree": 500}[family]})
-            native_font.save(interface / f"{family}.ttf")
+            instantiateVariableFont(font, {"wght": weight}).save(interface / f"{face}.ttf")
     for family in ("gelasio", "figtree"):
         shutil.copyfile(workspace / f"{skin}/fonts/{family}/OFL.txt", interface / f"{family}-OFL.txt")
     for entry in panels["styles"]:
@@ -554,6 +569,7 @@ def prepare_current_art(work, project, editor, revision, env, log):
             settings.append(f"+ReaderArt={json.dumps(source + '|' + pictures[kind])}")
     settings.extend(f"+ReaderArt={json.dumps(key + '|' + path)}" for key, path in reader_textures.items())
     settings.append("MenuFiligree=" + "|".join(map(str, [*frame["size"], *frame["slice"], *frame["outset"]])))
+    settings.append("MenuCrestGeometry=" + "|".join(map(str, [crest_design_height, *ornament["size"]])))
     settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
     settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
     structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))
@@ -593,9 +609,23 @@ def prepare_current_art(work, project, editor, revision, env, log):
         "menuSeal": {"path": menu_seal, **inputs[menu_seal]},
         "characterPanels": {source: entry for source, entry in inputs.items() if source.startswith(panel_root + "/")},
         "menuArtwork": {source: inputs[source] for source in
-                       [kit_source, filigree, *crest.values(), *menu_icons.values(), *menu_fonts.values(),
+                       [kit_source, filigree, *crest.values(), crest_ornament, *menu_icons.values(), *menu_fonts.values(),
                         *(f"{skin}/fonts/{family}/OFL.txt" for family in ("gelasio", "figtree"))]},
     }, notices
+
+
+def enable_mac_backing_scale(project, engine):
+    # The modern Xcode build consumes this project template before signing.
+    # Preserve the pinned engine's product fields while enabling Retina backing.
+    relative = "Build/Mac/Resources/Info.Template.plist"
+    template = engine / relative
+    destination = project / relative
+    with (destination if destination.is_file() else template).open("rb") as source:
+        metadata = plistlib.load(source)
+    metadata["NSHighResolutionCapable"] = True
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("wb") as output:
+        plistlib.dump(metadata, output, sort_keys=False)
 
 
 def game_executable(package, target, config, env):
@@ -609,7 +639,10 @@ def game_executable(package, target, config, env):
     artifact = matches[0]
     if target == "Mac":
         with (artifact / "Contents" / "Info.plist").open("rb") as data:
-            binary = plistlib.load(data)["CFBundleExecutable"]
+            metadata = plistlib.load(data)
+        if metadata.get("NSHighResolutionCapable") is not True:
+            raise ValueError("The packaged app must opt in to native Retina backing pixels.")
+        binary = metadata["CFBundleExecutable"]
         if Path(binary).name != binary:
             raise ValueError("Invalid packaged executable name.")
         game = artifact / "Contents" / "MacOS" / binary
@@ -672,6 +705,8 @@ def build(options):
             work = Path(temporary)
             receipt["sourceCommit"], project = checkout_project(work, options.revision)
             deployment_config(project, options.origin, options.world, options.development)
+            if target == "Mac":
+                enable_mac_backing_scale(project, engine)
             notices = None
             if not options.without_art:
                 receipt["art"], notices = prepare_current_art(

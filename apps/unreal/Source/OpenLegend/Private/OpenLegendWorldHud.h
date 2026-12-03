@@ -4,6 +4,7 @@
 #include "Misc/Attribute.h"
 
 class SWidget;
+class SBox;
 class UOpenLegendSession;
 class AOpenLegendScene;
 class APlayerController;
@@ -11,9 +12,16 @@ namespace OpenLegend { struct FInitialKnownPlaces; }
 
 TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpenLegendScene& Scene);
 TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
-    TSharedRef<OpenLegend::FInitialKnownPlaces> InitialPlaces);
+    TSharedRef<OpenLegend::FInitialKnownPlaces> InitialPlaces, TAttribute<bool> Narrow, TAttribute<bool> Tight);
+TSharedRef<SWidget> MakeOpenLegendHudOverview(TSharedRef<SWidget> Character, TSharedRef<SWidget> Map,
+    TSharedRef<SBox> Introduction, TAttribute<bool> Tight, TAttribute<FMargin> Insets,
+    TFunction<double()> FooterClearance);
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,
-    TFunction<FVector2D()> WorkspaceSize, TSharedPtr<SWidget> Hotbar, TAttribute<bool> ShowOpening);
+    TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowOpening,
+    TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner);
 TSharedRef<SWidget> MakeOpenLegendQuickSlots(UOpenLegendSession& Session, TFunction<void(const FString&, const FString&)> OpenItemActions);
 bool ActivateOpenLegendQuickSlot(SWidget& Widget, int32 Index);
-TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session, FSimpleDelegate OpenEvents, TSharedPtr<SWidget> Hotbar = {});
+// Removes only this quick bar's hosted picker before its owning HUD detaches.
+void DismissOpenLegendQuickSlotPicker(SWidget& Widget);
+TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session, FSimpleDelegate OpenEvents,
+    TSharedRef<SWidget> Hotbar, TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance);

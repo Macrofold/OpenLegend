@@ -2,13 +2,14 @@
 #include "OpenLegendArt.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
-#include "Widgets/Input/SComboButton.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "OpenLegendScene.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Input/SMenuAnchor.h"
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -85,6 +86,90 @@ TSharedRef<SWidget> UnidentifiedRecipientArt()
     return SNew(SBox).WidthOverride(24).HeightOverride(24)
         [SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-character")))];
 }
+
+struct FComposerRecipient
+{
+    FString Id;
+    FString Name;
+    FObject Portrait;
+    bool bSelected = false;
+};
+
+class SComposerRecipients final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SComposerRecipients) {}
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments&, TArray<FComposerRecipient> InOptions, FObject InRelease,
+        FText SearchLabel, TFunction<void(const FString&)> InChoose)
+    {
+        Options = MoveTemp(InOptions);
+        Release = MoveTemp(InRelease);
+        Choose = MoveTemp(InChoose);
+        const auto& Style = FMenuStyle::Get();
+        ChildSlot[
+            SNew(SBox).WidthOverride(250)[SNew(SJadePane).Padding(8)[
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[
+                    SNew(SBox).MinDesiredHeight(32)[SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0)[
+                            SNew(SBox).WidthOverride(15).HeightOverride(15)[SNew(SImage).Image(Style.Icon(TEXT("ui-search")))]]
+                        + SHorizontalBox::Slot().FillWidth(1)[
+                            SAssignNew(Search, SEditableTextBox).Style(&Style.Field).HintText(SearchLabel).AccessibleText(SearchLabel)
+                                .OnTextChanged_Lambda([this](const FText& Value) { Filter(Value.ToString().TrimStartAndEnd()); })
+                                .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Reason) {
+                                    if (Reason == ETextCommit::OnEnter && VisibleOptions.Num() == 1)
+                                        Choose(Options[VisibleOptions[0]].Id);
+                                })]]]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SBox).MaxDesiredHeight(235)[SAssignNew(Scroller, SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                        .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(5)
+                        + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]]];
+        Filter({});
+    }
+
+    TSharedPtr<SEditableTextBox> SearchBox() const { return Search; }
+
+private:
+    void Filter(const FString& Query)
+    {
+        const auto& Style = FMenuStyle::Get();
+        Rows->ClearChildren();
+        VisibleOptions.Reset();
+        Scroller->ScrollToStart();
+        for (int32 Index = 0; Index < Options.Num(); ++Index)
+        {
+            const auto& Option = Options[Index];
+            if (!Query.IsEmpty() && !Option.Name.Contains(Query, ESearchCase::IgnoreCase)) continue;
+            VisibleOptions.Add(Index);
+            const FText Name = FText::FromString(Option.Name);
+            const auto Portrait = Option.Portrait ? MakePlayerPortrait(Option.Portrait, Release, 24) : UnidentifiedRecipientArt();
+            const auto Button = SNew(SMenuToggleButton).ButtonStyle(&Style.MenuRow).ContentPadding(FMargin(6, 4))
+                .HAlign(HAlign_Fill).VAlign(VAlign_Center).AccessibleText(Name)
+                .OnClicked_Lambda([this, Index] { Choose(Options[Index].Id); return FReply::Handled(); })[
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[
+                        SNew(SBox).WidthOverride(24).HeightOverride(24)[Portrait]]
+                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
+                        SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(Name).AutoWrapText(true)]];
+            Button->SetAppearPressed(Option.bSelected);
+            Rows->AddSlot().AutoHeight()[SNew(SBox).MinDesiredHeight(32)[Button]];
+        }
+        if (VisibleOptions.IsEmpty())
+            Rows->AddSlot().AutoHeight().Padding(6, 8)[SNew(STextBlock).Font(Style.Body(10)).ColorAndOpacity(Style.Muted)
+                .Text(FText::FromString(TEXT("No matches")))];
+    }
+
+    TArray<FComposerRecipient> Options;
+    TArray<int32> VisibleOptions;
+    FObject Release;
+    TFunction<void(const FString&)> Choose;
+    TSharedPtr<SEditableTextBox> Search;
+    TSharedPtr<SScrollBox> Scroller;
+    TSharedPtr<SVerticalBox> Rows;
+};
+
 }
 
 FString AOpenLegendPlayer::ComposerDraftKey() const
@@ -184,28 +269,38 @@ bool AOpenLegendPlayer::ComposerSubject(EComposerMode Mode, const FString& Id, F
 
 TSharedRef<SWidget> AOpenLegendPlayer::ComposerSubjects()
 {
-    const bool Speak=ComposerMode==EComposerMode::Speak;
-    auto Options=SNew(SVerticalBox);
-    const auto Add=[this,Options](FString Id,FString Label)
+    const bool bSpeak = ComposerMode == EComposerMode::Speak;
+    const auto View = Session() ? Session()->GetView() : nullptr;
+    const auto Release = Object(View, TEXT("presentationRelease"));
+    const auto& Entities = Array(View, TEXT("entities"));
+    TWireStringMap<FObject> VisiblePortraits;
+    if (bSpeak)
+        for (const auto& Entry : Entities)
+        {
+            const auto Entity = Record(Entry);
+            const auto Portrait = Object(Entity, TEXT("portrait"));
+            const FString Reference = String(Entity, TEXT("communicationReference"));
+            if (Portrait && !Reference.IsEmpty()) VisiblePortraits.Add(Reference, Portrait);
+        }
+    TArray<FComposerRecipient> Options;
+    Options.Add({{}, bSpeak ? TEXT("Anyone who can hear") : TEXT("No target"), {}, DraftTarget.IsEmpty() && !bUnaddressedSpeechDraft});
+    for (const auto& Entry : bSpeak ? Array(View, TEXT("communicationReferences")) : Entities)
     {
-        Options->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-            .TextStyle(&FMenuStyle::Get().Label).HAlign(HAlign_Left).Text(FText::FromString(Label))
-            .OnClicked_Lambda([this,Id=MoveTemp(Id)] {
-                FSlateApplication::Get().DismissAllMenus();
-                BeginWorldComposer(ComposerMode,Id);
-                return FReply::Handled();
-            })];
-    };
-    Add({},Speak ? TEXT("Anyone who can hear") : TEXT("No target"));
-    const auto View=Session() ? Session()->GetView() : nullptr;
-    for (const auto& Entry : Array(View,Speak ? TEXT("communicationReferences") : TEXT("entities")))
-    {
-        const auto Person=Record(Entry);
-        const auto Id=String(Person,TEXT("id"));
-        if (Id.IsEmpty() || (!Speak && (!Scene || !Scene->CurrentContact(Id)))) continue;
-        Add(Id,String(Person,Speak ? TEXT("label") : TEXT("name")));
+        const auto Row = Record(Entry);
+        const FString Id = String(Row, TEXT("id"));
+        const FString Name = String(Row, bSpeak ? TEXT("label") : TEXT("name"));
+        if (Id.IsEmpty() || Name.IsEmpty() || (!bSpeak && (!Scene || !Scene->CurrentContact(Id)))) continue;
+        auto Portrait = bSpeak ? VisiblePortraits.FindRef(Id) : Object(Row, TEXT("portrait"));
+        if (InstalledIllustrationPath(String(Portrait, TEXT("path")), Release).IsEmpty()) Portrait.Reset();
+        Options.Add({Id, Name, MoveTemp(Portrait), SameWireText(DraftTarget, Id) && !bUnaddressedSpeechDraft});
     }
-    return SNew(SJadePane).Padding(5)[SNew(SBox).MaxDesiredHeight(230)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)+SScrollBox::Slot()[Options]]];
+    return SNew(SComposerRecipients, MoveTemp(Options), Release,
+        FText::FromString(bSpeak ? TEXT("Find a listener…") : TEXT("Find a target…")),
+        [this](const FString& Id) {
+            const FString Chosen = Id;
+            FSlateApplication::Get().DismissAllMenus();
+            BeginWorldComposer(ComposerMode, Chosen);
+        });
 }
 
 void AOpenLegendPlayer::RefreshAppeals()
@@ -304,6 +399,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
         const auto* Gold = Style.Icon(*Icon, true);
         auto Button = SNew(SMenuToggleButton).ButtonStyle(&Style.Tile).ContentPadding(0)
             .HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText(Name).ToolTip(MakeJadeToolTip(Name))
+            .NormalPaddingOverride(FMargin(0)).PressedPaddingOverride(FMargin(0))
             .OnClicked_Lambda([this,Id] {
                 if (SpeechVolume != Id)
                 {
@@ -312,7 +408,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                     GConfig->Flush(false, GGameUserSettingsIni);
                 }
                 return FReply::Handled();
-            })[SNew(SBox).WidthOverride(18).HeightOverride(18)[
+            })[SNew(SBox).WidthOverride(16).HeightOverride(16)[
                 SNew(SImage).Image_Lambda([this, Id, Silver, Gold] { return SpeechVolume == Id ? Gold : Silver; })]];
         Button->SetAppearPressed(TAttribute<bool>::CreateLambda([this, Id] { return SpeechVolume == Id; }));
         Volumes->AddSlot().AutoWidth().Padding(Id == TEXT("shout") ? 0 : 4, 0, 0, 0)[
@@ -325,22 +421,46 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
         if (!TargetName.IsEmpty()) return FText::FromString(TargetName);
         return FText::FromString(ComposerMode == EComposerMode::Speak ? TEXT("Anyone who can hear") : TEXT("No target"));
     };
+    const auto Search = MakeShared<TWeakPtr<SEditableTextBox>>();
+    const auto RecipientAnchor = SNew(SMenuAnchor).Placement(MenuPlacement_AboveAnchor)
+        .Method(EPopupMethod::UseCurrentWindow).ShowMenuBackground(false)
+        .OnGetMenuContent_Lambda([this, Search] {
+            const auto Options = ComposerSubjects();
+            *Search = StaticCastSharedRef<SComposerRecipients>(Options)->SearchBox();
+            return Options;
+        });
+    const TWeakPtr<SMenuAnchor> WeakRecipient = RecipientAnchor;
+    const auto RecipientTooltip = MakeJadeToolTip(TAttribute<FText>::CreateLambda(RecipientLabel));
+    const auto RecipientButton = SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).ContentPadding(FMargin(4, 2))
+        .HAlign(HAlign_Fill).VAlign(VAlign_Center).AccessibleText_Lambda(RecipientLabel)
+        .ToolTip_Lambda([WeakRecipient, RecipientTooltip]() -> TSharedPtr<IToolTip> {
+            const auto Anchor = WeakRecipient.Pin();
+            if (Anchor && Anchor->IsOpen()) return nullptr;
+            return RecipientTooltip;
+        })
+        .OnClicked_Lambda([WeakRecipient, Search] {
+            if (const auto Anchor = WeakRecipient.Pin(); Anchor && Anchor->ShouldOpenDueToClick())
+            {
+                Anchor->SetIsOpen(true, false);
+                if (const auto Field = Search->Pin(); Anchor->IsOpen() && Field)
+                    return FReply::Handled().SetUserFocus(Field.ToSharedRef());
+            }
+            return FReply::Handled();
+        })[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[
+                SAssignNew(ComposerPortrait, SBox).WidthOverride(48).HeightOverride(48)
+                    .HAlign(HAlign_Center).VAlign(VAlign_Center)[UnidentifiedRecipientArt()]]
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
+                SNew(SBox).MaxDesiredHeight(41).VAlign(VAlign_Fill).Clipping(EWidgetClipping::ClipToBounds)[
+                    SNew(STextBlock).Font(Style.Title(12)).ColorAndOpacity(Style.Ink)
+                        .Text_Lambda(RecipientLabel).AutoWrapText(true).OverflowPolicy(ETextOverflowPolicy::Ellipsis)]]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(5, 0, 2, 0)[
+                SNew(SBox).WidthOverride(12).HeightOverride(12)[SNew(SImage).Image(&Style.Combo.ComboButtonStyle.DownArrowImage)]]];
+    RecipientAnchor->SetContent(RecipientButton);
     const auto Recipient = SNew(SBox).WidthOverride(200).HeightOverride(64)
         .Visibility_Lambda([this] { return ComposerMode == EComposerMode::Describe ? EVisibility::Collapsed : EVisibility::Visible; })[
-            SNew(SBorder).BorderImage(&Style.Well).Padding(0)[
-                SNew(SComboButton).ComboButtonStyle(&Style.Combo.ComboButtonStyle).ButtonStyle(&Style.Quiet)
-                .ContentPadding(FMargin(4, 2)).MenuPlacement(MenuPlacement_AboveAnchor)
-                .AccessibleText_Lambda([this] { return FText::FromString(ComposerMode == EComposerMode::Speak
-                    ? TEXT("Choose addressee") : TEXT("Choose target")); })
-                .OnGetMenuContent_Lambda([this] { return ComposerSubjects(); })
-                .ButtonContent()[SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[
-                        SAssignNew(ComposerPortrait, SBox).WidthOverride(48).HeightOverride(48)
-                            .HAlign(HAlign_Center).VAlign(VAlign_Center)[UnidentifiedRecipientArt()]]
-                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
-                        SNew(STextBlock).Font(Style.Title(14)).ColorAndOpacity(Style.Ink)
-                            .Text_Lambda(RecipientLabel).AutoWrapText(true).Clipping(EWidgetClipping::ClipToBounds)]]]];
-    const auto Draft = SNew(SBox).MinDesiredHeight(40).MaxDesiredHeight(140)[
+            SNew(SBorder).BorderImage(&Style.Well).Padding(0)[RecipientAnchor]];
+    const auto Draft = SNew(SBox).MinDesiredHeight(64).MaxDesiredHeight(140)[
         SAssignNew(Composer, SMultiLineEditableTextBox).Style(&Style.Field).AutoWrapText(true)
             .ModiferKeyForNewLine(EModifierKey::Shift)
             .HintText_Lambda([this] { return FText::FromString(ComposerMode == EComposerMode::Speak
@@ -358,7 +478,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             .ClearKeyboardFocusOnCommit(false).OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Reason)
             { if (Reason == ETextCommit::OnEnter) Say(); })];
     const auto Submit = SNew(SBox).MinDesiredWidth(92).HeightOverride(28)[
-        SNew(SButton).ButtonStyle(&Style.Primary).ContentPadding(FMargin(6, 0))
+        SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).ContentPadding(FMargin(6, 0))
             .HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText_Lambda(SubmitText)
             .IsEnabled_Lambda([this] {
                 return CanSubmitCommand() && bMaySpeak && !bUnaddressedSpeechDraft && Composer && !Composer->GetText().IsEmptyOrWhitespace();
@@ -373,6 +493,9 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                     SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda(SubmitText)]]];
 
     const auto Width = [AvailableSpace] { return FMath::Clamp(AvailableSpace().X - 48., 1., 986.); };
+    const auto CanCheckAvailability = [this] {
+        return bComposerOpen && SpeechAvailability && !bMaySpeak && !bUnaddressedSpeechDraft && CanSubmitCommand();
+    };
     constexpr float FocusClearance = 6.f;
     const auto Contents = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[SNew(SComposerFields, Width() - 24.)
@@ -383,7 +506,15 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
         + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
             .Text_Lambda([this]{return FText::FromString(ComposerReason);})
             .Visibility_Lambda([this]{return ComposerReason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})]
-        + SVerticalBox::Slot().AutoHeight()[SNew(SWrapBox).UseAllottedSize(true)
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[SNew(SWrapBox).UseAllottedSize(true)
+            + SWrapBox::Slot()[SNew(SBox).MinDesiredWidth(200)
+                .Visibility_Lambda([CanCheckAvailability] { return CanCheckAvailability() ? EVisibility::Visible : EVisibility::Collapsed; })[
+                    SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Check availability")))
+                        .OnClicked_Lambda([this, CanCheckAvailability] {
+                            if (!CanCheckAvailability()) return FReply::Handled();
+                            ReadSpeechAvailability();
+                            return FReply::Handled().SetUserFocus(Composer.ToSharedRef());
+                        })]]
             + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Intelligence & allowance")))
                 .Visibility_Lambda([this] {
                     return String(SpeechAvailability, TEXT("code")) == TEXT("ai-unavailable") ? EVisibility::Visible : EVisibility::Collapsed;

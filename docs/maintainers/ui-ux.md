@@ -393,4 +393,6 @@ No runtime or visual acceptance is established merely by merging the archived pa
 
 - [ ] Qualify controlled foreground GPU/software first-draw and frame costs before claiming hardware capacity or a performance improvement. The existing evidence distinguishes callback proxies and the slower single WebKit cold-opening specimen from a matched comparison.
 
+The desktop player uses these same approved material and artwork choices through Slate. The [packaged Unreal restoration](unreal-engine-5-migration.md#project-resync--gildmoss-in-packaged-unreal) owns its screen-by-screen comparisons and input evidence. The browser checks above remain evidence for the browser implementation.
+
 The separate [UIUX21 live World Agent gate](#uiux21--gildmoss-interface-integration) remains open. Runtime publication and source parity do not substitute for rendered behavior or independent usability evidence.

@@ -139,6 +139,7 @@ TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, flo
     const FString* Path = bInstalledRelease && bDetail ? IllustrationTexture(String(Art, TEXT("detailPath"))) : nullptr;
     if (bInstalledRelease && !Path) Path = IllustrationTexture(String(Art, TEXT("path")));
     if (Path) return SNew(SItemArt, *Path, Icon, Size);
+    bool bReleasedSymbol = false;
     if (bInstalledRelease)
     {
         // The game can reference a released menu symbol as item art. Resolve
@@ -148,12 +149,18 @@ TSharedRef<SWidget> MakeItemArt(const FObject& Item, bool bInstalledRelease, flo
             && Source.RemoveFromEnd(TEXT(".svg"), ESearchCase::CaseSensitive))
         {
             const auto* Symbol = Style.Icon(*Source);
-            if (Symbol->DrawAs != ESlateBrushDrawType::NoDrawType) Brush = Symbol;
+            if (Symbol->DrawAs != ESlateBrushDrawType::NoDrawType)
+            {
+                Brush = Symbol;
+                bReleasedSymbol = true;
+            }
         }
     }
     if (Brush->DrawAs != ESlateBrushDrawType::NoDrawType)
     {
-        const bool bCompactIcon = FallbackIcon && !bDetail;
+        // A released SVG in a slot uses its authored icon dimensions inside
+        // the same square reserved for an illustration.
+        const bool bCompactIcon = !bDetail && (bReleasedSymbol || FallbackIcon);
         return SNew(SBox).WidthOverride(Size).HeightOverride(Size)
             .HAlign(bCompactIcon ? HAlign_Center : HAlign_Fill).VAlign(bCompactIcon ? VAlign_Center : VAlign_Fill)[SNew(SImage).Image(Brush)];
     }

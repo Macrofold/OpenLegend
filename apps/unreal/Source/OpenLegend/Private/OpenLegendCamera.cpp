@@ -152,6 +152,8 @@ void AOpenLegendPlayer::RestoreMenuFocus(EOpenLegendMenuPage Previous,EOpenLegen
     auto& Slate=FSlateApplication::Get();
     if (Previous==EOpenLegendMenuPage::Closed && Current!=Previous) MenuOpener=Slate.GetKeyboardFocusedWidget();
     if (Current!=EOpenLegendMenuPage::Controls) bExtraCamera=false;
+    if (Current == EOpenLegendMenuPage::Game && GameReturnButton)
+        Slate.SetKeyboardFocus(GameReturnButton, EFocusCause::Navigation);
     if (Current!=EOpenLegendMenuPage::Closed) return;
     const auto Opener=MenuOpener.Pin();
     MenuOpener.Reset();

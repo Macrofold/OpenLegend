@@ -17,10 +17,7 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SOverlay.h"
-#include "Engine/Engine.h"
-#include "Engine/GameViewportClient.h"
 #include "OpenLegendGlass.h"
-#include "OpenLegendSettings.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
@@ -134,7 +131,8 @@ public:
         Submit = Args._SubmitCommand;
         const auto Button = [](const TCHAR* Label, TFunction<void()> Action, const TCHAR* Description = nullptr)
         {
-            return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
+            return SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().MenuRow).TextStyle(&FMenuStyle::Get().ControlLabel)
+                .ContentPadding(FMargin(8, 6)).Text(FText::FromString(Label))
                 .AccessibleText(FText::FromString(Description ? Description : Label))
                 .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); });
         };
@@ -143,83 +141,119 @@ public:
             const FText Name = FText::FromString(Label);
             return SNew(SBox).WidthOverride(32).HeightOverride(32)[SNew(SButton)
                 .ButtonStyle(&FMenuStyle::Get().Tile).ContentPadding(6).HAlign(HAlign_Center).VAlign(VAlign_Center)
-                .AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).IsEnabled(Enabled).OnClicked(Click)
+                .NormalPaddingOverride(FMargin(0)).PressedPaddingOverride(FMargin(0)).AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).IsEnabled(Enabled).OnClicked(Click)
                 [SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(FMenuStyle::Get().Icon(Icon))]]];
         };
         const auto CanAddMarker = TAttribute<bool>::CreateLambda([this] {
             return CanNavigate() && CanWriteMarkers() && Map->CentrePoint().IsSet();
         });
         const auto AddMarker = FOnClicked::CreateLambda([this] { return EditMarker({}); });
+        const auto& Style = FMenuStyle::Get();
+        const FText SearchName = FText::FromString(TEXT("Search places"));
+        const FText MapToolsName = FText::FromString(TEXT("Map tools"));
+        const auto North = [this]() -> TOptional<double> {
+            const auto Art = Object(Cartography, TEXT("art"));
+            double Degrees;
+            if (Number(Art, TEXT("northDegrees"), Degrees)) return Degrees;
+            return {};
+        };
         const auto Results = SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[
-                    SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().FillWidth(1)[
-                        SAssignNew(Search, SEditableTextBox).Style(&FMenuStyle::Get().Field)
-                        .HintText(FText::FromString(TEXT("Search places")))
-                        .ClearKeyboardFocusOnCommit(false)
-                        .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Reason)
-                        {
-                            if (Reason == ETextCommit::OnEnter) SearchPlaces();
-                        })]
-                    + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Search")))
-                        .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
-                        .OnClicked(this, &SOpenLegendPlaces::SearchPlaces)]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[
+                    SNew(SBox).MinDesiredHeight(32)[SNew(SOverlay)
+                        + SOverlay::Slot()[
+                            SAssignNew(Search, SEditableTextBox).Style(&Style.Field).Padding(FMargin(36, 4, 8, 4))
+                            .HintText(SearchName).AccessibleText(SearchName)
+                            .ClearKeyboardFocusOnCommit(false)
+                            .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Reason)
+                            {
+                                if (Reason == ETextCommit::OnEnter) SearchPlaces();
+                            })]
+                        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(4, 0)[
+                            SNew(SBox).WidthOverride(28).HeightOverride(28)[
+                                SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).ContentPadding(0)
+                                .HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText(SearchName)
+                                .ToolTip(MakeJadeToolTip(SearchName)).IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
+                                .OnClicked(this, &SOpenLegendPlaces::SearchPlaces)[
+                                    SNew(SBox).WidthOverride(16).HeightOverride(16)[
+                                        SNew(SImage).Image(Style.Icon(TEXT("ui-search")))]]]]]]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(STextBlock).Visibility(this, &SOpenLegendPlaces::ResultVisibility).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(SBox).MaxDesiredHeight(340).Visibility(this, &SOpenLegendPlaces::ResultVisibility)[
-                        SNew(SJadePane).Padding(FMargin(5))[SAssignNew(ReadRegion, SMenuReadRegion)
-                            .WaitingSince_Lambda([this] { return ActiveRead ? Started : 0.; })[
-                                SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
-                                + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]]
+                        SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return ActiveRead && !bHasPage ? Started : 0.; })[
+                            SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                            .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                            .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
+                            + SScrollBox::Slot()[SAssignNew(Rows, SVerticalBox)]]]]
                 + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SHorizontalBox).Visibility(this, &SOpenLegendPlaces::ResultVisibility)
-                    + SHorizontalBox::Slot().AutoWidth()[
+                    SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4))
+                    .Visibility(this, &SOpenLegendPlaces::ResultVisibility)
+                    + SWrapBox::Slot()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh")))
                         .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
                         .OnClicked(this, &SOpenLegendPlaces::Navigate, false)]
-                    + SHorizontalBox::Slot().AutoWidth()[
+                    + SWrapBox::Slot()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check note")))
                         .Visibility_Lambda([this] {
                             return PendingNote ? EVisibility::Visible : EVisibility::Collapsed;
                         })
                         .IsEnabled(this, &SOpenLegendPlaces::CanRead)
                         .OnClicked_Lambda([this] { CheckNote(); return FReply::Handled(); })]
-                    + SHorizontalBox::Slot().AutoWidth()[
+                    + SWrapBox::Slot()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check marker")))
                         .Visibility_Lambda([this] { return MarkerReadback ? EVisibility::Visible : EVisibility::Collapsed; })
                         .IsEnabled(this, &SOpenLegendPlaces::CanRead)
                         .OnClicked_Lambda([this] { CheckMarker(); return FReply::Handled(); })]
-                    + SHorizontalBox::Slot().AutoWidth()[
+                    + SWrapBox::Slot()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("More places")))
                         .IsEnabled_Lambda([this] { return CanNavigate() && !Cursor.IsEmpty() && !Inspection; })
                         .OnClicked(this, &SOpenLegendPlaces::Navigate, true)]];
         ChildSlot[
             SNew(SOverlay).Visibility(this, &SOpenLegendPlaces::PanelVisibility)
             + SOverlay::Slot()[
-                SNew(SBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
-                .HeightOverride_Lambda([]
-                {
-                    FVector2D Size(1280, 800);
-                    if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
-                    return FOptionalSize(FMath::Clamp(Size.Y / OpenLegendHudScale(Size) - 250., 200., 756.));
-                })[SAssignNew(Map, SOpenLegendMap)
+                SAssignNew(Map, SOpenLegendMap).Visibility(this, &SOpenLegendPlaces::MapVisibility)
                     .AccessibleText(FText::FromString(TEXT("Map. Use arrow keys to pan. Use the list to find places and markers.")))
-                    .Select([this](FVector2D Point, int32 Pin) { SelectMap(Point, Pin); })]]
-            + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(8)[
-                SNew(SVerticalBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
-                + SVerticalBox::Slot().AutoHeight()[
-                    SNew(SVerticalBox).Visibility_Lambda([this] { return bTools ? EVisibility::Visible : EVisibility::Collapsed; })
-                    + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Find me"), [this] {
-                        FVector2D Point;
-                        if (ReadMapPoint(Object(Object(View(), TEXT("player")), TEXT("position")), Point)) Map->Focus(Point);
+                    .Select([this](FVector2D Point, int32 Pin) { SelectMap(Point, Pin); })]
+            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 8, 0, 0)[
+                SNew(STextBlock).Font(Style.Eyebrow(9)).ColorAndOpacity(Style.Gold)
+                    .ShadowOffset(FVector2D(0, 1)).ShadowColorAndOpacity(FLinearColor::Black)
+                    .Text(FText::FromString(TEXT("N"))).AccessibleText(FText::FromString(TEXT("North")))
+                    .Visibility_Lambda([this, North] {
+                        return MapVisibility() == EVisibility::Visible && North().IsSet()
+                            ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+                    })
+                    .RenderTransformPivot(FVector2D(.5, .5))
+                    .RenderTransform_Lambda([North]() -> TOptional<FSlateRenderTransform> {
+                        const auto Degrees = North();
+                        if (!Degrees.IsSet()) return {};
+                        return FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(static_cast<float>(Degrees.GetValue()))));
                     })]
-                    + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Places and markers"), [this] { bShowList = !bShowList; })]
-                    + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-                        .Text(FText::FromString(TEXT("Add marker")))
-                        .IsEnabled(CanAddMarker).OnClicked(AddMarker)]]
-                + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Map tools"), [this] { bTools = !bTools; })]]
+            + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)[
+                SNew(SVerticalBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[
+                    SNew(SJadePane).Padding(6)
+                    .Visibility_Lambda([this] { return bTools ? EVisibility::Visible : EVisibility::Collapsed; })[
+                        SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Find me"), [this] {
+                            FVector2D Point;
+                            if (ReadMapPoint(Object(Object(View(), TEXT("player")), TEXT("position")), Point)) Map->Focus(Point);
+                        })]
+                        + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Places and markers"), [this] { bShowList = !bShowList; })]
+                        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                            .Text(FText::FromString(TEXT("Add marker"))).IsEnabled(CanAddMarker).OnClicked(AddMarker)]]]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
+                    SNew(SBox).MinDesiredHeight(32)[SNew(SMenuToggleButton).ButtonStyle(&Style.Tile).ContentPadding(FMargin(8, 4))
+                        .HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText(MapToolsName)
+                        .OnClicked_Lambda([this] { bTools = !bTools; return FReply::Handled(); })[
+                            SNew(SHorizontalBox)
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 5, 0)[
+                                SNew(SBox).WidthOverride(10).HeightOverride(10)[SNew(SImage).Image(Style.Icon(TEXT("ui-submenu")))
+                                    .RenderTransformPivot(FVector2D(.5, .5))
+                                    .RenderTransform_Lambda([this]() -> TOptional<FSlateRenderTransform> {
+                                        return FSlateRenderTransform(FQuat2D(bTools ? UE_HALF_PI : 0.f));
+                                    })]]
+                            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
+                                SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(MapToolsName)]]]]]
             + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(12)[
                 SNew(SVerticalBox).Visibility(this, &SOpenLegendPlaces::MapVisibility)
                 + SVerticalBox::Slot().AutoHeight()[MapButton(TEXT("ui-map-marker"), TEXT("Add marker"), AddMarker, CanAddMarker)]
@@ -227,8 +261,20 @@ public:
                     FOnClicked::CreateLambda([this] { Map->ZoomBy(1.4); return FReply::Handled(); }))]
                 + SVerticalBox::Slot().AutoHeight()[MapButton(TEXT("ui-zoom-out"), TEXT("Zoom map out"),
                     FOnClicked::CreateLambda([this] { Map->ZoomBy(1. / 1.4); return FReply::Handled(); }))]]
-            + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(8)[
-                SNew(SBox).WidthOverride_Lambda([this] { return FOptionalSize(bShowMap ? 254. : FMath::Max(254., GetCachedGeometry().GetLocalSize().X - 16)); })[Results]]];
+            + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(16)[
+                SNew(SBox).WidthOverride_Lambda([this] {
+                    return FOptionalSize(bShowMap ? 232. : FMath::Max(232., GetCachedGeometry().GetLocalSize().X - 32.));
+                })
+                .MaxDesiredHeight_Lambda([this] {
+                    // Leave the 16-unit inset above and below the card. The
+                    // editor scrolls within its pane, including at enlarged UI scale.
+                    const double Height = GetCachedGeometry().GetLocalSize().Y;
+                    return Height > 32. ? FOptionalSize(Height - 32.) : FOptionalSize();
+                })[SNew(SJadePane).Padding(12)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                    .ScrollBarThickness(FVector2D(3)).ScrollBarPadding(FMargin(0))
+                    .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                    .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
+                    + SScrollBox::Slot()[Results]]]]];
         if (auto* Owner = Session.Get())
         {
             ViewChanged = Owner->OnViewChanged.AddSP(SharedThis(this), &SOpenLegendPlaces::OnViewChanged);
@@ -246,7 +292,7 @@ public:
         if (bWantOpen) bShowMap = bMap;
         if (bWantOpen == bOpen) return true;
         if (bWantOpen) Open();
-        else if (CanLeave()) Close();
+        else if (CanLeave()) Suspend();
         else if (bNoteDirty || MarkerDraft)
             Status = FText::FromString(TEXT("Save or discard your changes before leaving the map."));
         return bWantOpen == bOpen;
@@ -274,6 +320,7 @@ public:
 
 private:
     bool bShowMap = true, bTools = false, bShowList = false;
+    bool bHasPage = false;
     EVisibility ResultVisibility() const
     {
         return !bShowMap || bShowList || MarkerDraft || Inspection || PendingNote || MarkerReadback
@@ -290,12 +337,24 @@ private:
     FReply Open()
     {
         if (bOpen || ActiveRead) return FReply::Handled();
-        Key = ReadKey(View());
-        if (!Key.IsUsable()) return FReply::Handled();
+        const auto Current = View();
+        const FPlaceKey Next = ReadKey(Current);
+        if (!Next.IsUsable()) return FReply::Handled();
+        if (!(Next == Key))
+        {
+            if (!Next.SamePrivateRead(Key)) Close();
+            else ClearPage();
+            Key = Next;
+        }
         bOpen = true;
-        Map->SetView(View());
+        Map->SetView(Current);
         if (OnOpen) OnOpen();
-        if (InitialPlaces && InitialPlaces->Matches(View()))
+        if (bHasPage)
+        {
+            RefreshMarkerRows();
+            return FReply::Handled();
+        }
+        if (Query.IsEmpty() && InitialPlaces && InitialPlaces->Matches(Current))
             UsePlacePage(InitialPlaces->Page, Array(InitialPlaces->Page, TEXT("entries")), {});
         else
         {
@@ -305,18 +364,24 @@ private:
         return FReply::Handled();
     }
 
-    FReply Close()
+    void Suspend()
     {
         bOpen = false;
         ActiveRead = 0;
         bReadingPlaces = false;
+        ReadRegion->ShowImmediately();
+    }
+
+    FReply Close()
+    {
+        Suspend();
         bTools = bShowList = false;
         PendingNote.Reset();
         ClearMarker();
         MarkerReadback.Reset();
+        Cartography.Reset();
         ClearPage();
         Map->ResetView();
-        Cartography.Reset();
         Query.Reset();
         Search->SetText(FText::GetEmpty());
         return FReply::Handled();
@@ -325,6 +390,7 @@ private:
     void ClearPage()
     {
         ++PageGeneration;
+        bHasPage = false;
         Cursor.Reset();
         PageStart.Reset();
         PlacesGeneration.Reset();
@@ -340,13 +406,22 @@ private:
 
     void OnViewChanged()
     {
-        if (!bOpen)
-        {
-            if (ActiveRead && !Key.SameOwner(ReadKey(View()))) ActiveRead = 0;
-            return;
-        }
         const auto Current = View();
         const auto Next = ReadKey(Current);
+        if (!bOpen)
+        {
+            if (!Next.SamePrivateRead(Key))
+            {
+                Close();
+                Key = Next;
+            }
+            else if (!(Next == Key))
+            {
+                ClearPage();
+                Key = Next;
+            }
+            return;
+        }
         if (!Next.SameOwner(Key))
         {
             // Scope replacement cancels the previous session callback.
@@ -502,6 +577,7 @@ private:
 
     void UsePlacePage(const FObject& Result, const TArray<TSharedPtr<FJsonValue>>& Entries, const FString& RequestedCursor)
     {
+        bHasPage = true;
         Cursor = String(Result, TEXT("next"));
         PageStart = RequestedCursor;
         PlacesGeneration = String(Result, TEXT("generation"));
@@ -549,8 +625,8 @@ private:
             const FString Label = String(Place, TEXT("label"));
             if (Label.IsEmpty()) continue;
             Rows->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).AccessibleText(FText::FromString(Label))
-                .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
+                SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().MenuRow).AccessibleText(FText::FromString(Label))
+                .ContentPadding(FMargin(8, 6)).HAlign(HAlign_Fill).IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
                 .OnClicked(this, &SOpenLegendPlaces::Inspect, FPlaceReference(Place))[PlaceLabel(Label, TEXT("ui-places"))]];
             AddLine(String(Place, TEXT("locationLabel")));
         }
@@ -565,8 +641,8 @@ private:
             if (Label.IsEmpty() || (!Query.IsEmpty() && !Label.Contains(Query)
                 && !String(Note, TEXT("text")).Contains(Query))) continue;
             Rows->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).AccessibleText(FText::FromString(Label))
-                .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
+                SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().MenuRow).AccessibleText(FText::FromString(Label))
+                .ContentPadding(FMargin(8, 6)).HAlign(HAlign_Fill).IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
                 .OnClicked(this, &SOpenLegendPlaces::EditMarker, String(Marker, TEXT("id")))[PlaceLabel(Label, TEXT("ui-map-marker"))]];
         }
         UpdatePins();
@@ -775,16 +851,17 @@ private:
                         return FReply::Handled();
                     })]];
             Rows->AddSlot().AutoHeight()[
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Save marker")))
+                SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4))
+                + SWrapBox::Slot()[
+                    SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Save marker")))
                     .IsEnabled_Lambda([this] {
                         return MarkerDraft && CanRead() && CanWriteMarkers() && !bPlacingMarker
                             && !MarkerDraft->Label.TrimStartAndEnd().IsEmpty() && !MarkerDraft->Icon.IsEmpty();
                     })
                     .OnClicked(this, &SOpenLegendPlaces::SaveMarker, EMarkerWrite::Place)]
-                + SHorizontalBox::Slot().AutoWidth()[
-                    SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Delete marker")))
+                + SWrapBox::Slot()[
+                    SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().Quiet).TextStyle(&FMenuStyle::Get().ControlLabel)
+                    .Text(FText::FromString(TEXT("Delete marker")))
                     .Visibility_Lambda([this] { return MarkerDraft && !MarkerDraft->bNew
                         ? EVisibility::Visible : EVisibility::Collapsed; })
                     .IsEnabled_Lambda([this] { return CanRead() && CanWriteMarkers(); })

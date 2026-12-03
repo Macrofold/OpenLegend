@@ -47,6 +47,7 @@ public:
     void SetPins(TArray<FMapPin> Next);
     void AppendMinimapPlaces(TArray<FMapPin> NewPlaces);
     void SetMinimapMarkers(TArray<FMapPin> Markers);
+    void SetMinimapNight(bool bNight);
     void SetDraft(TOptional<FVector2D> Point);
     void Focus(FVector2D Point);
     void ZoomBy(double Factor);
@@ -83,6 +84,6 @@ private:
     TOptional<FVector2D> Player, Draft, DragStart;
     FVector2D Min, Max, Center = FVector2D(0.5, 0.5), StartCenter;
     double Zoom = 1.0, Heading = 0.0;
-    bool bValidBounds = false, bDragged = false, bMini = false;
+    bool bValidBounds = false, bDragged = false, bMini = false, bMinimapNight = false;
 };
 }

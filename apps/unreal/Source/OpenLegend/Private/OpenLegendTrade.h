@@ -19,3 +19,6 @@ struct FOpenLegendTradeActions
 TSharedRef<SWidget> MakeOpenLegendTrade(UOpenLegendSession& Session, FOpenLegendTradeActions Actions);
 
 void OpenOpenLegendTrade(SWidget& Widget);
+
+/** Whether Trade owns the inspector body for the current contact. */
+bool IsOpenLegendTradeOpen(const SWidget& Widget);

@@ -14,9 +14,11 @@ class FInventoryDrag final : public FDragDropOperation
 public:
     DRAG_DROP_OPERATOR_TYPE(FInventoryDrag, FDragDropOperation)
     FObject Item;
-    FString Source, Scope;
+    FString Source, SourceLabel, Scope;
+    TWeakPtr<SWidget> Origin;
     TFunction<bool()> Current;
-    static TSharedRef<FInventoryDrag> Start(FObject Item, FString Source, FString Scope, TFunction<bool()> Current);
+    static TSharedRef<FInventoryDrag> Start(FObject Item, FString Source, FString SourceLabel, FString Scope,
+        TFunction<bool()> Current);
     TSharedPtr<SWidget> GetDefaultDecorator() const override;
 };
 

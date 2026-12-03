@@ -1,5 +1,11 @@
 #include "OpenLegendGlass.h"
 #include "OpenLegendMenuStyle.h"
+#include "OpenLegendSettings.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/IMenu.h"
+#include "Layout/LayoutUtils.h"
+#include "Layout/WidgetPath.h"
 #include "Brushes/SlateBoxBrush.h"
 #include "Brushes/SlateBorderBrush.h"
 #include "Brushes/SlateImageBrush.h"
@@ -15,7 +21,9 @@
 #include "Widgets/Layout/SBackgroundBlur.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/SLeafWidget.h"
+#include "Widgets/SWindow.h"
 #include "Widgets/SToolTip.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SOverlay.h"
@@ -28,6 +36,89 @@
 
 namespace OpenLegend
 {
+namespace
+{
+// Put the menu in the viewport while preserving Slate's menu stack and input
+// routing. The default PushMenu wrapper paints an opaque background before the
+// menu, so the native blur would otherwise sample that instead of the world.
+class SHostedGlassMenu final : public SCompoundWidget, public IMenuHost
+{
+public:
+    SLATE_BEGIN_ARGS(SHostedGlassMenu) {}
+        SLATE_ARGUMENT(UGameViewportClient*, Viewport)
+        SLATE_ARGUMENT(TSharedPtr<SWindow>, Window)
+        SLATE_ARGUMENT(TOptional<FVector2D>, Position)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& Args)
+    {
+        Viewport = Args._Viewport;
+        Window = Args._Window;
+        Position = Args._Position;
+        bShowMenuBackground = false;
+        SetVisibility(EVisibility::SelfHitTestInvisible);
+        SetCanTick(false);
+    }
+
+    void SetContent(TSharedRef<SWidget> Content) { ChildSlot.AttachWidget(Content); }
+    TSharedPtr<SWindow> GetMenuWindow() const override { return Window.Pin(); }
+    bool UsingApplicationMenuStack() const override { return true; }
+
+    void OnMenuDismissed() override
+    {
+        if (auto* Client = Viewport.Get()) Client->RemoveViewportWidgetContent(SharedThis(this));
+    }
+
+    void OnArrangeChildren(const FGeometry& Geometry, FArrangedChildren& Children) const override
+    {
+        const auto Child = ChildSlot.GetWidget();
+        if (!Children.Accepts(Child->GetVisibility())) return;
+        const FVector2D ViewportSize = Geometry.GetLocalSize();
+        const auto OwnerWindow = Window.Pin();
+        const float Backing = OwnerWindow ? OwnerWindow->GetDPIScaleFactor() : 1.f;
+        const FVector2D Margin = FVector2D::Min(FVector2D(8 * Backing), ViewportSize * .25);
+        const FVector2D Size = FVector2D::Min(Child->GetDesiredSize(), ViewportSize - Margin * 2);
+        const FVector2D At = Position ? Geometry.AbsoluteToLocal(*Position) : (ViewportSize - Size) * .5;
+        const FSlateRect Anchor(At, At);
+        // Leave room for the focus outline and shadow at viewport edges.
+        const FVector2D Placement = ComputePopupFitInRect(Anchor, FSlateRect(At, At + Size), Orient_Vertical,
+            FSlateRect(Margin, ViewportSize - Margin));
+        Children.AddWidget(Geometry.MakeChild(Child, Size, FSlateLayoutTransform(Placement)));
+    }
+
+private:
+    TWeakObjectPtr<UGameViewportClient> Viewport;
+    TWeakPtr<SWindow> Window;
+    TOptional<FVector2D> Position;
+};
+
+}
+
+TSharedPtr<IMenu> PushHostedGlassMenu(UGameViewportClient& Client, TSharedRef<SWidget> Anchor,
+    TSharedRef<SWidget> Content, const FPopupTransitionEffect& Transition, TOptional<FVector2D> Point)
+{
+    auto& Slate = FSlateApplication::Get();
+    const auto Window = Slate.FindWidgetWindow(Anchor);
+    if (!Window) return nullptr;
+    const auto Host = SNew(SHostedGlassMenu).Viewport(&Client).Window(Window).Position(Point);
+    Client.AddViewportWidgetContent(Host, 100);
+    const auto UiScale = [Viewport = TWeakObjectPtr(&Client)] {
+        if (const auto* Current = Viewport.Get()) return OpenLegendViewportUiScale(*Current);
+        return 1.f;
+    };
+    TSharedPtr<SWidget> Wrapped;
+    const auto Popup = Slate.PushHostedMenu(Host, FWidgetPath(), StaticCastSharedRef<IMenuHost>(Host),
+        SNew(SDPIScaler).DPIScale_Lambda(UiScale)[Content], Wrapped, Transition, EShouldThrottle::No);
+    if (Popup && Wrapped)
+    {
+        Host->SetContent(Wrapped.ToSharedRef());
+        return Popup;
+    }
+    if (Popup) Popup->Dismiss();
+    else Host->OnMenuDismissed();
+    return nullptr;
+}
+
 void SMenuReadRegion::Construct(const FArguments& Args)
 {
     ChildSlot[SNew(SOverlay)
@@ -81,6 +172,10 @@ namespace
     bool bSystemReduced = false;
     bool bUserReduced = false;
 
+    constexpr float PanelShadowOutset = 128.f;
+    constexpr float TooltipShadowOutset = 64.f;
+    constexpr float GlowOutset = 48.f;
+
     struct FJadeArt : FSlateStyleSet
     {
         FJadeArt() : FSlateStyleSet(TEXT("OpenLegend.JadeCloud"))
@@ -95,6 +190,18 @@ namespace
                     FMargin(12.f/512, 12.f/384)));
             };
             Pane(TEXT("jade-pane"));
+            const auto EdgeEffect = [&](const TCHAR* Name, float EffectOutset)
+            {
+                // The offline box shadows use a 48 px reference and this
+                // transparent margin. Leave 12 px of the face in each corner.
+                const float Size = 48.f + 2.f * EffectOutset;
+                Set(FName(Name), new FSlateBoxBrush(Path / (FString(Name) + TEXT(".png")), FVector2f(Size),
+                    FMargin((EffectOutset + 12.f) / Size)));
+            };
+            EdgeEffect(TEXT("shadow-panel"), PanelShadowOutset);
+            EdgeEffect(TEXT("shadow-tooltip"), TooltipShadowOutset);
+            EdgeEffect(TEXT("primary-glow"), GlowOutset);
+            EdgeEffect(TEXT("selected-glow"), GlowOutset);
             for (const FString& Tone : {FString(TEXT("day")), FString(TEXT("night"))})
             {
                 Pane(*(TEXT("jade-rim-") + Tone));
@@ -129,18 +236,60 @@ namespace
         return Value;
     }
 
+    void DrawEdgeEffect(const FGeometry& Geometry, FSlateWindowElementList& Draws, int32 Layer,
+        const FSlateBrush* Brush, float Outset, const FLinearColor& Tint)
+    {
+        const FVector2f Margin(Outset);
+        FSlateDrawElement::MakeBox(Draws, Layer, Geometry.ToPaintGeometry(
+            FVector2f(Geometry.GetLocalSize()) + 2.f * Margin, FSlateLayoutTransform(-Margin)),
+            Brush, ESlateDrawEffect::None, Tint);
+    }
+
     class SJadeDrawing final : public SLeafWidget
     {
     public:
-        SLATE_BEGIN_ARGS(SJadeDrawing) : _Filigree(false) {}
+        SLATE_BEGIN_ARGS(SJadeDrawing) : _Filigree(false), _Tooltip(false) {}
             SLATE_ARGUMENT(bool, Filigree)
+            SLATE_ARGUMENT(bool, Tooltip)
         SLATE_END_ARGS()
         void Construct(const FArguments& Args)
         {
             bFiligree = Args._Filigree;
+            bTooltip = Args._Tooltip;
             SetVisibility(EVisibility::HitTestInvisible);
+            SetCanTick(true);
         }
+
         FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+
+        void Tick(const FGeometry& Geometry, double, float Delta) override
+        {
+            const auto& App = FSlateApplication::Get();
+            const bool bAnimate = !IsGlassMotionReduced() && App.IsActive();
+            FVector2f Target = FVector2f::ZeroVector;
+            if (bAnimate)
+            {
+                const auto Size = FVector2f(Geometry.GetLocalSize());
+                if (Size.X > 20 && Size.Y > 20)
+                {
+                    const auto Cursor = FVector2f(Geometry.AbsoluteToLocal(App.GetCursorPos()));
+                    if (Cursor.X >= 0 && Cursor.Y >= 0 && Cursor.X <= Size.X && Cursor.Y <= Size.Y)
+                        Target = Cursor / Size - FVector2f(.5f);
+                }
+            }
+
+            // Slate may retain this draw while the pointer moves over other
+            // widgets. Ask for paint only while this pane's light is settling.
+            constexpr float SettleTolerance = .0005f;
+            const bool bSettled = Offset.Equals(Target, SettleTolerance);
+            if (!bSettled) Offset = bAnimate
+                ? FMath::Lerp(Offset, Target, 1.f - FMath::Exp(-Delta / .35f)) : Target;
+            if (!bSettled || bLastNight != bNight)
+            {
+                bLastNight = bNight;
+                Invalidate(EInvalidateWidgetReason::Paint);
+            }
+        }
 
         int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out,
             int32 Layer, const FWidgetStyle& Style, bool) const override
@@ -152,21 +301,13 @@ namespace
                 FSlateDrawElement::MakeBox(Out, Layer++, Geo.ToPaintGeometry(), Brush, ESlateDrawEffect::None, Tint);
             };
             if (!Skin.bReady) { Paint(&FMenuStyle::Get().Panel); return Layer; }
+            DrawEdgeEffect(Geo, Out, Layer++, Skin.GetBrush(bTooltip ? "shadow-tooltip" : "shadow-panel"),
+                bTooltip ? TooltipShadowOutset : PanelShadowOutset, Tint);
             Paint(Skin.GetBrush("jade-pane"));
             Paint(Skin.GetBrush(bNight ? "jade-lamp-night" : "jade-lamp-day"));
             const FVector2f Size(Geo.GetLocalSize());
             if (Size.X > 20 && Size.Y > 20)
             {
-                const auto& App = FSlateApplication::Get();
-                const FVector2f Cursor(Geo.AbsoluteToLocal(App.GetCursorPos()));
-                const bool bAnimate = !bUserReduced && !bSystemReduced && App.IsActive();
-                const FVector2f Target = bAnimate ? FVector2f(
-                    FMath::Clamp(Cursor.X / Size.X - .5f, -.5f, .5f),
-                    FMath::Clamp(Cursor.Y / Size.Y - .5f, -.5f, .5f)) : FVector2f::ZeroVector;
-                const double Now = App.GetCurrentTime();
-                const float Blend = 1.f - FMath::Exp(-float(Now - LastPaint) / .35f);
-                Offset = bAnimate ? FMath::Lerp(Offset, Target, Blend) : FVector2f::ZeroVector;
-                LastPaint = Now;
                 const float Span = FMath::Max(720.f, FMath::Max(Size.X, Size.Y));
                 Out.PushClip(FSlateClippingZone(Geo.MakeChild(Size - FVector2f(12), FSlateLayoutTransform(FVector2f(6)))));
                 for (int I = 0; I < 2; ++I)
@@ -196,9 +337,19 @@ namespace
         }
     private:
         bool bFiligree = false;
-        mutable double LastPaint = 0;
-        mutable FVector2f Offset = FVector2f::ZeroVector;
+        bool bTooltip = false;
+        bool bLastNight = false;
+        FVector2f Offset = FVector2f::ZeroVector;
     };
+}
+
+bool PaintMenuNightGlow(const FGeometry& Geometry, FSlateWindowElementList& Draws,
+    int32 Layer, const FWidgetStyle& Style, bool bPrimary)
+{
+    if (!bNight || !Art().bReady) return false;
+    DrawEdgeEffect(Geometry, Draws, Layer, Art().GetBrush(bPrimary ? "primary-glow" : "selected-glow"),
+        GlowOutset, Style.GetColorAndOpacityTint());
+    return true;
 }
 
 void SetGlassNight(bool bNewNight) { bNight = bNewNight; }
@@ -224,7 +375,11 @@ void RefreshSystemGlassMotion()
 TSharedRef<IToolTip> WrapJadeToolTip(TSharedRef<SWidget> Content)
 {
     return SNew(SToolTip).TextMargin(0).BorderImage(FStyleDefaults::GetNoBrush())[
-        SNew(SJadePane).Padding(FMargin(12, 8))[Content]];
+        SNew(SDPIScaler).DPIScale_Lambda([] {
+            // The viewport's in-window tooltip presenter has the same base
+            // scale as the HUD, but lives outside the HUD's own transform.
+            return GEngine && GEngine->GameViewport ? OpenLegendViewportUiScale(*GEngine->GameViewport) : 1.f;
+        })[SNew(SJadePane).Padding(FMargin(12, 8)).Tooltip(true)[Content]]];
 }
 
 TSharedRef<IToolTip> MakeJadeToolTip(TAttribute<FText> Words)
@@ -237,7 +392,7 @@ void SJadePane::Construct(const FArguments& Args)
     ChildSlot[SNew(SOverlay)
         + SOverlay::Slot()[SNew(SBackgroundBlur).Padding(0).BlurStrength(12.f).BlurRadius(25)
             .CornerRadius(FVector4(10,10,10,10)).Visibility(EVisibility::HitTestInvisible)]
-        + SOverlay::Slot()[SNew(SJadeDrawing).Filigree(Args._Filigree)]
+        + SOverlay::Slot()[SNew(SJadeDrawing).Filigree(Args._Filigree).Tooltip(Args._Tooltip)]
         + SOverlay::Slot()[SNew(SBorder).BorderImage(FStyleDefaults::GetNoBrush()).Padding(Args._Padding)
             .ForegroundColor(FMenuStyle::Get().Ink)[Args._Content.Widget]]];
 }

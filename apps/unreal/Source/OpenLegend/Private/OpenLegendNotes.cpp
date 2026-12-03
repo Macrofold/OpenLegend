@@ -1,16 +1,20 @@
 #include "OpenLegendNotes.h"
 #include "OpenLegendGlass.h"
+#include "Containers/StringConv.h"
 #include "HAL/PlatformTime.h"
 #include "OpenLegendMenuStyle.h"
 
 #include "Net/OpenLegendSession.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SResponsiveGridPanel.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
@@ -73,19 +77,22 @@ public:
 
     void Construct(const FArguments& Args)
     {
+        const auto& Style = FMenuStyle::Get();
+        const FText Caption = FText::FromString(TEXT("Your nickname"));
         ChildSlot[
             SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[
+                SNew(STextBlock).Font(Style.Eyebrow(10)).ColorAndOpacity(Style.Gold).Text(Caption)]
             + SVerticalBox::Slot().AutoHeight()[
-                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Your nickname")))]
-            + SVerticalBox::Slot().AutoHeight()[
-                SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Only you see this name. Leave it empty to clear it.")))]
-            + SVerticalBox::Slot().AutoHeight()[
-                SAssignNew(Editor, SEditableTextBox).Style(&FMenuStyle::Get().Field)
+                SAssignNew(Editor, SEditableTextBox).Style(&Style.Field).AccessibleText(Caption)
                 .IsReadOnly(Args._ReadOnly)
                 .OnTextCommitted_Lambda([Save = Args._OnSave](const FText&, ETextCommit::Type Reason)
                 {
                     if (Reason == ETextCommit::OnEnter) Save.ExecuteIfBound();
-                })]];
+                })]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[
+                SNew(STextBlock).Font(Style.Body(10)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+                    .Text(FText::FromString(TEXT("Only you see this name. Leave it empty to clear it.")))]];
     }
 
     void SetName(const FNickname& Name)
@@ -115,60 +122,114 @@ public:
     {
         Session = Args._Session;
         Opened = MoveTemp(InOpened);
-        ChildSlot[
-            SNew(SVerticalBox).Visibility_Lambda([this] { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
-            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true).Text_Lambda([this] { return Status; })]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[
-                SNew(SResponsiveGridPanel, 12).ColumnGutter(8).RowGutter(8)
-                + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5)[
+        const auto& Style = FMenuStyle::Get();
+        const FText FindPerson = FText::FromString(TEXT("Find a person"));
+        const FText FindNote = FText::FromString(TEXT("Find a note"));
+        const FText Note = FText::FromString(TEXT("Your note"));
+        const auto Left = SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 5, 0).VAlign(VAlign_Center)[
+                    SNew(SBox).WidthOverride(30).HeightOverride(30)[
+                        SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).ContentPadding(5)
+                        .AccessibleText_Lambda([this, FindPerson, FindNote] { return bPeoplePage ? FindPerson : FindNote; })
+                        .OnClicked_Lambda([this] {
+                            if (bPeoplePage && PeopleSearch)
+                            {
+                                FSlateApplication::Get().SetKeyboardFocus(PeopleSearch);
+                                SearchPeople(PeopleSearch->GetText());
+                            }
+                            else if (NoteSearch) FSlateApplication::Get().SetKeyboardFocus(NoteSearch);
+                            return FReply::Handled();
+                        })[Glyph(TEXT("ui-search"), 15.f)]]]
+                + SHorizontalBox::Slot().FillWidth(1)[
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight()[SAssignNew(PeopleSearch, SEditableTextBox)
-                        .Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Find a person")))
+                        .Style(&Style.Field).HintText(FindPerson).AccessibleText(FindPerson)
                         .Visibility_Lambda([this] { return bPeoplePage ? EVisibility::Visible : EVisibility::Collapsed; })
-                        .OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Reason)
-                        {
-                            if (Reason != ETextCommit::OnEnter || !bOpen || !bPeoplePage || HasEdit()) return;
-                            PeopleQuery = Text.ToString().Left(120);
-                            if (bPending) bQueuedPeopleQuery = true;
-                            else ReadPeople();
+                        .OnTextCommitted_Lambda([this](const FText& Value, ETextCommit::Type Reason) {
+                            if (Reason == ETextCommit::OnEnter) SearchPeople(Value);
                         })]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SNew(SBox).MaxDesiredHeight(320)[
-                        SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return bPending && !bSaving ? ReadStarted : 0.; })[
-                            SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar) + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]]
-                    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("More notes")))
-                            .Visibility_Lambda([this] { return bPeoplePage || Cursor.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
-                            .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
-                            .OnClicked_Lambda([this] { Read(Cursor); return FReply::Handled(); })]]
-                + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 7)[
-                    SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
-                        SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).ColorAndOpacity(FMenuStyle::Get().Gold).Text(FText::FromString(TEXT("Your note")))]
-                    + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MinDesiredHeight(140).MaxDesiredHeight(280)[
-                        SAssignNew(Editor, SMultiLineEditableTextBox).Style(&FMenuStyle::Get().Field).AutoWrapText(true)
-                        .OnTextChanged_Lambda([this](const FText& Text) { bDirty = !SameWireText(Text.ToString(), Baseline); })
-                        .IsReadOnly_Lambda([this] { return bPending || !Mind || !Cut.bControlling || IsPlaceNote(); })]]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SAssignNew(Name, SOpenLegendNicknameField)
-                        .Visibility_Lambda([this] { return Name && Name->CurrentBase().bAvailable
-                            ? EVisibility::Visible : EVisibility::Collapsed; })
-                        .ReadOnly_Lambda([this] { return bPending || !bCurrent || bConflict; })]
-                    + SVerticalBox::Slot().AutoHeight()[
-                        SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-                            .Text_Lambda([this] { return FText::FromString(Name && Name->HasEdit() ? TEXT("Save knowledge") : TEXT("Save note")); })
-                            .IsEnabled_Lambda([this] { return CanSave(); }).OnClicked(this, &SOpenLegendNotes::Save)]
-                        + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-                            .Text(FText::FromString(TEXT("Refresh"))).IsEnabled_Lambda([this] { return !bPending; })
-                            .OnClicked_Lambda([this] { Refresh(); return FReply::Handled(); })]
-                        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-                            .Text(FText::FromString(TEXT("Discard edit")))
-                            .Visibility_Lambda([this] { return HasEdit() || bConflict ? EVisibility::Visible : EVisibility::Collapsed; })
-                            .IsEnabled_Lambda([this] { return !bPending; })
+                    + SVerticalBox::Slot().AutoHeight()[SAssignNew(NoteSearch, SEditableTextBox)
+                        .Style(&Style.Field).HintText(FindNote).AccessibleText(FindNote)
+                        .Visibility_Lambda([this] { return bPeoplePage ? EVisibility::Collapsed : EVisibility::Visible; })
+                        .OnTextChanged_Lambda([this](const FText& Value) {
+                            NotesQuery = Value.ToString().TrimStartAndEnd();
+                            if (bOpen && !bPeoplePage && bCurrent && ListScroll && Choices)
+                            {
+                                ListScroll->ScrollToStart();
+                                RenderNotes();
+                            }
+                        })]]]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[SNew(SBox).MaxDesiredHeight(380)[
+                SAssignNew(ReadRegion, SMenuReadRegion).WaitingSince_Lambda([this] { return bPending && !bSaving ? ReadStarted : 0.; })[
+                    SAssignNew(ListScroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                    .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(4)
+                    + SScrollBox::Slot()[SAssignNew(Choices, SVerticalBox)]]]]
+            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
+                SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("More notes")))
+                    .Visibility_Lambda([this] { return bPeoplePage || Cursor.IsEmpty() || !bCurrent ? EVisibility::Collapsed : EVisibility::Visible; })
+                    .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
+                    .OnClicked_Lambda([this] { Read(Cursor); return FReply::Handled(); })];
+        const auto Right = SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 7)[
+                SNew(STextBlock).Font(Style.Title(19)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
+                    .Text_Lambda([this] { return FText::FromString(SelectionLabel); })
+                    .Visibility_Lambda([this] { return SelectionLabel.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
+            + SVerticalBox::Slot().AutoHeight()[SNew(SVerticalBox)
+                .Visibility_Lambda([this] { return ShowEditor() ? EVisibility::Visible : EVisibility::Collapsed; })
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[SAssignNew(Name, SOpenLegendNicknameField)
+                    .Visibility_Lambda([this] { return Name && Name->CurrentBase().bAvailable ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .ReadOnly_Lambda([this] { return bPending || !bCurrent || bConflict; })
+                    .OnSave(FSimpleDelegate::CreateLambda([this] { Save(); }))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)[
+                    SNew(STextBlock).Font(Style.Eyebrow(10)).ColorAndOpacity(Style.Gold).Text(Note)]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MinDesiredHeight(156).MaxDesiredHeight(280)[
+                    SAssignNew(Editor, SMultiLineEditableTextBox).Style(&Style.Field).Font(Style.Body(12)).AutoWrapText(true)
+                    .AccessibleText(Note).HintText(FText::FromString(TEXT("Write a note…")))
+                    .OnTextChanged_Lambda([this](const FText& Value) { NoteChanged(Value); })
+                    .IsReadOnly_Lambda([this] { return bPending || !CanEditNotes(); })]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[
+                    SNew(STextBlock).Font(Style.Body(9)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
+                        .Text_Lambda([this] { return CountLabel(); })]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[
+                    SNew(STextBlock).Font(Style.Body(10)).ColorAndOpacity(Style.Gold).AutoWrapText(true)
+                        .Text(FText::FromString(TEXT("Unsaved changes. Save or discard before choosing another note.")))
+                        .Visibility_Lambda([this] { return HasEdit() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })]]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[
+                SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5))
+                + SWrapBox::Slot()[
+                    SNew(SBox).MinDesiredHeight(32).Visibility_Lambda([this] {
+                        return ShowEditor() && CanEditNotes() ? EVisibility::Visible : EVisibility::Collapsed;
+                    })[SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel)
+                        .Text_Lambda([this] { return FText::FromString(Name && Name->HasEdit() ? TEXT("Save knowledge") : TEXT("Save note")); })
+                        .IsEnabled_Lambda([this] { return CanSave(); }).OnClicked(this, &SOpenLegendNotes::Save)]]
+                + SWrapBox::Slot()[SNew(SBox).MinDesiredHeight(32)[
+                    SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
+                        .Text(FText::FromString(TEXT("Refresh"))).IsEnabled_Lambda([this] { return !bPending; })
+                        .OnClicked_Lambda([this] { Refresh(); return FReply::Handled(); })]]
+                + SWrapBox::Slot()[
+                    SNew(SBox).MinDesiredHeight(32).Visibility_Lambda([this] { return HasEdit() || bConflict ? EVisibility::Visible : EVisibility::Collapsed; })[
+                        SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
+                            .Text(FText::FromString(TEXT("Discard edit"))).IsEnabled_Lambda([this] { return !bPending; })
                             .OnClicked_Lambda([this] {
-                                if (bConflict) { Select(LatestNote, LatestName); Refresh(); }
+                                if (bConflict) { Select(LatestNote, LatestName, LatestLabel); Refresh(); }
                                 else { Editor->SetText(FText::FromString(Baseline)); Name->SetName(Name->CurrentBase()); }
                                 return FReply::Handled();
-                            })]]]]];
+                            })]]];
+        ChildSlot[
+            SNew(SVerticalBox).Visibility_Lambda([this] { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[
+                SNew(STextBlock).Font(Style.Title(24)).ColorAndOpacity(Style.Ink)
+                    .Text_Lambda([this] { return FText::FromString(bPeoplePage ? TEXT("People") : TEXT("Notes")); })]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[
+                SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true).Text_Lambda([this] { return Status; })
+                    .Visibility_Lambda([this] { return Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
+            + SVerticalBox::Slot().AutoHeight()[
+                SNew(SResponsiveGridPanel, 12).ColumnGutter(12).RowGutter(8)
+                + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5).VAlign(VAlign_Top)[Left]
+                + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 7).VAlign(VAlign_Top)[
+                    SNew(SBorder).BorderImage(&Style.Well).Padding(10)[Right]]]];
         Args._Session->OnViewChanged.AddSP(this, &SOpenLegendNotes::Verify);
     }
 
@@ -215,6 +276,57 @@ public:
     }
 
 private:
+    TSharedRef<SWidget> Glyph(const TCHAR* Icon, float Size) const
+    {
+        return SNew(SBox).WidthOverride(Size).HeightOverride(Size).Visibility(EVisibility::HitTestInvisible)
+            [SNew(SImage).Image(FMenuStyle::Get().Icon(Icon))];
+    }
+
+    bool ShowEditor() const { return HasEdit() || (bCurrent && Mind && NoteLimit() >= 0 && (!bPeoplePage || Selected)); }
+
+    bool CanEditNotes() const { return Cut.bControlling && NoteLimit() >= 0 && !IsPlaceNote(); }
+
+    FText ReadStatus(const FObject& Result) const
+    {
+        const FString Message = String(Result, TEXT("message"));
+        if (!Message.IsEmpty()) return FText::FromString(Message);
+        return Object(Mind, TEXT("knowledgeLimits")) ? FText::GetEmpty()
+            : FText::FromString(TEXT("Notes are unavailable in this world."));
+    }
+
+    void NoteChanged(const FText& Value)
+    {
+        const FString Text = Value.ToString();
+        bDirty = !SameWireText(Text, Baseline);
+        Characters = Text.Len();
+        // The server counts Unicode characters, so count a UTF-16 pair once.
+        for (int32 Index = 1; Index < Text.Len(); ++Index)
+            if (StringConv::IsLowSurrogate(Text[Index]) && StringConv::IsHighSurrogate(Text[Index - 1])) --Characters;
+    }
+
+    double NoteLimit() const
+    {
+        return NumberOr(Selected, TEXT("maxCharacters"), NumberOr(Object(Mind, TEXT("knowledgeLimits")),
+            Object(Selected, TEXT("subjectId")) ? TEXT("subject") : TEXT("general"), -1.0));
+    }
+
+    FText CountLabel() const
+    {
+        const double Limit = bCurrent ? NoteLimit() : -1.0;
+        if (Limit < 0) return FText::Format(FText::FromString(TEXT("{0} characters")), FText::AsNumber(Characters));
+        const FText Pattern = FText::FromString(Characters <= Limit ? TEXT("{0} / {1} characters")
+            : TEXT("{0} / {1} characters. Shorten your note to save it."));
+        return FText::Format(Pattern, FText::AsNumber(Characters), FText::AsNumber(Limit));
+    }
+
+    void SearchPeople(const FText& Value)
+    {
+        if (!bOpen || !bPeoplePage || HasEdit()) return;
+        PeopleQuery = Value.ToString().TrimStartAndEnd().Left(120);
+        if (bPending) bQueuedPeopleQuery = true;
+        else ReadPeople();
+    }
+
     FNotesCut Current() const
     {
         return ReadCut(Session.IsValid() ? Session->GetView() : nullptr);
@@ -248,6 +360,8 @@ private:
         Name->SetName({});
         LatestNote.Reset();
         LatestName = {};
+        SelectionLabel.Reset();
+        LatestLabel.Reset();
         Status = FText::GetEmpty();
         Cursor.Reset();
         ClearPeopleSearch();
@@ -258,7 +372,9 @@ private:
         ReadStarted = 0;
         ReadRegion->ShowImmediately();
         PeopleQuery.Reset();
+        NotesQuery.Reset();
         PeopleSearch->SetText(FText::GetEmpty());
+        NoteSearch->SetText(FText::GetEmpty());
         bQueuedPeopleQuery = false;
     }
 
@@ -282,6 +398,7 @@ private:
                 Baseline.Reset();
                 Editor->SetText(FText::GetEmpty());
                 Name->SetName({});
+                SelectionLabel.Reset();
                 bDirty = false;
             }
             Status = FText::FromString(TEXT("Notes changed. Refresh to see the current notes."));
@@ -295,7 +412,8 @@ private:
 
     bool CanSave() const
     {
-        return Mind && bCurrent && !bPending && !bConflict && Cut.bControlling && !IsPlaceNote() && HasEdit();
+        const double Limit = NoteLimit();
+        return Mind && bCurrent && !bPending && !bConflict && CanEditNotes() && HasEdit() && Characters <= Limit;
     }
 
     void Read(FString Page = {})
@@ -362,8 +480,6 @@ private:
         }
         const bool bHadDraft = bDirty;
         const FString PriorText = Editor->GetText().ToString();
-        const FString OldBaseline = Baseline;
-        const double OldRevision = NumberOr(Selected, TEXT("revision"), 0);
         const FObject PriorSelection = Selected;
         Mind = Reply;
         Cut = Now;
@@ -371,33 +487,38 @@ private:
         if (bPeoplePage) { ReadPeople(nullptr, false, Started); return; }
         if (!Choices->NumSlots()) ReadRegion->Reveal(Started);
         Cursor = String(Object(Mind, TEXT("continuity")), TEXT("cursor"));
-        Choices->ClearChildren();
         FObject General, Match;
         for (const auto& Value : Array(Mind, TEXT("notepads")))
         {
-            const auto Note = Record(Value);
-            const auto Subject = Object(Note, TEXT("subjectId"));
-            if (!Subject) General = Note;
-            else AddChoice(String(Note, TEXT("label")), Note);
-            if (SameSubject(Note, PriorSelection)) Match = Note;
+            const auto Saved = Record(Value);
+            if (!Object(Saved, TEXT("subjectId"))) General = Saved;
+            if (SameSubject(Saved, PriorSelection)) Match = Saved;
         }
-        AddChoice(TEXT("General note"), General);
-        Select(Match ? Match : General);
-        Status = FText::FromString(String(Result, TEXT("message")));
-        if (bHadDraft && !bSaved && !SameWireText(PriorText, Baseline))
+        RenderNotes();
+        Status = ReadStatus(Result);
+        const FObject Candidate = Match ? Match : General;
+        const FString CurrentText = String(Candidate, TEXT("text"));
+        if (!bHadDraft || (SameSubject(Candidate, PriorSelection) && SameWireText(PriorText, CurrentText)))
         {
-            // Refresh can confirm the same edit or leave its draft unchanged. A
-            // changed source never silently rebases that draft onto new authority.
-            if (SameSubject(Selected, PriorSelection) && SameWireText(Baseline, OldBaseline)
-                && NumberOr(Selected, TEXT("revision"), 0) == OldRevision)
-                Editor->SetText(FText::FromString(PriorText));
-            else
-                Status = FText::FromString(TEXT("This note changed. Review the current text."));
+            Select(Candidate);
+            return;
+        }
+        // Let an explicit discard load the new revision. A refresh must not
+        // replace a local draft or silently give it a new expected revision.
+        if (!SameSubject(Candidate, PriorSelection) || !SameWireText(Baseline, CurrentText)
+            || NumberOr(PriorSelection, TEXT("revision"), 0) != NumberOr(Candidate, TEXT("revision"), 0))
+        {
+            LatestNote = Candidate;
+            LatestName = {};
+            LatestLabel = NoteLabel(Candidate);
+            bConflict = true;
+            Status = FText::FromString(TEXT("This saved note changed. Discard your edit to load the current version."));
         }
     }
 
     void ReadPerson(const FObject& Subject, bool bRefresh = false)
     {
+        if (!Subject) return;
         auto Body = MakeShared<FJsonObject>();
         Body->SetObjectField(TEXT("subjectId"), MakeShared<FJsonObject>(*Subject));
         ReadPeople(Body, bRefresh);
@@ -454,6 +575,8 @@ private:
             if (!Subject)
             {
                 if (!Self->Choices->NumSlots()) Self->ReadRegion->Reveal(ReadBegan);
+                Self->bCurrent = true;
+                Self->Status = Self->ReadStatus(Result);
                 Self->ShowPeople(Result);
                 return;
             }
@@ -468,7 +591,7 @@ private:
         const auto Subject = Object(Person, TEXT("subject"));
         if (!Subject)
         {
-            Select(nullptr);
+            if (!(bRefresh && HasEdit())) Select(nullptr);
             Unavailable();
             return;
         }
@@ -481,8 +604,9 @@ private:
         }
         const auto Identity = Object(Selection, TEXT("identity"));
         const auto CurrentName = FNickname::Read(Identity, TEXT("givenName"),
-            Current.bControlling && String(Person, TEXT("status")) != TEXT("notes-only"));
+            Current.bControlling && Object(Mind, TEXT("knowledgeLimits")) && String(Person, TEXT("status")) != TEXT("notes-only"));
         const FString CurrentText = String(Note, TEXT("text"));
+        const FString PersonLabel = String(Person, TEXT("label"));
         const bool bSameSubject = SameSubject(Note, Selected);
         if (bRefresh && bSameSubject && HasEdit())
         {
@@ -491,61 +615,61 @@ private:
             const bool bDraftMatches = SameWireText(Editor->GetText().ToString(), CurrentText)
                 && (!Name->HasEdit() || SameWireText(Name->Value(), CurrentName.Text));
             if (bDraftMatches)
-                Select(Note, CurrentName);
+                Select(Note, CurrentName, PersonLabel);
             else if (bNoteChanged || bNameChanged)
             {
                 LatestNote = Note;
                 LatestName = CurrentName;
+                LatestLabel = PersonLabel;
                 bConflict = true;
             }
         }
         else
-            Select(Note, CurrentName);
+            Select(Note, CurrentName, PersonLabel);
 
         Cut = Current;
         bCurrent = true;
-        Status = FText::FromString(bConflict
-            ? TEXT("This note or nickname changed. Discard your edit to load the current version.")
-            : String(Person, TEXT("label")));
+        Status = bConflict ? FText::FromString(TEXT("This note or nickname changed. Discard your edit to load the current version."))
+            : ReadStatus(nullptr);
+    }
+
+    void EmptyList(const FText& Label)
+    {
+        const auto& Style = FMenuStyle::Get();
+        Choices->AddSlot().AutoHeight().Padding(7, 4)[SNew(STextBlock).Font(Style.Body(10)).ColorAndOpacity(Style.Muted)
+            .AutoWrapText(true).Text(Label)];
     }
 
     void ShowPeople(const FObject& Result)
     {
         Choices->ClearChildren();
+        ListScroll->ScrollToStart();
         for (const auto& Value : Array(Result, TEXT("subjects")))
         {
             const auto Person = Record(Value);
             const auto Subject = Object(Person, TEXT("subject"));
             const FString Label = String(Person, TEXT("label"));
             if (!Subject || Label.IsEmpty() || String(Person, TEXT("status")) == TEXT("notes-only")) continue;
-            Choices->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
-                .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
-                .OnClicked_Lambda([this, Subject]
-                {
-                    ReadPerson(Subject);
-                    return FReply::Handled();
-                })];
+            AddChoice(Label, TEXT("ui-people"), Subject, [this, Subject] { ReadPerson(Subject); });
         }
         const FString Next = String(Result, TEXT("next"));
         if (!Next.IsEmpty())
-            Choices->AddSlot().AutoHeight()[
-                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("More people")))
-                .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
-                .OnClicked_Lambda([this, Next]
-                {
+            Choices->AddSlot().AutoHeight().HAlign(HAlign_Left)[
+                SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().Quiet).TextStyle(&FMenuStyle::Get().ControlLabel)
+                .Text(FText::FromString(TEXT("More people"))).IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
+                .OnClicked_Lambda([this, Next] {
                     auto Body = MakeShared<FJsonObject>();
-                    Body->SetStringField(TEXT("query"), PeopleQuery);
+                    if (!PeopleQuery.IsEmpty()) Body->SetStringField(TEXT("query"), PeopleQuery);
                     Body->SetStringField(TEXT("after"), Next);
                     ReadPeople(Body);
                     return FReply::Handled();
                 })];
+        if (!Choices->NumSlots()) EmptyList(FText::FromString(PeopleQuery.IsEmpty()
+            ? TEXT("No people are available in your notes yet.") : TEXT("No people match your search.")));
     }
 
-    static bool SameSubject(const FObject& A, const FObject& B)
+    static bool SameSubjectId(const FObject& First, const FObject& Second)
     {
-        const auto First = Object(A, TEXT("subjectId"));
-        const auto Second = Object(B, TEXT("subjectId"));
         if (!First || !Second) return !First && !Second;
         if (!SameWireText(String(First, TEXT("kind")), String(Second, TEXT("kind")))) return false;
         for (const auto* Field : {TEXT("entityId"), TEXT("individualId"), TEXT("placeId"), TEXT("markerId")})
@@ -556,29 +680,75 @@ private:
         return false;
     }
 
-    void AddChoice(const FString& Label, const FObject& Note)
+    static bool SameSubject(const FObject& A, const FObject& B)
     {
-        if (Label.IsEmpty()) return;
-        Choices->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
-            .IsEnabled_Lambda([this] { return !bPending && !HasEdit(); })
-            .OnClicked_Lambda([this, Note]
-            {
-                const auto Subject = Object(Note, TEXT("subjectId"));
-                const FString Kind = String(Subject, TEXT("kind"));
-                if (Kind == TEXT("entity") || Kind == TEXT("individual"))
-                    ReadPerson(Subject);
-                else
-                    Select(Note);
-                return FReply::Handled();
-            })];
+        return SameSubjectId(Object(A, TEXT("subjectId")), Object(B, TEXT("subjectId")));
     }
 
-    void Select(FObject Note, FNickname Nickname = {})
+    FString NoteLabel(const FObject& Note) const
+    {
+        return Object(Note, TEXT("subjectId")) ? String(Note, TEXT("label")) : FString(TEXT("General note"));
+    }
+
+    void RenderNotes()
+    {
+        Choices->ClearChildren();
+        FObject General;
+        const auto AddNote = [this](const FObject& Note) {
+            const FString Label = NoteLabel(Note);
+            if (!NotesQuery.IsEmpty() && !Label.Contains(NotesQuery, ESearchCase::IgnoreCase)) return;
+            const auto Subject = Object(Note, TEXT("subjectId"));
+            const FString Kind = String(Subject, TEXT("kind"));
+            const bool bPerson = Kind == TEXT("entity") || Kind == TEXT("individual");
+            AddChoice(Label, bPerson ? TEXT("ui-people") : Kind == TEXT("place") ? TEXT("ui-map") : TEXT("ui-notes"), Subject,
+                [this, Note, Subject, bPerson] {
+                    if (bPerson) ReadPerson(Subject);
+                    else Select(Note);
+                });
+        };
+        for (const auto& Value : Array(Mind, TEXT("notepads")))
+        {
+            const auto Note = Record(Value);
+            if (!Object(Note, TEXT("subjectId"))) { General = Note; break; }
+        }
+        if (General || Object(Mind, TEXT("knowledgeLimits"))) AddNote(General);
+        for (const auto& Value : Array(Mind, TEXT("notepads")))
+        {
+            const auto Note = Record(Value);
+            if (Object(Note, TEXT("subjectId"))) AddNote(Note);
+        }
+        if (!Choices->NumSlots() && !NotesQuery.IsEmpty()) EmptyList(FText::FromString(TEXT("No notes match your search.")));
+    }
+
+    void AddChoice(const FString& Label, const TCHAR* Icon, const FObject& Subject, TFunction<void()> Pick)
+    {
+        if (Label.IsEmpty()) return;
+        const auto& Style = FMenuStyle::Get();
+        const FText NameText = FText::FromString(Label);
+        const auto Row = SNew(SMenuToggleButton).ButtonStyle(&Style.MenuRow).ContentPadding(FMargin(7, 5))
+            .HAlign(HAlign_Fill).VAlign(VAlign_Center).AccessibleText(NameText)
+            .IsEnabled_Lambda([this] { return bCurrent && !bPending && !HasEdit(); })
+            .OnClicked_Lambda([this, Pick = MoveTemp(Pick)] {
+                if (bCurrent && !bPending && !HasEdit()) Pick();
+                return FReply::Handled();
+            })[SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 7, 0)[Glyph(Icon, 15.f)]
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
+                    SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(NameText).AutoWrapText(true)]];
+        Row->SetAppearPressed(TAttribute<bool>::CreateLambda([this, Subject] {
+            return !SelectionLabel.IsEmpty() && SameSubjectId(Subject, Object(Selected, TEXT("subjectId")));
+        }));
+        Choices->AddSlot().AutoHeight()[SNew(SBox).MinDesiredHeight(32)[Row]];
+    }
+
+    void Select(FObject Note, FNickname Nickname = {}, FString Label = {})
     {
         Selected = Note;
+        SelectionLabel = MoveTemp(Label);
+        if (SelectionLabel.IsEmpty() && (Note || (!bPeoplePage && NoteLimit() >= 0))) SelectionLabel = NoteLabel(Note);
         LatestNote.Reset();
         LatestName = {};
+        LatestLabel.Reset();
         bConflict = false;
         Name->SetName(Nickname);
         Baseline = String(Note, TEXT("text"));
@@ -623,14 +793,16 @@ private:
     TWeakObjectPtr<UOpenLegendSession> Session;
     TFunction<void()> Opened;
     TSharedPtr<SMultiLineEditableTextBox> Editor;
-    TSharedPtr<SEditableTextBox> PeopleSearch;
+    TSharedPtr<SEditableTextBox> PeopleSearch, NoteSearch;
+    TSharedPtr<SScrollBox> ListScroll;
     TSharedPtr<SOpenLegendNicknameField> Name;
     TSharedPtr<SVerticalBox> Choices;
     TSharedPtr<SMenuReadRegion> ReadRegion;
     FObject Mind, Selected, LatestNote;
     FNickname LatestName;
-    FString Baseline, Cursor, PeopleQuery;
+    FString Baseline, Cursor, PeopleQuery, NotesQuery, SelectionLabel, LatestLabel;
     FText Status;
+    int32 Characters = 0;
     uint64 RequestId = 0;
     double ReadStarted = 0;
     bool bPeoplePage = false, bQueuedPeopleQuery = false;

@@ -7,7 +7,7 @@ const repo = createRequire(resolve('package.json'));
 const { chromium } = repo('@playwright/test');
 const { transformSync } = repo('esbuild');
 
-async function render(source, destination, hudTokens, crestPlan) {
+async function render(source, destination, hudTokens) {
   const recipe = transformSync(readFileSync(source, 'utf8'), {
     loader: 'ts',
     format: 'iife',
@@ -24,25 +24,6 @@ async function render(source, destination, hudTokens, crestPlan) {
       viewport: { width: 72, height: 72 },
       deviceScaleFactor: 3,
     });
-    for (const [state, { path, size }] of Object.entries(
-      JSON.parse(readFileSync(crestPlan, 'utf8')),
-    )) {
-      const png = await page.evaluate(
-        async ({ src, size }) => {
-          const img = new Image();
-          img.src = src;
-          await img.decode();
-          const canvas = document.createElement('canvas');
-          [canvas.width, canvas.height] = size;
-          const ctx = canvas.getContext('2d');
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          return canvas.toDataURL('image/png').split(',')[1];
-        },
-        { src: 'data:image/png;base64,' + readFileSync(path).toString('base64'), size },
-      );
-      writeFileSync(join(destination, 'crest-' + state + '.png'), Buffer.from(png, 'base64'));
-    }
     await page.setContent(
       '<style>body{margin:0} div{position:absolute;border-radius:50%} #rim{inset:0} #face{inset:2px} #sky{inset:19%;mask-image:radial-gradient(closest-side,black 30%,transparent 100%)}</style><div id="rim"></div><div id="face"></div><div id="sky"></div>',
     );
@@ -55,6 +36,57 @@ async function render(source, destination, hudTokens, crestPlan) {
         document.getElementById(id).style.background = g[key];
     }, gradients);
     await page.screenshot({ path: join(destination, 'daylight-face.png'), omitBackground: true });
+    for (const [name, size, rim, filled] of [
+      ['seal-rim', 40, 4, true],
+      ['hud-seal-rim', 32, 2, true],
+      ['hud-map-rim', 206, 3, false],
+      ['hud-map-rim-compact', 160, 3, false],
+    ]) {
+      await page.setViewportSize({ width: size, height: size });
+      const gold = gradients['metal-gold-rim'];
+      const material = filled
+        ? `border:${rim}px solid transparent;background:linear-gradient(#141c11,#141c11) padding-box,${gold} border-box`
+        : `padding:${rim}px;background:${gold};mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude`;
+      await page.setContent(
+        `<style>body{margin:0}div{box-sizing:border-box;width:${size}px;height:${size}px;border-radius:50%;${material}}</style><div></div>`,
+      );
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      await page.screenshot({ path: join(destination, name + '.png'), omitBackground: true });
+    }
+
+    // The shadow sits outside a transparent 48px reference. The native brush
+    // preserves the corners and quiet side fades without changing the hit box.
+    for (const [name, outset, radius] of [
+      ['shadow-panel', 128, 10],
+      ['shadow-tooltip', 64, 10],
+      ['primary-glow', 48, 6],
+      ['selected-glow', 48, 6],
+    ]) {
+      const size = 48 + 2 * outset;
+      await page.setViewportSize({ width: size, height: size });
+      await page.setContent(
+        `<style>body{margin:0}div{position:absolute;inset:${outset}px;width:48px;height:48px;border-radius:${radius}px;box-shadow:${gradients[name]}}</style><div></div>`,
+      );
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      await page.screenshot({
+        path: join(destination, name + '.png'),
+        omitBackground: true,
+        scale: 'css',
+      });
+    }
+
+    await page.setViewportSize({ width: 256, height: 160 });
+    await page.setContent(
+      `<style>body{margin:0;background:radial-gradient(ellipse at 50% 40%,${gradients['highlight-quiet']},transparent 65%),${gradients.canvas}}</style>`,
+    );
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    await page.screenshot({ path: join(destination, 'entry-backdrop.png'), scale: 'css' });
     await page.addScriptTag({ content: recipe });
     const textures = await page.evaluate(async () => {
       const art = globalThis.OpenLegendGlass;

@@ -3,11 +3,17 @@
 #include "OpenLegendJson.h"
 #include "OpenLegendMenuStyle.h"
 #include "Net/OpenLegendSession.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Math/Color.h"
+#include "Misc/DateTime.h"
 #include "Misc/Guid.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "OpenLegendDisclosure.h"
 #include "Widgets/Layout/SWrapBox.h"
@@ -20,6 +26,7 @@ using namespace OpenLegend;
 constexpr TCHAR ReceiptRoute[] = TEXT("/api/saves/receipt");
 constexpr TCHAR ScenarioStart[] = TEXT("scenario-start");
 enum class ESaveOp { Idle, List, Create, Load, Restart, Delete, Check, Settings, Acknowledge };
+enum class ESaveButton { Normal, Quiet, Primary, Confirm };
 
 struct FCheckpointAccess
 {
@@ -32,9 +39,22 @@ struct FCheckpointAccess
     }
 };
 
-TSharedRef<STextBlock> SaveText(const FString& Value)
+TSharedRef<STextBlock> SaveText(const FString& Value, bool bMuted = false)
 {
-    return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Value)).AutoWrapText(true);
+    const auto& Style = FMenuStyle::Get();
+    return SNew(STextBlock).Font(Style.Body(bMuted ? 9.75f : 10.5f)).ColorAndOpacity(bMuted ? Style.Muted : Style.Ink)
+        .Text(FText::FromString(Value)).AutoWrapText(true).LineHeightPercentage(1.12f);
+}
+
+TSharedRef<SWidget> SaveDivider()
+{
+    return SNew(SBox).HeightOverride(1).Visibility(EVisibility::HitTestInvisible)[SNew(SImage).Image(&FMenuStyle::Get().Divider)];
+}
+
+TSharedRef<STextBlock> SectionName(const TCHAR* Text)
+{
+    const auto& Style = FMenuStyle::Get();
+    return SNew(STextBlock).Font(Style.Eyebrow(9)).ColorAndOpacity(Style.Muted).Text(FText::FromString(Text));
 }
 
 class SCheckpoints final : public SCompoundWidget
@@ -44,32 +64,46 @@ public:
     void Construct(const FArguments&, UOpenLegendSession& Owner)
     {
         Session = &Owner;
+        const auto& Style = FMenuStyle::Get();
+        const auto CheckpointName = FText::FromString(TEXT("Checkpoint name"));
         const auto Catalog = TAttribute<EVisibility>::CreateLambda([this]
             { return bRestartOnly ? EVisibility::Collapsed : EVisibility::Visible; });
         ChildSlot[SNew(SVerticalBox).Visibility_Lambda([this] { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; })
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[
+            + SVerticalBox::Slot().AutoHeight().Padding(6, 12, 6, 8)[
                 SNew(SVerticalBox).Visibility_Lambda([this] { return bRestartOnly && !bRestartFinished
                     ? EVisibility::Visible : EVisibility::Collapsed; })
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[SNew(STextBlock).Font(Style.Title(15))
+                    .ColorAndOpacity(Style.Ink).Text(FText::FromString(TEXT("Start this scenario over?")))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)[SaveText(TEXT(
+                    "The game saves your current progress in Before last load. You can find it again in Checkpoints."))]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Button(TEXT("Confirm restart"),
+                    [this] { Mutate(ESaveOp::Restart); }, [this] { return CanWrite() && Key.bRestart; }, {}, ESaveButton::Confirm)]]
+            + SVerticalBox::Slot().AutoHeight().Padding(6, 12, 6, 12)[SNew(SVerticalBox).Visibility(Catalog)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[SectionName(TEXT("SAVE THE CURRENT WORLD"))]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SaveText(TEXT(
-                    "Start this scenario over? Find your previous progress in Checkpoints under Before last load."))]
-                + SVerticalBox::Slot().AutoHeight()[Button(TEXT("Confirm restart"), [this] { Mutate(ESaveOp::Restart); },
-                    [this] { return CanWrite() && Key.bRestart; })]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)[
-                SNew(SBox).Visibility(Catalog)[SaveText(TEXT("A checkpoint preserves the whole world. Loading one opens that world paused."))]]
-            + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox).Visibility(Catalog)
-                + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 6, 0)[SAssignNew(Label, SEditableTextBox)
-                    .Style(&FMenuStyle::Get().Field).HintText(FText::FromString(TEXT("Checkpoint name")))]
-                + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Create checkpoint"), [this] { Mutate(ESaveOp::Create); },
-                    [this] { return CanWrite(); })]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
-                .AutoWrapText(true).Text_Lambda([this] { return FText::FromString(Status); })]
-            + SVerticalBox::Slot().AutoHeight()[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 0))
-                + SWrapBox::Slot()[SNew(SBox).Visibility(Catalog)[Button(TEXT("Refresh list"), [this] { ReadList(); }, [this] { return Idle(); })]]
-                + SWrapBox::Slot()[SNew(SBox)
-                    .Visibility_Lambda([this] { return Pending ? EVisibility::Visible : EVisibility::Collapsed; })[
+                    "Keep named points in this world’s history. Loading a checkpoint replaces the current world and starts it paused."))]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[SaveText(TEXT("Whole world · Save permission required"), true)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 18)[SaveText(TEXT(
+                    "“Saved” in the game’s status display reports the last ordinary save. A checkpoint is a separate recovery point."), true)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[SaveText(TEXT("Checkpoint name"), true)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[SNew(SBox).MinDesiredHeight(36)
+                    [SAssignNew(Label, SEditableTextBox).Style(&Style.Field).Font(Style.Body(10.5f))
+                        .AccessibleText(CheckpointName).HintText(FText::FromString(TEXT("Manual save")))
+                        .IsReadOnly_Lambda([this] { return Busy == ESaveOp::Create || Pending.IsValid(); })]]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Button(TEXT("Create checkpoint"),
+                    [this] { Mutate(ESaveOp::Create); }, [this] { return CanWrite(); }, {}, ESaveButton::Primary)]]
+            + SVerticalBox::Slot().AutoHeight().Padding(6, 4)[SNew(STextBlock).Font(Style.Body(10.5f))
+                .ColorAndOpacity(Style.Muted).AutoWrapText(true).Text_Lambda([this] {
+                    return FText::FromString(Status.IsEmpty() && Busy == ESaveOp::List ? TEXT("Reading checkpoints…") : Status);
+                }).Visibility_Lambda([this] {
+                    return Status.IsEmpty() && Busy != ESaveOp::List ? EVisibility::Collapsed : EVisibility::HitTestInvisible;
+                })]
+            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 6, 8)[SNew(SBox).HAlign(HAlign_Left)
+                .Visibility_Lambda([this] { return Pending ? EVisibility::Visible : EVisibility::Collapsed; })[
                     Button(TEXT("Check original result"), [this] { CheckReceipt(); }, [this] { return Idle() && Pending; },
-                        TEXT("Look up the original checkpoint request without sending it again."))]]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 5)[SAssignNew(Rows, SVerticalBox).Visibility(Catalog)]];
+                        TEXT("Look up the original checkpoint request without sending it again."), ESaveButton::Quiet)]]
+            + SVerticalBox::Slot().AutoHeight().Padding(6, 8)[SNew(SBox).Visibility(Catalog)[SaveDivider()]]
+            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 6, 5)[SAssignNew(Rows, SVerticalBox).Visibility(Catalog)]];
         Owner.OnViewChanged.AddSP(this, &SCheckpoints::OnView);
     }
 
@@ -88,7 +122,8 @@ public:
             if (bOpen) return true;
             bOpen = true;
             bRestartOnly = RestartOnly;
-            Adopt(Current);
+            if (Current == Key) Resume();
+            else Adopt(Current);
             return true;
         }
         if (Busy == ESaveOp::Delete || Busy == ESaveOp::Settings || Busy == ESaveOp::Acknowledge)
@@ -102,7 +137,10 @@ public:
             return false;
         }
         bOpen = false;
-        Clear();
+        ++Sequence;
+        Busy = ESaveOp::Idle;
+        bRestartFinished = false;
+        if (Confirm) CancelConfirm(false);
         return true;
     }
 
@@ -119,15 +157,26 @@ private:
     bool Idle() const { return bOpen && !Key.Owner.IsEmpty() && Busy == ESaveOp::Idle; }
     bool CanWrite() const { return Idle() && !Pending && Key == Access(); }
 
-    TSharedRef<SWidget> Button(const FString& Name, TFunction<void()> Run, TFunction<bool()> Allowed, const FString& Hint = {})
+    TSharedRef<SWidget> Button(const FString& Name, TFunction<void()> Run, TFunction<bool()> Allowed, const FString& Hint = {},
+        ESaveButton Role = ESaveButton::Normal, TSharedPtr<SButton>* Focus = nullptr)
     {
-        const auto Result = SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Name))
+        const auto& Style = FMenuStyle::Get();
+        static const FLinearColor Coral = FLinearColor::FromSRGBColor(FColor(240, 138, 118));
+        static const FButtonStyle Danger = FButtonStyle(Style.Button)
+            .SetNormal(FSlateRoundedBoxBrush(Coral.CopyWithNewOpacity(.14f), 6.f, Coral, 1.f))
+            .SetHovered(FSlateRoundedBoxBrush(Coral.CopyWithNewOpacity(.22f), 6.f, Coral, 1.f))
+            .SetPressed(FSlateRoundedBoxBrush(Coral, 6.f)).SetNormalForeground(Coral)
+            .SetHoveredForeground(Coral).SetPressedForeground(FLinearColor::FromSRGBColor(FColor(23, 10, 7)));
+        const FButtonStyle* Face = Role == ESaveButton::Quiet ? &Style.Quiet : Role == ESaveButton::Confirm ? &Danger
+            : Role == ESaveButton::Primary ? &Style.Primary : &Style.Button;
+        const auto Result = SNew(SButton).ButtonStyle(Face).TextStyle(&Style.ControlLabel).Text(FText::FromString(Name))
             .IsEnabled_Lambda([Allowed] { return Allowed(); }).OnClicked_Lambda([Allowed, Run] {
                 if (Allowed()) Run();
                 return FReply::Handled();
             });
         if (!Hint.IsEmpty()) Result->SetToolTip(MakeJadeToolTip(FText::FromString(Hint)));
-        return Result;
+        if (Focus) *Focus = Result;
+        return SNew(SBox).MinDesiredHeight(32)[Result];
     }
 
     void Clear()
@@ -137,6 +186,7 @@ private:
         Busy = ESaveOp::Idle;
         Pending.Reset();
         Saves.Reset(); Next.Reset(); Autosaves.Reset(); Confirm.Reset(); ConfirmOp = ESaveOp::Idle;
+        ReturnSave.Reset(); ConfirmCancel.Reset(); RestoredChoice.Reset();
         bPolicyDirty = bPolicyOpen = false;
         bRestartFinished = false;
         Status.Reset();
@@ -149,7 +199,13 @@ private:
         Clear();
         Key = MoveTemp(Current);
         if (Key.Owner.IsEmpty()) { Status = TEXT("Checkpoint access is unavailable."); return; }
+        Resume();
+    }
+
+    void Resume()
+    {
         FString Route;
+        Pending.Reset();
         if (Session->LoadPendingReceipt(Route, Pending, Handle, EOpenLegendReceiptGroup::Checkpoint))
         {
             Status = TEXT("Check the result of your earlier checkpoint request.");
@@ -160,9 +216,10 @@ private:
 
     void OnView()
     {
-        if (!bOpen) return;
         const auto Current = Access();
-        if (!(Current == Key)) Adopt(Current);
+        if (Current == Key || (!bOpen && Key.Owner.IsEmpty())) return;
+        if (bOpen) Adopt(Current);
+        else Clear();
     }
 
     void Send(ESaveOp Op, const TCHAR* Route, TSharedPtr<FJsonObject> Body, TFunction<void(int32, FObject)> Done)
@@ -218,6 +275,33 @@ private:
         if (!CanWrite()) return;
         ConfirmOp = Op; Confirm = Save;
         Render();
+        FocusNext(ConfirmCancel);
+    }
+
+    void CancelConfirm(bool bRestoreFocus = true)
+    {
+        if (bRestoreFocus) ReturnSave = String(Confirm, TEXT("id"));
+        Confirm.Reset();
+        Render();
+        if (bRestoreFocus) FocusNext(RestoredChoice);
+        ReturnSave.Reset();
+        ConfirmOp = ESaveOp::Idle;
+    }
+
+    void FocusNext(TSharedPtr<SButton> ButtonToFocus)
+    {
+        if (!ButtonToFocus) return;
+        RegisterActiveTimer(0, FWidgetActiveTimerDelegate::CreateLambda([Weak = TWeakPtr<SButton>(ButtonToFocus)](double, float) {
+            if (const auto Target = Weak.Pin()) FSlateApplication::Get().SetKeyboardFocus(Target, EFocusCause::SetDirectly);
+            return EActiveTimerReturnType::Stop;
+        }));
+    }
+
+    FReply OnPreviewKeyDown(const FGeometry&, const FKeyEvent& Event) override
+    {
+        if (!Confirm || Event.GetKey() != EKeys::Escape || !Idle()) return FReply::Unhandled();
+        if (!Event.IsRepeat()) CancelConfirm();
+        return FReply::Handled();
     }
 
     void Mutate(ESaveOp Op)
@@ -339,34 +423,69 @@ private:
     void Render()
     {
         Rows->ClearChildren();
+        ConfirmCancel.Reset(); RestoredChoice.Reset();
+        const auto& Style = FMenuStyle::Get();
+        Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 10)[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SectionName(TEXT("SAVED CHECKPOINTS"))]
+            + SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Refresh list"), [this] { ReadList(); },
+                [this] { return Idle(); }, {}, ESaveButton::Quiet)]];
         for (const auto& Save : Saves)
         {
             const auto Line = SNew(SVerticalBox);
             const FString Name = String(Save, TEXT("label"));
-            Line->AddSlot().AutoHeight()[SNew(STextBlock).Font(FMenuStyle::Get().Title(15)).Text(FText::FromString(Name))];
-            Line->AddSlot().AutoHeight()[SaveText(String(Save, TEXT("createdAt")) + TEXT(" · ") + String(Save, TEXT("kind")))];
-            const auto Controls = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 2));
-            Controls->AddSlot()[Button(TEXT("Load"), [this, Save] { Ask(ESaveOp::Load, Save); },
-                [this, Save] { return CanWrite() && Key.bLoad && Bool(Save, TEXT("compatible")); },
-                Bool(Save, TEXT("compatible")) ? TEXT("Review the checkpoint before loading it.") : TEXT("This checkpoint is incompatible."))];
-            Controls->AddSlot()[Button(TEXT("Delete"), [this, Save] { Ask(ESaveOp::Delete, Save); }, [this] { return CanWrite(); })];
-            Line->AddSlot().AutoHeight()[Controls];
+            const FString Kind = String(Save, TEXT("kind"));
+            const TCHAR* Type = Kind == TEXT("auto") ? TEXT("Automatic checkpoint") : Kind == TEXT("recovery")
+                ? TEXT("Recovery checkpoint") : Kind == TEXT("scenario") ? TEXT("Starting scenario") : TEXT("Named checkpoint");
+            Line->AddSlot().AutoHeight().Padding(0, 0, 0, 3)[SNew(STextBlock).Font(Style.Eyebrow(10.5f))
+                .ColorAndOpacity(Style.Ink).AutoWrapText(true).Text(FText::FromString(Name))];
+            Line->AddSlot().AutoHeight()[SaveText(Type, true)];
+            if (const auto Stamp = String(Save, TEXT("createdAt")); !Stamp.IsEmpty())
+            {
+                FDateTime Created;
+                const auto When = FDateTime::ParseIso8601(*Stamp, Created) ? FText::AsDateTime(Created).ToString() : Stamp;
+                Line->AddSlot().AutoHeight()[SaveText(TEXT("Saved ") + When, true)];
+            }
+            if (double Time; Number(Save, TEXT("simTime"), Time))
+                Line->AddSlot().AutoHeight()[SaveText(TEXT("Elapsed game time: ") + FText::AsNumber(Time).ToString() + TEXT(" seconds"), true)];
+            const bool bCompatible = Bool(Save, TEXT("compatible"));
+            if (!bCompatible)
+                Line->AddSlot().AutoHeight().Padding(0, 4)[SaveText(TEXT("This checkpoint was created by an incompatible development version."), true)];
+            const bool bRestoreHere = SameWireText(ReturnSave, String(Save, TEXT("id")));
+            const auto Controls = SNew(SHorizontalBox);
+            if (Key.bLoad)
+                Controls->AddSlot().AutoWidth().Padding(0, 0, 6, 0)[Button(TEXT("Load"), [this, Save] { Ask(ESaveOp::Load, Save); },
+                    [this, bCompatible] { return CanWrite() && Key.bLoad && bCompatible; },
+                    bCompatible ? TEXT("") : TEXT("This checkpoint is incompatible."),
+                    ESaveButton::Normal, bRestoreHere && ConfirmOp == ESaveOp::Load ? &RestoredChoice : nullptr)];
+            Controls->AddSlot().AutoWidth()[Button(TEXT("Delete"), [this, Save] { Ask(ESaveOp::Delete, Save); },
+                [this] { return CanWrite(); }, {}, ESaveButton::Quiet, bRestoreHere && ConfirmOp == ESaveOp::Delete ? &RestoredChoice : nullptr)];
+            Line->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Controls];
             if (Confirm && SameWireText(String(Confirm, TEXT("id")), String(Save, TEXT("id"))))
             {
                 const bool Load = ConfirmOp == ESaveOp::Load;
-                const auto Question = Load ? TEXT("Replace the current world with this checkpoint and open it paused?")
-                                           : TEXT("Permanently delete this checkpoint?");
-                Line->AddSlot().AutoHeight()[SaveText(Question)];
+                const auto Consequence = Load ? TEXT("This replaces the current world and opens it paused. The game writes a recovery checkpoint named Before last load first.")
+                    : TEXT("This permanently removes the named checkpoint. Your current world remains open.");
+                const auto Question = FString(Load ? TEXT("Load “") : TEXT("Delete “")) + Name + TEXT("”?");
+                static const FSlateRoundedBoxBrush ReviewFace(FLinearColor::FromSRGBColor(FColor(71, 55, 23, 48)), 4.f,
+                    FLinearColor::FromSRGBColor(FColor(219, 190, 124, 105)), 1.f);
                 const auto Actions = SNew(SHorizontalBox);
                 Actions->AddSlot().AutoWidth()[Button(Load ? TEXT("Confirm load") : TEXT("Confirm delete"),
-                    [this] { Mutate(ConfirmOp); }, [this] { return CanWrite(); })];
-                Actions->AddSlot().AutoWidth().Padding(4, 0)[Button(TEXT("Cancel"), [this] { Confirm.Reset(); Render(); }, [this] { return Idle(); })];
-                Line->AddSlot().AutoHeight()[Actions];
+                    [this] { Mutate(ConfirmOp); }, [this] { return CanWrite(); }, {}, ESaveButton::Confirm)];
+                Actions->AddSlot().AutoWidth().Padding(6, 0)[Button(TEXT("Cancel"), [this] { CancelConfirm(); },
+                    [this] { return Idle(); }, {}, ESaveButton::Quiet, &ConfirmCancel)];
+                Line->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[SNew(SBorder).BorderImage(&ReviewFace).Padding(12)
+                    [SNew(SVerticalBox)
+                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Eyebrow(10.5f)).ColorAndOpacity(Style.Ink)
+                            .Text(FText::FromString(Question)).AutoWrapText(true)]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 10)[SaveText(Consequence)]
+                        + SVerticalBox::Slot().AutoHeight()[Actions]]];
             }
-            Rows->AddSlot().AutoHeight().Padding(0, 4)[Line];
+            Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[Line];
+            Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[SaveDivider()];
         }
-        if (!Saves.Num()) Rows->AddSlot().AutoHeight()[SaveText(TEXT("No checkpoints saved yet."))];
-        if (Next) Rows->AddSlot().AutoHeight()[Button(TEXT("More checkpoints"), [this] { ReadList(true); }, [this] { return Idle(); })];
+        if (Saves.IsEmpty()) Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[SaveText(TEXT("No checkpoints are listed yet."), true)];
+        if (Next) Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[Button(TEXT("More checkpoints"),
+            [this] { ReadList(true); }, [this] { return Idle(); }, {}, ESaveButton::Quiet)];
         if (const auto Failure = Object(Autosaves, TEXT("failure")))
         {
             Rows->AddSlot().AutoHeight()[SaveText(String(Failure, TEXT("message")))];
@@ -378,8 +497,7 @@ private:
             }, [this] { return CanWrite(); })];
         }
         if (!Object(Autosaves, TEXT("settings"))) return;
-        Rows->AddSlot().AutoHeight().Padding(0, 6)[SNew(STextBlock).Font(FMenuStyle::Get().Title(15))
-            .Text(FText::FromString(TEXT("Automatic protection")))];
+        Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 8)[SectionName(TEXT("AUTOMATIC PROTECTION"))];
         if (Bool(Autosaves, TEXT("saving"))) Rows->AddSlot().AutoHeight()[SaveText(TEXT("A checkpoint is being written…"))];
         const auto Completed = String(Autosaves, TEXT("lastCompletedAt"));
         if (!Completed.IsEmpty()) Rows->AddSlot().AutoHeight()[SaveText(TEXT("Last automatic checkpoint: ") + Completed)];
@@ -403,7 +521,7 @@ private:
         Policy->AddSlot().AutoHeight()[Button(TEXT("Save settings"), [this] { SavePolicy(); }, [this] { return CanWrite() && bPolicyDirty; })];
         Policy->AddSlot().AutoHeight()[Button(TEXT("Discard edits"), [this] { ResetPolicy(); Render(); },
             [this] { return Idle() && bPolicyDirty; })];
-        Rows->AddSlot().AutoHeight().Padding(0, 7)[SNew(SMenuDisclosure).InitiallyCollapsed(!bPolicyOpen)
+        Rows->AddSlot().AutoHeight().Padding(0, 12)[SNew(SMenuDisclosure).InitiallyCollapsed(!bPolicyOpen)
             .OnAreaExpansionChanged_Lambda([this](bool Open) { bPolicyOpen = Open; })
             .HeaderContent()[SaveText(TEXT("Automatic checkpoint settings"))].BodyContent()[Policy]];
     }
@@ -412,13 +530,14 @@ private:
     FCheckpointAccess Key;
     TSharedPtr<SEditableTextBox> Label;
     TSharedPtr<SVerticalBox> Rows;
+    TSharedPtr<SButton> ConfirmCancel, RestoredChoice;
     TArray<FObject> Saves;
     FObject Confirm, Next, Autosaves;
     TSharedPtr<FJsonObject> Pending;
     FOpenLegendReceiptHandle Handle;
     ESaveOp Busy = ESaveOp::Idle, ConfirmOp = ESaveOp::Idle;
     uint64 Sequence = 0;
-    FString Status;
+    FString Status, ReturnSave;
     bool bOpen = false, bRestartOnly = false, bRestartFinished = false;
     bool bPolicyOpen = false, bPolicyDirty = false, bAutomatic = false;
     double PolicyRevision = -1;

@@ -8,6 +8,7 @@
 #include "HAL/PlatformTime.h"
 #include "Widgets/Layout/SBorder.h"
 #include "OpenLegendMenuStyle.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -16,6 +17,7 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SResponsiveGridPanel.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
@@ -33,7 +35,7 @@ TSharedRef<STextBlock> Line(const FString& Value, bool bHeading = false)
 {
     const auto& Style = FMenuStyle::Get();
     return SNew(STextBlock).Text(FText::FromString(Value)).AutoWrapText(true)
-        .Font(bHeading ? Style.Title(16) : Style.Body(13)).ColorAndOpacity(bHeading ? Style.Gold : Style.Ink);
+        .Font(bHeading ? Style.Title(15) : Style.Body(10.5f)).ColorAndOpacity(Style.Ink);
 }
 
 FString RecipeTitle(const FObject& Recipe)
@@ -92,32 +94,48 @@ public:
         Session = Args._Session;
         CanSubmit = Args._CanSubmit;
         Submit = Args._Submit;
-        ChildSlot[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
-            .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll) + SScrollBox::Slot()[
-            SNew(SResponsiveGridPanel, 24).ColumnGutter(4).RowGutter(5)
-            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 5).VAlign(VAlign_Top)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Owned, SCheckBox).Style(&FMenuStyle::Get().Check)
-                    .OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
-                    { bHaveAll = NewState == ECheckBoxState::Checked; Render(); })[Line(TEXT("Have everything"))]]
+        const auto& Style = FMenuStyle::Get();
+        const auto Divider = [&Style] {
+            return SNew(SBox).HeightOverride(1)[SNew(SImage).Image(&Style.Divider)];
+        };
+        ChildSlot[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+            .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll) + SScrollBox::Slot().Padding(8, 12)[
+            SNew(SResponsiveGridPanel, 24).ColumnGutter(12).RowGutter(12)
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(560, 8).ColumnSpan(920, 5).VAlign(VAlign_Top)[
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(8, 0)[
+                    SNew(SBox).MinDesiredHeight(32)[SAssignNew(Owned, SCheckBox).Style(&Style.Check)
+                        .OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
+                        { bHaveAll = NewState == ECheckBoxState::Checked; Render(); })[Line(TEXT("Have everything"))]]]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)[Divider()]
                 + SVerticalBox::Slot().AutoHeight()[SAssignNew(Categories, SVerticalBox)]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(SMenuDisclosure).InitiallyCollapsed(true)
                     .HeaderContent()[Line(TEXT("Method source"))]
                     .BodyContent()[SAssignNew(Sources, SVerticalBox)]]]
-            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 9).VAlign(VAlign_Top)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[SAssignNew(Search, SRecipeSearch).Style(&FMenuStyle::Get().Field)
-                    .AccessibleText(FText::FromString(TEXT("Search recipes")))
-                    .HintText(FText::FromString(TEXT("Search recipes")))
-                    .OnTextChanged_Lambda([this](const FText& Input)
-                    {
-                        auto Next = Input.ToString().TrimStartAndEnd();
-                        if (SameWireText(Query, Next)) return;
-                        Query = MoveTemp(Next);
-                        Render();
-                    })]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
-                    .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
-                    + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
-            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(720, 10).VAlign(VAlign_Top)[
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(560, 16).ColumnSpan(920, 10).VAlign(VAlign_Top)[
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[
+                    SNew(SBox).MinDesiredHeight(32)[SNew(SOverlay)
+                        + SOverlay::Slot()[
+                            SAssignNew(Search, SRecipeSearch).Style(&Style.Field).Padding(FMargin(36, 4, 8, 4))
+                            .AccessibleText(FText::FromString(TEXT("Search recipes")))
+                            .HintText(FText::FromString(TEXT("Search recipes")))
+                            .OnTextChanged_Lambda([this](const FText& Input)
+                            {
+                                auto Next = Input.ToString().TrimStartAndEnd();
+                                if (SameWireText(Query, Next)) return;
+                                Query = MoveTemp(Next);
+                                Render();
+                            })]
+                        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(12, 0)[
+                            SNew(SBox).WidthOverride(16).HeightOverride(16).Visibility(EVisibility::HitTestInvisible)[
+                                SNew(SImage).Image(Style.Icon(TEXT("ui-search")))]]]]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SBox).MaxDesiredHeight(460)[
+                        SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                        .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
+                        + SScrollBox::Slot()[SAssignNew(Recipes, SVerticalBox)]]]]
+            + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 24).ColumnSpan(920, 9).VAlign(VAlign_Top)[
                 SAssignNew(Details, SVerticalBox)]]];
         Search->Close = Args._Close;
         SetVisibility(EVisibility::Collapsed);
@@ -198,15 +216,27 @@ private:
         if (bTimingChanged) UpdateDuration();
     }
 
-    TSharedRef<SButton> Choice(SVerticalBox& Box, const FString& Label, bool SelectedChoice, TFunction<void()> Action)
+    TSharedRef<SButton> Choice(SVerticalBox& Box, const FString& Label, bool bSelected, TFunction<void()> Action,
+        const TCHAR* Icon = nullptr, TOptional<int32> Count = {})
     {
-        const FText Text = FText::FromString(Label);
-        auto Button = SNew(SButton)
-            .ButtonStyle(SelectedChoice ? &FMenuStyle::Get().SelectedTile : &FMenuStyle::Get().Quiet)
-            .HAlign(HAlign_Left)
-            .TextStyle(&FMenuStyle::Get().Label).Text(Text).AccessibleText(Text)
-            .OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); });
-        Box.AddSlot().AutoHeight().Padding(0, 2)[Button];
+        const auto& Style = FMenuStyle::Get();
+        const FText Name = FText::FromString(Label);
+        const FText AccessibleName = Count ? FText::Format(FText::FromString(TEXT("{0}, {1}")), Name, FText::AsNumber(*Count)) : Name;
+        const auto Content = SNew(SHorizontalBox);
+        if (Icon)
+            Content->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[
+                SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(Icon, bSelected))]];
+        Content->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).TextStyle(&Style.ControlLabel)
+            .Text(Name).AutoWrapText(true)];
+        if (Count)
+            Content->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)[
+                SNew(STextBlock).Font(Style.Body(9)).ColorAndOpacity(Style.Muted).Text(FText::AsNumber(*Count))];
+        const auto Button = SNew(SMenuToggleButton)
+            .ButtonStyle(bSelected ? &Style.SelectedTile : &Style.MenuRow)
+            .ContentPadding(FMargin(8, 4)).HAlign(HAlign_Fill).VAlign(VAlign_Center)
+            .AccessibleText(AccessibleName).OnClicked_Lambda([Action = MoveTemp(Action)] { Action(); return FReply::Handled(); })[Content];
+        Button->SetAppearPressed(bSelected);
+        Box.AddSlot().AutoHeight().Padding(0, 0, 0, 4)[SNew(SBox).MinDesiredHeight(32)[Button]];
         return Button;
     }
 
@@ -258,9 +288,10 @@ private:
             const auto& Outputs=Array(Row,TEXT("outputs"));
             const auto Output=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
             const FText Title = FText::FromString(RecipeTitle(Row));
-            const auto Button = SNew(SButton)
-                .ButtonStyle(Row == Method ? &Style.SelectedTile : &Style.Quiet).AccessibleText(Title)
-                .ContentPadding(FMargin(8, 4))
+            const auto Button = SNew(SMenuToggleButton)
+                .ButtonStyle(Row == Method ? &Style.SelectedTile : &Style.MenuRow).AccessibleText(Title)
+                .ContentPadding(FMargin(8, 6))
+                .HAlign(HAlign_Fill).VAlign(VAlign_Center)
                 .OnClicked_Lambda([this, Id]{
                     if (!SameWireText(ChosenRecipe, Id)) { ChosenRecipe = Id; Render(); }
                     return FReply::Handled();
@@ -271,24 +302,29 @@ private:
                             MakeItemArt(Output, bArt, 40, false, TEXT("ui-crafting"))]]
                     + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
                         SNew(SVerticalBox).Clipping(EWidgetClipping::ClipToBounds)
-                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Body(14)).ColorAndOpacity(Style.Ink)
+                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Action(10.5f)).ColorAndOpacity(FSlateColor::UseForeground())
                             .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(Title)]
-                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Body(12)).ColorAndOpacity(Style.Muted)
+                        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Body(9.75f)).ColorAndOpacity(Style.Muted)
                             .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(FText::FromString(String(Row, TEXT("description"))))]]
                 ];
-            Recipes->AddSlot().AutoHeight().Padding(0, 2)[Button];
+            Button->SetAppearPressed(Row == Method);
+            Recipes->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[SNew(SBox).MinDesiredHeight(56)[Button]];
             if (bRecipeFocused && Row == Method) ReplacementFocus = Button;
         }
         const FString AllLabel = String(Config, TEXT("allLabel"));
-        const auto All = Choice(*Categories, (AllLabel.IsEmpty() ? FString(TEXT("All recipes")) : AllLabel) + FString::Printf(TEXT(" (%d)"),Count),
-            Category.IsEmpty(), [this] { if (!Category.IsEmpty()) { Category.Reset(); Render(); } });
+        const auto All = Choice(*Categories, AllLabel.IsEmpty() ? FString(TEXT("All recipes")) : AllLabel,
+            Category.IsEmpty(), [this] { if (!Category.IsEmpty()) { Category.Reset(); Render(); } },
+            TEXT("category-all-recipes"), Count);
         if (bCategoryFocused) ReplacementFocus = All;
         for (const auto& Row : CategoryRows)
         {
             const FString Id = String(Row,TEXT("id"));
             const bool bSelected = SameWireText(Id, Category);
-            const auto Button = Choice(*Categories, String(Row,TEXT("label")) + FString::Printf(TEXT(" (%d)"),Counts.FindRef(Id)),
-                bSelected, [this,Id]{ if (!SameWireText(Id, Category)) { Category = Id; Render(); } });
+            const FString AuthoredIcon = String(Row, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+            const FString Icon = AuthoredIcon.IsEmpty() ? TEXT("category-") + Id : AuthoredIcon;
+            const TCHAR* Glyph = Style.Icon(*Icon)->DrawAs == ESlateBrushDrawType::NoDrawType ? TEXT("ui-crafting") : *Icon;
+            const auto Button = Choice(*Categories, String(Row, TEXT("label")), bSelected,
+                [this, Id] { if (!SameWireText(Id, Category)) { Category = Id; Render(); } }, Glyph, Counts.FindRef(Id));
             if (bCategoryFocused && bSelected) ReplacementFocus = Button;
         }
         const TPair<FString,FString> Origins[] = {{TEXT(""),TEXT("All methods")}, {TEXT("authored"),TEXT("Authored methods")},
@@ -326,30 +362,40 @@ private:
 
     void RenderDetails(const FObject& Method, bool bArt)
     {
+        const auto& Style = FMenuStyle::Get();
         const auto& Outputs=Array(Method,TEXT("outputs"));
         const auto MainOutput=Outputs.IsEmpty() ? nullptr : Record(Outputs[0]);
         Details->AddSlot().AutoHeight().Padding(0,0,0,7)[SNew(SBorder)
             .BorderImage(&FMenuStyle::Get().Hud).Padding(8).HAlign(HAlign_Center).VAlign(VAlign_Center)
             [MakeItemArt(MainOutput, bArt, 132, true, TEXT("ui-crafting"))]];
-        Details->AddSlot().AutoHeight()[Line(RecipeTitle(Method), true)];
+        Details->AddSlot().AutoHeight().Padding(0, 4, 0, 8)[
+            SNew(STextBlock).Font(Style.Title(18)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
+                .Text(FText::FromString(RecipeTitle(Method)))];
         Details->AddSlot().AutoHeight()[Line(String(Method,TEXT("description")))];
         const FString Provenance=String(Method,TEXT("provenance"));
         Duration = Line({});
-        Details->AddSlot().AutoHeight().Padding(0,3)[Duration.ToSharedRef()];
+        Duration->SetFont(Style.Body(9));
+        Details->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 16, 0, 10)[
+            SNew(SBorder).BorderImage(&Style.Hud).Padding(FMargin(8, 4))[Duration.ToSharedRef()]];
         UpdateDuration();
         const auto AddStock = [&](const FObject& Row, double Need)
         {
             const double Have = NumberOr(Row,TEXT("available"),0);
-            Details->AddSlot().AutoHeight()[SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().Padding(0,0,4,0)[MakeItemArt(Row,bArt,24)]
-                + SHorizontalBox::Slot().FillWidth(1)[Line(String(Row,TEXT("name")))]
-                + SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
-                    .ColorAndOpacity(Have < Need ? FLinearColor(1.f,.45f,.36f) : FMenuStyle::Get().Ink)
-                    .Text(FText::FromString(Amount(Have) + TEXT(" / ") + Amount(Need))) ]];
+            Details->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[
+                SNew(SBox).MinDesiredHeight(44)[SNew(SBorder).BorderImage(&Style.Hud).Padding(4)[
+                    SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[MakeItemArt(Row, bArt, 34)]
+                    + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(String(Row, TEXT("name")))]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0)[
+                        SNew(STextBlock).Font(Style.Action(10.5f))
+                        .ColorAndOpacity(Have < Need ? FLinearColor(1.f, .45f, .36f) : Style.Ink)
+                        .Text(FText::FromString(Amount(Have) + TEXT(" / ") + Amount(Need)))]]]];
         };
-        Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(1)[Line(TEXT("Ingredients"),true)]
-            + SHorizontalBox::Slot().AutoWidth()[Line(TEXT("Have / need"))]];
+        Details->AddSlot().AutoHeight().Padding(0, 6, 0, 6)[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Style.Eyebrow(9.75f)).ColorAndOpacity(Style.Gold)
+                .Text(FText::FromString(TEXT("INGREDIENTS")))]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(Style.Body(9.75f)).ColorAndOpacity(Style.Muted)
+                .Text(FText::FromString(TEXT("Have / need")))]];
         for (const auto& Entry : Array(Method, TEXT("ingredients")))
         {
             const auto Item = Record(Entry);
@@ -363,30 +409,35 @@ private:
             if (!Role.IsEmpty()) Details->AddSlot().AutoHeight()[Line(Role)];
             for (const auto& Item : Array(Tool,TEXT("choices"))) AddStock(Record(Item),NumberOr(Tool,TEXT("quantity"),1));
         }
-        Details->AddSlot().AutoHeight().Padding(0,6)[Line(TEXT("Makes"),true)];
-        for (const auto& Entry : Array(Method,TEXT("outputs")))
-        {
-            const auto Output = Record(Entry);
-            Details->AddSlot().AutoHeight()[SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[MakeItemArt(Output, bArt, 40, false, TEXT("ui-crafting"))]
-                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Line(Amount(NumberOr(Output,TEXT("quantity"),1))
-                    + TEXT(" ") + String(Output,TEXT("name")))]];
-        }
-        Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Primary)
-            .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Craft")))
-            .IsEnabled_Lambda([this]{ return Offer && Bool(Offer,TEXT("enabled")) && bControl && CanSubmit(); })
-            .OnClicked_Lambda([this]{
-                const auto Command = Object(Object(Offer,TEXT("intent")),TEXT("command"));
-                if (Command && Bool(Offer,TEXT("enabled")) && SameWireText(String(Command,TEXT("recipeId")),ActiveRecipe)
-                    && bControl && CanSubmit()) Submit(MakeShared<FJsonObject>(*Command));
-                return FReply::Handled();
-            })];
+        Details->AddSlot().AutoHeight().Padding(0, 12, 0, 8)[
+            SNew(SBox).MinDesiredHeight(40)[SNew(SMenuToggleButton).ButtonStyle(&Style.Primary)
+                .ContentPadding(FMargin(12, 4)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                .AccessibleText(FText::FromString(TEXT("Craft")))
+                .IsEnabled_Lambda([this] { return Offer && Bool(Offer, TEXT("enabled")) && bControl && CanSubmit(); })
+                .OnClicked_Lambda([this]
+                {
+                    const auto Command = Object(Object(Offer, TEXT("intent")), TEXT("command"));
+                    if (Command && Bool(Offer, TEXT("enabled")) && SameWireText(String(Command, TEXT("recipeId")), ActiveRecipe)
+                        && bControl && CanSubmit()) Submit(MakeShared<FJsonObject>(*Command));
+                    return FReply::Handled();
+                })[SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[
+                        SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(TEXT("ui-crafting")))
+                            .ColorAndOpacity(FSlateColor::UseForeground())]]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
+                        SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Craft")))]]]];
         Details->AddSlot().AutoHeight()[SAssignNew(OfferFeedback, SMenuReadRegion)
             .WaitingSince_Lambda([this] { return OfferStarted; })[
                 SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
                     .AutoWrapText(true).Text_Lambda([this]{ return FText::FromString(OfferMessage); })]];
-        auto MethodDetails=SNew(SVerticalBox);
-        MethodDetails->AddSlot().AutoHeight()[Line(String(Method,TEXT("name")),true)];
+        auto MethodDetails = SNew(SVerticalBox);
+        MethodDetails->AddSlot().AutoHeight()[Line(String(Method, TEXT("name")), true)];
+        for (const auto& Entry : Outputs)
+        {
+            const auto Output = Record(Entry);
+            MethodDetails->AddSlot().AutoHeight()[Line(Amount(NumberOr(Output, TEXT("quantity"), 1))
+                + TEXT(" × ") + String(Output, TEXT("name")))];
+        }
         if (!Provenance.IsEmpty()) MethodDetails->AddSlot().AutoHeight()[Line(Provenance)];
         for (const auto& Entry : Array(Method,TEXT("facts")))
         {

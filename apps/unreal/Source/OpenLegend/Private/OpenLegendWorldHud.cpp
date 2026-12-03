@@ -116,6 +116,7 @@ public:
         if (NewDay != bDay || !FMath::IsNearlyEqual(NewAngle,Angle,0.001))
         { bDay = NewDay; Angle = NewAngle; Invalidate(EInvalidateWidgetReason::Paint); }
     }
+    bool IsNight() const { return GetVisibility() != EVisibility::Collapsed && !bDay; }
 private:
     bool bDay = false;
     double Angle = 0;
@@ -153,47 +154,70 @@ public:
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
         SLATE_EVENT(FSimpleDelegate, OpenMap)
         SLATE_ARGUMENT(TSharedPtr<FInitialKnownPlaces>, InitialPlaces)
+        SLATE_ATTRIBUTE(bool, Narrow)
+        SLATE_ATTRIBUTE(bool, Tight)
     SLATE_END_ARGS()
     void Construct(const FArguments& Args)
     {
         Session = Args._Session;
         InitialPlaces = Args._InitialPlaces;
+        const auto Narrow = Args._Narrow;
+        const auto Tight = Args._Tight;
         const auto& S = FMenuStyle::Get();
-        const auto Text = [&S](TSharedPtr<STextBlock>& Widget, float Size){ return SAssignNew(Widget,STextBlock)
-            .Font(S.Body(Size)).ColorAndOpacity(S.Ink).Justification(ETextJustify::Center); };
-        const auto Zoom = [this](const TCHAR* Id,const TCHAR* Name,double Factor){
-            return SNew(SBox).WidthOverride(28).HeightOverride(28)[IconButton(Id,Name,
-                FSimpleDelegate::CreateSP(SharedThis(this),&SMapCorner::ZoomMap,Factor))]; };
+        const auto Text = [](TSharedPtr<STextBlock>& Widget, const FSlateFontInfo& Font, FLinearColor Ink) {
+            return SAssignNew(Widget, STextBlock).Font(Font).ColorAndOpacity(Ink).Justification(ETextJustify::Center)
+                .ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f)).ShadowOffset(FVector2D(0, 1));
+        };
+        const auto Zoom = [this, &S](const TCHAR* Id, const TCHAR* Label, double Factor) {
+            const auto Name = FText::FromString(Label);
+            static const FButtonStyle ZoomStyle = FButtonStyle(S.Quiet)
+                .SetNormal(FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(10, 15, 9, 219))))
+                .SetHovered(FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(31, 42, 26)), 14.f, S.Gold, 1.f))
+                .SetPressed(FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(44, 46, 29)), 14.f, S.Gold, 1.f))
+                .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+            return SNew(SBox).WidthOverride(28).HeightOverride(28)[SNew(SButton).ButtonStyle(&ZoomStyle)
+                .ContentPadding(0).HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText(Name)
+                .ToolTip(MakeJadeToolTip(Name)).OnClicked_Lambda([this, Factor] {
+                    Map->ZoomBy(Factor);
+                    return FReply::Handled();
+                })[SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(S.Icon(Id))]]];
+        };
         ChildSlot[SNew(SHorizontalBox)
-            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0,0,6,0)[
-                SNew(SVerticalBox)
-                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(Dial,SDaylight)]
-                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,7,0,0)[Text(Day,12)]
-                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(Time,15)]
-                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(State,11)]]
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0,0,6,0)[SNew(SBox)
+                .WidthOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 64.f : 80.f); })[SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox)
+                        .WidthOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 44.f : 72.f); })
+                        .HeightOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 44.f : 72.f); })
+                        [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SAssignNew(Dial,SDaylight)]]]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,8,0,0)[Text(Day,S.Action(9.75f),S.Ink)]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(Time,S.Action(11.25f),S.Ink)]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(State,S.Body(9),S.Muted)]]]
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SAssignNew(MapGroup,SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[SNew(SOverlay)
                     +SOverlay::Slot().Padding(0,7,0,0)[SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
                         .ContentPadding(0).ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Open Map")))).AccessibleText(FText::FromString(TEXT("Open Map")))
-                        .OnClicked_Lambda([Open=Args._OpenMap]{Open.ExecuteIfBound();return FReply::Handled();})
-                        [SAssignNew(Map,SOpenLegendMap).Minimap(true).Visibility(EVisibility::HitTestInvisible)]]
+                        .OnClicked_Lambda([Open=Args._OpenMap]{Open.ExecuteIfBound();return FReply::Handled();})[SNew(SBox)
+                            .WidthOverride_Lambda([Tight] { return FOptionalSize(Tight.Get() ? 160.f : 206.f); })
+                            .HeightOverride_Lambda([Tight] { return FOptionalSize(Tight.Get() ? 160.f : 206.f); })
+                            [SAssignNew(Map,SOpenLegendMap).Minimap(true).Visibility(EVisibility::HitTestInvisible)]]]
                     +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[
-                        SNew(SBorder).BorderImage(&NorthFace).Padding(FMargin(5,1)).Visibility(EVisibility::HitTestInvisible)
-                        [SNew(STextBlock).Font(S.Title(11)).ColorAndOpacity(S.Ink).Text(FText::FromString(TEXT("N")))]]
+                        SNew(SBox).WidthOverride(20).HeightOverride(20).Visibility(EVisibility::HitTestInvisible)[
+                            SNew(SBorder).BorderImage(&NorthFace).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                            [SNew(STextBlock).Font(S.Title(9)).ColorAndOpacity(NorthInk).Text(FText::FromString(TEXT("N")))]]]
                     +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(-27,0,0,17)[
                         SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Zoom(TEXT("ui-zoom-in"),TEXT("Zoom map in"),2)]
                         +SVerticalBox::Slot().AutoHeight().Padding(15,0,0,0)[Zoom(TEXT("ui-zoom-out"),TEXT("Zoom map out"),.5)]]]
-                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,4)[Text(Place,13)]]];
+                +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,5)[Text(Place,S.Title(12),S.Ink)]]];
         Args._Session->OnViewChanged.AddSP(SharedThis(this),&SMapCorner::Refresh);
         Refresh();
     }
 private:
-    void ZoomMap(double Factor){ Map->ZoomBy(Factor); }
     void Refresh()
     {
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
         const auto Clock = Object(View,TEXT("clock"));
         Dial->SetClock(Clock);
+        Map->SetMinimapNight(Dial->IsNight());
         if (LastClock != Clock)
         {
             const int32 Minutes = FMath::FloorToInt(NumberOr(Clock,TEXT("hour"),0)*60.);
@@ -269,7 +293,9 @@ private:
     FObject LastClock;
     TSharedPtr<FInitialKnownPlaces> InitialPlaces;
     TSharedPtr<FJsonValue> LastMarkers;
-    FSlateRoundedBoxBrush NorthFace{FLinearColor(.14f,.13f,.08f)};
+    FLinearColor NorthInk = FLinearColor::FromSRGBColor(FColor(26, 18, 4));
+    FSlateRoundedBoxBrush NorthFace{FLinearColor::FromSRGBColor(FColor(236, 218, 176)), 10.f,
+        FLinearColor::FromSRGBColor(FColor(10, 15, 9)), 1.5f};
 };
 }
 TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpenLegendScene& Scene)
@@ -278,11 +304,75 @@ TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpen
 }
 
 TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
-    TSharedRef<FInitialKnownPlaces> InitialPlaces)
-{ return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap).InitialPlaces(InitialPlaces); }
+    TSharedRef<FInitialKnownPlaces> InitialPlaces, TAttribute<bool> Narrow, TAttribute<bool> Tight)
+{ return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap).InitialPlaces(InitialPlaces).Narrow(Narrow).Tight(Tight); }
 
 namespace
 {
+class SHudOverview final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SHudOverview) {}
+        SLATE_ARGUMENT(TFunction<double()>, FooterClearance)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& Args, TSharedRef<SWidget> InCharacter, TSharedRef<SWidget> InMap,
+        TSharedRef<SBox> Introduction, TAttribute<bool> InTight, TAttribute<FMargin> Insets)
+    {
+        Character = InCharacter;
+        Map = InMap;
+        Tight = InTight;
+        Footer = Args._FooterClearance;
+        SetVisibility(EVisibility::SelfHitTestInvisible);
+        ChildSlot[SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+            + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Insets)[SAssignNew(Left, SBox)]
+            + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Insets)[SAssignNew(Right, SBox)]
+            + SOverlay::Slot().Padding(TAttribute<FMargin>::CreateLambda([this] {
+                return FMargin(8, 8, 8, Footer());
+            }))[SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+                .Visibility(EVisibility::Collapsed).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                + SScrollBox::Slot().HAlign(HAlign_Fill).Padding(0, 0, 0, 12)[SAssignNew(Top, SBox)]
+                + SScrollBox::Slot().HAlign(HAlign_Right).Padding(28, 0, 0, 12)[SAssignNew(Below, SBox)]
+                + SScrollBox::Slot().HAlign(HAlign_Fill)[Introduction]]];
+        Arrange(Tight.Get());
+    }
+
+private:
+    void Arrange(bool bStack)
+    {
+        // Keep the same subscribed character and map when crossing the breakpoint.
+        if (bStack)
+        {
+            Left->SetContent(SNullWidget::NullWidget);
+            Right->SetContent(SNullWidget::NullWidget);
+            Top->SetContent(Character.ToSharedRef());
+            Below->SetContent(Map.ToSharedRef());
+        }
+        else
+        {
+            Top->SetContent(SNullWidget::NullWidget);
+            Below->SetContent(SNullWidget::NullWidget);
+            Left->SetContent(Character.ToSharedRef());
+            Right->SetContent(Map.ToSharedRef());
+        }
+        Scroll->SetVisibility(bStack ? EVisibility::Visible : EVisibility::Collapsed);
+        bStacked = bStack;
+    }
+
+    void Tick(const FGeometry& Geometry, const double Now, const float Delta) override
+    {
+        SCompoundWidget::Tick(Geometry, Now, Delta);
+        if (Tight.Get() != bStacked) Arrange(Tight.Get());
+    }
+
+    TSharedPtr<SWidget> Character, Map;
+    TSharedPtr<SBox> Left, Right, Top, Below;
+    TSharedPtr<SScrollBox> Scroll;
+    TAttribute<bool> Tight;
+    TFunction<double()> Footer;
+    bool bStacked = false;
+};
+
 class SWorldNotices final : public SCompoundWidget
 {
 public:
@@ -290,8 +380,10 @@ public:
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
         SLATE_EVENT(FSimpleDelegate, OpenStory)
         SLATE_ARGUMENT(TFunction<FVector2D()>, WorkspaceSize)
-        SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar)
+        SLATE_ARGUMENT(TFunction<double()>, HotbarClearance)
         SLATE_ATTRIBUTE(bool, ShowOpening)
+        SLATE_ARGUMENT(TSharedPtr<SBox>, TightIntroduction)
+        SLATE_ARGUMENT(TFunction<FVector2D()>, FittedConditionCorner)
     SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
@@ -300,17 +392,28 @@ public:
         const auto& S=FMenuStyle::Get();
         const auto Size=A._WorkspaceSize;
         const auto Narrow=[Size]{const auto V=Size();return V.X<720 || V.Y<=600;};
+        const auto Compact=[Size]{return Size().X<1200;};
         const auto Width=[Size,Narrow]{return Narrow()?Size().X-32:FMath::Min(460.,Size().X*.4);};
-        const TWeakPtr<SWidget> Bar=A._Hotbar;
+        const auto Bar=A._HotbarClearance;
+        const auto FittedCorner=A._FittedConditionCorner;
+        TightIntroduction=A._TightIntroduction;
+        IsTight=[Size]{return Size().X<560;};
         SetVisibility(EVisibility::SelfHitTestInvisible);
         ChildSlot[SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
-                .Padding(TAttribute<FMargin>::CreateLambda([this,Narrow]{
-                    if (Narrow()) return FMargin(0,188,0,0);
-                    const float BelowCaption=Caption && Caption->GetVisibility() != EVisibility::Collapsed
-                        ? 32.f + Caption->GetDesiredSize().Y : 0.f;
-                    return FMargin(0,FMath::Max(116.f,BelowCaption),0,0); }))[
-                SAssignNew(Opening,SBox).WidthOverride_Lambda([Width]{return FOptionalSize(Width());})
+                .Padding(TAttribute<FMargin>::CreateLambda([this,Narrow,Size,Width,FittedCorner]{
+                    const double BelowCaption = Caption && Caption->GetVisibility() != EVisibility::Collapsed
+                        ? 32. + Caption->GetDesiredSize().Y : 0.;
+                    double Top = Narrow() ? 188. : FMath::Max(116., BelowCaption);
+                    if (!IsTight())
+                    {
+                        const auto Corner = FittedCorner();
+                        const double Left = (Size().X - Width()) * .5;
+                        if (Corner.X > Left) Top = FMath::Max(Top, Corner.Y + 12.);
+                    }
+                    return FMargin(0, Top, 0, 0); }))[
+                SAssignNew(FloatingIntroduction,SBox).WidthOverride_Lambda([Width]{return FOptionalSize(Width());})[
+                SAssignNew(Opening,SBox)
                     .Visibility_Lambda([this]{
                         return bHasIntroduction && !bDismissed && ShowOpening.Get()
                             ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;})
@@ -326,26 +429,32 @@ public:
                                         .RenderTransformPivot(FVector2D(.5,.5))
                                         .RenderTransform_Lambda([this]() -> TOptional<FSlateRenderTransform> {
                                             return FSlateRenderTransform(FQuat2D(bExpanded ? UE_HALF_PI : 0.f)); })]]
-                                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(S.Body(12)).ColorAndOpacity(S.Ink)
+                                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(S.Body(10.5f)).ColorAndOpacity(S.Ink)
                                     .Text(FText::FromString(TEXT("Arriving here")))]]]
                         +SHorizontalBox::Slot().AutoWidth()[
-                            IconButton(TEXT("ui-close"),TEXT("Dismiss introduction"),FSimpleDelegate::CreateSP(
-                                SharedThis(this), &SWorldNotices::DismissIntroduction))]]
+                            SNew(SBox).WidthOverride(24).HeightOverride(24)[SNew(SButton).ButtonStyle(&S.Quiet).ContentPadding(5)
+                                .AccessibleText(FText::FromString(TEXT("Dismiss introduction")))
+                                .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Dismiss introduction"))))
+                                .OnClicked_Lambda([this] { DismissIntroduction(); return FReply::Handled(); })
+                                [SNew(SImage).Image(S.Icon(TEXT("ui-close")))]]]]
                         +SVerticalBox::Slot().AutoHeight()[SAssignNew(IntroArea,SBox)
                             .MaxDesiredHeight_Lambda([Size]{return FOptionalSize(FMath::Max(32.,Size().Y*.3-64.));})[
                             SNew(SScrollBox)+SScrollBox::Slot().Padding(0,8,0,0)[
-                                SAssignNew(Intro,STextBlock).Font(S.Body(10))
-                                .WrapTextAt_Lambda([Width]{return float(Width()-64.);})]]]]]]
-            +SOverlay::Slot().HAlign(HAlign_Center)
+                                SAssignNew(Intro,STextBlock).Font(S.Body(10.5f)).LineHeightPercentage(1.2f).AutoWrapText(true)]]]]]]]
+            +SOverlay::Slot().HAlign(HAlign_Right)
                 .VAlign(VAlign_Top)
-                .Padding(TAttribute<FMargin>::CreateLambda([this,Size,Narrow,Bar]{
-                    const auto B=Bar.Pin();
-                    const float Top=Narrow() && Caption ? FMath::Max(0.,Size().Y-32-(B?B->GetDesiredSize().Y:0)-Caption->GetDesiredSize().Y) : 24.;
-                    return FMargin(0,Top,0,0);}))[
-                SAssignNew(Caption,SBox).WidthOverride_Lambda([Size,Narrow]{
-                    return FOptionalSize(FMath::Min(640.,Narrow()?Size().X-80:Size().X*.4));})[
-                    SNew(SJadePane).Filigree(true).Padding(FMargin(24,16))[SNew(SVerticalBox)
-                        +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font(S.Narration(16))
+                .Padding(TAttribute<FMargin>::CreateLambda([this,Size,Compact,Bar]{
+                    if (Compact() && Caption)
+                    {
+                        const float Top=FMath::Max(0.,Size().Y-Bar()-Caption->GetDesiredSize().Y);
+                        return FMargin(0,Top,8,0);
+                    }
+                    return FMargin(0,24,(Size().X-FMath::Min(640.,Size().X*.4))*.5,0);
+                }))[
+                SAssignNew(Caption,SBox).WidthOverride_Lambda([Size,Compact]{
+                    return FOptionalSize(FMath::Min(640.,Compact()?FMath::Max(1.,Size().X-84.):Size().X*.4));})[
+                    SNew(SJadePane).Filigree(true).Padding_Lambda([Compact]{return Compact()?FMargin(12,8):FMargin(24,16);})[SNew(SVerticalBox)
+                        +SVerticalBox::Slot().AutoHeight()[SAssignNew(Line,STextBlock).Font_Lambda([Narrow,&S]{return S.Narration(Narrow()?12.f:15.f);})
                             .Justification(ETextJustify::Center).AutoWrapText(true).ColorAndOpacity(S.Ink)]
                         +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SHorizontalBox)
                             +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&S.Button).TextStyle(&S.Label)
@@ -356,10 +465,34 @@ public:
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[SAssignNew(Performance,STextBlock)
                 .TextStyle(&S.Label).Visibility_Lambda([]{return OpenLegendShowFrameRate()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
                 .Text_Lambda([]{return FText::FromString(FString::Printf(TEXT("%.0f FPS"),1. / FMath::Max(0.001, FApp::GetDeltaTime())));})]];
+        PlaceIntroduction(IsTight());
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SWorldNotices::Refresh);
         Refresh();
     }
 private:
+    void PlaceIntroduction(bool bTight)
+    {
+        if (const auto Host=TightIntroduction.Pin())
+        {
+            if (bTight)
+            {
+                FloatingIntroduction->SetContent(SNullWidget::NullWidget);
+                Host->SetContent(Opening.ToSharedRef());
+            }
+            else
+            {
+                Host->SetContent(SNullWidget::NullWidget);
+                FloatingIntroduction->SetContent(Opening.ToSharedRef());
+            }
+        }
+        bIntroductionStacked=bTight;
+    }
+
+    void Tick(const FGeometry& Geometry,const double Now,const float Delta) override
+    {
+        SCompoundWidget::Tick(Geometry,Now,Delta);
+        if (bIntroductionStacked!=IsTight()) PlaceIntroduction(IsTight());
+    }
     void DismissIntroduction(){OpeningState.Origin.Reset();bDismissed=true;}
     void Disclosure(){IntroArea->SetVisibility(bExpanded?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);}
     void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
@@ -442,7 +575,9 @@ private:
         Hide();Timer.Reset();return EActiveTimerReturnType::Stop;
     }
     TWeakObjectPtr<UOpenLegendSession> Session;
-    TSharedPtr<SBox> Opening,IntroArea,Caption;
+    TSharedPtr<SBox> Opening,FloatingIntroduction,IntroArea,Caption;
+    TWeakPtr<SBox> TightIntroduction;
+    TFunction<bool()> IsTight;
     TSharedPtr<STextBlock> Intro,Line,Performance;
     TSharedPtr<FJsonValue> IntroductionSource;
     TWeakPtr<FActiveTimerHandle> Timer;
@@ -457,29 +592,42 @@ private:
     double LastTick=0;
     float Remaining=0;
     bool bExpanded=true,bInitialized=false,bHasIntroduction=false,bDismissed=false,bPreviouslyControlling=false;
+    bool bIntroductionStacked=false;
 };
 
 class SEventQuickView final : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(SEventQuickView) {} SLATE_ARGUMENT(UOpenLegendSession*, Session) SLATE_EVENT(FSimpleDelegate, OpenEvents) SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar) SLATE_END_ARGS()
+    SLATE_BEGIN_ARGS(SEventQuickView) {}
+        SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_EVENT(FSimpleDelegate, OpenEvents)
+        SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar)
+        SLATE_ARGUMENT(TFunction<FVector2D()>, WorkspaceSize)
+        SLATE_ARGUMENT(TFunction<double()>, HotbarClearance)
+    SLATE_END_ARGS()
     void Construct(const FArguments& A)
     {
         Session=A._Session;
         const auto& S=FMenuStyle::Get();
         const auto Toggle=FSimpleDelegate::CreateSP(SharedThis(this),&SEventQuickView::Toggle);
+        const auto Size=A._WorkspaceSize;
+        const auto Compact=[Size]{return Size().X<1200;};
+        const auto Footer=A._HotbarClearance;
         Hotbar=A._Hotbar;
-        ChildSlot.Padding(TAttribute<FMargin>::CreateLambda([this]{
+        ChildSlot.Padding(TAttribute<FMargin>::CreateLambda([this,Compact,Footer]{
+            if(Compact()) return FMargin(8,0,0,Footer());
             const auto Bar=Hotbar.Pin();
-            if(!Bar)return FMargin(0);
+            if(!Bar)return FMargin(24,0,0,24);
             const auto& G=GetCachedGeometry();
             const auto Bounds=Bar->GetCachedGeometry().GetLayoutBoundingRect();
             const auto Left=G.AbsoluteToLocal(Bounds.GetTopLeft()).X;
             const auto Right=G.AbsoluteToLocal(Bounds.GetBottomRight()).X;
             const double Width=bOpen?427.:52.;
-            return FMargin(0,0,0,Bounds.GetSize().X>0 && Width>Left && Right>0 ? Bar->GetDesiredSize().Y+8 : 0);
+            return FMargin(24,0,0,Bounds.GetSize().X>0 && Width>Left && Right>0 ? Footer() : 24);
         }))[SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[SAssignNew(Panel,SBox).WidthOverride(427).Visibility(EVisibility::Collapsed)[
+            +SVerticalBox::Slot().AutoHeight()[SAssignNew(Panel,SBox).WidthOverride_Lambda([Size] {
+                    return FOptionalSize(FMath::Clamp(Size().X-16.,1.,427.)); })
+                .Visibility(EVisibility::Collapsed)[
                 SNew(SJadePane).Padding(10)[SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
                         +SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(S.Title(16)).Text(FText::FromString(TEXT("Events")))]
@@ -535,8 +683,17 @@ private:
     bool bOpen=false;
 };
 }
+TSharedRef<SWidget> MakeOpenLegendHudOverview(TSharedRef<SWidget> Character, TSharedRef<SWidget> Map,
+    TSharedRef<SBox> Introduction, TAttribute<bool> Tight, TAttribute<FMargin> Insets,
+    TFunction<double()> FooterClearance)
+{ return SNew(SHudOverview, Character, Map, Introduction, Tight, Insets).FooterClearance(MoveTemp(FooterClearance)); }
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,
-    TFunction<FVector2D()> WorkspaceSize, TSharedPtr<SWidget> Hotbar, TAttribute<bool> ShowOpening)
-{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize)).Hotbar(Hotbar).ShowOpening(ShowOpening); }
-TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session,FSimpleDelegate OpenEvents,TSharedPtr<SWidget> Hotbar)
-{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).Hotbar(Hotbar); }
+    TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowOpening,
+    TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner)
+{ return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize))
+    .HotbarClearance(MoveTemp(HotbarClearance)).ShowOpening(ShowOpening).TightIntroduction(TightIntroduction)
+    .FittedConditionCorner(MoveTemp(FittedConditionCorner)); }
+TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session, FSimpleDelegate OpenEvents,
+    TSharedRef<SWidget> Hotbar, TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance)
+{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).Hotbar(Hotbar)
+    .WorkspaceSize(MoveTemp(WorkspaceSize)).HotbarClearance(MoveTemp(HotbarClearance)); }

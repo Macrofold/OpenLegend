@@ -8,11 +8,13 @@
 
 namespace OpenLegend
 {
-TSharedRef<FInventoryDrag> FInventoryDrag::Start(FObject Item, FString Source, FString Scope, TFunction<bool()> Current)
+TSharedRef<FInventoryDrag> FInventoryDrag::Start(FObject Item, FString Source, FString SourceLabel, FString Scope,
+    TFunction<bool()> Current)
 {
     auto Drag = MakeShared<FInventoryDrag>();
     Drag->Item = MoveTemp(Item);
     Drag->Source = MoveTemp(Source);
+    Drag->SourceLabel = MoveTemp(SourceLabel);
     Drag->Scope = MoveTemp(Scope);
     Drag->Current = MoveTemp(Current);
     Drag->Construct();
@@ -35,7 +37,11 @@ FReply SInventoryTile::OnMouseButtonDown(const FGeometry& Geometry, const FPoint
 
 FReply SInventoryTile::OnDragDetected(const FGeometry&, const FPointerEvent&)
 {
-    if (const auto Drag = Begin ? Begin() : nullptr) return FReply::Handled().BeginDragDrop(Drag.ToSharedRef());
+    if (const auto Drag = Begin ? Begin() : nullptr)
+    {
+        Drag->Origin = SharedThis(this);
+        return FReply::Handled().BeginDragDrop(Drag.ToSharedRef());
+    }
     return FReply::Unhandled();
 }
 
