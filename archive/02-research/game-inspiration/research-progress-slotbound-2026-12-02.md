@@ -7,11 +7,17 @@
 - **Authority:** research and documentation only. Mike retained the decision against Combat Fury. Existing Rust authority, Unreal production owners, art direction, verification policy and delivery priorities remain controlling.
 - **Prior material:** the baseline repository tree contained no Slotbound dossier or source study. G193 extends the roster; earlier dossiers, queued subjects and whole-library gates retain their scope and status.
 
-## Current progress
+## Completion and review
 
-**In progress.** The Hinomori study and audio-review clarification are committed in [0e79add](https://github.com/Macrofold/OpenLegend/commit/0e79addc8055781a6ab0d08d1562b09ff3b3eb14). Slotbound's [dossier](dossiers/slotbound.md) and navigation are written. The scoped review fixes are applied; final formatting, link checks and the completion commit remain.
+**Complete as research at the December 2, 2026 evidence cutoff.** The [Slotbound dossier](dossiers/slotbound.md), source qualifications and navigation are committed in [e373b58](https://github.com/Macrofold/OpenLegend/commit/e373b580c80ecbc3ec3c4185181b3d5c466e9aa2). The initial Hinomori study and audio clarification are in [0e79add](https://github.com/Macrofold/OpenLegend/commit/0e79addc8055781a6ab0d08d1562b09ff3b3eb14); e373b58 also carries the study's attribution and cross-link refinements.
 
-The dossier owns the R01–R14 map, economics/enjoyment/lore/creation coverage and conditional R15 result. This record tracks completion rather than repeating the source register or creating an implementation queue.
+The dossier owns the substantive R01–R14 map, economics/enjoyment/lore/creation coverage and **uncertain R15** finding. Five written play accounts across four domains and the contrasting ten-review Steam sample retain their source and version limits. This completion does not certify unrelated games or whole-library gates.
+
+Reviewed the full eight-file prose diff and existing owners for factual accuracy, authority, duplication and scope. Independent review identified three small dossier gaps—currency sources, audio-production technique and attributed marketing evidence—which were filled and rechecked. The existing gameplay priorities already cover meaningful alternatives and repeated effort; no new design or implementation entry was warranted.
+
+Pinned Prettier **3.6.2** passed on all eight Markdown files. All **24 introduced repository-relative links**, new-file anchors and numbered source references were checked; the instruction anchor was verified against the full root file. Remote Git tree comparison confirmed that all eight committed files matched the reviewed local contents. Runtime checks and automated suites were not run for this prose-only task.
+
+**Remaining work in this scope: None.**
 
 ## Evidence limits and disposition
 
