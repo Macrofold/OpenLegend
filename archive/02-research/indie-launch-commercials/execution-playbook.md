@@ -2,7 +2,7 @@
 
 | Status | Current progress | Last updated |
 |---|---|---|
-| Completed research recommendation | Parallel game, audience and business work has concrete experiments and commitment criteria; no player qualification, commercial offer or release is claimed complete. | 2026-10-17 |
+| Completed research recommendation | Parallel game, audience and business work has concrete experiments and commitment criteria; no player qualification, commercial offer or release is claimed complete. | 2026-12-02 |
 
 [One-page operating brief](execution-brief.md) · [Principles](learnings.md) · [Weighted case evidence](review-coverage.md) · [Business and offer assumptions](../../06-marketing/business-plan.md)
 
@@ -128,6 +128,8 @@ Keep external cash, economic effort and runway/obligations separate. For a measu
 
 Record normal and expensive users, workload changes, refund burden and support hours. A small average margin can conceal costly worlds. Do not assume future purchases, uncommitted publishers or customer balances are free cash available to spend. Planned advertising is not actual spend, and cost per wishlist is not cost per retained paying customer.
 
+Keep total first-week sales divided by launch-day wishlists separate from the percentage of those wishlisters who purchased; new buyers can make the former exceed 100%. Neither supplies a universal sales forecast. [V2]
+
 ## Commercial commitment and release qualification
 
 Select the first test from the offer comparison. For managed worlds, the proposed **5–10 paying early users** are a bounded pilot, not a requirement imposed on every possible release route. For a paid game, qualify the current build's value and the chosen distribution. In both cases distinguish users purchasing the experience from people primarily supporting Mike.
@@ -147,9 +149,11 @@ Investigate feasibility while comparing offers, not only near launch. Confirm wh
 | Page and discovery | Publish truthful gameplay, presentation, tags/languages and a Coming Soon page when ready. Set project-specific targets with explicit assumptions, not universal wishlist guarantees. [V1, V2] |
 | Testing | Steam Playtest uses a separate associated app; it is distinct from a public demo and paid Early Access. [V3] |
 | Demo/festival | Next Fest allows one participation per title, a public base page and playable demo, and requires the game to stay unreleased through the event. Choose readiness and audience opportunity; follow that edition's deadlines and allow correction time. [V4] |
-| Release review | Store and build approval are distinct. Coming Soon must be public for at least two weeks before release; check onboarding waiting periods and review lead times. Approved games do not release automatically. [V5] |
+| Release review | Track onboarding, fee timing, public-page duration and store/build approval independently. Current requirements include 21 days after paying the app fee for the first few titles and at least two public Coming Soon weeks; tax verification may take up to 30 days. Overlap eligible preparation rather than adding every duration sequentially. Approved games do not release automatically. [V5, V9] |
 | Early Access | The available build must be worth its current price; Valve distinguishes it from crowdfunding or prepurchase. Separate Early Access and full release in plans and reporting. [V6] |
-| Generated content/services | Disclose player-consumed generated content and live-generation safeguards. Valve's FAQ requires managing external-service access for players and collecting payment through Steam-supported methods. Investigate the actual configuration early; disclosure alone is not acceptance. [V7] |
+| Generated content/services | AI coding assistance is distinct from the shipped art, sound, text/localization or live output covered by the Content Survey. Disclose player-consumed generated content and live-generation safeguards. Valve's FAQ requires managing external-service access for players and collecting payment through Steam-supported methods. Investigate the actual configuration early; disclosure alone is not acceptance. [V7] |
+
+Submit a representative build with time for rejection, correction and resubmission before committed promotional dates; typical review times are not guarantees. Choose a credible precise release date: Personal Calendar eligibility requires a public date, but delaying it by more than 24 hours within two weeks of launch removes calendar visibility until release. There is no hard wishlist threshold for this personalized surface. Recheck these rules when scheduling. [V5, V10]
 
 Do not turn Valve's examples of payment arrangements into an economically safe unlimited-service promise. Preserve reliable player value and actual cost limits when evaluating a candidate offer. Resolve material policy uncertainty with the platform before depending on the route.
 
@@ -187,7 +191,7 @@ Set targets from the actual decision and resources, with conservative assumption
 
 ## Current platform source register
 
-Checked October 17, 2026; recheck before actual platform or funding commitments. Historical examples and their individual access limits are in the [evidence map](review-coverage.md).
+Unless noted, checked October 17, 2026; V2, V5 and V7 were rechecked December 2, 2026, when V9–V10 were added. Recheck before actual platform or funding commitments. Historical examples and their individual access limits are in the [evidence map](review-coverage.md).
 
 - **[V1] [Valve — Visibility](https://partner.steamgames.com/doc/marketing/visibility)**
 - **[V2] [Valve — Wishlists](https://partner.steamgames.com/doc/marketing/wishlist)**
@@ -197,6 +201,8 @@ Checked October 17, 2026; recheck before actual platform or funding commitments.
 - **[V6] [Valve — Early Access](https://partner.steamgames.com/doc/store/earlyaccess)**
 - **[V7] [Valve — Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)**
 - **[V8] [Valve — UTM Analytics](https://partner.steamgames.com/doc/marketing/utm_analytics)**
+- **[V9] [Valve — Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)**
+- **[V10] [Valve — Personal Calendar](https://partner.steamgames.com/doc/marketing/visibility/personalcalendar)**
 - **[K1] [Kickstarter — Funding-goal guidance](https://updates.kickstarter.com/how-to-set-the-right-funding-goal-for-your-kickstarter-campaign/)**
 
 Operational sample sizes and cadences are adjustable proposals, not benchmarks derived from the selected case set. Actual price, budget, commercial ambition and unsupported platform assumptions stay open until resolved; their dependent commitments must not be invented.
