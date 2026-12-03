@@ -1,6 +1,6 @@
 # Hinomori: lessons from an AI-assisted Unreal production
 
-**Research date: 2026-12-02.** This is a bounded source study, not an adopted production plan or evidence that Open Legend has passed any check. The supplied video concerns **Hinomori**: Clydiie's official game page links the same YouTube URL. Slotbound is a separate requested game study. The source is a small single-player action game; Open Legend's selected Unreal client and authoritative Rust server retain their existing boundaries. Combat Fury remains rejected for Open Legend. [1], [2]
+**Research date: 2026-12-02.** This is a bounded source study, not an adopted production plan or evidence that Open Legend has passed any check. The supplied video concerns **Hinomori**: Clydiie's official game page links the same YouTube URL. [1], [2] Slotbound has a [separate game dossier](../../../../../archive/02-research/game-inspiration/dossiers/slotbound.md). The source is a small single-player action game; Open Legend's selected Unreal client and authoritative Rust server retain their existing boundaries. Combat Fury remains rejected for Open Legend. [1], [2]
 
 ## Evidence and useful transfer
 

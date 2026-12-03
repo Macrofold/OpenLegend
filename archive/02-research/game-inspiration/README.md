@@ -4,6 +4,8 @@
 
 ## Start here
 
+- **[Slotbound — G193](dossiers/slotbound.md):** chance, army composition and repeated management; player reception, AI-assisted production and reported commercial results, with [scoped evidence and completion](research-progress-slotbound-2026-12-02.md).
+
 - **[Pax Dei — G192](dossiers/pax-dei.md):** persistent construction and social purpose, player praise and criticism, shard/zone/overflow technology, commercial evidence, marketing and [Open Legend applications](dossiers/pax-dei/05-openlegend-lessons.md); [scoped evidence and coverage](research-progress-pax-dei-2026-11-14.md).
 
 - **[BitCraft Online — G191](dossiers/bitcraft-online.md):** persistent careers and communities, player praise and criticism, the November 2026 release and business-model changes, source-inspected server architecture, scaling limits and [OpenLegend applications](dossiers/bitcraft-online/05-openlegend-lessons.md); [scoped evidence and coverage](research-progress-bitcraft-online-2026-11-14.md).
@@ -28,7 +30,7 @@
 - **[Sea of Stars — G178](dossiers/sea-of-stars.md):** full-game research, timed combat, lore, production, reception and community. The [illustrated art study](../../../art-direction/research/sea-of-stars/README.md) translates its expressive environmental pixel art into the grounded Open Legend brief; the [scoped ledger](research-progress-sea-of-stars-2026-10-18.md) records completion and evidence limits.
 - **[Why Umamusume made billions — and what Open Legend can take forward](essays/mobile-success-failure-and-umamusume.md):** positive experience routes through all ten games, concrete Open Legend possibilities, commercial interpretation and dated financial evidence. The [Open Legend section](essays/mobile-success-failure-and-umamusume.md#open-legends-particular-opportunity) connects adventure, invention, independent people, expressive creation and lasting consequences to current project goals.
 - **[Ten mobile successes and unsuccessful services — G168–G177](research-progress-mobile-2026-10-17.md):** full mechanics, reception and commercial studies of the ten October 17 additions, beginning with Umamusume. The scoped ledger owns actual completion and links each dossier.
-- **[Full 192-subject research roster](research-roster.md):** canonical title/edition list. The seventeen G150–G166 additions are **roster only; research has not started and must wait for Mike's authorization**.
+- **[Full 193-subject research roster](research-roster.md):** canonical title/edition list. The seventeen G150–G166 additions are **roster only; research has not started and must wait for Mike's authorization**.
 - **[Research requirements](research-requirements.md):** R01–R14 completion standard, including five written reviews per game and Steam review sampling where applicable. The [October 13 amendment](research-economics-engagement-and-creation.md) explicitly covers revenue estimates and economic outcomes, why play is enjoyable or frustrating, replay/abandonment, fictional economies, deep lore and creator tooling.
 - **[October 13 expansion and amendment coverage](research-progress-expansion-2026-10-13.md):** current scope, new roster-only subjects, targeted additions and verification on `research/game-library-expansion`.
 - **[Earlier research progress](research-progress.md):** G01–G149 completion provenance and the separate whole-library gates; its dated branch instructions and counts do not override the current expansion boundary.

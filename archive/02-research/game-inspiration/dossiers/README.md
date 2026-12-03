@@ -6,6 +6,10 @@
 
 Each dossier owns its mechanics, worked interactions, source annotations, edition boundaries, review disagreements and access limitations. Read those qualifications before extracting a pattern.
 
+## Slotbound — December 2026 research
+
+[Slotbound — G193](slotbound.md) examines slot-driven army building, agency and repetitive work, player reception, AI-assisted production, commercial evidence and applicable Open Legend lessons. The [scoped record](../research-progress-slotbound-2026-12-02.md) owns completion and evidence limits.
+
 ## Pax Dei — November 2026 addition
 
 [Pax Dei — G192](pax-dei.md) studies persistent construction, shared encounters, ordinary play, reception, production, economics and marketing. Its [application map](pax-dei/05-openlegend-lessons.md#10-continue-through-existing-owners) routes the findings to existing design and work owners; the [scoped record](../research-progress-pax-dei-2026-11-14.md) preserves completion and evidence limits.
