@@ -89,10 +89,10 @@ def import_sculpted_piece(glb_path: Path, name: str):
     obj.matrix_world.identity()
     for v in obj.data.vertices:
         v.co = mw @ v.co
-    # Weld UV-split vertices immediately (preserving loop UVs!) BEFORE any clearance/displacement runs!
+    # Weld ONLY exact UV-split vertices (`1e-4 m`, never `1.2 mm` which collapses sculpted strap/breath-hole edges!)
     bm_w = bmesh.new()
     bm_w.from_mesh(obj.data)
-    bmesh.ops.remove_doubles(bm_w, verts=list(bm_w.verts), dist=0.0012)
+    bmesh.ops.remove_doubles(bm_w, verts=list(bm_w.verts), dist=1e-4)
     bm_w.to_mesh(obj.data)
     bm_w.free()
     obj.data.update()
@@ -101,11 +101,11 @@ def import_sculpted_piece(glb_path: Path, name: str):
     return obj, _extract_glb_textures(obj)
 
 
-def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist: float = 0.0012) -> None:
+def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist: float = 1e-4) -> None:
     """Weld UV-split vertices and cut 1-edge-thin anatomical zone boundaries (preserving 100% outward GLB winding!)."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=float(weld_dist))
+    if weld_dist > 0.0: bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=float(weld_dist))
     for e in bm.edges:
         e.seam = False
     bm.faces.ensure_lookup_table()
@@ -195,7 +195,7 @@ def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist
                         st.append(nb)
                     elif nz >= 0 and nz != zid:
                         adj_z[nz] += 1
-        if len(zcomp) < 45 and adj_z:
+        if len(zcomp) < 120 and adj_z:
             best_z = adj_z.most_common(1)[0][0]
             for cf in zcomp:
                 z_map[cf.index] = best_z
@@ -418,7 +418,7 @@ def repack_and_rebake_sculpted_piece(
                             st.append(nb)
                         elif np_i != pid:
                             adj_p[np_i] += 1
-            if len(comp) < 80 and adj_p:
+            if len(comp) < 240 and adj_p:
                 best_p = adj_p.most_common(1)[0][0]
                 for cf in comp:
                     p_id[cf.index] = best_p

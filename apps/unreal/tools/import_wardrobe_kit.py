@@ -90,21 +90,25 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
             False,
         ):
             raise RuntimeError(f"configure_skeletal_mesh_lod_reduction failed for {asset_path}")
-        if not skm_sub.regenerate_lod(skm, num_lods, True, False):
-            raise RuntimeError(f"Final regenerate_lod failed for {asset_path}")
         assets.save_loaded_asset(skm, False)
         lc = int(skm_sub.get_lod_count(skm))
         verts = [int(skm_sub.get_num_verts(skm, i)) for i in range(lc)]
         morphs = [str(m) for m in skm.get_all_morph_target_names()]
+        audit_parts = str(builder_lib.get_skeletal_mesh_audit_info(skm)).split("|")
+        max_inf = int(audit_parts[0]) if len(audit_parts) >= 1 and audit_parts[0].isdigit() else 0
+        use_mikkt = (audit_parts[1] == "1") if len(audit_parts) >= 2 else False
+        remap_ok = (audit_parts[2] == "1") if len(audit_parts) >= 3 else False
+        post_abp = audit_parts[3] if len(audit_parts) >= 4 else ""
         lod_receipts.append(
             {
                 "path": skm.get_path_name(),
                 "lodCount": lc,
                 "vertsByLod": verts,
                 "morphTargetCount": len(morphs),
-                "remapMorphTargets": True,
-                "maxBoneInfluences": 8,
-                "useMikkTSpace": True,
+                "remapMorphTargets": remap_ok,
+                "maxBoneInfluences": max_inf,
+                "useMikkTSpace": use_mikkt,
+                "postProcessAnimBlueprint": post_abp,
             }
         )
     receipt["autoLods"] = lod_receipts
@@ -180,7 +184,7 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
     receipt["chaosClothAssets"] = cloth_receipts
 
     # ------------------------------------------------------------------
-    # 3. Dedicated PhysicsAsset creation/assignment (e.g. PHYS_FullPlate_RBAN) & orphan cleanup
+    # 3. Dedicated PhysicsAsset creation/capsule population (e.g. PHYS_FullPlate_RBAN)
     # ------------------------------------------------------------------
     phat_receipts: list[dict] = []
     for pentry in manifest.get("physicsAssets", []):
@@ -193,6 +197,25 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
                 phat_obj = unreal.load_asset(dest_pkg)
         if phat_obj is None:
             raise RuntimeError(f"Failed creating/loading PhysicsAsset at {dest_pkg}")
+        body_setup_count = 0
+        capsule_count = 0
+        rban_spec_path = pentry.get("rbanSpec")
+        if rban_spec_path and Path(rban_spec_path).is_file() and body_skm is not None:
+            spec_data = json.loads(Path(rban_spec_path).read_text(encoding="utf-8-sig"))
+            caps = list(spec_data.get("capsules", []))
+            if caps:
+                res_str = str(
+                    builder_lib.populate_wardrobe_physics_asset(
+                        phat_obj,
+                        body_skm,
+                        [str(c["bone"]) for c in caps],
+                        [float(c["radiusCm"]) for c in caps],
+                        [float(c["lengthCm"]) for c in caps],
+                    )
+                )
+                parts = res_str.split("|")
+                if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                    body_setup_count, capsule_count = int(parts[0]), int(parts[1])
         assets.save_loaded_asset(phat_obj, False)
         assigned: list[str] = []
         for mesh_p in pentry.get("assignToMeshes", []):
@@ -201,17 +224,6 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
                 skm_t.set_editor_property("physics_asset", phat_obj)
                 assets.save_loaded_asset(skm_t, False)
                 assigned.append(skm_t.get_path_name())
-        body_setup_count = 0
-        capsule_count = 0
-        try:
-            setups = list(phat_obj.get_editor_property("skeletal_body_setups"))
-            body_setup_count = len(setups)
-            for bs in setups:
-                ag = bs.get_editor_property("agg_geom") if bs is not None else None
-                if ag is not None:
-                    capsule_count += len(list(ag.get_editor_property("sphyl_elems")))
-        except Exception:
-            pass
         phat_receipts.append(
             {
                 "path": phat_obj.get_path_name(),
@@ -219,10 +231,67 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
                 "bodySetupCount": body_setup_count,
                 "capsuleCount": capsule_count,
                 "assignedMeshes": assigned,
-                "rbanSpec": pentry.get("rbanSpec"),
+                "rbanSpec": rban_spec_path,
             }
         )
     receipt["physicsAssets"] = phat_receipts
+
+    # ------------------------------------------------------------------
+    # 4. Compiled Post-Process Physics AnimBlueprints (RBAN & AnimDynamics, LODThreshold=1)
+    # ------------------------------------------------------------------
+    abp_receipts: list[dict] = []
+    abp_assigned_set: set[str] = set()
+    skel_obj = unreal.load_asset(DEFAULT_BODY_SKEL)
+    for aentry in manifest.get("postProcessAnimBps", []):
+        dest_folder = aentry["destFolder"].rstrip("/")
+        asset_name = aentry["assetName"]
+        ov_phat = unreal.load_asset(aentry["physicsAsset"]) if aentry.get("physicsAsset") else None
+        use_rban = bool(aentry.get("useRBAN", False))
+        dyn_bones = [str(b) for b in aentry.get("animDynamicsBones", [])]
+        if assets.does_asset_exist(f"{dest_folder}/{asset_name}"):
+            unreal.load_asset(f"{dest_folder}/{asset_name}")
+        abp = builder_lib.create_wardrobe_post_process_anim_bp(
+            dest_folder, asset_name, skel_obj, ov_phat, use_rban, dyn_bones
+        )
+        if abp is None:
+            raise RuntimeError(f"Failed creating Post-Process AnimBlueprint {dest_folder}/{asset_name}")
+        gen_cls = abp.generated_class()
+        assigned_abp: list[str] = []
+        for mesh_p in aentry.get("assignToMeshes", []):
+            skm_t = unreal.load_asset(mesh_p)
+            if isinstance(skm_t, unreal.SkeletalMesh) and gen_cls is not None:
+                skm_t.set_editor_property("post_process_anim_blueprint", gen_cls)
+                assets.save_loaded_asset(skm_t, False)
+                assigned_abp.append(skm_t.get_path_name())
+                abp_assigned_set.add(mesh_p.split(".")[0])
+        abp_receipts.append(
+            {
+                "path": abp.get_path_name(),
+                "generatedClass": gen_cls.get_path_name() if gen_cls else "",
+                "useRBAN": use_rban,
+                "physicsAsset": ov_phat.get_path_name() if ov_phat else "",
+                "animDynamicsBones": dyn_bones,
+                "lodThreshold": 1,
+                "assignedMeshes": assigned_abp,
+            }
+        )
+    # Clear stale PostProcessAnimBlueprint on any kit mesh not explicitly configured above
+    for entry in manifest.get("skeletalMeshes", []):
+        mesh_base = f"{entry['destFolder'].rstrip('/')}/{entry['assetName']}"
+        if mesh_base not in abp_assigned_set:
+            skm_c = unreal.load_asset(mesh_base)
+            if isinstance(skm_c, unreal.SkeletalMesh):
+                if skm_c.get_editor_property("post_process_anim_blueprint") is not None:
+                    skm_c.set_editor_property("post_process_anim_blueprint", None)
+                    assets.save_loaded_asset(skm_c, False)
+    if abp_receipts:
+        receipt["postProcessAnimBps"] = abp_receipts
+    for lr in receipt.get("autoLods", []):
+        skm_r = unreal.load_asset(lr["path"].split(".")[0])
+        if isinstance(skm_r, unreal.SkeletalMesh):
+            ap = str(builder_lib.get_skeletal_mesh_audit_info(skm_r)).split("|")
+            if len(ap) >= 4:
+                lr["postProcessAnimBlueprint"] = ap[3]
 
     deleted_assets: list[str] = []
     for del_p in manifest.get("deleteAssets", []):

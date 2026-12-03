@@ -28,6 +28,9 @@ WORLD_COORD_CUTOFF_RE = re.compile(
 POLAR_WAVE_RE = re.compile(
     r'\b(?:math\.|np\.)?(?:sin|cos)\(\s*\d+(?:\.\d+)?\s*\*\s*(?:phi|theta|ang|angle)\b'
 )
+PROCEDURAL_TEX_RE = re.compile(
+    r'\b(?:np\.sin|np\.cos|rng\.normal)\s*\('
+)
 WEIGHT_ZERO_HACK_RE = re.compile(
     r'(?:upperarm|lowerarm|arm_w|arm_weight)[^\n]{0,40}=\s*0(?:\.0+)?\b', re.IGNORECASE
 )
@@ -128,6 +131,13 @@ def inspect_file(path: Path, max_lines: int) -> list[dict]:
                 'line': lineno,
                 'rule': 'no-procedural-wave',
                 'detail': f'Procedural polar wave geometry detected: {stripped[:100]}',
+            })
+        if PROCEDURAL_TEX_RE.search(line) and not _has_allow_comment(line, 'no-procedural-texture-noise'):
+            findings.append({
+                'file': str(path),
+                'line': lineno,
+                'rule': 'no-procedural-texture-noise',
+                'detail': f'Procedural numpy wave/noise texture synthesis is forbidden; use approved macro swatches or 4K donor bakes: {stripped[:100]}',
             })
         if WEIGHT_ZERO_HACK_RE.search(line) and not _has_allow_comment(line, 'no-weight-zero-hack'):
             findings.append({

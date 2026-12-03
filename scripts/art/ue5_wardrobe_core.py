@@ -186,16 +186,16 @@ def skin_ue5_garment(
 ):
     """Skin any UE5 wearable onto SK_HumanMale_Body_LOD0_Skeleton with exact 8-influence decoupled rules.
 
-    Supported modes:
-      - `sleeved_torso`: pure torso weights inside torso + pure arm weights on sleeves + smooth armscye blend.
-      - `sleeveless_torso`: 0.000 arm-bone weight leak (`clavicle_*` allowed so shoulders shrug cleanly!).
-      - `legs_pair`: strict left/right leg partition preventing inner-thigh webbing.
-      - `boots_pair`: strict left/right calf+foot+ball partition with rigid sole lock (`ball_*`/`foot_*`).
-      - `gloves_30bone`: strict left/right 30-bone finger + wrist/forearm partition (`thumb/index/middle/ring/pinky_01..03`).
-      - `cloak_cape`: upper spine/clavicle collar lock + smooth cape-chain falloff for LOD2-LOD3 fallback.
-      - `head_cowl`: head + neck_01/02 + spine_05 smooth collar blend.
-      - `rigid_single`: 100% single rigid bone (`rigid_bone`, e.g. `spine_03`, `head`, `lowerarm_l`).
-      - `rigid_bisector`: exact 50/50 dual-bone rigid joint cap (`bisector_bones`, e.g. couters/poleyns).
+    Modes:
+      - `sleeved_torso`: two-zone BVHTree decoupling (torso excludes arm chains; sleeves exclude opposite arm/legs)
+      - `sleeveless_torso`: 100% arm exclusion (`0.000` arm weight leak), clavicle + spine + pelvis allowed
+      - `legs_pair`: left/right leg split along pelvis X, zero arm leak
+      - `boots_pair`: calf + foot + ball + twist chains per side, rigid sole support
+      - `gloves_30bone`: full 30-bone finger + hand + wrist/lowerarm twist transfer per hand
+      - `cloak_cape`: upper shoulder/clavicle/spine_04/05/neck anchor + soft spine falloff (zero arm/leg pull)
+      - `head_cowl`: head + neck_01/02 + clavicle/spine_05 collar blend
+      - `rigid_single`: 100% rigid single-bone attachment (`rigid_bone`)
+      - `rigid_bisector`: 50/50 joint bisector (`bisector_bones`, e.g. couters & poleyns)
     """
     pts = np.array([(obj.matrix_world @ v.co)[:] for v in obj.data.vertices], dtype=np.float64)
     n_v = len(pts)
@@ -608,7 +608,7 @@ def _triangulate_ngons(obj) -> None:
 
 
 def _ensure_distinct_fbx_materials(obj) -> None:
-    """Assign distinct Principled BSDF / diffuse colors per material slot so UE 5.8 Interchange never merges slots."""
+    """Assign distinct diffuse colors per material slot so UE 5.8 Interchange never merges slots."""
     for idx, mat in enumerate(obj.data.materials):
         if mat is None:
             continue
@@ -619,8 +619,18 @@ def _ensure_distinct_fbx_materials(obj) -> None:
         mat.use_nodes = True
         bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if bsdf is not None:
-            bsdf.inputs['Base Color'].default_value = (r, g, b, 1.0)
-            bsdf.inputs['Roughness'].default_value = min(0.15 + 0.22 * idx, 0.95)
+            if not bsdf.inputs['Base Color'].is_linked:
+                bsdf.inputs['Base Color'].default_value = (r, g, b, 1.0)
+            if not bsdf.inputs['Roughness'].is_linked and len(obj.data.materials) > 1:
+                bsdf.inputs['Roughness'].default_value = min(0.28 + 0.22 * idx, 0.92)
+
+
+def _zero_all_shape_keys(obj) -> None:
+    """Ensure all non-Basis shape keys rest at 0.0 (Blender's FBX exporter leaves `kb.value = 1.0` after export!)."""
+    if obj.data.shape_keys is not None:
+        for kb in obj.data.shape_keys.key_blocks:
+            if kb.name != 'Basis':
+                kb.value = 0.0
 
 
 def export_ue5_skeletal_fbx(objs: list, rig_obj, out_fbx: Path, body_obj=None) -> Path:
@@ -628,6 +638,7 @@ def export_ue5_skeletal_fbx(objs: list, rig_obj, out_fbx: Path, body_obj=None) -
     for o in objs:
         _triangulate_ngons(o)
         _ensure_distinct_fbx_materials(o)
+        _zero_all_shape_keys(o)
     if body_obj is not None:
         for o in objs:
             align_mesh_space_to_body(o, body_obj, rig_obj)
@@ -654,6 +665,8 @@ def export_ue5_skeletal_fbx(objs: list, rig_obj, out_fbx: Path, body_obj=None) -
         apply_unit_scale=True,
         apply_scale_options='FBX_SCALE_NONE',
     )
+    for o in objs:
+        _zero_all_shape_keys(o)
     return out_fbx
 
 
@@ -672,122 +685,115 @@ def export_ue5_static_fbx(obj, out_fbx: Path) -> Path:
     return out_fbx
 
 
-def bake_pbr_set_from_swatch(
-    obj, out_dir: Path, prefix: str, *, base_srgb: tuple[float, float, float], roughness: float,
-    metallic: float = 0.0, macro_path: Path | None = None, macro_crop: tuple[float, float, float] = (0.15, 0.15, 0.55),
-    macro_repeats: int = 6, trim_srgb: tuple[float, float, float] | None = None, trim_roughness: float = 0.48,
-    res: int = 2048, ao_floor: float = 0.58, bake_cycles_ao: bool = True, normal_gain: float = 1.6,
-    stitch_pattern: str = 'none',
-) -> dict:
-    """Generate clean 2K BaseColor, MikkTSpace Normal (GL+DX), ORM (AO >= ao_floor), and RGB DyeWearMask."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    ao_val = np.full((res, res), 0.90, dtype=np.float32)
-    tmask = np.zeros((res, res, 4), dtype=np.float32)
-    if bake_cycles_ao:
-        scene = bpy.context.scene
-        garment_bake.enable_cycles_gpu(scene, samples=24)
-        orig_mats = list(obj.data.materials)
-        orig_poly_mats = [p.material_index for p in obj.data.polygons]
-        bmat = bpy.data.materials.new(f'_Bake_{prefix}')
-        obj.data.materials.clear()
-        obj.data.materials.append(bmat)
-        nodes, links = bmat.node_tree.nodes, bmat.node_tree.links
-        tn = nodes.new('ShaderNodeTexImage')
-        nodes.active = tn
-        ao_im = bpy.data.images.new(f'_AO_{prefix}', width=res, height=res, alpha=True, float_buffer=True)
-        ao_im.colorspace_settings.name = 'Non-Color'
-        tn.image = ao_im
-        scene.render.bake.use_selected_to_active = False
-        scene.render.bake.margin = 16
-        scene.render.bake.margin_type = 'EXTEND'
-        prev_hide = {o: o.hide_render for o in bpy.data.objects}
-        for o in bpy.data.objects:
-            o.hide_render = (o is not obj)
-        bpy.ops.object.select_all(action='DESELECT'); obj.select_set(True); bpy.context.view_layer.objects.active = obj
-        bpy.ops.object.bake(type='AO')
-        px = np.empty(res * res * 4, dtype=np.float32); ao_im.pixels.foreach_get(px)
-        arr = px.reshape(res, res, 4)
-        ao_val = np.clip(ao_floor + (1.0 - ao_floor) * np.where(arr[:, :, 3] > 0.5, arr[:, :, 0], 1.0), ao_floor, 1.0)
-        bpy.data.images.remove(ao_im)
-        for o, hv in prev_hide.items():
-            if o.name in bpy.data.objects:
-                o.hide_render = hv
+def build_solid_body_clip_proxy(garment_obj, body_obj, *, rim_inset_m: float = 0.040, name: str = ''):
+    """Build 100% solid watertight UE5 Mutable `ClipWithMesh` volume covering `Basis` + `M100_F100` + underlayers."""
+    mw_g, mw_b = garment_obj.matrix_world, body_obj.matrix_world
+    garment_obj.data.calc_loop_triangles()
+    g_pts = [(mw_g @ v.co)[:] for v in garment_obj.data.vertices]
+    bvh_g = BVHTree.FromPolygons(g_pts, [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in garment_obj.data.loop_triangles], all_triangles=True)
+    b_zmin = min(((mw_b @ v.co).z for v in body_obj.data.vertices), default=0.0)
+    g_zmin, g_zmax = min((p[2] for p in g_pts), default=0.0), max((p[2] for p in g_pts), default=2.0)
+    closed_foot = (g_zmin <= b_zmin + 0.025) and (b_zmin < 0.25)
+    low_nm = (name or garment_obj.name).lower()
+    is_hand = any(k in low_nm for k in ('gloves', 'gauntlets'))
+    bm = bmesh.new(); bm.from_mesh(body_obj.data); bm.transform(mw_b); orig_l = bm.verts.layers.int.new('orig_vi')
+    for idx, v in enumerate(bm.verts): v[orig_l] = idx
+    orig_b_verts = {idx for idx, v in enumerate(bm.verts) if v.is_boundary}
+    bm.faces.ensure_lookup_table(); bm.normal_update(); bvh_b = BVHTree.FromBMesh(bm)
+    cov_idx, foot_cap_z = set(), g_zmax - max(rim_inset_m, 0.014)
+    for f in bm.faces:
+        c, n = f.calc_center_median(), f.normal
+        if bvh_g.ray_cast(c - n * 0.015, n, 0.095)[0] is not None or (closed_foot and float(c.z) < foot_cap_z) or (is_hand and (hg := bvh_g.find_nearest(c))[0] is not None and float(hg[3]) < 0.022):
+            cov_idx.add(f.index)
+    for target_in, max_sz, flip_to in ((False, 22, True), (True, 12, False)):
+        vis: set[int] = set()
+        for f0 in bm.faces:
+            if f0.index in vis or (f0.index in cov_idx) != target_in: continue
+            st, comp = [f0], []; vis.add(f0.index)
+            while st:
+                cur = st.pop(); comp.append(cur)
+                for e in cur.edges:
+                    for nb in e.link_faces:
+                        if nb.index not in vis and (nb.index in cov_idx) == target_in: vis.add(nb.index); st.append(nb)
+            if len(comp) <= max_sz:
+                for cf in comp: cov_idx.add(cf.index) if flip_to else cov_idx.discard(cf.index)
+    sk_src = next((o for o in bpy.data.objects if o.type == 'MESH' and len(o.data.vertices) == len(body_obj.data.vertices) and o.data.shape_keys and 'M100_F100' in o.data.shape_keys.key_blocks), None)
+    if sk_src is None and body_obj.data.shape_keys and 'Basis' in body_obj.data.shape_keys.key_blocks: sk_src = body_obj
+    mw_s = sk_src.matrix_world if sk_src is not None else mw_b
+    base_pts = [mw_s @ pt.co for pt in sk_src.data.shape_keys.key_blocks['Basis'].data] if sk_src is not None else [mw_b @ v.co for v in body_obj.data.vertices]
+    fat_pts = [mw_s @ pt.co for pt in sk_src.data.shape_keys.key_blocks['M100_F100'].data] if (sk_src is not None and 'M100_F100' in sk_src.data.shape_keys.key_blocks) else base_pts
+    uncov_faces = [[v[orig_l] for v in f.verts] for f in bm.faces if f.index not in cov_idx]
+    bvh_ub = BVHTree.FromPolygons([p[:] for p in base_pts], uncov_faces) if uncov_faces else None
+    bvh_uf = BVHTree.FromPolygons([p[:] for p in fat_pts], uncov_faces) if uncov_faces else None
+    drop_f = [f for f in bm.faces if f.index not in cov_idx]
+    if drop_f and len(drop_f) < len(bm.faces) - 8:
+        bmesh.ops.delete(bm, geom=drop_f, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    if (b_seeds := [v.index for v in bm.verts if v.is_boundary and int(v[orig_l]) not in orig_b_verts]) and rim_inset_m > 0.0:
+        d_rim = garment_body.geodesic_distances(bm, b_seeds)
+        trim_f = [f for f in bm.faces if any(d_rim[v.index] < rim_inset_m for v in f.verts)]
+        if trim_f and len(trim_f) < len(bm.faces) - 12:
+            bmesh.ops.delete(bm, geom=trim_f, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
+    bm_s, v_out, v_in, sole_cut_z = bmesh.new(), [], [], b_zmin + 0.035
+    rig_c = next((o for o in bpy.data.objects if o.type == 'ARMATURE' and 'neck_01' in o.pose.bones), None)
+    z_neck_w = float((rig_c.matrix_world @ rig_c.pose.bones['neck_01'].head).z) if rig_c is not None else 1.735
+    z_subcollar = z_neck_w - 0.020
+    cap_neck = (not closed_foot) and (not is_hand) and (g_zmax > 1.45) and (b_zmin < 0.90)
+    is_vest = 'scoutvest' in low_nm or 'g02' in low_nm
+    high_back_collar = cap_neck and (not is_vest) and ('g01' not in low_nm)
+    for v in bm.verts:
+        oi, p0 = int(v[orig_l]), v.co.copy(); n = v.normal.normalized() if v.normal.length > 1e-6 else Vector((0.0, -1.0, 0.0))
+        d_m = max(0.0, float((base_pts[oi] - p0).dot(n)), float((fat_pts[oi] - p0).dot(n)))
+        hg_o = bvh_g.ray_cast(p0 + n * 0.048, -n, 0.062)[0]
+        foot_pad = 0.032 if (closed_foot and float(p0.z) <= b_zmin + 0.065) else 0.022
+        out_d = max(d_m + foot_pad, min((max(0.0, float((hg_o - p0).dot(n))) if hg_o is not None else 0.0) + 0.006, d_m + 0.036))
+        for bvh_u in (bvh_ub, bvh_uf):
+            if bvh_u is not None and (hu := bvh_u.find_nearest((p0 + n * out_d)[:]))[0] is not None and float(hu[3]) < 0.012:
+                out_d = max(d_m + 0.014, out_d - (0.012 - float(hu[3])))
+        po = p0 + n * out_d
+        h_in = bvh_b.ray_cast(p0 - n * 0.0025, -n, 0.090)
+        pi = p0 - n * min(0.042, max(0.0045, (float(h_in[3]) if h_in[0] is not None else 0.090) * 0.44))
+        if closed_foot and float(p0.z) <= sole_cut_z and float(n.z) < -0.25:
+            po = Vector((po.x, po.y, min(float(po.z), b_zmin - 0.028)))
+        elif high_back_collar and float(p0.z) > z_neck_w - 0.24 and (float(p0.y) > 0.018 or abs(float(p0.x)) > 0.068):
+            dz_sl = 0.018 if (abs(float(po.x)) > 0.068 and float(po.z) > z_neck_w - 0.16) else 0.0
+            po = Vector((po.x, po.y + (0.034 if float(p0.y) > 0.018 else 0.0), max(float(po.z) + dz_sl, z_neck_w - 0.004) if oi in orig_b_verts else float(po.z) + dz_sl))
+            if oi in orig_b_verts: pi = Vector((pi.x, pi.y, max(float(pi.z), z_neck_w - 0.022)))
+        elif is_vest and float(po.y) < 0.0 and abs(float(po.x)) < 0.065 and float(po.z) > z_neck_w - 0.225:
+            po = Vector((po.x, po.y, min(float(po.z), z_neck_w - 0.225)))
+            pi = Vector((pi.x, pi.y, min(float(pi.z), z_neck_w - 0.225)))
+        elif cap_neck and math.hypot(float(po.x), float(po.y) + 0.015) < 0.078 and float(po.z) > z_subcollar:
+            po = Vector((po.x, po.y, z_subcollar))
+        v_out.append(bm_s.verts.new(po)); v_in.append(bm_s.verts.new(pi))
+    for f in bm.faces:
+        for vs_q in ([v_out[v.index] for v in f.verts], [v_in[v.index] for v in reversed(f.verts)]):
+            try: bm_s.faces.new(vs_q)
+            except ValueError: pass
+    for e in bm.edges:
+        if len(e.link_faces) == 1:
+            vs_f = list(e.link_faces[0].verts)
+            for k, vk in enumerate(vs_f):
+                vn_k = vs_f[(k + 1) % len(vs_f)]
+                if {vk, vn_k} == {e.verts[0], e.verts[1]}:
+                    try: bm_s.faces.new((v_out[vn_k.index], v_out[vk.index], v_in[vk.index], v_in[vn_k.index]))
+                    except ValueError: pass
+                    break
+    if high_back_collar:
+        bmesh.ops.create_cube(bm_s, size=1.0)
+        for vc_b in list(bm_s.verts)[-8:]: vc_b.co = Vector((vc_b.co.x * 0.40, 0.085 + vc_b.co.y * 0.17, (z_neck_w - 0.105) + vc_b.co.z * 0.22))
+    bm.free(); bmesh.ops.recalc_face_normals(bm_s, faces=list(bm_s.faces))
+    me = bpy.data.meshes.new(name or f'{garment_obj.name}_ClipProxy'); bm_s.to_mesh(me); bm_s.free(); me.update()
+    pobj = bpy.data.objects.new(me.name, me); bpy.context.collection.objects.link(pobj)
+    bpy.ops.object.select_all(action='DESELECT'); pobj.select_set(True); bpy.context.view_layer.objects.active = pobj
+    rem = pobj.modifiers.new('Rem', 'REMESH'); rem.mode, rem.voxel_size, rem.adaptivity, rem.use_smooth_shade = 'VOXEL', (0.008 if is_hand else 0.013), 0.0, True
+    bpy.ops.object.modifier_apply(modifier=rem.name)
+    while pobj.data.uv_layers: pobj.data.uv_layers.remove(pobj.data.uv_layers[0])
+    bm_t = bmesh.new(); bm_t.from_mesh(pobj.data); bmesh.ops.triangulate(bm_t, faces=list(bm_t.faces)); bmesh.ops.recalc_face_normals(bm_t, faces=list(bm_t.faces))
+    for f in bm_t.faces: f.smooth = True
+    bm_t.to_mesh(pobj.data); bm_t.free(); pobj.data.update()
+    return pobj
 
-        if 'tailor_mask' in obj.data.color_attributes:
-            an = nodes.new('ShaderNodeAttribute')
-            an.attribute_name = 'tailor_mask'
-            em = nodes.new('ShaderNodeEmission')
-            out_n = next((n for n in nodes if n.type == 'OUTPUT_MATERIAL'), None) or nodes.new('ShaderNodeOutputMaterial')
-            links.new(an.outputs['Color'], em.inputs['Color'])
-            links.new(em.outputs['Emission'], out_n.inputs['Surface'])
-            mim = bpy.data.images.new(f'_TM_{prefix}', width=res, height=res, alpha=True, float_buffer=True)
-            mim.colorspace_settings.name = 'Non-Color'
-            tn.image = mim
-            scene.cycles.samples = 4
-            bpy.ops.object.bake(type='EMIT')
-            mpx = np.empty(res * res * 4, dtype=np.float32)
-            mim.pixels.foreach_get(mpx)
-            tmask = mpx.reshape(res, res, 4).copy()
-            bpy.data.images.remove(mim)
 
-        obj.data.materials.clear()
-        for m in orig_mats:
-            obj.data.materials.append(m)
-        for p, mi in zip(obj.data.polygons, orig_poly_mats):
-            p.material_index = mi
-        bpy.data.materials.remove(bmat)
+from ue5_swatch_baker import bake_pbr_set_from_swatch  # noqa: E402, F401
 
-    tgt = np.array(base_srgb, dtype=np.float32)
-    if macro_path is not None and macro_path.is_file():
-        raw = garment_bake._tile_macro_patch(macro_path, res, macro_crop, repeats=macro_repeats)
-        med = np.median(raw.reshape(-1, 3), axis=0)
-        ratio = garment_bake.srgb_to_linear(tgt) / np.maximum(garment_bake.srgb_to_linear(med), 1e-4)
-        col = garment_bake.linear_to_srgb(garment_bake.srgb_to_linear(raw) * ratio)
-        lum = 0.2126 * raw[:, :, 0] + 0.7152 * raw[:, :, 1] + 0.0722 * raw[:, :, 2]
-    else:
-        yy, xx = np.mgrid[0:res, 0:res].astype(np.float32)
-        if stitch_pattern == 'herringbone':
-            band = np.floor(xx / 10.0) % 2.0
-            diag = np.where(band > 0.5, (xx + yy) * (2.0 * math.pi / 10.0), (xx - yy) * (2.0 * math.pi / 10.0))
-            weave = 0.5 + 0.14 * np.sin(diag) + 0.05 * np.cos(yy * (2.0 * math.pi / 4.0)) + 0.04 * np.sin((xx + yy) * 0.015)
-        elif stitch_pattern == 'brushed_steel':
-            rng = np.random.default_rng(42)
-            streaks = np.repeat(rng.normal(0.0, 0.045, (res // 8, res)).astype(np.float32), 8, axis=0)[:res, :res]
-            weave = 0.5 + streaks + 0.025 * np.sin(xx * (2.0 * math.pi / 96.0)) * np.cos(yy * (2.0 * math.pi / 84.0))
-        elif stitch_pattern == 'leather_grain':
-            weave = 0.5 + 0.11 * np.sin(xx * 0.42 + np.cos(yy * 0.35)) * np.cos(yy * 0.39 + np.sin(xx * 0.29)) + 0.05 * np.sin(xx * 0.03) * np.cos(yy * 0.025)
-        else:
-            weave = 0.5 + 0.08 * np.sin(xx * (2.0 * math.pi / 5.0)) * np.cos(yy * (2.0 * math.pi / 5.0))
-        lum = np.clip(weave, 0.0, 1.0).astype(np.float32)
-        col = np.clip(tgt[None, None, :] * (0.78 + 0.36 * lum[:, :, None]) * (0.82 + 0.22 * ao_val[:, :, None]), 0.0, 1.0)
-
-    trim_f = np.clip(tmask[:, :, 0], 0.0, 1.0)
-    if trim_srgb is not None and float(trim_f.max()) > 0.05:
-        t_arr = np.array(trim_srgb, dtype=np.float32)[None, None, :] * (0.92 + 0.16 * lum[:, :, None])
-        col = col * (1.0 - trim_f[:, :, None]) + np.clip(t_arr, 0.0, 1.0) * trim_f[:, :, None]
-
-    # High-pass surface height -> crisp MikkTSpace tangent normal (GL & DX)
-    blur = lum.copy()
-    for _ in range(3):
-        blur = (np.roll(blur, -2, axis=0) + blur + np.roll(blur, 2, axis=0)) / 3.0
-        blur = (np.roll(blur, -2, axis=1) + blur + np.roll(blur, 2, axis=1)) / 3.0
-    hp = lum - blur
-    gx = (np.roll(hp, -1, axis=1) - np.roll(hp, 1, axis=1)) * normal_gain
-    gy = (np.roll(hp, -1, axis=0) - np.roll(hp, 1, axis=0)) * normal_gain
-    if float(trim_f.max()) > 0.05:
-        gx += (np.roll(trim_f, -2, axis=1) - np.roll(trim_f, 2, axis=1)) * 0.55
-        gy += (np.roll(trim_f, -2, axis=0) - np.roll(trim_f, 2, axis=0)) * 0.55
-    nx, ny, nz = -gx, -gy, np.ones_like(gx)
-    inv_l = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
-    n_gl = np.stack([(nx * inv_l) * 0.5 + 0.5, (ny * inv_l) * 0.5 + 0.5, (nz * inv_l) * 0.5 + 0.5, np.ones_like(nx)], axis=-1)
-    n_dx = n_gl.copy()
-    n_dx[:, :, 1] = 1.0 - n_dx[:, :, 1]
-    rough_arr = np.clip((np.full((res, res), float(roughness), dtype=np.float32) * (1.0 - trim_f) + float(trim_roughness) * trim_f) + (1.0 - ao_val) * 0.12 - hp * 0.25, 0.14, 0.96)
-    metal_arr = np.full((res, res), float(metallic), dtype=np.float32)
-    p_bc, p_ngl, p_ndx, p_orm, p_mask = (out_dir / f'T_{prefix}_{s}.png' for s in ('BaseColor', 'Normal_GL', 'Normal_DX', 'ORM', 'DyeWearMask'))
-    garment_bake.save_rgba_png(np.concatenate([np.clip(col, 0.0, 1.0), np.ones((res, res, 1), dtype=np.float32)], axis=-1), p_bc, 'sRGB')
-    garment_bake.save_rgba_png(n_gl, p_ngl, 'Non-Color')
-    garment_bake.save_rgba_png(n_dx, p_ndx, 'Non-Color')
-    garment_bake.save_rgba_png(np.stack([ao_val, rough_arr, metal_arr, np.ones_like(ao_val)], axis=-1), p_orm, 'Non-Color')
-    garment_bake.bake_rgb_dye_wear_mask(p_mask, res=res, ao_arr=ao_val, trim_mask=trim_f)
-    return {'baseColor': p_bc.as_posix(), 'normalGL': p_ngl.as_posix(), 'normalDX': p_ndx.as_posix(), 'orm': p_orm.as_posix(), 'dyeWearMask': p_mask.as_posix(), 'aoMin': round(float(ao_val.min()), 4)}

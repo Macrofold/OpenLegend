@@ -738,61 +738,19 @@ def load_ue5_master_body(
         bpy.ops.import_scene.fbx(filepath=str(head_fbx))
         added = [o for o in bpy.context.scene.objects if o not in before]
         head_obj = max((o for o in added if o.type == 'MESH'), key=lambda o: len(o.data.vertices), default=None)
+        bpy.context.view_layer.update()
+        if head_obj is not None:
+            mw_h = head_obj.matrix_world.copy(); head_obj.parent = None; head_obj.modifiers.clear(); head_obj.shape_key_clear()
+            head_obj.data.transform(mw_h); head_obj.matrix_world = Matrix.Identity(4)
+            if max((v.co.length for v in head_obj.data.vertices), default=0.0) > 5.0: head_obj.data.transform(Matrix.Scale(0.01, 4))
         for o in added:
             if o.type == 'ARMATURE':
                 bpy.data.objects.remove(o, do_unlink=True)
-        if head_obj is not None:
-            head_obj.parent = None
-            head_obj.data.transform(head_obj.matrix_world)
-            head_obj.matrix_world = Matrix.Identity(4)
     return rig, bobj, posed_obj, jpos, head_obj
 
 
 def build_mutable_clip_proxy(garment_obj, body_obj, *, rim_inset_m: float = 0.040, name: str = ''):
-    """Build watertight UE5 Mutable `Clip Mesh With Mesh` proxy preserving a 3-5 cm unmasked rim band."""
-    bm = bmesh.new()
-    bm.from_mesh(garment_obj.data)
-    bm.verts.ensure_lookup_table()
-    lip_vg = garment_obj.vertex_groups.get('lip_return')
-    lip_ids = {
-        v.index for v in garment_obj.data.vertices
-        if lip_vg is not None and any(g.group == lip_vg.index and g.weight > 0.5 for g in v.groups)
-    }
-    if lip_ids:
-        del_lip = [f for f in bm.faces if any(v.index in lip_ids for v in f.verts)]
-        if del_lip:
-            bmesh.ops.delete(bm, geom=del_lip, context='FACES')
-            loose = [v for v in bm.verts if not v.link_faces]
-            if loose:
-                bmesh.ops.delete(bm, geom=loose, context='VERTS')
-    bm.verts.ensure_lookup_table()
-    b_seeds = [v.index for v in bm.verts if v.is_boundary]
-    if b_seeds:
-        d_rim = geodesic_distances(bm, b_seeds)
-        trim_f = [f for f in bm.faces if any(d_rim[v.index] < rim_inset_m for v in f.verts)]
-        if trim_f and len(trim_f) < len(bm.faces) - 16:
-            bmesh.ops.delete(bm, geom=trim_f, context='FACES')
-            loose = [v for v in bm.verts if not v.link_faces]
-            if loose:
-                bmesh.ops.delete(bm, geom=loose, context='VERTS')
-    bm.normal_update()
-    # Expand proxy slightly outward (+12 mm) and cap openings cleanly so UE5 Mutable clips enclosed body triangles
-    for v in bm.verts:
-        v.co = v.co + v.normal * 0.012
-    for lp in boundary_loops(bm):
-        if len(lp) >= 3:
-            ctr = sum((v.co for v in lp), Vector()) / float(len(lp))
-            vc = bm.verts.new(ctr)
-            for i in range(len(lp)):
-                try:
-                    bm.faces.new((lp[i], lp[(i + 1) % len(lp)], vc))
-                except ValueError:
-                    pass
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    me = bpy.data.meshes.new(name or f'{garment_obj.name}_ClipProxy')
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    pobj = bpy.data.objects.new(me.name, me)
-    bpy.context.collection.objects.link(pobj)
-    return pobj
+    """Build 100% closed watertight UE5 Mutable `Clip Mesh With Mesh` proxy preserving a 3-5 cm unmasked rim band."""
+    import ue5_wardrobe_core as _wc
+    return _wc.build_solid_body_clip_proxy(garment_obj, body_obj, rim_inset_m=rim_inset_m, name=name)
+

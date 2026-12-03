@@ -14,10 +14,16 @@ from mathutils.bvhtree import BVHTree
 import garment_body
 import garment_qa
 
-ARM_KEEP_L = ('clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l')
-ARM_KEEP_R = ('clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r')
-ARM_PURE_L = ('upperarm_l', 'lowerarm_l', 'hand_l')
-ARM_PURE_R = ('upperarm_r', 'lowerarm_r', 'hand_r')
+ARM_STEMS = ('clavicle', 'upperarm', 'lowerarm', 'wrist', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal')
+ARM_PLATE_STEMS = ('clavicle', 'upperarm', 'lowerarm', 'wrist')
+ARM_PURE_STEMS = ('upperarm', 'lowerarm', 'wrist', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal')
+FOOT_STEMS = ('calf', 'ankle', 'foot', 'ball', 'toe')
+HAND_STEMS = ('lowerarm', 'wrist', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal')
+
+
+def _match_side_stems(name: str, stems: tuple[str, ...], side: str) -> bool:
+    nl = name.lower()
+    return nl.endswith(f'_{side}') and any(nl.startswith(s) for s in stems)
 
 
 def _bvh_from_obj(obj) -> BVHTree:
@@ -28,16 +34,16 @@ def _bvh_from_obj(obj) -> BVHTree:
     return bvh
 
 
-def keep_group_faces_copy(src_obj, name: str, keep_prefixes: tuple[str, ...], min_w: float = 0.25):
-    """Clone src_obj retaining ONLY faces weighted to bones matching keep_prefixes (for decoupled DATA_TRANSFER)."""
+def keep_group_faces_copy(src_obj, name: str, keep_stems: tuple[str, ...], side: str, min_w: float = 0.20):
+    """Clone src_obj retaining ONLY faces & normalized bone weights matching `(keep_stems, side)`."""
     dup = src_obj.copy()
     dup.data = src_obj.data.copy()
     dup.name = name
     bpy.context.collection.objects.link(dup)
-    keep_g = {vg.index for vg in dup.vertex_groups if any(vg.name.lower().startswith(p) for p in keep_prefixes)}
+    keep_g = {vg.index for vg in dup.vertex_groups if _match_side_stems(vg.name, keep_stems, side)}
     keep_v = {
         v.index for v in dup.data.vertices
-        if any(g.group in keep_g and g.weight >= min_w for g in v.groups)
+        if sum(g.weight for g in v.groups if g.group in keep_g) >= min_w
     }
     bm = bmesh.new()
     bm.from_mesh(dup.data)
@@ -50,6 +56,14 @@ def keep_group_faces_copy(src_obj, name: str, keep_prefixes: tuple[str, ...], mi
     bm.to_mesh(dup.data)
     bm.free()
     dup.data.update()
+    # Strip non-limb groups (e.g. spine_04 / pelvis lag) and re-normalize kept limb weights to 1.0!
+    for vg in [vg for vg in list(dup.vertex_groups) if not _match_side_stems(vg.name, keep_stems, side)]:
+        dup.vertex_groups.remove(vg)
+    for v in dup.data.vertices:
+        tot = sum(g.weight for g in v.groups)
+        if tot > 1e-6:
+            for g in v.groups:
+                g.weight /= tot
     dup.hide_render = True
     return dup
 
@@ -159,15 +173,25 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
         # vs canonical pure-arm surfaces (`pure_arm_l/r`), transferring strictly from the matching anatomy
         # and smoothing continuously across the armscye crease (no abrupt hard-cliff discontinuities!).
         body_torso = garment_body.strip_group_faces_copy(body_obj, '_tmp_torso', ('upperarm', 'lowerarm', 'hand'))
-        body_arm_l = keep_group_faces_copy(body_obj, '_tmp_arml', ARM_KEEP_L, 0.20)
-        body_arm_r = keep_group_faces_copy(body_obj, '_tmp_armr', ARM_KEEP_R, 0.20)
-        pure_arm_l = keep_group_faces_copy(body_obj, '_tmp_pal', ARM_PURE_L, 0.55)
-        pure_arm_r = keep_group_faces_copy(body_obj, '_tmp_par', ARM_PURE_R, 0.55)
+        for vg_t in [vg for vg in list(body_torso.vertex_groups) if any(vg.name.lower().startswith(s) for s in ARM_PURE_STEMS)]:
+            body_torso.vertex_groups.remove(vg_t)
+        for vt in body_torso.data.vertices:
+            tot_t = sum(g.weight for g in vt.groups)
+            if tot_t > 1e-6:
+                for g in vt.groups:
+                    g.weight /= tot_t
+        is_plate_sleeve = skin_mode == 'decoupled_torso_sleeves_plate'
+        stems_arm = ARM_PLATE_STEMS if is_plate_sleeve else ARM_STEMS
+        body_arm_l = keep_group_faces_copy(body_obj, '_tmp_arml', stems_arm, 'l', 0.20)
+        body_arm_r = keep_group_faces_copy(body_obj, '_tmp_armr', stems_arm, 'r', 0.20)
+        pure_arm_l = keep_group_faces_copy(body_obj, '_tmp_pal', ARM_PURE_STEMS, 'l', 0.45)
+        pure_arm_r = keep_group_faces_copy(body_obj, '_tmp_par', ARM_PURE_STEMS, 'r', 0.45)
 
         bvh_torso = _bvh_from_obj(body_torso)
         bvh_al = _bvh_from_obj(pure_arm_l)
         bvh_ar = _bvh_from_obj(pure_arm_r)
         ua_l, ua_r = jpos['upperarm_l'], jpos['upperarm_r']
+        z_sp3 = float(jpos['spine_03'].z)
 
         trunk_ids, arm_l_ids, arm_r_ids, shoulder_ids = [], [], [], []
         pauldron_cap_ids, seam_ids = [], set()
@@ -175,23 +199,33 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
             p = v.co
             is_left = p.x >= 0.0
             ua = ua_l if is_left else ua_r
+            ha = jpos['hand_l' if is_left else 'hand_r']
+            d_seg, _ = _point_to_seg_dist(p, ua, ha)
             _, _, _, d_t = bvh_torso.find_nearest(p)
             _, _, _, d_a = (bvh_al if is_left else bvh_ar).find_nearest(p)
             d_t = 1e9 if d_t is None else float(d_t)
             d_a = 1e9 if d_a is None else float(d_a)
-            # Clear arm sleeve: strictly closer to arm surface than trunk AND outboard of shoulder center
-            if d_a + 0.012 < d_t and abs(p.x) > abs(ua.x) * 0.90:
+            # Clear arm/couter/vambrace surface (`d_a < 16 cm` from arm skin & closer to arm than trunk -> 0 elbow bat-wing, 0 ribcage web!)
+            if abs(p.x) > abs(ua.x) + 0.014 and d_a < 0.160 and d_a < d_t - 0.002:
                 (arm_l_ids if is_left else arm_r_ids).append(v.index)
             # Deltoid / shoulder pauldron cap strictly above the armpit crease
-            elif abs(p.x) >= abs(ua.x) * 0.84 and p.z >= ua.z - 0.018 and d_a < d_t + 0.035:
+            elif abs(p.x) >= abs(ua.x) * 0.86 and p.z >= ua.z - 0.012 and d_a < d_t + 0.028:
                 shoulder_ids.append(v.index)
                 if p.z >= ua.z + 0.008:
                     pauldron_cap_ids.append((v.index, 'l' if is_left else 'r'))
             else:
                 trunk_ids.append(v.index)
-            # Smooth continuous blend zone right around the shoulder / armscye crease
-            if (p - ua).length < 0.135 or abs(d_a - d_t) < 0.038:
-                seam_ids.add(v.index)
+
+        # Build exact 4-ring topological seam band across every mesh edge straddling `trunk_ids` vs `arm/shoulder_ids`
+        trunk_set = set(trunk_ids)
+        adj_s: list[list[int]] = [[] for _ in range(len(verts))]
+        for e_s in obj.data.edges:
+            u_s, w_s = e_s.vertices[0], e_s.vertices[1]
+            adj_s[u_s].append(w_s); adj_s[w_s].append(u_s)
+            if (u_s in trunk_set) != (w_s in trunk_set):
+                seam_ids.add(u_s); seam_ids.add(w_s)
+        for _ in range(3):
+            seam_ids.update(nb for vi in list(seam_ids) for nb in adj_s[vi])
 
         _transfer_weights_subset(obj, body_torso, trunk_ids, 'torso_trunk')
         _transfer_weights_subset(obj, body_arm_l, arm_l_ids, 'arm_l')
@@ -213,7 +247,7 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
                 if s_vg is not None:
                     s_vg.add([vi], excess * 0.35, 'ADD')
 
-        _blur_weights_on_verts(obj, seam_ids, iterations=18)
+        _blur_weights_on_verts(obj, seam_ids, iterations=12)
         for tmp in (body_torso, body_arm_l, body_arm_r, pure_arm_l, pure_arm_r):
             bpy.data.objects.remove(tmp, do_unlink=True)
     elif skin_mode in ('decoupled_legs', 'decoupled_legs_plate'):
@@ -229,8 +263,8 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
         for tmp in (body_leg_l, body_leg_r):
             bpy.data.objects.remove(tmp, do_unlink=True)
     elif skin_mode == 'hand_forearm_pair':
-        body_hl = keep_group_faces_copy(body_obj, '_tmp_hl', ('lowerarm_l', 'hand_l'))
-        body_hr = keep_group_faces_copy(body_obj, '_tmp_hr', ('lowerarm_r', 'hand_r'))
+        body_hl = keep_group_faces_copy(body_obj, '_tmp_hl', HAND_STEMS, 'l')
+        body_hr = keep_group_faces_copy(body_obj, '_tmp_hr', HAND_STEMS, 'r')
         l_ids = [v.index for v in verts if v.co.x >= 0.0]
         r_ids = [v.index for v in verts if v.co.x < 0.0]
         _transfer_weights_subset(obj, body_hl, l_ids, 'hl')
@@ -238,8 +272,8 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
         for tmp in (body_hl, body_hr):
             bpy.data.objects.remove(tmp, do_unlink=True)
     elif skin_mode == 'foot_calf_pair':
-        body_fl = keep_group_faces_copy(body_obj, '_tmp_fl', ('calf_l', 'foot_l', 'ball_l'))
-        body_fr = keep_group_faces_copy(body_obj, '_tmp_fr', ('calf_r', 'foot_r', 'ball_r'))
+        body_fl = keep_group_faces_copy(body_obj, '_tmp_fl', FOOT_STEMS, 'l')
+        body_fr = keep_group_faces_copy(body_obj, '_tmp_fr', FOOT_STEMS, 'r')
         l_ids = [v.index for v in verts if v.co.x >= 0.0]
         r_ids = [v.index for v in verts if v.co.x < 0.0]
         _transfer_weights_subset(obj, body_fl, l_ids, 'fl')

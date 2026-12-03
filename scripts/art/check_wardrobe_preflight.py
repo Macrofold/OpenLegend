@@ -28,10 +28,13 @@ sys.dont_write_bytecode = True
 def _check_receipt_uvs(data, prefix: str = '', errors: list[str] | None = None) -> list[str]:
     errs = errors if errors is not None else []
     if isinstance(data, dict):
-        if 'uvAreaFill' in data and 'passed' in data:
-            fill = float(data.get('uvAreaFill', 0.0))
+        if data.get('perMaterialSlot') and isinstance(data.get('slots'), dict):
+            for sk, sv in data['slots'].items():
+                _check_receipt_uvs(sv, f'{prefix}.slot{sk}', errs)
+        elif 'uvAreaFill' in data and 'passed' in data:
+            fill = float(data.get('effectiveFill', data.get('uvAreaFill', 0.0)))
             if (not data['passed']) or fill > 1.005:
-                errs.append(f'{prefix}: uvAudit FAILED (islands={data.get("islandCount")}/{data.get("maxAllowedIslands")}, fill={fill})')
+                errs.append(f'{prefix}: uvAudit FAILED (islands={data.get("islandCount")}/{data.get("maxAllowedIslands")}, effectiveFill={fill})')
         else:
             for k, v in data.items():
                 _check_receipt_uvs(v, f'{prefix}.{k}' if prefix else k, errs)

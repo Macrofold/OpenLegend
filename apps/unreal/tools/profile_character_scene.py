@@ -395,9 +395,7 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
                             except Exception:
                                 pass
                         mtargets = dict(me_spec.get("morphTargets", {}))
-                        # Ensure Body always enables `compress_under_briefs=1.0` when paired with LinenBriefs!
-                        if m_i == 0 and any("LinenBriefs" in str(x.get("asset", "")) for x in mesh_specs):
-                            mtargets.setdefault("compress_under_briefs", 1.0)
+                        # LinenBriefs sit cleanly 2-3 mm outside natural anatomy (`compress_under_briefs = 0.0` default!)
                         for mname, mval in mtargets.items():
                             try:
                                 comp_m.set_morph_target(mname, float(mval), False)

@@ -479,23 +479,23 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 try:
                     lc = a.light_component
                     if lbl_l == "Daylight_KeySun":
-                        lc.set_intensity(2.35)
+                        lc.set_intensity(2.75 if is_clay_preset else 2.15)
                         for kp, vp in (
-                            ("light_source_angle", 4.5),
-                            ("contact_shadow_length", 0.015),
-                            ("shadow_bias", 0.30),
-                            ("shadow_slope_bias", 0.65),
+                            ("light_source_angle", 1.8 if is_clay_preset else 9.5),
+                            ("contact_shadow_length", 0.024 if is_clay_preset else 0.015),
+                            ("shadow_bias", 0.18 if is_clay_preset else 0.30),
+                            ("shadow_slope_bias", 0.45 if is_clay_preset else 0.65),
                         ):
                             try:
                                 lc.set_editor_property(kp, vp)
                             except Exception:
                                 pass
                     elif lbl_l == "Daylight_CoolFill":
-                        lc.set_intensity(0.90)
+                        lc.set_intensity(0.36 if is_clay_preset else 0.94)
                     elif lbl_l == "Daylight_Rim":
-                        lc.set_intensity(0.38)
+                        lc.set_intensity(0.56 if is_clay_preset else 0.44)
                     elif lbl_l == "Daylight_FloorBounce":
-                        lc.set_intensity(0.38)
+                        lc.set_intensity(0.20 if is_clay_preset else 0.36)
                 except Exception:
                     pass
         if state["sky_actor"] is not None:
@@ -507,11 +507,16 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.04, 0.045, 0.055, 1.0))
                     sky_lc.set_intensity(0.20)
                     sky_lc.set_light_color(unreal.LinearColor(0.54, 0.70, 0.96, 1.0))
+                elif is_clay_preset:
+                    # Raking bare-clay geometry audit: low fill sky so every 3D flute, quilt cushion & seam casts crisp relief!
+                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.14, 0.14, 0.14, 1.0))
+                    sky_lc.set_intensity(0.48)
+                    sky_lc.set_light_color(unreal.LinearColor(1.0, 0.995, 0.985, 1.0))
                 else:
-                    # Balanced soft studio lighting matching OLD STAGE-B warmth without harsh black underside shadows!
-                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.20, 0.21, 0.23, 1.0))
-                    sky_lc.set_intensity(0.98 if preset == "economical" else 0.95)
-                    sky_lc.set_light_color(unreal.LinearColor(0.97, 0.98, 1.0, 1.0))
+                    # Neutral photographic studio softbox wraparound (zero outdoor blue sky cast on forged steel!)
+                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.22, 0.22, 0.22, 1.0))
+                    sky_lc.set_intensity(1.02 if preset == "economical" else 0.98)
+                    sky_lc.set_light_color(unreal.LinearColor(1.0, 0.995, 0.985, 1.0))
                 sky_lc.recapture_sky()
             except Exception:
                 pass
@@ -947,7 +952,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                         else:
                             pending_mutable = True
                 state["wait_ticks"] -= 1
-                if state["wait_ticks"] <= 0 and (not pending_mutable or state["wait_ticks"] < -1500):
+                if state["wait_ticks"] <= 0 and (not pending_mutable or state["wait_ticks"] < -6000):
                     if pending_mutable:
                         pending_ids = [m["shot"]["id"] for m in shot_meta if m.get("mutable_instance") is not None and not m.get("mutable_applied")]
                         raise RuntimeError(f"Mutable async update did not complete for shots: {pending_ids}")
