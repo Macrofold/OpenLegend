@@ -71,7 +71,7 @@ These entries connect multiple parts of life within a named setting. Dates and t
 
 #### Europe and the Americas
 
-- [Iberian cities and frontiers: Granada, Toledo, Barcelona, and Portugal](profiles/europe-americas/01-iberian-cities-and-frontiers.md)
+- [Iberian cities and frontiers: Granada, Toledo, Barcelona, the Basque coast, and Portugal](profiles/europe-americas/01-iberian-cities-and-frontiers.md)
 - [Florence and Venice: households inside commercial republics](profiles/europe-americas/02-florence-and-venice.md)
 - [Paris, Bruges, and Nuremberg: three northern urban worlds](profiles/europe-americas/03-paris-bruges-and-nuremberg.md)
 - [Pueblo and Wendat households: three situated American worlds](profiles/europe-americas/04-pueblo-and-wendat-households.md)
