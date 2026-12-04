@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "OpenLegendJson.h"
+#include "OpenLegendMutableCharacter.h"
 #include "OpenLegendSettings.h"
 #include "TimerManager.h"
 #include "OpenLegendScene.generated.h"
@@ -31,6 +32,8 @@ class AOpenLegendScene final : public AActor
 
 public:
     AOpenLegendScene();
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void Tick(float DeltaSeconds) override;
     void Apply(const OpenLegend::FObject& View);
     void Clear();
@@ -68,6 +71,18 @@ public:
     uint64 CameraGeometryRevision() const { return GeometryRevision; }
     FString SupportAt(const FHitResult& Hit) const;
     FString BlockerAt(const FHitResult& Hit) const;
+#if !UE_BUILD_SHIPPING
+    // Development-only visual inspection hooks for in-world Mutable wardrobe/build/lighting verification.
+    void SetDevMutableOverride(const TOptional<OpenLegend::FMutableWardrobeState>& Override);
+    void SetDevGaitOverride(TOptional<OpenLegend::EMotionGait> Override, float PausePhase = -1.f);
+    void SetDevTimeOfDayOverride(TOptional<double> HourOverride, bool bForceHearthLight);
+    void SetDevCrowdCount(int32 ExtraCount);
+    bool AreAllMutableCharactersReady() const;
+    int32 ActiveMutableCharacterCount() const;
+    TOptional<OpenLegend::FMutableWardrobeState> CurrentOwnMutableState() const;
+    FVector OwnSceneFoot() const { return OwnSceneLocation; }
+    double OwnSceneHeadingYaw() const { return OwnSceneYaw; }
+#endif
 
 private:
     struct FSurface
@@ -113,6 +128,9 @@ private:
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
         TWeakObjectPtr<UAnimationAsset> FittedClip;
         const FInstalledModel* Model = nullptr;
+        TUniquePtr<OpenLegend::FMutableCharacterRuntime> Mutable;
+        FString MutableAppearanceKey;
+        OpenLegend::EMotionGait Gait = OpenLegend::EMotionGait::Idle;
         TOptional<double> FittedPhase;
         FTimerHandle IdleTimer;
         bool bMoving = false;
@@ -306,6 +324,25 @@ private:
     UPROPERTY(Transient)
     TArray<TObjectPtr<UStaticMesh>> LoadedCombatMeshes;
     FBodyArt OwnArt;
+    OpenLegend::FMutableCharacterAssets MutableAssets;
+    FDelegateHandle GraphicsTierHandle;
+    FVector LastOwnFoot = FVector::ZeroVector;
+    FVector OwnSceneLocation = FVector::ZeroVector;
+    double LastOwnMoveTime = 0.0;
+    double OwnSceneYaw = 0.0;
+    bool bHasLastOwnFoot = false;
+#if !UE_BUILD_SHIPPING
+    TOptional<OpenLegend::FMutableWardrobeState> DevOwnMutableOverride;
+    TOptional<OpenLegend::EMotionGait> DevGaitOverride;
+    float DevGaitPausePhase = -1.f;
+    TOptional<double> DevHourOverride;
+    bool bDevForceHearthLight = false;
+    TWeakObjectPtr<UPointLightComponent> DevHearthLight;
+    TArray<FBodyArt> DevCrowd;
+    OpenLegend::FObject LastClockView;
+    void RefreshDevHearthLight();
+    void ClearDevCrowd();
+#endif
     struct FOwnCombatAnimation
     {
         OpenLegend::FObject Source;
@@ -355,7 +392,9 @@ private:
     void UpdateOwnCombatAnimation(const OpenLegend::FObject& Player);
     void TickOwnCombatAnimation();
     void UpdatePictureAnimation(FBodyArt& Art);
-    static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false, bool bForce = false);
+    void RefreshMutableGraphicsTier();
+    void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false, bool bForce = false);
+    void AnimateBodyGait(FBodyArt& Art, OpenLegend::EMotionGait Gait, bool bHoldGait = false, bool bForce = false);
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
         double Heading, double Width, double Height);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,

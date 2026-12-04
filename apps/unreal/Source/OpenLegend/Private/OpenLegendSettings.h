@@ -16,7 +16,10 @@ float OpenLegendHudScale(FVector2D ViewportSize);
 bool OpenLegendCaptionTimersPaused();
 bool OpenLegendShowFrameRate();
 float OpenLegendCaptionReadingScale();
+bool OpenLegendHighLumenTier();
+void SetOpenLegendGraphicsTier(bool bHighLumen);
 void ApplyOpenLegendGraphicsTier();
+FSimpleMulticastDelegate& OnOpenLegendGraphicsTierChanged();
 TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, TSharedRef<SWidget> CameraControls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal = {});
 void SetOpenLegendSettingsPage(SWidget& Settings, bool bControls);

@@ -1,0 +1,838 @@
+#include "OpenLegendMutableCharacter.h"
+#include "OpenLegendSettings.h"
+
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequenceBase.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "ChaosClothAsset/ClothAsset.h"
+#include "ChaosClothAsset/ClothComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "GameFramework/Actor.h"
+#include "GroomAsset.h"
+#include "GroomBindingAsset.h"
+#include "GroomComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "MuCO/CustomizableObject.h"
+#include "MuCO/CustomizableObjectInstance.h"
+#include "MuCO/CustomizableSkeletalComponent.h"
+#include "PhysicsEngine/PhysicsAsset.h"
+
+namespace OpenLegend
+{
+namespace
+{
+// Keep hidden grooms far below ground instead of repeatedly toggling HiddenInGame
+// to avoid UE 5.8's HairStrands GPU visibility pool corruption during live toggles.
+const FVector HiddenGroomOffset(0.0, 0.0, -1500.0);
+
+const TCHAR* AllWardrobeSlots[] = {
+    TEXT("Wardrobe_Torso"),
+    TEXT("Wardrobe_Vest"),
+    TEXT("Wardrobe_Legs"),
+    TEXT("Wardrobe_Boots"),
+    TEXT("Wardrobe_Cloak"),
+    TEXT("Wardrobe_Head"),
+    TEXT("Wardrobe_Hands"),
+    TEXT("Wardrobe_Armor"),
+    TEXT("Wardrobe_MailSkirt"),
+};
+
+bool HasSlotValue(const TMap<FString, FString>& Wardrobe, const TCHAR* Slot)
+{
+    const FString* Val = Wardrobe.Find(Slot);
+    return Val && !Val->IsEmpty() && !Val->Equals(TEXT("None"), ESearchCase::IgnoreCase);
+}
+
+bool HasSlotOption(const TMap<FString, FString>& Wardrobe, const TCHAR* Slot, const TCHAR* Option)
+{
+    const FString* Val = Wardrobe.Find(Slot);
+    return Val && Val->Equals(Option, ESearchCase::CaseSensitive);
+}
+
+void SafeSetFloat(UCustomizableObjectInstance& Inst, const FString& Name, float Value)
+{
+    if (Inst.ContainsFloatParameter(Name))
+        Inst.SetFloatParameterSelectedOption(Name, Value);
+}
+
+void SafeSetColor(UCustomizableObjectInstance& Inst, const FString& Name, const FLinearColor& Value)
+{
+    if (Inst.ContainsColorParameter(Name))
+        Inst.SetColorParameterSelectedOption(Name, Value);
+}
+
+void SafeSetEnum(UCustomizableObjectInstance& Inst, const FString& Name, const FString& Option)
+{
+    if (Inst.ContainsEnumParameter(Name))
+        Inst.SetEnumParameterSelectedOption(Name, Option);
+}
+
+void LoadGroomSpec(const FMutableGroomSpec& Spec, FMutableCharacterAssets::FLoadedGroom& Out)
+{
+    Out = {};
+    if (!Spec.AssetPath.IsEmpty())
+        Out.Asset.Reset(LoadObject<UGroomAsset>(nullptr, *Spec.AssetPath));
+    if (!Spec.BindingPath.IsEmpty())
+        Out.Binding.Reset(LoadObject<UGroomBindingAsset>(nullptr, *Spec.BindingPath));
+    if (!Spec.StrandsMaterialPath.IsEmpty())
+        Out.StrandsMaterial.Reset(LoadObject<UMaterialInterface>(nullptr, *Spec.StrandsMaterialPath));
+    if (!Spec.CardsMaterialPath.IsEmpty())
+        Out.CardsMaterial.Reset(LoadObject<UMaterialInterface>(nullptr, *Spec.CardsMaterialPath));
+}
+
+UGroomComponent* SpawnGroomChild(
+    AActor* Owner,
+    USkeletalMeshComponent* HeadComp,
+    const FMutableCharacterAssets::FLoadedGroom& Groom)
+{
+    auto* GroomAsset = Cast<UGroomAsset>(Groom.Asset.Get());
+    if (!Owner || !HeadComp || !GroomAsset) return nullptr;
+    auto* Comp = NewObject<UGroomComponent>(Owner);
+    Comp->SetMobility(EComponentMobility::Movable);
+    Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Comp->SetupAttachment(HeadComp);
+    Comp->SetRelativeLocation(FVector::ZeroVector);
+    Comp->SetRelativeRotation(FRotator::ZeroRotator);
+    Comp->SetRelativeScale3D(FVector::OneVector);
+    Comp->SetGroomAsset(GroomAsset, Cast<UGroomBindingAsset>(Groom.Binding.Get()), false);
+    Comp->RegisterComponent();
+    return Comp;
+}
+
+void ConfigureGroomForTier(
+    UGroomComponent* Comp,
+    const FMutableCharacterAssets::FLoadedGroom& Groom,
+    bool bVisible,
+    bool bHighLumen)
+{
+    auto* GroomAsset = Cast<UGroomAsset>(Groom.Asset.Get());
+    if (!Comp || !GroomAsset) return;
+    const bool bHasCards = !GroomAsset->GetHairGroupsCards().IsEmpty();
+    if (!bVisible)
+    {
+        Comp->SetRelativeLocation(HiddenGroomOffset);
+        return;
+    }
+    if (bHighLumen)
+    {
+        Comp->SetRelativeLocation(FVector::ZeroVector);
+        Comp->SetForcedLOD(0);
+        Comp->SetUseCards(false);
+        if (auto* Mat = Cast<UMaterialInterface>(Groom.StrandsMaterial.Get()))
+            for (int32 Idx = 0; Idx < FMath::Max(1, Comp->GetNumMaterials()); ++Idx)
+                Comp->SetMaterial(Idx, Mat);
+    }
+    else if (bHasCards)
+    {
+        Comp->SetRelativeLocation(FVector::ZeroVector);
+        Comp->SetForcedLOD(2);
+        Comp->SetUseCards(true);
+        auto* CardsMat = Cast<UMaterialInterface>(Groom.CardsMaterial.Get());
+        if (auto* Mat = CardsMat ? CardsMat : Cast<UMaterialInterface>(Groom.StrandsMaterial.Get()))
+            for (int32 Idx = 0; Idx < FMath::Max(1, Comp->GetNumMaterials()); ++Idx)
+                Comp->SetMaterial(Idx, Mat);
+    }
+    else
+    {
+        Comp->SetRelativeLocation(HiddenGroomOffset);
+    }
+}
+}
+
+bool FMutableWardrobeState::operator==(const FMutableWardrobeState& Other) const
+{
+    if (!FMath::IsNearlyEqual(MuscleMass, Other.MuscleMass, 1e-3f)
+        || !FMath::IsNearlyEqual(Fullness, Other.Fullness, 1e-3f)
+        || !FMath::IsNearlyEqual(StatureMetres, Other.StatureMetres, 1e-3f)
+        || bShowHair != Other.bShowHair
+        || !PrimaryDyeTint.Equals(Other.PrimaryDyeTint, 1e-3f)
+        || !SecondaryTrimTint.Equals(Other.SecondaryTrimTint, 1e-3f)
+        || !FMath::IsNearlyEqual(WearAmount, Other.WearAmount, 1e-3f)
+        || !FMath::IsNearlyEqual(Wetness, Other.Wetness, 1e-3f)
+        || !MelaninTint.Equals(Other.MelaninTint, 1e-3f)
+        || !UndertoneTint.Equals(Other.UndertoneTint, 1e-3f)
+        || !IrisTint.Equals(Other.IrisTint, 1e-3f))
+        return false;
+    if (Wardrobe.Num() != Other.Wardrobe.Num()) return false;
+    for (const auto& Pair : Wardrobe)
+    {
+        const FString* OtherVal = Other.Wardrobe.Find(Pair.Key);
+        if (!OtherVal || !Pair.Value.Equals(*OtherVal, ESearchCase::CaseSensitive)) return false;
+    }
+    return true;
+}
+
+bool FMutableCharacterAssets::EnsureLoaded(const FMutableCharacterRegistry& Registry)
+{
+    if (bAttemptedLoad) return IsReady();
+    bAttemptedLoad = true;
+    if (!Registry.IsConfigured()) return false;
+
+    if (!Registry.CharacterObjectPath.IsEmpty())
+        CharacterObject.Reset(LoadObject<UCustomizableObject>(nullptr, *Registry.CharacterObjectPath));
+    if (!CharacterObject.IsValid() && !Registry.FallbackObjectPath.IsEmpty())
+        CharacterObject.Reset(LoadObject<UCustomizableObject>(nullptr, *Registry.FallbackObjectPath));
+    if (!CharacterObject.IsValid()) return false;
+
+    auto LoadAnim = [](const FString& Path) -> UAnimSequenceBase*
+    {
+        return Path.IsEmpty() ? nullptr : LoadObject<UAnimSequenceBase>(nullptr, *Path);
+    };
+    BodyIdle.Reset(LoadAnim(Registry.IdleAnimPath));
+    BodyWalk.Reset(LoadAnim(Registry.WalkAnimPath));
+    BodyRun.Reset(LoadAnim(Registry.RunAnimPath));
+    HeadIdle.Reset(LoadAnim(Registry.HeadIdleAnimPath));
+    HeadWalk.Reset(LoadAnim(Registry.HeadWalkAnimPath));
+    HeadRun.Reset(LoadAnim(Registry.HeadRunAnimPath));
+
+    if (!Registry.HeadSyncAnimBPPath.IsEmpty())
+        HeadSyncAnimBP.Reset(LoadClass<UAnimInstance>(nullptr, *Registry.HeadSyncAnimBPPath));
+    if (!Registry.PlateRbanAnimBPPath.IsEmpty())
+        PlateRbanAnimBP.Reset(LoadClass<UAnimInstance>(nullptr, *Registry.PlateRbanAnimBPPath));
+    if (!Registry.PlateRbanPhysicsPath.IsEmpty())
+        PlateRbanPhysics.Reset(LoadObject<UPhysicsAsset>(nullptr, *Registry.PlateRbanPhysicsPath));
+    if (!Registry.BodyPhysicsPath.IsEmpty())
+        BodyPhysics.Reset(LoadObject<UPhysicsAsset>(nullptr, *Registry.BodyPhysicsPath));
+
+    LoadGroomSpec(Registry.Eyebrows, Eyebrows);
+    LoadGroomSpec(Registry.Eyelashes, Eyelashes);
+    LoadGroomSpec(Registry.Hair, Hair);
+    LoadGroomSpec(Registry.HairHatFlat, HairHatFlat);
+
+    for (const auto& Pair : Registry.ChaosClothPairings)
+    {
+        if (auto* ClothAsset = LoadObject<UChaosClothAsset>(nullptr, *Pair.Value))
+            ChaosClothAssets.Add(Pair.Key, TStrongObjectPtr<UObject>(ClothAsset));
+    }
+    return true;
+}
+
+UCustomizableObject* FMutableCharacterAssets::GetCharacterObject() const { return Cast<UCustomizableObject>(CharacterObject.Get()); }
+UClass* FMutableCharacterAssets::GetHeadSyncAnimBP() const { return HeadSyncAnimBP.Get(); }
+UClass* FMutableCharacterAssets::GetPlateRbanAnimBP() const { return PlateRbanAnimBP.Get(); }
+UPhysicsAsset* FMutableCharacterAssets::GetPlateRbanPhysics() const { return Cast<UPhysicsAsset>(PlateRbanPhysics.Get()); }
+UPhysicsAsset* FMutableCharacterAssets::GetBodyPhysics() const { return Cast<UPhysicsAsset>(BodyPhysics.Get()); }
+
+void FMutableCharacterAssets::Reset()
+{
+    bAttemptedLoad = false;
+    CharacterObject.Reset();
+    BodyIdle.Reset();
+    BodyWalk.Reset();
+    BodyRun.Reset();
+    HeadIdle.Reset();
+    HeadWalk.Reset();
+    HeadRun.Reset();
+    HeadSyncAnimBP.Reset();
+    PlateRbanAnimBP.Reset();
+    PlateRbanPhysics.Reset();
+    BodyPhysics.Reset();
+    Eyebrows = {};
+    Eyelashes = {};
+    Hair = {};
+    HairHatFlat = {};
+    ChaosClothAssets.Reset();
+}
+
+UAnimSequenceBase* FMutableCharacterAssets::GetBodyAnim(EMotionGait Gait) const
+{
+    if (Gait == EMotionGait::Run && BodyRun.IsValid()) return Cast<UAnimSequenceBase>(BodyRun.Get());
+    if (Gait == EMotionGait::Walk && BodyWalk.IsValid()) return Cast<UAnimSequenceBase>(BodyWalk.Get());
+    if (Gait != EMotionGait::Idle && BodyRun.IsValid()) return Cast<UAnimSequenceBase>(BodyRun.Get());
+    return Cast<UAnimSequenceBase>(BodyIdle.Get());
+}
+
+UAnimSequenceBase* FMutableCharacterAssets::GetHeadAnim(EMotionGait Gait) const
+{
+    if (Gait == EMotionGait::Run && HeadRun.IsValid()) return Cast<UAnimSequenceBase>(HeadRun.Get());
+    if (Gait == EMotionGait::Walk && HeadWalk.IsValid()) return Cast<UAnimSequenceBase>(HeadWalk.Get());
+    if (Gait != EMotionGait::Idle && HeadRun.IsValid()) return Cast<UAnimSequenceBase>(HeadRun.Get());
+    return Cast<UAnimSequenceBase>(HeadIdle.Get());
+}
+
+UChaosClothAsset* FMutableCharacterAssets::FindChaosCloth(const FString& SlotOptionKey) const
+{
+    if (const auto* Found = ChaosClothAssets.Find(SlotOptionKey)) return Cast<UChaosClothAsset>(Found->Get());
+    return nullptr;
+}
+
+FMutableCharacterRuntime::~FMutableCharacterRuntime()
+{
+    Destroy();
+}
+
+void FMutableCharacterRuntime::Destroy()
+{
+    if (auto* Inst = Cast<UCustomizableObjectInstance>(Instance.Get()); Inst && UpdatedDelegateHandle.IsValid())
+    {
+        Inst->UpdatedNativeDelegate.Remove(UpdatedDelegateHandle);
+        UpdatedDelegateHandle.Reset();
+    }
+    for (auto& Pair : ClothComps)
+        if (Pair.Value.IsValid()) Pair.Value->DestroyComponent();
+    ClothComps.Reset();
+    if (EyebrowsComp.IsValid()) EyebrowsComp->DestroyComponent();
+    if (EyelashesComp.IsValid()) EyelashesComp->DestroyComponent();
+    if (HairComp.IsValid()) HairComp->DestroyComponent();
+    EyebrowsComp.Reset();
+    EyelashesComp.Reset();
+    HairComp.Reset();
+    if (BodyMutableComp.IsValid()) BodyMutableComp->DestroyComponent();
+    if (HeadMutableComp.IsValid()) HeadMutableComp->DestroyComponent();
+    BodyMutableComp.Reset();
+    HeadMutableComp.Reset();
+    if (HeadComp.IsValid()) HeadComp->DestroyComponent();
+    if (BodyComp.IsValid()) BodyComp->DestroyComponent();
+    HeadComp.Reset();
+    BodyComp.Reset();
+    Instance.Reset();
+    Owner.Reset();
+    CachedAssets = nullptr;
+    PostUpdateCallback = {};
+    bFirstUpdateDone = false;
+    bUpdatePending = false;
+    bPlateRbanActive = false;
+}
+
+bool FMutableCharacterRuntime::Initialize(
+    AActor* OwnerActor,
+    USceneComponent* RootParent,
+    const FMutableCharacterRegistry& Registry,
+    FMutableCharacterAssets& Assets,
+    const FMutableWardrobeState& InitialState,
+    TArray<TWeakObjectPtr<UMeshComponent>>& OutRegisteredParts,
+    TFunction<void()> OnPostMeshUpdate)
+{
+    Destroy();
+    if (!OwnerActor || !RootParent || !Assets.EnsureLoaded(Registry)) return false;
+
+    auto* CO = Assets.GetCharacterObject();
+    UCustomizableObjectInstance* NewInstance = CO ? CO->CreateInstance() : nullptr;
+    if (!NewInstance) return false;
+
+    Owner = OwnerActor;
+    CachedAssets = &Assets;
+    Instance.Reset(NewInstance);
+    PostUpdateCallback = MoveTemp(OnPostMeshUpdate);
+
+    // Body component owns the character's uniform stature scale from the soles.
+    auto* BodySkel = NewObject<USkeletalMeshComponent>(OwnerActor);
+    BodySkel->SetMobility(EComponentMobility::Movable);
+    BodySkel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    BodySkel->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    BodySkel->bCastCapsuleDirectShadow = false;
+    BodySkel->bCastCapsuleIndirectShadow = false;
+    BodySkel->SetBoundsScale(2.5f);
+    BodySkel->SetupAttachment(RootParent);
+    BodySkel->RegisterComponent();
+    BodyComp = BodySkel;
+
+    // Head attaches to Body at identity relative transform so uniform stature scale is applied strictly once.
+    auto* HeadSkel = NewObject<USkeletalMeshComponent>(OwnerActor);
+    HeadSkel->SetMobility(EComponentMobility::Movable);
+    HeadSkel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    HeadSkel->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    HeadSkel->bCastCapsuleDirectShadow = false;
+    HeadSkel->bCastCapsuleIndirectShadow = false;
+    HeadSkel->SetBoundsScale(2.5f);
+    HeadSkel->SetupAttachment(BodySkel);
+    HeadSkel->SetRelativeLocation(FVector::ZeroVector);
+    HeadSkel->SetRelativeRotation(FRotator::ZeroRotator);
+    HeadSkel->SetRelativeScale3D(FVector::OneVector);
+    HeadSkel->RegisterComponent();
+    HeadComp = HeadSkel;
+
+    auto* BodyMut = NewObject<UCustomizableSkeletalComponent>(OwnerActor);
+    BodyMut->SetComponentName(FName(TEXT("Body")));
+    BodyMut->SetCustomizableObjectInstance(NewInstance);
+    BodyMut->SetupAttachment(BodySkel);
+    BodyMut->RegisterComponent();
+    BodyMutableComp = BodyMut;
+
+    auto* HeadMut = NewObject<UCustomizableSkeletalComponent>(OwnerActor);
+    HeadMut->SetComponentName(FName(TEXT("Head")));
+    HeadMut->SetCustomizableObjectInstance(NewInstance);
+    HeadMut->SetupAttachment(HeadSkel);
+    HeadMut->RegisterComponent();
+    HeadMutableComp = HeadMut;
+
+    EyebrowsComp = SpawnGroomChild(OwnerActor, HeadSkel, Assets.GetEyebrows());
+    EyelashesComp = SpawnGroomChild(OwnerActor, HeadSkel, Assets.GetEyelashes());
+    bHairUsingHatFlat = false;
+    HairComp = SpawnGroomChild(OwnerActor, HeadSkel, Assets.GetHair(false));
+
+    OutRegisteredParts.Add(BodySkel);
+    OutRegisteredParts.Add(HeadSkel);
+
+    UpdatedDelegateHandle = NewInstance->UpdatedNativeDelegate.AddRaw(
+        this, &FMutableCharacterRuntime::HandleInstanceUpdated);
+
+    UpdateState(Registry, Assets, InitialState, OutRegisteredParts, true);
+    return true;
+}
+
+void FMutableCharacterRuntime::ApplyMorphParametersToInstance(
+    UCustomizableObjectInstance& Inst,
+    const FMutableWardrobeState& State,
+    const TSet<FString>& ActiveChaosSlots) const
+{
+    const float M = FMath::Clamp(State.MuscleMass, 0.0f, 1.0f);
+    const float F = FMath::Clamp(State.Fullness, 0.0f, 1.0f);
+
+    // Piecewise-linear 3x3 bilinear basis around neutral (M=0.5, F=0.0).
+    const float WM0 = FMath::Max(0.0f, 1.0f - 2.0f * M);
+    const float WM50 = FMath::Max(0.0f, 1.0f - FMath::Abs(2.0f * M - 1.0f));
+    const float WM100 = FMath::Max(0.0f, 2.0f * M - 1.0f);
+    const float WF0 = FMath::Max(0.0f, 1.0f - 2.0f * F);
+    const float WF50 = FMath::Max(0.0f, 1.0f - FMath::Abs(2.0f * F - 1.0f));
+    const float WF100 = FMath::Max(0.0f, 2.0f * F - 1.0f);
+
+    SafeSetFloat(Inst, TEXT("muscleMass"), M);
+    SafeSetFloat(Inst, TEXT("fullness"), F);
+    // Keep geometry morph stature at 0.0; uniform stature scale is applied once on BodyComp.
+    SafeSetFloat(Inst, TEXT("stature"), 0.0f);
+
+    SafeSetFloat(Inst, TEXT("BuildWeight_M000_F000"), WM0 * WF0);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M100_F000"), WM100 * WF0);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M000_F050"), WM0 * WF50);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M050_F050"), WM50 * WF50);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M100_F050"), WM100 * WF50);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M000_F100"), WM0 * WF100);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M050_F100"), WM50 * WF100);
+    SafeSetFloat(Inst, TEXT("BuildWeight_M100_F100"), WM100 * WF100);
+
+    SafeSetColor(Inst, TEXT("MelaninTint"), State.MelaninTint);
+    SafeSetColor(Inst, TEXT("UndertoneTint"), State.UndertoneTint);
+    SafeSetColor(Inst, TEXT("IrisTint"), State.IrisTint);
+
+    SafeSetColor(Inst, TEXT("PrimaryDyeTint"), State.PrimaryDyeTint);
+    SafeSetColor(Inst, TEXT("SecondaryTrimTint"), State.SecondaryTrimTint);
+    SafeSetFloat(Inst, TEXT("WearAmount"), FMath::Clamp(State.WearAmount, 0.0f, 1.0f));
+    SafeSetFloat(Inst, TEXT("Wetness"), FMath::Clamp(State.Wetness, 0.0f, 1.0f));
+
+    const bool bHasTorso = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Torso"));
+    const bool bHasVest = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Vest"));
+    const bool bHasLegs = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Legs"));
+    const bool bHasBoots = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Boots"));
+    const bool bHasHands = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Hands"));
+    const bool bHasHead = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Head"));
+    const bool bHasArmor = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Armor"));
+    const bool bHasCloak = HasSlotValue(State.Wardrobe, TEXT("Wardrobe_Cloak"));
+    const bool bCuirass = HasSlotOption(State.Wardrobe, TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass"));
+    const bool bLegPlate = HasSlotOption(State.Wardrobe, TEXT("Wardrobe_Legs"), TEXT("p01_LegPlateSabatons"));
+
+    // Body compression morphs fit under-skin cleanly beneath belts, cuirasses, boots, and bracers.
+    SafeSetFloat(Inst, TEXT("compress_under_briefs"), bHasLegs ? 0.0f : 1.0f);
+    SafeSetFloat(Inst, TEXT("compress_waist_belt"), (bHasVest || bCuirass || bHasArmor) ? 0.85f : (bHasTorso ? 0.45f : 0.0f));
+    SafeSetFloat(Inst, TEXT("compress_chest_corset"), (bCuirass || bHasArmor) ? 0.70f : (bHasVest ? 0.35f : 0.0f));
+    SafeSetFloat(Inst, TEXT("compress_calf_boot"), (bHasBoots || bLegPlate) ? 0.90f : 0.0f);
+    SafeSetFloat(Inst, TEXT("compress_cuff_wrist"), bHasHands ? 0.85f : 0.0f);
+    SafeSetFloat(Inst, TEXT("compress_thigh_tuck"), (bHasLegs && (bHasBoots || bLegPlate)) ? 0.65f : 0.0f);
+
+    // Garment-on-garment interaction morphs.
+    SafeSetFloat(Inst, TEXT("tucked_in_boots"), (bHasLegs && bHasBoots) ? 1.0f : 0.0f);
+    SafeSetFloat(Inst, TEXT("tucked_under_bracers"), (bHasTorso && bHasHands) ? 1.0f : 0.0f);
+    SafeSetFloat(Inst, TEXT("tucked_under_plate"), (bHasTorso && bHasArmor) ? 1.0f : 0.0f);
+    SafeSetFloat(Inst, TEXT("over_plate"), (bHasCloak && bHasArmor) ? 1.0f : 0.0f);
+    SafeSetFloat(Inst, TEXT("hat_hair_flatten"), bHasHead ? 1.0f : 0.0f);
+
+    for (const TCHAR* Slot : AllWardrobeSlots)
+    {
+        const FString SlotStr(Slot);
+        if (ActiveChaosSlots.Contains(SlotStr))
+        {
+            // Companion UChaosClothComponent renders the live simulated cloth; keep the
+            // Mutable skinned fallback unselected at close range to avoid double-layer Z-fighting.
+            SafeSetEnum(Inst, SlotStr, TEXT("None"));
+            continue;
+        }
+        const FString* Selected = State.Wardrobe.Find(SlotStr);
+        const FString Value = (Selected && !Selected->IsEmpty()) ? *Selected : FString(TEXT("None"));
+        SafeSetEnum(Inst, SlotStr, Value);
+    }
+}
+
+void FMutableCharacterRuntime::UpdateState(
+    const FMutableCharacterRegistry& Registry,
+    FMutableCharacterAssets& Assets,
+    const FMutableWardrobeState& DesiredState,
+    TArray<TWeakObjectPtr<UMeshComponent>>& InOutRegisteredParts,
+    bool bForceUpdate)
+{
+    auto* Inst = Cast<UCustomizableObjectInstance>(Instance.Get());
+    if (!Inst) return;
+    if (!bForceUpdate && AppliedState == DesiredState) return;
+
+    AppliedState = DesiredState;
+    ApplyStatureScale(Registry.ReferenceHeightCm, AppliedState.StatureMetres);
+
+    // Determine which equipped options will be driven by live UChaosClothComponent companions.
+    TSet<FString> ActiveChaosSlots;
+    for (const auto& Pair : AppliedState.Wardrobe)
+    {
+        if (Pair.Value.IsEmpty() || Pair.Value.Equals(TEXT("None"), ESearchCase::IgnoreCase)) continue;
+        const FString Key = Pair.Key + TEXT(":") + Pair.Value;
+        if (Assets.FindChaosCloth(Key) != nullptr)
+            ActiveChaosSlots.Add(Pair.Key);
+    }
+
+    ApplyMorphParametersToInstance(*Inst, AppliedState, ActiveChaosSlots);
+    SyncChaosCloth(Owner.Get(), Registry, Assets, InOutRegisteredParts);
+    SyncGrooms(Assets, OpenLegendHighLumenTier());
+    SyncPlateRban(Assets);
+
+    bUpdatePending = true;
+    Inst->UpdateSkeletalMeshAsync(false, true);
+}
+
+void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance* UpdatedInstance)
+{
+    if (!UpdatedInstance || UpdatedInstance != Instance.Get() || !CachedAssets) return;
+    bFirstUpdateDone = true;
+    bUpdatePending = false;
+
+    SyncPlateRban(*CachedAssets);
+    ApplyLocomotionClips(*CachedAssets, true);
+    SyncGrooms(*CachedAssets, OpenLegendHighLumenTier());
+    SyncClothMaterialParameters();
+
+    // Rebind active ChaosCloth components after Mutable updates Body's USkeletalMesh.
+    if (auto* BodySkel = BodyComp.Get())
+    {
+        UPhysicsAsset* CollisionPhys = bPlateRbanActive && CachedAssets->GetPlateRbanPhysics()
+            ? CachedAssets->GetPlateRbanPhysics() : CachedAssets->GetBodyPhysics();
+        for (auto& Pair : ClothComps)
+        {
+            if (auto* Cloth = Pair.Value.Get(); Cloth && Cloth->GetVisibleFlag())
+            {
+                Cloth->SetLeaderPoseComponent(BodySkel, true);
+                Cloth->ResetCollisionSources();
+                if (CollisionPhys) Cloth->AddCollisionSource(BodySkel, CollisionPhys, true);
+                Cloth->ForceNextUpdateTeleportAndReset();
+            }
+        }
+    }
+
+    if (PostUpdateCallback) PostUpdateCallback();
+}
+
+void FMutableCharacterRuntime::ApplyStatureScale(double ReferenceHeightCm, double TargetHeightMetres)
+{
+    auto* BodySkel = BodyComp.Get();
+    if (!BodySkel || ReferenceHeightCm <= 1.0 || TargetHeightMetres <= 0.1) return;
+    const double UniformScale = (TargetHeightMetres * 100.0) / ReferenceHeightCm;
+    const FVector TargetScale(UniformScale);
+    if (!BodySkel->GetComponentScale().Equals(TargetScale, 1e-4))
+        BodySkel->SetWorldScale3D(TargetScale);
+}
+
+void FMutableCharacterRuntime::SetGait(
+    EMotionGait Gait,
+    bool bHoldGait,
+    bool bForce,
+    const FMutableCharacterAssets& Assets)
+{
+    if (!bForce && CurrentGait == Gait && bGaitHeld == bHoldGait) return;
+    const bool bClipChanged = bForce || CurrentGait != Gait;
+    CurrentGait = Gait;
+    bGaitHeld = bHoldGait;
+    ApplyLocomotionClips(Assets, bClipChanged);
+}
+
+void FMutableCharacterRuntime::SetAnimationPaused(bool bPaused)
+{
+    if (bAnimPaused == bPaused) return;
+    bAnimPaused = bPaused;
+    if (CachedAssets) ApplyLocomotionClips(*CachedAssets, false);
+}
+
+void FMutableCharacterRuntime::ApplyLocomotionClips(const FMutableCharacterAssets& Assets, bool bForceRestart)
+{
+    auto* BodySkel = BodyComp.Get();
+    auto* HeadSkel = HeadComp.Get();
+    if (!BodySkel || !BodySkel->GetSkeletalMeshAsset()) return;
+
+    const bool bShouldPlay = !bGaitHeld && !bAnimPaused;
+    if (auto* BodyClip = Assets.GetBodyAnim(CurrentGait))
+    {
+        if (bForceRestart || BodySkel->GetAnimationMode() != EAnimationMode::AnimationSingleNode
+            || BodySkel->AnimationData.AnimToPlay != BodyClip)
+        {
+            BodySkel->PlayAnimation(BodyClip, true);
+        }
+        if (auto* Single = BodySkel->GetSingleNodeInstance())
+            Single->SetPlaying(bShouldPlay);
+    }
+
+    if (!HeadSkel || !HeadSkel->GetSkeletalMeshAsset()) return;
+
+    // Prefer post-RBF CopyPoseFromMesh AnimBP on Head so shared clavicle/neck/spine bones stay
+    // 0.0 mm welded to Body's final evaluated pose; otherwise play the paired head clip in lockstep.
+    if (UClass* HeadSyncClass = Assets.GetHeadSyncAnimBP())
+    {
+        if (HeadSkel->GetAnimationMode() != EAnimationMode::AnimationBlueprint
+            || HeadSkel->GetAnimClass() != HeadSyncClass)
+        {
+            HeadSkel->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+            HeadSkel->SetAnimInstanceClass(HeadSyncClass);
+        }
+    }
+    else if (auto* HeadClip = Assets.GetHeadAnim(CurrentGait))
+    {
+        if (bForceRestart || HeadSkel->GetAnimationMode() != EAnimationMode::AnimationSingleNode
+            || HeadSkel->AnimationData.AnimToPlay != HeadClip)
+        {
+            HeadSkel->PlayAnimation(HeadClip, true);
+            if (auto* BodySingle = BodySkel->GetSingleNodeInstance())
+                HeadSkel->SetPosition(BodySingle->GetCurrentTime(), false);
+        }
+        if (auto* Single = HeadSkel->GetSingleNodeInstance())
+            Single->SetPlaying(bShouldPlay);
+    }
+}
+
+void FMutableCharacterRuntime::RefreshGraphicsTier(const FMutableCharacterAssets& Assets, bool bHighLumen)
+{
+    SyncGrooms(Assets, bHighLumen);
+}
+
+void FMutableCharacterRuntime::SyncGrooms(const FMutableCharacterAssets& Assets, bool bHighLumen)
+{
+    const bool bClosedHelm = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("p01_HelmClosed"));
+    const bool bHasHoodOrOpenHelm = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl"))
+        || HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("p01_HelmOpen"));
+
+    ConfigureGroomForTier(EyebrowsComp.Get(), Assets.GetEyebrows(), !bClosedHelm, bHighLumen);
+    ConfigureGroomForTier(EyelashesComp.Get(), Assets.GetEyelashes(), !bClosedHelm, bHighLumen);
+
+    if (auto* Hair = HairComp.Get())
+    {
+        const bool bWantFlat = bHasHoodOrOpenHelm;
+        if (bWantFlat != bHairUsingHatFlat)
+        {
+            bHairUsingHatFlat = bWantFlat;
+            const auto& Spec = Assets.GetHair(bWantFlat);
+            if (auto* HairAsset = Cast<UGroomAsset>(Spec.Asset.Get()))
+                Hair->SetGroomAsset(HairAsset, Cast<UGroomBindingAsset>(Spec.Binding.Get()), false);
+        }
+        ConfigureGroomForTier(Hair, Assets.GetHair(bHairUsingHatFlat), AppliedState.bShowHair && !bClosedHelm, bHighLumen);
+    }
+
+    // In Economy mode, keep Head's built-in eyelash card section visible when present (slot 6 on raw head).
+    if (auto* HeadSkel = HeadComp.Get(); HeadSkel && HeadSkel->GetSkeletalMeshAsset())
+    {
+        const int32 NumMats = HeadSkel->GetNumMaterials();
+        if (NumMats > 6)
+            HeadSkel->ShowMaterialSection(6, 6, !bHighLumen && !bClosedHelm, 0);
+    }
+}
+
+void FMutableCharacterRuntime::SyncPlateRban(const FMutableCharacterAssets& Assets)
+{
+    auto* BodySkel = BodyComp.Get();
+    if (!BodySkel) return;
+    const bool bWearsPlate = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate"))
+        || HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Legs"), TEXT("p01_LegPlateSabatons"));
+    bPlateRbanActive = bWearsPlate && Assets.GetPlateRbanAnimBP() != nullptr;
+    if (bPlateRbanActive)
+    {
+        if (Assets.GetPlateRbanPhysics())
+            BodySkel->SetPhysicsAsset(Assets.GetPlateRbanPhysics(), true);
+        BodySkel->SetDisablePostProcessBlueprint(false);
+        BodySkel->SetOverridePostProcessAnimBP(Assets.GetPlateRbanAnimBP(), true);
+    }
+    else
+    {
+        if (Assets.GetBodyPhysics())
+            BodySkel->SetPhysicsAsset(Assets.GetBodyPhysics(), false);
+        BodySkel->SetOverridePostProcessAnimBP(nullptr, false);
+    }
+}
+
+void FMutableCharacterRuntime::SyncChaosCloth(
+    AActor* OwnerActor,
+    const FMutableCharacterRegistry& Registry,
+    FMutableCharacterAssets& Assets,
+    TArray<TWeakObjectPtr<UMeshComponent>>& InOutRegisteredParts)
+{
+    auto* BodySkel = BodyComp.Get();
+    if (!OwnerActor || !BodySkel) return;
+
+    TSet<FString> WantedKeys;
+    for (const auto& Pair : AppliedState.Wardrobe)
+    {
+        if (Pair.Value.IsEmpty() || Pair.Value.Equals(TEXT("None"), ESearchCase::IgnoreCase)) continue;
+        const FString Key = Pair.Key + TEXT(":") + Pair.Value;
+        if (Assets.FindChaosCloth(Key) != nullptr)
+            WantedKeys.Add(Key);
+    }
+
+    // Hide & suspend any previously created ChaosCloth components that were unequipped.
+    for (auto& Pair : ClothComps)
+    {
+        auto* Comp = Pair.Value.Get();
+        if (!Comp) continue;
+        const bool bActive = WantedKeys.Contains(Pair.Key);
+        Comp->SetVisibility(bActive, false);
+        Comp->SetEnableSimulation(bActive);
+        if (!bActive) Comp->SuspendSimulation();
+        else Comp->ResumeSimulation();
+    }
+
+    UPhysicsAsset* CollisionPhys = bPlateRbanActive && Assets.GetPlateRbanPhysics()
+        ? Assets.GetPlateRbanPhysics() : Assets.GetBodyPhysics();
+
+    for (const FString& Key : WantedKeys)
+    {
+        UChaosClothComponent* Comp = nullptr;
+        if (auto* Existing = ClothComps.Find(Key); Existing && Existing->IsValid())
+        {
+            Comp = Existing->Get();
+        }
+        else if (auto* ClothAsset = Assets.FindChaosCloth(Key))
+        {
+            Comp = NewObject<UChaosClothComponent>(OwnerActor);
+            Comp->SetMobility(EComponentMobility::Movable);
+            Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Comp->SetBoundsScale(2.5f);
+            Comp->SetupAttachment(BodySkel);
+            Comp->SetRelativeLocation(FVector::ZeroVector);
+            Comp->SetRelativeRotation(FRotator::ZeroRotator);
+            Comp->SetRelativeScale3D(FVector::OneVector);
+            Comp->SetAsset(ClothAsset);
+            Comp->SetLeaderPoseComponent(BodySkel, true);
+            if (CollisionPhys) Comp->AddCollisionSource(BodySkel, CollisionPhys, true);
+            Comp->SetCollideWithEnvironment(false);
+            Comp->SetEnableSimulation(true);
+            Comp->RegisterComponent();
+            ClothComps.Add(Key, Comp);
+            InOutRegisteredParts.Add(Comp);
+        }
+        if (Comp)
+        {
+            Comp->SetVisibility(true, false);
+            Comp->SetEnableSimulation(true);
+            Comp->ResumeSimulation();
+            Comp->ForceNextUpdateTeleportAndReset();
+        }
+    }
+    SyncClothMaterialParameters();
+}
+
+void FMutableCharacterRuntime::SyncClothMaterialParameters()
+{
+    for (auto& Pair : ClothComps)
+    {
+        auto* Comp = Pair.Value.Get();
+        if (!Comp || !Comp->GetVisibleFlag()) continue;
+        const int32 NumMats = Comp->GetNumMaterials();
+        for (int32 Slot = 0; Slot < NumMats; ++Slot)
+        {
+            UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(Slot));
+            if (!Mid && Comp->GetMaterial(Slot))
+                Mid = Comp->CreateAndSetMaterialInstanceDynamic(Slot);
+            if (!Mid) continue;
+            // Apply outer cloth dye tint on primary cloth slot 0; wear/wetness on all slots.
+            if (Slot == 0 && !Pair.Key.Contains(TEXT("MailSkirt")))
+            {
+                Mid->SetVectorParameterValue(TEXT("PrimaryDyeTint"), AppliedState.PrimaryDyeTint);
+                Mid->SetVectorParameterValue(TEXT("SecondaryTrimTint"), AppliedState.SecondaryTrimTint);
+            }
+            Mid->SetScalarParameterValue(TEXT("WearAmount"), FMath::Clamp(AppliedState.WearAmount, 0.0f, 1.0f));
+            Mid->SetScalarParameterValue(TEXT("Wetness"), FMath::Clamp(AppliedState.Wetness, 0.0f, 1.0f));
+        }
+    }
+}
+
+FMutableWardrobeState ResolveMutableWardrobeState(
+    const FMutableCharacterRegistry& Registry,
+    const FMutableCharacterProfile& Profile,
+    const FObject& Row,
+    double BodyHeightMetres)
+{
+    FMutableWardrobeState State;
+    State.MuscleMass = Profile.MuscleMass;
+    State.Fullness = Profile.Fullness;
+    State.StatureMetres = (BodyHeightMetres > 1.2 && BodyHeightMetres < 2.3)
+        ? float(BodyHeightMetres) : Profile.StatureMetres;
+    State.bShowHair = Profile.bShowHair;
+    State.WearAmount = Profile.WearAmount;
+    State.MelaninTint = Profile.MelaninTint;
+    State.UndertoneTint = Profile.UndertoneTint;
+    State.IrisTint = Profile.IrisTint;
+    State.Wardrobe = Profile.DefaultWardrobe;
+
+    if (const FLinearColor* Dye = Registry.DyePresets.Find(Profile.DyeName))
+        State.PrimaryDyeTint = *Dye;
+
+    if (!Row) return State;
+
+    // React live to environmental wetness status effects (configured via MutableWetStatusId).
+    if (!Registry.WetStatusId.IsEmpty())
+    {
+        for (const auto& Entry : Array(Row, TEXT("statusEffects")))
+        {
+            if (SameWireText(String(Record(Entry), TEXT("id")), Registry.WetStatusId))
+            {
+                State.Wetness = 0.72f;
+                break;
+            }
+        }
+    }
+
+    // Live modular wardrobe equipping/unequipping driven by inventory + equipmentPorts.
+    // Only override default outfit slots when the actor actually owns or equips mapped wardrobe items,
+    // so starting characters without explicit clothing items still wear their profile's opening kit
+    // while unequipping a mapped clothing item cleanly exposes linenBriefs underneath.
+    const auto& Inventory = Array(Row, TEXT("inventory"));
+    const auto& Ports = Array(Row, TEXT("equipmentPorts"));
+    if (!Inventory.IsEmpty() || !Ports.IsEmpty())
+    {
+        TMap<FString, FString> ItemIdToDef;
+        TSet<FString> OwnedMappedSlots;
+        TMap<FString, FString> EquippedMappedSlots;
+
+        for (const auto& Entry : Inventory)
+        {
+            const auto Item = Record(Entry);
+            const FString ItemId = String(Item, TEXT("id"));
+            const FString DefId = String(Item, TEXT("definitionId"));
+            if (!ItemId.IsEmpty() && !DefId.IsEmpty())
+                ItemIdToDef.Add(ItemId, DefId);
+            if (const auto* Mapping = Registry.EquipmentByDefinition.Find(DefId))
+            {
+                OwnedMappedSlots.Add(Mapping->Slot);
+                if (Bool(Item, TEXT("equipped")))
+                    EquippedMappedSlots.Add(Mapping->Slot, Mapping->Option);
+            }
+        }
+        for (const auto& Entry : Ports)
+        {
+            const auto Port = Record(Entry);
+            const auto Worn = Object(Port, TEXT("item"));
+            if (!Worn) continue;
+            const FString WornId = String(Worn, TEXT("id"));
+            if (const FString* DefId = ItemIdToDef.Find(WornId))
+            {
+                if (const auto* Mapping = Registry.EquipmentByDefinition.Find(*DefId))
+                {
+                    OwnedMappedSlots.Add(Mapping->Slot);
+                    EquippedMappedSlots.Add(Mapping->Slot, Mapping->Option);
+                }
+            }
+        }
+        // Apply live equip / unequip for any slot governed by owned wardrobe items.
+        for (const FString& Slot : OwnedMappedSlots)
+        {
+            if (const FString* ActiveOption = EquippedMappedSlots.Find(Slot))
+                State.Wardrobe.Add(Slot, *ActiveOption);
+            else
+                State.Wardrobe.Remove(Slot);
+        }
+    }
+
+    return State;
+}
+}

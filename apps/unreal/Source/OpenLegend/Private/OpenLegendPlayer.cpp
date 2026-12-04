@@ -1,4 +1,5 @@
 #include "OpenLegendPlayer.h"
+#include "OpenLegendShowcase.h"
 #include "Framework/Application/IMenu.h"
 #include "OpenLegendActions.h"
 #include "OpenLegendGlass.h"
@@ -142,6 +143,10 @@ void AOpenLegendPlayer::BeginPlay()
     BuildHud();
     ApplyInputMode();
     ApplyView();
+#if !UE_BUILD_SHIPPING
+    Showcase = MakeShared<FOpenLegendShowcase>();
+    Showcase->Initialize(Scene, ViewCamera);
+#endif
     if (FSlateApplication::IsInitialized())
     {
         auto& Slate = FSlateApplication::Get();
@@ -153,6 +158,10 @@ void AOpenLegendPlayer::BeginPlay()
 
 void AOpenLegendPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
+#if !UE_BUILD_SHIPPING
+    if (Showcase) Showcase->Shutdown();
+    Showcase.Reset();
+#endif
     if (FSlateApplication::IsInitialized())
         FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(ActivationListener);
     ReleaseInput();
@@ -473,7 +482,13 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     if (Steering.ConsumeGestureInterruption()) ReleaseSteering();
     WalkPressedAt = 0;
     bDirectionChanged = false;
-    if (!Steering.HasPose()) return;
+    if (!Steering.HasPose())
+    {
+#if !UE_BUILD_SHIPPING
+        if (Showcase) Showcase->Tick(DeltaSeconds, ActiveSession, false);
+#endif
+        return;
+    }
     FVector Foot;
     double Yaw;
     Steering.Preview(*Scene, Now, Foot, Yaw);
@@ -518,6 +533,13 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
             if (bWasActive) FSlateApplication::Get().SetAllUserFocusToGameViewport();
         }
     }
+#if !UE_BUILD_SHIPPING
+    if (Showcase)
+    {
+        Showcase->Tick(DeltaSeconds, ActiveSession, bHasPresentedWorld);
+        if (Showcase->HasCameraOverride()) Showcase->ApplyCameraOverride(ViewCamera);
+    }
+#endif
 }
 
 void AOpenLegendPlayer::ApplyView()

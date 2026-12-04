@@ -203,6 +203,42 @@ AOpenLegendScene::AOpenLegendScene()
     }
 }
 
+void AOpenLegendScene::BeginPlay()
+{
+    Super::BeginPlay();
+    GraphicsTierHandle = OnOpenLegendGraphicsTierChanged().AddUObject(
+        this, &AOpenLegendScene::RefreshMutableGraphicsTier);
+}
+
+void AOpenLegendScene::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (GraphicsTierHandle.IsValid())
+    {
+        OnOpenLegendGraphicsTierChanged().Remove(GraphicsTierHandle);
+        GraphicsTierHandle.Reset();
+    }
+#if !UE_BUILD_SHIPPING
+    ClearDevCrowd();
+    if (DevHearthLight.IsValid()) DevHearthLight->DestroyComponent();
+    DevHearthLight.Reset();
+#endif
+    Clear();
+    MutableAssets.Reset();
+    Super::EndPlay(Reason);
+}
+
+void AOpenLegendScene::RefreshMutableGraphicsTier()
+{
+    const bool bHighLumen = OpenLegendHighLumenTier();
+    if (OwnArt.Mutable) OwnArt.Mutable->RefreshGraphicsTier(MutableAssets, bHighLumen);
+    for (auto& Entry : Contacts)
+        if (Entry.Value.Art.Mutable) Entry.Value.Art.Mutable->RefreshGraphicsTier(MutableAssets, bHighLumen);
+#if !UE_BUILD_SHIPPING
+    for (auto& Extra : DevCrowd)
+        if (Extra.Mutable) Extra.Mutable->RefreshGraphicsTier(MutableAssets, bHighLumen);
+#endif
+}
+
 bool AOpenLegendScene::FSurface::Contains(const FVector& P) const
 {
     return P.X >= MinX - SeamEpsilon && P.X <= MaxX + SeamEpsilon
@@ -341,15 +377,21 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
     if (auto* SceneWorld = GetWorld(); SceneWorld && Art.IdleTimer.IsValid())
         SceneWorld->GetTimerManager().ClearTimer(Art.IdleTimer);
     RefreshCombatMounts(Art, false);
+    if (Art.Mutable)
+    {
+        Art.Mutable->Destroy();
+        Art.Mutable.Reset();
+    }
     for (const auto& Part : Art.Parts)
         if (Part.IsValid()) Part->DestroyComponent();
     if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();
     if (Art.Illustration.IsValid()) Art.Illustration->DestroyComponent();
-    Art = {};
+    Art = FBodyArt{};
 }
 
 void AOpenLegendScene::UpdatePictureAnimation(FBodyArt& Art)
 {
+    if (Art.Mutable) Art.Mutable->SetAnimationPaused(bPictureAnimationPaused);
     if (!Art.IdleTimer.IsValid()) return;
     if (bPictureAnimationPaused)
     {
@@ -367,6 +409,62 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
 {
     const FString BodyState = String(Row, TEXT("bodyState"));
     const FString Kind = String(Row, TEXT("kind"));
+    const auto& MutableReg = MutableCharacterRegistry();
+    if (bUseArt && BodyState.IsEmpty() && MutableReg.IsConfigured())
+    {
+        const FString AppearanceKey = String(Row, TEXT("appearance"));
+        if (const auto* Profile = MutableReg.Profiles.Find(AppearanceKey))
+        {
+            FMutableWardrobeState Desired = ResolveMutableWardrobeState(MutableReg, *Profile, Row, Height);
+#if !UE_BUILD_SHIPPING
+            if (&Art == &OwnArt && DevOwnMutableOverride.IsSet())
+                Desired = *DevOwnMutableOverride;
+#endif
+            const bool bAlreadyMutable = Art.Mutable && SameWireText(Art.MutableAppearanceKey, AppearanceKey);
+            if (!bAlreadyMutable)
+            {
+                ClearArt(Art);
+                auto NewRuntime = MakeUnique<FMutableCharacterRuntime>();
+                const bool bIsOwn = (&Art == &OwnArt);
+                const bool bReady = NewRuntime->Initialize(
+                    this, GetRootComponent(), MutableReg, MutableAssets, Desired, Art.Parts,
+                    [Weak = TWeakObjectPtr(this), bIsOwn]()
+                    {
+                        if (auto* Self = Weak.Get())
+                        {
+                            if (bIsOwn) Self->RefreshReveal(Self->OwnArt, Self->OwnBody, nullptr);
+                            else
+                            {
+                                for (auto& Pair : Self->Contacts)
+                                    Self->RefreshReveal(Pair.Value.Art, Pair.Value.Mesh.Get(), &Pair.Value.Foot, Pair.Key == Self->HoveredContact);
+                            }
+                        }
+                    });
+                if (bReady)
+                {
+                    Art.Mutable = MoveTemp(NewRuntime);
+                    Art.MutableAppearanceKey = AppearanceKey;
+                    Art.Paths = TEXT("mutable|") + AppearanceKey;
+                    Art.Model = nullptr;
+                    Art.ModelYaw = MutableReg.ModelYaw;
+                    Art.Height = Desired.StatureMetres;
+                    Art.Offset = FVector::ZeroVector;
+                    Art.bLying = false;
+                    Art.Mutable->SetAnimationPaused(bPictureAnimationPaused);
+                    Body.SetVisibility(false);
+                    Body.SetCastShadow(false);
+                    return true;
+                }
+            }
+            else
+            {
+                const bool bHeightChanged = !FMath::IsNearlyEqual(Art.Height, double(Desired.StatureMetres), 1e-4);
+                Art.Mutable->UpdateState(MutableReg, MutableAssets, Desired, Art.Parts);
+                Art.Height = Desired.StatureMetres;
+                return bHeightChanged;
+            }
+        }
+    }
     const bool bAnimalRemains = (BodyState == TEXT("dead") || BodyState == TEXT("rotting"))
         && (Kind == TEXT("animal") || (Kind == TEXT("remains") && String(Row, TEXT("bodyPlan")) == TEXT("quadruped")));
     const FInstalledModel* Model = nullptr;
@@ -552,11 +650,49 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
 
 void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait, bool bForce)
 {
-    if (Art.bLying || (!bForce && Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
-    const bool bChangedClip = bForce || Art.bMoving != bMoving;
+    AnimateBodyGait(Art, bMoving ? EMotionGait::Walk : EMotionGait::Idle, bHoldGait, bForce);
+}
+
+void AOpenLegendScene::AnimateBodyGait(FBodyArt& Art, EMotionGait Gait, bool bHoldGait, bool bForce)
+{
+#if !UE_BUILD_SHIPPING
+    if (&Art == &OwnArt && DevGaitOverride.IsSet())
+    {
+        Gait = *DevGaitOverride;
+        bHoldGait = DevGaitPausePhase >= 0.f;
+    }
+#endif
+    const bool bMoving = Gait != EMotionGait::Idle;
+    if (Art.bLying || (!bForce && Art.Gait == Gait && Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
+    const bool bChangedClip = bForce || Art.Gait != Gait || Art.bMoving != bMoving;
+    Art.Gait = Gait;
     Art.bMoving = bMoving;
     Art.bGaitHeld = bHoldGait;
     if (Art.FittedPhase) return;
+    if (Art.Mutable)
+    {
+        Art.Mutable->SetGait(Gait, bHoldGait, bForce, MutableAssets);
+#if !UE_BUILD_SHIPPING
+        if (&Art == &OwnArt && DevGaitOverride.IsSet() && DevGaitPausePhase >= 0.f)
+        {
+            if (auto* BodySkel = Art.Mutable->GetBodyComponent())
+            {
+                if (auto* Clip = MutableAssets.GetBodyAnim(Gait))
+                {
+                    const float Len = Clip->GetPlayLength();
+                    if (Len > 0.f)
+                    {
+                        const float TimePos = FMath::Clamp(DevGaitPausePhase, 0.f, 1.f) * Len;
+                        BodySkel->SetPosition(TimePos, false);
+                        if (auto* HeadSkel = Art.Mutable->GetHeadComponent(); HeadSkel && HeadSkel->GetAnimationMode() == EAnimationMode::AnimationSingleNode)
+                            HeadSkel->SetPosition(TimePos, false);
+                    }
+                }
+            }
+        }
+#endif
+        return;
+    }
     auto* Clip = bMoving ? Art.Run.Get() : Art.Idle.Get();
     if (!Clip) return;
     for (const auto& Part : Art.Parts)
@@ -592,9 +728,14 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
             : FRotator(0, Yaw + Art.ModelYaw, 0).Quaternion();
         const FVector Origin = At + VisualRotation.RotateVector(Art.Offset);
         for (const auto& Part : Art.Parts)
+        {
+            // Mutable Head, Groom, and ChaosCloth attach hierarchically to BodyComp so
+            // stature scale and world transforms apply strictly once without drift.
+            if (Art.Mutable && Part.Get() != Art.Mutable->GetBodyComponent()) continue;
             if (Part.IsValid() && (Part->GetComponentLocation() != Origin
                 || !Part->GetComponentQuat().Equals(VisualRotation)))
                 Part->SetWorldLocationAndRotation(Origin, VisualRotation);
+        }
     }
 }
 
@@ -627,6 +768,10 @@ void AOpenLegendScene::ClearActors()
     if (OwnBody) OwnBody->DestroyComponent();
     OwnBody = nullptr;
     OwnHeight = OwnWidth = 0;
+    bHasLastOwnFoot = false;
+#if !UE_BUILD_SHIPPING
+    ClearDevCrowd();
+#endif
     Sight.Reset();
     SoundBarriers.Reset();
     Hearing.Reset();
@@ -648,11 +793,17 @@ void AOpenLegendScene::Clear()
 
 void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
 {
+#if !UE_BUILD_SHIPPING
+    if (Clock) LastClockView = Clock;
+#endif
     const auto Policy = Object(Clock, TEXT("daylight"));
-    double Hour, Start, End, Elevation;
-    const bool bHasSun = Number(Clock, TEXT("hour"), Hour) && Number(Policy, TEXT("startHour"), Start)
+    double Hour = 0.0, Start = 0.0, End = 0.0, Elevation = 0.0;
+    bool bHasSun = Number(Clock, TEXT("hour"), Hour) && Number(Policy, TEXT("startHour"), Start)
         && Number(Policy, TEXT("endHour"), End) && Number(Policy, TEXT("noonElevationDegrees"), Elevation)
         && Start != End;
+#if !UE_BUILD_SHIPPING
+    if (bHasSun && DevHourOverride.IsSet()) Hour = *DevHourOverride;
+#endif
     Sky->SetVisibility(bHasSun);
     Horizon->SetVisibility(bHasSun);
     if (!bHasSun)
@@ -1441,14 +1592,28 @@ void AOpenLegendScene::UpdateWalkBlocker(FContact& Contact, const FObject& Row, 
 void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
 {
     if (!OwnBody) return;
-    const FVector Location = ToScene(Foot) + FVector(0, 0, OwnHeight * 50);
+    const FVector SceneFoot = ToScene(Foot);
+    OwnSceneLocation = SceneFoot;
+    OwnSceneYaw = Yaw;
+    const FVector Location = SceneFoot + FVector(0, 0, OwnHeight * 50);
     const FRotator Rotation(0, Yaw, 0);
     const bool bMoved = !OwnBody->GetComponentLocation().Equals(Location, UE_DOUBLE_KINDA_SMALL_NUMBER);
+    const double Now = FPlatformTime::Seconds();
+    EMotionGait Gait = EMotionGait::Idle;
+    if (bMoved)
+    {
+        const double Dt = bHasLastOwnFoot ? FMath::Max(Now - LastOwnMoveTime, 1e-3) : 0.05;
+        const double SpeedMps = bHasLastOwnFoot ? FVector::Dist(LastOwnFoot, Foot) / Dt : 2.0;
+        Gait = SpeedMps >= 3.2 ? EMotionGait::Run : EMotionGait::Walk;
+    }
+    LastOwnFoot = Foot;
+    LastOwnMoveTime = Now;
+    bHasLastOwnFoot = true;
     if (bMoved || !OwnBody->GetComponentRotation().Equals(Rotation))
         PlaceBody(*OwnBody, OwnArt, Foot, OwnHeight, Yaw);
     else if (!OwnArt.Parts.IsEmpty())
-        PlaceBodyArt(OwnArt, ToScene(Foot), Yaw);
-    AnimateBody(OwnArt, bMoved);
+        PlaceBodyArt(OwnArt, SceneFoot, Yaw);
+    AnimateBodyGait(OwnArt, Gait);
     TickOwnCombatAnimation();
 }
 
@@ -1835,3 +2000,176 @@ FString AOpenLegendScene::BlockerAt(const FHitResult& Hit) const
     if (const auto* Id = PickableBlockers.Find(Hit.GetComponent())) return *Id;
     return {};
 }
+
+#if !UE_BUILD_SHIPPING
+void AOpenLegendScene::SetDevMutableOverride(const TOptional<FMutableWardrobeState>& Override)
+{
+    DevOwnMutableOverride = Override;
+    const auto& MutableReg = MutableCharacterRegistry();
+    if (!OwnArt.Mutable || !MutableReg.IsConfigured()) return;
+    if (Override.IsSet())
+    {
+        OwnArt.Mutable->UpdateState(MutableReg, MutableAssets, *Override, OwnArt.Parts, true);
+        OwnArt.Height = Override->StatureMetres;
+    }
+}
+
+void AOpenLegendScene::SetDevGaitOverride(TOptional<EMotionGait> Override, float PausePhase)
+{
+    DevGaitOverride = Override;
+    DevGaitPausePhase = PausePhase;
+    AnimateBodyGait(OwnArt, Override.Get(EMotionGait::Idle), PausePhase >= 0.f, true);
+    for (auto& Extra : DevCrowd)
+        AnimateBodyGait(Extra, Override.Get(EMotionGait::Idle), PausePhase >= 0.f, true);
+}
+
+void AOpenLegendScene::SetDevTimeOfDayOverride(TOptional<double> HourOverride, bool bForceHearthLight)
+{
+    DevHourOverride = HourOverride;
+    bDevForceHearthLight = bForceHearthLight;
+    if (LastClockView) UpdateDaylight(LastClockView);
+    RefreshDevHearthLight();
+}
+
+void AOpenLegendScene::RefreshDevHearthLight()
+{
+    if (!bDevForceHearthLight)
+    {
+        if (DevHearthLight.IsValid()) DevHearthLight->DestroyComponent();
+        DevHearthLight.Reset();
+        return;
+    }
+    FVector HearthScenePos = OwnSceneLocation + FVector(120.0, 90.0, 80.0);
+    // Prefer the real wayside hearth contact location when present in the scene.
+    for (const auto& Entry : Contacts)
+    {
+        const FString Kind = String(Entry.Value.Projection, TEXT("kind"));
+        const FString Sub = String(Entry.Value.Projection, TEXT("subtype"));
+        if (Kind == TEXT("station") && Sub == TEXT("campfire"))
+        {
+            HearthScenePos = ToScene(Entry.Value.Foot) + FVector(0.0, 0.0, 80.0);
+            break;
+        }
+    }
+    auto* Light = DevHearthLight.Get();
+    if (!Light)
+    {
+        Light = NewObject<UPointLightComponent>(this);
+        Light->SetMobility(EComponentMobility::Movable);
+        Light->SetupAttachment(GetRootComponent());
+        Light->SetLightColor(FLinearColor(1.f, 0.42f, 0.14f));
+        Light->SetUseInverseSquaredFalloff(false);
+        Light->SetIntensityUnits(ELightUnits::Unitless);
+        Light->SetLightFalloffExponent(3.2f);
+        Light->SetIntensity(3.4f);
+        Light->SetAttenuationRadius(800.f);
+        Light->SetSourceRadius(12.f);
+        Light->SetCastShadows(true);
+        Light->RegisterComponent();
+        DevHearthLight = Light;
+    }
+    Light->SetWorldLocation(HearthScenePos);
+}
+
+void AOpenLegendScene::ClearDevCrowd()
+{
+    for (auto& Extra : DevCrowd) ClearArt(Extra);
+    DevCrowd.Reset();
+}
+
+void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
+{
+    ClearDevCrowd();
+    const int32 Count = FMath::Clamp(ExtraCount, 0, 3);
+    const auto& MutableReg = MutableCharacterRegistry();
+    if (Count <= 0 || !MutableReg.IsConfigured() || !OwnBody) return;
+
+    struct FCrowdSpec
+    {
+        FVector OffsetCm;
+        float Muscle, Fullness, Stature;
+        const TCHAR* Dye;
+        TArray<TPair<const TCHAR*, const TCHAR*>> Slots;
+    };
+    const FCrowdSpec Specs[3] = {
+        {FVector(-95.0, 125.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
+            {TEXT("Wardrobe_Torso"), TEXT("g01_LinenTunic")},
+            {TEXT("Wardrobe_Vest"), TEXT("g02_ScoutVest")},
+            {TEXT("Wardrobe_Legs"), TEXT("g03_Trousers")},
+            {TEXT("Wardrobe_Boots"), TEXT("g04_ScoutBoots")},
+            {TEXT("Wardrobe_Cloak"), TEXT("g05_HoodedCloak")},
+        }},
+        {FVector(-120.0, -125.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
+            {TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass")},
+            {TEXT("Wardrobe_Legs"), TEXT("a01_RangerLegs")},
+            {TEXT("Wardrobe_Boots"), TEXT("a01_RangerBoots")},
+            {TEXT("Wardrobe_Hands"), TEXT("a01_GlovesBracers")},
+            {TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl")},
+        }},
+        {FVector(-210.0, 15.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
+            {TEXT("Wardrobe_Torso"), TEXT("p01_ArmingDoubletMail")},
+            {TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate")},
+            {TEXT("Wardrobe_MailSkirt"), TEXT("p01_MailSkirt")},
+            {TEXT("Wardrobe_Legs"), TEXT("p01_LegPlateSabatons")},
+            {TEXT("Wardrobe_Hands"), TEXT("p01_Gauntlets30")},
+            {TEXT("Wardrobe_Head"), TEXT("p01_HelmClosed")},
+        }},
+    };
+
+    const FQuat HeadingQ = FRotator(0.0, OwnSceneYaw, 0.0).Quaternion();
+    for (int32 I = 0; I < Count; ++I)
+    {
+        const auto& Spec = Specs[I];
+        FMutableWardrobeState State;
+        State.MuscleMass = Spec.Muscle;
+        State.Fullness = Spec.Fullness;
+        State.StatureMetres = Spec.Stature;
+        State.bShowHair = true;
+        State.WearAmount = 0.25f;
+        if (const FLinearColor* Dye = MutableReg.DyePresets.Find(Spec.Dye))
+            State.PrimaryDyeTint = *Dye;
+        for (const auto& Pair : Spec.Slots)
+            State.Wardrobe.Add(Pair.Key, Pair.Value);
+
+        FBodyArt& Extra = DevCrowd.Emplace_GetRef();
+        auto Runtime = MakeUnique<FMutableCharacterRuntime>();
+        if (Runtime->Initialize(this, GetRootComponent(), MutableReg, MutableAssets, State, Extra.Parts, {}))
+        {
+            Extra.Mutable = MoveTemp(Runtime);
+            Extra.ModelYaw = MutableReg.ModelYaw;
+            Extra.Height = State.StatureMetres;
+            const FVector WorldFoot = OwnSceneLocation + HeadingQ.RotateVector(Spec.OffsetCm);
+            PlaceBodyArt(Extra, WorldFoot, OwnSceneYaw);
+        }
+    }
+}
+
+bool AOpenLegendScene::AreAllMutableCharactersReady() const
+{
+    if (OwnArt.Mutable && (!OwnArt.Mutable->HasCompletedFirstUpdate() || OwnArt.Mutable->IsUpdateInFlight()))
+        return false;
+    for (const auto& Entry : Contacts)
+        if (Entry.Value.Art.Mutable && (!Entry.Value.Art.Mutable->HasCompletedFirstUpdate() || Entry.Value.Art.Mutable->IsUpdateInFlight()))
+            return false;
+    for (const auto& Extra : DevCrowd)
+        if (Extra.Mutable && (!Extra.Mutable->HasCompletedFirstUpdate() || Extra.Mutable->IsUpdateInFlight()))
+            return false;
+    return true;
+}
+
+int32 AOpenLegendScene::ActiveMutableCharacterCount() const
+{
+    int32 Total = OwnArt.Mutable ? 1 : 0;
+    for (const auto& Entry : Contacts)
+        if (Entry.Value.Art.Mutable) ++Total;
+    for (const auto& Extra : DevCrowd)
+        if (Extra.Mutable) ++Total;
+    return Total;
+}
+
+TOptional<FMutableWardrobeState> AOpenLegendScene::CurrentOwnMutableState() const
+{
+    if (OwnArt.Mutable) return OwnArt.Mutable->CurrentState();
+    return {};
+}
+#endif

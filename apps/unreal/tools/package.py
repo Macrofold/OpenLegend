@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 import platform
 import plistlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -63,9 +64,10 @@ WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
 MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
 COMBAT_ART = "tools/prepare_combat_art.py"
+STAGE_RUNTIME_CHARACTERS = "tools/stage_runtime_characters.py"
 COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment"))
 SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
-                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART)
+                WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART, STAGE_RUNTIME_CHARACTERS)
 
 
 def capture(*command, env=None):
@@ -130,7 +132,7 @@ def native_target():
     if sys.platform == "darwin" and machine == "arm64":
         return "Mac", "arm64", "RunUAT.sh", "UnrealEditor-Cmd"
     if sys.platform == "win32" and machine in {"amd64", "x86_64"}:
-        return "Win64", "x64", "RunUAT.bat", "UnrealEditor.exe"
+        return "Win64", "x64", "RunUAT.bat", "UnrealEditor-Cmd.exe"
     raise ValueError("Use native Python on an Apple Silicon Mac or x64 Windows build host.")
 
 
@@ -143,9 +145,67 @@ def tool_environment():
         "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "SYSTEMDRIVE",
         "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS",
         "DEVELOPER_DIR", "VISUALSTUDIOVERSION", "VCTOOLSVERSION", "WINDOWSSDKVERSION", "INCLUDE",
-        "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR",
+        "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR", "OPEN_LEGEND_ASSET_WORKSPACE",
     }
     return {key: value for key, value in os.environ.items() if key.upper() in allowed}
+
+
+def _win_to_wsl_path(value):
+    text = str(value)
+    match = re.match(r"^([A-Za-z]):[\\/](.*)$", text)
+    if not match:
+        return text
+    drive = match.group(1).lower()
+    rest = match.group(2).replace("\\", "/")
+    return f"/mnt/{drive}/{rest}"
+
+
+def _resolve_wsl_js_cwd():
+    if (REPO / "node_modules" / ".bin" / "tsx").exists():
+        return _win_to_wsl_path(REPO)
+    # On Windows worktrees that share WSL developer dependencies, reuse the sibling checkout's node_modules.
+    probe = subprocess.run(
+        ["wsl.exe", "-e", "bash", "-c",
+         'for d in "$HOME/src/OpenLegend" "$HOME/OpenLegend" "/mnt/c/dev/OpenLegend"; do '
+         'if [ -x "$d/node_modules/.bin/tsx" ]; then echo "$d"; exit 0; fi; done'],
+        text=True, capture_output=True, check=False,
+    )
+    found = probe.stdout.strip().splitlines()
+    if found:
+        return found[0]
+    return _win_to_wsl_path(REPO)
+
+
+def run_js_tool(tool_name, arguments, *, env, stdout, stderr=subprocess.STDOUT, timeout=None, capture_text=False):
+    native = shutil.which(tool_name, path=env.get("PATH"))
+    if native:
+        cmd = build_command(native, arguments, env) if tool_name == "pnpm" else [native, *arguments]
+        if capture_text:
+            return subprocess.run(cmd, cwd=REPO, env=env, text=True, stdout=subprocess.PIPE, check=True, timeout=timeout)
+        return subprocess.run(cmd, cwd=REPO, env=env, stdout=stdout, stderr=stderr, check=True, timeout=timeout)
+
+    if sys.platform == "win32" and shutil.which("wsl.exe"):
+        wsl_cwd = _resolve_wsl_js_cwd()
+        wsl_args = [_win_to_wsl_path(arg) for arg in arguments]
+        quoted = " ".join(shlex.quote(part) for part in (tool_name, *wsl_args))
+        shell_cmd = (
+            'export PATH="$HOME/.local/bin:$PATH"; '
+            'export PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="${PLAYWRIGHT_HOST_PLATFORM_OVERRIDE:-ubuntu24.04-x64}"; '
+            'if [ -d "$HOME/.cache/pw-libs/root/usr/lib/x86_64-linux-gnu" ]; then '
+            'export LD_LIBRARY_PATH="$HOME/.cache/pw-libs/root/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"; fi; '
+            f'cd {shlex.quote(wsl_cwd)} && {quoted}'
+        )
+        if capture_text:
+            return subprocess.run(
+                ["wsl.exe", "-e", "bash", "-c", shell_cmd],
+                text=True, stdout=subprocess.PIPE, check=True, timeout=timeout,
+            )
+        return subprocess.run(
+            ["wsl.exe", "-e", "bash", "-c", shell_cmd],
+            stdout=stdout, stderr=stderr, check=True, timeout=timeout,
+        )
+
+    raise ValueError(f"Install the repository's developer dependencies ({tool_name}) to prepare the current public art.")
 
 
 def toolchain(target, env):
@@ -355,9 +415,6 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     selected = work / "selected-art.json"
     selected.write_text(json.dumps({"release": index["release"], "files": inputs}), encoding="utf-8")
     workspace = work / "art-source"
-    pnpm = shutil.which("pnpm", path=env.get("PATH"))
-    if not pnpm:
-        raise ValueError("Install the repository's developer dependencies to prepare the current public art.")
     # This recipe selects development.json. Its public blobs live under /development.
     public_config = json.loads(capture("git", "-C", REPO, "show", f"{revision}:assets/config.json"))
     public_config["runtimeEnvironment"] = "development"
@@ -366,10 +423,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     args = ["exec", "tsx", "scripts/assets.ts", "workspace", "--public", "--config", str(delivery), "--index",
             str(selected), "--all", "--output", str(workspace)]
     with log.open("wb") as output:
-        subprocess.run(
-            build_command(pnpm, args, env),
-            cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
-        )
+        run_js_tool("pnpm", args, env=env, stdout=output)
 
     # The bundled game's hearth has original procedural art in the client source.
     # Bake exactly that revision's frames alongside the released art.
@@ -378,8 +432,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     drawings = work / "art.ts"
     drawings.write_text(capture("git", "-C", REPO, "show", f"{revision}:apps/client/src/art.ts"), encoding="utf-8")
     with log.open("ab") as output:
-        subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
-                       cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
+        run_js_tool("node", [str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
+                    env=env, stdout=output, timeout=60)
     illustrations = {key: str(workspace / source) for key, source in recipe["illustrations"].items()}
     illustrations.update({"station:campfire": str(work / "hearth-cold.png"),
                           "station:campfire#lit": str(work / "hearth-lit.png"),
@@ -394,8 +448,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         key: str(workspace / source) for key, source in mercenary.items()
     }}), encoding="utf-8")
     assembled = work / "Peacock.glb"
-    result = subprocess.run(["node", str(project / MERCENARY_IMPORT), str(parts), str(assembled)],
-                            cwd=REPO, text=True, stdout=subprocess.PIPE, env=env, check=True)
+    result = run_js_tool("node", [str(project / MERCENARY_IMPORT), str(parts), str(assembled)],
+                         env=env, stdout=None, capture_text=True)
     mercenary_height = float(result.stdout)
     models["mercenary-model"] = str(assembled)
     heights = {key: mercenary_height if key == "mercenary-model" else neutral_model_height(
@@ -564,9 +618,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     crest_plan = work / "crest-images.json"
     crest_plan.write_text(json.dumps(crest_images), encoding="utf-8")
     with log.open("ab") as output:
-        subprocess.run(["node", str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens),
-                        str(crest_plan)], cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
-                       check=True, timeout=120)
+        run_js_tool("node", [str(project / GLASS_RENDER), str(glass_recipe), str(interface), str(hud_tokens),
+                             str(crest_plan)], env=env, stdout=output, timeout=120)
     for family, source in menu_fonts.items():
         with TTFont(workspace / source) as font:
             font.flavor = None
@@ -691,6 +744,102 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     }, notices
 
 
+def prepare_mutable_characters(work, project, editor, env, log, studio_content):
+    """Stage and sanitize UE 5.8 Mutable character & modular wardrobe assets into /Game/."""
+    recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
+    cfg = recipe.get("mutableCharacters")
+    if not cfg:
+        return None
+    art_tools = REPO / "apps" / "unreal" / "Plugins" / "OpenLegendArtTools"
+    if not art_tools.is_dir():
+        raise ValueError(f"Missing OpenLegendArtTools plugin required for offline Mutable staging: {art_tools}")
+    sys.path.insert(0, str(project / "tools"))
+    import stage_runtime_characters
+
+    stage_receipt = stage_runtime_characters.stage_and_sanitize(
+        engine_editor_cmd=editor,
+        studio_content=studio_content,
+        target_content=project / "Content",
+        art_tools_plugin=art_tools,
+        work_dir=work,
+        log_path=log,
+        env=env,
+    )
+
+    config = project / "Config" / "DefaultGame.ini"
+    contents = config.read_text(encoding="utf-8")
+    cook = "[/Script/UnrealEd.ProjectPackagingSettings]\n"
+    for folder in ("/Game/Characters", "/Game/Wardrobe"):
+        entry = f'+DirectoriesToAlwaysCook=(Path="{folder}")\n'
+        if entry not in contents:
+            contents = contents.replace(cook, cook + entry, 1)
+
+    lines = [contents.rstrip()]
+    if "[OpenLegend.Art]" not in contents:
+        lines.extend(["", "[OpenLegend.Art]"])
+
+    scalar_map = (
+        ("MutableCharacterObject", "characterObject"),
+        ("MutableFallbackObject", "fallbackObject"),
+        ("MutableIdleAnim", "idleAnim"),
+        ("MutableWalkAnim", "walkAnim"),
+        ("MutableRunAnim", "runAnim"),
+        ("MutableHeadIdleAnim", "headIdleAnim"),
+        ("MutableHeadWalkAnim", "headWalkAnim"),
+        ("MutableHeadRunAnim", "headRunAnim"),
+        ("MutableHeadSyncAnimBP", "headSyncAnimBP"),
+        ("MutablePlateRbanAnimBP", "plateRbanAnimBP"),
+        ("MutablePlateRbanPhysics", "plateRbanPhysics"),
+        ("MutableBodyPhysics", "bodyPhysics"),
+        ("MutableWetStatusId", "wetStatusId"),
+    )
+    for ini_key, json_key in scalar_map:
+        val = cfg.get(json_key)
+        if val:
+            lines.append(f"{ini_key}={json.dumps(val)}")
+    if "referenceHeightCm" in cfg:
+        lines.append(f"MutableReferenceHeightCm={cfg['referenceHeightCm']}")
+    if "modelYaw" in cfg:
+        lines.append(f"MutableModelYaw={cfg['modelYaw']}")
+
+    groom_map = (
+        ("MutableGroomEyebrows", "eyebrows"),
+        ("MutableGroomEyelashes", "eyelashes"),
+        ("MutableGroomHair", "hair"),
+        ("MutableGroomHairHatFlat", "hairHatFlat"),
+    )
+    grooms = cfg.get("grooms", {})
+    for ini_key, gkey in groom_map:
+        parts = grooms.get(gkey)
+        if parts:
+            lines.append(f"{ini_key}={json.dumps('|'.join(parts))}")
+
+    for slot_opt, asset_path in cfg.get("chaosCloth", {}).items():
+        lines.append(f"+MutableChaosCloth={json.dumps(f'{slot_opt}|{asset_path}')}")
+    for dye_name, rgba in cfg.get("dyes", {}).items():
+        csv = ",".join(f"{float(c):.4f}" for c in rgba)
+        lines.append(f"+MutableDye={json.dumps(f'{dye_name}|{csv}')}")
+    for appearance, prof in cfg.get("profiles", {}).items():
+        wardrobe_csv = ",".join(f"{slot}:{opt}" for slot, opt in prof.get("wardrobe", {}).items())
+        fields = [
+            appearance,
+            f"{float(prof.get('muscleMass', 0.5)):.4f}",
+            f"{float(prof.get('fullness', 0.0)):.4f}",
+            f"{float(prof.get('statureMetres', 1.78)):.4f}",
+            "1" if prof.get("showHair", True) else "0",
+            str(prof.get("dye", "")),
+            f"{float(prof.get('wear', 0.0)):.4f}",
+            wardrobe_csv,
+        ]
+        lines.append(f"+MutableProfile={json.dumps('|'.join(fields))}")
+    for def_id, pair in cfg.get("equipment", {}).items():
+        if len(pair) == 2:
+            lines.append(f"+MutableEquipment={json.dumps(f'{def_id}|{pair[0]}|{pair[1]}')}")
+
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return stage_receipt
+
+
 def game_executable(package, target, config, env):
     # Unreal decorates non-Development build products with platform and
     # configuration, including the Mac app bundle copied into the archive.
@@ -773,6 +922,16 @@ def build(options):
                     work, project, platform_directory / editor_path, receipt["sourceCommit"],
                     env, output / "art-import.log", options.combat_fit_plan,
                 )
+                studio_content = options.ue5_character_studio
+                if studio_content is None and env.get("OPEN_LEGEND_ASSET_WORKSPACE"):
+                    candidate = Path(env["OPEN_LEGEND_ASSET_WORKSPACE"]) / "ue5-body-v1" / "studio_project" / "Content"
+                    if candidate.is_dir():
+                        studio_content = candidate
+                if studio_content is not None:
+                    receipt["mutableCharacters"] = prepare_mutable_characters(
+                        work, project, platform_directory / editor_path, env,
+                        output / "mutable-stage.log", studio_content.expanduser().resolve(strict=True),
+                    )
             receipt["projectFiles"] = files(project)
             package = work / "archive"
             status = run_uat(
@@ -817,6 +976,8 @@ def main():
     parser.add_argument("--world", required=True, help="Expected world served by that origin")
     parser.add_argument("--without-art", action="store_true", help="Build with geometry placeholders for local debugging.")
     parser.add_argument("--combat-fit-plan", type=Path, help="Authored fit plan for selected imported appearances.")
+    parser.add_argument("--ue5-character-studio", type=Path,
+                        help="External UE 5.8 studio Content directory to stage & sanitize /Game/Characters and /Game/Wardrobe.")
     parser.add_argument("--development", action="store_true", help="Cook a Development build that can reach explicit local play")
     parser.add_argument("--revision", default="HEAD", help="Commit containing the Unreal project")
     try:

@@ -14,6 +14,148 @@
 
 namespace OpenLegend
 {
+namespace
+{
+FMutableGroomSpec ParseGroomSpec(const TCHAR* Section, const TCHAR* Key)
+{
+    FMutableGroomSpec Spec;
+    FString Raw;
+    if (!GConfig || !GConfig->GetString(Section, Key, Raw, GGameIni) || Raw.IsEmpty()) return Spec;
+    TArray<FString> Parts;
+    Raw.ParseIntoArray(Parts, TEXT("|"), false);
+    if (Parts.IsValidIndex(0)) Spec.AssetPath = Parts[0];
+    if (Parts.IsValidIndex(1)) Spec.BindingPath = Parts[1];
+    if (Parts.IsValidIndex(2)) Spec.StrandsMaterialPath = Parts[2];
+    if (Parts.IsValidIndex(3)) Spec.CardsMaterialPath = Parts[3];
+    return Spec;
+}
+
+bool ParseColorRgba(const FString& Csv, FLinearColor& OutColor)
+{
+    TArray<FString> Comps;
+    Csv.ParseIntoArray(Comps, TEXT(","), true);
+    if (Comps.Num() < 3) return false;
+    OutColor = FLinearColor(
+        FCString::Atof(*Comps[0]),
+        FCString::Atof(*Comps[1]),
+        FCString::Atof(*Comps[2]),
+        Comps.IsValidIndex(3) ? FCString::Atof(*Comps[3]) : 1.0f);
+    return true;
+}
+}
+
+const FMutableCharacterRegistry& MutableCharacterRegistry()
+{
+    static const FMutableCharacterRegistry Registry = []
+    {
+        FMutableCharacterRegistry Out;
+        if (!GConfig) return Out;
+        const TCHAR* Section = TEXT("OpenLegend.Art");
+        GConfig->GetString(Section, TEXT("MutableCharacterObject"), Out.CharacterObjectPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableFallbackObject"), Out.FallbackObjectPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableIdleAnim"), Out.IdleAnimPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableWalkAnim"), Out.WalkAnimPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableRunAnim"), Out.RunAnimPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableHeadIdleAnim"), Out.HeadIdleAnimPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableHeadWalkAnim"), Out.HeadWalkAnimPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableHeadRunAnim"), Out.HeadRunAnimPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableHeadSyncAnimBP"), Out.HeadSyncAnimBPPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutablePlateRbanAnimBP"), Out.PlateRbanAnimBPPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutablePlateRbanPhysics"), Out.PlateRbanPhysicsPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableBodyPhysics"), Out.BodyPhysicsPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableWetStatusId"), Out.WetStatusId, GGameIni);
+        double RefHeight = 203.19;
+        if (GConfig->GetDouble(Section, TEXT("MutableReferenceHeightCm"), RefHeight, GGameIni) && RefHeight > 50.0)
+            Out.ReferenceHeightCm = RefHeight;
+        double Yaw = -90.0;
+        if (GConfig->GetDouble(Section, TEXT("MutableModelYaw"), Yaw, GGameIni) && FMath::IsFinite(Yaw))
+            Out.ModelYaw = Yaw;
+
+        Out.Eyebrows = ParseGroomSpec(Section, TEXT("MutableGroomEyebrows"));
+        Out.Eyelashes = ParseGroomSpec(Section, TEXT("MutableGroomEyelashes"));
+        Out.Hair = ParseGroomSpec(Section, TEXT("MutableGroomHair"));
+        Out.HairHatFlat = ParseGroomSpec(Section, TEXT("MutableGroomHairHatFlat"));
+
+        TArray<FString> Entries;
+        GConfig->GetArray(Section, TEXT("MutableChaosCloth"), Entries, GGameIni);
+        for (const FString& Entry : Entries)
+        {
+            FString Key, AssetPath;
+            if (Entry.Split(TEXT("|"), &Key, &AssetPath) && !Key.IsEmpty() && !AssetPath.IsEmpty())
+                Out.ChaosClothPairings.Add(Key, AssetPath);
+        }
+
+        Entries.Reset();
+        GConfig->GetArray(Section, TEXT("MutableDye"), Entries, GGameIni);
+        for (const FString& Entry : Entries)
+        {
+            FString Name, Rgba;
+            FLinearColor Color;
+            if (Entry.Split(TEXT("|"), &Name, &Rgba) && ParseColorRgba(Rgba, Color))
+                Out.DyePresets.Add(Name, Color);
+        }
+
+        // Format: appearance|muscle|fullness|statureM|showHair|dyeName|wear|slot:option,slot:option[|melaninRgba|undertoneRgba|irisRgba]
+        Entries.Reset();
+        GConfig->GetArray(Section, TEXT("MutableProfile"), Entries, GGameIni);
+        for (const FString& Entry : Entries)
+        {
+            TArray<FString> Parts;
+            Entry.ParseIntoArray(Parts, TEXT("|"), false);
+            if (Parts.Num() < 8 || Parts[0].IsEmpty()) continue;
+            FMutableCharacterProfile Profile;
+            Profile.MuscleMass = FMath::Clamp(FCString::Atof(*Parts[1]), 0.0f, 1.0f);
+            Profile.Fullness = FMath::Clamp(FCString::Atof(*Parts[2]), 0.0f, 1.0f);
+            Profile.StatureMetres = FMath::Clamp(FCString::Atof(*Parts[3]), 1.4f, 2.2f);
+            Profile.bShowHair = Parts[4] == TEXT("1") || Parts[4].Equals(TEXT("true"), ESearchCase::IgnoreCase);
+            Profile.DyeName = Parts[5];
+            Profile.WearAmount = FMath::Clamp(FCString::Atof(*Parts[6]), 0.0f, 1.0f);
+            if (!Parts[7].IsEmpty())
+            {
+                TArray<FString> Pairs;
+                Parts[7].ParseIntoArray(Pairs, TEXT(","), true);
+                for (const FString& Pair : Pairs)
+                {
+                    FString Slot, Option;
+                    if (Pair.Split(TEXT(":"), &Slot, &Option) && !Slot.IsEmpty() && !Option.IsEmpty())
+                        Profile.DefaultWardrobe.Add(Slot, Option);
+                }
+            }
+            if (Parts.IsValidIndex(8) && !Parts[8].IsEmpty()) ParseColorRgba(Parts[8], Profile.MelaninTint);
+            if (Parts.IsValidIndex(9) && !Parts[9].IsEmpty()) ParseColorRgba(Parts[9], Profile.UndertoneTint);
+            if (Parts.IsValidIndex(10) && !Parts[10].IsEmpty()) ParseColorRgba(Parts[10], Profile.IrisTint);
+            Out.Profiles.Add(Parts[0], MoveTemp(Profile));
+        }
+
+        // Format: itemDefinitionId|WardrobeSlot|OptionName
+        Entries.Reset();
+        GConfig->GetArray(Section, TEXT("MutableEquipment"), Entries, GGameIni);
+        for (const FString& Entry : Entries)
+        {
+            TArray<FString> Parts;
+            Entry.ParseIntoArray(Parts, TEXT("|"), false);
+            if (Parts.Num() == 3 && !Parts[0].IsEmpty() && !Parts[1].IsEmpty() && !Parts[2].IsEmpty())
+                Out.EquipmentByDefinition.Add(Parts[0], FMutableEquipmentOption{Parts[1], Parts[2]});
+        }
+
+        // Format: equipmentPortId|WardrobeSlot1,WardrobeSlot2
+        Entries.Reset();
+        GConfig->GetArray(Section, TEXT("MutablePortSlots"), Entries, GGameIni);
+        for (const FString& Entry : Entries)
+        {
+            FString PortId, SlotsCsv;
+            if (Entry.Split(TEXT("|"), &PortId, &SlotsCsv) && !PortId.IsEmpty() && !SlotsCsv.IsEmpty())
+            {
+                TArray<FString> Slots;
+                SlotsCsv.ParseIntoArray(Slots, TEXT(","), true);
+                if (!Slots.IsEmpty()) Out.PortToWardrobeSlots.Add(PortId, MoveTemp(Slots));
+            }
+        }
+        return Out;
+    }();
+    return Registry;
+}
+
 bool IsInstalledArtRelease(const FObject& Release)
 {
     if (!Release || !GConfig) return false;

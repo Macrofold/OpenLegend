@@ -8,7 +8,8 @@ public class OpenLegend : ModuleRules
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "Json" });
         PrivateDependencyModuleNames.AddRange(new[]
         {
-            "EnhancedInput", "HTTP", "InputCore", "Networking", "ProceduralMeshComponent",
+            "ChaosClothAssetEngine", "CustomizableObject", "EnhancedInput", "HairStrandsCore",
+            "HTTP", "InputCore", "Networking", "ProceduralMeshComponent", "RenderCore", "RHI",
             "Slate", "SlateCore", "Sockets", "SSL"
         });
         // Installed modular editors skip the bundled curl module's private

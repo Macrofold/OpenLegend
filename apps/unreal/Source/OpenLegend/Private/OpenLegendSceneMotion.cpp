@@ -247,23 +247,26 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
             FVector Foot = Body.ShownFoot;
             TOptional<double> TravelYaw;
             EvaluateWitnessedPath(Path->Points, Path->At, Foot, &TravelYaw);
+            const double StepMetres = FVector::Dist(Body.ShownFoot, Foot);
             bMoved = !Foot.Equals(Body.ShownFoot, UE_DOUBLE_KINDA_SMALL_NUMBER);
             Body.ShownFoot = Foot;
             if (bMoved)
             {
-                AnimateBody(Body.Art, true);
+                const double SpeedMps = DeltaSeconds > 1e-4 ? StepMetres / DeltaSeconds : 0.0;
+                const EMotionGait Gait = SpeedMps >= 3.2 ? EMotionGait::Run : EMotionGait::Walk;
+                AnimateBodyGait(Body.Art, Gait);
                 if (TravelYaw) TurnBodyArt(Body, *TravelYaw);
             }
             else if (Path->At > PreviousAt || !Body.bObservedMoving)
             {
-                AnimateBody(Body.Art, false);
+                AnimateBodyGait(Body.Art, EMotionGait::Idle);
                 TurnBodyArt(Body, ToSceneYaw(Body.Heading));
             }
             else if (!bHasTravel && Body.Art.bMoving)
             {
                 // The stream has not confirmed a stop. Hold the last gait
                 // pose without starting the run loop over on the next leg.
-                AnimateBody(Body.Art, true, true);
+                AnimateBodyGait(Body.Art, Body.Art.Gait == EMotionGait::Idle ? EMotionGait::Walk : Body.Art.Gait, true);
             }
         }
         if (Body.bArtOnlyTurn)

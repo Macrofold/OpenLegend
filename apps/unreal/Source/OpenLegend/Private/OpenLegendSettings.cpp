@@ -53,6 +53,11 @@ struct FPreferences
     }
 };
 FPreferences& Prefs(){static FPreferences P;return P;}
+FSimpleMulticastDelegate& GraphicsTierDelegate()
+{
+    static FSimpleMulticastDelegate Delegate;
+    return Delegate;
+}
 void ApplyTierSetting(bool bHighLumen)
 {
     if (auto* G = UGameUserSettings::GetGameUserSettings())
@@ -69,6 +74,7 @@ void ApplyTierSetting(bool bHighLumen)
     SetGraphicsCVar(TEXT("r.ReflectionMethod"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.Lumen.Reflections.Allow"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.HairStrands.Strands"), bHighLumen ? 1 : 0);
+    GraphicsTierDelegate().Broadcast();
 }
 TSharedRef<STextBlock> Words(const FString& Value,bool Heading=false)
 {
@@ -230,7 +236,7 @@ private:
             Add(Words(TEXT("Graphics"),true));
             Options(TEXT("Rendering quality"),{{TEXT("Economy"),0.f},{TEXT("High (Lumen)"),1.f}},
                 []{return Prefs().HighLumenTier?1.f:0.f;},
-                [](float V){const bool bHigh=V>0.5f;Prefs().HighLumenTier=bHigh;Prefs().Save();ApplyTierSetting(bHigh);});
+                [](float V){SetOpenLegendGraphicsTier(V>0.5f);});
             Add(Words(TEXT("High (Lumen) turns on dynamic lighting and detailed hair for close inspection; Economy stays the default.")));
             Options(TEXT("Shadow quality"),{{TEXT("Economy"),1},{TEXT("Detailed"),3}},
                 []{const auto* G=UGameUserSettings::GetGameUserSettings();return G&&G->GetShadowQuality()>=2?3.f:1.f;},
@@ -285,7 +291,15 @@ float OpenLegendHudScale(FVector2D Size)
 bool OpenLegendCaptionTimersPaused(){return Prefs().Paused;}
 float OpenLegendCaptionReadingScale(){return Prefs().Reading;}
 bool OpenLegendShowFrameRate(){return Prefs().Rate;}
+bool OpenLegendHighLumenTier(){return Prefs().HighLumenTier;}
+void SetOpenLegendGraphicsTier(bool bHighLumen)
+{
+    Prefs().HighLumenTier=bHighLumen;
+    Prefs().Save();
+    ApplyTierSetting(bHighLumen);
+}
 void ApplyOpenLegendGraphicsTier(){ApplyTierSetting(Prefs().HighLumenTier);}
+FSimpleMulticastDelegate& OnOpenLegendGraphicsTierChanged(){return GraphicsTierDelegate();}
 TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session,TSharedRef<SWidget> Controls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal)
 { return SNew(SSettings).Camera(Controls).Session(&Session).ApplyReveal(MoveTemp(ApplyReveal)); }
