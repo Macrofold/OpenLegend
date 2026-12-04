@@ -35,12 +35,14 @@
 #include "MuCOE/Nodes/CustomizableObjectNode.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
+#include "PointWeightMap.h"
 #include "Rendering/SkeletalMeshLODRenderData.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "SkeletalMeshAttributes.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 #include "UObject/UnrealType.h"
+#include "Utils/ClothingMeshUtils.h"
 #endif
 
 #if WITH_EDITOR
@@ -104,81 +106,6 @@ UEdGraphPin* FindPinBySpec(UEdGraphNode* Node, EEdGraphPinDirection Dir, const F
         return CatMatches[0];
     }
     return nullptr;
-}
-
-void ComputeClosestPointOnTriangle(
-    const FVector3f& P,
-    const FVector3f& A,
-    const FVector3f& B,
-    const FVector3f& C,
-    FVector3f& OutClosest,
-    FVector3f& OutBary)
-{
-    const FVector3f AB = B - A;
-    const FVector3f AC = C - A;
-    const FVector3f AP = P - A;
-
-    const float D1 = FVector3f::DotProduct(AB, AP);
-    const float D2 = FVector3f::DotProduct(AC, AP);
-    if (D1 <= 0.f && D2 <= 0.f)
-    {
-        OutClosest = A;
-        OutBary = FVector3f(1.f, 0.f, 0.f);
-        return;
-    }
-
-    const FVector3f BP = P - B;
-    const float D3 = FVector3f::DotProduct(AB, BP);
-    const float D4 = FVector3f::DotProduct(AC, BP);
-    if (D3 >= 0.f && D4 <= D3)
-    {
-        OutClosest = B;
-        OutBary = FVector3f(0.f, 1.f, 0.f);
-        return;
-    }
-
-    const float VC = D1 * D4 - D3 * D2;
-    if (VC <= 0.f && D1 >= 0.f && D3 <= 0.f)
-    {
-        const float V = D1 / FMath::Max(D1 - D3, 1e-8f);
-        OutClosest = A + V * AB;
-        OutBary = FVector3f(1.f - V, V, 0.f);
-        return;
-    }
-
-    const FVector3f CP = P - C;
-    const float D5 = FVector3f::DotProduct(AB, CP);
-    const float D6 = FVector3f::DotProduct(AC, CP);
-    if (D6 >= 0.f && D5 <= D6)
-    {
-        OutClosest = C;
-        OutBary = FVector3f(0.f, 0.f, 1.f);
-        return;
-    }
-
-    const float VB = D5 * D2 - D1 * D6;
-    if (VB <= 0.f && D2 >= 0.f && D6 <= 0.f)
-    {
-        const float W = D2 / FMath::Max(D2 - D6, 1e-8f);
-        OutClosest = A + W * AC;
-        OutBary = FVector3f(1.f - W, 0.f, W);
-        return;
-    }
-
-    const float VA = D3 * D6 - D5 * D4;
-    if (VA <= 0.f && (D4 - D3) >= 0.f && (D5 - D6) >= 0.f)
-    {
-        const float W = (D4 - D3) / FMath::Max((D4 - D3) + (D5 - D6), 1e-8f);
-        OutClosest = B + W * (C - B);
-        OutBary = FVector3f(0.f, 1.f - W, W);
-        return;
-    }
-
-    const float Denom = 1.f / FMath::Max(VA + VB + VC, 1e-8f);
-    const float V = VB * Denom;
-    const float W = VC * Denom;
-    OutClosest = A + AB * V + AC * W;
-    OutBary = FVector3f(1.f - V - W, V, W);
 }
 
 bool ExtractSkeletalMeshLod0(
@@ -822,51 +749,120 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     FCollectionClothSimPatternFacade SimPattern = ClothFacade.AddGetSimPattern();
     SimPattern.Initialize(SimPos2D, SimPos, SimTris, INDEX_NONE, SimNrm);
 
-    // Copy skin weights onto Sim3D vertices
+    // Stitch coincident-position 3D UV-seam vertices so the simulation sheet is watertight
+    // and never splits open vertically along UV island boundaries during live Chaos simulation.
+    TArray<FIntVector2> Stitches;
+    {
+        const float CellSize = 0.05f;
+        TMap<FIntVector, TArray<int32>> Grid;
+        for (int32 i = 0; i < SimPos.Num(); ++i)
+        {
+            const FVector3f& P = SimPos[i];
+            const FIntVector Base(
+                FMath::FloorToInt(P.X / CellSize),
+                FMath::FloorToInt(P.Y / CellSize),
+                FMath::FloorToInt(P.Z / CellSize));
+            int32 MatchIdx = INDEX_NONE;
+            for (int32 dx = -1; dx <= 1 && MatchIdx == INDEX_NONE; ++dx)
+            {
+                for (int32 dy = -1; dy <= 1 && MatchIdx == INDEX_NONE; ++dy)
+                {
+                    for (int32 dz = -1; dz <= 1 && MatchIdx == INDEX_NONE; ++dz)
+                    {
+                        if (const TArray<int32>* Bucket = Grid.Find(Base + FIntVector(dx, dy, dz)))
+                        {
+                            for (int32 Cand : *Bucket)
+                            {
+                                if (FVector3f::DistSquared(P, SimPos[Cand]) <= CellSize * CellSize)
+                                {
+                                    MatchIdx = Cand;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (MatchIdx != INDEX_NONE)
+            {
+                Stitches.Add(FIntVector2(MatchIdx, i));
+            }
+            else
+            {
+                Grid.FindOrAdd(Base).Add(i);
+            }
+        }
+        if (!Stitches.IsEmpty())
+        {
+            FCollectionClothSeamFacade Seam = ClothFacade.AddGetSeam();
+            Seam.Initialize(Stitches);
+        }
+    }
+
+    // Remap skin weights and MaxDistance mask from 2D pattern vertices onto welded Sim3D vertices
+    const TConstArrayView<int32> Sim2DTo3D = ClothFacade.GetSimVertex3DLookup();
     TArrayView<TArray<int32>> DstSimBIdx = ClothFacade.GetSimBoneIndices();
     TArrayView<TArray<float>> DstSimBWgt = ClothFacade.GetSimBoneWeights();
     const int32 NumSim3D = ClothFacade.GetNumSimVertices3D();
-    for (int32 i = 0; i < NumSim3D && i < SimBoneIdx.Num(); ++i)
-    {
-        DstSimBIdx[i] = SimBoneIdx[i];
-        DstSimBWgt[i] = SimBoneWgt[i];
-    }
 
-    // Author MaxDistance weight map from Sim vertex color R channel (0 = pinned collar/waist, 1 = free hem)
     const FName MaxDistanceName(TEXT("MaxDistance"));
     ClothFacade.AddWeightMap(MaxDistanceName);
     TArrayView<float> MaxDistMap = ClothFacade.GetWeightMap(MaxDistanceName);
+    TArray<uint8> Seen3D;
+    Seen3D.Init(0, NumSim3D);
+    for (int32 i = 0; i < Sim2DTo3D.Num() && i < SimBoneIdx.Num(); ++i)
+    {
+        const int32 V3 = Sim2DTo3D[i];
+        if (V3 < 0 || V3 >= NumSim3D)
+        {
+            continue;
+        }
+        const float RawMask = (i < SimCol.Num()) ? FMath::Clamp(SimCol[i].R, 0.f, 1.f) : 1.f;
+        const float Clamped = (RawMask < 0.05f) ? 0.f : RawMask;
+        if (!Seen3D[V3])
+        {
+            Seen3D[V3] = 1;
+            DstSimBIdx[V3] = SimBoneIdx[i];
+            DstSimBWgt[V3] = SimBoneWgt[i];
+            MaxDistMap[V3] = Clamped;
+        }
+        else
+        {
+            // Keep pinned state if either stitched UV seam vertex was painted pinned
+            MaxDistMap[V3] = FMath::Min(MaxDistMap[V3], Clamped);
+        }
+    }
+
     int32 PinnedCount = 0;
     float MinMask = 1.f;
     float MaxMask = 0.f;
-    for (int32 i = 0; i < MaxDistMap.Num() && i < SimCol.Num(); ++i)
+    for (int32 V3 = 0; V3 < MaxDistMap.Num(); ++V3)
     {
-        const float RawMask = FMath::Clamp(SimCol[i].R, 0.f, 1.f);
-        const float Clamped = (RawMask < 0.05f) ? 0.f : RawMask;
-        MaxDistMap[i] = Clamped;
-        if (Clamped <= 0.f)
+        if (MaxDistMap[V3] <= 0.f)
         {
             ++PinnedCount;
         }
-        MinMask = FMath::Min(MinMask, Clamped);
-        MaxMask = FMath::Max(MaxMask, Clamped);
+        MinMask = FMath::Min(MinMask, MaxDistMap[V3]);
+        MaxMask = FMath::Max(MaxMask, MaxDistMap[V3]);
     }
+
+    const TConstArrayView<FVector3f> Sim3DPosCheck = ClothFacade.GetSimPosition3D();
     // Safety fallback if the imported sim mesh lacked vertex-color pin weights: pin top 18% of Z height
-    if (PinnedCount == 0 && MaxDistMap.Num() > 0 && SimPos.Num() >= MaxDistMap.Num())
+    if (PinnedCount == 0 && MaxDistMap.Num() > 0 && Sim3DPosCheck.Num() >= MaxDistMap.Num())
     {
         float MinZ = FLT_MAX;
         float MaxZ = -FLT_MAX;
         for (int32 i = 0; i < MaxDistMap.Num(); ++i)
         {
-            MinZ = FMath::Min(MinZ, SimPos[i].Z);
-            MaxZ = FMath::Max(MaxZ, SimPos[i].Z);
+            MinZ = FMath::Min(MinZ, Sim3DPosCheck[i].Z);
+            MaxZ = FMath::Max(MaxZ, Sim3DPosCheck[i].Z);
         }
         const float SpanZ = FMath::Max(MaxZ - MinZ, 1.f);
         MinMask = 1.f;
         MaxMask = 0.f;
         for (int32 i = 0; i < MaxDistMap.Num(); ++i)
         {
-            const float NormDown = FMath::Clamp((MaxZ - SimPos[i].Z) / SpanZ, 0.f, 1.f);
+            const float NormDown = FMath::Clamp((MaxZ - Sim3DPosCheck[i].Z) / SpanZ, 0.f, 1.f);
             const float Val = (NormDown < 0.18f) ? 0.f : FMath::Clamp((NormDown - 0.18f) / 0.82f, 0.f, 1.f);
             MaxDistMap[i] = Val;
             if (Val <= 0.f)
@@ -912,13 +908,15 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     }
 
     UE_LOG(LogTemp, Display,
-        TEXT("OpenLegendAssetBuilder: ChaosCloth %s SimVerts=%d RenderVerts=%d Scale3DPerUV=%.2f MaxDist=%.1fcm Pinned=%d/%d Mask=[%.3f,%.3f]"),
-        *AssetName, NumSim3D, RenPos.Num(), Scale3DPerUV, MaxDistanceScaleCm, PinnedCount, MaxDistMap.Num(), MinMask, MaxMask);
+        TEXT("OpenLegendAssetBuilder: ChaosCloth %s SimVerts2D=%d SimVerts3D=%d Stitches=%d RenderVerts=%d Scale3DPerUV=%.2f MaxDist=%.1fcm Pinned=%d/%d Mask=[%.3f,%.3f]"),
+        *AssetName, SimPos.Num(), NumSim3D, Stitches.Num(), RenPos.Num(), Scale3DPerUV, MaxDistanceScaleCm, PinnedCount, MaxDistMap.Num(), MinMask, MaxMask);
 
     // Generate geodesic Long-Range Attachment (LRA) tethers from pinned kinematic collar/shoulder vertices
     FClothEngineTools::GenerateTethers(Collection, MaxDistanceName, true, FVector2f(0.f, MaxDistanceScaleCm));
 
-    // Populate thick Render Pattern driven by the single-sided Sim proxy via barycentric ProxyDeformer
+    // Populate thick Render Pattern driven by the single-sided Sim proxy via UE 5.8's native
+    // ClothingMeshUtils::GenerateMeshToMeshVertData (exact position, normal-tip, and tangent-tip
+    // barycentrics for both outer and inner shells, plus smooth pinned->simulated transitions).
     FCollectionClothRenderPatternFacade RenderPattern = ClothFacade.AddGetRenderPattern();
     if (RenderMaterial)
     {
@@ -944,8 +942,38 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     TArrayView<float> DstSkinBlend = RenderPattern.GetRenderDeformerSkinningBlend();
 
     const TConstArrayView<FVector3f> Sim3DPos = ClothFacade.GetSimPosition3D();
-    const TConstArrayView<FVector3f> Sim3DNrm = ClothFacade.GetSimNormal();
     const TConstArrayView<FIntVector3> Sim3DTris = ClothFacade.GetSimIndices3D();
+
+    TArray<uint32> Sim3DFlatIndices;
+    Sim3DFlatIndices.Reserve(Sim3DTris.Num() * 3);
+    for (const FIntVector3& Tri : Sim3DTris)
+    {
+        Sim3DFlatIndices.Add(static_cast<uint32>(Tri.X));
+        Sim3DFlatIndices.Add(static_cast<uint32>(Tri.Y));
+        Sim3DFlatIndices.Add(static_cast<uint32>(Tri.Z));
+    }
+    TArray<uint32> RenFlatIndices;
+    RenFlatIndices.Reserve(RenTris.Num() * 3);
+    for (const FIntVector3& Tri : RenTris)
+    {
+        RenFlatIndices.Add(static_cast<uint32>(Tri.X));
+        RenFlatIndices.Add(static_cast<uint32>(Tri.Y));
+        RenFlatIndices.Add(static_cast<uint32>(Tri.Z));
+    }
+
+    ClothingMeshUtils::ClothMeshDesc TargetDesc(RenPos, RenNrm, RenTanU, RenFlatIndices);
+    ClothingMeshUtils::ClothMeshDesc SourceDesc(Sim3DPos, Sim3DFlatIndices);
+    FPointWeightMap MaxDistWeights(TConstArrayView<float>(MaxDistMap.GetData(), MaxDistMap.Num()), 0.f, MaxDistanceScaleCm);
+
+    TArray<FMeshToMeshVertData> MeshToMeshData;
+    ClothingMeshUtils::GenerateMeshToMeshVertData(
+        MeshToMeshData,
+        TargetDesc,
+        SourceDesc,
+        &MaxDistWeights,
+        /*bUseSmoothTransitions=*/ true,
+        /*bUseMultipleInfluences=*/ false,
+        /*KernelMaxDistance=*/ 0.f);
 
     for (int32 rv = 0; rv < RenPos.Num(); ++rv)
     {
@@ -958,40 +986,38 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         DstRenBIdx[rv] = RenBoneIdx[rv];
         DstRenBWgt[rv] = RenBoneWgt[rv];
 
-        // Find nearest simulation triangle for single-influence proxy deformation
-        float BestDistSq = FLT_MAX;
-        int32 BestTri = 0;
-        FVector3f BestBary(1.f, 0.f, 0.f);
-        FVector3f BestClosest = Sim3DPos[0];
-        const FVector3f& P = RenPos[rv];
-        for (int32 t = 0; t < Sim3DTris.Num(); ++t)
+        if (rv < MeshToMeshData.Num())
         {
-            const FIntVector3& Tri = Sim3DTris[t];
-            FVector3f Closest, Bary;
-            ComputeClosestPointOnTriangle(P, Sim3DPos[Tri.X], Sim3DPos[Tri.Y], Sim3DPos[Tri.Z], Closest, Bary);
-            const float DistSq = FVector3f::DistSquared(P, Closest);
-            if (DistSq < BestDistSq)
+            const FMeshToMeshVertData& MD = MeshToMeshData[rv];
+            const int32 I0 = FMath::Clamp(static_cast<int32>(MD.SourceMeshVertIndices[0]), 0, Sim3DPos.Num() - 1);
+            const int32 I1 = FMath::Clamp(static_cast<int32>(MD.SourceMeshVertIndices[1]), 0, Sim3DPos.Num() - 1);
+            const int32 I2 = FMath::Clamp(static_cast<int32>(MD.SourceMeshVertIndices[2]), 0, Sim3DPos.Num() - 1);
+
+            DstSimIdx[rv] = { FIntVector3(I0, I1, I2) };
+            DstPosBary[rv] = { MD.PositionBaryCoordsAndDist };
+            DstNrmBary[rv] = { MD.NormalBaryCoordsAndDist };
+            DstTanBary[rv] = { MD.TangentBaryCoordsAndDist };
+            DstDefWgt[rv] = { 1.f };
+
+            const float AvgMask = (MaxDistMap[I0] + MaxDistMap[I1] + MaxDistMap[I2]) / 3.f;
+            if (MD.SourceMeshVertIndices[3] == 0xFFFF || AvgMask < 0.04f)
             {
-                BestDistSq = DistSq;
-                BestTri = t;
-                BestBary = Bary;
-                BestClosest = Closest;
+                DstSkinBlend[rv] = 1.f;
+            }
+            else
+            {
+                DstSkinBlend[rv] = FMath::Clamp(1.f - (AvgMask - 0.04f) / 0.22f, 0.f, 1.f);
             }
         }
-
-        const FIntVector3& BT = Sim3DTris[BestTri];
-        const FVector3f TriN = (BestBary.X * Sim3DNrm[BT.X] + BestBary.Y * Sim3DNrm[BT.Y] + BestBary.Z * Sim3DNrm[BT.Z]).GetSafeNormal();
-        const float SignedDist = FVector3f::DotProduct(P - BestClosest, TriN);
-
-        DstSimIdx[rv] = { BT };
-        DstPosBary[rv] = { FVector4f(BestBary.X, BestBary.Y, BestBary.Z, SignedDist) };
-        DstNrmBary[rv] = { FVector4f(BestBary.X, BestBary.Y, BestBary.Z, SignedDist + 1.f) };
-        DstTanBary[rv] = { FVector4f(BestBary.X, BestBary.Y, BestBary.Z, SignedDist) };
-        DstDefWgt[rv] = { 1.f };
-
-        // Blend smoothly back to pure skeletal skinning on fully pinned collar vertices (MaxDistance == 0)
-        const float AvgMask = (MaxDistMap[BT.X] + MaxDistMap[BT.Y] + MaxDistMap[BT.Z]) / 3.f;
-        DstSkinBlend[rv] = (AvgMask < 0.02f) ? 1.f : 0.f;
+        else
+        {
+            DstSimIdx[rv] = { FIntVector3(0, 0, 0) };
+            DstPosBary[rv] = { FVector4f(1.f, 0.f, 0.f, 0.f) };
+            DstNrmBary[rv] = { FVector4f(1.f, 0.f, 0.f, 1.f) };
+            DstTanBary[rv] = { FVector4f(1.f, 0.f, 0.f, 0.f) };
+            DstDefWgt[rv] = { 1.f };
+            DstSkinBlend[rv] = 1.f;
+        }
     }
 
     TArrayView<FIntVector3> DstRenTris = RenderPattern.GetRenderIndices();

@@ -338,6 +338,7 @@ private:
     TOptional<double> DevHourOverride;
     bool bDevForceHearthLight = false;
     TWeakObjectPtr<UPointLightComponent> DevHearthLight;
+    TWeakObjectPtr<UPointLightComponent> DevHearthFillLight;
     TArray<FBodyArt> DevCrowd;
     OpenLegend::FObject LastClockView;
     void RefreshDevHearthLight();

@@ -6,6 +6,7 @@ public class OpenLegendArtTools : ModuleRules
     public OpenLegendArtTools(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        SetupModulePhysicsSupport(Target);
 
         PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source", "CustomizableObject", "Internal"));
         PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source", "MutableRuntime", "Internal"));
@@ -26,6 +27,7 @@ public class OpenLegendArtTools : ModuleRules
             "Chaos",
             "ChaosClothAsset",
             "ChaosClothAssetEngine",
+            "ClothingSystemRuntimeCommon",
             "CustomizableObject",
             "CustomizableObjectEditor",
             "Kismet",

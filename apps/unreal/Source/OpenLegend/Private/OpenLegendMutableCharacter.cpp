@@ -209,6 +209,11 @@ bool FMutableCharacterAssets::EnsureLoaded(const FMutableCharacterRegistry& Regi
         if (auto* ClothAsset = LoadObject<UChaosClothAsset>(nullptr, *Pair.Value))
             ChaosClothAssets.Add(Pair.Key, TStrongObjectPtr<UObject>(ClothAsset));
     }
+    UE_LOG(LogTemp, Display, TEXT("OpenLegendMutable: loaded CO=%s HeadSync=%s PlateRBAN=%s ChaosCloth=%d"),
+        *GetNameSafe(CharacterObject.Get()),
+        *GetNameSafe(HeadSyncAnimBP.Get()),
+        *GetNameSafe(PlateRbanAnimBP.Get()),
+        ChaosClothAssets.Num());
     return true;
 }
 
@@ -431,6 +436,10 @@ bool FMutableCharacterRuntime::Initialize(
 
     OutRegisteredParts.Add(BodySkel);
     OutRegisteredParts.Add(HeadSkel);
+    if (EyebrowsComp.IsValid()) OutRegisteredParts.Add(EyebrowsComp.Get());
+    if (EyelashesComp.IsValid()) OutRegisteredParts.Add(EyelashesComp.Get());
+    if (HairComp.IsValid()) OutRegisteredParts.Add(HairComp.Get());
+    if (HairHatFlatComp.IsValid()) OutRegisteredParts.Add(HairHatFlatComp.Get());
 
     UpdatedDelegateHandle = NewInstance->UpdatedNativeDelegate.AddRaw(
         this, &FMutableCharacterRuntime::HandleInstanceUpdated);

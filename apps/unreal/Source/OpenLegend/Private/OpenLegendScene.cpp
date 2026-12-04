@@ -2035,6 +2035,8 @@ void AOpenLegendScene::RefreshDevHearthLight()
     {
         if (DevHearthLight.IsValid()) DevHearthLight->DestroyComponent();
         DevHearthLight.Reset();
+        if (DevHearthFillLight.IsValid()) DevHearthFillLight->DestroyComponent();
+        DevHearthFillLight.Reset();
         return;
     }
     FVector HearthScenePos = OwnSceneLocation + FVector(120.0, 90.0, 80.0);
@@ -2059,7 +2061,7 @@ void AOpenLegendScene::RefreshDevHearthLight()
         Light->SetUseInverseSquaredFalloff(false);
         Light->SetIntensityUnits(ELightUnits::Unitless);
         Light->SetLightFalloffExponent(2.2f);
-        Light->SetIntensity(7.5f);
+        Light->SetIntensity(7.0f);
         Light->SetAttenuationRadius(950.f);
         Light->SetSourceRadius(14.f);
         Light->SetCastShadows(true);
@@ -2067,6 +2069,28 @@ void AOpenLegendScene::RefreshDevHearthLight()
         DevHearthLight = Light;
     }
     Light->SetWorldLocation(HearthScenePos);
+
+    // Warm front-3/4 hearth bounce / torch fill so face, wool weave, and forged steel read clearly at night.
+    const FQuat HeadingQ = FRotator(0.0, OwnSceneYaw, 0.0).Quaternion();
+    const FVector FillPos = OwnSceneLocation + HeadingQ.RotateVector(FVector(175.0, -110.0, 118.0));
+    auto* Fill = DevHearthFillLight.Get();
+    if (!Fill)
+    {
+        Fill = NewObject<UPointLightComponent>(this);
+        Fill->SetMobility(EComponentMobility::Movable);
+        Fill->SetupAttachment(GetRootComponent());
+        Fill->SetLightColor(FLinearColor(1.f, 0.54f, 0.24f));
+        Fill->SetUseInverseSquaredFalloff(false);
+        Fill->SetIntensityUnits(ELightUnits::Unitless);
+        Fill->SetLightFalloffExponent(2.4f);
+        Fill->SetIntensity(3.4f);
+        Fill->SetAttenuationRadius(750.f);
+        Fill->SetSourceRadius(22.f);
+        Fill->SetCastShadows(false);
+        Fill->RegisterComponent();
+        DevHearthFillLight = Fill;
+    }
+    Fill->SetWorldLocation(FillPos);
 }
 
 void AOpenLegendScene::ClearDevCrowd()
@@ -2089,23 +2113,23 @@ void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
         const TCHAR* Dye;
         TArray<TPair<const TCHAR*, const TCHAR*>> Slots;
     };
-    // Place extra characters on open clearing grass well clear of the wayside signpost and hearth.
+    // Place extra characters on open clearing grass well clear of boulders, signpost, and hearth.
     const FCrowdSpec Specs[3] = {
-        {FVector(25.0, 135.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
+        {FVector(105.0, 120.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
             {TEXT("Wardrobe_Torso"), TEXT("g01_LinenTunic")},
             {TEXT("Wardrobe_Vest"), TEXT("g02_ScoutVest")},
             {TEXT("Wardrobe_Legs"), TEXT("g03_Trousers")},
             {TEXT("Wardrobe_Boots"), TEXT("g04_ScoutBoots")},
             {TEXT("Wardrobe_Cloak"), TEXT("g05_HoodedCloak")},
         }},
-        {FVector(25.0, -145.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
+        {FVector(115.0, -110.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
             {TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass")},
             {TEXT("Wardrobe_Legs"), TEXT("a01_RangerLegs")},
             {TEXT("Wardrobe_Boots"), TEXT("a01_RangerBoots")},
             {TEXT("Wardrobe_Hands"), TEXT("a01_GlovesBracers")},
             {TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl")},
         }},
-        {FVector(-65.0, 255.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
+        {FVector(10.0, 215.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
             {TEXT("Wardrobe_Torso"), TEXT("p01_ArmingDoubletMail")},
             {TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate")},
             {TEXT("Wardrobe_MailSkirt"), TEXT("p01_MailSkirt")},

@@ -513,7 +513,7 @@ def make_reveal_materials():
     mix.set_editor_property("code", """
         bool onTarget = weight.r > 254.5;
         float strength = onTarget ? 0 : saturate(weight.r/254);
-        float gap = smoothstep(1, 6, nearest.r-world.r);
+        float gap = smoothstep(14, 28, nearest.r-world.r);
         float stipple = .80 + .20 * frac(dot(floor(uv.xy * View.ViewSizeAndInvSize.xy),float2(.754877,.569840)));
         float3 result = lerp(original.rgb, float3(.62,.66,.47), strength * gap * stipple);
         if (hover < .5 || onTarget) return result;
