@@ -1,6 +1,6 @@
-# Mesoamerica, the Caribbean, and South America
+# Mesoamerica, southern Central America, the Caribbean, and South America
 
-**Scope:** principally c. 800–1600 CE, with explicitly labeled earlier and later comparisons. These are distinct historical regions. Maya cities, the Mexica-led Triple Alliance, the Purépecha state, Andean kingdoms, Caribbean communities, Amazonian settlements and southern Chilean households did not constitute one civilization or follow a single technological sequence.
+**Scope:** principally c. 800–1600 CE, with explicitly labeled earlier and later comparisons. These are distinct historical regions. Maya cities, the Mexica-led Triple Alliance, the Purépecha state, communities on the Central American isthmus, Andean kingdoms, Caribbean communities, Amazonian settlements and southern Chilean households did not constitute one civilization or follow a single technological sequence.
 
 ## 1. Orienting the map and chronology
 
@@ -9,6 +9,7 @@
 | Maya regions: southern Mexico and northern Central America | Late Classic c. 600–900; Postclassic c. 900–1500s                         | Multiple languages and competing kingdoms; humid lowlands, limestone uplands and volcanic highlands.                    |
 | Central Mexican basin                                      | Mexica imperial expansion, especially fifteenth–early sixteenth centuries | Lake cities, causeways, canals, productive wetlands and tribute from conquered regions.                                 |
 | Western Mexico                                             | Purépecha state, especially fourteenth–early sixteenth centuries          | Lake Pátzcuaro basin; a powerful state outside Mexica control, with substantial metalworking.                           |
+| Central American isthmus                                   | Guayabo flourished around 800 CE, Sitio Conte Burial 11 c. 700–900 CE     | Costa Rican highland roads and waterworks, Panamanian shell-working and mortuary display.                               |
 | Peruvian coast                                             | Chimú and other coastal societies, c. 1000–1470                           | Irrigated valleys in an arid landscape; monumental earthen architecture, fisheries and workshops.                       |
 | Andes                                                      | Inka expansion, especially fifteenth–early sixteenth centuries            | Highland imperial center connected to radically different elevations and ecological zones.                              |
 | Greater Antilles and neighboring islands                   | Principally c. 1000–1500                                                  | Maritime communities, farming, fishing, local chiefs and wide exchange networks.                                        |
@@ -91,6 +92,24 @@ The _macuahuitl_ combined a wooden body with sharp stone blades, especially obsi
 The Purépecha state, often called Tarascan in historical scholarship, was a major neighboring power. Tzintzuntzan on Lake Pátzcuaro served as royal residence, ritual center, regional market and production center. Its _yácata_ temple platforms have distinctive semicircular components rather than simply repeating the central Mexican pyramid form.[^22]
 
 Western Mexico had significant metallurgical traditions. The Tzintzuntzan site museum records bronze axes, small axes, needles, bells and ornaments, alongside obsidian tools and ceramics. Copper-alloy technology therefore coexisted with stone tools. The presence of bronze did not mean that every object, agricultural implement or warrior's weapon became metal.[^23]
+
+## 4a. Southern Central America at Guayabo, Cerro Juan Díaz, and Sitio Conte
+
+### A house platform and two kinds of water at Guayabo
+
+Guayabo, in the highlands of present-day Costa Rica near Turrialba, occupied a plateau between deep river gorges. Generations built here over a long span, approximately 1000 BCE–1400 CE, with a period of major development around 800 CE. A visitor approaching along one of the paved roads would have reached stairs, open plazas and raised circular foundations. The timber buildings that stood on the foundations have disappeared. Archaeologists reconstruct some with conical roofs. Gathering the rounded stones for a road or a platform was itself a substantial part of building here.[^guayabo]
+
+The waterworks make it possible to picture two different days on that plateau. When someone went to collect fresh water, surface or buried channels brought it to storage tanks and pools. When it rained hard, a separate set of ditches and channels carried excess water away. Both needs shaped the settlement. A plan showing only the surviving circles of stone would miss much of what made the place habitable.[^guayabo]
+
+![Low circular stone foundation with a grassy top beside a paved path at Guayabo in Costa Rica](https://upload.wikimedia.org/wikipedia/commons/2/25/Mont%C3%ADculo_base_%28Guayabo%29.jpg)
+
+_Stone base of a former building at Guayabo. The photograph shows the surviving foundation and its modern surroundings. The timber walls and roof have perished. Photograph by AndSalx95, 22 April 2014, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). [Photograph and attribution](https://commons.wikimedia.org/wiki/File:Mont%C3%ADculo_base_%28Guayabo%29.jpg)._
+
+### Who made an ornament and who wore it in central Panama?
+
+At **Cerro Juan Díaz**, near the La Villa River, shell discarded at a workshop survives alongside unfinished pieces, finished beads, and stone and bone tools. The craftspeople selected from several marine species, including spiny oysters and pearl oysters. A finished necklace reveals little of the material that went to waste or of the decisions a maker made between shell and bead. Both become visible among the workshop’s discarded materials. Its date is unusually instructive. The pottery suggested about 700–900 CE to the excavators. A charcoal sample from the excavation gave a later range of 1020–1280 CE. The assemblage identifies the work much more securely than its exact century.[^cocle-shell]
+
+At **Sitio Conte** on the Río Grande de Coclé, the evidence comes from a different moment in an object's life. In Burial 11, dated about 700–900 CE, mourners laid painted vessels around the dead. One individual was buried with five large gold plaques and a pendant shaped like an animal with an emerald set into its back. Other burials at the site contained only a few vessels. These differences show how unequally families could commemorate the dead. They leave open who wore the ornaments in daily life, what people called the principal man's office, and where his ornaments were made. The two sites let us see both skilled production and the public display of wealth in central Panama without assuming a documented transaction between them.[^cocle-conte]
 
 ## 5. Andean coasts and highlands
 
@@ -177,6 +196,16 @@ Pottery provides especially clear evidence. Large urns could hold burials; small
 Small settlements did not mean isolated social lives. At **Los Caciques on Conun Huenu hill, near present-day Temuco**, analysis of the ceramic assemblage supports an interpretation as a place for communal gathering. The researcher compares the vessels with later written accounts of **reche-Mapuche** meetings involving food, drink, alliances and other collective affairs. The proposed feasting function is an archaeological interpretation; later descriptions help frame possibilities but cannot supply an exact preconquest ceremony or marriage code.[^vergel-gathering]
 
 **Appearance changed across the colonial period.** El Vergel metal ornaments were generally small, thin, single-piece objects, mainly copper: rings, bracelets, pendants and several earring shapes. A study of metalworking from 1550–1850 traces changes toward the large, articulated silver ornaments familiar from later Mapuche dress. Some emblematic forms belong to the nineteenth century. Archaeological El Vergel labels and living Mapuche identities should therefore be connected through historical development, not treated as an unchanged costume set.[^vergel-metal]
+
+## 9. A year on the Beagle Channel in Tierra del Fuego
+
+At **Shamakush I**, on the northern shore of the channel at the southern end of South America, people camped between southern beech woods and cold salt water around a thousand years ago. The sea stayed open through winter, and mussels grew on the rocky shore. Families left a ring of discarded shells, bones of fish, seals, birds and guanacos, small stone scrapers and hollow bone awls. The abundance of guanaco bone struck the excavators. This wild relative of the llama gave people on a seacoast an excellent reason to watch the slopes behind them.[^fuego-camp][^fuego-coast][^fuego-guanaco]
+
+In winter, snow can push guanacos down toward the channel as forage becomes harder to reach higher up. Local people described that movement to the excavators, who suggested it helped explain the choice of this campsite. Subsequent digs nearby found far fewer guanaco remains. The animals mattered greatly at Shamakush I, but visiting households made different choices even on this stretch of shore. By early spring, guanacos would be moving away, while the late-spring geese, birds’ eggs and better fishing in the kelp beds were still to come. The difficult interval could fall as the days lengthened.[^fuego-camp][^fuego-guanaco]
+
+In austral summer, longer daylight gave people more time on the water. Schools of sardines could come within reach. Magellanic penguins gather onshore to breed from roughly November to March and spend much of the remaining year at sea. Cormorants can be found in the channel year-round. Both occur in the Shamakush bird remains, alongside bones of larger ocean-going birds. Other excavated camps along the same channel contain strikingly different proportions of penguins, cormorants and petrels. A family deciding which way to travel had to know the particular shore and colony as well as the season.[^fuego-camp][^fuego-birds]
+
+**A living Yagán connection.** At Puerto Williams across the channel, Yagán basket maker Claudia González Vidal learned from her grandmother, Úrsula Calderón Harban. In the public account accompanying her 2022 award, González Vidal describes the work of gathering the native rush called _mapi_. Reaching the gathering area for the featured basket took ten hours by water. The Museo Territorial Yagan Usi traces written descriptions back to the early nineteenth century and documents baskets used for bringing home shellfish and wild fruit and for carrying fishing lines.[^fuego-baskets]
 
 ## Open Legend suggestions — interpretation, not historical claims
 
@@ -283,3 +312,19 @@ Accessed 29 November 2026; southern Chile additions checked 1 December 2026. Col
 [^vergel-gathering]: Martina Díaz de Aranda Leyton, [Los Caciques: a reflection on social congregation events of the El Vergel cultural complex](https://cuhso.uct.cl/index.php/CUHSO/en/article/view/505), _CUHSO_ 32(2) (2022), [full text](https://www.scielo.cl/article_plus.php?lng=es&pid=S2452-610X2022000200195&tlng=es). The study explicitly combines vessel analysis with later documentary analogies.
 
 [^vergel-metal]: Roberto Campbell, [Entre El Vergel y la Platería Mapuche: el trabajo de metales en la Araucanía poscontacto (1550–1850 d.C.)](https://www.scielo.cl/scielo.php?pid=S0717-73562015000400007&script=sci_arttext), _Chungará_ 47(4) (2015), on changes in material, construction and ornament forms.
+
+[^fuego-camp]: Luis Abel Orquera and Ernesto Luis Piana, [“El sitio Shamakush I (Tierra del Fuego, República Argentina)”](https://dialnet.unirioja.es/descarga/articulo/8777454.pdf), _Relaciones de la Sociedad Argentina de Antropología_ 21 (1996), especially pp. 222–224, 244–246 and 255–258. The excavators distinguish repeated occupations from the seasonal possibilities suggested by the locality and local testimony.
+
+[^fuego-coast]: Jordi Estévez, Ernesto Piana, Adrián Schiavini and Nuria Juan-Muns, [“Archaeological Analysis of Shell Middens in the Beagle Channel, Tierra del Fuego Island”](https://ri.conicet.gov.ar/server/api/core/bitstreams/13019a49-edd8-48d0-b9ab-968c86a0f793/content), on southern beech forests, intertidal mussels and a sea that remains unfrozen in winter.
+
+[^fuego-guanaco]: Marilén Fernández et al., [“Relationships between terrestrial animal exploitation, marine hunter-gatherers and palaeoenvironmental conditions during the Middle-Late Holocene in the Beagle Channel region”](https://ri.conicet.gov.ar/server/api/core/bitstreams/e268bb0e-efa0-4d56-8b0e-e49a03a9c3bd/content), table 1 and discussion of guanaco ecology. The broad occupation date avoids treating a single radiocarbon result as the duration of a camp.
+
+[^fuego-birds]: Angélica M. Tivoli, [“Exploitation of bird resources among prehistoric sea-nomad societies of the Beagle Channel region, southern South America”](https://ri.conicet.gov.ar/server/api/core/bitstreams/c5f39981-7a2a-422a-834c-a830700ec961/content), _Before Farming_ (2010), especially the seasonal comparison and figure 3. Colony sizes and locations may have changed.
+
+[^fuego-baskets]: Museo Territorial Yagan Usi, [“Cestería yagán: vigencia de una artesanía milenaria”](https://www.museoyaganusi.gob.cl/colecciones/cesteria-yagan-vigencia-de-una-artesania-milenaria), and Claudia González Vidal's account accompanying her [Kéichi basket](https://artesania.uc.cl/wp-content/uploads/2023/08/49-catalogo-digital.pdf#page=32), _49ª Muestra Internacional de Artesanía UC_, p. 32. The museum distinguishes nineteenth-century written descriptions from pieces by identified contemporary makers.
+
+[^guayabo]: Costa Rican Tourism Institute and National System of Conservation Areas, [Guayabo National Monument guide and map](https://www.ict.go.cr/en/root-documentos-no-apagar/brochures-1/brochures-para-el-turista/parques-nacionales/2385-pn-guayabo/file.html), for the settlement's long chronology and surviving features. The American Society of Civil Engineers describes the [plateau, circular foundations, freshwater and drainage systems](https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/guayabo-ceremonial-center).
+
+[^cocle-shell]: Julia Mayo and Richard Cooke, [shell-working debris and tools from Cerro Juan Díaz](https://repository.si.edu/server/api/core/bitstreams/e557793e-9d45-4253-9007-ef00b670f16f/content), _Archaeofauna_ 14 (2005), 285–298. See the authors' discussion of the ceramic and radiocarbon estimates and their identification of workshop debris.
+
+[^cocle-conte]: Penn Museum, [Sitio Conte expedition archive](https://collections.penn.museum/collections/archives/findingaid/552868), especially the excavation summary and date for Burial 11. The [painted ceramic plate 40-16-322](https://collections.penn.museum/collections/object/360491) is one surviving example from the burial.

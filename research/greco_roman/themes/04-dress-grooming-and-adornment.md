@@ -34,6 +34,12 @@ Military dress was also less uniform than many reconstructions suggest. Brooches
 
 Egypt supplies unusually rich textile evidence because dry conditions preserve organic material. Research combining garments and Greek papyri traces changes from tunics made from rectangular pieces toward forms with true sleeves and increasingly elaborate decoration in the Roman and late antique periods. Some later changes show eastern connections. The label “Coptic textile” commonly encountered in collections should therefore not automatically be translated into one person's religion or a timeless Egyptian costume.[^egypt]
 
+### Dressed for a banquet at Palmyra
+
+On an early third-century CE limestone relief from **Palmyra**, a Syrian caravan city, **Malku** reclines in a belted, long-sleeved tunic. Paired palm fronds run down its front, and decoration continues around the cuffs and hem. A cloak is pinned at his right shoulder. His boots have square toes. Behind him two curly-haired youths wear matching tunics with simpler embroidery. One holds a wine jar, the other a cup and ladle. The attendant whose feet are visible wears pointed boots and trousers. Even the two shapes of the boot toes gave the sculptor a way to distinguish people sharing the same occasion.[^palmyra-dress]
+
+Trousers and decorated tunics were fashionable across Parthian Mesopotamia and Iran as well as in Palmyra. Other Palmyrene men chose the draped Greek-style _himation_ for their portraits. In a second-century relief, **Zabdibol** wears one while reclining with his children. His daughters wear veils and earrings, and all three children wear necklaces. The two memorials show how much choice there was within this city. They also leave room for surprises about rank. Scholars suggest that Malku's attendants may themselves have belonged to prominent families and served at a religious banquet. Carrying the wine tells us their part in the scene. Their legal status remains unknown.[^palmyra-dress]
+
 ## Grooming was work, skill, and judgement
 
 Hairstyles communicate choices about age, dignity, fashion, and standing, but a sculptural portrait is a selective presentation. Elaborate arrangements could require extensions, implements, and skilled assistance. In wealthy Roman households an **ornatrix**, a specialist in dressing and arranging hair, might be enslaved. The prestigious appearance of one person could therefore depend upon another person's constrained labour. Men also worried about hairstyle and baldness; these concerns were not exclusively feminine.[^hair]
@@ -87,6 +93,8 @@ The strongest reconstructions combine several kinds of evidence: a dated picture
 [^soldiers]: English Heritage, [Life as a Roman soldier in Britain](https://production.english-heritage.org.uk/visit/inspire-me/life-as-a-roman-soldier-in-britain/), individual variation in equipment and dress.
 
 [^egypt]: Maria Mossakowska-Gaubert, [Tunics Worn in Egypt in Roman and Byzantine Times: The Greek Vocabulary](https://digitalcommons.unl.edu/texterm/20/) (2017), institutional abstract consulted; construction, sleeves, and chronological changes.
+
+[^palmyra-dress]: Metropolitan Museum of Art, [_The World between Empires_, catalogue entries 109 and 112, pp. 164–167](https://resources.metmuseum.org/resources/metpublications/pdf/The_World_between_Empires_Art_and_Identity_in_the_Ancient_Middle_East.pdf#page=188), for Malku's relief (Penn Museum B8902), the comparison with other portraits and the interpretation of the attendants. The Met's [object record for Zabdibol and his children, 02.29.1](https://www.metmuseum.org/art/collection/search/322375), gives the inscription, ornaments and family relationships.
 
 [^hair]: Getty, [Hair Loss and Hairstyle in Ancient Rome](https://www.getty.edu/news/no-pain-no-rogaine-hair-loss-and-hairstyle-in-ancient-rome/), tools, expertise, status, and portrait evidence.
 

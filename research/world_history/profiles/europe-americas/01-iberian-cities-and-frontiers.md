@@ -1,8 +1,8 @@
-# Iberian cities and frontiers: Granada, Toledo, Barcelona, and Portugal
+# Iberian cities and frontiers: Granada, Toledo, Barcelona, the Basque coast, and Portugal
 
 [Collection index](../../README.md) · [Western Europe overview](../../regions/01-western-and-central-europe.md) · [Mediterranean overview](../../regions/03-byzantium-and-the-connected-mediterranean.md)
 
-**Window:** principally 1100–1500 CE. These examples connect Islamic Granada, Christian-ruled Toledo, the Crown of Aragon, and the independent Portuguese kingdom. They describe successive, overlapping worlds: Alfonso X's thirteenth-century court and fifteenth-century Nasrid households were not one society.
+**Window:** principally 1100–1500 CE. These examples connect Islamic Granada, Christian-ruled Toledo, the Crown of Aragon, Basque ports, and the independent Portuguese kingdom. The Basque maritime records extend to 1584. They describe successive, overlapping worlds: Alfonso X's thirteenth-century court and fifteenth-century Nasrid households were not one society.
 
 ## Crowns, cities, and unequal representation
 

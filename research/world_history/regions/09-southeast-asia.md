@@ -47,7 +47,7 @@ Bagan's large concentration of stupas, temples, monasteries, inscriptions, and p
 
 ![Temples and cultivated land in the Bagan plain](https://upload.wikimedia.org/wikipedia/commons/c/cb/Bagan_Central_Valley_%28226784699%29.jpeg)
 
-_Bagan's central plain, photographed 2013 by Francisco Anzola. This is a modern landscape containing medieval monuments and later conservation work; the vegetation and fields should not be treated as a precise reconstruction of the 1200s. [Source](<https://commons.wikimedia.org/wiki/File:Bagan_Central_Valley_(226784699).jpeg>), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), unmodified._
+_Bagan's central plain, photographed 2013 by Francisco Anzola. This is a modern landscape containing medieval monuments and later conservation work; the vegetation and fields should not be treated as a precise reconstruction of the 1200s. [Source](<https://commons.wikimedia.org/wiki/File:Bagan_Central_Valley_(226784699).jpeg>), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), unmodified.\_
 
 ### Siamese towns: ceramics, monasteries, and water
 

@@ -28,7 +28,9 @@ _China, late sixteenth–early seventeenth century: original pipa with wood, ivo
 
 ### The violin is a clear, manageable later borrowing
 
-The [technology chapter](01-technology-and-chronology.md) illustrates an Andrea Amati violin dated c. 1560, near the end of this collection’s main range. Later fittings and internal alterations mean its present appearance and sound are not an untouched 1560 setup.[^7]
+In **1560**, the Cremonese violinist **Girolamo Magarini** travelled from Paris back to his hometown in northern Italy to recruit players. By 1564 he was drawing a salary as a violinist to the French king. Instruments made the journey too. In **1572** Charles IX gave the musician **Nicolas Delinet 50 lire** to buy a violin in Cremona for royal service. One can still see the king’s oil-painted coat of arms on the back of one surviving example, Andrea Amati’s _Carlo IX_ of c. 1566. His motto, _Pietate et justitia_ (“With piety and justice”), runs in gold leaf around its sides. The painted instrument and the purchase record are separate pieces of evidence.[^cremona-players][^carlo-violin]
+
+**Listen for the dancers’ beat.** Renaissance violin bands played dance music in several registers, with violins on high parts, violas in the middle, and a bass violin below. Case Western Reserve University’s [listening example](https://caslabs.case.edu/medren/renaissance-instruments/violin-renaissance/) is the King’s Noyse playing Anthony Holborne’s _Muy linda_ in a recording released in 1999. The [technology chapter](01-technology-and-chronology.md) illustrates a second Amati violin, the Met’s _Kurtz_ of c. 1560, and its later alterations. Try following the bass through one phrase, then hearing how the higher parts move against it.[^7][^dance-band]
 
 ## 2. Theatre, stories, dance, and festival crowds
 
@@ -70,7 +72,7 @@ Very few medieval European instruments survive. Images and descriptions are ther
 
 For sound references, distinguish **an original instrument**, **a modern reconstruction**, **a historically informed performance**, and **a modern composition using an old instrument family**. Each can be useful; each answers a different historical question. The Met's pipa page, for example, identifies its linked demonstration as a modern instrument played in 2016.[^4]
 
-> **Open Legend possibilities — interpretation, not adopted design.** Music can identify a workshop district, civic procession, shrine, or private gathering through volume and ensemble rather than one soundtrack per culture. Games create conversation and rivalry with modest props. A festival becomes distinctive through who pays, who performs, what route it follows, and what participants disagree about. Violins fit the stated flexible chronology well; give them credible makers, repair needs, and performers.
+> **Open Legend possibilities — interpretation, not adopted design.** Music can identify a workshop district, civic procession, shrine, or private gathering through volume and ensemble rather than one soundtrack per culture. Games create conversation and rivalry with modest props. A festival becomes distinctive through who pays, who performs, what route it follows, and what participants disagree about. For a town dance, a visiting violinist might teach two local players a tune from home by ear. Let the tune return at the next fair with the dancers already waiting for their favorite turn.
 
 ## Sources and evidence limits
 
@@ -115,3 +117,9 @@ Original sources consulted 2026-11-29. The song, performance, and _patolli_ sour
 [^atsumori]: Zeami, [_Atsumori_, annotated text and translation, _Masterworks of the Nō Theater_](https://www1.udel.edu/History-old/figal/Hist138/Text/er/atsumori.pdf), hosted by the University of Delaware. The script marks changes of speaker, performer, and role. [Japan Foundation programme notes](https://www.jpf.go.jp/e/world/kyoto/2023/dl/07-02_flyer_e.pdf) describe the dramatic action in a modern production. [Japan Search](https://jpsearch.go.jp/en/gallery/ndl-GO4xzaWzvaI1rv) gives the playwright’s period.
 
 [^patolli]: Bernardino de Sahagún and Nahua collaborators, _Florentine Codex_, book 8, [folio 18v](https://florentinecodex.getty.edu/book/8/folio/18v) and [folio 42r](https://florentinecodex.getty.edu/book/8/folio/42r), Getty Research Institute digital edition. The four drilled beans, the players’ twelve counters, the painted lines for counting, and the stewards come from the Nahuatl column. The Spanish column compares the game with games familiar to its own readers.
+
+[^cremona-players]: Matthew Zeller, [study of French court ensembles and Cremonese instruments](https://ojs.zrc-sazu.si/dmd/article/download/7669/7221#page=6), p. 142, on Magarini’s recruitment, his salary, and Delinet’s purchase money. See also [_Early Music History_ on bowed instruments in sixteenth-century France](https://www.cambridge.org/core/journals/early-music-history/article/an-instrument-with-which-gentlemen-merchants-and-other-men-of-virtue-pass-their-time-the-viola-da-gamba-in-sixteenthcentury-france/A46807C8D70D45559EB5E073FD832C56), which distinguishes the documented purchase from a disputed account of a commission for an entire set.
+
+[^carlo-violin]: Museo del Violino, Cremona, [Andrea Amati’s _Carlo IX_ violin, c. 1566](https://museodelviolino.org/en/instrument/charles-ix-violin/). The museum identifies the painted arms and the gilded motto on the ribs. Its video pairs the violin with a guitar dated 1679 in a modern performance.
+
+[^dance-band]: Case Western Reserve University, Early Music Instrument Database, [“Violin (Renaissance)”](https://caslabs.case.edu/medren/renaissance-instruments/violin-renaissance/), on the sizes of instruments in a dance band and the performers and date of the linked recording.

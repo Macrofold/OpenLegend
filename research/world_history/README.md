@@ -63,7 +63,7 @@ For the everyday economy, read [markets, shops, supply chains, and resource mana
 - [Southeast Asia: river kingdoms, island ports, and connected households](regions/09-southeast-asia.md)
 - [Oceania and Australia: navigation, cultivated landscapes, and living knowledge](regions/10-oceania-and-australia.md)
 - [North America: cities, longhouses, desert towns, and northern sea hunters](regions/11-north-america.md)
-- [Mesoamerica, the Caribbean, and South America](regions/12-mesoamerica-and-andes.md)
+- [Mesoamerica, southern Central America, the Caribbean, and South America](regions/12-mesoamerica-and-andes.md)
 
 ### Local profiles
 

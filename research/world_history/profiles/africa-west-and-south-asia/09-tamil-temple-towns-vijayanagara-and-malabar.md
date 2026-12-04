@@ -54,7 +54,7 @@ Near the capital, a sixteenth-century inscription records a shrine established b
 
 ![Dancers carved on the Mahanavami platform at Hampi](https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg/960px-Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg)
 
-_Dancers on the Mahanavami platform, Hampi, a monument developed during the fourteenth–sixteenth centuries. Photograph by Jean-Pierre Dalbéra, 2014, CC BY 2.0. Carved gestures and ornaments are performance imagery, not a record of every resident's clothing. [Image record](<https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg>)._
+_Dancers on the Mahanavami platform, Hampi, a monument developed during the fourteenth–sixteenth centuries. Photograph by Jean-Pierre Dalbéra, 2014, CC BY 2.0. Carved gestures and ornaments are performance imagery, not a record of every resident's clothing. [Image record](<https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg>).\_
 
 Vijayanagara court dress included the **kabāyi**, a long tunic, and **kullāyi**, a tall cap. Their adoption drew on fashions associated with the wider Islamicate world—that is, the cultural sphere shaped by Islamic societies, including forms used by non-Muslims. Hindu court patrons could wear these garments while maintaining their own devotional affiliations. The combination is visible in sculpture and sixteenth-century paintings, including the Lepakshi murals.[^14]
 
