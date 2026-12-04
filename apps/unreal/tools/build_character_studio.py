@@ -234,7 +234,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
             "float3 preWet = c;"
             "c *= lerp(1.0, 0.86, saturate(wetness));"
             "c = max(c, preWet * 0.62);"
-            "c *= lerp(0.74, 1.0, saturate(orm.r));"
+            "c *= lerp(lerp(0.95, 0.78, max(d1, d2)), 1.0, saturate(orm.r));"
             "float3 floorCol = float3(0.026, 0.024, 0.022) * (0.65 + 0.35 * saturate(primaryDye));"
             "return max(c, floorCol);",
             ["baseCol", "orm", "mask", "primaryDye", "trimDye", "wearTint", "wearAmt", "wetness"],
@@ -317,20 +317,20 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     detail_skin = _tex_param(m_skin, "DetailNormal", is_normal=True)
     _wire(_tiled_uv(m_skin, "DetailNormalTile", 28.0), "", detail_skin, "")
 
-    melanin = _vector(m_skin, "MelaninTint", (1.07, 1.08, 1.10, 1.0))
-    undertone = _vector(m_skin, "UndertoneTint", (1.0, 1.0, 1.0, 1.0))
-    cavity_str = _scalar(m_skin, "CavityStrength", 0.40)
-    rough_scale_s = _scalar(m_skin, "RoughnessScale", 1.00)
+    melanin = _vector(m_skin, "MelaninTint", (0.86, 0.78, 0.71, 1.0))
+    undertone = _vector(m_skin, "UndertoneTint", (1.03, 0.97, 0.92, 1.0))
+    cavity_str = _scalar(m_skin, "CavityStrength", 0.64)
+    rough_scale_s = _scalar(m_skin, "RoughnessScale", 0.86)
     sss_scale = _scalar(m_skin, "SSSThicknessScale", 0.75)
     detail_str_s = _scalar(m_skin, "DetailNormalStrength", 0.08)
     muscle_param = _scalar(m_skin, "MuscleMass", 0.5)
     full_param = _scalar(m_skin, "Fullness", 0.0)
-    atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.25)
+    atten_param = _scalar(m_skin, "FullnessNormalAttenuation", 0.22)
 
     skin_albedo = _custom(
         m_skin,
         "float3 col = baseCol * melanin * undertone;"
-        "float cav = lerp(1.0, clamp(masks.g, 0.55, 1.0), saturate(cavStr));"
+        "float cav = lerp(1.0, clamp(masks.g, 0.38, 1.0), saturate(cavStr));"
         "return col * cav;",
         ["baseCol", "masks", "melanin", "undertone", "cavStr"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT3,
@@ -364,7 +364,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     macro_norm_atten = _custom(
         m_skin,
-        "float k = saturate(1.0 - saturate(fullness) * saturate(atten)) * lerp(0.88, 1.12, saturate(muscle));"
+        "float k = saturate(1.0 - saturate(fullness) * saturate(atten)) * lerp(0.94, 1.24, saturate(muscle));"
         "return normalize(float3(macroN.xy * k, max(macroN.z, 1e-4)));",
         ["macroN", "muscle", "fullness", "atten"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT3,
@@ -387,10 +387,10 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     zero_metal = graph.create_material_expression(m_skin, unreal.MaterialExpressionConstant)
     zero_metal.set_editor_property("r", 0.0)
-    # Physiological dielectric dry-satin human epidermis (`Specular = 0.30`, whisper-subtle dual-lobe sheen, zero oil glare!)
-    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.30, zero_metal, "")
-    sec_rough_s = _scalar(m_skin, "SecondRoughness", 0.44)
-    sec_weight_s = _scalar(m_skin, "SecondRoughnessWeight", 0.03)
+    # Physiological dielectric human epidermis (`Specular = 0.38`, natural living skin sheen, zero oil glare!)
+    skin_conv = _metal_to_slab_base(m_skin, skin_albedo, "", 0.38, zero_metal, "")
+    sec_rough_s = _scalar(m_skin, "SecondRoughness", 0.38)
+    sec_weight_s = _scalar(m_skin, "SecondRoughnessWeight", 0.07)
 
     slab_skin = graph.create_material_expression(m_skin, unreal.MaterialExpressionSubstrateSlabBSDF)
     slab_skin.set_editor_property("subsurface_profile", sp_skin)
@@ -537,9 +537,9 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     l_norm_final = _blend_detail_normal(m_leather, l_norm, l_det_n, _scalar(m_leather, "DetailNormalStrength", 0.50))
     l_conv = _metal_to_slab_base(m_leather, l_col, "", 0.45, l_orm, "B")
 
-    # Pixel-accurate leather vs quilted-cloth vs metallic-bronze lobe gating (eliminates per-triangle RGB sawtooth!):
-    l_aniso_sc = _scalar(m_leather, "Anisotropy", 0.15)
-    l_burn_w_sc = _scalar(m_leather, "EdgeBurnishWeight", 0.14)
+    # Pixel-accurate leather vs quilted-cloth vs metallic-bronze lobe gating (single-lobe matte-satin default matching Cycles!):
+    l_aniso_sc = _scalar(m_leather, "Anisotropy", 0.0)
+    l_burn_w_sc = _scalar(m_leather, "EdgeBurnishWeight", 0.0)
     l_leath_gate = _custom(
         m_leather,
         "return saturate((0.76 - orm.g) * 6.0) * saturate(1.0 - orm.b * 2.0);",
@@ -597,7 +597,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         "float isMet = saturate((orm.b - 0.25) * 2.5);"
         "float pAmt = saturate(patinaAmt + wearAmt * 0.85) * isMet;"
         "float sAmt = saturate(scratchAmt * 0.65) * isMet;"
-        "float3 c = baseCol * lerp(0.76, 1.0, saturate(orm.r));"
+        "float3 c = baseCol * lerp(0.88, 1.0, saturate(orm.r));"
         "c = lerp(c, c * patinaTint, saturate((0.45 + 0.55 * mask.r) * pAmt));"
         "c *= lerp(1.0, 0.80, saturate(wearAmt * 0.75));"
         "c = lerp(c, min(c * 1.12 + 0.03, 0.90), saturate(mask.g * sAmt));"
@@ -624,7 +624,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         "float pAmt = saturate(patinaAmt + wearAmt * 0.85) * isMet;"
         "float sAmt = saturate(scratchAmt * 0.60) * isMet;"
         "float r = clamp(orm.g * lerp(1.0, roughScale, isMet), 0.22, 0.94);"
-        "r = lerp(r, min(r + 0.26, 0.92), saturate(pAmt * (0.55 + 0.45 * mask.r) + mask.b * (0.16 + wearAmt * 0.35)));"
+        "r = lerp(r, min(r + 0.26, 0.92), saturate(pAmt * (0.55 + 0.45 * mask.r) + mask.b * wearAmt * 0.45));"
         "r = lerp(r, max(r * 0.84, 0.26), saturate(mask.g * sAmt * (1.0 - wearAmt * 0.70)));"
         "float wetFloor = 0.28 + saturate(wearAmt) * 0.24;"
         "r = lerp(r, max(r * lerp(0.70, 0.84, saturate(wearAmt)), wetFloor), saturate(wetness));"
@@ -667,7 +667,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     mt_norm_final = _blend_detail_normal(m_metal, mt_norm, mt_det_n, mt_det_str_gated)
     mt_conv = _metal_to_slab_base(m_metal, mt_col, "", 0.46, mt_metal, "")
 
-    mt_aniso_raw = _scalar(m_metal, "Anisotropy", 0.45)
+    mt_aniso_raw = _scalar(m_metal, "Anisotropy", 0.0)
     mt_aniso_gated = graph.create_material_expression(m_metal, unreal.MaterialExpressionMultiply)
     _wire(mt_aniso_raw, "", mt_aniso_gated, "A")
     _wire(mt_metal, "", mt_aniso_gated, "B")
@@ -743,7 +743,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     _wire(ml_conv, "DiffuseAlbedo", slab_mail, "Diffuse Albedo")
     _wire(ml_conv, "F0", slab_mail, "F0")
     _wire(ml_orm, "G", slab_mail, "Roughness")
-    _wire(_scalar(m_mail, "Anisotropy", 0.35), "", slab_mail, "Anisotropy")
+    _wire(_scalar(m_mail, "Anisotropy", 0.0), "", slab_mail, "Anisotropy")
     _wire(ml_norm, "RGB", slab_mail, "Normal")
     _wire_root(slab_mail, "", unreal.MaterialProperty.MP_FRONT_MATERIAL)
     _wire_root(ml_alpha, "R", unreal.MaterialProperty.MP_OPACITY_MASK)
@@ -808,10 +808,12 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         if not lvl_sub.new_level(LOOKDEV_LEVEL_PATH):
             raise RuntimeError(f"Failed to create studio level {LOOKDEV_LEVEL_PATH}")
 
-    # Studio backdrop & floor material (neutral photographic mid-grey studio dome so curved steel reflects clean pewter!)
+    # Studio backdrop & floor: matched mid-grey tone (`FloorColor * 2.24 == BackdropColor == 0.220`) + 280 m floor radius
+    # with ray-tracing/DF/GI/reflection flags off so camera primary rays see a seamless uniform studio sweep like `Set A`
+    # while 100% of Lumen GI & Reflections hit `T_StudioSoftboxHDRI` unobstructed!
     m_bg = _fresh_asset("MM_StudioBackdrop", "/Game/LookDev", unreal.Material, unreal.MaterialFactoryNew())
     m_bg.set_editor_property("two_sided", True)
-    bg_emissive = _vector(m_bg, "BackdropColor", (0.24, 0.24, 0.24, 1.0))
+    bg_emissive = _vector(m_bg, "BackdropColor", (0.220, 0.218, 0.224, 1.0))
     bg_opaque = graph.create_material_expression(m_bg, unreal.MaterialExpressionConstant3Vector)
     bg_opaque.set_editor_property("constant", unreal.LinearColor(0.0, 0.0, 0.0, 1.0))
     unlit_bg = graph.create_material_expression(m_bg, unreal.MaterialExpressionSubstrateUnlitBSDF)
@@ -821,11 +823,11 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     _compile_and_save(m_bg)
 
     m_floor = _fresh_asset("MM_StudioFloor", "/Game/LookDev", unreal.Material, unreal.MaterialFactoryNew())
-    fl_col = _vector(m_floor, "FloorColor", (0.25, 0.25, 0.25, 1.0))
-    fl_rough = _scalar(m_floor, "FloorRoughness", 0.90)
+    fl_col = _vector(m_floor, "FloorColor", (0.098, 0.097, 0.100, 1.0))
+    fl_rough = _scalar(m_floor, "FloorRoughness", 0.94)
     fl_zero = graph.create_material_expression(m_floor, unreal.MaterialExpressionConstant)
     fl_zero.set_editor_property("r", 0.0)
-    fl_conv = _metal_to_slab_base(m_floor, fl_col, "", 0.15, fl_zero, "")
+    fl_conv = _metal_to_slab_base(m_floor, fl_col, "", 0.06, fl_zero, "")
     slab_fl = graph.create_material_expression(m_floor, unreal.MaterialExpressionSubstrateSlabBSDF)
     _wire(fl_conv, "DiffuseAlbedo", slab_fl, "Diffuse Albedo")
     _wire(fl_conv, "F0", slab_fl, "F0")
@@ -839,8 +841,18 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     floor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     floor.static_mesh_component.set_static_mesh(plane_mesh)
     floor.static_mesh_component.set_material(0, m_floor)
-    floor.static_mesh_component.set_editor_property("cast_shadow", False)
-    floor.set_actor_scale3d(unreal.Vector(20.0, 20.0, 1.0))
+    for f_prop in (
+        "cast_shadow",
+        "affect_distance_field_lighting",
+        "affect_dynamic_indirect_lighting",
+        "visible_in_ray_tracing",
+        "visible_in_reflection_captures",
+    ):
+        try:
+            floor.static_mesh_component.set_editor_property(f_prop, False)
+        except Exception:
+            pass
+    floor.set_actor_scale3d(unreal.Vector(560.0, 560.0, 1.0))
 
     sphere_mesh = unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")
     dome = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0.0, 0.0, 0.0))
@@ -848,8 +860,18 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     dome.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     dome.static_mesh_component.set_static_mesh(sphere_mesh)
     dome.static_mesh_component.set_material(0, m_bg)
-    dome.static_mesh_component.set_editor_property("cast_shadow", False)
-    dome.set_actor_scale3d(unreal.Vector(30.0, 30.0, 30.0))
+    for d_prop in (
+        "cast_shadow",
+        "affect_distance_field_lighting",
+        "affect_dynamic_indirect_lighting",
+        "visible_in_ray_tracing",
+        "visible_in_reflection_captures",
+    ):
+        try:
+            dome.static_mesh_component.set_editor_property(d_prop, False)
+        except Exception:
+            pass
+    dome.set_actor_scale3d(unreal.Vector(600.0, 600.0, 600.0))
 
     # Unbound PostProcessVolume with locked neutral EV=0 exposure (min=max=1.0) so lighting tiers compare honestly.
     ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0.0, 0.0, 100.0))
@@ -868,9 +890,19 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     pp_s.set_editor_property("bloom_intensity", 0.15)
     pp_s.set_editor_property("override_vignette_intensity", True)
     pp_s.set_editor_property("vignette_intensity", 0.0)
+    for l_prop, l_val in (
+        ("override_lumen_max_trace_distance", True),
+        ("lumen_max_trace_distance", 12000.0),
+        ("override_lumen_scene_view_distance", True),
+        ("lumen_scene_view_distance", 12000.0),
+    ):
+        try:
+            pp_s.set_editor_property(l_prop, l_val)
+        except Exception:
+            pass
     ppv.set_editor_property("settings", pp_s)
 
-    # Preset 1: Lumen Hero Midday Daylight (broad photographic studio softbox key + neutral softbox HDRI cubemap!)
+    # Preset 1: Lumen Hero Midday Daylight (high-contrast photographic studio softbox HDRI matching Cycles `garment_render.py`!)
     def _ensure_studio_softbox_cubemap():
         import math
         cube_path = "/Game/LookDev/T_StudioSoftboxHDRI"
@@ -879,9 +911,10 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         w_h, h_h = 256, 128
         scanlines = [f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {h_h} +X {w_h}\n".encode("ascii")]
         dirs = (
-            (math.sin(1.12) * math.cos(-0.88), math.sin(1.12) * math.sin(-0.88), math.cos(1.12), 1.85, 1.82, 1.78, 2.6),
-            (math.sin(1.26) * math.cos(0.95), math.sin(1.26) * math.sin(0.95), math.cos(1.26), 1.25, 1.25, 1.26, 2.2),
-            (math.sin(1.18) * math.cos(2.85), math.sin(1.18) * math.sin(2.85), math.cos(1.18), 0.95, 0.94, 0.92, 2.4),
+            (math.sin(1.08) * math.cos(-0.92), math.sin(1.08) * math.sin(-0.92), math.cos(1.08), 3.15, 3.10, 3.02, 3.2),
+            (math.sin(1.30) * math.cos(-2.15), math.sin(1.30) * math.sin(-2.15), math.cos(1.30), 2.15, 2.16, 2.20, 2.6),
+            (math.sin(1.16) * math.cos(1.20), math.sin(1.16) * math.sin(1.20), math.cos(1.16), 2.55, 2.52, 2.48, 3.0),
+            (math.sin(1.20) * math.cos(2.55), math.sin(1.20) * math.sin(2.55), math.cos(1.20), 1.85, 1.85, 1.86, 2.8),
         )
         for y in range(h_h):
             th = math.pi * (y + 0.5) / float(h_h)
@@ -892,13 +925,13 @@ def _ue_build_all(receipt_path: Path | None) -> None:
                 dx, dy, dz = st * math.cos(ph), st * math.sin(ph), ct
                 top_w = max(0.0, (dz - 0.35) / 0.65) ** 1.6
                 flr_w = max(0.0, -dz) ** 0.8
-                rv = 0.26 * (1.0 - flr_w) + 0.14 * flr_w + 1.15 * top_w
-                gv = 0.26 * (1.0 - flr_w) + 0.14 * flr_w + 1.14 * top_w
-                bv = 0.265 * (1.0 - flr_w) + 0.145 * flr_w + 1.13 * top_w
+                rv = 0.095 * (1.0 - flr_w) + 0.070 * flr_w + 0.62 * top_w
+                gv = 0.095 * (1.0 - flr_w) + 0.070 * flr_w + 0.62 * top_w
+                bv = 0.100 * (1.0 - flr_w) + 0.074 * flr_w + 0.64 * top_w
                 for lx, ly, lz, lr, lg, lb, pw in dirs:
                     dp = max(0.0, dx * lx + dy * ly + dz * lz)
-                    if dp > 0.35:
-                        w_s = ((dp - 0.35) / 0.65) ** pw
+                    if dp > 0.38:
+                        w_s = ((dp - 0.38) / 0.62) ** pw
                         rv += lr * w_s; gv += lg * w_s; bv += lb * w_s
                 mv = max(rv, gv, bv)
                 if mv < 1e-32:
@@ -959,9 +992,9 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     if studio_cube is not None:
         sky.light_component.set_editor_property("cubemap", studio_cube)
     sky.light_component.set_editor_property("lower_hemisphere_is_black", False)
-    sky.light_component.set_lower_hemisphere_color(unreal.LinearColor(0.22, 0.22, 0.22, 1.0))
+    sky.light_component.set_lower_hemisphere_color(unreal.LinearColor(0.11, 0.11, 0.115, 1.0))
     sky.light_component.set_light_color(unreal.LinearColor(1.0, 0.995, 0.985, 1.0))
-    sky.light_component.set_intensity(0.98)
+    sky.light_component.set_intensity(1.05)
 
     fill_day = actor_sub.spawn_actor_from_class(
         unreal.DirectionalLight, unreal.Vector(-180.0, 180.0, 150.0), unreal.Rotator(pitch=-6.0, yaw=-32.0, roll=0.0)

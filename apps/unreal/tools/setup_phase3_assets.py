@@ -48,7 +48,7 @@ GROOM_SPECS = [
         "/Game/Characters/HumanMale/Groom/GA_HumanMale_Eyebrows",
         "/MetaHumanCharacter/Optional/Grooms/GroomMesh/SKM_Groom_Head_Legacy02",
         "/Game/Characters/HumanMale/Groom/GB_HumanMale_Eyebrows",
-        0.0145,
+        0.0110,
     ),
     (
         "Eyelashes",
@@ -56,7 +56,7 @@ GROOM_SPECS = [
         "/Game/Characters/HumanMale/Groom/GA_HumanMale_Eyelashes",
         "/MetaHumanCharacter/Optional/Grooms/GroomMesh/SKM_Groom_Head_Legacy01",
         "/Game/Characters/HumanMale/Groom/GB_HumanMale_Eyelashes",
-        0.0115,
+        0.0072,
     ),
 ]
 
@@ -159,7 +159,14 @@ def _ue_setup_locomotion(body_skm, receipt: dict, assets, builder_lib) -> None:
         }
 
 
-def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_only: bool = False) -> None:
+def _ue_setup(
+    receipt_path: Path | None,
+    *,
+    locomotion_only: bool = False,
+    lods_only: bool = False,
+    lods_and_grooms: bool = False,
+    grooms_only: bool = False,
+) -> None:
     import unreal
 
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
@@ -256,13 +263,41 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
 
     # Keep Body LOD1-LOD3 pelvis smooth enough (`~3.8k` verts at LOD3) and Briefs (`~2.3k` verts) uncollapsed
     # so coarse LOD1-LOD3 body chords NEVER poke through `SK_HumanMale_LinenBriefs`!
-    # Keep `recompute_tangents=False` so UE5 skins welded continuous MikkTSpace normals seamlessly across
-    # split wrist/elbow/thigh UV islands (GPU SkinCache RecomputeTangents creates hard pale UV-seam rings!).
-    receipt["autoLods"]["body"] = _build_lods(body_skm, "Body", (0.48, 0.26, 0.15), recompute_tangents=False)
-    # Balanced Head LOD budgets preserving clean eyes/mouth/nose silhouette while keeping assembled LOD3 compact (~9k verts)
-    receipt["autoLods"]["head"] = _build_lods(head_skm, "Head", (0.42, 0.20, 0.08))
-    # Preserve smooth curved LinenBriefs silhouette across LOD1-LOD3 (only ~2.3k verts total; prevents LOD1-LOD3 chord poke-through!)
-    receipt["autoLods"]["briefs"] = _build_lods(briefs_skm, "Briefs", (1.00, 0.99, 0.98), recompute_normals=False)
+    if grooms_only:
+        for k_nm, skm_o in (("body", body_skm), ("head", head_skm), ("briefs", briefs_skm)):
+            lc_o = skm_sub.get_lod_count(skm_o)
+            ms_o = [str(m) for m in skm_o.get_all_morph_target_names()]
+            receipt["autoLods"][k_nm] = {
+                "path": skm_o.get_path_name(),
+                "lodCount": lc_o,
+                "vertsByLod": [int(skm_sub.get_num_verts(skm_o, i)) for i in range(lc_o)],
+                "morphTargetCount": len(ms_o),
+                "morphTargets": ms_o,
+                "remapMorphTargets": True,
+                "preservedImportedLods": True,
+            }
+    else:
+        # Keep `recompute_tangents=False` so UE5 skins welded continuous MikkTSpace normals seamlessly across
+        # split wrist/elbow/thigh UV islands (GPU SkinCache RecomputeTangents creates hard pale UV-seam rings!).
+        receipt["autoLods"]["body"] = _build_lods(body_skm, "Body", (0.48, 0.26, 0.15), recompute_tangents=False)
+        # Balanced Head LOD budgets preserving clean eyes/mouth/nose silhouette while keeping assembled LOD3 compact (~9k verts)
+        receipt["autoLods"]["head"] = _build_lods(head_skm, "Head", (0.42, 0.20, 0.08))
+        # Preserve smooth curved LinenBriefs silhouette (only ~2.3k verts total; `import_character_family.py` already builds
+        # high-density morph-remapped LODs `[0.98, 0.92]`; never run default 50%/25%/12.5% `regenerate_lod(4)` here which
+        # collapses briefs to 245 tris and trips UE 5.8 `LODUtilities.cpp:3365` IsValid(MorphTarget)!)
+        w_br = int(builder_lib.weld_skeletal_mesh_morph_and_seam_normals(briefs_skm, 0.05)) if (builder_lib and hasattr(builder_lib, "weld_skeletal_mesh_morph_and_seam_normals")) else 0
+        assets.save_loaded_asset(briefs_skm, False)
+        lc_b = skm_sub.get_lod_count(briefs_skm)
+        morphs_b = [str(m) for m in briefs_skm.get_all_morph_target_names()]
+        receipt["autoLods"]["briefs"] = {
+            "path": briefs_skm.get_path_name(),
+            "lodCount": lc_b,
+            "vertsByLod": [int(skm_sub.get_num_verts(briefs_skm, i)) for i in range(lc_b)],
+            "morphTargetCount": len(morphs_b),
+            "morphTargets": morphs_b,
+            "remapMorphTargets": True,
+            "weldedMorphNormalDeltas": w_br,
+        }
     if lods_only:
         if receipt_path is not None and receipt_path.is_file():
             try:
@@ -388,46 +423,46 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
         "/MetaHumanCharacter/Materials/MI_Hair",
         "/Game/Characters/HumanMale/Groom/MI_HumanMale_Eyebrows",
         (
-            ("hairMelanin", 0.95),
-            ("hairRedness", 0.02),
+            ("hairMelanin", 0.72),
+            ("hairRedness", 0.12),
             ("HairRoughness", 0.48),
-            ("RoughnessOverall", 0.56),
-            ("Roughness", 0.56),
-            ("TRTIntensity", 0.008),
-            ("TRTSaturation", 0.40),
-            ("MelaninVariationFine", 0.10),
-            ("MelaninVariationRough", 0.06),
-            ("RIntensity", 0.12),
+            ("RoughnessOverall", 0.54),
+            ("Roughness", 0.54),
+            ("TRTIntensity", 0.010),
+            ("TRTSaturation", 0.45),
+            ("MelaninVariationFine", 0.12),
+            ("MelaninVariationRough", 0.07),
+            ("RIntensity", 0.08),
         ),
     )
     brow_cards_mi = _make_groom_mi(
         "/MetaHumanCharacter/Materials/MI_Facial_Hair",
         "/Game/Characters/HumanMale/Groom/MI_HumanMale_Eyebrows_Cards",
         (
-            ("hairMelanin", 0.86),
-            ("hairRedness", 0.04),
-            ("HairRoughness", 0.46),
+            ("hairMelanin", 0.70),
+            ("hairRedness", 0.12),
+            ("HairRoughness", 0.48),
             ("RoughnessOverall", 0.54),
             ("Roughness", 0.54),
             ("MelaninVariationFine", 0.12),
-            ("MelaninVariationRough", 0.08),
-            ("OpacityNear", 1.15),
-            ("OpacityFar", 0.90),
-            ("RootFade", 0.55),
+            ("MelaninVariationRough", 0.07),
+            ("OpacityNear", 0.72),
+            ("OpacityFar", 0.58),
+            ("RootFade", 0.64),
         ),
     )
     lash_mi = _make_groom_mi(
         "/MetaHumanCharacter/Materials/MI_Hair",
         "/Game/Characters/HumanMale/Groom/MI_HumanMale_Eyelashes",
         (
-            ("hairMelanin", 0.97),
-            ("hairRedness", 0.0),
-            ("HairRoughness", 0.40),
-            ("RoughnessOverall", 0.48),
-            ("Roughness", 0.48),
-            ("TRTIntensity", 0.005),
-            ("MelaninVariationFine", 0.05),
-            ("MelaninVariationRough", 0.03),
+            ("hairMelanin", 0.72),
+            ("hairRedness", 0.08),
+            ("HairRoughness", 0.46),
+            ("RoughnessOverall", 0.52),
+            ("Roughness", 0.52),
+            ("TRTIntensity", 0.008),
+            ("MelaninVariationFine", 0.08),
+            ("MelaninVariationRough", 0.05),
         ),
     )
 
@@ -453,11 +488,11 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
                     geom.set_editor_property("hair_root_scale", 1.32)
                     geom.set_editor_property("hair_tip_scale", 0.55)
                 elif gname == "Eyebrows":
-                    geom.set_editor_property("hair_root_scale", 1.15)
-                    geom.set_editor_property("hair_tip_scale", 0.45)
+                    geom.set_editor_property("hair_root_scale", 1.00)
+                    geom.set_editor_property("hair_tip_scale", 0.35)
                 elif gname == "Eyelashes":
-                    geom.set_editor_property("hair_root_scale", 1.05)
-                    geom.set_editor_property("hair_tip_scale", 0.28)
+                    geom.set_editor_property("hair_root_scale", 0.92)
+                    geom.set_editor_property("hair_tip_scale", 0.25)
                 r.set_editor_property("geometry_settings", geom)
             g_asset.set_editor_property("hair_groups_rendering", rend)
 
@@ -521,10 +556,31 @@ def _ue_setup(receipt_path: Path | None, *, locomotion_only: bool = False, lods_
     # ------------------------------------------------------------------
     # 3. Decoupled Locomotion Clips (`Idle`, `Walk`, `Run`) via UE 5.8 World-Space IK Retargeter
     # ------------------------------------------------------------------
-    _ue_setup_locomotion(body_skm, receipt, assets, builder_lib)
+    if not lods_and_grooms and not grooms_only:
+        _ue_setup_locomotion(body_skm, receipt, assets, builder_lib)
+    elif receipt_path is not None and receipt_path.is_file():
+        try:
+            prev = json.loads(receipt_path.read_text(encoding="utf-8-sig"))
+            receipt["locomotion"] = prev.get("locomotion", {})
+        except Exception:
+            pass
 
-    # Re-save all GroomBindings after locomotion duplication flushes AssetCompilingManager so every
-    # 30k-strand binding persists with built derived data on cold DDC!
+    # Enforce Animation translation retargeting on ALL FACIAL_* bones of SK_HumanMale_Head_LOD0_Skeleton
+    # so RigLogic / eyelid blink translations (`Anim_HeadBlinkLipClose`) ALWAYS play at full calibrated depth!
+    head_skel = head_skm.get_editor_property("skeleton")
+    if head_skel is not None and builder_lib is not None:
+        sm_h = unreal.SkeletonModifier()
+        sm_h.set_skeletal_mesh(head_skm)
+        h_bones = [str(n) for n in sm_h.get_all_bone_names()]
+        h_bt = [
+            "(TranslationRetargetingMode=Animation)" if bn.startswith("FACIAL_") else "()"
+            for bn in h_bones
+        ]
+        builder_lib.set_property_from_text(head_skel, "BoneTree", "(" + ",".join(h_bt) + ")")
+        builder_lib.set_property_from_text(head_skel, "bUseRetargetModesFromCompatibleSkeleton", "False")
+        assets.save_loaded_asset(head_skel, False)
+
+    # Re-save all GroomBindings so every 30k-strand binding persists with built derived data on cold DDC!
     for b_obj in created_bindings:
         try:
             assets.save_loaded_asset(b_obj, False)
@@ -544,10 +600,18 @@ def main() -> int:
     parser.add_argument("--receipt", type=Path, help="JSON receipt output path (outside Git)")
     parser.add_argument("--locomotion-only", action="store_true", help="Only retarget Idle/Walk/Run locomotion clips")
     parser.add_argument("--lods-only", action="store_true", help="Only rebuild Body/Head/Briefs Auto-LODs (preserve existing Grooms & native locomotion)")
+    parser.add_argument("--lods-and-grooms", action="store_true", help="Rebuild Auto-LODs, Head eye/lash slots, and Groom bindings while preserving native locomotion clips")
+    parser.add_argument("--grooms-only", action="store_true", help="Wire Head eye/lash slots and rebind Groom assets/bindings while preserving imported LODs & native locomotion")
     args, _ = parser.parse_known_args()
 
     if _in_unreal():
-        _ue_setup(args.receipt, locomotion_only=bool(args.locomotion_only), lods_only=bool(args.lods_only))
+        _ue_setup(
+            args.receipt,
+            locomotion_only=bool(args.locomotion_only),
+            lods_only=bool(args.lods_only),
+            lods_and_grooms=bool(args.lods_and_grooms),
+            grooms_only=bool(args.grooms_only),
+        )
         return 0
 
     from studio_common import resolve_asset_workspace, resolve_ue_engine, run_ue_python, stage_studio_project
@@ -573,6 +637,10 @@ def main() -> int:
         extra_args.append("--locomotion-only")
     if args.lods_only:
         extra_args.append("--lods-only")
+    if args.lods_and_grooms:
+        extra_args.append("--lods-and-grooms")
+    if args.grooms_only:
+        extra_args.append("--grooms-only")
     rc = run_ue_python(
         engine,
         uproject,

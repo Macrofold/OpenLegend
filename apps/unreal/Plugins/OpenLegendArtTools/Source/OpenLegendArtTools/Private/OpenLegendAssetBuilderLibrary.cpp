@@ -1342,11 +1342,56 @@ int32 UOpenLegendAssetBuilderLibrary::WeldSkeletalMeshMorphAndSeamNormals(USkele
         TArray<FVector3f> WRestNrm;
         ComputeWeldedNormals(WRestPos, WTris, WindingSign, Tol, WRestNrm);
 
-        // Enforce 100% welded base VertexInstanceNormals across all UV seams
+        // Detect open mesh boundaries (e.g. the 92-vertex Body/Head collar seam) vs closed internal UV seams:
+        // UV seams are already welded in WTris so every UV-seam edge has both (a,b) and (b,a); ONLY true open
+        // mesh boundaries have unpaired half-edges. Preserve imported cross-mesh normals on open boundaries so
+        // Body and Head retain 0.00 deg continuous shading across the zig-zag collar!
+        TSet<uint64> HalfEdges;
+        HalfEdges.Reserve(WTris.Num() * 3);
+        for (const FIntVector3& T : WTris)
+        {
+            HalfEdges.Add((static_cast<uint64>(static_cast<uint32>(T.X)) << 32) | static_cast<uint64>(static_cast<uint32>(T.Y)));
+            HalfEdges.Add((static_cast<uint64>(static_cast<uint32>(T.Y)) << 32) | static_cast<uint64>(static_cast<uint32>(T.Z)));
+            HalfEdges.Add((static_cast<uint64>(static_cast<uint32>(T.Z)) << 32) | static_cast<uint64>(static_cast<uint32>(T.X)));
+        }
+        TArray<bool> IsBoundary;
+        IsBoundary.Init(false, NW);
+        for (const FIntVector3& T : WTris)
+        {
+            const int32 Edges[3][2] = {{T.X, T.Y}, {T.Y, T.Z}, {T.Z, T.X}};
+            for (int32 e = 0; e < 3; ++e)
+            {
+                const uint64 Rev = (static_cast<uint64>(static_cast<uint32>(Edges[e][1])) << 32) | static_cast<uint64>(static_cast<uint32>(Edges[e][0]));
+                if (!HalfEdges.Contains(Rev))
+                {
+                    IsBoundary[Edges[e][0]] = true;
+                    IsBoundary[Edges[e][1]] = true;
+                }
+            }
+        }
+        TArray<FVector3f> OrigWeldedNrm;
+        OrigWeldedNrm.Init(FVector3f::ZeroVector, NW);
         for (const FVertexInstanceID VI : MD->VertexInstances().GetElementIDs())
         {
             const int32 W = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VI));
-            VINrm[VI] = WRestNrm[W];
+            OrigWeldedNrm[W] += VINrm[VI].GetSafeNormal();
+        }
+        for (int32 w = 0; w < NW; ++w)
+        {
+            FVector3f N = OrigWeldedNrm[w];
+            if (FMath::Abs(WRestPos[w].X) < Tol)
+            {
+                N.X = 0.0f;
+            }
+            OrigWeldedNrm[w] = N.GetSafeNormal(1e-8f, WRestNrm[w]);
+        }
+
+        // Enforce 100% welded base VertexInstanceNormals across all UV seams while preserving shared cross-mesh
+        // custom normals along open mesh boundaries (such as the 92-vertex Body/Head collar seam).
+        for (const FVertexInstanceID VI : MD->VertexInstances().GetElementIDs())
+        {
+            const int32 W = VidToWeld.FindRef(MD->GetVertexInstanceVertex(VI));
+            VINrm[VI] = IsBoundary[W] ? OrigWeldedNrm[W] : WRestNrm[W];
         }
 
         // Enforce 100% welded position & normal deltas for EVERY morph target in FMeshDescription
@@ -1454,6 +1499,7 @@ int32 UOpenLegendAssetBuilderLibrary::WeldSkeletalMeshMorphAndSeamNormals(USkele
         TArray<FVector3f> WeldedRestPos;
         TArray<FVector3f> WeldedRestNrm;
         TArray<FIntVector3> WeldedTris;
+        TArray<bool> IsBoundary;
         float WindingSign = 1.0f;
     };
 
@@ -1545,6 +1591,30 @@ int32 UOpenLegendAssetBuilderLibrary::WeldSkeletalMeshMorphAndSeamNormals(USkele
         }
         D.WindingSign = (DotSum < 0.0) ? -1.0f : 1.0f;
         ComputeWeldedNormals(D.WeldedRestPos, D.WeldedTris, D.WindingSign, Tol, D.WeldedRestNrm);
+        {
+            TSet<uint64> HalfEdges;
+            HalfEdges.Reserve(D.WeldedTris.Num() * 3);
+            for (const FIntVector3& T : D.WeldedTris)
+            {
+                HalfEdges.Add((static_cast<uint64>(static_cast<uint32>(T.X)) << 32) | static_cast<uint64>(static_cast<uint32>(T.Y)));
+                HalfEdges.Add((static_cast<uint64>(static_cast<uint32>(T.Y)) << 32) | static_cast<uint64>(static_cast<uint32>(T.Z)));
+                HalfEdges.Add((static_cast<uint64>(static_cast<uint32>(T.Z)) << 32) | static_cast<uint64>(static_cast<uint32>(T.X)));
+            }
+            D.IsBoundary.Init(false, D.NumWelded);
+            for (const FIntVector3& T : D.WeldedTris)
+            {
+                const int32 Edges[3][2] = {{T.X, T.Y}, {T.Y, T.Z}, {T.Z, T.X}};
+                for (int32 e = 0; e < 3; ++e)
+                {
+                    const uint64 Rev = (static_cast<uint64>(static_cast<uint32>(Edges[e][1])) << 32) | static_cast<uint64>(static_cast<uint32>(Edges[e][0]));
+                    if (!HalfEdges.Contains(Rev))
+                    {
+                        D.IsBoundary[Edges[e][0]] = true;
+                        D.IsBoundary[Edges[e][1]] = true;
+                    }
+                }
+            }
+        }
 
         if (LodIdx == 0)
         {
@@ -1626,8 +1696,17 @@ int32 UOpenLegendAssetBuilderLibrary::WeldSkeletalMeshMorphAndSeamNormals(USkele
                 {
                     const int32 W = D.WeldOf[Src];
                     Vd.PositionDelta = AvgDelta[W];
-                    // Subtract ACTUAL base render normal OrigNrms[Src] so OrigNrms[Src] + TangentZDelta == MorphedNrm[W] identically!
-                    Vd.TangentZDelta = MorphedNrm[W] - D.OrigNrms[Src];
+                    // On open mesh boundaries (e.g. Body/Head collar), apply relative normal rotation delta
+                    // so shared cross-mesh custom normals are preserved instead of snapping to one-sided normals!
+                    if (D.IsBoundary.IsValidIndex(W) && D.IsBoundary[W])
+                    {
+                        Vd.TangentZDelta = MorphedNrm[W] - D.WeldedRestNrm[W];
+                    }
+                    else
+                    {
+                        // Subtract ACTUAL base render normal OrigNrms[Src] so OrigNrms[Src] + TangentZDelta == MorphedNrm[W] identically!
+                        Vd.TangentZDelta = MorphedNrm[W] - D.OrigNrms[Src];
+                    }
                     ++TotalUpdated;
                 }
             }

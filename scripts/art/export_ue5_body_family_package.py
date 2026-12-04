@@ -241,6 +241,20 @@ def main() -> int:
     head_d = _extract_fbx_mesh_and_rig(head_fbx, slot_index=0)
     briefs_d = _extract_fbx_mesh_and_rig(briefs_fbx, slot_index=None)
 
+    # Remap Head (874 RigLogic bones) and LinenBriefs joint indices onto Body's shared 341-bone rig table
+    # so `garment_body.build_rig_and_body` and `people.validate_body_family` never see out-of-range bone IDs
+    # and all facial bones map cleanly onto `head` (`body_group_bounds(body_obj, ('head',))` hits exact skull bounds!).
+    body_jmap = {j["id"]: idx for idx, j in enumerate(body_d["joints"])}
+    head_fallback_idx = body_jmap.get("head", 0)
+    pelvis_fallback_idx = body_jmap.get("pelvis", 0)
+    for sub_d, fb_idx in ((head_d, head_fallback_idx), (briefs_d, pelvis_fallback_idx)):
+        lut = np.array(
+            [body_jmap.get(j["id"], fb_idx) for j in sub_d["joints"]],
+            dtype=np.int32,
+        )
+        if len(lut) > 0:
+            sub_d["jointIndices"] = lut[np.clip(sub_d["jointIndices"], 0, len(lut) - 1)]
+
     sup_names = ("M000_F000", "M050_F000", "M100_F000", "M000_F100", "M050_F100", "M100_F100")
     body_targets, body_p55 = _compute_bipolar_grid_targets(body_d["basis"], {k: body_d["keys"].get(k, body_d["basis"]) for k in sup_names})
     head_targets, head_p55 = _compute_bipolar_grid_targets(head_d["basis"], {k: head_d["keys"].get(k, head_d["basis"]) for k in sup_names})

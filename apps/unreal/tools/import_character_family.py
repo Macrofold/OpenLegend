@@ -162,6 +162,8 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
         csk = pipe.common_skeletal_meshes_and_animations_properties
         csk.import_only_animations = False
         csk.use_t0_as_ref_pose = bool(entry.get("useT0AsRefPose", False))
+        if hasattr(pipe.mesh_pipeline, "update_skeleton_reference_pose"):
+            pipe.mesh_pipeline.update_skeleton_reference_pose = bool(entry.get("updateSkeletonReferencePose", False))
         if target_skel is not None:
             csk.skeleton = target_skel
             csk.try_auto_select_skeleton = False
@@ -193,9 +195,37 @@ def _ue_run_manifest(manifest_path: Path, receipt_path: Path | None) -> None:
             raise RuntimeError(f"No SkeletalMesh imported from {entry['source']} into {dest_folder}")
 
         for skm in sk_meshes:
-            lod_count_req = int(entry.get("generateLodCount", 0))
-            if lod_count_req > 1:
-                skm_sub.regenerate_lod(skm, lod_count_req, False, False)
+            lod_pcts = entry.get("lodTrianglePercentages")
+            if lod_pcts and hasattr(unreal, "OpenLegendAssetBuilderLibrary"):
+                raw_pcts = [float(x) for x in lod_pcts]
+                sub_pcts = raw_pcts[1:] if (len(raw_pcts) >= 2 and raw_pcts[0] >= 0.999) else raw_pcts
+                if sub_pcts:
+                    if skm_sub.get_lod_count(skm) > 1:
+                        skm_sub.remove_lods(skm, list(range(1, skm_sub.get_lod_count(skm))))
+                    skm_sub.regenerate_lod(skm, len(sub_pcts) + 1, False, False)
+                    unreal.OpenLegendAssetBuilderLibrary.configure_skeletal_mesh_lod_reduction(
+                        skm, sub_pcts, True, True, False
+                    )
+            else:
+                lod_count_req = int(entry.get("generateLodCount", 0))
+                if lod_count_req > 1:
+                    skm_sub.regenerate_lod(skm, lod_count_req, False, False)
+
+            if entry.get("weldMorphSeamNormals", False) and hasattr(unreal, "OpenLegendAssetBuilderLibrary"):
+                # Strictly weld exact duplicate UV-seam vertices ONLY (`0.001 cm = 0.01 mm`); NEVER weld adjacent skin folds!
+                unreal.OpenLegendAssetBuilderLibrary.weld_skeletal_mesh_morph_and_seam_normals(skm, 0.001)
+
+            dna_src_mesh_path = entry.get("copyDnaFromMesh", "")
+            if dna_src_mesh_path:
+                dna_src_skm = unreal.load_asset(dna_src_mesh_path)
+                dna_cls = getattr(unreal, "DNAAsset", None)
+                if dna_src_skm is not None and dna_cls is not None:
+                    try:
+                        src_dna = dna_src_skm.get_asset_user_data_of_class(dna_cls)
+                        if src_dna is not None and hasattr(skm, "add_asset_user_data"):
+                            skm.add_asset_user_data(src_dna)
+                    except Exception:
+                        pass
 
             # Enforce explicit per-slot Material assignment if provided.
             slot_mats = entry.get("materialOverrides", {})
@@ -524,6 +554,7 @@ def main() -> int:
         ["--manifest", str(args.manifest.resolve()), "--receipt", str(receipt.resolve())],
         nullrhi=True,
         log_path=log_path,
+        timeout_sec=600,
     )
     if rc != 0:
         raise SystemExit(f"import_character_family failed (rc={rc}). See {log_path}")

@@ -31,12 +31,12 @@ LOOKDEV_LEVEL_PATH = "/Game/LookDev/L_CharacterStudio"
 CLAY_MATERIAL_PATH = "/Game/Characters/Materials/MM_ClayOverride"
 
 DEFAULT_VIEWS = {
-    "front": {"yawDeg": 0.0, "pitchDeg": -4.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 35.0},
-    "three_quarter": {"yawDeg": 34.0, "pitchDeg": -5.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 35.0},
-    "side": {"yawDeg": 90.0, "pitchDeg": -4.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 35.0},
-    "back": {"yawDeg": 180.0, "pitchDeg": -4.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 35.0},
-    "closeup_head": {"yawDeg": 18.0, "pitchDeg": -2.0, "distScale": 0.25, "heightFrac": 0.87, "fov": 32.0},
-    "closeup_torso": {"yawDeg": 24.0, "pitchDeg": -5.0, "distScale": 0.42, "heightFrac": 0.67, "fov": 34.0},
+    "front": {"yawDeg": 0.0, "pitchDeg": -4.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 15.0},
+    "three_quarter": {"yawDeg": 34.0, "pitchDeg": -5.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 15.0},
+    "side": {"yawDeg": 90.0, "pitchDeg": -4.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 15.0},
+    "back": {"yawDeg": 180.0, "pitchDeg": -4.0, "distScale": 1.0, "heightFrac": 0.50, "fov": 15.0},
+    "closeup_head": {"yawDeg": 18.0, "pitchDeg": -2.0, "distScale": 0.25, "heightFrac": 0.87, "fov": 15.0},
+    "closeup_torso": {"yawDeg": 24.0, "pitchDeg": -5.0, "distScale": 0.42, "heightFrac": 0.67, "fov": 15.0},
 }
 
 
@@ -479,23 +479,23 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 try:
                     lc = a.light_component
                     if lbl_l == "Daylight_KeySun":
-                        lc.set_intensity(2.75 if is_clay_preset else 2.15)
+                        lc.set_intensity(2.35 if is_clay_preset else 2.15)
                         for kp, vp in (
-                            ("light_source_angle", 1.8 if is_clay_preset else 9.5),
-                            ("contact_shadow_length", 0.024 if is_clay_preset else 0.015),
-                            ("shadow_bias", 0.18 if is_clay_preset else 0.30),
-                            ("shadow_slope_bias", 0.45 if is_clay_preset else 0.65),
+                            ("light_source_angle", 6.5 if is_clay_preset else 9.5),
+                            ("contact_shadow_length", 0.0 if is_clay_preset else 0.012),
+                            ("shadow_bias", 0.68 if is_clay_preset else 0.30),
+                            ("shadow_slope_bias", 1.85 if is_clay_preset else 0.65),
                         ):
                             try:
                                 lc.set_editor_property(kp, vp)
                             except Exception:
                                 pass
                     elif lbl_l == "Daylight_CoolFill":
-                        lc.set_intensity(0.36 if is_clay_preset else 0.94)
+                        lc.set_intensity(0.62 if is_clay_preset else 0.94)
                     elif lbl_l == "Daylight_Rim":
-                        lc.set_intensity(0.56 if is_clay_preset else 0.44)
+                        lc.set_intensity(0.50 if is_clay_preset else 0.44)
                     elif lbl_l == "Daylight_FloorBounce":
-                        lc.set_intensity(0.20 if is_clay_preset else 0.36)
+                        lc.set_intensity(0.48 if is_clay_preset else 0.36)
                 except Exception:
                     pass
         if state["sky_actor"] is not None:
@@ -508,9 +508,9 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     sky_lc.set_intensity(0.20)
                     sky_lc.set_light_color(unreal.LinearColor(0.54, 0.70, 0.96, 1.0))
                 elif is_clay_preset:
-                    # Raking bare-clay geometry audit: low fill sky so every 3D flute, quilt cushion & seam casts crisp relief!
-                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.14, 0.14, 0.14, 1.0))
-                    sky_lc.set_intensity(0.48)
+                    # Raking bare-clay geometry audit: crisp directional relief + clean underside bounce (zero black groin/earlobe artifacts!)
+                    sky_lc.set_lower_hemisphere_color(unreal.LinearColor(0.20, 0.20, 0.20, 1.0))
+                    sky_lc.set_intensity(0.68)
                     sky_lc.set_light_color(unreal.LinearColor(1.0, 0.995, 0.985, 1.0))
                 else:
                     # Neutral photographic studio softbox wraparound (zero outdoor blue sky cast on forged steel!)
@@ -520,53 +520,59 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 sky_lc.recapture_sky()
             except Exception:
                 pass
+        if state.get("floor_dmi") is not None:
+            try:
+                cur_s_fl = shot_meta[state["shot_idx"]]["shot"] if state["shot_idx"] < len(shot_meta) else {}
+                hide_fl = bool(is_fire and cur_s_fl.get("firelightMode") != "full_body")
+                fl_act_s = state["by_label"].get("StudioFloor")
+                if fl_act_s is not None:
+                    fl_act_s.set_actor_hidden_in_game(hide_fl)
+                fl_rgb = (0.018, 0.022, 0.030) if is_fire else ((0.122, 0.121, 0.125) if is_clay_preset else (0.098, 0.097, 0.100))
+                state["floor_dmi"].set_vector_parameter_value("FloorColor", unreal.LinearColor(fl_rgb[0], fl_rgb[1], fl_rgb[2], 1.0))
+            except Exception:
+                pass
+        if state.get("backdrop_dmi") is not None:
+            try:
+                bg_rgb = (0.018, 0.022, 0.030) if is_fire else (0.220, 0.218, 0.224)
+                state["backdrop_dmi"].set_vector_parameter_value("BackdropColor", unreal.LinearColor(bg_rgb[0], bg_rgb[1], bg_rgb[2], 1.0))
+            except Exception:
+                pass
         for a in state["shade_fire_actors"]:
             _set_light_active(a, is_fire)
-            # Authentic cool twilight shade on the front of the face + warm hearth firelight rimming the back of the
-            # head and transmitting warm rosy-amber subsurface light through the thin ear pinna (zero washed-out front!).
+            # Authentic cool twilight shade on the front of the face + soft natural hearth firelight rimming the
+            # back-side ear & transmitting gentle warm amber SSS through the ear pinna (ZERO clipped white hotspot!).
             if is_fire and a.get_actor_label() == "ShadeFire_WarmFirelight":
                 try:
                     cur_s = shot_meta[state["shot_idx"]]["shot"] if state["shot_idx"] < len(shot_meta) else {}
                     if cur_s.get("firelightMode") == "full_body":
-                        # Warm ember key-rim aimed from front-right 3/4 onto full torso/armor so anisotropic steel glows!
                         spot_pos = unreal.Vector(135.0, 125.0, 118.0)
                         chest_tgt = unreal.Vector(0.0, 0.0, 124.0)
                         a.set_actor_location_and_rotation(
                             spot_pos, unreal.MathLibrary.find_look_at_rotation(spot_pos, chest_tgt), False, False
                         )
-                        a.light_component.set_intensity(7.5)
+                        a.light_component.set_intensity(6.5)
                         a.light_component.set_editor_property("attenuation_radius", 650.0)
-                        a.light_component.set_editor_property("inner_cone_angle", 24.0)
-                        a.light_component.set_editor_property("outer_cone_angle", 56.0)
-                        a.light_component.set_light_color(unreal.LinearColor(1.0, 0.52, 0.18, 1.0))
-                        a.light_component.set_editor_property("source_radius", 18.0)
+                        a.light_component.set_light_color(unreal.LinearColor(1.0, 0.56, 0.22, 1.0))
+                        a.light_component.set_editor_property("source_radius", 22.0)
                         a.light_component.set_editor_property("cast_shadows", True)
                     else:
-                        # Close-behind-ear tight 14° SpotLight (`11.5 cm` behind `+X` ear cartilage at `X = +8.4 cm`,
-                        # `Y = -13.0 cm`, `Z = 166.0 cm`, aimed at `(8.8, +6.0, 166.0)` with `24 cm` attenuation radius):
-                        # hits ONLY the back face of the thin protruding ear (`X = 7.5..9.0 cm`), making the ear glow vivid
-                        # translucent ruby-orange while keeping the occipital skull behind it AND the cheek cool-shaded!
-                        spot_pos = unreal.Vector(8.4, -13.0, 166.0)
-                        ear_tgt = unreal.Vector(8.8, 6.0, 166.0)
-                        spot_rot = unreal.MathLibrary.find_look_at_rotation(spot_pos, ear_tgt)
-                        a.set_actor_location_and_rotation(spot_pos, spot_rot, False, False)
-                        a.light_component.set_intensity(95.0)
-                        a.light_component.set_editor_property("attenuation_radius", 24.0)
-                        a.light_component.set_editor_property("inner_cone_angle", 6.0)
-                        a.light_component.set_editor_property("outer_cone_angle", 14.0)
-                        a.light_component.set_light_color(unreal.LinearColor(1.0, 0.24, 0.03, 1.0))
-                        a.light_component.set_editor_property("source_radius", 0.8)
+                        # Soft natural warm hearth firelight positioned behind & outboard of the +X ear (`1.25 m` away,
+                        # `intensity = 3.6`, `source_radius = 28 cm`): gives warm golden-amber rim + soft ear SSS glow
+                        # without EVER blowing out the temple, occiput, or shoulder to clipped white!
+                        fire_pos = unreal.Vector(65.0, -105.0, 158.0)
+                        a.set_actor_location(fire_pos, False, False)
+                        a.light_component.set_intensity(3.6)
+                        a.light_component.set_editor_property("attenuation_radius", 700.0)
+                        a.light_component.set_light_color(unreal.LinearColor(1.0, 0.56, 0.22, 1.0))
+                        a.light_component.set_editor_property("source_radius", 28.0)
                         a.light_component.set_editor_property("cast_shadows", True)
                         a.light_component.set_transmission(True)
-                        a.light_component.set_editor_property("shadow_bias", 0.03)
-                        a.light_component.set_editor_property("shadow_slope_bias", 0.08)
-                        a.light_component.set_editor_property("shadow_resolution_scale", 3.0)
                 except Exception:
                     pass
             elif is_fire and a.get_actor_label() == "ShadeFire_CoolShadeRim":
                 try:
-                    a.set_actor_location(unreal.Vector(115.0, 160.0, 172.0), False, False)
-                    a.light_component.set_intensity(4.2)
+                    a.set_actor_location(unreal.Vector(120.0, 145.0, 168.0), False, False)
+                    a.light_component.set_intensity(1.7)
                     a.light_component.set_editor_property("attenuation_radius", 950.0)
                     a.light_component.set_light_color(unreal.LinearColor(0.62, 0.78, 1.0, 1.0))
                     a.light_component.set_editor_property("source_radius", 70.0)
@@ -693,6 +699,24 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                     by_label[k] for k in ("ShadeFire_WarmFirelight", "ShadeFire_CoolShadeRim") if k in by_label
                 ]
                 state["sky_actor"] = by_label.get("Studio_SkyLight")
+                fl_act = by_label.get("StudioFloor")
+                if fl_act is not None:
+                    try:
+                        fl_comp = fl_act.static_mesh_component
+                        fl_mat = fl_comp.get_material(0)
+                        if fl_mat is not None:
+                            state["floor_dmi"] = fl_comp.create_dynamic_material_instance(0, fl_mat)
+                    except Exception:
+                        pass
+                bg_act = by_label.get("StudioBackdropDome")
+                if bg_act is not None:
+                    try:
+                        bg_comp = bg_act.static_mesh_component
+                        bg_mat = bg_comp.get_material(0)
+                        if bg_mat is not None:
+                            state["backdrop_dmi"] = bg_comp.create_dynamic_material_instance(0, bg_mat)
+                    except Exception:
+                        pass
 
                 # Wire per-shot hidden slots, LeaderPose, MorphTargets, and Head-bone pose tracking once
                 # all dedicated SIE actors have evaluated 6 real game ticks! Leave actors visible through
@@ -1067,7 +1091,7 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                 if vdef is None:
                     raise RuntimeError(f"Unknown look-dev camera view: {view_name}")
 
-                fov = float(vdef.get("fov", 35.0))
+                fov = float(vdef.get("fov", 15.0))
                 dist_scale = float(vdef.get("distScale", 1.0))
                 h_frac = float(vdef.get("heightFrac", 0.50))
                 yaw_deg = float(vdef.get("yawDeg", 0.0))
@@ -1118,6 +1142,13 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                         bounce_a.set_actor_rotation(
                             unreal.Rotator(pitch=56.0, yaw=base_yaw, roll=0.0), False
                         )
+                    sky_a = state["by_label"].get("Studio_SkyLight")
+                    if sky_a is not None:
+                        try:
+                            sky_a.light_component.set_editor_property("source_cubemap_angle", (base_yaw + 90.0) % 360.0)
+                            sky_a.light_component.recapture_sky()
+                        except Exception:
+                            pass
 
                 state["cap_actor"].set_actor_location_and_rotation(cam_pos, cam_rot, False, False)
                 state["cap_comp"].set_editor_property("fov_angle", fov)

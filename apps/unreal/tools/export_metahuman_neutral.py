@@ -97,14 +97,20 @@ def _ue_export_neutral(cfg: dict) -> None:
     char_path = f"{content_root}/{char_name}"
     if assets.does_asset_exist(char_path):
         assets.delete_asset(char_path)
-    mh = tools.create_asset(
-        char_name,
-        content_root,
-        unreal.MetaHumanCharacter,
-        unreal.MetaHumanCharacterFactoryNew(),
-    )
-    if mh is None:
-        raise RuntimeError(f"Failed to create MetaHumanCharacter at {char_path}")
+    preset_asset = cfg.get("presetAsset")
+    if preset_asset:
+        mh = assets.duplicate_asset(preset_asset, char_path)
+        if mh is None:
+            raise RuntimeError(f"Failed to duplicate MetaHuman preset {preset_asset} -> {char_path}")
+    else:
+        mh = tools.create_asset(
+            char_name,
+            content_root,
+            unreal.MetaHumanCharacter,
+            unreal.MetaHumanCharacterFactoryNew(),
+        )
+        if mh is None:
+            raise RuntimeError(f"Failed to create MetaHumanCharacter at {char_path}")
 
     conform_targets = cfg.get("conformTargets")
     conform_report: dict = {}
@@ -183,7 +189,7 @@ def _ue_export_neutral(cfg: dict) -> None:
                     raise RuntimeError(f"Head conform failed: import_from_template={res_head}, fallback={ok_fb}")
             sub.commit_face_state(mh)
             assets.save_loaded_asset(mh, False)
-        else:
+        elif cfg.get("applyConstraints", True):
             # Apply requested neutral parametric body constraints.
             constraint_targets: dict[str, float] = cfg.get("constraints", {})
             cons = list(sub.get_body_constraints(mh, False))
@@ -201,6 +207,17 @@ def _ue_export_neutral(cfg: dict) -> None:
                     c.set_editor_property("is_active", False)
             sub.set_body_constraints(mh, cons)
             sub.commit_body_state(mh)
+            assets.save_loaded_asset(mh, False)
+        else:
+            # Record preset's authored measurements without overwriting its sculpted body/face state.
+            for c in list(sub.get_body_constraints(mh, False)):
+                nm = str(c.get_editor_property("name"))
+                constraint_ranges[nm] = {
+                    "min": round(float(c.get_editor_property("min_measurement")), 4),
+                    "max": round(float(c.get_editor_property("max_measurement")), 4),
+                    "target": round(float(c.get_editor_property("target_measurement")), 4),
+                    "isActive": bool(c.get_editor_property("is_active")),
+                }
             assets.save_loaded_asset(mh, False)
 
         # Export native UE 5.8 LOD0 Body, Head, and FullBody Skeletal Meshes.
@@ -332,6 +349,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--character-name", default="MH_NeutralMale", help="UE MetaHumanCharacter asset name")
     parser.add_argument(
+        "--preset-asset",
+        default="",
+        help="Optional built-in UE 5.8 MetaHumanCharacter preset asset path (e.g. /MetaHumanCharacter/Optional/Presets/Orlando)",
+    )
+    parser.add_argument(
+        "--apply-constraints",
+        action="store_true",
+        help="Apply parametric body constraints even when duplicating --preset-asset",
+    )
+    parser.add_argument(
         "--content-root",
         default="/Game/Characters/HumanMale/NeutralMaster",
         help="Destination UE Content folder inside external studio project",
@@ -381,6 +408,8 @@ def main() -> int:
         conform_targets = rec_t.get("targets", rec_t)
     cfg = {
         "characterName": args.character_name,
+        "presetAsset": args.preset_asset or None,
+        "applyConstraints": bool(args.apply_constraints or not args.preset_asset),
         "contentRoot": args.content_root,
         "outputDir": out_dir.as_posix(),
         "receiptPath": receipt_path.as_posix(),

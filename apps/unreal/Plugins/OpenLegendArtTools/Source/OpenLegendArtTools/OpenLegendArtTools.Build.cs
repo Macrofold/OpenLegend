@@ -30,6 +30,7 @@ public class OpenLegendArtTools : ModuleRules
             "Kismet",
             "KismetCompiler",
             "MeshDescription",
+            "MutableRuntime",
             "SkeletalMeshDescription",
             "SkeletalMeshUtilitiesCommon",
             "StaticMeshDescription",

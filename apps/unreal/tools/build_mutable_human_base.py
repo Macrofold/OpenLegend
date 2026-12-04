@@ -162,8 +162,8 @@ def _ue_build_human_base(args_json: Path) -> None:
     p_fullness = _add_float_param("fullness", 0.0, -1600, -400)
     # `stature` drives the `stature_scale` morph across Body, Head, and LinenBriefs (0.0 = 1.7845 m; -0.88..+1.0 -> 1.50..2.10 m)
     p_stature = _add_float_param("stature", 0.0, -1600, -300)
-    p_melanin = _add_color_param("MelaninTint", (1.0, 1.0, 1.0, 1.0), -1600, -200)
-    p_undertone = _add_color_param("UndertoneTint", (1.0, 1.0, 1.0, 1.0), -1600, -100)
+    p_melanin = _add_color_param("MelaninTint", (0.86, 0.78, 0.71, 1.0), -1600, -200)
+    p_undertone = _add_color_param("UndertoneTint", (1.03, 0.97, 0.92, 1.0), -1600, -100)
     p_iris = _add_color_param("IrisTint", (0.72, 0.86, 0.94, 1.0), -1600, 0)
 
     # Compression morph parameters (all default to 0.0 so LinenBriefs sit cleanly outside natural anatomy!)
