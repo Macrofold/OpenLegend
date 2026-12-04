@@ -108,7 +108,7 @@ def _import_donor_merged(glb_path: Path, name: str):
     return obj
 
 
-def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: float = 0.0, smooth_left_visor: bool = False):
+def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: float = 0.0, smooth_left_visor: bool = False, max_islands: int = 40):
     """Create curvature-preserving UE5 LOD0 (<= 15k tris) with clean low-fragmentation 2K chart UVs."""
     if smooth_left_visor:
         armor_align.smooth_left_visor_cheek_geom(high_obj, iterations=22)
@@ -155,10 +155,33 @@ def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: 
     bm = bmesh.new()
     bm.from_mesh(lod.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00015)
-    # Remove any degenerate zero-area faces
+    # Remove any degenerate zero-area faces and tiny disconnected post-decimation specks (< 20 faces & < 0.15% area)
     deg = [f for f in bm.faces if f.calc_area() < 1e-10]
     if deg:
         bmesh.ops.delete(bm, geom=deg, context='FACES')
+    bm.faces.ensure_lookup_table()
+    vis_p, p_comps = set(), []
+    for f in bm.faces:
+        if f.index in vis_p:
+            continue
+        q_p, comp_p, a_p = deque([f]), [], 0.0
+        vis_p.add(f.index)
+        while q_p:
+            cu = q_p.popleft()
+            comp_p.append(cu)
+            a_p += cu.calc_area()
+            for ed in cu.edges:
+                if len(ed.link_faces) != 2:
+                    continue
+                for nb in ed.link_faces:
+                    if nb.index not in vis_p:
+                        vis_p.add(nb.index)
+                        q_p.append(nb)
+        p_comps.append((a_p, comp_p))
+    tot_p_area = sum(a for a, _ in p_comps)
+    speck_f = [f for a, c in p_comps if len(c) < 20 and a < tot_p_area * 0.0015 for f in c]
+    if speck_f and len(speck_f) < len(bm.faces):
+        bmesh.ops.delete(bm, geom=speck_f, context='FACES')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(lod.data)
     bm.free()
@@ -170,8 +193,11 @@ def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: 
         armor_align.smooth_left_visor_cheek_geom(lod, iterations=14)
     lod.data.validate(clean_customdata=False)
 
-    n_islands, n_fallback = armor_align.unwrap_clean_charts(lod, min_chart_faces=24)
+    n_islands, n_fallback = armor_align.unwrap_clean_charts(lod, min_chart_faces=80, max_islands=max_islands)
     print(f'[Gate1 UV] {name}: islands={n_islands}, fallbackFaces={n_fallback}')
+    hard_lim = 42 if max_islands <= 36 else 48
+    if n_islands > hard_lim:
+        raise RuntimeError(f'Gate1 UV island budget exceeded on {name}: islands={n_islands} > {hard_lim}')
     return lod, n_islands, n_fallback
 
 
@@ -212,8 +238,8 @@ def _build_macro_detail_maps(macro_path: Path, crop_cfg: dict, out_dir: Path, se
         (patch[np.ix_(yi, xi)] * (1 - xf) + patch[np.ix_(yi, xi1)] * xf) * (1 - yf)
         + (patch[np.ix_(yi1, xi)] * (1 - xf) + patch[np.ix_(yi1, xi1)] * xf) * yf
     )
-    u = np.linspace(0.0, 2.0 * math.pi, tile_size, endpoint=False)
-    wx = 0.5 - 0.5 * np.cos(u)
+    t_win = 1.0 - np.abs(2.0 * np.linspace(0.0, 1.0, tile_size, endpoint=False) - 1.0)
+    wx = t_win * t_win * (3.0 - 2.0 * t_win)
     w2d = (wx[:, None] * wx[None, :])[:, :, None]
     sh = np.roll(np.roll(sq, tile_size // 2, axis=0), tile_size // 2, axis=1)
     ws = np.roll(np.roll(w2d, tile_size // 2, axis=0), tile_size // 2, axis=1)
@@ -653,6 +679,7 @@ def run_prep(args) -> int:
             pid,
             seal_voxel_mm=float(pcfg.get('sealMailVoxelMm', 0.0)),
             smooth_left_visor=bool(pcfg.get('smoothLeftVisorCheek', False)),
+            max_islands=36 if is_pair else 44,
         )
         maps = _bake_native_2k_pbr(high_obj, lod_obj, pcfg, detail_maps, tex_dir)
         if is_pair:

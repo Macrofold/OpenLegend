@@ -95,6 +95,10 @@ def import_sculpted_piece(glb_path: Path, name: str):
     bmesh.ops.remove_doubles(bm_w, verts=list(bm_w.verts), dist=1e-4)
     bm_w.to_mesh(obj.data)
     bm_w.free()
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.mesh.customdata_custom_splitnormals_clear()
     obj.data.update()
     for p in obj.data.polygons:
         p.use_smooth = True
@@ -777,23 +781,18 @@ def clear_mesh_outside_surface(obj, ref_obj, min_clearance_m: float = 0.005, max
     if np.any(pushed) and smooth_iters > 0:
         adj: list[list[int]] = [[] for _ in range(len(pts))]
         for e in me.edges:
-            adj[e.vertices[0]].append(e.vertices[1])
-            adj[e.vertices[1]].append(e.vertices[0])
+            adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
         for _ in range(smooth_iters):
             nxt = pts.copy()
             for i in np.flatnonzero(pushed):
-                if adj[int(i)]:
-                    nxt[int(i)] = 0.55 * pts[int(i)] + 0.45 * pts[adj[int(i)]].mean(axis=0)
+                if adj[int(i)]: nxt[int(i)] = 0.55 * pts[int(i)] + 0.45 * pts[adj[int(i)]].mean(axis=0)
             pts = nxt
             for i in np.flatnonzero(pushed):
                 loc, nrm, _, dist = bvh_r.find_nearest(pts[int(i)].tolist())
                 if loc is not None and dist <= max_search_m:
                     lp, nv = np.array(loc[:], dtype=np.float64), np.array(nrm[:], dtype=np.float64)
                     nv /= max(float(np.linalg.norm(nv)), 1e-8)
-                    if float(np.dot(pts[int(i)] - lp, nv)) < targets[int(i)]:
-                        pts[int(i)] = lp + nv * targets[int(i)]
-
-    for i, v in enumerate(me.vertices):
-        v.co = inv_mw @ Vector(pts[i].tolist())
+                    if float(np.dot(pts[int(i)] - lp, nv)) < targets[int(i)]: pts[int(i)] = lp + nv * targets[int(i)]
+    for i, v in enumerate(me.vertices): v.co = inv_mw @ Vector(pts[i].tolist())
     me.update()
     return int(pushed.sum())

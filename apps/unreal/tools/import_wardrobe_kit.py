@@ -86,7 +86,7 @@ def _ue_run_kit_import(manifest_path: Path, receipt_path: Path | None) -> None:
             skm,
             [float(p) for p in lod_percents],
             True,
-            bool(entry.get("lockLodEdges", True)),
+            bool(entry.get("lockLodEdges", False)),
             False,
         ):
             raise RuntimeError(f"configure_skeletal_mesh_lod_reduction failed for {asset_path}")

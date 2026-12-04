@@ -209,35 +209,74 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         _wire(metal_expr, metal_pin, conv, "Metallic")
         return conv
 
-    def _apply_dye_wear_mask(mat, base_tex, orm_tex, mask_tex):
-        """Apply RGB Material/Wear/Dye/Wetness Mask (R=primary dye, G=trim dye, B=wear/wetness)."""
+    def _apply_dye_wear_mask(mat, base_tex, orm_tex, mask_tex, *, is_leather: bool = False):
+        """Apply RGB Dye/Wear/Wetness Mask with world-height hem/boot mud wear & leather-safe wet sheen."""
         primary_dye = _vector(mat, "PrimaryDyeTint", (1.0, 1.0, 1.0, 1.0))
         trim_dye = _vector(mat, "SecondaryTrimTint", (1.0, 1.0, 1.0, 1.0))
-        wear_tint = _vector(mat, "WearDirtTint", (0.72, 0.68, 0.62, 1.0))
+        wear_tint = _vector(mat, "WearDirtTint", (0.28, 0.24, 0.18, 1.0))
         wetness = _scalar(mat, "Wetness", 0.0)
         wear_amt = _scalar(mat, "WearAmount", 0.0)
         rough_scale = _scalar(mat, "RoughnessScale", 1.0)
+        wpos_node = graph.create_material_expression(mat, unreal.MaterialExpressionWorldPosition)
+        opos_node = graph.create_material_expression(mat, unreal.MaterialExpressionActorPositionWS)
+
+        wet_col_hlsl = (
+            "float3 wetBase = pow(max(c, float3(0.004, 0.003, 0.002)), 1.04) * float3(0.76, 0.70, 0.64);"
+            "c = lerp(c, max(wetBase, float3(0.016, 0.010, 0.007)), saturate(wetness));"
+            if is_leather
+            else "float cLum = dot(c, float3(0.2126, 0.7152, 0.0722));"
+            "float wetDark = lerp(0.68, 0.50, smoothstep(0.05, 0.36, cLum));"
+            "c *= lerp(1.0, wetDark, saturate(wetness));"
+            "c *= lerp(float3(1.0, 1.0, 1.0), float3(0.95, 0.93, 0.90), saturate(wetness) * smoothstep(0.18, 0.42, cLum));"
+        )
+        wear_col_hlsl = (
+            "float3 lp = worldPos - objPos;"
+            "float p1 = sin(lp.x * 0.13 + lp.z * 0.09) * cos(lp.y * 0.11 - lp.z * 0.07);"
+            "float p2 = sin(lp.x * 0.37 - lp.y * 0.29 + lp.z * 0.23) * cos(lp.z * 0.31 + lp.x * 0.19);"
+            "float blotch = saturate(0.50 + 0.32 * p1 + 0.24 * p2);"
+            "float lowGrad = saturate((72.0 - lp.z) / 52.0);"
+            "float tunicHem = saturate(1.0 - abs(lp.z - 84.0) / 22.0) * (0.50 + 0.50 * blotch);"
+            "float sleeveCuff = saturate((abs(lp.x) - 34.0) / 28.0) * (0.45 + 0.55 * blotch);"
+            "float kneeBand = saturate(1.0 - abs(lp.z - 50.0) / 16.0) * blotch;"
+            "float crev = saturate((0.94 - orm.r) * 3.8);"
+            "float wAmt = saturate(wearAmt);"
+            "float mudMask = saturate(lowGrad * (0.45 + 0.75 * blotch) + kneeBand * 0.55 + tunicHem * 0.48 + sleeveCuff * 0.42) * wAmt;"
+            "float scuffMask = saturate(blotch * 0.65 + (relTex - 0.92) * 1.4) * wAmt;"
+            "float grimeMask = saturate(crev * 0.85 + mask.b * 0.55 + blotch * 0.28) * wAmt;"
+            + (
+                "c = lerp(c, lerp(c * 0.65, float3(0.14, 0.11, 0.085), 0.55), saturate(mudMask * 0.80));"
+                "c = lerp(c, max(c * 1.48, float3(0.095, 0.072, 0.052)), saturate(scuffMask * 0.52));"
+                "c = lerp(c, c * 0.58, saturate(grimeMask * 0.55));"
+                if is_leather
+                else
+                "float lightCloth = smoothstep(0.18, 0.45, dot(c, float3(0.2126, 0.7152, 0.0722)));"
+                "float3 roadDust = lerp(wearTint, float3(0.26, 0.22, 0.17), lightCloth);"
+                "c = lerp(c, lerp(c * 0.60, roadDust, 0.52), saturate(mudMask * 0.78));"
+                "c = lerp(c, c * float3(0.62, 0.58, 0.52), saturate(grimeMask * (0.64 + 0.24 * lightCloth)));"
+                "c = lerp(c, lerp(c, lerp(float3(0.30, 0.28, 0.25), float3(0.24, 0.21, 0.17), lightCloth), 0.36), saturate(scuffMask * 0.45));"
+            )
+        )
 
         color_mod = _custom(
             mat,
             "float3 c = baseCol;"
-            "float lum = dot(c, float3(0.299, 0.587, 0.114));"
-            "float d1 = saturate(max(abs(primaryDye.r - 1.0), max(abs(primaryDye.g - 1.0), abs(primaryDye.b - 1.0))) * 2.5);"
-            "float relDetail = clamp(0.62 + (lum - 0.12) * 2.1, 0.46, 1.35);"
-            "float3 c1 = lerp(c * primaryDye, relDetail * 0.34 * primaryDye, d1 * 0.88);"
-            "c = lerp(c, c1, saturate(mask.r));"
-            "float d2 = saturate(max(abs(trimDye.r - 1.0), max(abs(trimDye.g - 1.0), abs(trimDye.b - 1.0))) * 2.5);"
-            "float3 c2 = lerp(c * trimDye, relDetail * 0.34 * trimDye, d2 * 0.88);"
-            "c = lerp(c, c2, saturate(mask.g));"
-            "float w = saturate(mask.b * wearAmt);"
-            "c = lerp(c, c * wearTint, w);"
-            "float3 preWet = c;"
-            "c *= lerp(1.0, 0.86, saturate(wetness));"
-            "c = max(c, preWet * 0.62);"
-            "c *= lerp(lerp(0.95, 0.78, max(d1, d2)), 1.0, saturate(orm.r));"
-            "float3 floorCol = float3(0.026, 0.024, 0.022) * (0.65 + 0.35 * saturate(primaryDye));"
+            "float lum = dot(c, float3(0.2126, 0.7152, 0.0722));"
+            "float srgbL = pow(max(lum, 0.001), 0.45);"
+            "float refL = lerp(0.24, 0.76, smoothstep(0.45, 0.68, srgbL));"
+            "float relTex = clamp(pow(max(srgbL / refL, 0.08), 1.30), 0.24, 1.72);"
+            "float d1 = saturate(max(abs(primaryDye.r - 1.0), max(abs(primaryDye.g - 1.0), abs(primaryDye.b - 1.0))) * 6.0);"
+            "float3 c1 = lerp(c, primaryDye * relTex, d1);"
+            "float dyeM1 = smoothstep(0.05, 0.55, mask.r);"
+            "c = lerp(c, c1, dyeM1);"
+            "float d2 = saturate(max(abs(trimDye.r - 1.0), max(abs(trimDye.g - 1.0), abs(trimDye.b - 1.0))) * 6.0);"
+            "float3 c2 = lerp(c, trimDye * relTex, d2);"
+            "c = lerp(c, c2, smoothstep(0.05, 0.55, mask.g));"
+            + wear_col_hlsl
+            + wet_col_hlsl
+            + "c *= lerp(lerp(0.96, 0.84, max(d1, d2)), 1.0, saturate(orm.r));"
+            "float3 floorCol = float3(0.018, 0.018, 0.019) * (0.65 + 0.35 * relTex);"
             "return max(c, floorCol);",
-            ["baseCol", "orm", "mask", "primaryDye", "trimDye", "wearTint", "wearAmt", "wetness"],
+            ["baseCol", "orm", "mask", "primaryDye", "trimDye", "wearTint", "wearAmt", "wetness", "worldPos", "objPos"],
             unreal.CustomMaterialOutputType.CMOT_FLOAT3,
         )
         for src, pin, nm in (
@@ -249,14 +288,18 @@ def _ue_build_all(receipt_path: Path | None) -> None:
             (wear_tint, "", "wearTint"),
             (wear_amt, "", "wearAmt"),
             (wetness, "", "wetness"),
+            (wpos_node, "", "worldPos"),
+            (opos_node, "", "objPos"),
         ):
             _wire(src, pin, color_mod, nm)
 
+        wet_r_tgt = "0.36" if is_leather else "0.62"
         rough_mod = _custom(
             mat,
             "float r = clamp(orm.g * roughScale, 0.04, 0.98);"
-            "r = lerp(r, min(r + 0.14, 0.96), saturate(mask.b * wearAmt));"
-            "r = lerp(r, max(r * 0.80, 0.58), saturate(wetness));"
+            "float crev = saturate((0.94 - orm.r) * 3.5);"
+            "r = lerp(r, min(r + 0.18, 0.98), saturate(mask.b * wearAmt + crev * wearAmt * 0.65 + wearAmt * 0.35));"
+            f"r = lerp(r, {wet_r_tgt}, saturate(wetness));"
             "return r;",
             ["orm", "mask", "roughScale", "wearAmt", "wetness"],
             unreal.CustomMaterialOutputType.CMOT_FLOAT1,
@@ -270,7 +313,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
         ):
             _wire(src, pin, rough_mod, nm)
 
-        return color_mod, rough_mod
+        return color_mod, rough_mod, primary_dye, wetness, wear_amt
 
     receipt = {
         "r.Substrate": unreal.SystemLibrary.get_console_variable_int_value("r.Substrate"),
@@ -484,11 +527,11 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     _wire(c_uv, "", c_det_n, "")
     _wire(c_uv, "", c_det_r, "")
 
-    c_col, c_rough_base = _apply_dye_wear_mask(m_cloth, c_base, c_orm, c_mask)
+    c_col, c_rough_base, c_dye1, c_wet, c_wear = _apply_dye_wear_mask(m_cloth, c_base, c_orm, c_mask)
     c_det_r_str = _scalar(m_cloth, "DetailRoughnessStrength", 0.15)
     c_rough = _custom(
         m_cloth,
-        "return clamp(baseR + (detR - 0.5) * 2.0 * str, 0.62, 0.98);",
+        "return clamp(baseR + (detR - 0.5) * 2.0 * str, 0.68, 0.98);",
         ["baseR", "detR", "str"],
         unreal.CustomMaterialOutputType.CMOT_FLOAT1,
     )
@@ -498,19 +541,49 @@ def _ue_build_all(receipt_path: Path | None) -> None:
 
     c_det_n_str = _scalar(m_cloth, "DetailNormalStrength", 0.55)
     c_norm_final = _blend_detail_normal(m_cloth, c_norm, c_det_n, c_det_n_str)
-    c_conv = _metal_to_slab_base(m_cloth, c_col, "", 0.35, c_orm, "B")
+    c_conv = _metal_to_slab_base(m_cloth, c_col, "", 0.30, c_orm, "B")
 
     slab_cloth = graph.create_material_expression(m_cloth, unreal.MaterialExpressionSubstrateSlabBSDF)
     fuzz_amt = _scalar(m_cloth, "FuzzAmount", 0.38)
     fuzz_rough = _scalar(m_cloth, "FuzzRoughness", 0.62)
     fuzz_col = _vector(m_cloth, "FuzzColor", (0.88, 0.85, 0.78, 1.0))
+    # Drive cloth Fuzz dynamically from actual dyed/worn/wet color (0 green fuzz on Charcoal; 0 dry chalky fuzz on wet G01!)
+    fuzz_amt_mod = _custom(
+        m_cloth,
+        "return clamp(baseAmt * lerp(1.0, 0.22, saturate(wetness)) * lerp(1.0, 0.68, saturate(wearAmt)), 0.0, 1.0);",
+        ["baseAmt", "wetness", "wearAmt"],
+        unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+    )
+    _wire(fuzz_amt, "", fuzz_amt_mod, "baseAmt")
+    _wire(c_wet, "", fuzz_amt_mod, "wetness")
+    _wire(c_wear, "", fuzz_amt_mod, "wearAmt")
+    fuzz_col_mod = _custom(
+        m_cloth,
+        "float d1 = saturate(max(abs(primaryDye.r - 1.0), max(abs(primaryDye.g - 1.0), abs(primaryDye.b - 1.0))) * 6.0);"
+        "float dyeM = smoothstep(0.05, 0.55, mask.r);"
+        "float3 dyedFuzz = clamp(clothCol * 1.45 + float3(0.018, 0.018, 0.019), 0.0, 0.85);"
+        "float3 fc = lerp(baseFuzz, dyedFuzz, max(d1 * dyeM, max(saturate(wearAmt) * 0.75, saturate(wetness) * 0.85)));"
+        "fc *= lerp(1.0, 0.55, saturate(wetness));"
+        "return fc;",
+        ["baseFuzz", "clothCol", "primaryDye", "mask", "wetness", "wearAmt"],
+        unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+    )
+    for src, pin, nm in (
+        (fuzz_col, "", "baseFuzz"),
+        (c_col, "", "clothCol"),
+        (c_dye1, "", "primaryDye"),
+        (c_mask, "RGB", "mask"),
+        (c_wet, "", "wetness"),
+        (c_wear, "", "wearAmt"),
+    ):
+        _wire(src, pin, fuzz_col_mod, nm)
     _wire(c_conv, "DiffuseAlbedo", slab_cloth, "Diffuse Albedo")
     _wire(c_conv, "F0", slab_cloth, "F0")
     _wire(c_rough, "", slab_cloth, "Roughness")
     _wire(c_norm_final, "", slab_cloth, "Normal")
-    _wire(fuzz_amt, "", slab_cloth, "Fuzz Amount")
+    _wire(fuzz_amt_mod, "", slab_cloth, "Fuzz Amount")
     _wire(fuzz_rough, "", slab_cloth, "Fuzz Roughness")
-    _wire(fuzz_col, "", slab_cloth, "Fuzz Color")
+    _wire(fuzz_col_mod, "", slab_cloth, "Fuzz Color")
     _wire_root(slab_cloth, "", unreal.MaterialProperty.MP_FRONT_MATERIAL)
     _set_usages(
         m_cloth,
@@ -533,7 +606,7 @@ def _ue_build_all(receipt_path: Path | None) -> None:
     l_det_n = _tex_param(m_leather, "DetailNormal", is_normal=True)
     _wire(_tiled_uv(m_leather, "DetailTile", 14.0), "", l_det_n, "")
 
-    l_col, l_rough = _apply_dye_wear_mask(m_leather, l_base, l_orm, l_mask)
+    l_col, l_rough, _ld1, _lwet, _lwear = _apply_dye_wear_mask(m_leather, l_base, l_orm, l_mask, is_leather=True)
     l_norm_final = _blend_detail_normal(m_leather, l_norm, l_det_n, _scalar(m_leather, "DetailNormalStrength", 0.50))
     l_conv = _metal_to_slab_base(m_leather, l_col, "", 0.45, l_orm, "B")
 

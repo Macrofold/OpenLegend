@@ -147,39 +147,68 @@ def calibrate_a01_setA_png(bc_path: Path, *, obj=None, cloth_slot: int | None = 
     return arr[:, :, :3].copy(), oa_out
 
 
-def clear_morphs_outside_host(outer_obj, host_obj, min_clr: float = 0.008, z_bounds: tuple[float, float] | None = None):
+def clear_morphs_outside_host(
+    outer_obj, host_obj, min_clr: float = 0.008, z_bounds: tuple[float, float] | None = None,
+    include_basis: bool = False, smooth_iters: int = 3,
+):
     if outer_obj.data.shape_keys is None or host_obj.data.shape_keys is None:
         return
-    for bname in (*wc.CORNER_BUILDS, 'M050_F100'):
+    bnames = (('Basis',) if include_basis else ()) + (*wc.CORNER_BUILDS, 'M050_F100')
+    for bname in bnames:
         okb, hkb = outer_obj.data.shape_keys.key_blocks.get(bname), host_obj.data.shape_keys.key_blocks.get(bname)
         if okb is None or hkb is None:
             continue
         tmp_h, tmp_o = host_obj.copy(), outer_obj.copy()
         tmp_h.data, tmp_o.data = host_obj.data.copy(), outer_obj.data.copy()
+        tmp_h.shape_key_clear(); tmp_o.shape_key_clear()
         for i, pt in enumerate(hkb.data):
             tmp_h.data.vertices[i].co = pt.co.copy()
         for i, pt in enumerate(okb.data):
             tmp_o.data.vertices[i].co = pt.co.copy()
-        tmp_h.data.update()
-        tmp_o.data.update()
-        du.clear_mesh_outside_surface(tmp_o, tmp_h, min_clearance_m=min_clr, max_search_m=0.060, smooth_iters=2, z_bounds=z_bounds)
+        tmp_h.data.update(); tmp_o.data.update()
+        du.clear_mesh_outside_surface(tmp_o, tmp_h, min_clearance_m=min_clr, max_search_m=0.055, smooth_iters=smooth_iters, z_bounds=z_bounds)
         for i, v in enumerate(tmp_o.data.vertices):
             okb.data[i].co = v.co.copy()
-        bpy.data.objects.remove(tmp_h, do_unlink=True)
-        bpy.data.objects.remove(tmp_o, do_unlink=True)
+            if bname == 'Basis':
+                outer_obj.data.vertices[i].co = v.co.copy()
+        bpy.data.objects.remove(tmp_h, do_unlink=True); bpy.data.objects.remove(tmp_o, do_unlink=True)
+    if include_basis:
+        outer_obj.data.update()
 
 
 def ensure_and_count_30_finger_bones(obj, jpos: dict[str, Vector]) -> int:
+    bpy.context.view_layer.update()
     mw = obj.matrix_world
     pts = np.array([(mw @ v.co)[:] for v in obj.data.vertices], dtype=np.float64)
-    for bname in [b for b in sorted(PRIMARY_FINGER_BONES) if b in jpos]:
+    sp_x = float(jpos['pelvis'].x) if 'pelvis' in jpos else 0.0
+    prim_list = [b for b in sorted(PRIMARY_FINGER_BONES) if b in jpos]
+    prim_pos = {b: np.array(jpos[b][:], dtype=np.float64) for b in prim_list}
+    for bname in prim_list:
         vg = obj.vertex_groups.get(bname) or obj.vertex_groups.new(name=bname)
         if not any(g.group == vg.index and g.weight > 0.02 for v in obj.data.vertices for g in v.groups) and len(pts):
-            nearest = np.argsort(np.linalg.norm(pts - np.array(jpos[bname][:], dtype=np.float64)[None, :], axis=1))[:10]
-            for vi in nearest:
-                vg.add([int(vi)], 0.55, 'ADD')
-            for vi in nearest:
-                v = obj.data.vertices[int(vi)]
+            is_l = bname.endswith('_l')
+            side_mask = (pts[:, 0] >= sp_x) if is_l else (pts[:, 0] < sp_x)
+            side_idx = np.flatnonzero(side_mask)
+            if len(side_idx) == 0:
+                continue
+            d_this = np.linalg.norm(pts[side_idx] - prim_pos[bname][None, :], axis=1)
+            # Assign strictly to same-finger vertices whose closest primary finger bone is `bname` (0 cross-finger bleed!)
+            cand = []
+            for loc_i in np.argsort(d_this)[:16]:
+                vi = int(side_idx[int(loc_i)])
+                if d_this[int(loc_i)] > 0.028:
+                    break
+                closest_b = min(
+                    (b2 for b2 in prim_list if b2.endswith('_l' if is_l else '_r')),
+                    key=lambda b2: float(np.linalg.norm(pts[vi] - prim_pos[b2])),
+                )
+                if closest_b == bname:
+                    cand.append(vi)
+                if len(cand) >= 6:
+                    break
+            for vi in (cand or [int(side_idx[int(np.argmin(d_this))])]):
+                vg.add([vi], 0.45, 'ADD')
+                v = obj.data.vertices[vi]
                 if (tot := sum(g.weight for g in v.groups)) > 1e-6:
                     for g in v.groups:
                         g.weight /= tot
@@ -688,4 +717,84 @@ def smooth_trunk_radial_clearance(obj, colliders: list, jpos: dict[str, Vector],
     return float(sm.max())
 
 
+def taubin_fair_surface(obj, *, iters: int = 16, lam: float = 0.50, mu: float = -0.52, keep_boundary: bool = True, z_bounds: tuple[float, float] | None = None) -> None:
+    """Volume-preserving Taubin hard-surface fairing (`+lam` / `-mu`) removing bumpy foil ripples without shrinking."""
+    bm = bmesh.new(); bm.from_mesh(obj.data); bm.verts.ensure_lookup_table()
+    vs = [v for v in bm.verts if (not keep_boundary or not v.is_boundary) and (z_bounds is None or z_bounds[0] <= float(v.co.z) <= z_bounds[1])]
+    if vs:
+        for _ in range(iters):
+            bmesh.ops.smooth_vert(bm, verts=vs, factor=lam, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            nxt = {}
+            for v in vs:
+                nbs = [e.other_vert(v).co for e in v.link_edges]
+                if nbs:
+                    avg = sum(nbs, Vector()) / float(len(nbs))
+                    nxt[v.index] = v.co + (avg - v.co) * mu
+            for vi, co in nxt.items():
+                bm.verts[vi].co = co
+    bm.normal_update(); bm.to_mesh(obj.data); bm.free(); obj.data.update()
+
+
+def fair_outward_convex_morphs(obj, center_xy: tuple[float, float], morph_names: tuple[str, ...], z_bounds: tuple[float, float], *, max_abs_x: float = 0.35, iters: int = 18) -> None:
+    """Outward-only convex smoothing on rigid armor morphs: erases soft belly/shin ripples while NEVER shrinking into skin."""
+    if obj.data.shape_keys is None:
+        return
+    cx, cy = center_xy
+    adj: list[list[int]] = [[] for _ in range(len(obj.data.vertices))]
+    for e in obj.data.edges:
+        adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
+    base_kb = obj.data.shape_keys.key_blocks['Basis']
+    sel = [i for i, pt in enumerate(base_kb.data) if adj[i] and z_bounds[0] <= float(pt.co.z) <= z_bounds[1] and abs(float(pt.co.x) - cx) <= max_abs_x]
+    for mn in morph_names:
+        kb = obj.data.shape_keys.key_blocks.get(mn)
+        if kb is None:
+            continue
+        pts = [pt.co.copy() for pt in kb.data]
+        for _ in range(iters):
+            nxt = [p.copy() for p in pts]
+            for i in sel:
+                avg = sum((pts[j] for j in adj[i]), Vector()) / float(len(adj[i]))
+                cand = pts[i].lerp(avg, 0.48)
+                r_old = math.hypot(pts[i].x - cx, pts[i].y - cy)
+                r_new = math.hypot(cand.x - cx, cand.y - cy)
+                if r_new >= r_old - 1e-4:
+                    nxt[i] = cand
+                elif r_new > 1e-4:
+                    sc = r_old / r_new
+                    nxt[i] = Vector((cx + (cand.x - cx) * sc, cy + (cand.y - cy) * sc, cand.z))
+            pts = nxt
+        for i in sel:
+            kb.data[i].co = pts[i]
+
+
+def add_g02_placket_modesty_tongue(g02, host_g01, jpos: dict[str, Vector]) -> None:
+    """Add thin walnut-leather modesty tongue (`Slot 1`) behind lower `g02` X-laces (matching `SET-A G02 FRONT`!)."""
+    sp_x, nk_z = float(jpos['pelvis'].x), float(jpos['neck_01'].z)
+    z_lo = min(float(v.co.z) for v in g02.data.vertices) + 0.022
+    z_hi = nk_z - 0.215
+    if z_hi <= z_lo + 0.04: return
+    bvh_1 = BVHTree.FromPolygons([v.co[:] for v in host_g01.data.vertices], [list(p.vertices) for p in host_g01.data.polygons])
+    bm = bmesh.new(); bm.from_mesh(g02.data); uv_l = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
+    nx, nz, grid = 4, 12, []
+    for r in range(nz + 1):
+        tz, row = r / float(nz), []
+        pz = z_lo + (z_hi - z_lo) * tz
+        for c in range(nx + 1):
+            tx = (c / float(nx)) * 2.0 - 1.0
+            px = sp_x + 0.028 * tx
+            hf = bvh_1.ray_cast(Vector((px, -0.60, pz)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
+            py = (float(hf.y) - 0.0040) if hf is not None else -0.150
+            row.append(bm.verts.new(Vector((px, py, pz))))
+        grid.append(row)
+    for r in range(nz):
+        for c in range(nx):
+            f = bm.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
+            f.material_index = 1; f.smooth = True
+            u0, u1 = 0.22 + 0.56 * (c / float(nx)), 0.22 + 0.56 * ((c + 1) / float(nx))
+            v0, v1 = 0.84 + 0.08 * (r / float(nz)), 0.84 + 0.08 * ((r + 1) / float(nz))
+            for lp, uv_c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))): lp[uv_l].uv = uv_c
+    bm.normal_update(); bm.to_mesh(g02.data); bm.free(); g02.data.update()
+
+
+from ue5_armor_maps import enforce_all_build_body_clearance  # noqa: E402, F401
 from ue5_helm_visor import derive_sculpted_open_visor_helm  # noqa: E402, F401

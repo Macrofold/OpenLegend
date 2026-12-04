@@ -292,8 +292,8 @@ def skin_ue5_garment(
         rows = []
         for p in pts:
             u = min(max((z_top - float(p[2])) / max(z_top - z_bot, 1e-4), 0.0), 1.0)
-            # Keep gentle 0.14 clavicle blend on cloak shoulders so 150° Overhead NEVER pinches wing needles!
-            w_cl = max(0.0, 1.0 - u / 0.22) * min(max((abs(float(p[0]) - mid_x) - span_x * 0.16) / (span_x * 0.34), 0.0), 1.0) * 0.14
+            # Pure spine-anchored cloak (0.0 clavicle/arm pull so 150° Overhead NEVER spikes shoulders or webs armpits!)
+            w_cl = 0.0
             wm = {}
             if w_cl > 1e-3:
                 wm[5 if p[0] >= mid_x else 6] = w_cl
@@ -337,6 +337,8 @@ def skin_ue5_garment(
 
     if smooth_iters > 0 and mode not in ('rigid_single', 'rigid_bisector', 'gloves_30bone', 'boots_pair'):
         _laplacian_smooth_weights(obj, rig_bones, iters=smooth_iters, max_influences=max_influences)
+    import ue5_rig_hygiene as rh
+    rh.fold_unposed_helper_weights(obj, rig_obj, isolate_fingers=(mode == 'gloves_30bone'), strict_lr_x=(mode in ('legs_pair', 'boots_pair', 'gloves_30bone')), mid_x=mid_x, max_influences=max_influences)
 
 
 def _laplacian_smooth_weights(obj, rig_bones: set[str], iters: int = 4, max_influences: int = 8):
@@ -649,21 +651,9 @@ def export_ue5_skeletal_fbx(objs: list, rig_obj, out_fbx: Path, body_obj=None) -
     rig_obj.select_set(True)
     bpy.context.view_layer.objects.active = rig_obj
     bpy.ops.export_scene.fbx(
-        filepath=str(out_fbx),
-        use_selection=True,
-        object_types={'ARMATURE', 'MESH'},
-        use_mesh_modifiers=False,
-        mesh_smooth_type='FACE',
-        use_tspace=True,
-        add_leaf_bones=False,
-        bake_anim=False,
-        axis_forward='-Y',
-        axis_up='Z',
-        primary_bone_axis='Y',
-        secondary_bone_axis='X',
-        global_scale=1.0,
-        apply_unit_scale=True,
-        apply_scale_options='FBX_SCALE_NONE',
+        filepath=str(out_fbx), use_selection=True, object_types={'ARMATURE', 'MESH'}, use_mesh_modifiers=False,
+        mesh_smooth_type='FACE', use_tspace=True, add_leaf_bones=False, bake_anim=False, axis_forward='-Y', axis_up='Z',
+        primary_bone_axis='Y', secondary_bone_axis='X', global_scale=1.0, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
     )
     for o in objs:
         _zero_all_shape_keys(o)
@@ -696,12 +686,16 @@ def build_solid_body_clip_proxy(garment_obj, body_obj, *, rim_inset_m: float = 0
     closed_foot = (g_zmin <= b_zmin + 0.025) and (b_zmin < 0.25)
     low_nm = (name or garment_obj.name).lower()
     is_hand = any(k in low_nm for k in ('gloves', 'gauntlets'))
+    is_g01 = ('g01' in low_nm) or ('linentunic' in low_nm)
+    h_gids = {vg.index for vg in body_obj.vertex_groups if any(vg.name.lower().startswith(p) for p in ('hand_', 'wrist_', 'thumb_', 'index_', 'middle_', 'ring_', 'pinky_', 'metacarpal'))} if (is_g01 and body_obj.vertex_groups) else set()
+    hand_v_excl = {v.index for v in body_obj.data.vertices if sum(g.weight for g in v.groups if g.group in h_gids) >= 0.22} if h_gids else set()
     bm = bmesh.new(); bm.from_mesh(body_obj.data); bm.transform(mw_b); orig_l = bm.verts.layers.int.new('orig_vi')
     for idx, v in enumerate(bm.verts): v[orig_l] = idx
     orig_b_verts = {idx for idx, v in enumerate(bm.verts) if v.is_boundary}
     bm.faces.ensure_lookup_table(); bm.normal_update(); bvh_b = BVHTree.FromBMesh(bm)
     cov_idx, foot_cap_z = set(), g_zmax - max(rim_inset_m, 0.014)
     for f in bm.faces:
+        if hand_v_excl and any(int(v[orig_l]) in hand_v_excl for v in f.verts): continue
         c, n = f.calc_center_median(), f.normal
         if bvh_g.ray_cast(c - n * 0.015, n, 0.095)[0] is not None or (closed_foot and float(c.z) < foot_cap_z) or (is_hand and (hg := bvh_g.find_nearest(c))[0] is not None and float(hg[3]) < 0.022):
             cov_idx.add(f.index)
@@ -741,7 +735,7 @@ def build_solid_body_clip_proxy(garment_obj, body_obj, *, rim_inset_m: float = 0
     z_subcollar = z_neck_w - 0.020
     cap_neck = (not closed_foot) and (not is_hand) and (g_zmax > 1.45) and (b_zmin < 0.90)
     is_vest = 'scoutvest' in low_nm or 'g02' in low_nm
-    high_back_collar = cap_neck and (not is_vest) and ('g01' not in low_nm)
+    high_back_collar = cap_neck and (not is_vest) and ('g01' not in low_nm) and ('linentunic' not in low_nm)
     for v in bm.verts:
         oi, p0 = int(v[orig_l]), v.co.copy(); n = v.normal.normalized() if v.normal.length > 1e-6 else Vector((0.0, -1.0, 0.0))
         d_m = max(0.0, float((base_pts[oi] - p0).dot(n)), float((fat_pts[oi] - p0).dot(n)))

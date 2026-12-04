@@ -1149,6 +1149,25 @@ def _ue_capture(config_path: Path, receipt_path: Path | None) -> None:
                             sky_a.light_component.recapture_sky()
                         except Exception:
                             pass
+                elif view_name == "cu_chest":
+                    # Front-raking warm firelight + cool side rim for brushed anisotropic steel look-dev (keeps backlit head SSS intact!)
+                    wf_a = state["by_label"].get("ShadeFire_WarmFirelight")
+                    cr_a = state["by_label"].get("ShadeFire_CoolShadeRim")
+                    if wf_a is not None:
+                        try:
+                            wf_a.set_actor_location(unreal.Vector(-82.0, 108.0, 148.0), False, False)
+                            wf_a.light_component.set_intensity(11.0)
+                            wf_a.light_component.set_editor_property("source_radius", 44.0)
+                            wf_a.light_component.set_light_color(unreal.LinearColor(1.0, 0.56, 0.22, 1.0))
+                        except Exception:
+                            pass
+                    if cr_a is not None:
+                        try:
+                            cr_a.set_actor_location(unreal.Vector(125.0, -75.0, 162.0), False, False)
+                            cr_a.light_component.set_intensity(2.8)
+                            cr_a.light_component.set_editor_property("source_radius", 70.0)
+                        except Exception:
+                            pass
 
                 state["cap_actor"].set_actor_location_and_rotation(cam_pos, cam_rot, False, False)
                 state["cap_comp"].set_editor_property("fov_angle", fov)

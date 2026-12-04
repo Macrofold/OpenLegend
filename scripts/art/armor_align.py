@@ -12,14 +12,19 @@ import numpy as np
 from mathutils import Vector, geometry
 
 
-def body_group_bounds(body_obj, keywords: tuple[str, ...], min_w: float = 0.45):
-    gids = {vg.index for vg in body_obj.vertex_groups if any(k in vg.name.lower() for k in keywords)}
+def body_group_bounds(body_obj, keywords: tuple[str, ...], min_w: float = 0.45, suffix: str | None = None):
+    gids = {
+        vg.index
+        for vg in body_obj.vertex_groups
+        if any(k in vg.name.lower() for k in keywords)
+        and (suffix is None or vg.name.lower().endswith(suffix))
+    }
     pts = np.array(
         [tuple(v.co) for v in body_obj.data.vertices if any(g.group in gids and g.weight >= min_w for g in v.groups)],
         dtype=np.float64,
     )
     if len(pts) == 0:
-        raise ValueError(f'No body vertices matched {keywords}')
+        raise ValueError(f'No body vertices matched {keywords} (suffix={suffix})')
     return pts.min(axis=0), pts.max(axis=0), pts.mean(axis=0), pts
 
 
@@ -57,15 +62,31 @@ def align_torso_sleeves(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg
     scale_z = (collar_top_z - tasset_bot_z) / span_z
 
     z_rel = (pts[:, 2] - pmin[2]) / span_z
-    chest_pts = pts[(z_rel > 0.50) & (z_rel < 0.72)]
-    trunk_y_ctr = float(np.median(chest_pts[:, 1])) if len(chest_pts) else float(0.5 * (pmin[1] + pmax[1]))
+    chest_pts = pts[(z_rel > 0.50) & (z_rel < 0.78) & (np.abs(pts[:, 0] - 0.5 * (pmin[0] + pmax[0])) < 0.22 * span_z)]
+    if len(chest_pts) < 20:
+        chest_pts = pts[(z_rel > 0.50) & (z_rel < 0.72)]
+    trunk_y_ctr = float(0.5 * (chest_pts[:, 1].min() + chest_pts[:, 1].max())) if len(chest_pts) else float(0.5 * (pmin[1] + pmax[1]))
+    donor_chest_y_span = max(float(chest_pts[:, 1].max() - chest_pts[:, 1].min()), 0.14) if len(chest_pts) else 0.24
     trunk_x_ctr = float(0.5 * (pmin[0] + pmax[0]))
 
+    # Measure ACTUAL `body_obj` ribcage/back Y center & depth (`spine_03..spine_05`, `|x| < 0.18`) so armor
+    # encloses BOTH chest and upper back cleanly with >= 14 mm clearance on any stature/posture!
+    bpts = mesh_pts(body_obj)
+    b_ch = bpts[(bpts[:, 2] >= float(jpos['spine_02'].z)) & (bpts[:, 2] <= float(jpos['neck_01'].z) - 0.04) & (np.abs(bpts[:, 0] - float(jpos['spine_03'].x)) < 0.18)]
+    if len(b_ch) >= 20:
+        body_y_min = float(np.percentile(b_ch[:, 1], 1))
+        body_y_max = float(np.percentile(b_ch[:, 1], 99))
+        body_y_ctr = 0.5 * (body_y_min + body_y_max)
+        min_sy = ((body_y_max - body_y_min) + 0.032) / donor_chest_y_span
+    else:
+        body_y_ctr = float(jpos['spine_04'].y)
+        min_sy = scale_z
+
     s_xy = scale_z * float(pcfg.get('widthScale', 1.0))
-    s_y = scale_z * float(pcfg.get('depthScale', 1.0))
+    s_y = max(scale_z * float(pcfg.get('depthScale', 1.0)), min_sy)
     out = np.empty_like(pts)
     out[:, 0] = (pts[:, 0] - trunk_x_ctr) * s_xy + float(jpos['spine_03'].x)
-    out[:, 1] = (pts[:, 1] - trunk_y_ctr) * s_y + float(jpos['spine_04'].y) + float(pcfg.get('frontShiftM', -0.008))
+    out[:, 1] = (pts[:, 1] - trunk_y_ctr) * s_y + body_y_ctr + float(pcfg.get('frontShiftM', 0.0))
     out[:, 2] = (pts[:, 2] - pmax[2]) * scale_z + collar_top_z
 
     for side in ('l', 'r'):
@@ -189,6 +210,57 @@ def align_legs(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: dict) -
             ctr_y = cur_ank_xy[1] + dy_ank * t_down
             out[leg_ids, 0] = ctr_x + (out[leg_ids, 0] - ctr_x) * sh
             out[leg_ids, 1] = ctr_y + (out[leg_ids, 1] - ctr_y) * sh
+
+    # Optional cleanup for `p01_legs`: remove Meshy's phantom horizontal square buttock skirt-slab shelf
+    # (`+6.1 cm` behind glutes!) and expand/smooth the recessed pitted rear knee hollow onto clean cylindrical mail!
+    bpts = mesh_pts(body_obj)
+    if pcfg.get('removeButtockShelf', False):
+        z_gl_lo = pelv_z - 0.28
+        z_gl_hi = waist_z + 0.02
+        # Build smooth per-Z-slice body back Y profile (`99th percentile +Y`)
+        z_bins = np.linspace(z_gl_lo, z_gl_hi, 24)
+        by_prof = np.zeros(len(z_bins), dtype=np.float64)
+        for bi, zb in enumerate(z_bins):
+            bm_s = (bpts[:, 2] >= zb - 0.022) & (bpts[:, 2] <= zb + 0.022) & (np.abs(bpts[:, 0] - float(jpos['pelvis'].x)) < 0.20)
+            by_prof[bi] = float(np.percentile(bpts[bm_s, 1], 99)) if np.any(bm_s) else float(jpos['pelvis'].y) + 0.09
+        for _ in range(3):
+            by_prof[1:-1] = 0.25 * by_prof[:-2] + 0.50 * by_prof[1:-1] + 0.25 * by_prof[2:]
+        m_sh = (out[:, 2] >= z_gl_lo) & (out[:, 2] <= z_gl_hi) & (out[:, 1] > float(jpos['pelvis'].y) + 0.015)
+        if np.any(m_sh):
+            idx_s = np.where(m_sh)[0]
+            body_back_z = np.interp(out[idx_s, 2], z_bins, by_prof)
+            wz_sh = np.clip((out[idx_s, 2] - z_gl_lo) / 0.065, 0.0, 1.0)
+            y_cap = body_back_z + 0.014
+            over = np.maximum(out[idx_s, 1] - y_cap, 0.0)
+            out[idx_s, 1] -= over * wz_sh
+
+    if pcfg.get('cleanKneeBacks', False):
+        calf_z = float(jpos['calf_l'].z)
+        z_kn_lo, z_kn_hi = calf_z - 0.095, calf_z + 0.095
+        for side in ('l', 'r'):
+            sign = 1.0 if side == 'l' else -1.0
+            k_ctr = np.array(jpos[f'calf_{side}'], dtype=np.float64)
+            bm_k = (bpts[:, 2] >= z_kn_lo) & (bpts[:, 2] <= z_kn_hi) & (bpts[:, 0] * sign > 0.01)
+            if not np.any(bm_k):
+                continue
+            b_k_y_max = float(np.percentile(bpts[bm_k, 1], 98))
+            m_kb = (
+                (out[:, 2] >= z_kn_lo)
+                & (out[:, 2] <= z_kn_hi)
+                & (out[:, 0] * sign > 0.01)
+                & (np.abs(out[:, 0] - k_ctr[0]) < 0.062)
+                & (out[:, 1] > k_ctr[1] + 0.018)
+            )
+            if np.any(m_kb):
+                idx_k = np.where(m_kb)[0]
+                tk_z = np.clip((out[idx_k, 2] - z_kn_lo) / (z_kn_hi - z_kn_lo), 0.0, 1.0)
+                wz_k = 4.0 * tk_z * (1.0 - tk_z)
+                tk_x = np.clip(np.abs(out[idx_k, 0] - k_ctr[0]) / 0.062, 0.0, 1.0)
+                wx_k = (1.0 - tk_x * tk_x) ** 2
+                w_k = wz_k * wx_k
+                y_tgt_k = b_k_y_max + 0.010 - 0.012 * (1.0 - wx_k)
+                # Blend pitted/recessed knee backs smoothly onto a clean rounded cylinder behind the knee!
+                out[idx_k, 1] = out[idx_k, 1] * (1.0 - 0.85 * w_k) + np.maximum(out[idx_k, 1], y_tgt_k) * (0.85 * w_k)
     return out
 
 
@@ -224,8 +296,13 @@ def align_helm(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: dict) -
 
 
 def align_glove_left(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: dict) -> np.ndarray:
-    """Register straight upright LEFT glove/gauntlet onto canonical REST lowerarm_l -> hand_l frame."""
-    _, _, _, hand_pts = body_group_bounds(body_obj, ('hand_l',), min_w=0.45)
+    """Register straight upright LEFT glove/gauntlet onto canonical REST lowerarm_l -> hand_l + 5 fingers frame."""
+    _, _, _, hand_pts = body_group_bounds(
+        body_obj,
+        ('hand_l', 'thumb_', 'index_', 'middle_', 'ring_', 'pinky_'),
+        min_w=0.35,
+        suffix='_l',
+    )
     la = np.array(jpos['lowerarm_l'], dtype=np.float64)
     ha = np.array(jpos['hand_l'], dtype=np.float64)
     hand_ctr = hand_pts.mean(axis=0)
@@ -284,9 +361,14 @@ def align_boot_left(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: di
             delta_deg = round((-90.0 - cur_ang) / 90.0) * 90.0
             pts = apply_yaw(pts, delta_deg)
 
-    fmin, fmax, fctr, _ = body_group_bounds(body_obj, ('foot_l', 'ball_l'), min_w=0.45)
+    fmin, fmax, fctr, _ = body_group_bounds(
+        body_obj,
+        ('foot_l', 'ball_l', 'toe'),
+        min_w=0.35,
+        suffix='_l',
+    )
     pmin, pmax = pts.min(axis=0), pts.max(axis=0)
-    canon_len = float(fmax[1] - fmin[1]) * float(pcfg.get('footLengthScale', 1.08))
+    canon_len = float(fmax[1] - fmin[1]) * float(pcfg.get('footLengthScale', 1.12))
     donor_len = max(float(pmax[1] - pmin[1]), 1e-4)
     scale = canon_len / donor_len
     s_z = scale * float(pcfg.get('heightScale', 1.0))
@@ -436,258 +518,7 @@ def cut_rear_skirt_split(obj, jpos: dict[str, Vector]):
     bm.free()
 
 
-def _is_topological_disk(faces: list) -> bool:
-    """Return True iff connected face set has Euler characteristic V - E + F == 1 (disk -> zero UV fold!)."""
-    verts = set()
-    edges = set()
-    for f in faces:
-        for v in f.verts:
-            verts.add(v.index)
-        for e in f.edges:
-            edges.add(e.index)
-    return (len(verts) - len(edges) + len(faces)) == 1
-
-
-def _tris_overlap_2d(t1: tuple, t2: tuple) -> bool:
-    """Strict 2D triangle-triangle overlap test on slightly inset triangles (ignores shared boundary edges)."""
-    if any(geometry.intersect_point_tri_2d(p, *t2) for p in t1) or any(geometry.intersect_point_tri_2d(p, *t1) for p in t2):
-        return True
-    return any(
-        geometry.intersect_line_line_2d(t1[i], t1[(i + 1) % 3], t2[j], t2[(j + 1) % 3]) is not None
-        for i in range(3) for j in range(3)
-    )
-
-
-def _find_uv_overlap_faces(bm, uv_lay, grid_n: int = 64) -> set[int]:
-    """Return face indices participating in any 2D UV self-overlap (same or opposite winding)."""
-    tris, bboxes, f_ids = [], [], []
-    for f in bm.faces:
-        uvs = [l[uv_lay].uv for l in f.loops]
-        for k in range(1, len(uvs) - 1):
-            p0, p1, p2 = uvs[0], uvs[k], uvs[k + 1]
-            if abs((p1.x - p0.x) * (p2.y - p0.y) - (p2.x - p0.x) * (p1.y - p0.y)) < 1e-11:
-                continue
-            cx, cy = (p0.x + p1.x + p2.x) / 3.0, (p0.y + p1.y + p2.y) / 3.0
-            q = tuple(Vector((cx + (p.x - cx) * 0.98, cy + (p.y - cy) * 0.98)) for p in (p0, p1, p2))
-            tris.append(q)
-            bboxes.append((min(v.x for v in q), min(v.y for v in q), max(v.x for v in q), max(v.y for v in q)))
-            f_ids.append(f.index)
-    cells: dict[tuple[int, int], list[int]] = {}
-    for idx, (x0, y0, x1, y1) in enumerate(bboxes):
-        for ix in range(int(math.floor(x0 * grid_n)), int(math.floor(x1 * grid_n)) + 1):
-            for iy in range(int(math.floor(y0 * grid_n)), int(math.floor(y1 * grid_n)) + 1):
-                cells.setdefault((ix, iy), []).append(idx)
-    bad, checked = set(), set()
-    for bucket in cells.values():
-        lim = min(len(bucket), 120)
-        for ii in range(lim):
-            a, fa, ba = bucket[ii], f_ids[bucket[ii]], bboxes[bucket[ii]]
-            for jj in range(ii + 1, lim):
-                b, fb = bucket[jj], f_ids[bucket[jj]]
-                if fa == fb:
-                    continue
-                pair = (a, b) if a < b else (b, a)
-                if pair in checked:
-                    continue
-                checked.add(pair)
-                bb = bboxes[b]
-                if not (ba[2] < bb[0] or bb[2] < ba[0] or ba[3] < bb[1] or bb[3] < ba[1]) and _tris_overlap_2d(tris[a], tris[b]):
-                    bad.update((fa, fb))
-    return bad
-
-
-def _bisect_chart_seams(comp: list, axes: tuple[int, ...]):
-    mset = {cf.index for cf in comp}
-    ctr = np.array([tuple(cf.calc_center_median()) for cf in comp], dtype=np.float64).mean(axis=0)
-    for cf in comp:
-        fc = cf.calc_center_median()
-        for ed in cf.edges:
-            if ed.seam or len(ed.link_faces) != 2:
-                continue
-            nb = ed.link_faces[0] if ed.link_faces[1] == cf else ed.link_faces[1]
-            if nb.index not in mset:
-                continue
-            nc = nb.calc_center_median()
-            if any(((float(fc[ax]) - ctr[ax]) <= 0.0 < (float(nc[ax]) - ctr[ax])) or ((float(nc[ax]) - ctr[ax]) <= 0.0 < (float(fc[ax]) - ctr[ax])) for ax in axes):
-                ed.seam = True
-
-
-def unwrap_clean_charts(lod_obj, min_chart_faces: int = 24) -> tuple[int, int]:
-    """Euler-disk contiguous UV chart unwrap + exact 2D overlap guard (zero confetti UV soup, zero overlaps!)."""
-    while len(lod_obj.data.uv_layers) > 1:
-        lod_obj.data.uv_layers.remove(lod_obj.data.uv_layers[-1])
-    if not lod_obj.data.uv_layers:
-        lod_obj.data.uv_layers.new(name='UVMap')
-    lod_obj.data.uv_layers[0].name = 'UVMap'
-
-    bm = bmesh.new()
-    bm.from_mesh(lod_obj.data)
-    bm.verts.ensure_lookup_table()
-    bm.edges.ensure_lookup_table()
-    bm.faces.ensure_lookup_table()
-
-    pts = np.array([tuple(v.co) for v in bm.verts], dtype=np.float64)
-    ctr = 0.5 * (pts.min(axis=0) + pts.max(axis=0))
-    crease_rad = math.radians(78.0)
-    for e in bm.edges:
-        e.seam = False
-        if len(e.link_faces) != 2 or e.calc_face_angle(0.0) > crease_rad:
-            e.seam = True
-            continue
-        f0, f1 = e.link_faces[0], e.link_faces[1]
-        y0, y1 = float(f0.calc_center_median().y) - ctr[1], float(f1.calc_center_median().y) - ctr[1]
-        if (y0 <= 0.0 < y1) or (y1 <= 0.0 < y0):
-            e.seam = True
-
-    def label_charts(cur_bm):
-        chart_id, charts = [-1] * len(cur_bm.faces), []
-        for f in cur_bm.faces:
-            if chart_id[f.index] != -1:
-                continue
-            cid, q, members = len(charts), deque([f]), []
-            chart_id[f.index] = cid
-            while q:
-                cur = q.popleft()
-                members.append(cur)
-                for ed in cur.edges:
-                    if ed.seam or len(ed.link_faces) != 2:
-                        continue
-                    nb = ed.link_faces[0] if ed.link_faces[1] == cur else ed.link_faces[1]
-                    if chart_id[nb.index] == -1:
-                        chart_id[nb.index] = cid
-                        q.append(nb)
-            charts.append(members)
-        return chart_id, charts
-
-    for _ in range(5):
-        chart_id, charts = label_charts(bm)
-        merged_any = False
-        for cid, members in enumerate(charts):
-            if len(members) >= min_chart_faces:
-                continue
-            nb_edges: dict[int, list] = {}
-            for f in members:
-                for ed in f.edges:
-                    if ed.seam and len(ed.link_faces) == 2:
-                        nb = ed.link_faces[0] if ed.link_faces[1] == f else ed.link_faces[1]
-                        if chart_id[nb.index] != cid:
-                            nb_edges.setdefault(chart_id[nb.index], []).append(ed)
-            for ncid in sorted(nb_edges.keys(), key=lambda k: (-len(charts[k]), -len(nb_edges[k]))):
-                if _is_topological_disk(members + charts[ncid]):
-                    for ed in nb_edges[ncid]:
-                        ed.seam = False
-                    merged_any = True
-                    break
-        if not merged_any:
-            break
-
-    _, charts = label_charts(bm)
-    max_chart = max(int(len(bm.faces) * 0.12), 360)
-    for members in charts:
-        is_disk = _is_topological_disk(members)
-        if len(members) > max_chart or not is_disk:
-            _bisect_chart_seams(members, (0, 1) if (len(members) > max_chart * 1.4 or not is_disk) else (1,))
-
-    bm.to_mesh(lod_obj.data)
-    bm.free()
-    lod_obj.data.update()
-
-    def unwrap_and_pack(do_unwrap: bool):
-        bpy.ops.object.select_all(action='DESELECT')
-        lod_obj.select_set(True)
-        bpy.context.view_layer.objects.active = lod_obj
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.mesh.select_all(action='SELECT')
-        if do_unwrap:
-            bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=0.002)
-        bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.average_islands_scale()
-        bpy.ops.uv.pack_islands(margin=0.002, rotate=True)
-        bpy.ops.object.mode_set(mode='OBJECT')
-
-    unwrap_and_pack(True)
-
-    def collect_bad_charts():
-        bm_c = bmesh.new()
-        bm_c.from_mesh(lod_obj.data)
-        bm_c.faces.ensure_lookup_table()
-        uv_l = bm_c.loops.layers.uv.active
-        ov_faces = _find_uv_overlap_faces(bm_c, uv_l)
-        _, comps = label_charts(bm_c)
-        bad_c, local_bad = [], set(ov_faces)
-        for comp in comps:
-            pos_f, neg_f = [], []
-            has_ov = any(cf.index in ov_faces for cf in comp)
-            for cf in comp:
-                uvs = [l[uv_l].uv for l in cf.loops]
-                s_area = sum(0.5 * ((uvs[k].x - uvs[0].x) * (uvs[k + 1].y - uvs[0].y) - (uvs[k + 1].x - uvs[0].x) * (uvs[k].y - uvs[0].y)) for k in range(1, len(uvs) - 1))
-                if s_area > 1e-11:
-                    pos_f.append(cf.index)
-                elif s_area < -1e-11:
-                    neg_f.append(cf.index)
-                else:
-                    local_bad.add(cf.index)
-            minor_list = pos_f if len(pos_f) < len(neg_f) else neg_f
-            if minor_list:
-                local_bad.update(minor_list)
-            if has_ov or len(minor_list) > 0 or (len(pos_f) == 0 and len(neg_f) == 0):
-                bad_c.append(comp)
-        return bm_c, bad_c, local_bad
-
-    for pass_i in range(3):
-        bm2, folded, _ = collect_bad_charts()
-        if not folded:
-            bm2.free()
-            break
-        for comp in folded:
-            c_pts = np.array([tuple(cf.calc_center_median()) for cf in comp], dtype=np.float64)
-            spans = c_pts.max(axis=0) - c_pts.min(axis=0)
-            # Split along longest axis (cycling to second-longest on later passes) so hero charts stay large!
-            order = np.argsort(spans)[::-1]
-            ax = int(order[pass_i % 3]) if spans[order[pass_i % 3]] > 1e-4 else int(order[0])
-            _bisect_chart_seams(comp, (ax,))
-        bm2.to_mesh(lod_obj.data)
-        bm2.free()
-        lod_obj.data.update()
-        unwrap_and_pack(True)
-
-    bm_chk, _, bad_face_ids = collect_bad_charts()
-    bm_chk.free()
-    if bad_face_ids:
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.mesh.select_all(action='DESELECT')
-        bpy.ops.object.mode_set(mode='OBJECT')
-        for p in lod_obj.data.polygons:
-            p.select = p.index in bad_face_ids
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.002)
-        bpy.ops.object.mode_set(mode='OBJECT')
-    unwrap_and_pack(False)
-
-    bm3 = bmesh.new()
-    bm3.from_mesh(lod_obj.data)
-    bm3.faces.ensure_lookup_table()
-    uv_lay = bm3.loops.layers.uv.active
-    final_ov = len(_find_uv_overlap_faces(bm3, uv_lay))
-    v_set, final_islands = set(), 0
-    for f in bm3.faces:
-        if f.index in v_set:
-            continue
-        final_islands += 1
-        q = deque([f])
-        v_set.add(f.index)
-        while q:
-            cur = q.popleft()
-            cur_uvs = {(round(l[uv_lay].uv.x, 5), round(l[uv_lay].uv.y, 5)) for l in cur.loops}
-            for ed in cur.edges:
-                if len(ed.link_faces) != 2:
-                    continue
-                nb = ed.link_faces[0] if ed.link_faces[1] == cur else ed.link_faces[1]
-                if nb.index not in v_set and len(cur_uvs & {(round(l[uv_lay].uv.x, 5), round(l[uv_lay].uv.y, 5)) for l in nb.loops}) >= 2:
-                    v_set.add(nb.index)
-                    q.append(nb)
-    bm3.free()
-    return final_islands, final_ov
+from armor_uv import unwrap_clean_charts  # noqa: E402, F401
 
 
 def visor_cheek_weights(obj, side: str) -> np.ndarray:

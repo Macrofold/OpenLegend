@@ -47,7 +47,7 @@ MI_HEAD = "/Game/Characters/HumanMale/Materials/MI_CharacterSkin_Head"
 MI_BRIEFS = "/Game/Characters/HumanMale/Materials/MI_LinenBriefs"
 
 SHARED_MORPHS = (
-    "M000_F000", "M050_F000", "M100_F000",
+    "M000_F000", "M100_F000",
     "M000_F100", "M050_F100", "M100_F100",
     "M000_F050", "M050_F050", "M100_F050",
     "stature_scale",
@@ -59,20 +59,22 @@ BODY_COMP_MORPHS = (
 WARDROBE_MORPHS = (
     "tucked_in_boots",
     "tucked_under_bracers",
+    "tucked_under_plate",
     "over_plate",
     "hat_hair_flatten",
 )
 
 DYE_PRESETS = {
-    "UndyedFlax": [0.88, 0.80, 0.62, 1.0],
-    "MossGreen": [0.58, 0.72, 0.52, 1.0],
-    "RussetWool": [0.72, 0.22, 0.14, 1.0],
-    "Charcoal": [0.38, 0.40, 0.44, 1.0],
+    "UndyedFlax": [0.56, 0.48, 0.34, 1.0],
+    "MossGreen": [0.105, 0.145, 0.062, 1.0],
+    "RussetWool": [0.32, 0.065, 0.028, 1.0],
+    "Charcoal": [0.052, 0.054, 0.060, 1.0],
 }
 
-# Selective outer-cloth dye slots (`g01` flax linen, `g03` dark trousers, `a01` leather armor/legs, and `p01` metal stay untinted!)
+# Selective outer-cloth dye slots (leather armor/boots and forged steel stay untinted unless explicitly driven!)
 DYEABLE_SLOTS: dict[str, set[int]] = {
     "/Game/Wardrobe/Wayfarer/SK_g02_ScoutVest": {0},
+    "/Game/Wardrobe/Wayfarer/SK_g03_Trousers": {0},
     "/Game/Wardrobe/Wayfarer/SK_g05_CloakRender": {0},
     "/Game/Wardrobe/Archer/SK_a01_HoodedCowl": {0},
 }
@@ -80,7 +82,7 @@ DYEABLE_SLOTS: dict[str, set[int]] = {
 # Each tuple: (option_name, skm_path, clip_proxy_path, section_tag, clip_tags)
 WARDROBE_CATALOG: dict[str, list[tuple[str, str, str | None, str, tuple[str, ...]]]] = {
     "Wardrobe_Torso": [
-        ("g01_LinenTunic", "/Game/Wardrobe/Wayfarer/SK_g01_LinenTunic", "/Game/Wardrobe/Wayfarer/ClipProxies/SM_g01_ClipProxy", "garment_underlayer", ("body_skin",)),
+        ("g01_LinenTunic", "/Game/Wardrobe/Wayfarer/SK_g01_LinenTunic", "/Game/Wardrobe/Wayfarer/ClipProxies/SM_g01_ClipProxy", "garment_underlayer", ("body_skin", "head_skin")),
         ("a01_Cuirass", "/Game/Wardrobe/Archer/SK_a01_Cuirass", "/Game/Wardrobe/Archer/ClipProxies/SM_a01_Cuirass_ClipProxy", "archer_cuirass", ("body_skin", "head_skin")),
         ("p01_ArmingDoubletMail", "/Game/Wardrobe/FullPlate/SK_p01_ArmingDoubletMail", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Doublet_ClipProxy", "arming_doublet", ("body_skin", "head_skin", "linen_briefs")),
     ],
@@ -106,7 +108,7 @@ WARDROBE_CATALOG: dict[str, list[tuple[str, str, str | None, str, tuple[str, ...
     ],
     "Wardrobe_Hands": [
         ("a01_GlovesBracers", "/Game/Wardrobe/Archer/SK_a01_GlovesBracers", "/Game/Wardrobe/Archer/ClipProxies/SM_a01_Gloves_ClipProxy", "forearm_bracer", ("body_skin", "garment_underlayer", "archer_cuirass")),
-        ("p01_Gauntlets30", "/Game/Wardrobe/FullPlate/SK_p01_Gauntlets30", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Gauntlets_ClipProxy", "", ("body_skin", "garment_underlayer", "arming_doublet")),
+        ("p01_Gauntlets30", "/Game/Wardrobe/FullPlate/SK_p01_Gauntlets30", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Gauntlets_ClipProxy", "", ("body_skin", "garment_underlayer")),
     ],
     "Wardrobe_Armor": [
         ("p01_TorsoPlate", "/Game/Wardrobe/FullPlate/SK_p01_TorsoPlate", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Torso_ClipProxy", "", ("body_skin", "head_skin", "garment_underlayer", "forearm_bracer")),
@@ -280,8 +282,8 @@ def _ue_build_wardrobe(args_json: Path) -> None:
     p_wear = _add_float("WearAmount", 0.0, -2200, -80)
     p_dye1 = _add_color("PrimaryDyeTint", (1.0, 1.0, 1.0, 1.0), -2200, 0)
     p_dye2 = _add_color("SecondaryTrimTint", (1.0, 1.0, 1.0, 1.0), -2200, 80)
-    p_melanin = _add_color("MelaninTint", (1.0, 1.0, 1.0, 1.0), -2200, 160)
-    p_undertone = _add_color("UndertoneTint", (1.0, 1.0, 1.0, 1.0), -2200, 240)
+    p_melanin = _add_color("MelaninTint", (0.86, 0.78, 0.71, 1.0), -2200, 160)
+    p_undertone = _add_color("UndertoneTint", (1.03, 0.97, 0.92, 1.0), -2200, 240)
     p_iris = _add_color("IrisTint", (0.72, 0.86, 0.94, 1.0), -2200, 320)
 
     morph_params = {

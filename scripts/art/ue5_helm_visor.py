@@ -5,7 +5,7 @@ Invariants:
   - Zero procedural `math.sin` visor grids, zero `icosphere` blobs, zero bumpy vertex-snapping superellipses.
   - Planar-bisects `SK_p01_HelmClosed` cleanly along 4 anatomical planes (brow arch, chin/bevor rim, left & right
     cheek hinges), preserving 100% of the sculpted visor's central keel ridge, ocular slit, right-cheek breath-holes,
-    and 2K UVs, then hinges that real sculpted visor `-46°` open above the brow on machined steel temple pins.
+    and 2K UVs, then hinges that real sculpted visor `-52°` open above the brow on machined steel temple pins.
   - Welds rim-return quads and bisected micro-slivers onto their parent outer steel UV islands (`<= 64` Slot 0 islands)
     and projects Slot 1's recessed coif liner as 2 contiguous cloth islands (`skull` + `visor`) for crisp fabric scale.
 """
@@ -16,8 +16,6 @@ import math
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
-
-import ue5_donor_upgrade as du
 
 
 def _consolidate_slot0_micro_islands(bm: bmesh.types.BMesh, uv_l, min_faces: int = 14) -> None:
@@ -51,22 +49,33 @@ def _consolidate_slot0_micro_islands(bm: bmesh.types.BMesh, uv_l, min_faces: int
     big_ids = {f.index for isl in islands if len(isl) >= min_faces for f in isl}
     if not big_ids:
         return
-    v2uv: dict[int, Vector] = {}
-    for fid in big_ids:
-        for lp in bm.faces[fid].loops:
-            v2uv[lp.vert.index] = lp[uv_l].uv.copy()
-    for _ in range(6):
+    # Propagate UVs strictly from ONE single adjacent big face per micro-face so seam verts NEVER bridge across UV space!
+    settled = set(big_ids)
+    for _ in range(8):
+        changed = False
         for isl in islands:
             if len(isl) >= min_faces:
                 continue
             for f in isl:
-                known = [v2uv[lp.vert.index] for lp in f.loops if lp.vert.index in v2uv]
-                if known:
-                    avg = sum(known, Vector((0.0, 0.0))) / float(len(known))
-                    for lp in f.loops:
-                        u_t = v2uv.get(lp.vert.index, avg)
-                        lp[uv_l].uv = u_t.copy()
-                        v2uv.setdefault(lp.vert.index, u_t.copy())
+                if f.index in settled:
+                    continue
+                donor_nb = next((nb for e in f.edges for nb in e.link_faces if nb.index in settled), None)
+                if donor_nb is None:
+                    continue
+                d_uv = {lp.vert.index: lp[uv_l].uv.copy() for lp in donor_nb.loops}
+                shared = [d_uv[lp.vert.index] for lp in f.loops if lp.vert.index in d_uv]
+                if not shared:
+                    continue
+                anchor = sum(shared, Vector((0.0, 0.0))) / float(len(shared))
+                for lp in f.loops:
+                    lp[uv_l].uv = d_uv.get(lp.vert.index, anchor).copy()
+                for ed in f.edges:
+                    if any(nb.index in settled for nb in ed.link_faces):
+                        ed.seam = False
+                settled.add(f.index)
+                changed = True
+        if not changed:
+            break
 
 
 def _project_liner_uv_box(faces: list[bmesh.types.BMFace], uv_l, box: tuple[float, float, float, float]) -> None:
@@ -107,8 +116,8 @@ def derive_sculpted_open_visor_helm(
 
     z_hd = float(jpos['head'].z)
     planes = [
-        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd + 0.086)), Vector((0.0, -0.26, -0.9656)).normalized()),
-        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd - 0.008)), Vector((0.0, -0.28, 0.9600)).normalized()),
+        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd + 0.100)), Vector((0.0, -0.26, -0.9656)).normalized()),
+        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd - 0.016)), Vector((0.0, -0.28, 0.9600)).normalized()),
         (Vector((h_ctr.x + 0.078, h_ctr.y - 0.035, z_hd + 0.036)), Vector((-0.955, -0.22, -0.198)).normalized()),
         (Vector((h_ctr.x - 0.078, h_ctr.y - 0.035, z_hd + 0.036)), Vector((0.955, -0.22, -0.198)).normalized()),
     ]
@@ -123,7 +132,7 @@ def derive_sculpted_open_visor_helm(
             e for e in bm_m.edges
             if len(e.link_faces) == 1
             and 0.5 * (e.verts[0].co.y + e.verts[1].co.y) < h_ctr.y - 0.010
-            and (z_hd - 0.025) <= 0.5 * (e.verts[0].co.z + e.verts[1].co.z) <= (z_hd + 0.105)
+            and (z_hd - 0.038) <= 0.5 * (e.verts[0].co.z + e.verts[1].co.z) <= (z_hd + 0.105)
         ]
         b_adj: dict[bmesh.types.BMVert, list[bmesh.types.BMVert]] = {}
         for e in b_edges:
@@ -154,7 +163,6 @@ def derive_sculpted_open_visor_helm(
         if in_f and len(in_f) < len(bm_s.faces):
             bmesh.ops.delete(bm_s, geom=in_f, context='FACES')
             bmesh.ops.delete(bm_s, geom=[v for v in bm_s.verts if not v.link_faces], context='VERTS')
-        # Snap near-plane vertices (`<= 1.8 mm`) onto cut planes before bisecting so zero sub-mm sliver teeth form!
         for p0, pn in planes:
             for v_p in bm_s.verts:
                 if v_p.co.y < h_ctr.y - 0.010:
@@ -172,15 +180,31 @@ def derive_sculpted_open_visor_helm(
         bm_s.normal_update()
         return bm_s
 
-    # 1. Extract skull + cheekguards + bevor (`h_open`) with crisp planar face window + steel rim return + recessed coif liner
+    # 1. Extract skull + cheekguards + intact rounded front chin bevor (`h_open`), trimming ONLY rear shoulder-bib tails!
     bm = _prepare_bisected_bmesh(h_open.data)
+    z_gorget_cut = float(jpos['neck_01'].z) - 0.036
+    bmesh.ops.bisect_plane(
+        bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), dist=1e-5,
+        plane_co=Vector((h_ctr.x, h_ctr.y, z_gorget_cut)), plane_no=Vector((0.0, 0.0, 1.0)), clear_inner=True,
+    )
+    bm.faces.ensure_lookup_table()
+    # Delete ONLY rear-shoulder tail scraps (`y > h_ctr.y + 0.015`), keeping 100% of front chin bevor unbroken!
+    tail_f = [
+        f for f in bm.faces
+        if f.calc_center_median().y > h_ctr.y + 0.015 and f.calc_center_median().z < float(jpos['neck_01'].z) - 0.002
+    ]
+    if tail_f and len(tail_f) < len(bm.faces):
+        bmesh.ops.delete(bm, geom=tail_f, context='FACES')
+        if (lv_t := [v for v in bm.verts if not v.link_faces]):
+            bmesh.ops.delete(bm, geom=lv_t, context='VERTS')
+    bm.faces.ensure_lookup_table()
     win_f = [f for f in bm.faces if _in_opening(f.calc_center_median())]
     if win_f and len(win_f) < len(bm.faces):
         bmesh.ops.delete(bm, geom=win_f, context='FACES')
         if (lv := [v for v in bm.verts if not v.link_faces]):
             bmesh.ops.delete(bm, geom=lv, context='VERTS')
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0012)
-    _smooth_open_cut_border(bm, iters=12)
+    _smooth_open_cut_border(bm, iters=28)
     uv_l = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
     bm.verts.ensure_lookup_table()
     bm.edges.ensure_lookup_table()
@@ -191,67 +215,102 @@ def derive_sculpted_open_visor_helm(
         e for e in bm.edges
         if len(e.link_faces) == 1
         and 0.5 * (e.verts[0].co.y + e.verts[1].co.y) < h_ctr.y - 0.012
-        and (z_hd - 0.025) <= 0.5 * (e.verts[0].co.z + e.verts[1].co.z) <= (z_hd + 0.102)
+        and (z_hd - 0.038) <= 0.5 * (e.verts[0].co.z + e.verts[1].co.z) <= (z_hd + 0.102)
     ]
     rim_verts = {v for e in rim_edges for v in e.verts}
-
-    outer_faces = list(bm.faces)
-    in_map: dict[int, bmesh.types.BMVert] = {}
-    skull_liner_faces: list[bmesh.types.BMFace] = []
-    cav_ctr = Vector((h_ctr.x, h_ctr.y + 0.025, z_hd + 0.030))
-    for f_s in outer_faces:
+    for f_s in bm.faces:
         f_s.material_index = 0
-        fc_s = f_s.calc_center_median()
-        # Keep Slot 1 coif liner strictly behind lateral cheekguards (`|x - h_ctr.x| > 0.056`, `y < h_ctr.y + 0.012`,
-        # `z_hd - 0.015 <= z <= z_hd + 0.068`) — NEVER across the forehead/brow or occipital dome!
-        if fc_s.z < z_hd - 0.015 or fc_s.z > z_hd + 0.068 or fc_s.y > h_ctr.y + 0.012 or abs(fc_s.x - h_ctr.x) < 0.056:
+        f_s.smooth = True
+    # Build a crisp 5.0 mm rolled STEEL rim bevel (`Slot 0`) along the face window + recessed rear-only coif wall (`y >= h_ctr.y + 0.015`)
+    # so ZERO stray vertical chainmail/silver cheek flaps protrude inside the open face cavity!
+    cav_ctr = Vector((h_ctr.x, h_ctr.y + 0.030, z_hd + 0.030))
+    outer_faces = list(bm.faces)
+    stitch_edges = [
+        e for e in bm.edges
+        if len(e.link_faces) == 1
+        and (e in rim_edges or 0.5 * (e.verts[0].co.z + e.verts[1].co.z) < z_gorget_cut + 0.018)
+    ]
+    skull_liner_faces: list[bmesh.types.BMFace] = []
+    sk_in_map: dict[int, bmesh.types.BMVert] = {}
+    for v_s in list(bm.verts):
+        inw_s = (cav_ctr - v_s.co).normalized() if (cav_ctr - v_s.co).length > 1e-4 else Vector((0.0, 1.0, 0.0))
+        sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0045)
+    for f_o in outer_faces:
+        # Keep continuous dark inner lining behind side cheekguards & skull -> ZERO see-through grey gap beside either cheek!
+        fc_o = f_o.calc_center_median()
+        if fc_o.y < h_ctr.y - 0.024 and abs(fc_o.x - h_ctr.x) < 0.068 and (z_hd - 0.015) < fc_o.z < (z_hd + 0.095):
             continue
-        ivs = []
-        for v_s in f_s.verts:
-            if v_s.index not in in_map:
-                inw = (cav_ctr - v_s.co).normalized()
-                pull_back = Vector((0.0, 0.0020, 0.0)) if v_s in rim_verts else Vector((0.0, 0.0, 0.0))
-                in_map[v_s.index] = bm.verts.new(v_s.co + inw * 0.0022 + pull_back)
-            ivs.append(in_map[v_s.index])
+        ivs_o = [sk_in_map[v.index] for v in reversed(f_o.verts)]
         try:
-            fi = bm.faces.new(tuple(reversed(ivs)))
-            fi.smooth = True
-            fi.material_index = 1
-            skull_liner_faces.append(fi)
+            f_in = bm.faces.new(tuple(ivs_o))
+            f_in.smooth = True
+            f_in.material_index = 1
+            skull_liner_faces.append(f_in)
         except ValueError:
             pass
-    for v_r in rim_verts:
-        if v_r.index not in in_map:
-            inw_r = (cav_ctr - v_r.co).normalized()
-            in_map[v_r.index] = bm.verts.new(v_r.co + inw_r * 0.0032 + Vector((0.0, 0.0028, 0.0)))
-    for e_b in rim_edges:
+    for e_b in stitch_edges:
         v0, v1 = e_b.verts[0], e_b.verts[1]
-        if v0.index in in_map and v1.index in in_map:
+        if v0.index in sk_in_map and v1.index in sk_in_map:
             try:
-                fc = bm.faces.new((v0, v1, in_map[v1.index], in_map[v0.index]))
+                fc = bm.faces.new((v0, v1, sk_in_map[v1.index], sk_in_map[v0.index]))
                 fc.smooth = True
-                fc.material_index = 1
-                skull_liner_faces.append(fc)
+                fc.material_index = 0
             except ValueError:
                 pass
-    _project_liner_uv_box(skull_liner_faces, uv_l, (0.06, 0.06, 0.62, 0.92))
-    _consolidate_slot0_micro_islands(bm, uv_l, min_faces=4)
+    int_sk = [v for v in bm.verts if v.index in sk_in_map and not v.is_boundary and v not in rim_verts]
+    for _ in range(4):
+        bmesh.ops.smooth_vert(bm, verts=int_sk, factor=0.28, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    _project_liner_uv_box(skull_liner_faces, uv_l, (0.04, 0.04, 0.46, 0.46))
+    _consolidate_slot0_micro_islands(bm, uv_l, min_faces=18)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.to_mesh(h_open.data)
     bm.free()
     h_open.data.update()
-    ah.keep_top_n_components(h_open, n_keep=2)
+    ah.keep_top_n_components(h_open, n_keep=1)
 
-    # 2. Extract the ACTUAL sculpted Gothic front visor from `h_closed` & hinge it `-68°` open cleanly above brow & eyes!
+    # 2. Extract the ACTUAL sculpted Gothic front visor from `h_closed` & hinge it open cleanly above brow & eyes!
     bm_v = _prepare_bisected_bmesh(h_closed.data)
     non_vis = [f for f in bm_v.faces if not _in_opening(f.calc_center_median())]
     if non_vis and len(non_vis) < len(bm_v.faces):
         bmesh.ops.delete(bm_v, geom=non_vis, context='FACES')
         if (lv := [v for v in bm_v.verts if not v.link_faces]):
             bmesh.ops.delete(bm_v, geom=lv, context='VERTS')
-    bmesh.ops.remove_doubles(bm_v, verts=list(bm_v.verts), dist=0.0004)
-    _smooth_open_cut_border(bm_v, iters=6)
-    # Snap bottom visor cut-border vertices onto `planes[1]` for a razor-straight machined lower visor edge!
+    bmesh.ops.remove_doubles(bm_v, verts=list(bm_v.verts), dist=0.0006)
+    # Keep strictly the 1 largest connected visor plate (eliminates detached eye-slit inner wall fragments!)
+    bm_v.faces.ensure_lookup_table()
+    v_vis, v_comps = set(), []
+    for f0 in bm_v.faces:
+        if f0.index in v_vis:
+            continue
+        st, comp = [f0], []
+        v_vis.add(f0.index)
+        while st:
+            cur = st.pop()
+            comp.append(cur)
+            for nb in (n for e in cur.edges for n in e.link_faces if n.index not in v_vis):
+                v_vis.add(nb.index)
+                st.append(nb)
+        v_comps.append(comp)
+    if len(v_comps) > 1:
+        v_comps.sort(key=len, reverse=True)
+        drop_vc = [f for comp in v_comps[1:] for f in comp]
+        bmesh.ops.delete(bm_v, geom=drop_vc, context='FACES')
+        if (lv := [v for v in bm_v.verts if not v.link_faces]):
+            bmesh.ops.delete(bm_v, geom=lv, context='VERTS')
+    _smooth_open_cut_border(bm_v, iters=28)
+    # Volume-preserving Taubin fairing on visor shell (prevents inward saddle collapse/pinch at brow pivot!)
+    vis_all = list(bm_v.verts)
+    vis_int = [v for v in vis_all if not any(len(e.link_faces) == 1 for e in v.link_edges)]
+    for _ in range(24):
+        bmesh.ops.smooth_vert(bm_v, verts=vis_int, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        nxt_v = {}
+        for vv_t in vis_int:
+            nbs_t = [e.other_vert(vv_t).co for e in vv_t.link_edges]
+            if nbs_t:
+                nxt_v[vv_t] = vv_t.co + (sum(nbs_t, Vector()) / float(len(nbs_t)) - vv_t.co) * (-0.47)
+        for vv_t, co_t in nxt_v.items():
+            vv_t.co = co_t
+    _smooth_open_cut_border(bm_v, iters=36)
     p_bot0, p_botn = planes[1]
     for vv_b in bm_v.verts:
         if any(len(e.link_faces) == 1 for e in vv_b.link_edges):
@@ -267,61 +326,54 @@ def derive_sculpted_open_visor_helm(
     vis_outer = list(bm_v.faces)
     vis_rim = [e for e in bm_v.edges if len(e.link_faces) == 1]
     v_in: dict[int, bmesh.types.BMVert] = {}
-    vis_liner_faces: list[bmesh.types.BMFace] = []
     for fv in vis_outer:
         fv.material_index = 0
+        fv.smooth = True
         ivs = []
         for vv in fv.verts:
             if vv.index not in v_in:
-                inw_v = -vv.normal.normalized() if vv.normal.length > 1e-6 else (h_ctr - vv.co).normalized()
-                v_in[vv.index] = bm_v.verts.new(vv.co + inw_v * 0.0030)
+                inw_v = (cav_ctr - vv.co).normalized()
+                v_in[vv.index] = bm_v.verts.new(vv.co + inw_v * 0.0058)
             ivs.append(v_in[vv.index])
         try:
             f_back = bm_v.faces.new(tuple(reversed(ivs)))
             f_back.smooth = True
-            f_back.material_index = 1
-            vis_liner_faces.append(f_back)
+            f_back.material_index = 0
+            for lp_b, lp_o in zip(f_back.loops, reversed(list(fv.loops))):
+                lp_b[uv_v].uv = lp_o[uv_v].uv.copy()
         except ValueError:
             pass
-    _project_liner_uv_box(vis_liner_faces, uv_v, (0.66, 0.12, 0.94, 0.88))
     for ev in vis_rim:
         u0, u1 = ev.verts[0], ev.verts[1]
         if u0.index in v_in and u1.index in v_in:
-            f0 = ev.link_faces[0]
-            uv0 = next((lp[uv_v].uv.copy() for lp in f0.loops if lp.vert == u0), Vector((0.5, 0.5)))
-            uv1 = next((lp[uv_v].uv.copy() for lp in f0.loops if lp.vert == u1), Vector((0.5, 0.5)))
-            duv = uv1 - uv0
-            n_uv = Vector((-duv.y, duv.x)).normalized() * 0.0004 if duv.length > 1e-6 else Vector((0.0, 0.0004))
             try:
                 f_rim = bm_v.faces.new((u0, u1, v_in[u1.index], v_in[u0.index]))
-                f_rim.smooth = False
+                f_rim.smooth = True
                 f_rim.material_index = 0
-                for lp, uvc in zip(f_rim.loops, (uv0, uv1, uv1 + n_uv, uv0 + n_uv)):
-                    lp[uv_v].uv = uvc
             except ValueError:
                 pass
 
-    pivot_h = Vector((h_ctr.x, h_ctr.y - 0.024, z_hd + 0.084))
-    rot_h = Matrix.Rotation(math.radians(-68.0), 3, Vector((1.0, 0.0, 0.0)))
+    pivot_h = Vector((h_ctr.x, h_ctr.y - 0.022, z_hd + 0.094))
+    rot_h = Matrix.Rotation(math.radians(-56.0), 3, Vector((1.0, 0.0, 0.0)))
     for vv in bm_v.verts:
         p_rot = pivot_h + rot_h @ (vv.co - pivot_h)
         vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.055, p_rot.y - 0.006, p_rot.z + 0.016))
 
     for pin_i, sgn_v in enumerate((-1.0, 1.0)):
         pin_m = (
-            Matrix.Translation(pivot_h + Vector((sgn_v * 0.082, -0.008, -0.004)))
+            Matrix.Translation(pivot_h + Vector((sgn_v * 0.096, -0.008, -0.002)))
             @ Matrix.Rotation(math.radians(90.0), 4, 'Y')
         )
-        ret = bmesh.ops.create_cone(bm_v, cap_ends=True, cap_tris=False, segments=8, radius1=0.0075, radius2=0.0075, depth=0.012, matrix=pin_m)
+        ret = bmesh.ops.create_cone(bm_v, cap_ends=True, cap_tris=False, segments=14, radius1=0.0085, radius2=0.0085, depth=0.008, matrix=pin_m)
         pin_faces = {f for v in ret['verts'] for f in v.link_faces}
         u_base = 0.840 + pin_i * 0.045
         for fp in pin_faces:
-            fp.smooth = False
+            fp.smooth = True
             fp.material_index = 0
             for lp in fp.loops:
                 lp[uv_v].uv = (u_base + (lp.vert.co.y - pivot_h.y) * 0.15, 0.720 + (lp.vert.co.z - pivot_h.z) * 0.15)
 
-    _consolidate_slot0_micro_islands(bm_v, uv_v, min_faces=4)
+    _consolidate_slot0_micro_islands(bm_v, uv_v, min_faces=18)
     bmesh.ops.recalc_face_normals(bm_v, faces=list(bm_v.faces))
     me_v = bpy.data.meshes.new('_p01_sculpted_raised_visor')
     bm_v.to_mesh(me_v)
@@ -330,11 +382,68 @@ def derive_sculpted_open_visor_helm(
     bpy.context.collection.objects.link(h_vis)
     for mh in h_open.data.materials:
         h_vis.data.materials.append(mh)
+    # Build outer skull-bowl BVH BEFORE joining raised visor & temple pins so coif liner NEVER clamps against pins!
+    h_open.data.calc_loop_triangles()
+    from mathutils.bvhtree import BVHTree
+    bvh_bowl = BVHTree.FromPolygons([v.co[:] for v in h_open.data.vertices], [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in h_open.data.loop_triangles if h_open.data.polygons[lt.polygon_index].material_index == 0], all_triangles=True)
     ah.join_preserving_weights(h_open, h_vis)
+    # Add snug padded dark-charcoal arming-cap interior liner strictly behind face/eye/temple window (`100% head` bone!)
+    # so `OPEN VISOR` & `MIX M100` have ZERO `FACIAL_*` mesh collapse across eyes/nose and ZERO temple spike!
+    if head_obj is not None:
+        cap = head_obj.copy(); cap.data = head_obj.data.copy(); cap.name = '_p01_arming_cap_liner'
+        bpy.context.collection.objects.link(cap)
+        cap.shape_key_clear()
+        while len(cap.data.uv_layers) > 1: cap.data.uv_layers.remove(cap.data.uv_layers[-1])
+        if cap.data.uv_layers: cap.data.uv_layers[0].name = 'UVMap'
+        else: cap.data.uv_layers.new(name='UVMap')
+        cap.data.uv_layers.active = cap.data.uv_layers['UVMap']
+        bm_c = bmesh.new(); bm_c.from_mesh(cap.data); bm_c.normal_update()
+        # Cut ALL front face/eye/temple/forehead faces (`y < h_ctr.y - 0.008 and z < z_hd + 0.114`) cleanly open!
+        drop_c = [
+            f for f in bm_c.faces
+            if f.material_index != 0
+            or f.calc_center_median().z < float(jpos['neck_01'].z) - 0.006
+            or (f.calc_center_median().y < h_ctr.y - 0.008 and f.calc_center_median().z < z_hd + 0.114)
+        ]
+        if drop_c and len(drop_c) < len(bm_c.faces) - 20:
+            bmesh.ops.delete(bm_c, geom=drop_c, context='FACES')
+            bmesh.ops.delete(bm_c, geom=[v for v in bm_c.verts if not v.link_faces], context='VERTS')
+        bm_c.normal_update()
+        cb_vs = [v for v in bm_c.verts if v.is_boundary and float(v.co.y) < h_ctr.y + 0.01]
+        for _ in range(12):
+            nxt_c = {}
+            for bv in cb_vs:
+                nbs_c = [e.other_vert(bv) for e in bv.link_edges if e.is_boundary]
+                if len(nbs_c) == 2:
+                    nxt_c[bv] = bv.co.lerp(0.5 * (nbs_c[0].co + nbs_c[1].co), 0.55)
+            for bv, co_c in nxt_c.items():
+                bv.co = co_c
+        bm_c.normal_update()
+        out_c = sum(float(f.normal.dot((f.calc_center_median() - h_ctr).normalized())) for f in bm_c.faces if (f.calc_center_median() - h_ctr).length > 0.02)
+        if out_c < 0.0:
+            bmesh.ops.reverse_faces(bm_c, faces=list(bm_c.faces)); bm_c.normal_update()
+        for vc in bm_c.verts:
+            p_c = vc.co + vc.normal * 0.0042
+            loc_h, nrm_h, _, dist_h = bvh_bowl.find_nearest(p_c[:])
+            if loc_h is not None and nrm_h is not None and dist_h < 0.025 and float((p_c - loc_h).dot(nrm_h)) > -0.0028:
+                p_c = loc_h - nrm_h * 0.0028
+            vc.co = p_c
+        uv_c = bm_c.loops.layers.uv.get('UVMap') or bm_c.loops.layers.uv.new('UVMap')
+        for fc in bm_c.faces:
+            fc.material_index = 1; fc.smooth = True
+        _project_liner_uv_box(list(bm_c.faces), uv_c, (0.04, 0.52, 0.46, 0.94))
+        bm_c.normal_update(); bm_c.to_mesh(cap.data); bm_c.free(); cap.data.update()
+        # Strip ALL MetaHuman `FACIAL_*` bone weights and bind coif 100% rigidly to `head` (matching `rigid_helm_gorget`!)
+        cap.vertex_groups.clear()
+        cap.vertex_groups.new(name='head').add(list(range(len(cap.data.vertices))), 1.0, 'REPLACE')
+        cap.data.materials.clear()
+        for mh in h_open.data.materials: cap.data.materials.append(mh)
+        ah.join_preserving_weights(h_open, cap)
     bpy.ops.object.select_all(action='DESELECT')
     h_open.select_set(True)
     bpy.context.view_layer.objects.active = h_open
-    wn = h_open.modifiers.new('WN', 'WEIGHTED_NORMAL')
-    wn.keep_sharp = True
-    bpy.ops.object.modifier_apply(modifier=wn.name)
+    if h_open.data.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for p_o in h_open.data.polygons:
+        p_o.use_smooth = True
     return h_open

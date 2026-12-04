@@ -58,6 +58,11 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
     measure_frames = int(cfg.get("measureFrames", 120))
     sweep_count = int(cfg.get("sliderSweeps", 20))
     mesh_specs = list(cfg.get("meshes", []))
+    actor_mesh_sets = [list(s) for s in cfg.get("actorMeshSets", [])]
+    per_actor_specs = [
+        actor_mesh_sets[i] if i < len(actor_mesh_sets) else mesh_specs
+        for i in range(actor_count)
+    ]
     mutable_co_path = cfg.get("mutableAsset")
 
     lvl_sub = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -99,53 +104,69 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
             except Exception:
                 pass
 
-    # Collect A3D04-A3D06 asset complexity audit across one assembled hero actor
-    asset_stats = []
-    total_lod0_verts = 0
-    total_lod0_mats = 0
-    max_bones = 0
-    for me in mesh_specs:
-        skm = unreal.load_asset(me["asset"])
-        if skm is None:
-            raise RuntimeError(f"Profile mesh missing: {me['asset']}")
-        v0 = int(skm_sub.get_num_verts(skm, 0)) if isinstance(skm, unreal.SkeletalMesh) else 0
-        t0_tris = 0
-        if isinstance(skm, unreal.SkeletalMesh):
-            try:
-                sec_n = int(skm_sub.get_num_sections(skm, 0))
-                if hasattr(skm_sub, "get_lod_section_num_triangles"):
-                    t0_tris = sum(int(skm_sub.get_lod_section_num_triangles(skm, 0, si)) for si in range(sec_n))
-            except Exception:
-                t0_tris = 0
-            if t0_tris == 0 and v0 > 0:
-                t0_tris = int(round(v0 * 1.78))
-        lc = int(skm_sub.get_lod_count(skm)) if isinstance(skm, unreal.SkeletalMesh) else 1
-        mats = list(skm.get_editor_property("materials")) if isinstance(skm, unreal.SkeletalMesh) else []
-        skel = skm.get_editor_property("skeleton") if isinstance(skm, unreal.SkeletalMesh) else None
-        # Count distinct bone names on reference skeleton when available
-        n_bones = 0
-        if isinstance(skm, unreal.SkeletalMesh):
-            try:
-                n_bones = int(skm_sub.get_skeleton_bone_count(skel)) if hasattr(skm_sub, "get_skeleton_bone_count") else 0
-            except Exception:
-                n_bones = 0
-        total_lod0_verts += v0
-        total_lod0_mats += len(mats)
-        max_bones = max(max_bones, n_bones)
-        asset_stats.append(
-            {
-                "asset": me["asset"],
-                "lodCount": lc,
-                "lod0Verts": v0,
-                "lod0TrisEst": t0_tris,
-                "materialSlots": len(mats),
-                "forcedLod": int(me.get("forcedLod", 1)),
-            }
-        )
+    # Collect A3D04-A3D06 asset complexity audit across spawned actors (hero actor 0 + per-actor summary)
+    def _measure_spec_list(specs_in: list[dict]) -> tuple[list[dict], int, int, int]:
+        stats_l = []
+        v_tot = 0
+        m_tot = 0
+        b_max = 0
+        for me in specs_in:
+            skm = unreal.load_asset(me["asset"])
+            if skm is None:
+                raise RuntimeError(f"Profile mesh missing: {me['asset']}")
+            v0 = int(skm_sub.get_num_verts(skm, 0)) if isinstance(skm, unreal.SkeletalMesh) else 0
+            t0_tris = 0
+            if isinstance(skm, unreal.SkeletalMesh):
+                try:
+                    sec_n = int(skm_sub.get_num_sections(skm, 0))
+                    if hasattr(skm_sub, "get_lod_section_num_triangles"):
+                        t0_tris = sum(int(skm_sub.get_lod_section_num_triangles(skm, 0, si)) for si in range(sec_n))
+                except Exception:
+                    t0_tris = 0
+                if t0_tris == 0 and v0 > 0:
+                    t0_tris = int(round(v0 * 1.78))
+            lc = int(skm_sub.get_lod_count(skm)) if isinstance(skm, unreal.SkeletalMesh) else 1
+            mats = list(skm.get_editor_property("materials")) if isinstance(skm, unreal.SkeletalMesh) else []
+            skel = skm.get_editor_property("skeleton") if isinstance(skm, unreal.SkeletalMesh) else None
+            n_bones = 0
+            if isinstance(skm, unreal.SkeletalMesh):
+                try:
+                    n_bones = int(skm_sub.get_skeleton_bone_count(skel)) if hasattr(skm_sub, "get_skeleton_bone_count") else 0
+                except Exception:
+                    n_bones = 0
+            v_tot += v0
+            m_tot += len(mats)
+            b_max = max(b_max, n_bones)
+            stats_l.append(
+                {
+                    "asset": me["asset"],
+                    "lodCount": lc,
+                    "lod0Verts": v0,
+                    "lod0TrisEst": t0_tris,
+                    "materialSlots": len(mats),
+                    "forcedLod": int(me.get("forcedLod", 1)),
+                }
+            )
+        return stats_l, v_tot, m_tot, b_max
+
+    asset_stats, total_lod0_verts, total_lod0_mats, max_bones = _measure_spec_list(per_actor_specs[0] if per_actor_specs else [])
+    per_actor_complexity = []
+    if actor_mesh_sets:
+        for a_idx, sp_l in enumerate(per_actor_specs):
+            st_a, v_a, m_a, _ = _measure_spec_list(sp_l)
+            per_actor_complexity.append(
+                {
+                    "actorIndex": a_idx,
+                    "lod0VertsTotal": v_a,
+                    "lod0TrisTotal": sum(x["lod0TrisEst"] for x in st_a),
+                    "materialSlotsTotal": m_a,
+                    "meshCount": len(st_a),
+                }
+            )
 
     # Spawn `actorCount` side-by-side characters inside camera frustum
     actor_scale = float(cfg.get("actorScale", 1.0))
-    spacing_cm = 115.0
+    spacing_cm = float(cfg.get("spacingCm", 115.0))
     x_start = -0.5 * (actor_count - 1) * spacing_cm
     actor_labels: list[list[str]] = []
     abp_face_cls = unreal.load_class(None, "/MetaHumanCharacter/Face/ABP_Face.ABP_Face_C")
@@ -153,7 +174,7 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
         x_pos = x_start + a_i * spacing_cm
         labels_i = []
         body_act_i = None
-        for m_i, me in enumerate(mesh_specs):
+        for m_i, me in enumerate(per_actor_specs[a_i]):
             skm = unreal.load_asset(me["asset"])
             is_head_sync = (m_i > 0 and body_act_i is not None and "Head" in str(me.get("asset", "")) and abp_face_cls is not None)
             act = actor_sub.spawn_actor_from_class(
@@ -173,6 +194,16 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
                 "visibility_based_anim_tick_option",
                 unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES,
             )
+            for slot_key, mat_path in me.get("materials", {}).items():
+                m_obj = unreal.load_asset(mat_path)
+                if m_obj is not None:
+                    if slot_key == "*":
+                        for mi in range(comp.get_num_materials()):
+                            comp.set_material(mi, m_obj)
+                    elif str(slot_key).isdigit():
+                        comp.set_material(int(slot_key), m_obj)
+                    else:
+                        comp.set_material_by_name(str(slot_key), m_obj)
             if m_i == 0:
                 body_act_i = act
             if is_head_sync:
@@ -321,8 +352,10 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
             "resolution": [int(cfg.get("width", 1920)), int(cfg.get("height", 1080))],
             "assetComplexityPerActor": {
                 "lod0VertsTotal": total_lod0_verts,
+                "lod0TrisTotal": sum(x["lod0TrisEst"] for x in asset_stats),
                 "materialSlotsTotal": total_lod0_mats,
                 "meshes": asset_stats,
+                **({"perActorSummary": per_actor_complexity} if per_actor_complexity else {}),
             },
             "steadyStateFrameMs": {
                 "samples": len(state["frame_ms"]),
@@ -378,14 +411,15 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
                 ):
                     unreal.SystemLibrary.execute_console_command(gw, cmd)
                 all_a = {a.get_actor_label(): a for a in unreal.GameplayStatics.get_all_actors_of_class(gw, unreal.Actor)}
-                # Wire followLeaderPose & per-mesh morphTargets (e.g. compress_under_briefs=1.0 on Body!) across all actors
+                # Wire followLeaderPose, hideMaterialSlots, & per-mesh morphTargets across all actors
                 for a_i, labels_i in enumerate(actor_labels):
+                    specs_i = per_actor_specs[a_i]
                     leader_comp = all_a[labels_i[0]].skeletal_mesh_component if labels_i and labels_i[0] in all_a else None
                     for m_i, lbl_m in enumerate(labels_i):
-                        if lbl_m not in all_a or m_i >= len(mesh_specs):
+                        if lbl_m not in all_a or m_i >= len(specs_i):
                             continue
                         comp_m = all_a[lbl_m].skeletal_mesh_component
-                        me_spec = mesh_specs[m_i]
+                        me_spec = specs_i[m_i]
                         if leader_comp is not None and m_i > 0 and (
                             bool(me_spec.get("followLeaderPose", False))
                             or "LinenBriefs" in str(me_spec.get("asset", ""))
@@ -394,8 +428,16 @@ def _ue_profile(config_path: Path, receipt_path: Path) -> None:
                                 comp_m.set_leader_pose_component(leader_comp)
                             except Exception:
                                 pass
+                        hidden_slots = set(int(x) for x in me_spec.get("hideMaterialSlots", []))
+                        if not use_lumen:
+                            econ_show = {int(x) for x in me_spec.get("economicalShowSlots", []) if str(x).isdigit()}
+                            hidden_slots -= econ_show
+                        for hs in hidden_slots:
+                            try:
+                                comp_m.show_material_section(hs, hs, False, 0)
+                            except Exception:
+                                pass
                         mtargets = dict(me_spec.get("morphTargets", {}))
-                        # LinenBriefs sit cleanly 2-3 mm outside natural anatomy (`compress_under_briefs = 0.0` default!)
                         for mname, mval in mtargets.items():
                             try:
                                 comp_m.set_morph_target(mname, float(mval), False)

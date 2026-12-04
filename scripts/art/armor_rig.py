@@ -205,8 +205,9 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
             _, _, _, d_a = (bvh_al if is_left else bvh_ar).find_nearest(p)
             d_t = 1e9 if d_t is None else float(d_t)
             d_a = 1e9 if d_a is None else float(d_a)
-            # Clear arm/couter/vambrace surface (`d_a < 16 cm` from arm skin & closer to arm than trunk -> 0 elbow bat-wing, 0 ribcage web!)
-            if abs(p.x) > abs(ua.x) + 0.014 and d_a < 0.160 and d_a < d_t - 0.002:
+            # Clear arm/couter/vambrace surface (`d_a < 18 cm` & closer to arm than trunk, or any sleeve puff laterally past glenoid -> 0 bat-wing!)
+            is_baggy_limb = (not is_plate_sleeve) and abs(p.x) > abs(ua.x) + 0.030 and (float(jpos['pelvis'].z) + 0.18) < p.z < (ua.z - 0.012) and d_seg < 0.280
+            if (abs(p.x) > abs(ua.x) + 0.014 and d_a < 0.180 and d_a < d_t - 0.002) or is_baggy_limb:
                 (arm_l_ids if is_left else arm_r_ids).append(v.index)
             # Deltoid / shoulder pauldron cap strictly above the armpit crease
             elif abs(p.x) >= abs(ua.x) * 0.86 and p.z >= ua.z - 0.012 and d_a < d_t + 0.028:
@@ -216,7 +217,7 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
             else:
                 trunk_ids.append(v.index)
 
-        # Build exact 4-ring topological seam band across every mesh edge straddling `trunk_ids` vs `arm/shoulder_ids`
+        # Build exact 3-ring topological seam band across every mesh edge straddling `trunk_ids` vs `arm/shoulder_ids`
         trunk_set = set(trunk_ids)
         adj_s: list[list[int]] = [[] for _ in range(len(verts))]
         for e_s in obj.data.edges:
@@ -224,7 +225,7 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
             adj_s[u_s].append(w_s); adj_s[w_s].append(u_s)
             if (u_s in trunk_set) != (w_s in trunk_set):
                 seam_ids.add(u_s); seam_ids.add(w_s)
-        for _ in range(3):
+        for _ in range(7):
             seam_ids.update(nb for vi in list(seam_ids) for nb in adj_s[vi])
 
         _transfer_weights_subset(obj, body_torso, trunk_ids, 'torso_trunk')
@@ -247,7 +248,45 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
                 if s_vg is not None:
                     s_vg.add([vi], excess * 0.35, 'ADD')
 
-        _blur_weights_on_verts(obj, seam_ids, iterations=12)
+        _blur_weights_on_verts(obj, seam_ids, iterations=28)
+        if is_plate_sleeve:
+            # Rigid hard-surface steel plate weighting: rigid breastplate (`spine_03/04`), fold twist bones,
+            # isolate gorget from arm pull, and hinge front tassets cleanly (`0.82 thigh`) over bent DeepSquat thighs!
+            pel_z, pel_y, ua_z = float(jpos['pelvis'].z), float(jpos['pelvis'].y), float(jpos['upperarm_l'].z)
+            ua_x_abs = 0.5 * abs(float(jpos['upperarm_l'].x) - float(jpos['upperarm_r'].x))
+            for v in obj.data.vertices:
+                p = v.co
+                side = 'l' if p.x >= 0.0 else 'r'
+                la = jpos[f'lowerarm_{side}']
+                wmap = {obj.vertex_groups[g.group].name: float(g.weight) for g in v.groups if g.weight > 1e-5}
+                for st_p in ('upperarm', 'lowerarm'):
+                    for tw_i in ('01', '02'):
+                        tk = f'{st_p}_twist_{tw_i}_{side}'
+                        if tk in wmap:
+                            wmap[f'{st_p}_{side}'] = wmap.get(f'{st_p}_{side}', 0.0) + wmap.pop(tk)
+                if float(p.z) > ua_z + 0.015 and abs(float(p.x)) < 0.145:
+                    for ak in [k for k in wmap if k.startswith(('upperarm_', 'lowerarm_', 'hand_'))]:
+                        wmap['spine_05'] = wmap.get('spine_05', 0.0) + wmap.pop(ak)
+                elif (pel_z + 0.060) <= float(p.z) <= (ua_z + 0.015) and abs(float(p.x)) < ua_x_abs * 0.86:
+                    # Rigid forged breastplate/backplate shell (`0` rubber torso twist in SplitLunge & `0` waist buckle in DeepSquat!)
+                    t_sp = min(max((float(p.z) - (pel_z + 0.060)) / max(ua_z - pel_z - 0.045, 0.12), 0.0), 1.0)
+                    wmap = {'spine_03': 1.0 - 0.30 * t_sp, 'spine_04': 0.30 * t_sp}
+                elif (p - la).length < 0.042 and abs(float(p.x)) > ua_x_abs + 0.04:
+                    wmap = {f'upperarm_{side}': 0.50, f'lowerarm_{side}': 0.50}
+                elif float(p.z) < pel_z + 0.036 and abs(float(p.x)) < 0.29:
+                    # Hinged front/side thigh tassets track thigh cleanly (`0.96 thigh` starting right under fauld waist
+                    # hinge over 5.5 cm) so Deep Squat & Split Lunge thighs NEVER slice through tassets!
+                    wt_t = min(max((pel_z + 0.036 - float(p.z)) / 0.055, 0.0), 1.0)
+                    wt_t = wt_t * wt_t * (3.0 - 2.0 * wt_t)
+                    th_max = 0.96 if (float(p.y) < pel_y + 0.035 and abs(float(p.x)) > 0.030) else 0.38
+                    wmap = {'pelvis': 1.0 - th_max * wt_t, f'thigh_{side}': th_max * wt_t}
+                tot = sum(wmap.values())
+                if tot > 1e-6:
+                    for g in list(v.groups):
+                        obj.vertex_groups[g.group].remove([v.index])
+                    for bn, wv in wmap.items():
+                        vg = obj.vertex_groups.get(bn) or obj.vertex_groups.new(name=bn)
+                        vg.add([v.index], wv / tot, 'REPLACE')
         for tmp in (body_torso, body_arm_l, body_arm_r, pure_arm_l, pure_arm_r):
             bpy.data.objects.remove(tmp, do_unlink=True)
     elif skin_mode in ('decoupled_legs', 'decoupled_legs_plate'):
@@ -260,6 +299,35 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
         _transfer_weights_subset(obj, body_leg_l, l_ids, 'legl')
         _transfer_weights_subset(obj, body_leg_r, r_ids, 'legr')
         _blur_weights_on_verts(obj, pelv_seam, iterations=5)
+        if skin_mode == 'decoupled_legs_plate':
+            # Rigid cuisses & greaves with clean 50/50 poleyn knee bisector (prevents DeepSquat cuisse-through-greave crush!)
+            for v in obj.data.vertices:
+                p = v.co
+                side = 'l' if p.x >= mid_x else 'r'
+                ca = jpos[f'calf_{side}']
+                fo = jpos[f'foot_{side}']
+                dz_k = float(p.z) - float(ca.z)
+                if float(p.z) > float(jpos['pelvis'].z) - 0.08:
+                    continue
+                if dz_k > 0.075:
+                    wmap = {f'thigh_{side}': 1.0}
+                elif dz_k < -0.075:
+                    if float(p.z) > float(fo.z) + 0.045:
+                        wmap = {f'calf_{side}': 1.0}
+                    else:
+                        t_a = min(max((float(fo.z) + 0.045 - float(p.z)) / 0.055, 0.0), 1.0)
+                        t_a = t_a * t_a * (3.0 - 2.0 * t_a)
+                        wmap = {f'calf_{side}': 1.0 - t_a, f'foot_{side}': t_a}
+                else:
+                    t_k = (dz_k + 0.075) / 0.150
+                    t_k = t_k * t_k * (3.0 - 2.0 * t_k)
+                    wmap = {f'thigh_{side}': t_k, f'calf_{side}': 1.0 - t_k}
+                for g in list(v.groups):
+                    obj.vertex_groups[g.group].remove([v.index])
+                for bn, wv in wmap.items():
+                    if wv > 1e-4:
+                        vg = obj.vertex_groups.get(bn) or obj.vertex_groups.new(name=bn)
+                        vg.add([v.index], wv, 'REPLACE')
         for tmp in (body_leg_l, body_leg_r):
             bpy.data.objects.remove(tmp, do_unlink=True)
     elif skin_mode == 'hand_forearm_pair':
@@ -278,16 +346,44 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
         r_ids = [v.index for v in verts if v.co.x < 0.0]
         _transfer_weights_subset(obj, body_fl, l_ids, 'fl')
         _transfer_weights_subset(obj, body_fr, r_ids, 'fr')
+        # Smooth ankle & full 100% ball-of-foot toe-lame hinge on boots/sabatons (0 torn/collapsed sabatons in DeepSquat!)
+        for v in obj.data.vertices:
+            side = 'l' if v.co.x >= 0.0 else 'r'
+            fo, ba = jpos[f'foot_{side}'], jpos.get(f'ball_{side}')
+            z_rel = float(v.co.z) - float(fo.z)
+            if z_rel > 0.075:
+                w_f = {f'calf_{side}': 1.0}
+            elif z_rel > 0.025:
+                t_an = (z_rel - 0.025) / 0.050
+                t_an = t_an * t_an * (3.0 - 2.0 * t_an)
+                w_f = {f'calf_{side}': t_an, f'foot_{side}': 1.0 - t_an}
+            else:
+                if ba is not None and float(v.co.y) < float(ba.y) + 0.015:
+                    tb = min(max((float(ba.y) + 0.015 - float(v.co.y)) / 0.060, 0.0), 1.0)
+                    tb = tb * tb * (3.0 - 2.0 * tb)
+                    w_f = {f'foot_{side}': 1.0 - tb, f'ball_{side}': tb}
+                else:
+                    w_f = {f'foot_{side}': 1.0}
+            for g in list(v.groups):
+                obj.vertex_groups[g.group].remove([v.index])
+            for bn, wv in w_f.items():
+                if wv > 1e-4:
+                    vg = obj.vertex_groups.get(bn) or obj.vertex_groups.new(name=bn)
+                    vg.add([v.index], wv, 'REPLACE')
         for tmp in (body_fl, body_fr):
             bpy.data.objects.remove(tmp, do_unlink=True)
     else:
         raise ValueError(f'Unknown skinMode: {skin_mode}')
 
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=8)
-    bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+    import ue5_rig_hygiene as rh
+    rh.fold_unposed_helper_weights(
+        obj,
+        rig_obj,
+        isolate_fingers=(skin_mode == 'hand_forearm_pair'),
+        strict_lr_x=(skin_mode in ('decoupled_legs', 'decoupled_legs_plate', 'hand_forearm_pair', 'foot_calf_pair')),
+        mid_x=float(jpos['pelvis'].x),
+        max_influences=8,
+    )
     obj.parent = rig_obj
     arm_mod = obj.modifiers.new('Armature', 'ARMATURE')
     arm_mod.object = rig_obj
