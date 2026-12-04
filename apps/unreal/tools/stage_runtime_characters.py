@@ -90,9 +90,10 @@ def _ue_sanitize(receipt_path: Path) -> None:
     def _save(obj) -> None:
         if obj is not None:
             try:
-                lib.save_asset_object(obj)
+                if not eal.save_loaded_asset(obj, False):
+                    lib.save_asset_object(obj)
             except Exception:
-                eal.save_loaded_asset(obj, False)
+                lib.save_asset_object(obj)
 
     def _ensure_dir(pkg_dir: str) -> None:
         if not eal.does_directory_exist(pkg_dir):
@@ -120,16 +121,30 @@ def _ue_sanitize(receipt_path: Path) -> None:
         return mi
 
     # ------------------------------------------------------------------
-    # 1. Strip /ACLPlugin/ compression settings from Head locomotion clips
+    # 1. Strip /ACLPlugin/ compression settings from ALL AnimSequences in /Game/Characters & /Game/Wardrobe
     # ------------------------------------------------------------------
+    ar = unreal.AssetRegistryHelpers.get_asset_registry()
+    ar.search_all_assets(True)
     def_bone_comp = unreal.load_asset("/Engine/Animation/DefaultAnimBoneCompressionSettings")
     def_curve_comp = unreal.load_asset("/Engine/Animation/DefaultAnimCurveCompressionSettings")
-    for anim_name in ("AS_HumanMale_Head_Idle", "AS_HumanMale_Head_Walk", "AS_HumanMale_Head_Run"):
-        anim = unreal.load_asset(f"/Game/Characters/HumanMale/Anims/Locomotion/{anim_name}")
-        if anim is not None:
-            anim.set_editor_property("bone_compression_settings", def_bone_comp)
-            anim.set_editor_property("curve_compression_settings", def_curve_comp)
-            _save(anim)
+    for root_dir in ("/Game/Characters", "/Game/Wardrobe"):
+        for ad in ar.get_assets_by_path(root_dir, recursive=True):
+            if str(ad.asset_class_path.asset_name) != "AnimSequence":
+                continue
+            anim = unreal.load_asset(str(ad.package_name))
+            if anim is None:
+                continue
+            bc = anim.get_editor_property("bone_compression_settings")
+            cc = anim.get_editor_property("curve_compression_settings")
+            changed = False
+            if bc is not None and str(bc.get_path_name()).startswith(FORBIDDEN_PREFIXES):
+                anim.set_editor_property("bone_compression_settings", def_bone_comp)
+                changed = True
+            if cc is not None and str(cc.get_path_name()).startswith(FORBIDDEN_PREFIXES):
+                anim.set_editor_property("curve_compression_settings", def_curve_comp)
+                changed = True
+            if changed:
+                _save(anim)
 
     # ------------------------------------------------------------------
     # 2. Strip /MetaHumanCharacter/ refs on Skeletons, PhysicsAssets, Body SKM
@@ -147,17 +162,28 @@ def _ue_sanitize(receipt_path: Path) -> None:
         skel.set_editor_property("compatible_skeletons", cleaned)
         _save(skel)
 
+    def _obj_ref_text(obj) -> str:
+        if obj is None:
+            return "None"
+        return f"{obj.get_class().get_path_name()}'{obj.get_path_name()}'"
+
+    def _set_prop(obj, py_name: str, cpp_name: str, val) -> None:
+        try:
+            obj.set_editor_property(py_name, val)
+        except Exception:
+            lib.set_property_from_text(obj, cpp_name, _obj_ref_text(val) if not isinstance(val, str) else val)
+
     for phat_path in (
         "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Body_LOD0_PhysicsAsset",
         "/Game/Wardrobe/FullPlate/PHYS_FullPlate_RBAN",
     ):
         phat = unreal.load_asset(phat_path)
         if phat is not None and body_skm is not None:
-            phat.set_editor_property("preview_skeletal_mesh", body_skm)
+            _set_prop(phat, "preview_skeletal_mesh", "PreviewSkeletalMesh", body_skm)
             _save(phat)
 
     if body_skm is not None:
-        body_skm.set_editor_property("post_process_anim_blueprint", None)
+        _set_prop(body_skm, "post_process_anim_blueprint", "PostProcessAnimBlueprint", None)
         _save(body_skm)
 
     # ------------------------------------------------------------------
@@ -338,9 +364,12 @@ def _ue_sanitize(receipt_path: Path) -> None:
             if head_skel is not None:
                 cur_sk = localized.get_editor_property("skeleton")
                 if cur_sk and str(cur_sk.get_path_name()).startswith(FORBIDDEN_PREFIXES):
-                    localized.set_editor_property("skeleton", head_skel)
-            localized.set_editor_property("post_process_anim_blueprint", None)
-            localized.set_editor_property("physics_asset", None)
+                    if hasattr(localized, "set_skeleton"):
+                        localized.set_skeleton(head_skel)
+                    else:
+                        _set_prop(localized, "skeleton", "Skeleton", head_skel)
+            _set_prop(localized, "post_process_anim_blueprint", "PostProcessAnimBlueprint", None)
+            _set_prop(localized, "physics_asset", "PhysicsAsset", None)
             _save(localized)
         else:
             _save(localized)
@@ -483,8 +512,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
     # ------------------------------------------------------------------
     # 7. HARD AssetRegistry Dependency Audit Gate (ZERO editor-only plugin leaks!)
     # ------------------------------------------------------------------
-    ar = unreal.AssetRegistryHelpers.get_asset_registry()
-    ar.search_all_assets(True)
+    ar.scan_paths_synchronous(["/Game/Characters", "/Game/Wardrobe"], force_rescan=True)
     opts = unreal.AssetRegistryDependencyOptions(
         include_soft_package_references=True,
         include_hard_package_references=True,
