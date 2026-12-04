@@ -436,8 +436,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "/Game/Wardrobe/Wayfarer/SK_g05_CloakRender",
             "/Game/Wardrobe/Wayfarer/Materials/MI_g05_CloakWool",
             "spine_05",
-            12.0,
-            0.055,
+            8.0,
+            0.060,
         ),
         (
             "/Game/Wardrobe/Archer",

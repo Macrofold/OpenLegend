@@ -2113,23 +2113,23 @@ void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
         const TCHAR* Dye;
         TArray<TPair<const TCHAR*, const TCHAR*>> Slots;
     };
-    // Place extra characters on open clearing grass well clear of boulders, signpost, and hearth.
+    // Place extra characters on unobstructed clearing grass well clear of boulders, signpost, and hearth.
     const FCrowdSpec Specs[3] = {
-        {FVector(105.0, 120.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
+        {FVector(-12.0, 125.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
             {TEXT("Wardrobe_Torso"), TEXT("g01_LinenTunic")},
             {TEXT("Wardrobe_Vest"), TEXT("g02_ScoutVest")},
             {TEXT("Wardrobe_Legs"), TEXT("g03_Trousers")},
             {TEXT("Wardrobe_Boots"), TEXT("g04_ScoutBoots")},
             {TEXT("Wardrobe_Cloak"), TEXT("g05_HoodedCloak")},
         }},
-        {FVector(115.0, -110.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
+        {FVector(15.0, -225.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
             {TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass")},
             {TEXT("Wardrobe_Legs"), TEXT("a01_RangerLegs")},
             {TEXT("Wardrobe_Boots"), TEXT("a01_RangerBoots")},
             {TEXT("Wardrobe_Hands"), TEXT("a01_GlovesBracers")},
             {TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl")},
         }},
-        {FVector(10.0, 215.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
+        {FVector(15.0, 240.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
             {TEXT("Wardrobe_Torso"), TEXT("p01_ArmingDoubletMail")},
             {TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate")},
             {TEXT("Wardrobe_MailSkirt"), TEXT("p01_MailSkirt")},
@@ -2163,6 +2163,15 @@ void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
             Extra.Height = State.StatureMetres;
             const FVector WorldFoot = OwnSceneLocation + HeadingQ.RotateVector(Spec.OffsetCm);
             PlaceBodyArt(Extra, WorldFoot, OwnSceneYaw);
+            // Zero-stencil CustomDepth lets crowd actors occlude background contact reveals naturally.
+            for (const auto& Part : Extra.Parts)
+            {
+                if (auto* Prim = Part.Get())
+                {
+                    Prim->SetRenderCustomDepth(true);
+                    Prim->SetCustomDepthStencilValue(0);
+                }
+            }
         }
     }
 }

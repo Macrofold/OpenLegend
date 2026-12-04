@@ -895,11 +895,11 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f(0.85f, 0.85f), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f(0.55f, 0.55f), EnabledAnim);
 
-        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(0.55f, 0.55f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(0.60f, 0.60f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(0.68f, 0.68f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(0.72f, 0.72f), EnabledAnim);
 
-        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.35f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.22f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.38f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.25f, EnabledAnim);
         Properties.AddValue(FName(TEXT("CollisionThickness")), 0.30f, EnabledAnim);
         Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.35f, EnabledAnim);
         Properties.AddValue(FName(TEXT("GravityScale")), 0.70f, EnabledAnim);
@@ -1000,14 +1000,16 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
             DstDefWgt[rv] = { 1.f };
 
             const float AvgMask = (MaxDistMap[I0] + MaxDistMap[I1] + MaxDistMap[I2]) / 3.f;
-            if (MD.SourceMeshVertIndices[3] == 0xFFFF || AvgMask < 0.04f)
+            const float AbsOffsetCm = FMath::Abs(MD.PositionBaryCoordsAndDist.W);
+            // Keep collar, hood, front clasp, and any rigid detail >2.5cm from the sim sheet 100%
+            // skeletally skinned, smoothly blending into live ChaosCloth on the free lower drape.
+            const float DistSkinBlend = FMath::Clamp((AbsOffsetCm - 1.2f) / 1.4f, 0.f, 1.f);
+            float MaskSkinBlend = 1.f;
+            if (MD.SourceMeshVertIndices[3] != 0xFFFF && AvgMask >= 0.22f)
             {
-                DstSkinBlend[rv] = 1.f;
+                MaskSkinBlend = FMath::Clamp(1.f - (AvgMask - 0.22f) / 0.30f, 0.f, 1.f);
             }
-            else
-            {
-                DstSkinBlend[rv] = FMath::Clamp(1.f - (AvgMask - 0.04f) / 0.22f, 0.f, 1.f);
-            }
+            DstSkinBlend[rv] = FMath::Max(MaskSkinBlend, DistSkinBlend);
         }
         else
         {
