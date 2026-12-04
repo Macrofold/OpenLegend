@@ -56,6 +56,10 @@ In late-fifteenth-century Damascus, **Ibn Abd al-Hadi** assembled a library whos
 
 Cairo's cultural world included **Ibn Daniyal**, an eye doctor, poet, court entertainer, and writer of shadow plays who died in 1310. Three plays survive, including the work translated as *The Phantom*. His career links a medical occupation with literary performance and patronage. Shadow theatre belonged in urban entertainment; it need not be presented as exclusively a children's amusement.[^12]
 
+The opening of *The Phantom* catches a professional worry familiar to anyone playing to regular customers. A puppet master has asked for fresh material because the audience is tiring of the old repertoire. Ibn Daniyal describes figures that can be packed in a case, cut out for their parts, and projected against a candlelit screen. In the story, Prince Wisal decides to marry after a disreputable youth. The matchmaker's sales pitch sets up the joke at the unveiling, and the prince ends by leaving on pilgrimage. Courtship, bodily ridicule, and repentance could belong to the same evening's entertainment.[^shadow-stage]
+
+Another play, *ʿAjīb wa-Gharīb*, works through a succession of entrances. The wandering Gharib boasts of the trades he has claimed to know. A mock preacher, an acrobat, an astrologer, a seller of amulets, and an animal trainer are among the acts. Part of the pleasure comes from recognizing how each person tries to win over a crowd. An audience member who had heard a market pitch or a sermon could hear its rhythms put to comic use on the stage.[^shadow-market]
+
 Jonathan Berkey's study also examines preaching, popular stories, tomb visitation, and festivals. Authorities' complaints demonstrate disagreement over appropriate conduct. Pilgrimage to a local tomb could combine devotion, sociability, and opportunities for behavior condemned by reformers. The surviving written record is especially rich in complaints, so it should not turn every festival into a riot or every visitor into a rule breaker.[^13]
 
 ## 8. Public services and political landmarks
@@ -92,3 +96,7 @@ Sources checked 29 November 2026. This profile emphasizes urban and suburban lif
 [^12]: Li Guo, [*The Performing Arts in Medieval Islam: Shadow Play and Popular Poetry in Ibn Daniyal's Mamluk Cairo*](https://doi.org/10.1163/9789004218802) (Brill, 2012), publisher description and contents. The full translated play is a useful next reading, rather than a text fully analyzed here.
 [^13]: Jonathan P. Berkey, [“Popular Culture under the Mamluks: A Historiographical Survey”](https://knowledge.uchicago.edu/records/w1dzm-j0b29), *Mamluk Studies Review* 9.2 (2005), 133–146. Repository PDF text accessed.
 [^14]: Museum With No Frontiers, [Madrasa and Mosque of Sultan Qaytbay](https://islamicart.museumwnf.org/database_item.php?id=monuments%3BISL%3Beg%3BMon01%3B12%3Ben), building dated 879 AH/1474.
+
+[^shadow-stage]: Ibn Daniyal, opening of *The Phantom*, in Li Guo’s translation, p. 158, excerpted with a plot synopsis in the University of Chicago’s [Islamic Shadow Plays](https://oi.uchicago.edu/sites/default/files/uploads/shared/docs/Membership/Islamic_Shadow_Plays.pdf). The playwright’s address to the puppet master describes the staging and the request for a new script.
+
+[^shadow-market]: Alain George, [“The Illustrations of the Maqāmāt and the Shadow Play”](https://www.research.ed.ac.uk/files/13458099/Gearoge_2011_The_illustrations_of_the_Maqamat_and_the_shadow_play.pdf), *Muqarnas* 28 (2011), opening discussion of the three plays. The characters are theatrical performances of occupations, with exaggeration part of their appeal.

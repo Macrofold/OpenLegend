@@ -4,6 +4,16 @@
 
 **Window:** especially the first–fifth centuries CE, with earlier local traditions and the sixth-century transition distinguished. **Orientation:** “Gaul” was not one country, climate, or costume. The Mediterranean south, central uplands, river corridors, Atlantic districts, and northeastern borderlands had different histories. Modern France does not contain all ancient Gaul, and ancient provincial lines changed.
 
+## Bibracte before and after Roman conquest
+
+In the late second and first centuries BCE, the **Aedui** had a capital on Mont Beuvray in present-day Burgundy. Bibracte was an *oppidum*, a fortified town with specialist workshops and markets. Its political importance is particularly clear in **52 BCE**, when Gallic leaders gathered there and confirmed Vercingetorix's command. Caesar spent the following winter there after his victory at Alesia. The craftspeople at work inside the gates had customers, suppliers and generations of accumulated skill by the time either leader arrived.[^bibracte-history]
+
+Follow the main street uphill from the **Rebout Gate** into the Côme-Chaudron quarter. Excavators found dozens of metalworkers' shops along this street. One made bronze *fibulae*, brooches that pinned clothing in place. Clay crucibles, molds, polishing stones and broken or failed objects kept for remelting give a sense of the work behind a finished brooch. A customer's choice of fastening connected a garment to a maker's skill and to a stock of metal that could be used again.[^bibracte-site][^bibracte-materials]
+
+Even the work of grinding grain drew the hilltop into a regional economy. Hundreds of millstones survive at Bibracte. Most of the stone examined came from the Autun basin, while some came from Saint-Andeux, about seventy kilometers to the north, and from the volcanic rocks of the Auvergne. Moving a heavy hand mill uphill required quarrying and transport before anyone could use it to prepare a meal.[^bibracte-materials]
+
+At **Parc aux Chevaux**, a wealthy resident rebuilt on an already occupied plot. The final house had a columned court, painted walls, mosaics, hot and cold baths and underfloor heating. Its residents invested in those comforts shortly before much of the population moved to **Augustodunum**, today's Autun, in the decades around the turn of the era. Some springs and places of worship at Bibracte continued in use. The sequence separates three developments a traveler would have experienced differently: a change of political power, new rooms and comforts in a familiar town, and eventually a journey to a different urban center.[^bibracte-site][^bibracte-history]
+
 ## Lugdunum: how provincial people entered imperial power
 
 **Lugdunum**, modern Lyon, was an administrative and ceremonial center whose remains include a theatre and odeon. Its museum preserves evidence for municipal government, religious life, trading occupations, currency, and domestic decoration. Such a city joined provincial communities to imperial institutions while also concentrating local wealth and political competition.[^lyon]
@@ -61,6 +71,12 @@ Compare [Paris, Bruges, and Nuremberg](../../../world_history/profiles/europe-am
 **Open Legend note — interpretation:** let cultural mixture appear in a boatmen's shrine, a local-language dedication using an imperial alphabet, a decorated imported bowl, and a workshop household. These small combinations make a region feel interconnected without making every street an imperial capital.
 
 ## Sources
+
+[^bibracte-history]: Bibracte European Archaeological Centre, [Bibracte throughout time](https://www.bibracte.fr/en/bibracte-throughout-time), Aeduan political and craft center, 52 BCE assembly, relocation to Augustodunum and later use of the hill.
+
+[^bibracte-site]: Bibracte European Archaeological Centre, [The town under my feet](https://www.bibracte.fr/en/town-under-my-feet), excavation summaries for the Côme-Chaudron workshops and the PC1 house in the Parc aux Chevaux.
+
+[^bibracte-materials]: Bibracte Museum, [2023 archaeological teaching notes for the museum visit](https://bo.bibracte.fr/sites/default/files/media/PREAC%202023_visite_mus%C3%A9e.pdf), sections on millstones (*Pupitre meules*) and workshop material (*RDC / Artisanat*). The stone sources refer to the analyzed finds.
 
 [^lyon]: Lugdunum, [Museum](https://lugdunum.grandlyon.com/en/a-museum-of-sites/museum) and [visit layout](https://lugdunum.grandlyon.com/en/preparer-sa-visite/visit-layout).
 [^claudius]: Lugdunum, [A speech for eternity](https://lugdunum.grandlyon.com/en/a-museum-of-sites/lugdunum-in-10-secrets/a-speech-for-eternity). Its dramatized dialogue is not quoted as historical testimony.

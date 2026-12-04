@@ -65,6 +65,10 @@ More detailed environmental archaeology distinguishes local storage systems and 
 
 ## Prices: valuable evidence, easy to misuse
 
+Two walls in [Pompeii](../regions/roman-worlds/02-campania-pompeii-and-herculaneum.md) preserve amounts small enough to imagine counting out. On a column near the amphitheatre, somebody scratched down wine for half an *as*, cheese for another half, oil for one, and bread for one and a half. An *as* was a small bronze denomination, with the plural *asses*. These four entries add up to **3½ asses**. The bread line accounts for as much spending as the oil and the cheese together. We cannot tell how much bread, oil, or cheese each sum bought. The plaster has fallen away, and the editors had to compare earlier copies to establish even these readings.[^pompeii-column]
+
+A separate Pompeian list (*CIL* IV 5380) groups outlays by day. On the seventh day before the Ides, it distinguishes 8 asses for bread from another 2 for an enslaved person's bread, alongside oil, onion, a cooking pot, and wine. On the sixth it again lists 8 for bread but now 4 for the enslaved person's bread. Those amounts let us see someone reckoning provisions separately by status. The number fed, the portion each person received, and who actually handed over the money remain open. Taken together, the two inscriptions show small change in use, an occasional household purchase alongside recurring groceries, and the limits of turning a few days’ expenditure into an annual income. Both predate the city's destruction in 79 CE.[^pompeii-week]
+
 **Diocletian's Edict of Maximum Prices, 301 CE**, listed ceilings for many goods and services. A substantial copy was displayed on the Civil Basilica at Aphrodisias. It is an attempt to regulate prices during a particular economic crisis, not a receipt proving that every listed item actually sold for that amount everywhere. Its rhetoric and penalties are evidence of government aims; enforcement and actual transactions require other evidence.[^edict]
 
 A wage or price comparison must specify the date, place, unit, quality, and whether payment included food or other support. Converting one ancient coin into a single modern dollar value conceals these differences. For fictional design, internally consistent purchasing power is more useful than pretending an isolated historical figure supplies a universal economy.
@@ -90,3 +94,7 @@ Markets offer peaceful, consequential play: repairing a scale, checking a delive
 [^grainstudy]: [Oxford Archaeology, Thames through Time environmental discussion](https://eprints.oxfordarchaeology.com/7272/5/4_TTT3PX_Chapter02.pdf), indexed relevant passage consulted, on storage conditions, grain preparation, and uneven pest distributions.
 [^edict]: [Aphrodisias Excavations, Diocletian's Price Edict](https://aphrodisias-excavations.com/diocletiansprice/), inscription setting, date, intent, and penalties.
 
+
+[^pompeii-column]: Rebecca Benefiel and Holly Sypniewski, eds., Ancient Graffiti Project, [AGP-EDR167574, *CIL* IV 8561a](https://ancientgraffiti.org/Graffiti/graffito/AGP-EDR167574). Latin, translation, findspot II.7.1, and editorial comparison of copies of the lost plaster. The subtotal uses only the four specified entries.
+
+[^pompeii-week]: Seth Bernard, [“Slavery, Prosperity, and Inequality in Roman Pompeii”](https://doi.org/10.1093/pastj/gtaf006), *Past & Present* 272 (2026), 3–50. Section on household earnings transcribes *CIL* IV 5380. The essay distinguishes recorded expenditures from its model's assumptions about household size, rent, and income.

@@ -66,6 +66,12 @@ Literature also gives access to voices of longing that resist a purely legal acc
 
 Affection was broader than romance. At Vindolanda, **Claudia Severa** invited **Sulpicia Lepidina** to her birthday celebration in a wooden letter dated **97–105 CE**. A personal closing was added in Severa's own hand. The greetings connect friendship, spouses, and a child across military households. These were privileged women's circumstances, but the letter is a useful corrective to a picture of ancient women as isolated and emotionally silent.[^severa]
 
+## A wife and daughter write from Dunhuang, early fourth century CE
+
+What did following a merchant husband mean for the family who travelled with him? Two Sogdian letters from Dunhuang, in today's Gansu in northwestern China, give the wife and daughter a voice. Miwnay wrote to her mother Chatis after her husband Nanai-dhat had left her there. She wanted to return home. A councillor referred her to her husband's relative. Another man asked how he could take her without that relative's consent. Nobody would lend her money. A priest on whose charity she depended offered a camel and an escort if she went. For Miwnay, a route home needed someone willing to vouch for her, a means of travel, and support on the way.[^miwnay]
+
+Writing to Nanai-dhat himself, Miwnay opens with formal wishes for his health. By the end she regrets following him against her family's wishes and says she would sooner have married a dog or a pig. Her daughter Shayn uses the margin to add her own message. She says she is tending animals and that the two women have been forced into service after a man named Farnkhund fled. We have their accounts of the crisis and their efforts to find help. Nanai-dhat's answer and their eventual fate are unknown. The letters come from a Sogdian-speaking family along an east Eurasian trade route outside the Roman Empire. They offer a contemporary comparison for what an absent spouse, access to credit, or relatives far away could mean to different members of a household.[^miwnay]
+
 ## Late antiquity and later comparisons
 
 Christian teaching and imperial legislation changed the terms in which marriage, celibacy, divorce, and sexual conduct were debated. The changes were neither uniform nor an instantaneous replacement of Roman family life. Legal historians caution against attributing every late antique change in women's position directly to Christianity. Law, local practice, property arrangements, and religious ideals could move at different speeds.[^arjava]
@@ -123,3 +129,5 @@ Compare the [later family chapter](../../world_history/themes/06-family-romance-
 [^arjava]: Antti Arjava, [Women and Law in Late Antiquity](https://academic.oup.com/book/47166), scholarly abstract, especially caution concerning causal claims about Christianity.
 
 [^guardianship]: Arjava, [The End of Tutela Mulierum](https://www.cambridge.org/core/journals/journal-of-roman-studies/article/end-of-tutela-mulierum/893480017AD050374B0ABDBD218050AB), _Journal of Roman Studies_, property and legal capacity in late antiquity.
+
+[^miwnay]: Nicholas Sims-Williams, trans., [Sogdian Ancient Letters 1 and 3](https://depts.washington.edu/silkroad/texts/sogdlet.html), University of Washington Silk Road Seattle, and his [commentary for the Smithsonian](https://sogdians.si.edu/ancient-letters/). The [International Dunhuang Programme record for Letter 1](https://idp.bl.uk/collection/F6CF510DB7D64F98B4AC8D4B957BB030/) dates it to 313–314 CE. The documents were recovered west of Dunhuang. Some lines in the daughter's account are fragmentary and Farnkhund's relationship to the family is uncertain.
