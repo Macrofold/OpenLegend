@@ -1024,11 +1024,11 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
     return true;
 }
 
-UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* Role, const FObject& Definition)
+UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* MaterialRole, const FObject& Definition)
 {
     if (!TerrainMaterial) return nullptr;
     const auto* Authored = bUseArt
-        ? StructureColors.Find(FString(Role) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
+        ? StructureColors.Find(FString(MaterialRole) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
     return SolidMaterial(Authored ? *Authored : FColor(128, 128, 128));
 }
 

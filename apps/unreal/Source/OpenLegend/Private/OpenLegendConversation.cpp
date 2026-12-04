@@ -52,23 +52,23 @@ public:
 private:
     void Reflow(double Width)
     {
-        const int32 Columns = Width > 680 ? 3 : Width > 360 ? 2 : 1;
-        if (Columns == CurrentColumns) return;
-        CurrentColumns = Columns;
-        const bool bWide = Columns == 3;
-        const bool bStacked = Columns == 1;
+        const int32 ColumnCount = Width > 680 ? 3 : Width > 360 ? 2 : 1;
+        if (ColumnCount == CurrentColumns) return;
+        CurrentColumns = ColumnCount;
+        const bool bWide = ColumnCount == 3;
+        const bool bStacked = ColumnCount == 1;
         SetColumnFill(0, bWide ? 0.f : 1.f);
         SetColumnFill(1, bWide ? 1.f : 0.f);
         Recipient->SetRowSpan(bWide ? 2 : 1);
         Recipient->SetPadding(bStacked ? FMargin(0) : FMargin(0, 0, 12, 0));
-        Volumes->SetColumn(Columns - 1);
+        Volumes->SetColumn(ColumnCount - 1);
         Volumes->SetRow(bStacked ? 1 : 0);
         Volumes->SetPadding(bWide ? FMargin(0, 0, 0, 8) : bStacked ? FMargin(0, 8, 0, 0) : FMargin(0));
         Draft->SetColumn(bWide ? 1 : 0);
         Draft->SetRow(bWide ? 0 : bStacked ? 2 : 1);
         Draft->SetRowSpan(bWide ? 2 : 1);
         Draft->SetPadding(bWide ? FMargin(0, 0, 12, 0) : FMargin(0, 8, bStacked ? 0 : 12, 0));
-        Submit->SetColumn(Columns - 1);
+        Submit->SetColumn(ColumnCount - 1);
         Submit->SetRow(bStacked ? 3 : 1);
         Submit->SetPadding(bWide ? FMargin(0) : FMargin(0, 8, 0, 0));
     }
@@ -262,8 +262,8 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Co
 
 void AOpenLegendPlayer::SubmitTypedWords(const FString& Words)
 {
-    const auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    const auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!View || !CanSubmitCommand() || ExpireReceipt()) return;
     const bool bExpression = ComposerMode == EComposerMode::Act;
     auto Request = MakeShared<FJsonObject>();

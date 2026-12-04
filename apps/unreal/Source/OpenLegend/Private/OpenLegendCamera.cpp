@@ -16,11 +16,11 @@ using namespace OpenLegend;
 
 void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
 {
-    const auto Player=Object(View,TEXT("player"));
-    const auto World=String(View,TEXT("worldId")), Save=String(View,TEXT("saveTimeline")), Body=String(Player,TEXT("id"));
-    const double Life=NumberOr(Player,TEXT("life"),-1);
+    const auto PlayerView=Object(View,TEXT("player"));
+    const auto World=String(View,TEXT("worldId")), Save=String(View,TEXT("saveTimeline")), Body=String(PlayerView,TEXT("id"));
+    const double Life=NumberOr(PlayerView,TEXT("life"),-1);
     const FString Private=String(Object(View,TEXT("access")),TEXT("privateDraftScope"));
-    const auto GazeYaw=[&]{return ToSceneYaw(NumberOr(Object(View,TEXT("vision")),TEXT("heading"),NumberOr(Player,TEXT("heading"),0)));};
+    const auto GazeYaw=[&]{return ToSceneYaw(NumberOr(Object(View,TEXT("vision")),TEXT("heading"),NumberOr(PlayerView,TEXT("heading"),0)));};
     if (!bLookReady || !SameWireText(CameraPrivateOwner,Private) || !SameWireText(CameraWorld,World) || !SameWireText(CameraTimeline,Save)
         || !SameWireText(CameraBody,Body) || CameraLife!=Life)
     {

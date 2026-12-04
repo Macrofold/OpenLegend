@@ -122,10 +122,10 @@ void AOpenLegendPlayer::BeginPlay()
         ViewCamera->GetCameraComponent()->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
         SetViewTarget(ViewCamera);
     }
-    if (auto* Owner = Session())
+    if (auto* ActiveSession = Session())
     {
-        ViewListener = Owner->OnViewChanged.AddUObject(this, &AOpenLegendPlayer::ApplyView);
-        StatusListener = Owner->OnStatusChanged.AddWeakLambda(this, [this](const FText& Status)
+        ViewListener = ActiveSession->OnViewChanged.AddUObject(this, &AOpenLegendPlayer::ApplyView);
+        StatusListener = ActiveSession->OnStatusChanged.AddWeakLambda(this, [this](const FText& Status)
         {
             SessionStatus = Status.ToString();
         });
@@ -136,7 +136,7 @@ void AOpenLegendPlayer::BeginPlay()
         FParse::Value(FCommandLine::Get(), TEXT("OpenLegendOrigin="), Origin);
         FParse::Value(FCommandLine::Get(), TEXT("OpenLegendWorld="), World);
 #endif
-        if (!Origin.IsEmpty()) Owner->Connect(Origin, World);
+        if (!Origin.IsEmpty()) ActiveSession->Connect(Origin, World);
         else SessionStatus = TEXT("Choose a configured Open Legend installation.");
     }
     BuildHud();
@@ -158,11 +158,11 @@ void AOpenLegendPlayer::EndPlay(const EEndPlayReason::Type Reason)
     ReleaseInput();
     SaveCameraPreferences();
     if (Attack) Attack->Cancel();
-    if (auto* Owner = Session())
+    if (auto* ActiveSession = Session())
     {
-        Owner->SetPresent(false);
-        Owner->OnViewChanged.Remove(ViewListener);
-        Owner->OnStatusChanged.Remove(StatusListener);
+        ActiveSession->SetPresent(false);
+        ActiveSession->OnViewChanged.Remove(ViewListener);
+        ActiveSession->OnStatusChanged.Remove(StatusListener);
     }
     if (Mapping)
     {
@@ -404,7 +404,7 @@ void AOpenLegendPlayer::ReleaseSteering()
     WalkPressedAt = 0;
     Direction = FVector2D::ZeroVector;
     bDirectionChanged = false;
-    if (auto* Owner = Session()) Steering.Stop(*Owner, FPlatformTime::Seconds());
+    if (auto* ActiveSession = Session()) Steering.Stop(*ActiveSession, FPlatformTime::Seconds());
 }
 
 void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
@@ -420,14 +420,14 @@ void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
         if (Attack) Attack->Cancel();
     }
     // Process queued withdrawals before accepting foreground input.
-    if (auto* Owner = Session()) Owner->SetPresent(bActive);
+    if (auto* ActiveSession = Session()) ActiveSession->SetPresent(bActive);
 }
 
 void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
 {
     Super::PlayerTick(DeltaSeconds);
-    auto* Owner = Session();
-    if (!Owner || !ViewCamera || !Scene) return;
+    auto* ActiveSession = Session();
+    if (!ActiveSession || !ViewCamera || !Scene) return;
     const auto Mods = FSlateApplication::Get().GetModifierKeys();
     const bool bAlt = bWasActive && Mods.IsAltDown();
     Scene->SetHeldReveal(bAlt && CanUseWorldControls());
@@ -468,7 +468,7 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
         if (Sampled > WalkPressedAt)
             StartAge = FMath::Min<double>(DeltaSeconds, FPlatformTime::ToSeconds64(Sampled - WalkPressedAt));
     }
-    Steering.Update(*Owner, Now, Direction, bWalkKeyHeld, bDirectionChanged, StartAge,
+    Steering.Update(*ActiveSession, Now, Direction, bWalkKeyHeld, bDirectionChanged, StartAge,
         Attack ? Attack->PendingRelease() : nullptr, AttackRenewed);
     if (Steering.ConsumeGestureInterruption()) ReleaseSteering();
     WalkPressedAt = 0;
@@ -508,7 +508,7 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     const FRotator Rotation(LookPitch, LookYaw, 0);
     if (ViewCamera->GetActorLocation() != LastCameraTrace->Result || !ViewCamera->GetActorRotation().Equals(Rotation))
         ViewCamera->SetActorLocationAndRotation(LastCameraTrace->Result, Rotation);
-    if (!bHasPresentedWorld && Owner->GetView())
+    if (!bHasPresentedWorld && ActiveSession->GetView())
     {
         const auto Frame = Scene->OpeningFrameState();
         bOpeningFrameUnavailable = Frame == EOpenLegendOpeningFrame::Unavailable;
@@ -522,8 +522,8 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
 
 void AOpenLegendPlayer::ApplyView()
 {
-    auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     const bool bWalkDestination = WalkMarker && !WalkMarker->BatchedLines.IsEmpty();
     const bool bKeepGesture = Steering.AcceptView(View, Scene, bWalkDestination);
     if (Attack && !Attack->AcceptView(View)) LastWorldAimCursor.Reset();
@@ -542,7 +542,7 @@ void AOpenLegendPlayer::ApplyView()
     if (!bKeepGesture || bScopeChanged) ReleaseSteering();
     if (!View)
     {
-        if (Owner && Owner->IsViewTemporarilyUnavailable())
+        if (ActiveSession && ActiveSession->IsViewTemporarilyUnavailable())
         {
             if (bScopeChanged) SuspendSpeechDraft();
         }
@@ -593,7 +593,7 @@ void AOpenLegendPlayer::ApplyView()
     }
     const bool bRestore = !bCheckedReceipt && !Receipt && !bRetainingReceipt;
     if (!bRetainingReceipt) bCheckedReceipt = true;
-    if (bRestore && Owner->LoadPendingReceipt(ReceiptRoute, Receipt, ReceiptHandle))
+    if (bRestore && ActiveSession->LoadPendingReceipt(ReceiptRoute, Receipt, ReceiptHandle))
     {
         ReceiptTimeline = Timeline;
         ReceiptOwner = String(Access, TEXT("commandRecoveryScope"));
@@ -1119,12 +1119,12 @@ void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
 
 void AOpenLegendPlayer::BrowseContacts()
 {
-    const auto* Owner = Session();
-    if (!Owner || !Steering.CanControl() || !Scene) return;
+    const auto* ActiveSession = Session();
+    if (!ActiveSession || !Steering.CanControl() || !Scene) return;
     if (!ShowMenu(EOpenLegendMenuPage::InView)) return;
     ClearSelection(true);
     bChoosingContact = true;
-    RefreshContactChoices(Owner->GetView());
+    RefreshContactChoices(ActiveSession->GetView());
     if (Choices && !ListedContacts.IsEmpty())
     {
         FSlateApplication::Get().SetKeyboardFocus(Choices->GetChildren()->GetChildAt(0), EFocusCause::Navigation);
@@ -1162,8 +1162,8 @@ void AOpenLegendPlayer::RefreshContactChoices(const FObject& View)
 
 void AOpenLegendPlayer::BrowseActions()
 {
-    const auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    const auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!View || !Steering.CanControl()) return;
     if (!ShowMenu(EOpenLegendMenuPage::Actions)) return;
     ClearSelection(true);
@@ -1209,9 +1209,9 @@ bool AOpenLegendPlayer::CatalogueIsCurrent(const FObject& View)
 
 bool AOpenLegendPlayer::OffersAreCurrent(uint64 Generation)
 {
-    auto* Owner = Session();
-    return Owner && Steering.CanControl() && Generation == SelectionGeneration
-        && (CatalogueKey.IsSet() ? CatalogueIsCurrent(Owner->GetView()) : bGroundContext || bSelfContext || SelectionIsCurrent(Generation));
+    auto* ActiveSession = Session();
+    return ActiveSession && Steering.CanControl() && Generation == SelectionGeneration
+        && (CatalogueKey.IsSet() ? CatalogueIsCurrent(ActiveSession->GetView()) : bGroundContext || bSelfContext || SelectionIsCurrent(Generation));
 }
 
 void AOpenLegendPlayer::OpenOffers(const FString& Contact)
@@ -1237,8 +1237,8 @@ void AOpenLegendPlayer::OpenOffers(const FString& Contact)
 
 void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
 {
-    auto* Owner = Session();
-    const auto RequestView = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto RequestView = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!RequestView || !Choices) return;
     const bool bWorldCatalogue = Bool(Context, TEXT("catalogue"));
     CatalogueKey = ReadCatalogueKey(RequestView);
@@ -1279,7 +1279,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
         SetOpenLegendActionListResult(*Offers, {},
             Reason.IsEmpty() ? FString(TEXT("Could not load actions. Try opening them again.")) : Reason);
     };
-    const bool bSent = Owner->Send(TEXT("/api/actions"), MoveTemp(Context),
+    const bool bSent = ActiveSession->Send(TEXT("/api/actions"), MoveTemp(Context),
         [Weak, Selection, bWorldCatalogue, RequestEntities, Offers, ShowError](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
@@ -1357,8 +1357,8 @@ bool AOpenLegendPlayer::CanSubmitCommand() const
 
 bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId)
 {
-    auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!View || !CanSubmitCommand() || ExpireReceipt()) return false;
     const FString Epoch = String(View, TEXT("commandEpoch"));
     if (Epoch.IsEmpty()) return false;
@@ -1455,8 +1455,8 @@ void AOpenLegendPlayer::ReadSpeechAvailability()
 
 void AOpenLegendPlayer::Say()
 {
-    auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (View && bUnaddressedSpeechDraft)
     {
         ShowOutcome(TEXT("Choose a person to use your draft."));
@@ -1496,8 +1496,8 @@ void AOpenLegendPlayer::Say()
 
 void AOpenLegendPlayer::SubmitConversation(const TCHAR* Route, TSharedPtr<FJsonObject> Request, bool bSubmitDraft)
 {
-    auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!View || !CanSubmitCommand() || ExpireReceipt() || Receipt) return;
     const FString Id = NewId();
     Request->SetStringField(TEXT("requestId"), Id);
@@ -1518,8 +1518,8 @@ void AOpenLegendPlayer::SubmitConversation(const TCHAR* Route, TSharedPtr<FJsonO
 
 bool AOpenLegendPlayer::CanRetryConversation() const
 {
-    const auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    const auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     return !FailedReplyId.IsEmpty() && Steering.CanControl() && !bSending && !Receipt
         && Bool(Object(View, TEXT("access")), TEXT("canRetryNpcReplies"));
 }
@@ -1616,8 +1616,8 @@ bool AOpenLegendPlayer::SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJson
 #if UE_BUILD_DEVELOPMENT
     if (PointerCheck) ++PointerCheck->Commands;
 #endif
-    auto* Owner = Session();
-    bSending = Owner && Owner->Send(Route, MoveTemp(Body),
+    auto* ActiveSession = Session();
+    bSending = ActiveSession && ActiveSession->Send(Route, MoveTemp(Body),
         [Weak = TWeakObjectPtr(this), Original = Receipt](int32 Status, FObject Result)
         {
             if (auto* Self = Weak.Get(); Self && Self->Receipt == Original) Self->FinishRequest(Status, Result);
@@ -1724,7 +1724,7 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
     {
         // The final stream update can arrive before this HTTP response.
         ReplyJobs.Reset();
-        if (const auto* Owner = Session()) ApplyReplyJobs(Owner->GetView());
+        if (const auto* ActiveSession = Session()) ApplyReplyJobs(ActiveSession->GetView());
         return;
     }
     if (!PendingJob.IsEmpty() && FinishReply(JobStatus, Message)) return;
@@ -1734,10 +1734,10 @@ void AOpenLegendPlayer::FinishRequest(int32 Status, const FObject& Result)
 
 void AOpenLegendPlayer::ShowConversationReceipt()
 {
-    auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (bSending || bRetainingReceipt || !Receipt || !ReceiptOwnerMatches(View) || ExpireReceipt()) return;
-    bSending = Owner->Send(ReceiptRoute, Receipt, [Weak = TWeakObjectPtr(this), Lookup = Receipt](int32 Status, FObject Result)
+    bSending = ActiveSession->Send(ReceiptRoute, Receipt, [Weak = TWeakObjectPtr(this), Lookup = Receipt](int32 Status, FObject Result)
     {
         auto* Self = Weak.Get();
         // The ordered stream may already have resolved this exact request.
@@ -1764,8 +1764,8 @@ void AOpenLegendPlayer::ShowConversationReceipt()
 
 void AOpenLegendPlayer::CancelConversation()
 {
-    auto* Owner = Session();
-    if (!Owner || !Owner->GetView()) return;
+    auto* ActiveSession = Session();
+    if (!ActiveSession || !ActiveSession->GetView()) return;
     if (PendingJob.IsEmpty())
     {
         ShowOutcome(Receipt && ReceiptRoute == TEXT("/api/chat/receipt")
@@ -1775,7 +1775,7 @@ void AOpenLegendPlayer::CancelConversation()
     }
     auto Request = MakeShared<FJsonObject>();
     Request->SetStringField(TEXT("jobId"), PendingJob);
-    const bool bStarted = Owner->Send(TEXT("/api/ai/cancel"), Request,
+    const bool bStarted = ActiveSession->Send(TEXT("/api/ai/cancel"), Request,
         [Weak = TWeakObjectPtr(this), Job = PendingJob](int32, FObject Result)
     {
         if (auto* Self = Weak.Get(); Self && Self->PendingJob.Equals(Job, ESearchCase::CaseSensitive))
@@ -1790,8 +1790,8 @@ void AOpenLegendPlayer::CancelConversation()
 
 FText AOpenLegendPlayer::HudLine() const
 {
-    const auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    const auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!View) return FText::FromString(SessionStatus.IsEmpty() ? TEXT("Opening the world…") : SessionStatus);
     if (!bHasPresentedWorld) return FText::FromString(bOpeningFrameUnavailable
         ? TEXT("The scene could not load. Sign out to try again.") : TEXT("Preparing the scene…"));
@@ -1829,13 +1829,13 @@ void AOpenLegendPlayer::UpdateRecentSpeech(const FObject& View)
 
 void AOpenLegendPlayer::TogglePause()
 {
-    auto* Owner = Session();
-    const auto View = Owner ? Owner->GetView() : nullptr;
+    auto* ActiveSession = Session();
+    const auto View = ActiveSession ? ActiveSession->GetView() : nullptr;
     if (!View || MenuPage != EOpenLegendMenuPage::Game || !Bool(Object(View, TEXT("access")), TEXT("canPauseWorld"))) return;
     auto Request = MakeShared<FJsonObject>();
     Request->SetBoolField(TEXT("paused"), !Bool(Object(View, TEXT("clock")), TEXT("paused")));
     ReleaseInput();
-    Owner->Send(TEXT("/api/control"), Request, [Weak = TWeakObjectPtr(this)](int32, FObject Result)
+    ActiveSession->Send(TEXT("/api/control"), Request, [Weak = TWeakObjectPtr(this)](int32, FObject Result)
     {
         if (auto* Self = Weak.Get())
             Self->ShowOutcome(Bool(Result, TEXT("ok")) ? FString() : String(Result, TEXT("message")));

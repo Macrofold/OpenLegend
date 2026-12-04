@@ -8,6 +8,7 @@ public class OpenLegendArtTools : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
         PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source", "CustomizableObject", "Internal"));
+        PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Plugins", "Mutable", "Source", "MutableRuntime", "Internal"));
 
         PublicDependencyModuleNames.AddRange(new[]
         {

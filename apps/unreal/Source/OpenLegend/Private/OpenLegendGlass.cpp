@@ -216,7 +216,7 @@ void RefreshSystemGlassMotion()
 #if PLATFORM_MAC
     bSystemReduced = CFPreferencesGetAppBooleanValue(CFSTR("reduceMotion"), CFSTR("com.apple.universalaccess"), nullptr);
 #elif PLATFORM_WINDOWS
-    BOOL bAnimate = TRUE;
+    BOOL bAnimate = 1;
     if (SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &bAnimate, 0)) bSystemReduced = !bAnimate;
 #endif
 }

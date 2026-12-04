@@ -166,8 +166,8 @@ void AOpenLegendPlayer::ReadAllowance()
 
 void AOpenLegendPlayer::UpdateDeathNotice(const FObject& View)
 {
-    const auto Player = Object(View, TEXT("player"));
-    const auto Death = Object(Player, TEXT("death"));
+    const auto PlayerView = Object(View, TEXT("player"));
+    const auto Death = Object(PlayerView, TEXT("death"));
     const auto Milestones = View ? View->TryGetField(TEXT("milestones")) : nullptr;
     if (MilestoneRows != Milestones)
     {
@@ -188,7 +188,7 @@ void AOpenLegendPlayer::UpdateDeathNotice(const FObject& View)
         DeathPossessions = FText::GetEmpty();
         return;
     }
-    for (const auto& Value : Array(Player, TEXT("controls")))
+    for (const auto& Value : Array(PlayerView, TEXT("controls")))
     {
         const auto Option = Record(Value);
         if (String(Object(Option, TEXT("command")), TEXT("type")) == TEXT("respawn"))
@@ -237,30 +237,30 @@ void AOpenLegendPlayer::BuildHud()
         if (auto* Player = Weak.Get())
             Player->ReleaseInput();
     };
-    auto* Owner = Session();
+    auto* ActiveSession = Session();
     const auto SelectedContact = [Weak]
     {
         const auto* Player = Weak.Get();
         return Player && Player->Scene && Player->Steering.CanControl()
             ? Player->Scene->CurrentContact(Player->Target) : nullptr;
     };
-    TradePanel = Owner ? MakeOpenLegendTrade(*Owner, {SelectedContact, CanSubmit, Submit, Inspect, [Weak, SelectedContact]
+    TradePanel = ActiveSession ? MakeOpenLegendTrade(*ActiveSession, {SelectedContact, CanSubmit, Submit, Inspect, [Weak, SelectedContact]
         {
             if (auto* P = Weak.Get(); P && Bool(SelectedContact(), TEXT("canTalk")))
                 P->OpenWorldComposer(false, P->Target);
         }})
         : SNullWidget::NullWidget;
-    NicknamePanel = Owner ? MakeOpenLegendNickname(*Owner, SelectedContact, Inspect)
+    NicknamePanel = ActiveSession ? MakeOpenLegendNickname(*ActiveSession, SelectedContact, Inspect)
         : SNullWidget::NullWidget;
-    NotesPanel = Owner ? MakeOpenLegendNotes(*Owner, Inspect) : SNullWidget::NullWidget;
+    NotesPanel = ActiveSession ? MakeOpenLegendNotes(*ActiveSession, Inspect) : SNullWidget::NullWidget;
     const auto InitialPlaces = MakeShared<FInitialKnownPlaces>();
-    PlacesPanel = Owner ? MakeOpenLegendPlaces(*Owner, InitialPlaces, Inspect, CanSubmit, Submit) : SNullWidget::NullWidget;
-    ReadingPanel = Owner ? MakeOpenLegendReading(*Owner, CanSubmit, Submit, NotesPanel.ToSharedRef(), PlacesPanel.ToSharedRef())
+    PlacesPanel = ActiveSession ? MakeOpenLegendPlaces(*ActiveSession, InitialPlaces, Inspect, CanSubmit, Submit) : SNullWidget::NullWidget;
+    ReadingPanel = ActiveSession ? MakeOpenLegendReading(*ActiveSession, CanSubmit, Submit, NotesPanel.ToSharedRef(), PlacesPanel.ToSharedRef())
         : SNullWidget::NullWidget;
-    CraftingPanel = Owner ? MakeOpenLegendCrafting(*Owner, CanSubmit, Submit,
+    CraftingPanel = ActiveSession ? MakeOpenLegendCrafting(*ActiveSession, CanSubmit, Submit,
         FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Closed); })) : SNullWidget::NullWidget;
-    CheckpointsPanel = Owner ? MakeOpenLegendCheckpoints(*Owner) : SNullWidget::NullWidget;
-    if (Owner)
+    CheckpointsPanel = ActiveSession ? MakeOpenLegendCheckpoints(*ActiveSession) : SNullWidget::NullWidget;
+    if (ActiveSession)
         SetOpenLegendReaderTrade(*ReadingPanel, [Weak](const FString& Id) { if (auto* P = Weak.Get()) P->OpenTrade(Id); });
     Attack = MakeShared<FOpenLegendAttack>(
         [Weak](TSharedPtr<FJsonObject> Command, const FString& Id)
@@ -491,7 +491,7 @@ void AOpenLegendPlayer::BuildHud()
             .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Show the approximate ranges for clear words, partial speech and faint sound."))))
             .OnClicked_Lambda([this] { bShowHearing = !bShowHearing; if (Scene) Scene->SetHearingGuide(bShowHearing); return FReply::Handled(); })];
 
-    SettingsPanel = Owner ? MakeOpenLegendSettings(*Owner,CameraControls,[Weak](const FOpenLegendReveal& Preferences)
+    SettingsPanel = ActiveSession ? MakeOpenLegendSettings(*ActiveSession,CameraControls,[Weak](const FOpenLegendReveal& Preferences)
     {
         if (auto* Player=Weak.Get(); Player && Player->Scene) Player->Scene->SetRevealPreferences(Preferences);
     }) : SNullWidget::NullWidget;
@@ -520,7 +520,7 @@ void AOpenLegendPlayer::BuildHud()
                 .Visibility_Lambda([NarrowHotbar] { return NarrowHotbar() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
                 [SNew(SImage).Image(&Style.Divider)]];
     };
-    QuickSlots = Owner ? MakeOpenLegendQuickSlots(*Owner, [Weak](const FString& Item, const FString& Name)
+    QuickSlots = ActiveSession ? MakeOpenLegendQuickSlots(*ActiveSession, [Weak](const FString& Item, const FString& Name)
     {
         if (auto* P = Weak.Get(); P && P->ShowMenu(EMenu::Actions))
         {
@@ -613,13 +613,13 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot()[SNew(SBox).Visibility_Lambda(InWorld)[
             Scene ? MakeOpenLegendBodyHealthHud(*this, *Scene) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24)[
-            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map), InitialPlaces) : SNullWidget::NullWidget]]
+            SNew(SBox).Visibility_Lambda(InWorld)[ActiveSession ? MakeOpenLegendMapCorner(*ActiveSession, OpenPage(EMenu::Map), InitialPlaces) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)[
-            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events),Hotbar) : SNullWidget::NullWidget]]
+            SNew(SBox).Visibility_Lambda(InWorld)[ActiveSession ? MakeOpenLegendEventQuickView(*ActiveSession, OpenPage(EMenu::Events),Hotbar) : SNullWidget::NullWidget]]
         + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
             SNew(SBox).Visibility_Lambda([this, AtEntry] { return !AtEntry() && !bComposerOpen && DeathMessage.IsEmpty()
                 && MenuPage == EMenu::Closed ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, Hotbar,
+                ActiveSession ? MakeOpenLegendWorldNotices(*ActiveSession, OpenPage(EMenu::Journal), WorkspaceSize, Hotbar,
                     TAttribute<bool>::CreateLambda([this]{ return !ContextPopup.IsValid(); }))
                     : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]
@@ -683,7 +683,7 @@ void AOpenLegendPlayer::BuildHud()
         }))[
             SNew(SBox).Visibility_Lambda([this, AtEntry]
             { return !AtEntry() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                Owner ? MakeOpenLegendCharacterHud(*Owner, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }),
+                ActiveSession ? MakeOpenLegendCharacterHud(*ActiveSession, FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Character); }),
                     FSimpleDelegate::CreateWeakLambda(this, [this]{ ToggleCameraAngleLock(); }),
                     TAttribute<bool>::CreateLambda([Weak]{ return Weak.IsValid() && Weak->bRotationLocked; }))
                       : SNullWidget::NullWidget]]
