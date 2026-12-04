@@ -41,6 +41,8 @@ struct FMutableCharacterRegistry
 {
     FString CharacterObjectPath;
     FString FallbackObjectPath;
+    FString BodyDriverMeshPath;
+    FString HeadDriverMeshPath;
     FString IdleAnimPath;
     FString WalkAnimPath;
     FString RunAnimPath;

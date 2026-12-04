@@ -683,9 +683,7 @@ void AOpenLegendScene::AnimateBodyGait(FBodyArt& Art, EMotionGait Gait, bool bHo
                     if (Len > 0.f)
                     {
                         const float TimePos = FMath::Clamp(DevGaitPausePhase, 0.f, 1.f) * Len;
-                        BodySkel->SetPosition(TimePos, false);
-                        if (auto* HeadSkel = Art.Mutable->GetHeadComponent(); HeadSkel && HeadSkel->GetAnimationMode() == EAnimationMode::AnimationSingleNode)
-                            HeadSkel->SetPosition(TimePos, false);
+                        Art.Mutable->SetAnimationTime(TimePos);
                     }
                 }
             }

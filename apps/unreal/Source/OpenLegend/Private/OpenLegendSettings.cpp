@@ -73,7 +73,8 @@ void ApplyTierSetting(bool bHighLumen)
     SetGraphicsCVar(TEXT("r.Lumen.DiffuseIndirect.Allow"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.ReflectionMethod"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.Lumen.Reflections.Allow"), bHighLumen ? 1 : 0);
-    SetGraphicsCVar(TEXT("r.HairStrands.Strands"), bHighLumen ? 1 : 0);
+    // Per-component Groom Strands <-> Hair Cards switching is handled cleanly via GraphicsTierDelegate
+    // without toggling r.HairStrands.Strands mid-session (which invalidates HairStrands RestResources).
     GraphicsTierDelegate().Broadcast();
 }
 TSharedRef<STextBlock> Words(const FString& Value,bool Heading=false)

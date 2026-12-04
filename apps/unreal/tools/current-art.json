@@ -86,6 +86,8 @@
   "mutableCharacters": {
     "characterObject": "/Game/Characters/HumanMale/Mutable/CO_ModularWardrobe.CO_ModularWardrobe",
     "fallbackObject": "/Game/Characters/HumanMale/Mutable/CO_HumanBase.CO_HumanBase",
+    "bodyDriverMesh": "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Body_LOD0.SK_HumanMale_Body_LOD0",
+    "headDriverMesh": "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Head_LOD0.SK_HumanMale_Head_LOD0",
     "idleAnim": "/Game/Characters/HumanMale/Anims/Locomotion/AS_HumanMale_Idle.AS_HumanMale_Idle",
     "walkAnim": "/Game/Characters/HumanMale/Anims/Locomotion/AS_HumanMale_Walk.AS_HumanMale_Walk",
     "runAnim": "/Game/Characters/HumanMale/Anims/Locomotion/AS_HumanMale_Run.AS_HumanMale_Run",

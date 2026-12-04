@@ -41,6 +41,7 @@ class UMaterialInterface;
 class UMeshComponent;
 class UPhysicsAsset;
 class USceneComponent;
+class USkeletalMesh;
 class USkeletalMeshComponent;
 
 namespace OpenLegend
@@ -81,6 +82,8 @@ public:
     bool IsReady() const { return CharacterObject.IsValid(); }
 
     UCustomizableObject* GetCharacterObject() const;
+    USkeletalMesh* GetBodyDriverMesh() const;
+    USkeletalMesh* GetHeadDriverMesh() const;
     UAnimSequenceBase* GetBodyAnim(EMotionGait Gait) const;
     UAnimSequenceBase* GetHeadAnim(EMotionGait Gait) const;
     UClass* GetHeadSyncAnimBP() const;
@@ -105,6 +108,8 @@ public:
 private:
     bool bAttemptedLoad = false;
     TStrongObjectPtr<UObject> CharacterObject;
+    TStrongObjectPtr<UObject> BodyDriverMesh;
+    TStrongObjectPtr<UObject> HeadDriverMesh;
     TStrongObjectPtr<UObject> BodyIdle, BodyWalk, BodyRun;
     TStrongObjectPtr<UObject> HeadIdle, HeadWalk, HeadRun;
     TStrongObjectPtr<UClass> HeadSyncAnimBP;
@@ -138,6 +143,7 @@ public:
         bool bForceUpdate = false);
 
     void SetGait(EMotionGait Gait, bool bHoldGait, bool bForce, const FMutableCharacterAssets& Assets);
+    void SetAnimationTime(float TimeSeconds);
     void RefreshGraphicsTier(const FMutableCharacterAssets& Assets, bool bHighLumen);
     void ApplyStatureScale(double ReferenceHeightCm, double TargetHeightMetres);
     void SetAnimationPaused(bool bPaused);
@@ -159,6 +165,7 @@ private:
         FMutableCharacterAssets& Assets,
         TArray<TWeakObjectPtr<UMeshComponent>>& InOutRegisteredParts);
     void SyncPlateRban(const FMutableCharacterAssets& Assets);
+    void SyncDriverMorphs() const;
     void SyncClothMaterialParameters();
     void ApplyMorphParametersToInstance(UCustomizableObjectInstance& Inst, const FMutableWardrobeState& State,
         const TSet<FString>& ActiveChaosSlots) const;
@@ -169,12 +176,16 @@ private:
     FDelegateHandle UpdatedDelegateHandle;
     TWeakObjectPtr<USkeletalMeshComponent> BodyComp;
     TWeakObjectPtr<USkeletalMeshComponent> HeadComp;
+    // Hidden unpruned full-topology reference SkeletalMeshComponents driving exact 342-bone
+    // ChaosCloth LeaderPose and exact SK_HumanMale_Head_LOD0 GroomBinding vertex transfers (0 draw calls).
+    TWeakObjectPtr<USkeletalMeshComponent> BodyDriverComp;
+    TWeakObjectPtr<USkeletalMeshComponent> HeadDriverComp;
     TWeakObjectPtr<UCustomizableSkeletalComponent> BodyMutableComp;
     TWeakObjectPtr<UCustomizableSkeletalComponent> HeadMutableComp;
     TWeakObjectPtr<UGroomComponent> EyebrowsComp;
     TWeakObjectPtr<UGroomComponent> EyelashesComp;
     TWeakObjectPtr<UGroomComponent> HairComp;
-    bool bHairUsingHatFlat = false;
+    TWeakObjectPtr<UGroomComponent> HairHatFlatComp;
     TMap<FString, TWeakObjectPtr<UChaosClothComponent>> ClothComps;
     FMutableWardrobeState AppliedState;
     EMotionGait CurrentGait = EMotionGait::Idle;

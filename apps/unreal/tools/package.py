@@ -793,6 +793,8 @@ def prepare_mutable_characters(work, project, editor, env, log, studio_content):
     scalar_map = (
         ("MutableCharacterObject", "characterObject"),
         ("MutableFallbackObject", "fallbackObject"),
+        ("MutableBodyDriverMesh", "bodyDriverMesh"),
+        ("MutableHeadDriverMesh", "headDriverMesh"),
         ("MutableIdleAnim", "idleAnim"),
         ("MutableWalkAnim", "walkAnim"),
         ("MutableRunAnim", "runAnim"),

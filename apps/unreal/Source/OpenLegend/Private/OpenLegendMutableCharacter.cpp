@@ -176,6 +176,11 @@ bool FMutableCharacterAssets::EnsureLoaded(const FMutableCharacterRegistry& Regi
         CharacterObject.Reset(LoadObject<UCustomizableObject>(nullptr, *Registry.FallbackObjectPath));
     if (!CharacterObject.IsValid()) return false;
 
+    if (!Registry.BodyDriverMeshPath.IsEmpty())
+        BodyDriverMesh.Reset(LoadObject<USkeletalMesh>(nullptr, *Registry.BodyDriverMeshPath));
+    if (!Registry.HeadDriverMeshPath.IsEmpty())
+        HeadDriverMesh.Reset(LoadObject<USkeletalMesh>(nullptr, *Registry.HeadDriverMeshPath));
+
     auto LoadAnim = [](const FString& Path) -> UAnimSequenceBase*
     {
         return Path.IsEmpty() ? nullptr : LoadObject<UAnimSequenceBase>(nullptr, *Path);
@@ -210,6 +215,8 @@ bool FMutableCharacterAssets::EnsureLoaded(const FMutableCharacterRegistry& Regi
 }
 
 UCustomizableObject* FMutableCharacterAssets::GetCharacterObject() const { return Cast<UCustomizableObject>(CharacterObject.Get()); }
+USkeletalMesh* FMutableCharacterAssets::GetBodyDriverMesh() const { return Cast<USkeletalMesh>(BodyDriverMesh.Get()); }
+USkeletalMesh* FMutableCharacterAssets::GetHeadDriverMesh() const { return Cast<USkeletalMesh>(HeadDriverMesh.Get()); }
 UClass* FMutableCharacterAssets::GetHeadSyncAnimBP() const { return HeadSyncAnimBP.Get(); }
 UClass* FMutableCharacterAssets::GetPlateRbanAnimBP() const { return PlateRbanAnimBP.Get(); }
 UPhysicsAsset* FMutableCharacterAssets::GetPlateRbanPhysics() const { return Cast<UPhysicsAsset>(PlateRbanPhysics.Get()); }
@@ -219,6 +226,8 @@ void FMutableCharacterAssets::Reset()
 {
     bAttemptedLoad = false;
     CharacterObject.Reset();
+    BodyDriverMesh.Reset();
+    HeadDriverMesh.Reset();
     BodyIdle.Reset();
     BodyWalk.Reset();
     BodyRun.Reset();
@@ -276,13 +285,19 @@ void FMutableCharacterRuntime::Destroy()
     if (EyebrowsComp.IsValid()) EyebrowsComp->DestroyComponent();
     if (EyelashesComp.IsValid()) EyelashesComp->DestroyComponent();
     if (HairComp.IsValid()) HairComp->DestroyComponent();
+    if (HairHatFlatComp.IsValid()) HairHatFlatComp->DestroyComponent();
     EyebrowsComp.Reset();
     EyelashesComp.Reset();
     HairComp.Reset();
+    HairHatFlatComp.Reset();
     if (BodyMutableComp.IsValid()) BodyMutableComp->DestroyComponent();
     if (HeadMutableComp.IsValid()) HeadMutableComp->DestroyComponent();
     BodyMutableComp.Reset();
     HeadMutableComp.Reset();
+    if (HeadDriverComp.IsValid()) HeadDriverComp->DestroyComponent();
+    if (BodyDriverComp.IsValid()) BodyDriverComp->DestroyComponent();
+    HeadDriverComp.Reset();
+    BodyDriverComp.Reset();
     if (HeadComp.IsValid()) HeadComp->DestroyComponent();
     if (BodyComp.IsValid()) BodyComp->DestroyComponent();
     HeadComp.Reset();
@@ -358,10 +373,56 @@ bool FMutableCharacterRuntime::Initialize(
     HeadMut->RegisterComponent();
     HeadMutableComp = HeadMut;
 
-    EyebrowsComp = SpawnGroomChild(OwnerActor, HeadSkel, Assets.GetEyebrows());
-    EyelashesComp = SpawnGroomChild(OwnerActor, HeadSkel, Assets.GetEyelashes());
-    bHairUsingHatFlat = false;
-    HairComp = SpawnGroomChild(OwnerActor, HeadSkel, Assets.GetHair(false));
+    // Hidden full-topology driver meshes (0 rasterized pixels) so ChaosCloth gets the exact 342-bone
+    // RefSkeleton (Mutable prunes unused bones) and GroomBindings get a live GPU MeshObject + SkinCache
+    // matching SK_HumanMale_Head_LOD0 exactly (SetVisibility(false) would destroy MeshObject and break Groom binding).
+    if (USkeletalMesh* BodyDriverAsset = Assets.GetBodyDriverMesh())
+    {
+        auto* BodyDrv = NewObject<USkeletalMeshComponent>(OwnerActor);
+        BodyDrv->SetMobility(EComponentMobility::Movable);
+        BodyDrv->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        BodyDrv->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+        BodyDrv->SetCastShadow(false);
+        BodyDrv->SetRenderInMainPass(false);
+        BodyDrv->SetRenderInDepthPass(false);
+        BodyDrv->SetRenderCustomDepth(false);
+        BodyDrv->SetBoundsScale(2.5f);
+        BodyDrv->SetSkeletalMeshAsset(BodyDriverAsset);
+        BodyDrv->SetupAttachment(BodySkel);
+        BodyDrv->SetRelativeLocation(FVector::ZeroVector);
+        BodyDrv->SetRelativeRotation(FRotator::ZeroRotator);
+        BodyDrv->SetRelativeScale3D(FVector::OneVector);
+        BodyDrv->RegisterComponent();
+        BodyDriverComp = BodyDrv;
+    }
+
+    USkeletalMeshComponent* GroomParent = HeadSkel;
+    if (USkeletalMesh* HeadDriverAsset = Assets.GetHeadDriverMesh())
+    {
+        auto* HeadDrv = NewObject<USkeletalMeshComponent>(OwnerActor);
+        HeadDrv->SetMobility(EComponentMobility::Movable);
+        HeadDrv->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        HeadDrv->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+        HeadDrv->SetCastShadow(false);
+        HeadDrv->SetRenderInMainPass(false);
+        HeadDrv->SetRenderInDepthPass(false);
+        HeadDrv->SetRenderCustomDepth(false);
+        HeadDrv->SetBoundsScale(2.5f);
+        HeadDrv->SetSkeletalMeshAsset(HeadDriverAsset);
+        HeadDrv->SetupAttachment(BodySkel);
+        HeadDrv->SetRelativeLocation(FVector::ZeroVector);
+        HeadDrv->SetRelativeRotation(FRotator::ZeroRotator);
+        HeadDrv->SetRelativeScale3D(FVector::OneVector);
+        HeadDrv->RegisterComponent();
+        HeadDriverComp = HeadDrv;
+        GroomParent = HeadDrv;
+    }
+
+    EyebrowsComp = SpawnGroomChild(OwnerActor, GroomParent, Assets.GetEyebrows());
+    EyelashesComp = SpawnGroomChild(OwnerActor, GroomParent, Assets.GetEyelashes());
+    HairComp = SpawnGroomChild(OwnerActor, GroomParent, Assets.GetHair(false));
+    if (Assets.GetHair(true).Asset.Get() != Assets.GetHair(false).Asset.Get())
+        HairHatFlatComp = SpawnGroomChild(OwnerActor, GroomParent, Assets.GetHair(true));
 
     OutRegisteredParts.Add(BodySkel);
     OutRegisteredParts.Add(HeadSkel);
@@ -468,17 +529,26 @@ void FMutableCharacterRuntime::UpdateState(
     AppliedState = DesiredState;
     ApplyStatureScale(Registry.ReferenceHeightCm, AppliedState.StatureMetres);
 
-    // Determine which equipped options will be driven by live UChaosClothComponent companions.
+    // Use live ChaosCloth simulation on builds near neutral (M050, F000) where the cloth rest mesh
+    // matches the torso silhouette; extreme morph builds seamlessly use CO_ModularWardrobe's
+    // 9-build morph-fitted cloth mesh so broad chests/bellies never poke through unmorphed cloth.
+    const bool bUseLiveChaosCloth =
+        FMath::Abs(AppliedState.MuscleMass - 0.5f) <= 0.30f && AppliedState.Fullness <= 0.30f;
+
     TSet<FString> ActiveChaosSlots;
-    for (const auto& Pair : AppliedState.Wardrobe)
+    if (bUseLiveChaosCloth)
     {
-        if (Pair.Value.IsEmpty() || Pair.Value.Equals(TEXT("None"), ESearchCase::IgnoreCase)) continue;
-        const FString Key = Pair.Key + TEXT(":") + Pair.Value;
-        if (Assets.FindChaosCloth(Key) != nullptr)
-            ActiveChaosSlots.Add(Pair.Key);
+        for (const auto& Pair : AppliedState.Wardrobe)
+        {
+            if (Pair.Value.IsEmpty() || Pair.Value.Equals(TEXT("None"), ESearchCase::IgnoreCase)) continue;
+            const FString Key = Pair.Key + TEXT(":") + Pair.Value;
+            if (Assets.FindChaosCloth(Key) != nullptr)
+                ActiveChaosSlots.Add(Pair.Key);
+        }
     }
 
     ApplyMorphParametersToInstance(*Inst, AppliedState, ActiveChaosSlots);
+    SyncDriverMorphs();
     SyncChaosCloth(Owner.Get(), Registry, Assets, InOutRegisteredParts);
     SyncGrooms(Assets, OpenLegendHighLumenTier());
     SyncPlateRban(Assets);
@@ -494,12 +564,14 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
     bUpdatePending = false;
 
     SyncPlateRban(*CachedAssets);
+    SyncDriverMorphs();
     ApplyLocomotionClips(*CachedAssets, true);
     SyncGrooms(*CachedAssets, OpenLegendHighLumenTier());
     SyncClothMaterialParameters();
 
-    // Rebind active ChaosCloth components after Mutable updates Body's USkeletalMesh.
-    if (auto* BodySkel = BodyComp.Get())
+    // Rebind active ChaosCloth components to the exact 342-bone BodyDriverComp after Mutable updates.
+    USkeletalMeshComponent* ClothLeader = BodyDriverComp.Get() ? BodyDriverComp.Get() : BodyComp.Get();
+    if (ClothLeader && ClothLeader->GetSkeletalMeshAsset())
     {
         UPhysicsAsset* CollisionPhys = bPlateRbanActive && CachedAssets->GetPlateRbanPhysics()
             ? CachedAssets->GetPlateRbanPhysics() : CachedAssets->GetBodyPhysics();
@@ -507,9 +579,9 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
         {
             if (auto* Cloth = Pair.Value.Get(); Cloth && Cloth->GetVisibleFlag())
             {
-                Cloth->SetLeaderPoseComponent(BodySkel, true);
+                Cloth->SetLeaderPoseComponent(ClothLeader, true);
                 Cloth->ResetCollisionSources();
-                if (CollisionPhys) Cloth->AddCollisionSource(BodySkel, CollisionPhys, true);
+                if (CollisionPhys) Cloth->AddCollisionSource(ClothLeader, CollisionPhys, true);
                 Cloth->ForceNextUpdateTeleportAndReset();
             }
         }
@@ -548,49 +620,101 @@ void FMutableCharacterRuntime::SetAnimationPaused(bool bPaused)
     if (CachedAssets) ApplyLocomotionClips(*CachedAssets, false);
 }
 
+void FMutableCharacterRuntime::SetAnimationTime(float TimeSeconds)
+{
+    auto SetPos = [TimeSeconds](USkeletalMeshComponent* Comp)
+    {
+        if (Comp && Comp->GetSkeletalMeshAsset() && Comp->GetAnimationMode() == EAnimationMode::AnimationSingleNode)
+            Comp->SetPosition(TimeSeconds, false);
+    };
+    SetPos(BodyComp.Get());
+    SetPos(BodyDriverComp.Get());
+    SetPos(HeadComp.Get());
+    SetPos(HeadDriverComp.Get());
+}
+
+void FMutableCharacterRuntime::SyncDriverMorphs() const
+{
+    const float M = FMath::Clamp(AppliedState.MuscleMass, 0.0f, 1.0f);
+    const float F = FMath::Clamp(AppliedState.Fullness, 0.0f, 1.0f);
+    const float WM0 = FMath::Max(0.0f, 1.0f - 2.0f * M);
+    const float WM50 = FMath::Max(0.0f, 1.0f - FMath::Abs(2.0f * M - 1.0f));
+    const float WM100 = FMath::Max(0.0f, 2.0f * M - 1.0f);
+    const float WF0 = FMath::Max(0.0f, 1.0f - 2.0f * F);
+    const float WF50 = FMath::Max(0.0f, 1.0f - FMath::Abs(2.0f * F - 1.0f));
+    const float WF100 = FMath::Max(0.0f, 2.0f * F - 1.0f);
+
+    auto ApplyGrid = [&](USkeletalMeshComponent* Comp, bool bIsHead)
+    {
+        if (!Comp || !Comp->GetSkeletalMeshAsset()) return;
+        Comp->SetMorphTarget(FName(TEXT("M000_F000")), WM0 * WF0, false);
+        Comp->SetMorphTarget(FName(TEXT("M100_F000")), WM100 * WF0, false);
+        Comp->SetMorphTarget(FName(TEXT("M000_F050")), WM0 * WF50, false);
+        Comp->SetMorphTarget(FName(TEXT("M050_F050")), WM50 * WF50, false);
+        Comp->SetMorphTarget(FName(TEXT("M100_F050")), WM100 * WF50, false);
+        Comp->SetMorphTarget(FName(TEXT("M000_F100")), WM0 * WF100, false);
+        Comp->SetMorphTarget(FName(TEXT("M050_F100")), WM50 * WF100, false);
+        Comp->SetMorphTarget(FName(TEXT("M100_F100")), WM100 * WF100, false);
+        if (bIsHead)
+        {
+            const bool bHasHead = HasSlotValue(AppliedState.Wardrobe, TEXT("Wardrobe_Head"));
+            Comp->SetMorphTarget(FName(TEXT("hat_hair_flatten")), bHasHead ? 1.0f : 0.0f, false);
+        }
+    };
+    ApplyGrid(BodyDriverComp.Get(), false);
+    ApplyGrid(HeadDriverComp.Get(), true);
+}
+
 void FMutableCharacterRuntime::ApplyLocomotionClips(const FMutableCharacterAssets& Assets, bool bForceRestart)
 {
     auto* BodySkel = BodyComp.Get();
     auto* HeadSkel = HeadComp.Get();
-    if (!BodySkel || !BodySkel->GetSkeletalMeshAsset()) return;
-
+    auto* BodyDrv = BodyDriverComp.Get();
+    auto* HeadDrv = HeadDriverComp.Get();
     const bool bShouldPlay = !bGaitHeld && !bAnimPaused;
+    float SyncTime = 0.0f;
+
+    auto ApplyClip = [bForceRestart, bShouldPlay](USkeletalMeshComponent* Comp, UAnimSequenceBase* Clip, float* OutTime, const float* MatchTime)
+    {
+        if (!Comp || !Comp->GetSkeletalMeshAsset() || !Clip) return;
+        if (bForceRestart || Comp->GetAnimationMode() != EAnimationMode::AnimationSingleNode
+            || Comp->AnimationData.AnimToPlay != Clip)
+        {
+            Comp->PlayAnimation(Clip, true);
+            if (MatchTime) Comp->SetPosition(*MatchTime, false);
+        }
+        if (auto* Single = Comp->GetSingleNodeInstance())
+        {
+            Single->SetPlaying(bShouldPlay);
+            if (OutTime) *OutTime = Single->GetCurrentTime();
+        }
+    };
+
     if (auto* BodyClip = Assets.GetBodyAnim(CurrentGait))
     {
-        if (bForceRestart || BodySkel->GetAnimationMode() != EAnimationMode::AnimationSingleNode
-            || BodySkel->AnimationData.AnimToPlay != BodyClip)
-        {
-            BodySkel->PlayAnimation(BodyClip, true);
-        }
-        if (auto* Single = BodySkel->GetSingleNodeInstance())
-            Single->SetPlaying(bShouldPlay);
+        ApplyClip(BodySkel, BodyClip, &SyncTime, nullptr);
+        ApplyClip(BodyDrv, BodyClip, nullptr, &SyncTime);
     }
 
-    if (!HeadSkel || !HeadSkel->GetSkeletalMeshAsset()) return;
-
-    // Prefer post-RBF CopyPoseFromMesh AnimBP on Head so shared clavicle/neck/spine bones stay
-    // 0.0 mm welded to Body's final evaluated pose; otherwise play the paired head clip in lockstep.
-    if (UClass* HeadSyncClass = Assets.GetHeadSyncAnimBP())
+    auto ApplyHead = [&](USkeletalMeshComponent* Comp)
     {
-        if (HeadSkel->GetAnimationMode() != EAnimationMode::AnimationBlueprint
-            || HeadSkel->GetAnimClass() != HeadSyncClass)
+        if (!Comp || !Comp->GetSkeletalMeshAsset()) return;
+        if (UClass* HeadSyncClass = Assets.GetHeadSyncAnimBP())
         {
-            HeadSkel->SetAnimationMode(EAnimationMode::AnimationBlueprint);
-            HeadSkel->SetAnimInstanceClass(HeadSyncClass);
+            if (Comp->GetAnimationMode() != EAnimationMode::AnimationBlueprint
+                || Comp->GetAnimClass() != HeadSyncClass)
+            {
+                Comp->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+                Comp->SetAnimInstanceClass(HeadSyncClass);
+            }
         }
-    }
-    else if (auto* HeadClip = Assets.GetHeadAnim(CurrentGait))
-    {
-        if (bForceRestart || HeadSkel->GetAnimationMode() != EAnimationMode::AnimationSingleNode
-            || HeadSkel->AnimationData.AnimToPlay != HeadClip)
+        else if (auto* HeadClip = Assets.GetHeadAnim(CurrentGait))
         {
-            HeadSkel->PlayAnimation(HeadClip, true);
-            if (auto* BodySingle = BodySkel->GetSingleNodeInstance())
-                HeadSkel->SetPosition(BodySingle->GetCurrentTime(), false);
+            ApplyClip(Comp, HeadClip, nullptr, &SyncTime);
         }
-        if (auto* Single = HeadSkel->GetSingleNodeInstance())
-            Single->SetPlaying(bShouldPlay);
-    }
+    };
+    ApplyHead(HeadSkel);
+    ApplyHead(HeadDrv);
 }
 
 void FMutableCharacterRuntime::RefreshGraphicsTier(const FMutableCharacterAssets& Assets, bool bHighLumen)
@@ -607,18 +731,11 @@ void FMutableCharacterRuntime::SyncGrooms(const FMutableCharacterAssets& Assets,
     ConfigureGroomForTier(EyebrowsComp.Get(), Assets.GetEyebrows(), !bClosedHelm, bHighLumen);
     ConfigureGroomForTier(EyelashesComp.Get(), Assets.GetEyelashes(), !bClosedHelm, bHighLumen);
 
-    if (auto* Hair = HairComp.Get())
-    {
-        const bool bWantFlat = bHasHoodOrOpenHelm;
-        if (bWantFlat != bHairUsingHatFlat)
-        {
-            bHairUsingHatFlat = bWantFlat;
-            const auto& Spec = Assets.GetHair(bWantFlat);
-            if (auto* HairAsset = Cast<UGroomAsset>(Spec.Asset.Get()))
-                Hair->SetGroomAsset(HairAsset, Cast<UGroomBindingAsset>(Spec.Binding.Get()), false);
-        }
-        ConfigureGroomForTier(Hair, Assets.GetHair(bHairUsingHatFlat), AppliedState.bShowHair && !bClosedHelm, bHighLumen);
-    }
+    const bool bWantHair = AppliedState.bShowHair && !bClosedHelm;
+    const bool bUseFlatComp = bHasHoodOrOpenHelm && HairHatFlatComp.IsValid();
+    ConfigureGroomForTier(HairComp.Get(), Assets.GetHair(false), bWantHair && !bUseFlatComp, bHighLumen);
+    if (HairHatFlatComp.IsValid())
+        ConfigureGroomForTier(HairHatFlatComp.Get(), Assets.GetHair(true), bWantHair && bUseFlatComp, bHighLumen);
 
     // In Economy mode, keep Head's built-in eyelash card section visible when present (slot 6 on raw head).
     if (auto* HeadSkel = HeadComp.Get(); HeadSkel && HeadSkel->GetSkeletalMeshAsset())
@@ -657,16 +774,22 @@ void FMutableCharacterRuntime::SyncChaosCloth(
     FMutableCharacterAssets& Assets,
     TArray<TWeakObjectPtr<UMeshComponent>>& InOutRegisteredParts)
 {
-    auto* BodySkel = BodyComp.Get();
-    if (!OwnerActor || !BodySkel) return;
+    USkeletalMeshComponent* ClothLeader = BodyDriverComp.Get() ? BodyDriverComp.Get() : BodyComp.Get();
+    if (!OwnerActor || !ClothLeader || !ClothLeader->GetSkeletalMeshAsset()) return;
+
+    const bool bUseLiveChaosCloth =
+        FMath::Abs(AppliedState.MuscleMass - 0.5f) <= 0.30f && AppliedState.Fullness <= 0.30f;
 
     TSet<FString> WantedKeys;
-    for (const auto& Pair : AppliedState.Wardrobe)
+    if (bUseLiveChaosCloth)
     {
-        if (Pair.Value.IsEmpty() || Pair.Value.Equals(TEXT("None"), ESearchCase::IgnoreCase)) continue;
-        const FString Key = Pair.Key + TEXT(":") + Pair.Value;
-        if (Assets.FindChaosCloth(Key) != nullptr)
-            WantedKeys.Add(Key);
+        for (const auto& Pair : AppliedState.Wardrobe)
+        {
+            if (Pair.Value.IsEmpty() || Pair.Value.Equals(TEXT("None"), ESearchCase::IgnoreCase)) continue;
+            const FString Key = Pair.Key + TEXT(":") + Pair.Value;
+            if (Assets.FindChaosCloth(Key) != nullptr)
+                WantedKeys.Add(Key);
+        }
     }
 
     // Hide & suspend any previously created ChaosCloth components that were unequipped.
@@ -697,16 +820,16 @@ void FMutableCharacterRuntime::SyncChaosCloth(
             Comp->SetMobility(EComponentMobility::Movable);
             Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Comp->SetBoundsScale(2.5f);
-            Comp->SetupAttachment(BodySkel);
+            Comp->SetupAttachment(ClothLeader);
             Comp->SetRelativeLocation(FVector::ZeroVector);
             Comp->SetRelativeRotation(FRotator::ZeroRotator);
             Comp->SetRelativeScale3D(FVector::OneVector);
             Comp->SetAsset(ClothAsset);
-            Comp->SetLeaderPoseComponent(BodySkel, true);
-            if (CollisionPhys) Comp->AddCollisionSource(BodySkel, CollisionPhys, true);
+            Comp->SetLeaderPoseComponent(ClothLeader, true);
             Comp->SetCollideWithEnvironment(false);
             Comp->SetEnableSimulation(true);
             Comp->RegisterComponent();
+            if (CollisionPhys) Comp->AddCollisionSource(ClothLeader, CollisionPhys, true);
             ClothComps.Add(Key, Comp);
             InOutRegisteredParts.Add(Comp);
         }

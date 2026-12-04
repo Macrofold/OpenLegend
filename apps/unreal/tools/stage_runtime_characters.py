@@ -242,67 +242,12 @@ def _ue_sanitize(receipt_path: Path) -> None:
     mel.update_material_instance(mi_lash_cards)
     _save(mi_lash_cards)
 
-    # 3d. Self-contained UE 5.8 Hair Strands master material (native MSM_Hair, zero MetaHuman deps)
-    mm_hair_strands = _create_material(mat_dir, "MM_RuntimeHairStrands")
-    mm_hair_strands.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_HAIR)
-    c_hair = mel.create_material_expression(mm_hair_strands, unreal.MaterialExpressionVectorParameter, -420, -140)
-    c_hair.set_editor_property("parameter_name", "HairColor")
-    c_hair.set_editor_property("default_value", unreal.LinearColor(0.065, 0.042, 0.028, 1.0))
-    c_root = mel.create_material_expression(mm_hair_strands, unreal.MaterialExpressionVectorParameter, -420, 40)
-    c_root.set_editor_property("parameter_name", "RootColor")
-    c_root.set_editor_property("default_value", unreal.LinearColor(0.032, 0.020, 0.014, 1.0))
-    r_hair = mel.create_material_expression(mm_hair_strands, unreal.MaterialExpressionScalarParameter, -420, 220)
-    r_hair.set_editor_property("parameter_name", "Roughness")
-    r_hair.set_editor_property("default_value", 0.42)
-    s_hair = mel.create_material_expression(mm_hair_strands, unreal.MaterialExpressionScalarParameter, -420, 320)
-    s_hair.set_editor_property("parameter_name", "Scatter")
-    s_hair.set_editor_property("default_value", 0.22)
-    try:
-        attr_node = mel.create_material_expression(mm_hair_strands, unreal.MaterialExpressionHairAttributes, -680, -40)
-        lerp_node = mel.create_material_expression(mm_hair_strands, unreal.MaterialExpressionLinearInterpolate, -180, -80)
-        mel.connect_material_expressions(c_root, "", lerp_node, "A")
-        mel.connect_material_expressions(c_hair, "", lerp_node, "B")
-        mel.connect_material_expressions(attr_node, "HairUV", lerp_node, "Alpha")
-        mel.connect_material_property(lerp_node, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    except Exception:
-        mel.connect_material_property(c_hair, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(r_hair, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    mel.connect_material_property(s_hair, "", unreal.MaterialProperty.MP_SPECULAR)
-    mel.set_material_usage(mm_hair_strands, unreal.MaterialUsage.MATUSAGE_HAIR_STRANDS)
-    mel.recompile_material(mm_hair_strands)
-    _save(mm_hair_strands)
-
-    # 3e. Self-contained UE 5.8 Hair Cards master material (masked two-sided for Economy fallback)
-    mm_hair_cards = _create_material(mat_dir, "MM_RuntimeHairCards")
-    mm_hair_cards.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
-    mm_hair_cards.set_editor_property("two_sided", True)
-    mm_hair_cards.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
-    mm_hair_cards.set_editor_property("opacity_mask_clip_value", 0.25)
-    c_card = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionVectorParameter, -460, -160)
-    c_card.set_editor_property("parameter_name", "HairColor")
-    c_card.set_editor_property("default_value", unreal.LinearColor(0.065, 0.042, 0.028, 1.0))
-    r_card = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionScalarParameter, -460, 40)
-    r_card.set_editor_property("parameter_name", "Roughness")
-    r_card.set_editor_property("default_value", 0.48)
-    tex_card = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionTextureSampleParameter2D, -460, 180)
-    tex_card.set_editor_property("parameter_name", "CoverageTexture")
-    use_alpha_param = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionScalarParameter, -460, 380)
-    use_alpha_param.set_editor_property("parameter_name", "UseAlphaChannel")
-    use_alpha_param.set_editor_property("default_value", 0.0)
-    cov_lerp = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionLinearInterpolate, -200, 220)
-    white_tex = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
-    if white_tex is not None:
-        tex_card.set_editor_property("texture", white_tex)
-    mel.connect_material_property(c_card, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(r_card, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    mel.connect_material_expressions(tex_card, "R", cov_lerp, "A")
-    mel.connect_material_expressions(tex_card, "A", cov_lerp, "B")
-    mel.connect_material_expressions(use_alpha_param, "", cov_lerp, "Alpha")
-    mel.connect_material_property(cov_lerp, "", unreal.MaterialProperty.MP_OPACITY_MASK)
-    mel.set_material_usage(mm_hair_cards, unreal.MaterialUsage.MATUSAGE_HAIR_STRANDS)
-    mel.set_material_usage(mm_hair_cards, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
-    mel.recompile_material(mm_hair_cards)
-    _save(mm_hair_cards)
+    # 3d. Load UE 5.8 runtime HairStrands plugin shaders (zero MetaHumanCharacter dependency;
+    # natively support Substrate HairStrands and HairCards atlas coverage/depth/tangent packing).
+    mm_hair_strands = unreal.load_asset("/HairStrands/Materials/HairDefaultMaterial")
+    mm_hair_cards = unreal.load_asset("/HairStrands/Materials/HairCardsDefaultMaterial")
+    if mm_hair_strands is None or mm_hair_cards is None:
+        raise RuntimeError(f"Missing UE 5.8 HairStrands runtime materials: strands={mm_hair_strands}, cards={mm_hair_cards}")
 
     # ------------------------------------------------------------------
     # 4. Replace /MetaHumanCharacter/ material slots on SK_HumanMale_Head_LOD0
@@ -376,26 +321,26 @@ def _ue_sanitize(receipt_path: Path) -> None:
         dup_cache[path] = localized
         return localized
 
-    # Repoint Groom MaterialInstances first so GA_* references clean /Game/ materials
+    # Repoint Groom MaterialInstances onto UE 5.8 runtime HairDefaultMaterial / HairCardsDefaultMaterial
     groom_mi_tints = {
-        "MI_HumanMale_Eyebrows": (mm_hair_strands, (0.045, 0.030, 0.020, 1.0)),
-        "MI_HumanMale_Eyelashes": (mm_hair_strands, (0.028, 0.020, 0.015, 1.0)),
-        "MI_HumanMale_Hair": (mm_hair_strands, (0.062, 0.040, 0.026, 1.0)),
-        "MI_HumanMale_Eyebrows_Cards": (mm_hair_cards, (0.045, 0.030, 0.020, 1.0)),
-        "MI_HumanMale_Hair_Cards": (mm_hair_cards, (0.062, 0.040, 0.026, 1.0)),
-        "MI_HumanMale_Hair_Helmet": (mm_hair_cards, (0.062, 0.040, 0.026, 1.0)),
+        "MI_HumanMale_Eyebrows": (mm_hair_strands, (0.032, 0.020, 0.013, 1.0), 0.44),
+        "MI_HumanMale_Eyelashes": (mm_hair_strands, (0.020, 0.013, 0.009, 1.0), 0.42),
+        "MI_HumanMale_Hair": (mm_hair_strands, (0.044, 0.027, 0.016, 1.0), 0.44),
+        "MI_HumanMale_Eyebrows_Cards": (mm_hair_cards, (0.032, 0.020, 0.013, 1.0), 0.48),
+        "MI_HumanMale_Hair_Cards": (mm_hair_cards, (0.044, 0.027, 0.016, 1.0), 0.48),
+        "MI_HumanMale_Hair_Helmet": (mm_hair_cards, (0.044, 0.027, 0.016, 1.0), 0.50),
     }
-    for mi_name, (parent_mat, rgba) in groom_mi_tints.items():
+    for mi_name, (parent_mat, rgba, rough) in groom_mi_tints.items():
         mi_obj = unreal.load_asset(f"/Game/Characters/HumanMale/Groom/{mi_name}")
         if mi_obj is None:
             continue
         mel.set_material_instance_parent(mi_obj, parent_mat)
         mel.clear_all_material_instance_parameters(mi_obj)
-        mel.set_material_instance_vector_parameter_value(mi_obj, "HairColor", unreal.LinearColor(*rgba))
+        mel.set_material_instance_vector_parameter_value(mi_obj, "Color", unreal.LinearColor(*rgba))
+        mel.set_material_instance_scalar_parameter_value(mi_obj, "Roughness", rough)
         mel.update_material_instance(mi_obj)
         _save(mi_obj)
 
-    localized_card_cov: dict[str, object] = {}
     for ga_name in ("GA_HumanMale_Eyebrows", "GA_HumanMale_Eyelashes", "GA_HumanMale_Hair", "GA_HumanMale_Hair_HatFlat"):
         ga = unreal.load_asset(f"/Game/Characters/HumanMale/Groom/{ga_name}")
         if ga is None:
@@ -408,15 +353,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
                 c.set_editor_property("imported_mesh", _localize_asset(mesh))
             tex_struct = c.get_editor_property("textures")
             tex_list = list(tex_struct.get_editor_property("textures"))
-            new_tex = [_localize_asset(t) if t is not None else None for t in tex_list]
-            for nt_idx, nt in enumerate(new_tex):
-                if nt is not None:
-                    print(f"[stage_runtime_characters] {ga_name} card_tex[{nt_idx}] = {nt.get_name()}", flush=True)
-                    nm = nt.get_name()
-                    if "Coverage" in nm or "Opacity" in nm or "CardsAtlas_Attribute" in nm:
-                        if ga_name not in localized_card_cov or "Coverage" in nm:
-                            localized_card_cov[ga_name] = nt
-            tex_struct.set_editor_property("textures", new_tex)
+            tex_struct.set_editor_property("textures", [_localize_asset(t) if t is not None else None for t in tex_list])
             c.set_editor_property("textures", tex_struct)
         ga.set_editor_property("hair_groups_cards", cards)
 
@@ -434,27 +371,12 @@ def _ue_sanitize(receipt_path: Path) -> None:
 
         # Ensure hair_groups_materials has no forbidden materials
         g_mats = list(ga.get_editor_property("hair_groups_materials"))
-        for gm in g_mats:
+        for idx_gm, gm in enumerate(g_mats):
             mat_cur = gm.get_editor_property("material")
             if mat_cur is not None and str(mat_cur.get_path_name()).startswith(FORBIDDEN_PREFIXES):
-                gm.set_editor_property("material", mm_hair_strands)
+                gm.set_editor_property("material", mm_hair_strands if idx_gm == 0 else mm_hair_cards)
         ga.set_editor_property("hair_groups_materials", g_mats)
         _save(ga)
-
-    # Wire localized card coverage textures onto Cards MaterialInstances
-    for mi_name, ga_key in (
-        ("MI_HumanMale_Eyebrows_Cards", "GA_HumanMale_Eyebrows"),
-        ("MI_HumanMale_Hair_Cards", "GA_HumanMale_Hair"),
-        ("MI_HumanMale_Hair_Helmet", "GA_HumanMale_Hair"),
-    ):
-        mi_obj = unreal.load_asset(f"/Game/Characters/HumanMale/Groom/{mi_name}")
-        cov = localized_card_cov.get(ga_key)
-        if mi_obj is not None and cov is not None:
-            mel.set_material_instance_texture_parameter_value(mi_obj, "CoverageTexture", cov)
-            use_alpha = 1.0 if "RootUVSeedCoverage" in cov.get_name() else 0.0
-            mel.set_material_instance_scalar_parameter_value(mi_obj, "UseAlphaChannel", use_alpha)
-            mel.update_material_instance(mi_obj)
-            _save(mi_obj)
 
     # Localize GroomBindingAsset source meshes
     for gb_name in (

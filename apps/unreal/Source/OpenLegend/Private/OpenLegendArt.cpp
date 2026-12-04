@@ -53,6 +53,8 @@ const FMutableCharacterRegistry& MutableCharacterRegistry()
         const TCHAR* Section = TEXT("OpenLegend.Art");
         GConfig->GetString(Section, TEXT("MutableCharacterObject"), Out.CharacterObjectPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutableFallbackObject"), Out.FallbackObjectPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableBodyDriverMesh"), Out.BodyDriverMeshPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableHeadDriverMesh"), Out.HeadDriverMeshPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutableIdleAnim"), Out.IdleAnimPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutableWalkAnim"), Out.WalkAnimPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutableRunAnim"), Out.RunAnimPath, GGameIni);
