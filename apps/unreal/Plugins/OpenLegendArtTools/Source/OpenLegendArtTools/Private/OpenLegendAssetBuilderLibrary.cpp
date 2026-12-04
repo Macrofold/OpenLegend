@@ -3,6 +3,7 @@
 #if WITH_EDITOR
 #include "AnimGraphNode_AnimDynamics.h"
 #include "AnimGraphNode_ComponentToLocalSpace.h"
+#include "AnimGraphNode_CopyPoseFromMesh.h"
 #include "AnimGraphNode_LinkedInputPose.h"
 #include "AnimGraphNode_LocalToComponentSpace.h"
 #include "AnimGraphNode_RigidBody.h"
@@ -11,6 +12,7 @@
 #include "Animation/MorphTarget.h"
 #include "Animation/Skeleton.h"
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "Chaos/CollectionPropertyFacade.h"
 #include "ChaosClothAsset/ClothAsset.h"
 #include "ChaosClothAsset/ClothEngineTools.h"
 #include "ChaosClothAsset/ClothGeometryTools.h"
@@ -238,7 +240,7 @@ bool ExtractSkeletalMeshLod0(
         OutTanU[V] = T;
         OutTanV[V] = B;
         OutUV[V] = (NumUVs > 0) ? Lod.StaticVertexBuffers.StaticMeshVertexBuffer.GetVertexUV(V, 0) : FVector2f::ZeroVector;
-        OutColor[V] = bHasColors ? FLinearColor(Lod.StaticVertexBuffers.ColorVertexBuffer.VertexColor(V)) : FLinearColor::White;
+        OutColor[V] = bHasColors ? Lod.StaticVertexBuffers.ColorVertexBuffer.VertexColor(V).ReinterpretAsLinear() : FLinearColor::White;
     }
 
     // Read skin weights per section (remapping section-local bone indices -> skeleton bone indices)
@@ -788,12 +790,34 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     ClothFacade.SetSolverTimeStep(1.f / 60.f);
     ClothFacade.SetSolverSubSteps(2);
 
-    // Build 2D pattern positions (scaled cm from UV space) + 3D welded simulation pattern
+    // Build 2D pattern positions using true 3D-to-UV edge length scale so rest lengths match garment geometry in cm
+    double SumEdge3D = 0.0;
+    double SumEdgeUV = 0.0;
+    for (const FIntVector3& Tri : SimTris)
+    {
+        const int32 Idx[3] = { Tri.X, Tri.Y, Tri.Z };
+        for (int32 e = 0; e < 3; ++e)
+        {
+            const int32 A = Idx[e];
+            const int32 B = Idx[(e + 1) % 3];
+            const double Len3D = static_cast<double>(FVector3f::Distance(SimPos[A], SimPos[B]));
+            const double LenUV = static_cast<double>(FVector2f::Distance(SimUV[A], SimUV[B]));
+            if (Len3D > 1e-4 && LenUV > 1e-5)
+            {
+                SumEdge3D += Len3D;
+                SumEdgeUV += LenUV;
+            }
+        }
+    }
+    const float Scale3DPerUV = (SumEdgeUV > 1e-5)
+        ? FMath::Clamp(static_cast<float>(SumEdge3D / SumEdgeUV), 10.f, 200.f)
+        : 50.f;
+
     TArray<FVector2f> SimPos2D;
     SimPos2D.SetNum(SimUV.Num());
     for (int32 i = 0; i < SimUV.Num(); ++i)
     {
-        SimPos2D[i] = FVector2f(SimUV[i].X * 150.f, SimUV[i].Y * 150.f);
+        SimPos2D[i] = FVector2f(SimUV[i].X * Scale3DPerUV, SimUV[i].Y * Scale3DPerUV);
     }
     FCollectionClothSimPatternFacade SimPattern = ClothFacade.AddGetSimPattern();
     SimPattern.Initialize(SimPos2D, SimPos, SimTris, INDEX_NONE, SimNrm);
@@ -808,15 +832,88 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         DstSimBWgt[i] = SimBoneWgt[i];
     }
 
-    // Author MaxDistance weight map from Sim vertex color R channel (0 = pinned shoulder/collar, 1 = free hem)
+    // Author MaxDistance weight map from Sim vertex color R channel (0 = pinned collar/waist, 1 = free hem)
     const FName MaxDistanceName(TEXT("MaxDistance"));
     ClothFacade.AddWeightMap(MaxDistanceName);
     TArrayView<float> MaxDistMap = ClothFacade.GetWeightMap(MaxDistanceName);
+    int32 PinnedCount = 0;
+    float MinMask = 1.f;
+    float MaxMask = 0.f;
     for (int32 i = 0; i < MaxDistMap.Num() && i < SimCol.Num(); ++i)
     {
         const float RawMask = FMath::Clamp(SimCol[i].R, 0.f, 1.f);
-        MaxDistMap[i] = (RawMask < 0.02f) ? 0.f : RawMask;
+        const float Clamped = (RawMask < 0.05f) ? 0.f : RawMask;
+        MaxDistMap[i] = Clamped;
+        if (Clamped <= 0.f)
+        {
+            ++PinnedCount;
+        }
+        MinMask = FMath::Min(MinMask, Clamped);
+        MaxMask = FMath::Max(MaxMask, Clamped);
     }
+    // Safety fallback if the imported sim mesh lacked vertex-color pin weights: pin top 18% of Z height
+    if (PinnedCount == 0 && MaxDistMap.Num() > 0 && SimPos.Num() >= MaxDistMap.Num())
+    {
+        float MinZ = FLT_MAX;
+        float MaxZ = -FLT_MAX;
+        for (int32 i = 0; i < MaxDistMap.Num(); ++i)
+        {
+            MinZ = FMath::Min(MinZ, SimPos[i].Z);
+            MaxZ = FMath::Max(MaxZ, SimPos[i].Z);
+        }
+        const float SpanZ = FMath::Max(MaxZ - MinZ, 1.f);
+        MinMask = 1.f;
+        MaxMask = 0.f;
+        for (int32 i = 0; i < MaxDistMap.Num(); ++i)
+        {
+            const float NormDown = FMath::Clamp((MaxZ - SimPos[i].Z) / SpanZ, 0.f, 1.f);
+            const float Val = (NormDown < 0.18f) ? 0.f : FMath::Clamp((NormDown - 0.18f) / 0.82f, 0.f, 1.f);
+            MaxDistMap[i] = Val;
+            if (Val <= 0.f)
+            {
+                ++PinnedCount;
+            }
+            MinMask = FMath::Min(MinMask, Val);
+            MaxMask = FMath::Max(MaxMask, Val);
+        }
+    }
+
+    // Populate Chaos Cloth simulation property collection so MaxDistance, Geodesic Tethers,
+    // structural springs, and AnimDrive are explicitly enabled and bounded at runtime.
+    {
+        Chaos::Softs::FCollectionPropertyMutableFacade Properties(Collection);
+        Properties.DefineSchema();
+        const auto EnabledAnim = Chaos::Softs::ECollectionPropertyFlags::Enabled
+            | Chaos::Softs::ECollectionPropertyFlags::Animatable;
+        const auto EnabledOnly = Chaos::Softs::ECollectionPropertyFlags::Enabled;
+
+        const int32 MaxDistIdx = Properties.AddWeightedFloatValue(
+            FName(TEXT("MaxDistance")), FVector2f(0.f, MaxDistanceScaleCm), EnabledAnim);
+        Properties.SetStringValue(MaxDistIdx, MaxDistanceName.ToString());
+
+        Properties.AddValue(FName(TEXT("UseGeodesicTethers")), true, EnabledOnly);
+        Properties.AddWeightedFloatValue(FName(TEXT("TetherStiffness")), FVector2f(0.92f, 0.92f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("TetherScale")), FVector2f(1.0f, 1.0f), EnabledAnim);
+
+        Properties.AddWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")), FVector2f(0.95f, 0.95f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f(0.85f, 0.85f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f(0.55f, 0.55f), EnabledAnim);
+
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(0.55f, 0.55f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(0.60f, 0.60f), EnabledAnim);
+
+        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.35f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.22f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("CollisionThickness")), 0.30f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.35f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("GravityScale")), 0.70f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("NumIterations")), 2, EnabledOnly);
+        Properties.AddValue(FName(TEXT("NumSubsteps")), 2, EnabledOnly);
+    }
+
+    UE_LOG(LogTemp, Display,
+        TEXT("OpenLegendAssetBuilder: ChaosCloth %s SimVerts=%d RenderVerts=%d Scale3DPerUV=%.2f MaxDist=%.1fcm Pinned=%d/%d Mask=[%.3f,%.3f]"),
+        *AssetName, NumSim3D, RenPos.Num(), Scale3DPerUV, MaxDistanceScaleCm, PinnedCount, MaxDistMap.Num(), MinMask, MaxMask);
 
     // Generate geodesic Long-Range Attachment (LRA) tethers from pinned kinematic collar/shoulder vertices
     FClothEngineTools::GenerateTethers(Collection, MaxDistanceName, true, FVector2f(0.f, MaxDistanceScaleCm));
@@ -1156,6 +1253,124 @@ UObject* UOpenLegendAssetBuilderLibrary::CreateWardrobePostProcessAnimBP(
     if (UEdGraphPin* RootIn = FindPosePin(RootNode, EGPD_Input); PrevOut && RootIn)
     {
         PrevOut->MakeLinkTo(RootIn);
+    }
+
+    FKismetEditorUtilities::CompileBlueprint(AnimBP);
+    AnimBP->MarkPackageDirty();
+    SaveAssetObject(AnimBP);
+    return AnimBP;
+#else
+    return nullptr;
+#endif
+}
+
+UObject* UOpenLegendAssetBuilderLibrary::CreateHeadCopyPoseAnimBP(
+    const FString& PackagePath,
+    const FString& AssetName,
+    USkeleton* TargetSkeleton)
+{
+#if WITH_EDITOR
+    if (!TargetSkeleton || PackagePath.IsEmpty() || AssetName.IsEmpty())
+    {
+        return nullptr;
+    }
+    const FString CleanPath = PackagePath.EndsWith(TEXT("/")) ? PackagePath.LeftChop(1) : PackagePath;
+    const FString PkgName = FString::Printf(TEXT("%s/%s"), *CleanPath, *AssetName);
+    UPackage* Pkg = CreatePackage(*PkgName);
+    if (!Pkg)
+    {
+        return nullptr;
+    }
+
+    UAnimBlueprint* AnimBP = FindObject<UAnimBlueprint>(Pkg, *AssetName);
+    if (!AnimBP)
+    {
+        UAnimBlueprintFactory* Factory = NewObject<UAnimBlueprintFactory>();
+        Factory->TargetSkeleton = TargetSkeleton;
+        Factory->BlueprintType = BPTYPE_Normal;
+        AnimBP = Cast<UAnimBlueprint>(Factory->FactoryCreateNew(
+            UAnimBlueprint::StaticClass(), Pkg, FName(*AssetName), RF_Public | RF_Standalone, nullptr, GWarn));
+        if (AnimBP)
+        {
+            FAssetRegistryModule::AssetCreated(AnimBP);
+        }
+    }
+    if (!AnimBP)
+    {
+        return nullptr;
+    }
+
+    UEdGraph* AnimGraph = nullptr;
+    UAnimGraphNode_Root* RootNode = nullptr;
+    for (UEdGraph* Graph : AnimBP->FunctionGraphs)
+    {
+        if (!Graph)
+        {
+            continue;
+        }
+        for (UEdGraphNode* Nd : Graph->Nodes)
+        {
+            if (UAnimGraphNode_Root* R = Cast<UAnimGraphNode_Root>(Nd))
+            {
+                AnimGraph = Graph;
+                RootNode = R;
+                break;
+            }
+        }
+        if (RootNode)
+        {
+            break;
+        }
+    }
+    if (!AnimGraph || !RootNode)
+    {
+        return nullptr;
+    }
+
+    TArray<UEdGraphNode*> ToRemove;
+    for (UEdGraphNode* Nd : AnimGraph->Nodes)
+    {
+        if (Nd && Nd != RootNode)
+        {
+            ToRemove.Add(Nd);
+        }
+    }
+    for (UEdGraphNode* Nd : ToRemove)
+    {
+        AnimGraph->RemoveNode(Nd);
+    }
+
+    auto* CopyNode = NewObject<UAnimGraphNode_CopyPoseFromMesh>(
+        AnimGraph, UAnimGraphNode_CopyPoseFromMesh::StaticClass(), NAME_None, RF_Transactional);
+    CopyNode->CreateNewGuid();
+    AnimGraph->AddNode(CopyNode, false, false);
+    CopyNode->NodePosX = -320;
+    CopyNode->NodePosY = 0;
+    CopyNode->Node.bUseAttachedParent = true;
+    CopyNode->Node.bCopyCurves = false;
+    CopyNode->Node.bUseMeshPose = false;
+    CopyNode->AllocateDefaultPins();
+    CopyNode->ReconstructNode();
+
+    auto FindPosePin = [](UEdGraphNode* Nd, EEdGraphPinDirection Dir) -> UEdGraphPin*
+    {
+        for (UEdGraphPin* Pin : Nd->Pins)
+        {
+            if (Pin && Pin->Direction == Dir &&
+                (Pin->PinType.PinCategory == TEXT("struct") || Pin->PinName.ToString().Contains(TEXT("Pose"))))
+            {
+                return Pin;
+            }
+        }
+        return nullptr;
+    };
+
+    if (UEdGraphPin* CopyOut = FindPosePin(CopyNode, EGPD_Output))
+    {
+        if (UEdGraphPin* RootIn = FindPosePin(RootNode, EGPD_Input))
+        {
+            CopyOut->MakeLinkTo(RootIn);
+        }
     }
 
     FKismetEditorUtilities::CompileBlueprint(AnimBP);

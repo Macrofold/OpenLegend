@@ -140,6 +140,17 @@ public:
         const TArray<FName>& AnimDynamicsBones);
 
     /**
+     * Create and compile a lightweight runtime UAnimBlueprint using CopyPoseFromMesh
+     * (bUseAttachedParent=true) so SK_HumanMale_Head_LOD0 mirrors its parent body skeleton's
+     * exact posed spine/clavicle/neck/head bones with zero editor-plugin dependencies.
+     */
+    UFUNCTION(BlueprintCallable, Category = "OpenLegend|Animation")
+    static UObject* CreateHeadCopyPoseAnimBP(
+        const FString& PackagePath,
+        const FString& AssetName,
+        USkeleton* TargetSkeleton);
+
+    /**
      * Read back actual saved USkeletalMesh properties ("maxInfluences|useMikkTSpace|allLodsRemapMorphs|postProcessAnimBP").
      */
     UFUNCTION(BlueprintCallable, Category = "OpenLegend|SkeletalMesh")

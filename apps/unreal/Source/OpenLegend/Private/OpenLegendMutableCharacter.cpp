@@ -23,10 +23,6 @@ namespace OpenLegend
 {
 namespace
 {
-// Keep hidden grooms far below ground instead of repeatedly toggling HiddenInGame
-// to avoid UE 5.8's HairStrands GPU visibility pool corruption during live toggles.
-const FVector HiddenGroomOffset(0.0, 0.0, -1500.0);
-
 const TCHAR* AllWardrobeSlots[] = {
     TEXT("Wardrobe_Torso"),
     TEXT("Wardrobe_Vest"),
@@ -96,6 +92,8 @@ UGroomComponent* SpawnGroomChild(
     Comp->SetRelativeLocation(FVector::ZeroVector);
     Comp->SetRelativeRotation(FRotator::ZeroRotator);
     Comp->SetRelativeScale3D(FVector::OneVector);
+    Comp->SetVisibility(false, false);
+    Comp->SetHiddenInGame(true, false);
     Comp->SetGroomAsset(GroomAsset, Cast<UGroomBindingAsset>(Groom.Binding.Get()), false);
     Comp->RegisterComponent();
     return Comp;
@@ -110,33 +108,33 @@ void ConfigureGroomForTier(
     auto* GroomAsset = Cast<UGroomAsset>(Groom.Asset.Get());
     if (!Comp || !GroomAsset) return;
     const bool bHasCards = !GroomAsset->GetHairGroupsCards().IsEmpty();
-    if (!bVisible)
+    const bool bShouldShow = bVisible && (bHighLumen || bHasCards);
+    if (!bShouldShow)
     {
-        Comp->SetRelativeLocation(HiddenGroomOffset);
+        Comp->SetVisibility(false, false);
+        Comp->SetHiddenInGame(true, false);
         return;
     }
+    Comp->SetRelativeLocation(FVector::ZeroVector);
+    Comp->SetVisibility(true, false);
+    Comp->SetHiddenInGame(false, false);
+    const int32 SlotCount = FMath::Max(3, Comp->GetNumMaterials());
     if (bHighLumen)
     {
-        Comp->SetRelativeLocation(FVector::ZeroVector);
         Comp->SetForcedLOD(0);
         Comp->SetUseCards(false);
         if (auto* Mat = Cast<UMaterialInterface>(Groom.StrandsMaterial.Get()))
-            for (int32 Idx = 0; Idx < FMath::Max(1, Comp->GetNumMaterials()); ++Idx)
-                Comp->SetMaterial(Idx, Mat);
-    }
-    else if (bHasCards)
-    {
-        Comp->SetRelativeLocation(FVector::ZeroVector);
-        Comp->SetForcedLOD(2);
-        Comp->SetUseCards(true);
-        auto* CardsMat = Cast<UMaterialInterface>(Groom.CardsMaterial.Get());
-        if (auto* Mat = CardsMat ? CardsMat : Cast<UMaterialInterface>(Groom.StrandsMaterial.Get()))
-            for (int32 Idx = 0; Idx < FMath::Max(1, Comp->GetNumMaterials()); ++Idx)
+            for (int32 Idx = 0; Idx < SlotCount; ++Idx)
                 Comp->SetMaterial(Idx, Mat);
     }
     else
     {
-        Comp->SetRelativeLocation(HiddenGroomOffset);
+        Comp->SetForcedLOD(2);
+        Comp->SetUseCards(true);
+        auto* CardsMat = Cast<UMaterialInterface>(Groom.CardsMaterial.Get());
+        if (auto* Mat = CardsMat ? CardsMat : Cast<UMaterialInterface>(Groom.StrandsMaterial.Get()))
+            for (int32 Idx = 0; Idx < SlotCount; ++Idx)
+                Comp->SetMaterial(Idx, Mat);
     }
 }
 }
@@ -344,41 +342,13 @@ bool FMutableCharacterRuntime::Initialize(
     BodySkel->RegisterComponent();
     BodyComp = BodySkel;
 
-    // Head attaches to Body at identity relative transform so uniform stature scale is applied strictly once.
-    auto* HeadSkel = NewObject<USkeletalMeshComponent>(OwnerActor);
-    HeadSkel->SetMobility(EComponentMobility::Movable);
-    HeadSkel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    HeadSkel->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-    HeadSkel->bCastCapsuleDirectShadow = false;
-    HeadSkel->bCastCapsuleIndirectShadow = false;
-    HeadSkel->SetBoundsScale(2.5f);
-    HeadSkel->SetupAttachment(BodySkel);
-    HeadSkel->SetRelativeLocation(FVector::ZeroVector);
-    HeadSkel->SetRelativeRotation(FRotator::ZeroRotator);
-    HeadSkel->SetRelativeScale3D(FVector::OneVector);
-    HeadSkel->RegisterComponent();
-    HeadComp = HeadSkel;
-
-    auto* BodyMut = NewObject<UCustomizableSkeletalComponent>(OwnerActor);
-    BodyMut->SetComponentName(FName(TEXT("Body")));
-    BodyMut->SetCustomizableObjectInstance(NewInstance);
-    BodyMut->SetupAttachment(BodySkel);
-    BodyMut->RegisterComponent();
-    BodyMutableComp = BodyMut;
-
-    auto* HeadMut = NewObject<UCustomizableSkeletalComponent>(OwnerActor);
-    HeadMut->SetComponentName(FName(TEXT("Head")));
-    HeadMut->SetCustomizableObjectInstance(NewInstance);
-    HeadMut->SetupAttachment(HeadSkel);
-    HeadMut->RegisterComponent();
-    HeadMutableComp = HeadMut;
-
-    // Hidden full-topology driver meshes (0 rasterized pixels) so ChaosCloth gets the exact 342-bone
-    // RefSkeleton (Mutable prunes unused bones) and GroomBindings get a live GPU MeshObject + SkinCache
-    // matching SK_HumanMale_Head_LOD0 exactly (SetVisibility(false) would destroy MeshObject and break Groom binding).
+    // Hidden full-topology body driver mesh (0 rasterized pixels) so ChaosCloth and Head CopyPoseFromMesh
+    // ALWAYS see the complete unpruned 342-bone RefSkeleton (Mutable prunes unused bones such as head/neck
+    // from BodyComp when no helmet is equipped). Inherits BodyComp's uniform stature scale strictly once.
+    USkeletalMeshComponent* BodyDrv = nullptr;
     if (USkeletalMesh* BodyDriverAsset = Assets.GetBodyDriverMesh())
     {
-        auto* BodyDrv = NewObject<USkeletalMeshComponent>(OwnerActor);
+        BodyDrv = NewObject<USkeletalMeshComponent>(OwnerActor);
         BodyDrv->SetMobility(EComponentMobility::Movable);
         BodyDrv->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         BodyDrv->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
@@ -396,6 +366,40 @@ bool FMutableCharacterRuntime::Initialize(
         BodyDriverComp = BodyDrv;
     }
 
+    USkeletalMeshComponent* HeadParent = BodyDrv ? BodyDrv : BodySkel;
+
+    // Head attaches to HeadParent at identity relative transform so uniform stature scale is applied
+    // strictly once and ABP_HumanMale_HeadSync (CopyPoseFromMesh, bUseAttachedParent=true) locks neck/head
+    // and collar vertices bit-for-bit to the body pose in every outfit and gait.
+    auto* HeadSkel = NewObject<USkeletalMeshComponent>(OwnerActor);
+    HeadSkel->SetMobility(EComponentMobility::Movable);
+    HeadSkel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    HeadSkel->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    HeadSkel->bCastCapsuleDirectShadow = false;
+    HeadSkel->bCastCapsuleIndirectShadow = false;
+    HeadSkel->SetBoundsScale(2.5f);
+    HeadSkel->SetupAttachment(HeadParent);
+    HeadSkel->SetRelativeLocation(FVector::ZeroVector);
+    HeadSkel->SetRelativeRotation(FRotator::ZeroRotator);
+    HeadSkel->SetRelativeScale3D(FVector::OneVector);
+    HeadSkel->AddTickPrerequisiteComponent(HeadParent);
+    HeadSkel->RegisterComponent();
+    HeadComp = HeadSkel;
+
+    auto* BodyMut = NewObject<UCustomizableSkeletalComponent>(OwnerActor);
+    BodyMut->SetComponentName(FName(TEXT("Body")));
+    BodyMut->SetCustomizableObjectInstance(NewInstance);
+    BodyMut->SetupAttachment(BodySkel);
+    BodyMut->RegisterComponent();
+    BodyMutableComp = BodyMut;
+
+    auto* HeadMut = NewObject<UCustomizableSkeletalComponent>(OwnerActor);
+    HeadMut->SetComponentName(FName(TEXT("Head")));
+    HeadMut->SetCustomizableObjectInstance(NewInstance);
+    HeadMut->SetupAttachment(HeadSkel);
+    HeadMut->RegisterComponent();
+    HeadMutableComp = HeadMut;
+
     USkeletalMeshComponent* GroomParent = HeadSkel;
     if (USkeletalMesh* HeadDriverAsset = Assets.GetHeadDriverMesh())
     {
@@ -409,10 +413,11 @@ bool FMutableCharacterRuntime::Initialize(
         HeadDrv->SetRenderCustomDepth(false);
         HeadDrv->SetBoundsScale(2.5f);
         HeadDrv->SetSkeletalMeshAsset(HeadDriverAsset);
-        HeadDrv->SetupAttachment(BodySkel);
+        HeadDrv->SetupAttachment(HeadParent);
         HeadDrv->SetRelativeLocation(FVector::ZeroVector);
         HeadDrv->SetRelativeRotation(FRotator::ZeroRotator);
         HeadDrv->SetRelativeScale3D(FVector::OneVector);
+        HeadDrv->AddTickPrerequisiteComponent(HeadParent);
         HeadDrv->RegisterComponent();
         HeadDriverComp = HeadDrv;
         GroomParent = HeadDrv;
@@ -570,18 +575,16 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
     SyncClothMaterialParameters();
 
     // Rebind active ChaosCloth components to the exact 342-bone BodyDriverComp after Mutable updates.
+    // Omit raw MetaHuman ragdoll capsules; bounded MaxDistance + GeodesicTethers + AnimDrive keep drape clean.
     USkeletalMeshComponent* ClothLeader = BodyDriverComp.Get() ? BodyDriverComp.Get() : BodyComp.Get();
     if (ClothLeader && ClothLeader->GetSkeletalMeshAsset())
     {
-        UPhysicsAsset* CollisionPhys = bPlateRbanActive && CachedAssets->GetPlateRbanPhysics()
-            ? CachedAssets->GetPlateRbanPhysics() : CachedAssets->GetBodyPhysics();
         for (auto& Pair : ClothComps)
         {
             if (auto* Cloth = Pair.Value.Get(); Cloth && Cloth->GetVisibleFlag())
             {
                 Cloth->SetLeaderPoseComponent(ClothLeader, true);
                 Cloth->ResetCollisionSources();
-                if (CollisionPhys) Cloth->AddCollisionSource(ClothLeader, CollisionPhys, true);
                 Cloth->ForceNextUpdateTeleportAndReset();
             }
         }
@@ -804,9 +807,6 @@ void FMutableCharacterRuntime::SyncChaosCloth(
         else Comp->ResumeSimulation();
     }
 
-    UPhysicsAsset* CollisionPhys = bPlateRbanActive && Assets.GetPlateRbanPhysics()
-        ? Assets.GetPlateRbanPhysics() : Assets.GetBodyPhysics();
-
     for (const FString& Key : WantedKeys)
     {
         UChaosClothComponent* Comp = nullptr;
@@ -828,8 +828,9 @@ void FMutableCharacterRuntime::SyncChaosCloth(
             Comp->SetLeaderPoseComponent(ClothLeader, true);
             Comp->SetCollideWithEnvironment(false);
             Comp->SetEnableSimulation(true);
+            Comp->PrecachePSOs();
             Comp->RegisterComponent();
-            if (CollisionPhys) Comp->AddCollisionSource(ClothLeader, CollisionPhys, true);
+            Comp->ResetCollisionSources();
             ClothComps.Add(Key, Comp);
             InOutRegisteredParts.Add(Comp);
         }

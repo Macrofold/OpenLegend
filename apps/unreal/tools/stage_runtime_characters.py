@@ -74,6 +74,16 @@ def copy_runtime_subtrees(studio_content: Path, target_content: Path) -> int:
             shutil.rmtree(dst)
         shutil.copytree(src, dst)
         copied += sum(1 for p in dst.rglob("*") if p.is_file())
+    # Remove stale studio ChaosCloth assets before Unreal boots so the sanitizer builds clean packages
+    # from scratch without hitting UE's "cannot save partially loaded package" check.
+    for stale_ca in (
+        "Wardrobe/Wayfarer/CA_g05_HoodedCloak.uasset",
+        "Wardrobe/Archer/CA_a01_HoodedCowl.uasset",
+        "Wardrobe/FullPlate/CA_p01_MailSkirt.uasset",
+    ):
+        p = target_content / stale_ca
+        if p.is_file():
+            p.unlink()
     return copied
 
 
@@ -204,6 +214,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
     mel.connect_material_property(c_teeth, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(r_teeth, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.set_material_usage(mm_teeth, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+    mel.set_material_usage(mm_teeth, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
     mel.recompile_material(mm_teeth)
     _save(mm_teeth)
     mi_teeth = _create_mi(hm_mat_dir, "MI_HumanMale_Teeth", mm_teeth)
@@ -217,6 +228,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
     c_zero.set_editor_property("r", 0.0)
     mel.connect_material_property(c_zero, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     mel.set_material_usage(mm_clear, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+    mel.set_material_usage(mm_clear, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
     mel.recompile_material(mm_clear)
     _save(mm_clear)
 
@@ -236,6 +248,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
     mel.connect_material_property(r_lash, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(o_lash, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     mel.set_material_usage(mm_lash, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+    mel.set_material_usage(mm_lash, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
     mel.recompile_material(mm_lash)
     _save(mm_lash)
     mi_lash_cards = _create_mi(hm_mat_dir, "MI_HumanMale_EyelashCards", mm_lash)
@@ -330,6 +343,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
         "MI_HumanMale_Hair_Cards": (mm_hair_cards, (0.044, 0.027, 0.016, 1.0), 0.48),
         "MI_HumanMale_Hair_Helmet": (mm_hair_cards, (0.044, 0.027, 0.016, 1.0), 0.50),
     }
+    loaded_groom_mis = {}
     for mi_name, (parent_mat, rgba, rough) in groom_mi_tints.items():
         mi_obj = unreal.load_asset(f"/Game/Characters/HumanMale/Groom/{mi_name}")
         if mi_obj is None:
@@ -340,6 +354,14 @@ def _ue_sanitize(receipt_path: Path) -> None:
         mel.set_material_instance_scalar_parameter_value(mi_obj, "Roughness", rough)
         mel.update_material_instance(mi_obj)
         _save(mi_obj)
+        loaded_groom_mis[mi_name] = mi_obj
+
+    ga_default_mats = {
+        "GA_HumanMale_Eyebrows": (loaded_groom_mis.get("MI_HumanMale_Eyebrows", mm_hair_strands), loaded_groom_mis.get("MI_HumanMale_Eyebrows_Cards", mm_hair_cards)),
+        "GA_HumanMale_Eyelashes": (loaded_groom_mis.get("MI_HumanMale_Eyelashes", mm_hair_strands), loaded_groom_mis.get("MI_HumanMale_Eyelashes", mm_hair_strands)),
+        "GA_HumanMale_Hair": (loaded_groom_mis.get("MI_HumanMale_Hair", mm_hair_strands), loaded_groom_mis.get("MI_HumanMale_Hair_Cards", mm_hair_cards)),
+        "GA_HumanMale_Hair_HatFlat": (loaded_groom_mis.get("MI_HumanMale_Hair", mm_hair_strands), loaded_groom_mis.get("MI_HumanMale_Hair_Cards", mm_hair_cards)),
+    }
 
     for ga_name in ("GA_HumanMale_Eyebrows", "GA_HumanMale_Eyelashes", "GA_HumanMale_Hair", "GA_HumanMale_Hair_HatFlat"):
         ga = unreal.load_asset(f"/Game/Characters/HumanMale/Groom/{ga_name}")
@@ -369,12 +391,11 @@ def _ue_sanitize(receipt_path: Path) -> None:
             m.set_editor_property("textures", tex_struct)
         ga.set_editor_property("hair_groups_meshes", meshes)
 
-        # Ensure hair_groups_materials has no forbidden materials
+        # Assign dark-brown tinted runtime HairStrands/HairCards MaterialInstances directly on the GroomAsset
+        strands_mi, cards_mi = ga_default_mats[ga_name]
         g_mats = list(ga.get_editor_property("hair_groups_materials"))
         for idx_gm, gm in enumerate(g_mats):
-            mat_cur = gm.get_editor_property("material")
-            if mat_cur is not None and str(mat_cur.get_path_name()).startswith(FORBIDDEN_PREFIXES):
-                gm.set_editor_property("material", mm_hair_strands if idx_gm == 0 else mm_hair_cards)
+            gm.set_editor_property("material", strands_mi if idx_gm == 0 else cards_mi)
         ga.set_editor_property("hair_groups_materials", g_mats)
         _save(ga)
 
@@ -392,6 +413,67 @@ def _ue_sanitize(receipt_path: Path) -> None:
         if src_skm is not None and str(src_skm.get_path_name()).startswith(FORBIDDEN_PREFIXES):
             gb.set_editor_property("source_skeletal_mesh", _localize_asset(src_skm))
         _save(gb)
+
+    # ------------------------------------------------------------------
+    # 5b. Generate lightweight runtime ABP_HumanMale_HeadSync (CopyPoseFromMesh)
+    # ------------------------------------------------------------------
+    if head_skel is not None:
+        head_sync_abp = lib.create_head_copy_pose_anim_bp(
+            "/Game/Characters/HumanMale/LOD0", "ABP_HumanMale_HeadSync", head_skel
+        )
+        if head_sync_abp is None:
+            raise RuntimeError("Failed generating /Game/Characters/HumanMale/LOD0/ABP_HumanMale_HeadSync")
+        print(f"[stage_runtime_characters] Built {head_sync_abp.get_path_name()}", flush=True)
+
+    # ------------------------------------------------------------------
+    # 5c. Rebuild staged UChaosClothAssets with true 3D-scale 2D rest patterns & bounded solver properties
+    # ------------------------------------------------------------------
+    chaos_rebuild_specs = (
+        (
+            "/Game/Wardrobe/Wayfarer",
+            "CA_g05_HoodedCloak",
+            "/Game/Wardrobe/Wayfarer/SK_g05_CloakSim",
+            "/Game/Wardrobe/Wayfarer/SK_g05_CloakRender",
+            "/Game/Wardrobe/Wayfarer/Materials/MI_g05_CloakWool",
+            "spine_05",
+            12.0,
+            0.055,
+        ),
+        (
+            "/Game/Wardrobe/Archer",
+            "CA_a01_HoodedCowl",
+            "/Game/Wardrobe/Archer/SK_a01_CowlSim",
+            "/Game/Wardrobe/Archer/SK_a01_HoodedCowl",
+            "/Game/Wardrobe/Archer/Materials/MI_a01_CowlCloth",
+            "neck_01",
+            4.5,
+            0.055,
+        ),
+        (
+            "/Game/Wardrobe/FullPlate",
+            "CA_p01_MailSkirt",
+            "/Game/Wardrobe/FullPlate/SK_p01_MailSkirtSim",
+            "/Game/Wardrobe/FullPlate/SK_p01_MailSkirtRender",
+            "/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail",
+            "pelvis",
+            5.0,
+            0.065,
+        ),
+    )
+    rebuilt_cloth = []
+    for pkg_dir, ca_name, sim_p, ren_p, mat_p, ref_bone, max_dist_cm, air_damp in chaos_rebuild_specs:
+        sim_skm = unreal.load_asset(sim_p)
+        ren_skm = unreal.load_asset(ren_p)
+        ren_mat = unreal.load_asset(mat_p)
+        if sim_skm is None or ren_skm is None:
+            raise RuntimeError(f"Missing ChaosCloth source meshes for {ca_name}: sim={sim_p}, ren={ren_p}")
+        ca_obj = lib.build_chaos_cloth_asset_from_skeletal_meshes(
+            pkg_dir, ca_name, sim_skm, ren_skm, None, ren_mat, unreal.Name(ref_bone), float(max_dist_cm), float(air_damp)
+        )
+        if ca_obj is None:
+            raise RuntimeError(f"Failed rebuilding ChaosClothAsset {pkg_dir}/{ca_name}")
+        rebuilt_cloth.append(ca_obj.get_path_name())
+        print(f"[stage_runtime_characters] Rebuilt ChaosCloth {ca_obj.get_path_name()} (maxDist={max_dist_cm}cm)", flush=True)
 
     # ------------------------------------------------------------------
     # 6. Repoint forbidden materials inside CO_HumanBase & CO_ModularWardrobe and recompile!

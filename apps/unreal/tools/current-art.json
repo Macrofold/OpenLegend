@@ -94,6 +94,7 @@
     "headIdleAnim": "/Game/Characters/HumanMale/Anims/Locomotion/AS_HumanMale_Head_Idle.AS_HumanMale_Head_Idle",
     "headWalkAnim": "/Game/Characters/HumanMale/Anims/Locomotion/AS_HumanMale_Head_Walk.AS_HumanMale_Head_Walk",
     "headRunAnim": "/Game/Characters/HumanMale/Anims/Locomotion/AS_HumanMale_Head_Run.AS_HumanMale_Head_Run",
+    "headSyncAnimBP": "/Game/Characters/HumanMale/LOD0/ABP_HumanMale_HeadSync.ABP_HumanMale_HeadSync_C",
     "plateRbanAnimBP": "/Game/Wardrobe/FullPlate/ABP_p01_PlateRBAN.ABP_p01_PlateRBAN_C",
     "plateRbanPhysics": "/Game/Wardrobe/FullPlate/PHYS_FullPlate_RBAN.PHYS_FullPlate_RBAN",
     "bodyPhysics": "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Body_LOD0_PhysicsAsset.SK_HumanMale_Body_LOD0_PhysicsAsset",

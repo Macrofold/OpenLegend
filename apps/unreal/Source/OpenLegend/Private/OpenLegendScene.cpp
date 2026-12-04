@@ -2055,13 +2055,13 @@ void AOpenLegendScene::RefreshDevHearthLight()
         Light = NewObject<UPointLightComponent>(this);
         Light->SetMobility(EComponentMobility::Movable);
         Light->SetupAttachment(GetRootComponent());
-        Light->SetLightColor(FLinearColor(1.f, 0.42f, 0.14f));
+        Light->SetLightColor(FLinearColor(1.f, 0.46f, 0.16f));
         Light->SetUseInverseSquaredFalloff(false);
         Light->SetIntensityUnits(ELightUnits::Unitless);
-        Light->SetLightFalloffExponent(3.2f);
-        Light->SetIntensity(3.4f);
-        Light->SetAttenuationRadius(800.f);
-        Light->SetSourceRadius(12.f);
+        Light->SetLightFalloffExponent(2.2f);
+        Light->SetIntensity(7.5f);
+        Light->SetAttenuationRadius(950.f);
+        Light->SetSourceRadius(14.f);
         Light->SetCastShadows(true);
         Light->RegisterComponent();
         DevHearthLight = Light;
@@ -2089,22 +2089,23 @@ void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
         const TCHAR* Dye;
         TArray<TPair<const TCHAR*, const TCHAR*>> Slots;
     };
+    // Place extra characters on open clearing grass well clear of the wayside signpost and hearth.
     const FCrowdSpec Specs[3] = {
-        {FVector(-95.0, 125.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
+        {FVector(25.0, 135.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
             {TEXT("Wardrobe_Torso"), TEXT("g01_LinenTunic")},
             {TEXT("Wardrobe_Vest"), TEXT("g02_ScoutVest")},
             {TEXT("Wardrobe_Legs"), TEXT("g03_Trousers")},
             {TEXT("Wardrobe_Boots"), TEXT("g04_ScoutBoots")},
             {TEXT("Wardrobe_Cloak"), TEXT("g05_HoodedCloak")},
         }},
-        {FVector(-120.0, -125.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
+        {FVector(25.0, -145.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
             {TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass")},
             {TEXT("Wardrobe_Legs"), TEXT("a01_RangerLegs")},
             {TEXT("Wardrobe_Boots"), TEXT("a01_RangerBoots")},
             {TEXT("Wardrobe_Hands"), TEXT("a01_GlovesBracers")},
             {TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl")},
         }},
-        {FVector(-210.0, 15.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
+        {FVector(-65.0, 255.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
             {TEXT("Wardrobe_Torso"), TEXT("p01_ArmingDoubletMail")},
             {TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate")},
             {TEXT("Wardrobe_MailSkirt"), TEXT("p01_MailSkirt")},
