@@ -4,12 +4,12 @@
 
 ## Places with distinct foundations
 
-| Place | Historical setting | Physical and social character |
-|---|---|---|
-| **Petra/Raqmu** | Nabataean royal center, incorporated into the Roman province of Arabia in 106 CE | Sandstone cliffs, steep drainage channels, a built city, cultivated surroundings, caravan traffic, and elaborate water storage. Rock-cut tombs are only one part of it. |
-| **Hegra/al-Hijr** | Southern Nabataean center, especially conspicuous in the first century BCE–first century CE | Monumental tomb façades, inscriptions in several languages, wells, and agricultural activity. Its position connected western Arabian routes with the north. |
-| **Ma'rib and Sirwah** | Centers of the kingdom of Saba, especially eighth century BCE–third century CE | Walled settlements, temples, political inscriptions, and a vast managed oasis dependent on floodwater diversion. Later Himyarite rule belongs to a changed political landscape. |
-| **Nashshān (al-Sawdāʾ)** | Town in the Jawf valley of northern Yemen | Letters, contracts and writing exercises preserved on wood bring the traffic between households and offices into view. |
+| Place                    | Historical setting                                                                          | Physical and social character                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Petra/Raqmu**          | Nabataean royal center, incorporated into the Roman province of Arabia in 106 CE            | Sandstone cliffs, steep drainage channels, a built city, cultivated surroundings, caravan traffic, and elaborate water storage. Rock-cut tombs are only one part of it.         |
+| **Hegra/al-Hijr**        | Southern Nabataean center, especially conspicuous in the first century BCE–first century CE | Monumental tomb façades, inscriptions in several languages, wells, and agricultural activity. Its position connected western Arabian routes with the north.                     |
+| **Ma'rib and Sirwah**    | Centers of the kingdom of Saba, especially eighth century BCE–third century CE              | Walled settlements, temples, political inscriptions, and a vast managed oasis dependent on floodwater diversion. Later Himyarite rule belongs to a changed political landscape. |
+| **Nashshān (al-Sawdāʾ)** | Town in the Jawf valley of northern Yemen                                                   | Letters, contracts and writing exercises preserved on wood bring the traffic between households and offices into view.                                                          |
 
 Petra's annexation is a political date, not the date its people disappeared. The sixth-century archives and churches discussed below make that distinction unusually clear.[^amnh][^hegra][^saba]
 
@@ -39,7 +39,7 @@ Excavations at **ez-Zantur** investigate residential terraces spanning the first
 
 ![Thin Nabataean painted bowl with radial plant-like motifs](https://images.metmuseum.org/CRDImages/an/original/DT904.jpg)
 
-*Nabataean painted bowl from Tawilan, northeast of Petra; catalog date first century BCE–first century CE, with the decoration pointing to the first century CE. Thin walls and red-orange painted floral abstraction make this a distinctive local ceramic tradition. Met 1977.234.12; Public Domain / CC0. The suggested ritual use of some such vessels is a hypothesis, not a demonstrated use for every bowl.*[^bowl]
+_Nabataean painted bowl from Tawilan, northeast of Petra; catalog date first century BCE–first century CE, with the decoration pointing to the first century CE. Thin walls and red-orange painted floral abstraction make this a distinctive local ceramic tradition. Met 1977.234.12; Public Domain / CC0. The suggested ritual use of some such vessels is a hypothesis, not a demonstrated use for every bowl._[^bowl]
 
 Painted fineware traveled beyond Petra, including toward Arabian ports. Its distribution is evidence for the movement of goods and practices; it cannot, by itself, prove that every findspot contained a resident Nabataean population. Local craft traditions could respond creatively to Hellenistic forms while remaining recognizable in their materials, shapes, and decoration.[^bowl]
 
@@ -67,20 +67,36 @@ For the later comparison, see [North Africa and West Asia](../../../world_histor
 
 ## Sources and evidence notes
 
-[^amnh]: American Museum of Natural History, [*The Ancient City of Petra*](https://www.amnh.org/explore/ology/archaeology/the-ancient-city-of-petra2). Its educational account simplifies the transition from mobility to settlement; the dossier does not treat that transition as a single event.
-[^hegra]: UNESCO, [*Hegra Archaeological Site*](https://whc.unesco.org/en/list/1293), monuments, inscriptions, wells, and setting.
-[^saba]: UNESCO, [*Landmarks of the Ancient Kingdom of Saba, Marib*](https://whc.unesco.org/en/list/1700/), historical and archaeological description.
-[^marib-dam]: UNESCO nomination documentation, [*Landmarks of the Ancient Kingdom of Saba*](https://whc.unesco.org/document/191749), dam and oasis development. Individual engineering phases should be dated separately.
+[^amnh]: American Museum of Natural History, [_The Ancient City of Petra_](https://www.amnh.org/explore/ology/archaeology/the-ancient-city-of-petra2). Its educational account simplifies the transition from mobility to settlement; the dossier does not treat that transition as a single event.
+
+[^hegra]: UNESCO, [_Hegra Archaeological Site_](https://whc.unesco.org/en/list/1293), monuments, inscriptions, wells, and setting.
+
+[^saba]: UNESCO, [_Landmarks of the Ancient Kingdom of Saba, Marib_](https://whc.unesco.org/en/list/1700/), historical and archaeological description.
+
+[^marib-dam]: UNESCO nomination documentation, [_Landmarks of the Ancient Kingdom of Saba_](https://whc.unesco.org/document/191749), dam and oasis development. Individual engineering phases should be dated separately.
+
 [^jawf-sticks]: Peter Stein, [“Carved, Signed, Crossed Out — Documents on Wooden Sticks from Ancient South Arabia”](https://anetoday.org/stein-arabia-documents/) (2022), on writing materials, the reported Nashshān find, document types and the proposed use of canceled documents in scribal education.
-[^jawf-letters]: Christian Julien Robin, [“Before Ḥimyar”](https://academic.oup.com/book/12636/chapter/162564846), in Greg Fisher, ed., *Arabs and Empires before Islam* (2015), translated documents 2.22 (X.BSB 139, fourth century CE) and 2.23 (YM 11729, a request for provisions). Robin gives al-Sawdāʾ as the likely findspot of each. The food request lacks a firm date here.
+
+[^jawf-letters]: Christian Julien Robin, [“Before Ḥimyar”](https://academic.oup.com/book/12636/chapter/162564846), in Greg Fisher, ed., _Arabs and Empires before Islam_ (2015), translated documents 2.22 (X.BSB 139, fourth century CE) and 2.23 (YM 11729, a request for provisions). Robin gives al-Sawdāʾ as the likely findspot of each. The food request lacks a firm date here.
+
 [^jawf-deed]: Peter Stein, University of Hamburg Centre for the Study of Manuscript Cultures, [“Was there a slave trade in southern Arabia in pre-Islamic times?”](https://www.csmc.uni-hamburg.de/publications/aom/mom/45-en.html), description and facsimiles of Bavarian State Library, Mon.script.sab. 1 (X.BSB 61). Stein distinguishes the deed's highland origin from its preservation at Nashshān.
-[^hydraulics]: Charles R. Ortloff, [*The Water Supply and Distribution System of the Nabataean City of Petra, Jordan, 300 BC–AD 300*](https://www.cambridge.org/core/journals/cambridge-archaeological-journal/article/abs/water-supply-and-distribution-system-of-the-nabataean-city-of-petra-jordan-300-bc-ad-300/96C92EBE64E36A3DEB7574786AEB36FE), *Cambridge Archaeological Journal* 15 (2005), abstract and research overview.
-[^basel]: University of Basel, [*Petra–Ez Zantur*](https://daw.philhist.unibas.ch/en/classarch/research/research-projects/petra-ez-zantur-jordan/), excavation project and published volumes.
-[^bowl]: Met, [*Open bowl*](https://www.metmuseum.org/art/collection/search/326243), excavation provenance, technique, and interpretation; image visually inspected.
-[^mansion]: Petra Development and Tourism Region Authority, [*The Nabataean mansion on ez-Zantur*](https://www.visitpetra.jo/en/Location/125), excavation-based architectural description; compare [Basel's EZ IV project page](https://daw.philhist.unibas.ch/en/classarch/research/research-projects/petra-ez-zantur-jordan/ez-iv/).
-[^textiles]: Kristin H. South and Anita Cramer Wells, [*Clothing and Textiles in the New Testament*](https://rsc.byu.edu/new-testament-history-culture-society/clothing-textiles-new-testament), sections on Khirbet Qazone and Negev textile finds. Used together with the Judaea dossier, rather than as evidence for a universal outfit.
-[^papyri]: American Center of Research, [*The Petra Papyri*](https://acorjordan.org/the-petra-papyri/), archive history and contents.
-[^betyls]: Robert Wenning, [*Decoding Nabataean Betyls*](https://archiv.ub.uni-heidelberg.de/propylaeumdok/611/1/Wenning_Decoding_Nabataean_betyls_2008.pdf) (2008), inscriptions, cult spaces, and limits of identification.
-[^jordanmuseum]: Jordan Museum, [*The Petra Papyri: Petra in the Sixth Century*](https://www.jm-qr-objects.jo/en/objects/%D8%A8%D8%B1%D8%AF%D9%8A%D9%91%D9%8E%D8%A7%D8%AA%20%D8%A8%D8%AA%D8%B1%D8%A7%3A%20%D8%A8%D8%AA%D8%B1%D8%A7%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%82%D8%B1%D9%86%20%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3%20%D9%85%D9%8A%D9%84%D8%A7%D8%AF%D9%8A), linguistic and social context.
-[^ridge]: ACOR, [*Petra: The North Ridge*](https://acorjordan.org/petra-the-north-ridge/), churches, reused materials, and settlement phases.
-[^agriculture]: Mohammed Nasarat, Fawzi Abu Danah, and Slameh Naimat, [*Agriculture in sixth-century Petra and its hinterland*](https://onlinelibrary.wiley.com/doi/10.1111/j.1600-0471.2011.00346.x), *Arabian Archaeology and Epigraphy* 23 (2012), abstract consulted.
+
+[^hydraulics]: Charles R. Ortloff, [_The Water Supply and Distribution System of the Nabataean City of Petra, Jordan, 300 BC–AD 300_](https://www.cambridge.org/core/journals/cambridge-archaeological-journal/article/abs/water-supply-and-distribution-system-of-the-nabataean-city-of-petra-jordan-300-bc-ad-300/96C92EBE64E36A3DEB7574786AEB36FE), _Cambridge Archaeological Journal_ 15 (2005), abstract and research overview.
+
+[^basel]: University of Basel, [_Petra–Ez Zantur_](https://daw.philhist.unibas.ch/en/classarch/research/research-projects/petra-ez-zantur-jordan/), excavation project and published volumes.
+
+[^bowl]: Met, [_Open bowl_](https://www.metmuseum.org/art/collection/search/326243), excavation provenance, technique, and interpretation; image visually inspected.
+
+[^mansion]: Petra Development and Tourism Region Authority, [_The Nabataean mansion on ez-Zantur_](https://www.visitpetra.jo/en/Location/125), excavation-based architectural description; compare [Basel's EZ IV project page](https://daw.philhist.unibas.ch/en/classarch/research/research-projects/petra-ez-zantur-jordan/ez-iv/).
+
+[^textiles]: Kristin H. South and Anita Cramer Wells, [_Clothing and Textiles in the New Testament_](https://rsc.byu.edu/new-testament-history-culture-society/clothing-textiles-new-testament), sections on Khirbet Qazone and Negev textile finds. Used together with the Judaea dossier, rather than as evidence for a universal outfit.
+
+[^papyri]: American Center of Research, [_The Petra Papyri_](https://acorjordan.org/the-petra-papyri/), archive history and contents.
+
+[^betyls]: Robert Wenning, [_Decoding Nabataean Betyls_](https://archiv.ub.uni-heidelberg.de/propylaeumdok/611/1/Wenning_Decoding_Nabataean_betyls_2008.pdf) (2008), inscriptions, cult spaces, and limits of identification.
+
+[^jordanmuseum]: Jordan Museum, [_The Petra Papyri: Petra in the Sixth Century_](https://www.jm-qr-objects.jo/en/objects/%D8%A8%D8%B1%D8%AF%D9%8A%D9%91%D9%8E%D8%A7%D8%AA%20%D8%A8%D8%AA%D8%B1%D8%A7%3A%20%D8%A8%D8%AA%D8%B1%D8%A7%20%D9%81%D9%8A%20%D8%A7%D9%84%D9%82%D8%B1%D9%86%20%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3%20%D9%85%D9%8A%D9%84%D8%A7%D8%AF%D9%8A), linguistic and social context.
+
+[^ridge]: ACOR, [_Petra: The North Ridge_](https://acorjordan.org/petra-the-north-ridge/), churches, reused materials, and settlement phases.
+
+[^agriculture]: Mohammed Nasarat, Fawzi Abu Danah, and Slameh Naimat, [_Agriculture in sixth-century Petra and its hinterland_](https://onlinelibrary.wiley.com/doi/10.1111/j.1600-0471.2011.00346.x), _Arabian Archaeology and Epigraphy_ 23 (2012), abstract consulted.

@@ -2,7 +2,7 @@
 
 An illustrated historical companion to [World history for Open Legend](../world_history/README.md), focused on Greek, Hellenistic, Roman, and neighboring societies. Its purpose is historical education and creative inspiration, not the selection of game canon.
 
-**Research status:** expanded and reviewed, 2 December 2026. The [research register](reference/research-register.md) records coverage, evidence limits, verification, and remaining work.
+**Research status:** expanded and reviewed, 4 December 2026. The [research register](reference/research-register.md) records coverage, evidence limits, verification, and remaining work.
 
 ## Scope
 

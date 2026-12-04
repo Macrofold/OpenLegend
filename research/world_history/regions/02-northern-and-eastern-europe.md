@@ -10,14 +10,14 @@ The [Paris, Bruges, and Nuremberg profile](../profiles/europe-americas/03-paris-
 
 The north was connected by coasts, rivers, islands, and seasonal travel. It also contained sharply different societies: Scandinavian farms and trading towns; Gaelic–Norse island communities; Sámi hunting, fishing, and mixed herding economies; Baltic commercial cities; Rus' principalities and towns; and the multiethnic Grand Duchy of Lithuania. These are not variants of a single fur-clad warrior culture.[^1][^2][^3][^4]
 
-| Place and period | Distinctive social/ecological setting | Useful material vocabulary |
-|---|---|---|
-| Denmark and Norway, c. 800–1050 | Farming households, chiefs and emerging kingdoms, maritime exchange | Wool sails, iron tools, brooches, timber ships, silver by weight |
-| Hebrides, twelfth–thirteenth centuries | Gaelic and Scandinavian connections within the Norwegian political sphere | Walrus-ivory gaming pieces, ecclesiastical links, island shipping |
-| Northern Fennoscandia, c. 800–1500 | Varied Sámi livelihoods; hunting and fishing alongside small-scale reindeer management | Seasonal routes, traps, boats, sledges, wood, hide, antler |
-| Baltic towns, thirteenth–sixteenth centuries | Merchant networks, competing urban and lordly jurisdictions | Warehouses, guild buildings, walls, churches, merchant houses |
-| Novgorod, eleventh–fifteenth centuries | River trade, urban aristocracy, Orthodox institutions, surrounding rural holdings | Birch-bark messages, timber archaeology, icons and masonry churches |
-| Poland and Lithuania, thirteenth–sixteenth centuries | Royal/princely power, nobles, towns, religious and linguistic pluralism | Saltworks, charters, brick castles, courtly imports |
+| Place and period                                     | Distinctive social/ecological setting                                                  | Useful material vocabulary                                          |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Denmark and Norway, c. 800–1050                      | Farming households, chiefs and emerging kingdoms, maritime exchange                    | Wool sails, iron tools, brooches, timber ships, silver by weight    |
+| Hebrides, twelfth–thirteenth centuries               | Gaelic and Scandinavian connections within the Norwegian political sphere              | Walrus-ivory gaming pieces, ecclesiastical links, island shipping   |
+| Northern Fennoscandia, c. 800–1500                   | Varied Sámi livelihoods; hunting and fishing alongside small-scale reindeer management | Seasonal routes, traps, boats, sledges, wood, hide, antler          |
+| Baltic towns, thirteenth–sixteenth centuries         | Merchant networks, competing urban and lordly jurisdictions                            | Warehouses, guild buildings, walls, churches, merchant houses       |
+| Novgorod, eleventh–fifteenth centuries               | River trade, urban aristocracy, Orthodox institutions, surrounding rural holdings      | Birch-bark messages, timber archaeology, icons and masonry churches |
+| Poland and Lithuania, thirteenth–sixteenth centuries | Royal/princely power, nobles, towns, religious and linguistic pluralism                | Saltworks, charters, brick castles, courtly imports                 |
 
 ## Scandinavian farms and maritime exchange
 
@@ -29,7 +29,7 @@ Hedeby and Ribe demonstrate that trade was organized through specific places. He
 
 ### Ships were specialized machines
 
-The excavated Skuldelev ships include different forms for different work. **Skuldelev 1**, an ocean-going cargo ship built in western Norway around 1030, had heavy pine planking, a broad load-bearing shape, and an open hold between fore and aft decks. Repairs used oak from other regions. A warship designed to carry many rowers was a different investment. The reconstructed *Ottar* also demonstrates how much specialist textile labor a large wool sail required. Reconstruction experiments show feasible methods; they do not prove every detail of an original voyage.[^7][^8]
+The excavated Skuldelev ships include different forms for different work. **Skuldelev 1**, an ocean-going cargo ship built in western Norway around 1030, had heavy pine planking, a broad load-bearing shape, and an open hold between fore and aft decks. Repairs used oak from other regions. A warship designed to carry many rowers was a different investment. The reconstructed _Ottar_ also demonstrates how much specialist textile labor a large wool sail required. Reconstruction experiments show feasible methods; they do not prove every detail of an original voyage.[^7][^8]
 
 Navigation drew on routes, landmarks, weather, and astronomical knowledge. Surviving medieval descriptions are incomplete; a magical “sunstone compass” should not be treated as standard proven equipment. Seafaring skill included maintenance, loading, provisioning, and reading conditions, not merely steering a decorated prow.[^9]
 
@@ -39,7 +39,7 @@ Textile survival is fragmentary. Danish museum reconstructions combine cloth fra
 
 ![Modern reconstruction of a Viking-Age layered dress with paired brooches](https://en.natmus.dk/typo3temp/assets/images/csm_TOEJOGMODE-credit_ALAN_MARK_55e359d4b9_3e4d631d50.png)
 
-*Modern clothing reconstruction, photographed by **Alan Mark**, National Museum of Denmark. Useful for layering and fastenings; not an original photograph of the period or a universal Scandinavian outfit. [Source](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/). Reuse rights not independently assessed.*
+_Modern clothing reconstruction, photographed by **Alan Mark**, National Museum of Denmark. Useful for layering and fastenings; not an original photograph of the period or a universal Scandinavian outfit. [Source](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/). Reuse rights not independently assessed._
 
 Combs and grooming implements challenge the stock image of uniformly unwashed, tangled-haired northerners. They demonstrate care for hair and appearance, not modern sanitation standards. Nor should a region receive a single face, body type, or hair color. Grave objects, skeletons, texts, and artistic representations answer different questions and have different sampling limits.[^11]
 
@@ -69,7 +69,7 @@ The Lewis chess pieces, probably made in Norway in the late twelfth or early thi
 
 ![Lewis chess pieces, late twelfth or early thirteenth century](https://images.nms.ac.uk/production/Images/Discover/The-story-of-the-Lewis-chess-pieces/lewis-chess-pieces-group.jpg?auto=format&dm=1718695205&fit=crop&h=426&q=80&s=85b7adf846eaa1a01022c67db305d1ac&w=570)
 
-*Original medieval chess pieces, probably Norwegian, found on Lewis. National Museums Scotland. Useful for carved chairs, garments, expressive faces, and luxury craftsmanship. [Source and uncertainties](https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces). Rights for this photograph are not independently established.*
+_Original medieval chess pieces, probably Norwegian, found on Lewis. National Museums Scotland. Useful for carved chairs, garments, expressive faces, and luxury craftsmanship. [Source and uncertainties](https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces). Rights for this photograph are not independently established._
 
 ## Later medieval Scandinavia and the Baltic
 
@@ -77,7 +77,7 @@ Christian Scandinavian kingdoms had farmers, priests, nobles, townspeople, craft
 
 ![Church painting of Saint Eligius forging a horseshoe](https://historiska.se/wp-content/uploads/2025/07/historiska-museet_medeltiden_yrken_smed_smida_eligius_norrsunda-kyrka-uppland_1920x1080.webp)
 
-*Medieval church painting of **St Eligius forging a horseshoe**, Norrsunda church, Uppland. Photograph: **Lennart Karlsson, Swedish History Museum/SHM, CC BY 4.0**. A religious scene represented through workshop imagery, not an unmediated photograph of labor. The source page does not give an exact painting year. [Source](https://historiska.se/en/explore-history/history-hub/medieval-professions-and-the-feaudal-society/).*
+_Medieval church painting of **St Eligius forging a horseshoe**, Norrsunda church, Uppland. Photograph: **Lennart Karlsson, Swedish History Museum/SHM, CC BY 4.0**. A religious scene represented through workshop imagery, not an unmediated photograph of labor. The source page does not give an exact painting year. [Source](https://historiska.se/en/explore-history/history-hub/medieval-professions-and-the-feaudal-society/)._
 
 Visby and Tallinn show the built environment of Baltic commerce. Tallinn preserves the relationship between an upper administrative town and a lower trading settlement with guilds, churches, merchant houses, and narrow streets. Visby's walls and townscape reflect its major role in twelfth–fourteenth-century Baltic exchange. The Hanseatic world was a network of commercial relationships and privileges, not a single kingdom with one uniform population.[^18][^19]
 
@@ -87,9 +87,13 @@ Food supplies connected these towns to distant producers. Kalmar County Museum d
 
 ## Sámi worlds and northern environments
 
-Sámi peoples are distinct Indigenous peoples of northern Fennoscandia and the Kola region, with varied languages and livelihoods. “Northern” is not synonymous with “Norse.” Archaeological research describes hunting and fishing alongside small-scale reindeer management during parts of the first and early second millennium. The transition to larger-scale pastoral economies occurred unevenly; later herd sizes and seasonal systems cannot simply be projected back to 1000 CE.[^3]
+Sámi peoples are distinct Indigenous peoples of northern Fennoscandia and the Kola region, with varied languages and livelihoods. “Northern” is not synonymous with “Norse.” Archaeological research describes hunting and fishing alongside small-scale reindeer management during parts of the first and early second millennium. Coastal northern Sweden also offers evidence of communities combining forest and water resources.[^22] The transition to larger-scale pastoral economies occurred unevenly; later herd sizes and seasonal systems cannot simply be projected back to 1000 CE.[^3]
 
-The distinction between wild and managed reindeer is difficult to establish archaeologically. Pitfall systems, settlement remains, animal bones, and evidence of movement each provide partial answers. Forest and coastal livelihoods also involved fish, birds, fur-bearing animals, and mixed subsistence. This offers a technologically sophisticated world of tracking, ecological knowledge, transport, preservation, and negotiated access to resources.[^3][^22]
+### The hearths of the Pasvik valley, c. 1000–1300
+
+At **Brodtkorbneset** and **Steintjørna**, two inland sites in present-day northeastern Norway, people arranged their dwellings in rows. Seven rectangular stone hearths survive at the first site, eight at the second. The places where people handled food are still recognizable. At Brodtkorbneset, bones discarded outside each hearth clustered at its north end, while tools lay more widely around the fire. At both settlements reindeer dominated the identifiable animal remains. People also ate freshwater fish, especially whitefish and pike. An iron fishhook survived at Brodtkorbneset. The excavators suggest that households gathered in these woods for much of the cold season, possibly arriving in autumn. The bones leave open how much reindeer meat came from hunting and how much from herding.[^pasvik-hearths][^3]
+
+A needle of bronze and an awl of bone at Steintjørna put sewing within reach of the hearth. Residents also had access to metal that had traveled considerable distances. Finds include thin pieces of cut copper alloy, small pendants shaped like axes or trapezoids, and fragments of a cast horse-head ornament with eastern parallels. Archaeologist Jørn Erik Henriksen suggests that imported metal vessels provided sheet metal for local makers, and that people may have dismantled ornaments to wear their parts in new combinations. A small weight from Steintjørna may have served to weigh out silver in exchange.[^pasvik-ornaments][^pasvik-hearths]
 
 Siida, the Sámi Museum, presents cultural landscapes as places formed through memory, tradition, and interaction with nature. Its open-air collection includes transportable structures, storage buildings, sledges, and homesteads, but some exhibits are explicitly nineteenth-century. Those are useful comparative references, not direct medieval reconstructions. Avoid lifting an undated “traditional costume” or religious object and presenting it as a pan-Sámi medieval uniform.[^23][^24]
 
@@ -125,42 +129,80 @@ By the later Middle Ages, royal courts, mining districts and routes crossing pol
 
 ## Sources
 
-Consulted 2026-11-29. Archaeological reconstructions, later texts, museum interpretations, and original objects are distinguished above. This survey concentrates on Scandinavia, the Baltic, and Rus'. The [Mediterranean survey's Balkan section](03-byzantium-and-the-connected-mediterranean.md#balkan-connections-beyond-the-imperial-capital) adds Adriatic commerce, mining law, and regional funerary traditions. Carpathian settings and individual Sámi language communities should retain their own local dates and evidence when a specific production reference is chosen.
+Original sources consulted 2026-11-29. The Pasvik studies were checked on 2026-12-04. Archaeological reconstructions, later texts, museum interpretations, and original objects are distinguished above. This survey concentrates on Scandinavia, the Baltic, and Rus'. The [Mediterranean survey's Balkan section](03-byzantium-and-the-connected-mediterranean.md#balkan-connections-beyond-the-imperial-capital) adds Adriatic commerce, mining law, and regional funerary traditions. Carpathian settings and individual Sámi language communities should retain their own local dates and evidence when a specific production reference is chosen.
 
 [^1]: National Museum of Denmark, [Trade in the Viking period](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/).
+
 [^2]: National Museums Scotland, [The story of the Lewis chess pieces](https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces).
-[^3]: Anna-Kaisa Salmi et al., [The Archaeology of Reindeer Domestication and Herding Practices in Northern Fennoscandia](https://link.springer.com/article/10.1007/s10814-022-09182-8), *Journal of Archaeological Research*. Review of archaeological evidence and uncertainty.
+
+[^3]: Anna-Kaisa Salmi et al., [The Archaeology of Reindeer Domestication and Herding Practices in Northern Fennoscandia](https://link.springer.com/article/10.1007/s10814-022-09182-8), _Journal of Archaeological Research_. Review of archaeological evidence and uncertainty.
+
 [^4]: UNESCO, [Historic Monuments of Novgorod and Surroundings](https://whc.unesco.org/en/list/604). Used for routes, institutions, architecture; its simplified dynastic narrative should not substitute for political historiography.
+
 [^5]: National Museum of Denmark, [Viking food](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/food/?force=desktop).
+
 [^6]: National Museum of Denmark, [Trade in the Viking period](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/). Same source as note 1; no universal price list inferred.
+
 [^7]: Viking Ship Museum, [Skuldelev 1](https://www.vikingeskibsmuseet.dk/en/visit-the-museum/exhibitions/the-five-viking-ships/skuldelev-1) and [the five ships](https://www.vikingeskibsmuseet.dk/en/visit-the-museum/exhibitions/the-five-viking-ships/).
+
 [^8]: Viking Ship Museum, [Ottar, reconstruction of Skuldelev 1](https://www.vikingeskibsmuseet.dk/en/professions/the-boat-collection/ottar).
+
 [^9]: National Museum of Denmark, [How did the Vikings travel around in the world?](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/how-did-the-vikings-travel-around-in-the-world/).
+
 [^10]: National Museum of Denmark, [Clothes and jewellery](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/).
+
 [^11]: Swedish History Museum, [Dirty creatures or vain Norse people?](https://vikingar.historiska.se/objects.php?e=&l=en&showcase=51c35120-2f97-4387-9e8c-a1e88196f92e); National Museum of Denmark, [Appearance](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/appearance/). Used for grooming evidence, not unsupported population-wide physical stereotypes.
+
 [^12]: National Museum of Denmark, [Women in the Viking Age](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/women/).
+
 [^13]: National Museum of Denmark, [Slaves and thralls](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/power-and-aristocracy/slaves-and-thralls/?force=desktop).
+
 [^14]: Alþingi's educational site, [Historical timeline](https://www.ungmennavefur.is/saga/) (Icelandic).
+
 [^15]: National Museum of Denmark, [The old religion](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/religion-magic-death-and-rituals/the-old-religion/).
+
 [^16]: Aarhus University, [Viking-Age culture](https://cas.au.dk/en/danish-history/modules/translate-to-english-lektion-1-vikingetiden-790-1050/4-culture).
+
 [^17]: Swedish History Museum, [Medieval professions and the feudal system](https://historiska.se/en/explore-history/history-hub/medieval-professions-and-the-feaudal-society/). Local Swedish context; selected claims used rather than its broadest generalizations.
+
 [^18]: UNESCO, [Hanseatic Town of Visby](https://whc.unesco.org/en/list/731/).
+
 [^19]: UNESCO, [Historic Centre of Tallinn](https://whc.unesco.org/en/list/822/).
+
 [^20]: Kalmar County Museum, [Food](https://medeltiden.kalmarlansmuseum.se/en/livet-i-staden/workdays-and-holidays/food/). Search-indexed description consulted; full-page retrieval timed out.
+
 [^21]: UNESCO, [Castle of the Teutonic Order in Malbork](https://whc.unesco.org/en/list/847/).
+
 [^22]: Ingela Bergman, [Hunters of forests and waters: Late Iron Age and Medieval subsistence and social processes in coastal northern Sweden](https://www.tandfonline.com/doi/abs/10.1080/08003831.2018.1456765).
+
+[^pasvik-hearths]: Sven-Donald Hedman, Bjørnar Olsen and Maria Vretemark, [“Hunters, herders and hearths: interpreting new results from hearth row sites in Pasvik, Arctic Norway”](https://septentrio.uit.no/index.php/rangifer/article/download/3334/3220/0), _Rangifer_ 35 (2015). Site plans, bone and tool distributions, and the evidence for seasonal use of the camps.
+
+[^pasvik-ornaments]: Jørn Erik Henriksen, [“Trade, Manufacture, Dismantling and Reassembling? Metal Processing and Eastern Ornaments at Brodtkorbneset and Steintjørna”](https://journal.fi/iskos/article/download/99654/57269), _Iskos_ 22 (2019). The cut metal and pendants survive. The author reconstructs possible routes for the metal and uses for the fragments.
+
 [^23]: Sámi Museum Siida, [Open-Air Museum](https://siida.fi/en/the-sami-museum/open-air-museum/).
+
 [^24]: Sámi Museum Siida, [Main exhibition](https://siida.fi/en/exhibitions/main-exhibition/).
+
 [^25]: State Historical Museum, [Birch-bark manuscript No. 1](https://nav.shm.ru/en/exhibits/1440/); E. A. Rybina, [Craft production in the birch-bark documents of Novgorod](https://www.jstor.org/stable/j.ctvh1dqcg.33).
+
 [^26]: UNESCO, [Kyiv: Saint-Sophia Cathedral and Related Monastic Buildings, Kyiv-Pechersk Lavra](https://whc.unesco.org/en/list/527/).
+
 [^27]: National Museum—Palace of the Grand Dukes of Lithuania, [Historical outline](https://www.valdovurumai.lt/en/palace-history/i/5371/historical-outline/).
+
 [^28]: POLIN Museum's Virtual Shtetl, [Privileges for Jews](https://sztetl.org.pl/en/glossary/privileges-jews); YIVO Encyclopedia, [Poland before 1795](https://encyclopedia.yivo.org/article.aspx/Poland_before_1795). Indexed descriptions used where direct access was restricted.
+
 [^29]: UNESCO, [Wieliczka and Bochnia Royal Salt Mines](https://whc.unesco.org/en/list/32).
+
 [^30]: [Urban Community and Consensus: Brotherhood and Communalism in Medieval Novgorod](https://www.cambridge.org/core/books/abs/imagined-communities-on-the-baltic-rim/urban-community-and-consensus-brotherhood-and-communalism-in-medieval-novgorod/BDFEE4E52B76D74DE33DC150690290B6); [The Posadnichestvo of Pskov: Some Aspects of Urban Administration in Medieval Russia](https://www.cambridge.org/core/journals/slavic-review/article/abs/posadnichestvo-of-pskov-some-aspects-of-urban-administration-in-medieval-russia/16F5BE7B4571852A7DA42DBCFA7DA936), discussion of the changing historiography of Novgorod's assembly.
-[^31]: Nora Berend, [Hungary in the Eleventh and Twelfth Centuries](https://www.cambridge.org/core/books/abs/new-cambridge-medieval-history/hungary-in-the-eleventh-and-twelfth-centuries/0A6ED3DF33C95C712AD2A8966DE707F8), *The New Cambridge Medieval History*.
-[^32]: Beatrix F. Romhányi and Katalin Szende, [Cities, Towns and Market Towns in the Context of the Regional Disparities of the Kingdom of Hungary around 1500](https://zenodo.org/records/17590965); Katalin Szende, [Continuity and Change in the Urban Network of Hungary in the early Angevin Period](https://www.academia.edu/31104968/Continuity_and_Change_in_the_Urban_Network_of_Hungary_in_the_early_Angevin_Period_In_Banatica_26_II_Istorie_Cluj_Napoca_Editura_Mega_2016_pp_53_76), *Banatica* 26 II (2016), 53–76, author-hosted paper.
+
+[^31]: Nora Berend, [Hungary in the Eleventh and Twelfth Centuries](https://www.cambridge.org/core/books/abs/new-cambridge-medieval-history/hungary-in-the-eleventh-and-twelfth-centuries/0A6ED3DF33C95C712AD2A8966DE707F8), _The New Cambridge Medieval History_.
+
+[^32]: Beatrix F. Romhányi and Katalin Szende, [Cities, Towns and Market Towns in the Context of the Regional Disparities of the Kingdom of Hungary around 1500](https://zenodo.org/records/17590965); Katalin Szende, [Continuity and Change in the Urban Network of Hungary in the early Angevin Period](https://www.academia.edu/31104968/Continuity_and_Change_in_the_Urban_Network_of_Hungary_in_the_early_Angevin_Period_In_Banatica_26_II_Istorie_Cluj_Napoca_Editura_Mega_2016_pp_53_76), _Banatica_ 26 II (2016), 53–76, author-hosted paper.
 
 [^iceland-fodder]: Joseph Aramini, [Consistent Seeds: Assessing Stability and Changes in Fodder at Farmsteads in Northern Iceland](https://scholarworks.umb.edu/masters_theses/863/), University of Massachusetts Boston MA thesis (2024), publicly available research abstract; the full thesis has restricted campus access.
+
 [^iceland-building]: National Museum of Iceland, [The Turf House Tradition](https://whc.unesco.org/en/tentativelists/5589/), Iceland's UNESCO tentative-list submission, explaining the development from longhouse to passage farmhouse and later gabled forms. This is a nomination document, not a World Heritage inscription.
-[^iceland-food]: Natascha Mehler, [From self-sufficiency to external supply and famine in Iceland](https://histarch.univie.ac.at/fileadmin/user_upload/a_histarch/publikationen/mehler/Mehler_Ruralia_2011.pdf), *Ruralia VIII* (2011), pp.173–186, especially the food-storage discussion and medieval trade chronology.
-[^iceland-cloth]: Michèle Hayeur Smith, [Vaðmál and Cloth Currency in Viking and Medieval Iceland](https://doi.org/10.1093/oso/9780198827986.003.0014), in *Silver, Butter, Cloth: Monetary and Social Economies in the Viking Age* (2018), pp.251–277; publisher's public abstract summarizes the archaeological textile study. Iceland additions checked 1 December 2026.
+
+[^iceland-food]: Natascha Mehler, [From self-sufficiency to external supply and famine in Iceland](https://histarch.univie.ac.at/fileadmin/user_upload/a_histarch/publikationen/mehler/Mehler_Ruralia_2011.pdf), _Ruralia VIII_ (2011), pp.173–186, especially the food-storage discussion and medieval trade chronology.
+
+[^iceland-cloth]: Michèle Hayeur Smith, [Vaðmál and Cloth Currency in Viking and Medieval Iceland](https://doi.org/10.1093/oso/9780198827986.003.0014), in _Silver, Butter, Cloth: Monetary and Social Economies in the Viking Age_ (2018), pp.251–277; publisher's public abstract summarizes the archaeological textile study. Iceland additions checked 1 December 2026.

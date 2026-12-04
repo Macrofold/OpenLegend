@@ -30,7 +30,7 @@ The Onondaga Nation describes children as belonging to their mother's clan, whil
 
 ## 3. Romance, reputation, and the arts of attraction
 
-Murasaki Shikibu's *Tale of Genji*, written in early eleventh-century Japan, joins courtly relationships to ambition, jealousy, Buddhist reflection, and uncertainty about status. Its poetry and calligraphy were part of the story's aesthetic world. The associated *kana* script was strongly connected with women's literary production, and women subsequently participated as readers, artists, calligraphers, and commentators. The surviving work demonstrates that elite women could be central creators of literary culture. It does not describe a normal courtship for every Japanese farmer or artisan.[^7]
+Murasaki Shikibu's _Tale of Genji_, written in early eleventh-century Japan, joins courtly relationships to ambition, jealousy, Buddhist reflection, and uncertainty about status. Its poetry and calligraphy were part of the story's aesthetic world. The associated _kana_ script was strongly connected with women's literary production, and women subsequently participated as readers, artists, calligraphers, and commentators. The surviving work demonstrates that elite women could be central creators of literary culture. It does not describe a normal courtship for every Japanese farmer or artisan.[^7]
 
 Its later history matters too. A printed illustrated edition designed by Yamamoto Shunshō around 1650 made an elite manuscript classic available in a different commercial environment. That edition belongs to the **seventeenth century**, beyond this collection's principal period. A late painting or printed image of an older story can preserve a tradition while also displaying its own era's tastes.[^8]
 
@@ -44,7 +44,7 @@ Two much shorter texts preserve women asking the people they love for a reply. *
 
 ![A manuscript scene of boys sitting on barrels and pretending to joust while other children watch](https://media.getty.edu/iiif/image/8a08def0-f8eb-46ee-a149-fbdb003a5591/full/1000,/0/default.jpg)
 
-*Gillion's Sons in a Mock Joust*, detail, 1464; Lieven van Lathem and David Aubert, Getty Museum, Ms. 111 (2013.46), fol. 60v. This is an original medieval illustration of a literary story, not a photograph of everyday childhood. Image courtesy of Getty; reuse rights not established here.[^11]
+_Gillion's Sons in a Mock Joust_, detail, 1464; Lieven van Lathem and David Aubert, Getty Museum, Ms. 111 (2013.46), fol. 60v. This is an original medieval illustration of a literary story, not a photograph of everyday childhood. Image courtesy of Getty; reuse rights not established here.[^11]
 
 Children's material culture survives unevenly: worn textiles and wooden toys disappear more readily than metal objects. London Museum holds a hollow-cast pewter mounted knight dated around 1300, one of a wider group of surviving medieval metal toys. The Swedish History Museum preserves children's shoes, toy boats, a wooden sword, a toy horse, and bone skates. These objects complicate the familiar claim that children were merely miniature adults. They also show that playthings could be handmade or commercially produced.[^9][^10]
 
@@ -54,12 +54,12 @@ Mortality requires similar care. **Life expectancy at birth is not the expected 
 
 ## 5. Education: institutions, households, and expertise
 
-| Setting | What the evidence demonstrates | What it does not establish |
-|---|---|---|
-| **Song China, 960–1279** | Competitive examinations made literary education an important route into office. Classical learning, policy discussion, and poetry were examined; candidates' names could be concealed and papers recopied to limit recognition.[^13] | That all children attended school, women had equal access, or talent operated independently of wealth. |
-| **Nalanda, especially fifth–thirteenth centuries** | A major Buddhist monastic and scholastic establishment combined residential buildings, shrines, manuscript learning, and traditions of debate. Its organization influenced later Asian monastic centers.[^14] | A modern mass university, universal literacy, or a standard education shared by everyone in South Asia. |
-| **Heian courtly writing** | Women produced major vernacular literature and participated in calligraphic culture.[^7] | That elite literary achievement describes the educational access of all women. |
-| **Haudenosaunee community transmission** | Clan mothers teach customs, supervise ceremonies, and guide people through disputes.[^6] | That education requires a classroom, printed textbook, or alphabetic examination. |
+| Setting                                            | What the evidence demonstrates                                                                                                                                                                                                        | What it does not establish                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Song China, 960–1279**                           | Competitive examinations made literary education an important route into office. Classical learning, policy discussion, and poetry were examined; candidates' names could be concealed and papers recopied to limit recognition.[^13] | That all children attended school, women had equal access, or talent operated independently of wealth.  |
+| **Nalanda, especially fifth–thirteenth centuries** | A major Buddhist monastic and scholastic establishment combined residential buildings, shrines, manuscript learning, and traditions of debate. Its organization influenced later Asian monastic centers.[^14]                         | A modern mass university, universal literacy, or a standard education shared by everyone in South Asia. |
+| **Heian courtly writing**                          | Women produced major vernacular literature and participated in calligraphic culture.[^7]                                                                                                                                              | That elite literary achievement describes the educational access of all women.                          |
+| **Haudenosaunee community transmission**           | Clan mothers teach customs, supervise ceremonies, and guide people through disputes.[^6]                                                                                                                                              | That education requires a classroom, printed textbook, or alphabetic examination.                       |
 
 Song educational expansion also changed the geography of influence. Public and private schools, printing, and examination recruitment opened opportunities beyond the capital, while prosperous regions could invest more heavily in learning. Song Chen's analysis stresses both the expansion of participation and unequal access: an examination system could reduce one kind of inherited advantage while amplifying regional and economic disparities. Many educated men would never obtain a government post.[^15]
 
@@ -69,7 +69,7 @@ Song educational expansion also changed the geography of influence. Public and p
 
 The Geniza's languages show how spoken culture, script, community identity, and religious learning could overlap: Judaeo-Arabic, for example, uses Hebrew script to represent Arabic. A multilingual city need not divide neatly into one language per religious group. The archive's commercial and family correspondence makes ordinary written communication visible alongside scholarly works.[^2]
 
-Constantine the African, a North African monk working in southern Italy in the late eleventh century, adapted an Arabic medical work by ʿAlī ibn al-ʿAbbās al-Majūsī into the Latin *Pantegni*. Surviving manuscripts demonstrate a chain of borrowing and revision rather than the independent invention of a complete medical tradition in each region. Scholarship on twelfth-century copies finds systematic rewriting to clarify the Latin. Translators and copyists therefore affected both access to knowledge and the form in which later readers understood it.[^16][^17]
+Constantine the African, a North African monk working in southern Italy in the late eleventh century, adapted an Arabic medical work by ʿAlī ibn al-ʿAbbās al-Majūsī into the Latin _Pantegni_. Surviving manuscripts demonstrate a chain of borrowing and revision rather than the independent invention of a complete medical tradition in each region. Scholarship on twelfth-century copies finds systematic rewriting to clarify the Latin. Translators and copyists therefore affected both access to knowledge and the form in which later readers understood it.[^16][^17]
 
 **Interpretive note:** give a multilingual character specific competencies. A merchant might conduct transactions in several spoken languages but employ a specialist to draft a formal contract. Fluency, script knowledge, legal terminology, and literary prestige need not travel together. This is a plausible framework for adaptation, not a biography inferred from an anonymous artifact.
 
@@ -97,30 +97,52 @@ The mid-twelfth-century conduit house of St Augustine's Abbey, Canterbury, colle
 
 ## Sources
 
-[^1]: Linda Walton, [“Gendered and Generational Lives,” *Middle Imperial China, 900–1350*](https://www.cambridge.org/core/books/abs/middle-imperial-china-9001350/gendered-and-generational-lives/FBD8D5C6A097795BC1F5F41C23E8CE2B) (Cambridge University Press, 2023), publisher's summary.
-[^2]: Princeton University, [Geniza Lab](https://genizalab.princeton.edu/), [Princeton Geniza Project FAQ](https://geniza.princeton.edu/en/about/faq/), and [“A Handbook for Geniza Research,” *Jewish History* 32 (2019)](https://oar.princeton.edu/bitstream/88435/pr1fb4wk6m/1/HandbookDocumentaryGeniza.pdf), pp. 115–130.
-[^3]: Charles Donahue Jr., [*Law, Marriage, and Society in the Later Middle Ages*, introduction excerpt](https://assets.cambridge.org/97805218/77282/excerpt/9780521877282_excerpt.htm) (Cambridge University Press, 2007).
-[^4]: Miriam Frenkel, [“Family Life in Genizah Society”](https://www.cambridge.org/core/books/abs/cambridge-history-of-judaism/family-life-in-genizah-society/7D1D494F1DB6A81C6427EA23993DF74A), *The Cambridge History of Judaism*, vol. 5 (2021), pp. 540–568; [author-posted chapter](https://www.academia.edu/113849082/Miriam_Frenkel_Family_Life_in_Genizah_Society_in_Phillip_I_Lieberman_ed_The_Cambridge_History_of_Judaism_vol_5_Jews_in_the_Medieval_Islamic_World_Cambridge_Cambridge_University_Press_2021_540_568).
-[^5]: Christian de Pee, [“Marriage and Sexuality in China, 960–1368 CE”](https://www.cambridge.org/core/books/abs/companion-to-crime-and-deviance-in-the-middle-ages/marriage-and-sexuality-in-china-960-1368-ce/8B464134FE236BD3256F5E8185F47D7D), *A Companion to Crime and Deviance in the Middle Ages*, publisher's chapter summary.
+[^1]: Linda Walton, [“Gendered and Generational Lives,” _Middle Imperial China, 900–1350_](https://www.cambridge.org/core/books/abs/middle-imperial-china-9001350/gendered-and-generational-lives/FBD8D5C6A097795BC1F5F41C23E8CE2B) (Cambridge University Press, 2023), publisher's summary.
+
+[^2]: Princeton University, [Geniza Lab](https://genizalab.princeton.edu/), [Princeton Geniza Project FAQ](https://geniza.princeton.edu/en/about/faq/), and [“A Handbook for Geniza Research,” _Jewish History_ 32 (2019)](https://oar.princeton.edu/bitstream/88435/pr1fb4wk6m/1/HandbookDocumentaryGeniza.pdf), pp. 115–130.
+
+[^3]: Charles Donahue Jr., [_Law, Marriage, and Society in the Later Middle Ages_, introduction excerpt](https://assets.cambridge.org/97805218/77282/excerpt/9780521877282_excerpt.htm) (Cambridge University Press, 2007).
+
+[^4]: Miriam Frenkel, [“Family Life in Genizah Society”](https://www.cambridge.org/core/books/abs/cambridge-history-of-judaism/family-life-in-genizah-society/7D1D494F1DB6A81C6427EA23993DF74A), _The Cambridge History of Judaism_, vol. 5 (2021), pp. 540–568; [author-posted chapter](https://www.academia.edu/113849082/Miriam_Frenkel_Family_Life_in_Genizah_Society_in_Phillip_I_Lieberman_ed_The_Cambridge_History_of_Judaism_vol_5_Jews_in_the_Medieval_Islamic_World_Cambridge_Cambridge_University_Press_2021_540_568).
+
+[^5]: Christian de Pee, [“Marriage and Sexuality in China, 960–1368 CE”](https://www.cambridge.org/core/books/abs/companion-to-crime-and-deviance-in-the-middle-ages/marriage-and-sexuality-in-china-960-1368-ce/8B464134FE236BD3256F5E8185F47D7D), _A Companion to Crime and Deviance in the Middle Ages_, publisher's chapter summary.
+
 [^6]: Onondaga Nation, [Clan Mothers](https://www.onondaganation.org/government/clan-mothers/) and [Culture](https://www.onondaganation.org/culture/). Present-day Indigenous institutional explanations; used with the chronological qualification in the text.
-[^7]: Metropolitan Museum of Art, [*The Tale of Genji*: exhibition galleries](https://www.metmuseum.org/exhibitions/listings/2019/tale-of-genji/exhibition-galleries) (2019).
-[^8]: Metropolitan Museum of Art, [Yamamoto Shunshō, *The Illustrated Tale of Genji*, c. 1650](https://www.metmuseum.org/art/collection/search/670914), object 2015.300.39a–x.
+
+[^7]: Metropolitan Museum of Art, [_The Tale of Genji_: exhibition galleries](https://www.metmuseum.org/exhibitions/listings/2019/tale-of-genji/exhibition-galleries) (2019).
+
+[^8]: Metropolitan Museum of Art, [Yamamoto Shunshō, _The Illustrated Tale of Genji_, c. 1650](https://www.metmuseum.org/art/collection/search/670914), object 2015.300.39a–x.
+
 [^9]: London Museum, [Miniature knight on horseback, c. 1300](https://www.londonmuseum.org.uk/collections/v/object-145021/miniature-knight-on-horseback/). The page's broad “Post-Medieval” tag conflicts with its explicit object date; this text follows the date and description.
+
 [^10]: Swedish History Museum, [Children and toys in the Middle Ages](https://historiska.se/en/explore-history/history-hub/children-and-toys-in-the-middle-ages/).
+
 [^11]: Getty, [What Was Life Like for Kids in the Middle Ages?](https://www.getty.edu/news/what-was-life-like-for-kids-in-the-middle-ages/) (2026).
-[^12]: Cambridge Group for the History of Population and Social Structure, [Mortality and life expectancy: King's College, Cambridge c. 1441–c. 1540](https://www.campop.geog.cam.ac.uk/research/projects/kingsmortality/); [“The Poetics of the Life Course,” *The Life Course in Old English Poetry*](https://www.cambridge.org/core/books/life-course-in-old-english-poetry/poetics-of-the-life-course/B81561505696FBDF4C520995DC05AC56), discussion of archaeological age and life expectancy.
+
+[^12]: Cambridge Group for the History of Population and Social Structure, [Mortality and life expectancy: King's College, Cambridge c. 1441–c. 1540](https://www.campop.geog.cam.ac.uk/research/projects/kingsmortality/); [“The Poetics of the Life Course,” _The Life Course in Old English Poetry_](https://www.cambridge.org/core/books/life-course-in-old-english-poetry/poetics-of-the-life-course/B81561505696FBDF4C520995DC05AC56), discussion of archaeological age and life expectancy.
+
 [^13]: Columbia University, Asia for Educators, [Scholar-Officials of the Song](https://afe.easia.columbia.edu/songdynasty-module/confucian-scholar.html).
+
 [^14]: UNESCO World Heritage Centre, [Archaeological Site of Nalanda Mahavihara](https://whc.unesco.org/en/list/1502).
-[^15]: Song Chen, [“The State, the Gentry, and Local Institutions: The Song Dynasty and Long-Term Trends from Tang to Qing”](https://www.cambridge.org/core/journals/journal-of-chinese-history/article/state-the-gentry-and-local-institutions-the-song-dynasty-and-longterm-trends-from-tang-to-qing/98FF05D23838EA992380D13B122A4598), *Journal of Chinese History* (2017).
-[^16]: British Library, [Harley MS 1676: Constantine the African, *Theorica Pantegni*](https://searcharchives.bl.uk/catalog/040-001973223).
-[^17]: [“Switching Style towards Ease in a Medieval Textbook of Medicine: Revision of Constantine the African's Pantegni, Theorica in Twelfth-Century Manuscripts”](https://academic.oup.com/library/article/24/4/415/7492033), *The Library* 24.4 (2023), pp. 415–444, [doi:10.1093/library/fpad037](https://doi.org/10.1093/library/fpad037).
+
+[^15]: Song Chen, [“The State, the Gentry, and Local Institutions: The Song Dynasty and Long-Term Trends from Tang to Qing”](https://www.cambridge.org/core/journals/journal-of-chinese-history/article/state-the-gentry-and-local-institutions-the-song-dynasty-and-longterm-trends-from-tang-to-qing/98FF05D23838EA992380D13B122A4598), _Journal of Chinese History_ (2017).
+
+[^16]: British Library, [Harley MS 1676: Constantine the African, _Theorica Pantegni_](https://searcharchives.bl.uk/catalog/040-001973223).
+
+[^17]: [“Switching Style towards Ease in a Medieval Textbook of Medicine: Revision of Constantine the African's Pantegni, Theorica in Twelfth-Century Manuscripts”](https://academic.oup.com/library/article/24/4/415/7492033), _The Library_ 24.4 (2023), pp. 415–444, [doi:10.1093/library/fpad037](https://doi.org/10.1093/library/fpad037).
+
 [^18]: US National Library of Medicine, [Medicine for Monasteries: Ibn Buṭlān](https://www.nlm.nih.gov/hmd/arabic/mon2.html). The NLM copy is possibly eighteenth century; the author and work are medieval.
+
 [^19]: US National Library of Medicine, [Medicine for the Poor: Ibn al-Jazzār](https://www.nlm.nih.gov/hmd/arabic/mon3.html). The illustrated NLM copy is dated 1648; the work is tenth century.
-[^20]: [“The Practice of Medicine as Seen through the ʿUyūn al-anbāʾ”](https://www.ncbi.nlm.nih.gov/books/NBK623276/?report=printable), scholarly introduction to *A Literary History of Medicine*, translated and edited by Emilie Savage-Smith, Simon Swain, and Geert Jan van Gelder (2020). Search-indexed chapter text was available; the ordinary NCBI page intermittently presented a verification screen.
+
+[^20]: [“The Practice of Medicine as Seen through the ʿUyūn al-anbāʾ”](https://www.ncbi.nlm.nih.gov/books/NBK623276/?report=printable), scholarly introduction to _A Literary History of Medicine_, translated and edited by Emilie Savage-Smith, Simon Swain, and Geert Jan van Gelder (2020). Search-indexed chapter text was available; the ordinary NCBI page intermittently presented a verification screen.
+
 [^21]: Historic England, [Disability in Medieval Hospitals and Almshouses](https://historicengland.org.uk/research/inclusive-heritage/disability-history/1050-1485/hospitals-and-almshouses/). Its local “first hospital” phrasing is not adopted as a worldwide claim.
+
 [^22]: Historic England, [St Augustine's monastic conduit house, list entry 1014577](https://historicengland.org.uk/listing/the-list/list-entry/1014577?section=official-list-entry); English Heritage, [History of St Augustine's Conduit House](https://www.english-heritage.org.uk/visit/places/conduit-house/history/).
+
 [^23]: Historic England, [The water channel and reredorter, Castle Acre Priory](https://historicengland.org.uk/education/schools-resources/educational-images/the-water-channel-and-reredorter-castle-acre-priory-norfolk-plb-k971184).
 
 [^bark-752]: HSE University and the Institute of Slavic Studies of the Russian Academy of Sciences, [Novgorod birch-bark document 752](https://gramoty.ru/birchbark/document/show/novgorod/752/). The catalogue gives 1100–1120 as the conventional date, possibly earlier, and records an earlier stratigraphic estimate. The readings by R. Kovalev and Jos Schaeken differ across a gap.
 
-[^andong-letter]: National Institute of Korean History, [letter of Yi Eung-tae’s wife, historical text and commentary](https://contents.history.go.kr/mobile/hm/view.do?levelId=hm_089_0010). For excavation context, Eun-Joo Lee et al., [“Eung Tae’s tomb: a Joseon ancestor and the letters of those that loved him”](https://doi.org/10.1017/S0003598X00098148), *Antiquity* 83 (2009).
+[^andong-letter]: National Institute of Korean History, [letter of Yi Eung-tae’s wife, historical text and commentary](https://contents.history.go.kr/mobile/hm/view.do?levelId=hm_089_0010). For excavation context, Eun-Joo Lee et al., [“Eung Tae’s tomb: a Joseon ancestor and the letters of those that loved him”](https://doi.org/10.1017/S0003598X00098148), _Antiquity_ 83 (2009).

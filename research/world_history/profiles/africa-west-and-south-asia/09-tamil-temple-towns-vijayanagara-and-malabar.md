@@ -4,23 +4,23 @@
 
 ## Orienting the places and periods
 
-| Place | Local setting | Historical turning point |
-|---|---|---|
-| Thanjavur, present-day Tamil Nadu | Chola royal center in the Kaveri region; temple establishments tied to numerous villages | Rajaraja I's great Shiva temple was inaugurated around 1010; its inscriptions reveal a large network of personnel, property, and provisions.[^1][^2] |
-| Vijayanagara/Hampi, present-day Karnataka | Rugged, relatively dry plateau, with valuable irrigable land beside the Tungabhadra River | The capital expanded from the fourteenth century. Its sack in 1565 drastically changed the metropolitan landscape; the empire's subsequent rulers operated from other centers.[^7][^10] |
-| Kozhikode, historically Calicut, present-day Kerala | Malabar coast, coconut gardens, nearby cultivated country, and access to seasonal ocean traffic | Established Asian trading networks preceded Portuguese arrival in 1498; subsequent attempts to monopolize commerce provoked resistance and redirected routes.[^11][^13] |
+| Place                                               | Local setting                                                                                   | Historical turning point                                                                                                                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thanjavur, present-day Tamil Nadu                   | Chola royal center in the Kaveri region; temple establishments tied to numerous villages        | Rajaraja I's great Shiva temple was inaugurated around 1010; its inscriptions reveal a large network of personnel, property, and provisions.[^1][^2]                                    |
+| Vijayanagara/Hampi, present-day Karnataka           | Rugged, relatively dry plateau, with valuable irrigable land beside the Tungabhadra River       | The capital expanded from the fourteenth century. Its sack in 1565 drastically changed the metropolitan landscape; the empire's subsequent rulers operated from other centers.[^7][^10] |
+| Kozhikode, historically Calicut, present-day Kerala | Malabar coast, coconut gardens, nearby cultivated country, and access to seasonal ocean traffic | Established Asian trading networks preceded Portuguese arrival in 1498; subsequent attempts to monopolize commerce provoked resistance and redirected routes.[^11][^13]                 |
 
 ## Thanjavur: a temple is also an organization of work
 
 ![Tamil inscriptions cut into the stone walls at Thanjavur](https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg/960px-Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg)
 
-*Inscriptions at the Brihadisvara temple, Thanjavur, photographed by Darshanavenugopal in 2022, CC BY-SA 4.0. The temple was founded in the early eleventh century; this photograph illustrates the physical form of its records, not a verified identification of inscription no. 66. [Image record](https://commons.wikimedia.org/wiki/File:Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg).*
+_Inscriptions at the Brihadisvara temple, Thanjavur, photographed by Darshanavenugopal in 2022, CC BY-SA 4.0. The temple was founded in the early eleventh century; this photograph illustrates the physical form of its records, not a verified identification of inscription no. 66. [Image record](https://commons.wikimedia.org/wiki/File:Inscriptions_at_Brihadeeswara_temple_Tanjore_02.jpg)._
 
 Rajaraja's temple served Shiva through offerings, lamps, song, and ceremonial attendance. Worship required food, fuel, cloth, money, and skilled labor. Records on the building's walls make these supplies unusually visible.[^1][^2]
 
 One long personnel inscription, recorded by Rajaraja's twenty-ninth regnal year, names **400 temple women** transferred from other establishments. It assigns houses in named rows and shares of agricultural produce. It also provides for replacing a person who died or left: relatives could inherit the allowance, but the necessary service still had to be supplied by someone qualified. The text connects residential space, kinship, livelihood, and institutional continuity.[^2]
 
-The same record names dance masters, singers in Tamil and Sanskrit, pipe players, drummers, and players of the *vīṇai*, a stringed instrument. Alongside them appear potters for the sacred kitchen, washermen, lamp lighters, accountants, barbers, tailors, carpenters, and metalworkers. These were differentiated roles with different allocations; a temple community contained many more occupations than priest and patron.[^2]
+The same record names dance masters, singers in Tamil and Sanskrit, pipe players, drummers, and players of the _vīṇai_, a stringed instrument. Alongside them appear potters for the sacred kitchen, washermen, lamp lighters, accountants, barbers, tailors, carpenters, and metalworkers. These were differentiated roles with different allocations; a temple community contained many more occupations than priest and patron.[^2]
 
 ### Women's participation and unequal resources
 
@@ -54,7 +54,7 @@ Near the capital, a sixteenth-century inscription records a shrine established b
 
 ![Dancers carved on the Mahanavami platform at Hampi](https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg/960px-Le_Mahavanami_Dibba_%28Hampi%2C_Inde%29_%2814324499053%29.jpg)
 
-*Dancers on the Mahanavami platform, Hampi, a monument developed during the fourteenth–sixteenth centuries. Photograph by Jean-Pierre Dalbéra, 2014, CC BY 2.0. Carved gestures and ornaments are performance imagery, not a record of every resident's clothing. [Image record](https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg).*
+_Dancers on the Mahanavami platform, Hampi, a monument developed during the fourteenth–sixteenth centuries. Photograph by Jean-Pierre Dalbéra, 2014, CC BY 2.0. Carved gestures and ornaments are performance imagery, not a record of every resident's clothing. [Image record](<https://commons.wikimedia.org/wiki/File:Le_Mahavanami_Dibba_(Hampi,_Inde)_(14324499053).jpg>)._
 
 Vijayanagara court dress included the **kabāyi**, a long tunic, and **kullāyi**, a tall cap. Their adoption drew on fashions associated with the wider Islamicate world—that is, the cultural sphere shaped by Islamic societies, including forms used by non-Muslims. Hindu court patrons could wear these garments while maintaining their own devotional affiliations. The combination is visible in sculpture and sixteenth-century paintings, including the Lepakshi murals.[^14]
 
@@ -99,20 +99,34 @@ A cloth-making neighborhood can connect visible fashion to migration, specialize
 ## Sources
 
 [^1]: Archaeological Survey of India, [Great Living Chola Temples](https://asi.nic.in/pages/WorldHeritageCholaTemples), temple foundation and setting. The source's inconsistent regnal-year conversion is not used; the conventional inauguration date is c. 1010.
-[^2]: E. Hultzsch, ed. and trans., *South Indian Inscriptions*, vol. II, [no. 66, Rajarajesvara temple personnel](https://www.whatisindia.com/inscriptions/south_indian_inscriptions/volume_2/no_66_68_outside_of_north_enclosure.html), especially opening terms and paragraphs 403–510. Historical translation hosted by What Is India; its blanket “dancing-girls” label is read alongside Orr's research.
-[^3]: Leslie C. Orr, [*Donors, Devotees, and Daughters of God: Temple Women in Medieval Tamilnadu*](https://academic.oup.com/book/49641) (2000), book abstract and [chapter 2 summary](https://academic.oup.com/book/49641/chapter-abstract/422505080). These public summaries support the limited statements here, not a claim to have read the complete book.
-[^4]: H. Krishna Sastri, *South Indian Inscriptions* 3.201, [digital edition by Emmanuel Francis, DHARMA](https://dharmalekha.info/texts/INSSIIv03p0i0201), Tamil text and translation. Dated to the fourth year of Aditya II Karikala; temple location and the donor's service affiliation are retained.
-[^5]: *South Indian Inscriptions*, vol. II, [no. 6, Kundavai's endowments](https://www.whatisindia.com/inscriptions/south_indian_inscriptions/tanjavur_temple/no.4_6_south_walls_2nd_tier.html), translated provisioning clauses. “Curry” is the historical translation's broad category, not a standardized modern dish.
+
+[^2]: E. Hultzsch, ed. and trans., _South Indian Inscriptions_, vol. II, [no. 66, Rajarajesvara temple personnel](https://www.whatisindia.com/inscriptions/south_indian_inscriptions/volume_2/no_66_68_outside_of_north_enclosure.html), especially opening terms and paragraphs 403–510. Historical translation hosted by What Is India; its blanket “dancing-girls” label is read alongside Orr's research.
+
+[^3]: Leslie C. Orr, [_Donors, Devotees, and Daughters of God: Temple Women in Medieval Tamilnadu_](https://academic.oup.com/book/49641) (2000), book abstract and [chapter 2 summary](https://academic.oup.com/book/49641/chapter-abstract/422505080). These public summaries support the limited statements here, not a claim to have read the complete book.
+
+[^4]: H. Krishna Sastri, _South Indian Inscriptions_ 3.201, [digital edition by Emmanuel Francis, DHARMA](https://dharmalekha.info/texts/INSSIIv03p0i0201), Tamil text and translation. Dated to the fourth year of Aditya II Karikala; temple location and the donor's service affiliation are retained.
+
+[^5]: _South Indian Inscriptions_, vol. II, [no. 6, Kundavai's endowments](https://www.whatisindia.com/inscriptions/south_indian_inscriptions/tanjavur_temple/no.4_6_south_walls_2nd_tier.html), translated provisioning clauses. “Curry” is the historical translation's broad category, not a standardized modern dish.
+
 [^6]: Indira Gandhi National Centre for the Arts, [Brihadisvara inscriptions nos. 4 and 6](https://ignca.gov.in/brhadisvaratemple/VIMAN/INSCRIPTIONS/04.html), summaries of grain, money, endowments, and lending.
+
 [^7]: Carla M. Sinopoli and Kathleen D. Morrison, [“The Vijayanagara Metropolitan Survey: The 1988 Season”](https://paleoecology.uchicago.edu/storage/Sinopoli%20Morrison%20-%201991%20-%20The%20Vijayanagara%20Metropolitan%20Survey%20The%201988%20Season.pdf), 1991; [project description](https://paleoecology.uchicago.edu/vijayanagara-metropolitan-surv/). Local investment in agriculture is the researchers' explanation of the transport and environmental constraints.
-[^8]: Kathleen D. Morrison, [“Archaeologies of flow: Water and the landscapes of Southern India past, present, and future”](https://doi.org/10.1179/2042458215Y.0000000033), *Journal of Field Archaeology* 40 (2015), published abstract and indexed passages on dry agriculture, canals, and gardens.
-[^9]: Carla M. Sinopoli, [“Craft products and craft producers,” *The Political Economy of Craft Production*](https://www.cambridge.org/core/books/abs/political-economy-of-craft-production/craft-products-and-craft-producers/E070D39415EC2B4D030534E5EF4598FB) (2003), chapter 6 public summary.
-[^10]: Kathleen D. Morrison and Carla M. Sinopoli, [“Economic Diversity and Integration in a Pre-Colonial Indian Empire”](https://paleoecology.uchicago.edu/storage/Morrison%20Sinopoli%20-%201992%20-%20Economic%20Diversity%20and%20Integration%20in%20a%20Pre-Colonial%20Indian%20Empire.pdf), *World Archaeology* 23 (1992), 335–352, textile section and site VMS-111.
-[^11]: Geneviève Bouchon, [“Calicut at the Turn of the Sixteenth Century”](https://www.icm.gov.mo/rc/viewer/20013/943), *Review of Culture* (1991), opening reconstruction of the city. Her stated social and commercial arrangements are situated around 1500, not applied unchanged to all earlier Malabar history.
-[^12]: Ma Huan, *Ying-yai Sheng-lan*, trans. J. V. G. Mills (1970), Calicut account, pp. 137–146; excerpt in University of California, [*Sites of Encounter: Calicut*, handout, p. 24](https://s3.amazonaws.com/pnmresources/pID-508/topic-70956/SoE%206%20Calicut%20CDE%20Handout.pdf). Only the primary-source extract is used, not the packet's modern economic calculations.
-[^13]: Sebastian R. Prange, [“‘Measuring by the bushel’: reweighing the Indian Ocean pepper trade”](https://www.mappilaheritagelibrary.com/wp-content/uploads/2020/12/Measuring-by-the-bushel-reweighing-the-Indian-Ocean-pepper-trade.pdf), *Historical Research* 84 (2011), 212–235, especially the Malabar and Kanara networks.
-[^14]: Vijaya Ramaswamy, [“The Culture and Economics of Silk Weaving During the Vijayanagar Era (1336–1646) in South India”](https://www.mprl-series.mpg.de/studies/13/5/index.html), *Seri-Technics* (2020), section 5.4, discussing Phillip B. Wagoner's research on court dress. The chapter's unrelated typographical chronology errors and overly broad modern social generalizations are not adopted.
-[^15]: Duarte Barbosa, [*A Description of the Coasts of East Africa and Malabar*](https://www.victoriainstitutions.com/books/read.php?book=barbosa), translated by Henry E. J. Stanley, Hakluyt Society, 1866; sections on Malabar rulers and Nairs. This is a later web transcription of a historical translation of an early-sixteenth-century account; its prejudicial descriptions are not endorsed.
+
+[^8]: Kathleen D. Morrison, [“Archaeologies of flow: Water and the landscapes of Southern India past, present, and future”](https://doi.org/10.1179/2042458215Y.0000000033), _Journal of Field Archaeology_ 40 (2015), published abstract and indexed passages on dry agriculture, canals, and gardens.
+
+[^9]: Carla M. Sinopoli, [“Craft products and craft producers,” _The Political Economy of Craft Production_](https://www.cambridge.org/core/books/abs/political-economy-of-craft-production/craft-products-and-craft-producers/E070D39415EC2B4D030534E5EF4598FB) (2003), chapter 6 public summary.
+
+[^10]: Kathleen D. Morrison and Carla M. Sinopoli, [“Economic Diversity and Integration in a Pre-Colonial Indian Empire”](https://paleoecology.uchicago.edu/storage/Morrison%20Sinopoli%20-%201992%20-%20Economic%20Diversity%20and%20Integration%20in%20a%20Pre-Colonial%20Indian%20Empire.pdf), _World Archaeology_ 23 (1992), 335–352, textile section and site VMS-111.
+
+[^11]: Geneviève Bouchon, [“Calicut at the Turn of the Sixteenth Century”](https://www.icm.gov.mo/rc/viewer/20013/943), _Review of Culture_ (1991), opening reconstruction of the city. Her stated social and commercial arrangements are situated around 1500, not applied unchanged to all earlier Malabar history.
+
+[^12]: Ma Huan, _Ying-yai Sheng-lan_, trans. J. V. G. Mills (1970), Calicut account, pp. 137–146; excerpt in University of California, [_Sites of Encounter: Calicut_, handout, p. 24](https://s3.amazonaws.com/pnmresources/pID-508/topic-70956/SoE%206%20Calicut%20CDE%20Handout.pdf). Only the primary-source extract is used, not the packet's modern economic calculations.
+
+[^13]: Sebastian R. Prange, [“‘Measuring by the bushel’: reweighing the Indian Ocean pepper trade”](https://www.mappilaheritagelibrary.com/wp-content/uploads/2020/12/Measuring-by-the-bushel-reweighing-the-Indian-Ocean-pepper-trade.pdf), _Historical Research_ 84 (2011), 212–235, especially the Malabar and Kanara networks.
+
+[^14]: Vijaya Ramaswamy, [“The Culture and Economics of Silk Weaving During the Vijayanagar Era (1336–1646) in South India”](https://www.mprl-series.mpg.de/studies/13/5/index.html), _Seri-Technics_ (2020), section 5.4, discussing Phillip B. Wagoner's research on court dress. The chapter's unrelated typographical chronology errors and overly broad modern social generalizations are not adopted.
+
+[^15]: Duarte Barbosa, [_A Description of the Coasts of East Africa and Malabar_](https://www.victoriainstitutions.com/books/read.php?book=barbosa), translated by Henry E. J. Stanley, Hakluyt Society, 1866; sections on Malabar rulers and Nairs. This is a later web transcription of a historical translation of an early-sixteenth-century account; its prejudicial descriptions are not endorsed.
 
 [^yiju-life]: Princeton Geniza Project, [Avraham Ben Yijū](https://geniza.princeton.edu/en/people/avraham-ben-yiju/), biographical record linking his family and documents. It distinguishes residence on the Indian coast, in Yemen, and in Egypt.
 
