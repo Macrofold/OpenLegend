@@ -1,6 +1,24 @@
-# Han China, the eastern Silk Routes, and the centuries after Han
+# From Eastern Zhou and Qin to Han China and its Xiongnu neighbors
 
-**Main window:** Han, conventionally 206 BCE–220 CE; a final section follows changes to c. 600 CE. This is a comparison with the Mediterranean and a study of connected Asian societies. Neither “China” nor the “Silk Road” was a single unchanging territory or institution.
+**Main window:** The earlier cases begin in the Eastern Zhou period in the eighth century BCE. The central sections cover Han China, conventionally 206 BCE–220 CE, and contemporary Xiongnu communities. The final section follows the eastern Silk Routes and religious changes to c. 600 CE.
+
+## Before Han, from a bronze foundry to a county granary
+
+When the Zhou court moved east to **Luoyang in 770 BCE**, regional rulers increasingly governed their own territories. The Spring and Autumn period gave way to the Warring States period, conventionally beginning around 475 BCE. The Zhou royal house ended in 256 BCE, while competition among states continued until **Qin completed its conquests in 221 BCE**. These dates separate a change at one court from the eventual creation of a much larger empire.[^zhou-sequence]
+
+### Guanzhuang and Zeng put bronze to different uses
+
+At **Guanzhuang** in present-day Henan, foundry workers began casting small, spade-shaped bronze coins sometime around **640–550 BCE**. A coin can travel far from the workshop that made it. Here the excavators found two coins alongside pieces of molds and dozens of used and unused clay cores, evidence for minting on site. The cores that formed the hollow handles have closely similar dimensions. Makers could reproduce a recognizable piece of money repeatedly in a workshop. The excavated material leaves open how often a farming family used one to make a purchase.[^guanzhuang]
+
+Farther south, near present-day **Suizhou in Hubei**, the small state of **Zeng** lived under the influence of its powerful neighbor **Chu**. Marquis Yi of Zeng was buried around **433 BCE**. The king of Chu sent a bronze bell bearing an inscription that names the recipient and its intended use in ancestral rites. The gift acknowledged a particular relationship between rulers. The rest of the ensemble depended on people who could cast and tune bells, suspend them alongside rows of stone chimes and play together. Sixty-four bells in this ensemble could each sound two different notes. A painted lacquer case depicts dancing and musicians playing bells and drums.[^zeng]
+
+The tomb's central chamber held the great ensemble, while instruments for a smaller group, including a zither, lay near the marquis's own coffin. The burial preserved different scales of performance within one court. It also contained the coffins of young women. Scholars have suggested that some were court musicians. Their individual occupations and wishes remain unknown.[^zeng]
+
+### A family letter and a county record show what Qin rule asked of people
+
+Around **223 BCE**, during the Qin conquest of Chu, the brothers **Heifu and Jing** sent greetings to their mother and brother Zhong. Heifu had a practical request. His mother could check the price of silk cloth at Anlu and send an unlined outfit if it was affordable. If it was too dear, she should send cash so he could buy cloth where he was stationed and sew it himself. Jing asked after his wife and daughter and entrusted care of their parents to his wife. Preserved on wood in a tomb at **Yunmeng, Hubei**, the letter carries the voices of men who needed clothes, worried about illness or injury, remembered their neighbors and wanted an answer from home.[^qin-letter]
+
+At **Liye in northwestern Hunan**, a well preserved administrative records dated **222–208 BCE**, generally attributed to the archives of Qianling county. Grain issues at Qianling county generated wooden tallies. A clerk named the store, kind and quantity of grain, recipient and officials responsible, allowing someone reviewing the accounts to connect a withdrawal to particular people. The clerks **Gan** and **Fu** laid out this information differently even when recording work by the same team. A fragment probably from a register of convict labor assigns one person to cutting tablets. A granary thus depended on several kinds of work, from preparing writing surfaces to supervising deliveries and keeping a usable account.[^liye]
 
 ## Capitals, provinces, and frontiers
 
@@ -62,9 +80,17 @@ Entertainment required trained bodies and repeated practice. Dance, instrumental
 
 **Writing:** wood and bamboo remained important media. An almanac for 59 BCE found near Dunhuang survives on slips that were originally tied together. Paper existed before the traditional 105 CE date associated with Cai Lun, whose role is better understood through improvements and court promotion than invention from nothing. Its spread was gradual; early paper use does not imply printing, modern cheap books, or universal literacy.[^wood][^paper]
 
-## Exchange, religion, and the world after 220
+## Xiongnu communities, long-distance exchange and later religious change
 
-The Xiongnu were political actors with their own economies, not simply raiders interrupting a Chinese trade road. Archaeology documents herding strategies, local iron production, and elite circulation of Han lacquer and textiles alongside materials from farther west. The route by which an object arrived might involve diplomacy, exchange, redistribution, or conflict.[^xiongnu]
+### Xiongnu households in a northern valley and a western mountain pass
+
+The **Xiongnu** built a steppe polity whose expansion overlapped the Han centuries. Its communities practiced mobile herding and ironworking. Elite networks circulated Han lacquer and textiles alongside objects from farther west. Diplomacy, exchange, redistribution and conflict all offer possible routes by which such goods could travel.[^xiongnu]
+
+In the **Egiin Gol valley of northern Mongolia**, archaeologists recovered wheat, barley and millet from seasonal Xiongnu camps. In a small set of charred wheat and barley grains, strontium values closely matched local plant samples. This supports the researchers' interpretation that people grew at least some of their food in the valley. The distribution of camps, animal remains and plants indicates a seasonal pattern. Some herders gathered in larger groups in the main valley in warm weather and occupied smaller, sheltered sites in tributary valleys in winter. Cultivating grain and moving animals to suitable pasture could be parts of the same valley economy. The proportion of households engaged in each activity remains uncertain.[^egiin]
+
+Farther west, **Shombuuzyn Belchir** overlooked a high mountain pass. Its cemetery spans roughly **50 BCE–210 CE**. Four of the most richly furnished graves examined in one study held women. In one, mourners placed a dismantled wooden cart, a cooking pot and a bronze cauldron beside an older woman. Gold sun and moon emblems decorated her coffin. Other people received smaller stone-lined graves. Transport, cooking equipment and emblems of authority could belong to the same act of remembrance. The grave assemblage records how this woman was honored, while her precise political duties remain unknown.[^xiongnu-pass]
+
+### Western reports and the centuries of divided rule
 
 Chinese accounts of **Da Qin**, associated with Roman territories, combine useful geographical information with hearsay and idealization. The report of envoys arriving in 166 CE is not independent proof of an embassy formally dispatched by Marcus Aurelius. Its own account questions the value of their offerings. Most exchange worked through successive intermediaries and multiple land and sea routes.[^weilue]
 
@@ -77,6 +103,20 @@ Compare the later [Hangzhou dossier](../../../world_history/profiles/east-asia-a
 > **Open Legend interpretation:** A grain register, a dancer's costume, a repairable granary, and a forge's charcoal supply can make an old empire legible without copying its entire political system. The strongest contrast with a later medieval setting is often the organization and concentration of skills, not whether one period knew every supposedly superior invention.
 
 ## Sources and further reading
+
+[^zhou-sequence]: Metropolitan Museum of Art, [China, 1000 B.C.–1 A.D.](https://www.metmuseum.org/it/toah/ht/04/eac), Eastern Zhou, Warring States, Qin and Han chronology. The Zhou dynastic endpoint differs from the end of the Warring States period.
+
+[^guanzhuang]: Hao Zhao and colleagues, [Radiocarbon-dating an early minting site](https://doi.org/10.15184/aqy.2021.94), *Antiquity* 95 (2021), 1161–1178. [The authors' text reproduced by the Vietnam National Museum of History](https://baotanglichsuquocgia.vn/en/Articles/3184/72524/radiocarbon-dating-an-early-minting-site-the-emergence-of-standardised-coinage-in-china.html) describes the coins, cores and mold fragments. The range dates the development of minting at Guanzhuang.
+
+[^zeng]: Hubei Provincial Museum, [Tomb of Marquis Yi of Zeng](https://hbww.org.cn/permanentexhibition/p/5200.html), instruments, Chu gift and painted case. University of Washington, [Warring States Tomb of Marquis Yi](https://depts.washington.edu/chinaciv/archae/tmarmain.htm), burial plan, historical relationship with Chu and possible roles of the women buried there.
+
+[^qin-letter]: [Heifu and Jing's Letter to Zhong and Mother, c. 223 BCE](https://uw.manifoldapp.org/read/chinese-autobiographical-writing/section/820f214a-dc88-46be-81a6-ed533f207d0c), in *Chinese Autobiographical Writing*, University of Washington. Published translation of the fragmentary wooden document. The requests and greetings belong to the surviving letter, whose outcome is unknown.
+
+[^liye]: Thies Staack, [The pragmatics of standardization](https://doi.org/10.1017/S0041977X23000228), *Bulletin of the School of Oriental and African Studies* 86 (2023), 147–173, especially §§2–3. The identification of the tablet-cutting assignment with a convict register is the author's reconstruction.
+
+[^egiin]: William Honeychurch and colleagues, [Multiresource Pastoralism, Dynamic Foodways, and Ancient Statecraft in Mongolia](https://www.mdpi.com/2073-445x/12/9/1715), *Land* 12 (2023), 1715, especially §§3.1 and 5 on grain samples, seasonal settlement evidence and interpretation. The study uses a broad Xiongnu window of c. 250 BCE–150 CE.
+
+[^xiongnu-pass]: Juhyeon Lee and colleagues, [Genetic population structure of the Xiongnu Empire at imperial and local scales](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104459/), *Science Advances* 9 (2023), eadf3904. The section on the two western cemeteries gives the date range and grave contexts. The objects described here belong to Shombuuzyn Belchir grave 7.
 
 [^han]: Metropolitan Museum, [Han Dynasty](https://www.metmuseum.org/essays/han-dynasty-206-b-c-220-a-d), chronology and capitals. Its broad comparison between ancient and modern boundaries is not adopted here.
 

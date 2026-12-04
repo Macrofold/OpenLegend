@@ -1,6 +1,6 @@
 # Nabataea and Arabian water worlds
 
-**Main window:** third century BCE–sixth century CE, with first-millennium BCE South Arabian context. **Places:** Petra/Raqmu in southern Jordan; Hegra in northwestern Arabia; Ma'rib and Sirwah in Yemen. These societies shared routes and some technologies; they were not one kingdom or one timeless desert culture.
+**Main window:** third century BCE–sixth century CE, with first-millennium BCE South Arabian context. **Places:** Petra/Raqmu in southern Jordan; Hegra in northwestern Arabia; Ma'rib, Sirwah and Nashshān in Yemen. These societies shared routes and some technologies; they were not one kingdom or one timeless desert culture.
 
 ## Places with distinct foundations
 
@@ -9,6 +9,7 @@
 | **Petra/Raqmu** | Nabataean royal center, incorporated into the Roman province of Arabia in 106 CE | Sandstone cliffs, steep drainage channels, a built city, cultivated surroundings, caravan traffic, and elaborate water storage. Rock-cut tombs are only one part of it. |
 | **Hegra/al-Hijr** | Southern Nabataean center, especially conspicuous in the first century BCE–first century CE | Monumental tomb façades, inscriptions in several languages, wells, and agricultural activity. Its position connected western Arabian routes with the north. |
 | **Ma'rib and Sirwah** | Centers of the kingdom of Saba, especially eighth century BCE–third century CE | Walled settlements, temples, political inscriptions, and a vast managed oasis dependent on floodwater diversion. Later Himyarite rule belongs to a changed political landscape. |
+| **Nashshān (al-Sawdāʾ)** | Town in the Jawf valley of northern Yemen | Letters, contracts and writing exercises preserved on wood bring the traffic between households and offices into view. |
 
 Petra's annexation is a political date, not the date its people disappeared. The sixth-century archives and churches discussed below make that distinction unusually clear.[^amnh][^hegra][^saba]
 
@@ -19,6 +20,16 @@ Petra's systems combined springs, rock-cut channels, pipes, cisterns, and storag
 This landscape supported occupations often missing from a merchant-city illustration: channel cutters, plasterers, pipe makers, carriers, cultivators, and people organizing maintenance. Those roles follow from the installations; their precise employment contracts are not preserved. Water access was simultaneously a technical, economic, and political resource.
 
 At **Ma'rib**, irrigation was associated with a much larger cultivated oasis. A dam and networks of sluices and channels directed seasonal water toward fields north and south of the city. The system accumulated construction and repairs over centuries. Sabaean power rested on agriculture as well as incense traffic; temples at Awam and Bar'an, and the fortified center of Sirwah, disclose a settled institutional landscape. “Arabia” therefore cannot be illustrated solely with mobile herders and empty sand.[^saba][^marib-dam]
+
+## Letters and legal obligations in the Jawf
+
+Someone sending a message in ancient South Arabia could take a short length of palm-leaf stalk or another piece of wood and cut small, flowing letters into it with a stylus. Many such documents are reported from **Nashshān**, at present-day al-Sawdāʾ. Some were written elsewhere and kept there. The surviving wooden texts span centuries and include receipts, contracts, inquiries to oracles and letters addressed to particular people.[^jawf-sticks][^jawf-deed]
+
+In one letter, **Rathadʾīl** wants news from two correspondents. He invokes the gods ʿAthtar and Almaqah, then turns to provisions. If the recipients pick up sesame from a camel rider's home, they should also collect a bag of flour from another named contact. His list includes salt and lentils. Anyone following his directions had to know where the rider lived and whom to ask for the flour. These errands came with personal greetings, divine blessings and a request to write back. A separate fourth-century CE letter orders officials at nearby **Nashq** to let two named people carry out their assignment. Here, too, a sender is waiting for news.[^jawf-letters]
+
+A deed originating in the **central Yemeni highlands** around the middle of the third century CE shows what an archive could mean for one family. Written around a piece of juniper, it names twin girls, **ʾAmatʾabīhā and Marsūʿat**. A man transferred authority over them to a member of their mother's kin group. The deed gave him power to direct their labor, sell them or exchange them, and extended the terms to their descendants. A professional scribe wrote the body of the document. The donor added his own name and signature in a different hand. The girls' names survive, but the document records the decision of the adults who claimed power over them.[^jawf-deed]
+
+Other records bear deliberate cuts across the writing. Once a debt or claim was settled, scoring the surface or breaking the stick could mark the document as canceled. Some canceled records were kept alongside writing exercises. Epigrapher Peter Stein suggests that old deeds supplied models for training scribes.[^jawf-sticks]
 
 ## Markets, caravans, and local production
 
@@ -60,6 +71,9 @@ For the later comparison, see [North Africa and West Asia](../../../world_histor
 [^hegra]: UNESCO, [*Hegra Archaeological Site*](https://whc.unesco.org/en/list/1293), monuments, inscriptions, wells, and setting.
 [^saba]: UNESCO, [*Landmarks of the Ancient Kingdom of Saba, Marib*](https://whc.unesco.org/en/list/1700/), historical and archaeological description.
 [^marib-dam]: UNESCO nomination documentation, [*Landmarks of the Ancient Kingdom of Saba*](https://whc.unesco.org/document/191749), dam and oasis development. Individual engineering phases should be dated separately.
+[^jawf-sticks]: Peter Stein, [“Carved, Signed, Crossed Out — Documents on Wooden Sticks from Ancient South Arabia”](https://anetoday.org/stein-arabia-documents/) (2022), on writing materials, the reported Nashshān find, document types and the proposed use of canceled documents in scribal education.
+[^jawf-letters]: Christian Julien Robin, [“Before Ḥimyar”](https://academic.oup.com/book/12636/chapter/162564846), in Greg Fisher, ed., *Arabs and Empires before Islam* (2015), translated documents 2.22 (X.BSB 139, fourth century CE) and 2.23 (YM 11729, a request for provisions). Robin gives al-Sawdāʾ as the likely findspot of each. The food request lacks a firm date here.
+[^jawf-deed]: Peter Stein, University of Hamburg Centre for the Study of Manuscript Cultures, [“Was there a slave trade in southern Arabia in pre-Islamic times?”](https://www.csmc.uni-hamburg.de/publications/aom/mom/45-en.html), description and facsimiles of Bavarian State Library, Mon.script.sab. 1 (X.BSB 61). Stein distinguishes the deed's highland origin from its preservation at Nashshān.
 [^hydraulics]: Charles R. Ortloff, [*The Water Supply and Distribution System of the Nabataean City of Petra, Jordan, 300 BC–AD 300*](https://www.cambridge.org/core/journals/cambridge-archaeological-journal/article/abs/water-supply-and-distribution-system-of-the-nabataean-city-of-petra-jordan-300-bc-ad-300/96C92EBE64E36A3DEB7574786AEB36FE), *Cambridge Archaeological Journal* 15 (2005), abstract and research overview.
 [^basel]: University of Basel, [*Petra–Ez Zantur*](https://daw.philhist.unibas.ch/en/classarch/research/research-projects/petra-ez-zantur-jordan/), excavation project and published volumes.
 [^bowl]: Met, [*Open bowl*](https://www.metmuseum.org/art/collection/search/326243), excavation provenance, technique, and interpretation; image visually inspected.

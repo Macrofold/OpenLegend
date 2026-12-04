@@ -1,6 +1,6 @@
-# Mesoamerican and Andean contemporaries
+# Mesoamerican, Caribbean, and Andean contemporaries
 
-**Core setting:** selected societies in Mexico, Central America, and the Andes, chiefly the last centuries BCE–600 CE. These are contemporaries of the Mediterranean civilizations, not an extension of the Roman trading world. No Roman contact with these societies is asserted. Their own connections were substantial, but central Mexico, Maya regions, Peru's northern coast, its southern valleys, and the Andean highlands require separate accounts.
+**Core setting:** selected societies in Mexico, Central America, the Caribbean islands, and the Andes, chiefly the last centuries BCE–600 CE. These are contemporaries of the Mediterranean civilizations, not an extension of the Roman trading world. No Roman contact with these societies is asserted. Their own connections were substantial, but central Mexico, Maya regions, the Antilles, Peru's northern coast, its southern valleys, and the Andean highlands require separate accounts.
 
 ## What belongs together—and what does not
 
@@ -9,6 +9,7 @@
 | Central Mexico            | Teotihuacan's monumental core, neighborhoods, and residential compounds              | The city's name and familiar monument names come from later traditions; its population and government remain subjects of research |
 | Maya regions              | Early Classic courts, writing, ritual objects, and relationships with central Mexico | “Maya” does not name a single empire; much famous painted pottery and many surviving monuments are later than 600                 |
 | El Salvador               | Joya de Cerén's households, gardens, and fields                                      | A comparison at or just beyond the endpoint: sources give c. 600 or c. 660 for its burial by eruption                             |
+| Caribbean islands | Maisabel and Vieques in Puerto Rico, and Pearls in Grenada | Each assemblage has its own dates. Occupation at Maisabel and activity at Pearls continued beyond 600 CE. |
 | Northern Peru             | Moche coastal valleys and Huacas de Moche                                            | Moche developments differ by valley; objects dated 600–800 cannot establish fifth-century life                                    |
 | Southern Peru             | Paracas textiles, Nasca ceramics, and Cahuachi                                       | Distinct traditions and phases, not a generic “Inca” past                                                                         |
 | Southern Andean highlands | Pucara and other early centers                                                       | Later Wari and Tiwanaku political systems should not be imported wholesale into the early centuries CE                            |
@@ -52,6 +53,22 @@ Plant remains show food and manufacturing together. Maize, beans, chili, cacao, 
 Fields outside the village add another scale. Excavated planting beds demonstrate intensive manioc cultivation in addition to maize and household gardens. The discovery is a reminder that poorly preserved root crops can be underestimated when histories rely mainly on surviving seeds. Field layout and maintenance also raised questions about cooperation among households. The excavators' inference of local organization should not become certainty that the village paid no obligations to wider powers.[^manioc]
 
 Cerén's preserved quantities of tools and goods differ between households. Published work discusses concentrations of spindle whorls in one group and water jars and firewood in another. That suggests differences in production or service within the village, rather than every family independently performing all tasks in equal amounts.[^abundance]
+
+## Caribbean island communities at Maisabel, Vieques, and Pearls
+
+**Maisabel**, on the north-central coast of Puerto Rico, was home to successive generations from approximately 200 BCE to 1200 CE. Its residential area, central burial and gathering space, and mounds of discarded material give the village a recognizable layout. Potters had several local environments to draw on. Within a kilometer were clay deposits near the Río Cibuco and its mangrove swamp. Even as pottery styles changed, chemical comparison of excavated sherds indicates a strong local component in vessel production. The wider settlement history extends well beyond this chapter's window.[^maisabel]
+
+What went into a pot or onto a cooking surface? Early Ceramic Age artifacts at Maisabel carried microscopic traces of manioc. Across the deposits studied at Maisabel and a second Puerto Rican site, researchers also found evidence of maize, chile pepper, and arrowroot. The residues help identify ingredients that would otherwise be difficult to see once the food had been eaten and a vessel discarded.[^plants-pr] On nearby **Vieques**, investigators approached a similar question through ten preserved human fecal samples from La Hueca at Sorcé. The two groups of samples were dated by associated finds to approximately 230–395 and 245–600 CE. Among the plant signals were maize, sweet potato, and peanut. The material was pooled for analysis, so these findings describe foods available to people at the settlement without reconstructing any individual's menu. Together the studies offer a fuller picture of island meals than the familiar association of a clay griddle with cassava bread alone.[^vieques]
+
+Farther south, **Pearls on Grenada** brings a different kind of work into focus. Excavated domestic refuse included plain pottery, animal and plant remains, and beads. In another area, stoneworking debris, a worn drill bit, and a sharpening stone point to bead making. The dates of approximately 370–770 CE come from shells in one refuse deposit. They place activity on both sides of this collection's endpoint and leave the dates of many individual objects open.[^pearls]
+
+![Eleven labeled examples of stone beads and pendants from Pearls, including purple, orange, turquoise, and green pieces, with a centimeter scale](https://media.springernature.com/lw685/springer-static/image/art%3A10.1007%2Fs12520-019-01001-4/MediaObjects/12520_2019_1001_Fig2_HTML.png)
+
+Figure 2 in Catarina Guzzo Falci and colleagues’ 2020 study groups ornaments by stone. Compare the purple amethyst bead (a), the perforated orange carnelian piece (c), and the green carved nephrite pendant (i). These are objects from a modern collection, arranged for comparison. [Source](https://doi.org/10.1007/s12520-019-01001-4) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Figure unmodified.
+
+A necklace or pendant could have a life beyond the workshop. In the collection studied, many quartz ornaments showed little evidence of wear, while nearly all the examined nephrite pieces showed signs of use. The authors suggest that makers produced some quartz ornaments for exchange and that people wore some of the other pieces at Pearls itself. Heavy disturbance and collecting at the site have separated many ornaments from their original surroundings. The surviving differences in stone, handiwork, and wear are clearer than the identity or rank of a particular wearer.[^pearls]
+
+For the later period, [En Bas Saline on Hispaniola and Caguana in Puerto Rico](../../../world_history/regions/12-mesoamerica-and-andes.md#6-caribbean-maritime-societies) show how Caribbean settlements, food supplies, and public spaces developed in subsequent centuries.
 
 ## Moche valleys: farming, marine resources, and skilled urban work
 
@@ -134,3 +151,11 @@ For Open Legend, the optional lesson is the richness of social organization with
 [^cahuachi]: Nathalie Boucherie et al., [“Characterisation of materials and techniques in first archaeological findings of Nasca wall paintings”](https://www.nature.com/articles/s40494-021-00535-y), _Heritage Science_ (2021). Excavated material evidence from Cahuachi.
 
 [^pucara]: Metropolitan Museum of Art, [_The Andean Tunic, 400 BCE–1800 CE_, exhibition overview](https://www.metmuseum.org/exhibitions/listings/2011/the-andean-tunic-400-bce1800-ce). Pucara and geographically distinct early textile traditions.
+
+[^maisabel]: Peter E. Siegel and colleagues, [study of pottery production at Maisabel and HU-7](https://www.floridamuseum.ufl.edu/wp-content/uploads/sites/44/2017/04/siegel_etal.pdf), *Journal of Caribbean Archaeology*, Special Publication 2 (2008), site descriptions, results, and conclusions. The excavators distinguish settlement phases across fourteen centuries and analyze the clays and compositions of pots from the two sites.
+
+[^plants-pr]: Peter E. Siegel and Deborah M. Pearsall, [“Plant resource diversity in the ethnobotanical record of precolonial Puerto Rico”](https://doi.org/10.1016/j.jas.2023.105859), *Journal of Archaeological Science* (2023). Publisher abstract and available text consulted. The authors distinguish early Maisabel finds from the wider assemblage spanning both early and late deposits.
+
+[^vieques]: Jelissa Reynoso-García and colleagues, [“Edible flora in pre-Columbian Caribbean coprolites”](https://doi.org/10.1371/journal.pone.0292077), *PLOS ONE* 18 (2023), archaeological samples and results. Dating relies on associated material. The study pooled six samples from one archaeological context and four from the other. Plant identification establishes neither a recipe nor how often a food was eaten.
+
+[^pearls]: Catarina Guzzo Falci and colleagues, [“Lapidary production in the eastern Caribbean”](https://doi.org/10.1007/s12520-019-01001-4), *Archaeological and Anthropological Sciences* 12 (2020), site history, methods, figure 2, and wear study. The paper distinguishes excavated workshop evidence from the much larger unsystematically collected group attributed to Pearls.
