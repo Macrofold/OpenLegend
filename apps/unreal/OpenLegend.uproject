@@ -16,21 +16,7 @@
     { "Name": "HairStrands", "Enabled": true },
     { "Name": "HairStrandsMutable", "Enabled": true },
     { "Name": "IKRig", "Enabled": true },
-    { "Name": "ControlRig", "Enabled": true },
-    { "Name": "MetaHumanCharacter", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "MetaHuman", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "MetaHumanSDK", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "DNACalib", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "ChaosClothAssetDataflowNodes", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "ChaosClothAssetUsdDataflowNodes", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "ChaosOutfitAsset", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "MutableDataflow", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "Interchange", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "InterchangeEditor", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "InterchangeAssets", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "InterchangeOpenUSD", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "MovieRenderPipeline", "Enabled": true, "TargetAllowList": ["Editor"] }
+    { "Name": "ControlRig", "Enabled": true }
   ],
   "TargetPlatforms": ["Windows", "Mac"]
 }
