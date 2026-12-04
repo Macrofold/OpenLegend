@@ -176,6 +176,18 @@ def _resolve_wsl_js_cwd():
     return _win_to_wsl_path(REPO)
 
 
+def _uses_wsl_js(tool_name, env):
+    return (
+        shutil.which(tool_name, path=env.get("PATH")) is None
+        and sys.platform == "win32"
+        and shutil.which("wsl.exe") is not None
+    )
+
+
+def _js_path(value, tool_name, env):
+    return _win_to_wsl_path(value) if _uses_wsl_js(tool_name, env) else str(value)
+
+
 def run_js_tool(tool_name, arguments, *, env, stdout, stderr=subprocess.STDOUT, timeout=None, capture_text=False):
     native = shutil.which(tool_name, path=env.get("PATH"))
     if native:
@@ -444,8 +456,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         (work / f"{module}.ts").write_text(capture("git", "-C", REPO, "show", f"{revision}:{source}"),
                                            encoding="utf-8")
     parts = work / "mercenary-source.json"
-    parts.write_text(json.dumps({"body": models["mercenary-model"], **{
-        key: str(workspace / source) for key, source in mercenary.items()
+    parts.write_text(json.dumps({"body": _js_path(models["mercenary-model"], "node", env), **{
+        key: _js_path(workspace / source, "node", env) for key, source in mercenary.items()
     }}), encoding="utf-8")
     assembled = work / "Peacock.glb"
     result = run_js_tool("node", [str(project / MERCENARY_IMPORT), str(parts), str(assembled)],
@@ -613,7 +625,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         # browser's 32-pixel control to the kit's designed face before slicing.
         scale = 32 / kit["parts"]["crest.button-normal"]["designSize"][1]
         size = [round(width * scale), round(height * scale)]
-        crest_images[state] = {"path": str(workspace / source), "size": size}
+        crest_images[state] = {"path": _js_path(workspace / source, "node", env), "size": size}
         crest_bindings.append("|".join((state, *(str(value) for value in (*size, *margins)))))
     crest_plan = work / "crest-images.json"
     crest_plan.write_text(json.dumps(crest_images), encoding="utf-8")
@@ -905,7 +917,13 @@ def build(options):
         "recipeSha256": digest(Path(__file__)),
         "plugins": {
             plugin: digest(engine / "Plugins" / plugin)
-            for plugin in (*PLUGINS, *(() if options.without_art else (*ART_PLUGINS, *STUDIO_EDITOR_PLUGINS)))
+            for plugin in (
+                *PLUGINS,
+                *(() if options.without_art else (
+                    *ART_PLUGINS,
+                    *(p for p in STUDIO_EDITOR_PLUGINS if (engine / "Plugins" / p).is_file()),
+                )),
+            )
         },
     }
     output.mkdir(mode=0o700)

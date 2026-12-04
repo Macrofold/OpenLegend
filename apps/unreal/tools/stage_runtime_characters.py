@@ -260,12 +260,19 @@ def _ue_sanitize(receipt_path: Path) -> None:
     r_card.set_editor_property("default_value", 0.48)
     tex_card = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionTextureSampleParameter2D, -460, 180)
     tex_card.set_editor_property("parameter_name", "CoverageTexture")
+    use_alpha_param = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionScalarParameter, -460, 380)
+    use_alpha_param.set_editor_property("parameter_name", "UseAlphaChannel")
+    use_alpha_param.set_editor_property("default_value", 0.0)
+    cov_lerp = mel.create_material_expression(mm_hair_cards, unreal.MaterialExpressionLinearInterpolate, -200, 220)
     white_tex = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     if white_tex is not None:
         tex_card.set_editor_property("texture", white_tex)
     mel.connect_material_property(c_card, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(r_card, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    mel.connect_material_property(tex_card, "R", unreal.MaterialProperty.MP_OPACITY_MASK)
+    mel.connect_material_expressions(tex_card, "R", cov_lerp, "A")
+    mel.connect_material_expressions(tex_card, "A", cov_lerp, "B")
+    mel.connect_material_expressions(use_alpha_param, "", cov_lerp, "Alpha")
+    mel.connect_material_property(cov_lerp, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     mel.set_material_usage(mm_hair_cards, unreal.MaterialUsage.MATUSAGE_HAIR_STRANDS)
     mel.set_material_usage(mm_hair_cards, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
     mel.recompile_material(mm_hair_cards)
@@ -373,9 +380,13 @@ def _ue_sanitize(receipt_path: Path) -> None:
             tex_struct = c.get_editor_property("textures")
             tex_list = list(tex_struct.get_editor_property("textures"))
             new_tex = [_localize_asset(t) if t is not None else None for t in tex_list]
-            for nt in new_tex:
-                if nt is not None and ("RootUVSeedCoverage" in nt.get_name() or "CardsAtlas_Attribute" in nt.get_name()):
-                    localized_card_cov[ga_name] = nt
+            for nt_idx, nt in enumerate(new_tex):
+                if nt is not None:
+                    print(f"[stage_runtime_characters] {ga_name} card_tex[{nt_idx}] = {nt.get_name()}", flush=True)
+                    nm = nt.get_name()
+                    if "Coverage" in nm or "Opacity" in nm or "CardsAtlas_Attribute" in nm:
+                        if ga_name not in localized_card_cov or "Coverage" in nm:
+                            localized_card_cov[ga_name] = nt
             tex_struct.set_editor_property("textures", new_tex)
             c.set_editor_property("textures", tex_struct)
         ga.set_editor_property("hair_groups_cards", cards)
@@ -411,6 +422,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
         cov = localized_card_cov.get(ga_key)
         if mi_obj is not None and cov is not None:
             mel.set_material_instance_texture_parameter_value(mi_obj, "CoverageTexture", cov)
+            use_alpha = 1.0 if "RootUVSeedCoverage" in cov.get_name() else 0.0
+            mel.set_material_instance_scalar_parameter_value(mi_obj, "UseAlphaChannel", use_alpha)
             mel.update_material_instance(mi_obj)
             _save(mi_obj)
 
@@ -430,9 +443,11 @@ def _ue_sanitize(receipt_path: Path) -> None:
         _save(gb)
 
     # ------------------------------------------------------------------
-    # 6. Repoint teeth material inside CO_HumanBase & CO_ModularWardrobe and recompile!
+    # 6. Repoint forbidden materials inside CO_HumanBase & CO_ModularWardrobe and recompile!
     # ------------------------------------------------------------------
     teeth_ref_str = f"{mi_teeth.get_class().get_path_name()}'{mi_teeth.get_path_name()}'"
+    lash_ref_str = f"{mi_lash_cards.get_class().get_path_name()}'{mi_lash_cards.get_path_name()}'"
+    clear_ref_str = f"{mm_clear.get_class().get_path_name()}'{mm_clear.get_path_name()}'"
     compiled_cos = {}
     for co_path in (
         "/Game/Characters/HumanMale/Mutable/CO_HumanBase",
@@ -447,9 +462,17 @@ def _ue_sanitize(receipt_path: Path) -> None:
                 parts = str(raw).split("|", 2)
                 if len(parts) == 3 and any(fp in parts[2] for fp in FORBIDDEN_PREFIXES):
                     if parts[0] in ("Material", "ReferenceMaterial"):
-                        lib.set_property_from_text(nd, parts[0], teeth_ref_str)
+                        lower_val = parts[2].lower()
+                        if "teeth" in lower_val:
+                            target_ref = teeth_ref_str
+                        elif "eyelash" in lower_val or "lash" in lower_val:
+                            target_ref = lash_ref_str
+                        else:
+                            target_ref = clear_ref_str
+                        lib.set_property_from_text(nd, parts[0], target_ref)
                         lib.reconstruct_mutable_node(nd)
                         repointed_nodes += 1
+                        print(f"[stage_runtime_characters] Repointed {co_path} node {nd.get_name()}.{parts[0]} -> {target_ref}", flush=True)
         _save(co)
         ok = bool(lib.compile_mutable_object_sync(co, False))
         _save(co)
@@ -511,94 +534,111 @@ def stage_and_sanitize(
         shutil.rmtree(sanitizer_dir)
     sanitizer_dir.mkdir(parents=True)
 
-    # Link target Content into sanitizer project (directory junction on Windows, symlink on POSIX)
-    san_content = sanitizer_dir / "Content"
-    if sys.platform == "win32":
-        subprocess.run(["cmd", "/c", "mklink", "/J", str(san_content), str(target_content)], check=True)
-    else:
-        os.symlink(target_content, san_content, target_is_directory=True)
+    def _unlink_dir_link(link_path: Path) -> None:
+        if not link_path.exists() and not link_path.is_symlink():
+            return
+        if sys.platform == "win32":
+            # os.rmdir removes a Windows NTFS directory junction without touching its target contents.
+            os.rmdir(link_path)
+        else:
+            link_path.unlink()
 
-    # Copy DefaultMutable.ini so 8-bone influences are preserved during Mutable recompilation
-    (sanitizer_dir / "Config").mkdir()
-    (sanitizer_dir / "Config" / "DefaultMutable.ini").write_text(
-        "[/Script/CustomizableObject.CustomizableObjectSettings]\n"
-        "CustomizableObjectNumBoneInfluences=Eight\n",
-        encoding="utf-8",
-    )
+    try:
+        # Link target Content into sanitizer project (directory junction on Windows, symlink on POSIX)
+        san_content = sanitizer_dir / "Content"
+        if sys.platform == "win32":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(san_content), str(target_content)], check=True)
+        else:
+            os.symlink(target_content, san_content, target_is_directory=True)
 
-    # Link prebuilt OpenLegendArtTools plugin ONLY into the temporary offline sanitizer project
-    san_plugins = sanitizer_dir / "Plugins"
-    san_plugins.mkdir()
-    san_art_tools = san_plugins / "OpenLegendArtTools"
-    if sys.platform == "win32":
-        subprocess.run(["cmd", "/c", "mklink", "/J", str(san_art_tools), str(art_tools_plugin)], check=True)
-    else:
-        os.symlink(art_tools_plugin, san_art_tools, target_is_directory=True)
+        # Copy DefaultMutable.ini so 8-bone influences are preserved during Mutable recompilation
+        (sanitizer_dir / "Config").mkdir()
+        (sanitizer_dir / "Config" / "DefaultMutable.ini").write_text(
+            "[/Script/CustomizableObject.CustomizableObjectSettings]\n"
+            "CustomizableObjectNumBoneInfluences=Eight\n",
+            encoding="utf-8",
+        )
 
-    uproj = sanitizer_dir / "SanitizeRuntimeCharacters.uproject"
-    uproj.write_text(
-        json.dumps(
-            {
-                "FileVersion": 3,
-                "Plugins": [
-                    {"Name": name, "Enabled": True}
-                    for name in (
-                        "PythonScriptPlugin",
-                        "EditorScriptingUtilities",
-                        "Mutable",
-                        "MutableClothing",
-                        "HairStrands",
-                        "HairStrandsMutable",
-                        "ChaosCloth",
-                        "ChaosClothAsset",
-                        "ChaosClothAssetEditor",
-                        "RigLogic",
-                        "IKRig",
-                        "ControlRig",
-                        "MetaHumanCharacter",
-                        "ACLPlugin",
-                        "OpenLegendArtTools",
-                    )
-                ],
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+        # Link prebuilt OpenLegendArtTools plugin ONLY into the temporary offline sanitizer project
+        san_plugins = sanitizer_dir / "Plugins"
+        san_plugins.mkdir()
+        san_art_tools = san_plugins / "OpenLegendArtTools"
+        if sys.platform == "win32":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(san_art_tools), str(art_tools_plugin)], check=True)
+        else:
+            os.symlink(art_tools_plugin, san_art_tools, target_is_directory=True)
 
-    receipt_path = work_dir / "runtime_character_stage_receipt.json"
-    driver = sanitizer_dir / "run_sanitize.py"
-    driver.write_text(
-        f"import sys\n"
-        f"from pathlib import Path\n"
-        f"sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})\n"
-        f"from stage_runtime_characters import _ue_sanitize\n"
-        f"_ue_sanitize(Path({str(receipt_path)!r}))\n",
-        encoding="utf-8",
-    )
+        uproj = sanitizer_dir / "SanitizeRuntimeCharacters.uproject"
+        uproj.write_text(
+            json.dumps(
+                {
+                    "FileVersion": 3,
+                    "Plugins": [
+                        {"Name": name, "Enabled": True}
+                        for name in (
+                            "PythonScriptPlugin",
+                            "EditorScriptingUtilities",
+                            "Mutable",
+                            "MutableClothing",
+                            "HairStrands",
+                            "HairStrandsMutable",
+                            "ChaosCloth",
+                            "ChaosClothAsset",
+                            "ChaosClothAssetEditor",
+                            "RigLogic",
+                            "IKRig",
+                            "ControlRig",
+                            "MetaHumanCharacter",
+                            "ACLPlugin",
+                            "OpenLegendArtTools",
+                        )
+                    ],
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
-    cmd = [
-        str(engine_editor_cmd),
-        str(uproj),
-        "-run=pythonscript",
-        f"-Script={driver}",
-        "-unattended",
-        "-nullrhi",
-        "-nosplash",
-        "-nop4",
-        "-nosound",
-        "-stdout",
-        "-FullStdOutLogOutput",
-    ]
-    with log_path.open("wb") as out:
-        proc = subprocess.run(cmd, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=600)
-    if proc.returncode != 0 or not receipt_path.is_file():
-        raise RuntimeError(f"Runtime character sanitization failed (rc={proc.returncode}). See {log_path}")
-    data = json.loads(receipt_path.read_text(encoding="utf-8"))
-    if not data.get("clean"):
-        raise RuntimeError(f"Forbidden editor-plugin dependencies remain: {data.get('forbiddenDependencyLeaks')}")
-    data["copiedFiles"] = copied
-    return data
+        receipt_path = work_dir / "runtime_character_stage_receipt.json"
+        driver = sanitizer_dir / "run_sanitize.py"
+        driver.write_text(
+            f"import sys\n"
+            f"from pathlib import Path\n"
+            f"sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})\n"
+            f"from stage_runtime_characters import _ue_sanitize\n"
+            f"_ue_sanitize(Path({str(receipt_path)!r}))\n",
+            encoding="utf-8",
+        )
+
+        cmd = [
+            str(engine_editor_cmd),
+            str(uproj),
+            "-run=pythonscript",
+            f"-Script={driver}",
+            "-unattended",
+            "-nullrhi",
+            "-nosplash",
+            "-nop4",
+            "-nosound",
+            "-stdout",
+            "-FullStdOutLogOutput",
+        ]
+        with log_path.open("wb") as out:
+            proc = subprocess.run(cmd, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=600)
+        if proc.returncode != 0 or not receipt_path.is_file():
+            raise RuntimeError(f"Runtime character sanitization failed (rc={proc.returncode}). See {log_path}")
+        data = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if not data.get("clean"):
+            raise RuntimeError(f"Forbidden editor-plugin dependencies remain: {data.get('forbiddenDependencyLeaks')}")
+        data["copiedFiles"] = copied
+        return data
+    finally:
+        for link_p in (sanitizer_dir / "Plugins" / "OpenLegendArtTools", sanitizer_dir / "Content"):
+            try:
+                _unlink_dir_link(link_p)
+            except OSError:
+                pass
+        shutil.rmtree(sanitizer_dir, ignore_errors=True)
 
 
 def main() -> int:
