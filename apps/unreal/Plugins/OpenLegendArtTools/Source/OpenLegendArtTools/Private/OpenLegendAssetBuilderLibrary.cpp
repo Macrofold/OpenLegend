@@ -948,15 +948,17 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f(0.85f, 0.85f), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f(0.50f, 0.50f), EnabledAnim);
 
-        // Keep AnimDrive moderate so leg/pelvis collision capsules smoothly push the lower cloak skirt
-        // backward during running strides while preserving crisp drape at rest.
-        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(0.42f, 0.42f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(0.60f, 0.60f), EnabledAnim);
+        // Keep AnimDrive gentle on full capes (SpanZ > 60cm) so leg collision capsules sweep the
+        // trailing skirt freely 35+cm behind running strides without fighting AnimDrive.
+        const float AnimStiff = (SpanZ > 60.f) ? 0.10f : 0.42f;
+        const float AnimDamp = (SpanZ > 60.f) ? 0.28f : 0.60f;
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(AnimStiff, AnimStiff), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(AnimDamp, AnimDamp), EnabledAnim);
 
-        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.34f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.22f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("CollisionThickness")), 0.95f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.22f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.28f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.18f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("CollisionThickness")), 1.25f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.18f, EnabledAnim);
         Properties.AddValue(FName(TEXT("GravityScale")), 0.72f, EnabledAnim);
         Properties.AddValue(FName(TEXT("NumIterations")), 3, EnabledOnly);
         Properties.AddValue(FName(TEXT("NumSubsteps")), 2, EnabledOnly);

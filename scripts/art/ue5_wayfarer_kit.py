@@ -752,9 +752,28 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
                     wf1 = min(max((pf.z - (neck_z5 - 0.18)) / 0.09, 0.0), 1.0)
                     wx1 = 1.0 - min(max((abs(pf.x - sp_x5) - 0.05) / 0.15, 0.0), 1.0)
                     pf.z -= 0.032 * wf1 * wx1; pf.y -= 0.048 * wf1 * wx1
-    wm.clear_morphs_host(ren_o, host_g01, min_clr=0.018, skip_v=clasp_skip, include_basis=True, smooth_iters=3)
-    wm.clear_morphs_host(ren_o, host_g02, min_clr=0.018, skip_v=clasp_skip, include_basis=True, smooth_iters=3)
+    wm.clear_morphs_host(ren_o, host_g01, min_clr=0.024, skip_v=clasp_skip, include_basis=True, smooth_iters=4)
+    wm.clear_morphs_host(ren_o, host_g02, min_clr=0.026, skip_v=clasp_skip, include_basis=True, smooth_iters=4)
+    # Give the upper shoulder yoke & collar (`z > neck_z5 - 0.16`) an extra +10mm upward/forward cushion
+    # so lowered clavicles in Idle/Walk/Run NEVER poke shoulder skin or quilted vest through the cloak collar!
+    base_ck = ren_o.data.shape_keys.key_blocks['Basis']
+    for kb_ck in ren_o.data.shape_keys.key_blocks:
+        for iv_c in range(clasp_start):
+            zb = float(base_ck.data[iv_c].co.z)
+            yb = float(base_ck.data[iv_c].co.y)
+            if zb > neck_z5 - 0.17:
+                wz = min(max((zb - (neck_z5 - 0.17)) / 0.08, 0.0), 1.0)
+                kb_ck.data[iv_c].co.z += 0.011 * wz
+                if yb < sp_y5 + 0.04:
+                    kb_ck.data[iv_c].co.y -= 0.010 * wz
+    ren_o.data.update()
     rh.pin_g05_clasp_to_collar_all_builds(ren_o, clasp_start, jpos, host_g02=host_g02)
+    # Sit the brass ring-pin clasp proudly +10mm forward of the undertunic lacing in every build & pose
+    for kb_cl in ren_o.data.shape_keys.key_blocks:
+        for iv_cl in range(clasp_start, len(ren_o.data.vertices)):
+            kb_cl.data[iv_cl].co.y -= 0.010
+            kb_cl.data[iv_cl].co.z += 0.005
+    ren_o.data.update()
     if (kb_m1 := ren_o.data.shape_keys.key_blocks.get('M100_F000')) is not None:
         for iv_m in range(clasp_start):
             pm = kb_m1.data[iv_m].co

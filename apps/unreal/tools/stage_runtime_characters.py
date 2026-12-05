@@ -276,8 +276,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
         _save(dup)
         return dup
 
-    mm_hair_cards = _make_clean_cards_master("MM_CharacterHairCards", 0.34)
-    mm_brow_cards = _make_clean_cards_master("MM_CharacterEyebrowCards", 0.44)
+    mm_hair_cards = _make_clean_cards_master("MM_CharacterHairCards", 0.04)
+    mm_brow_cards = _make_clean_cards_master("MM_CharacterEyebrowCards", 0.06)
 
     # ------------------------------------------------------------------
     # 4. Replace /MetaHumanCharacter/ material slots on SK_HumanMale_Head_LOD0
@@ -500,7 +500,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
     # Calibrate Full Plate steel & chainmail reflectance for live woodland sky & firelight
     mi_mail = unreal.load_asset("/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail")
     if mi_mail is not None:
-        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.84, 0.86, 0.90, 1.0))
+        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.94, 0.96, 1.0, 1.0))
         mel.update_material_instance(mi_mail)
         _save(mi_mail)
     for steel_name in ("MI_p01_TorsoSteel", "MI_p01_LegsSteel", "MI_p01_SabatonsSteel", "MI_p01_GauntletsSteel", "MI_p01_HelmSteel"):
@@ -523,8 +523,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "/Game/Wardrobe/Wayfarer/SK_g05_CloakRender",
             "/Game/Wardrobe/Wayfarer/Materials/MI_g05_CloakWool",
             "spine_05",
-            16.0,
-            0.048,
+            48.0,
+            0.042,
             cloth_phat,
         ),
         (

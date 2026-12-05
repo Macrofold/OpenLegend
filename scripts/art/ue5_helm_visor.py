@@ -236,9 +236,10 @@ def derive_sculpted_open_visor_helm(
         inw_s = (cav_ctr - v_s.co).normalized() if (cav_ctr - v_s.co).length > 1e-4 else Vector((0.0, 1.0, 0.0))
         sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0045)
     for f_o in outer_faces:
-        # Keep continuous dark inner lining behind side cheekguards & skull -> ZERO see-through grey gap beside either cheek!
+        # Keep continuous dark inner lining strictly behind the rear skull/nape (fc_o.y >= h_ctr.y + 0.015)
+        # so ZERO inner-wall cheek flaps or forehead liners protrude into the open face window!
         fc_o = f_o.calc_center_median()
-        if fc_o.y < h_ctr.y - 0.024 and abs(fc_o.x - h_ctr.x) < 0.068 and (z_hd - 0.015) < fc_o.z < (z_hd + 0.095):
+        if fc_o.y < h_ctr.y + 0.015 and (z_hd - 0.025) < fc_o.z < (z_hd + 0.125):
             continue
         ivs_o = [sk_in_map[v.index] for v in reversed(f_o.verts)]
         try:
@@ -353,11 +354,11 @@ def derive_sculpted_open_visor_helm(
             except ValueError:
                 pass
 
-    pivot_h = Vector((h_ctr.x, h_ctr.y - 0.022, z_hd + 0.094))
-    rot_h = Matrix.Rotation(math.radians(-56.0), 3, Vector((1.0, 0.0, 0.0)))
+    pivot_h = Vector((h_ctr.x, h_ctr.y - 0.022, z_hd + 0.098))
+    rot_h = Matrix.Rotation(math.radians(-68.0), 3, Vector((1.0, 0.0, 0.0)))
     for vv in bm_v.verts:
         p_rot = pivot_h + rot_h @ (vv.co - pivot_h)
-        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.055, p_rot.y - 0.006, p_rot.z + 0.016))
+        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.065, p_rot.y - 0.008, p_rot.z + 0.024))
 
     for pin_i, sgn_v in enumerate((-1.0, 1.0)):
         pin_m = (
@@ -398,12 +399,13 @@ def derive_sculpted_open_visor_helm(
         else: cap.data.uv_layers.new(name='UVMap')
         cap.data.uv_layers.active = cap.data.uv_layers['UVMap']
         bm_c = bmesh.new(); bm_c.from_mesh(cap.data); bm_c.normal_update()
-        # Cut ALL front face/eye/temple/forehead faces (`y < h_ctr.y - 0.008 and z < z_hd + 0.114`) cleanly open!
+        # Cut ALL front face/eye/temple/forehead faces cleanly behind the ears (y < h_ctr.y + 0.018)
+        # so ZERO grey arming-cap band crosses the forehead or temples inside the open visor!
         drop_c = [
             f for f in bm_c.faces
             if f.material_index != 0
             or f.calc_center_median().z < float(jpos['neck_01'].z) - 0.006
-            or (f.calc_center_median().y < h_ctr.y - 0.008 and f.calc_center_median().z < z_hd + 0.114)
+            or f.calc_center_median().y < h_ctr.y + 0.018
         ]
         if drop_c and len(drop_c) < len(bm_c.faces) - 20:
             bmesh.ops.delete(bm_c, geom=drop_c, context='FACES')

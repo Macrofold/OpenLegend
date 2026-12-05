@@ -752,7 +752,10 @@ void FMutableCharacterRuntime::SyncGrooms(const FMutableCharacterAssets& Assets,
     const bool bOpenHelm = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("p01_HelmOpen"));
     const bool bHasHood = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl"));
 
-    ConfigureGroomForTier(EyebrowsComp.Get(), Assets.GetEyebrows(), !bClosedHelm, bHighLumen);
+    // Keep lightweight Eyebrows (1,365 curves, <0.05ms) on crisp HairStrands in BOTH tiers so
+    // Economy close-ups never suffer masked-card stippling; heavy scalp Hair (101k curves) switches
+    // cleanly to fast LOD0 Hair Cards in Economy mode.
+    ConfigureGroomForTier(EyebrowsComp.Get(), Assets.GetEyebrows(), !bClosedHelm, true);
     ConfigureGroomForTier(EyelashesComp.Get(), Assets.GetEyelashes(), !bClosedHelm, bHighLumen);
 
     // Hide scalp hair under both closed and open steel armets (knight wears an enclosed coif under steel);

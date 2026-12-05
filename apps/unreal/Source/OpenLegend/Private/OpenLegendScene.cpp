@@ -2041,7 +2041,7 @@ void AOpenLegendScene::RefreshDevHearthLight()
         DevHearthFillLight.Reset();
         return;
     }
-    FVector HearthScenePos = OwnSceneLocation + FVector(120.0, 90.0, 80.0);
+    FVector HearthScenePos = OwnSceneLocation + FVector(120.0, 90.0, 48.0);
     // Prefer the real wayside hearth contact location when present in the scene.
     for (const auto& Entry : Contacts)
     {
@@ -2049,7 +2049,7 @@ void AOpenLegendScene::RefreshDevHearthLight()
         const FString Sub = String(Entry.Value.Projection, TEXT("subtype"));
         if (Kind == TEXT("station") && Sub == TEXT("campfire"))
         {
-            HearthScenePos = ToScene(Entry.Value.Foot) + FVector(0.0, 0.0, 80.0);
+            HearthScenePos = ToScene(Entry.Value.Foot) + FVector(0.0, 0.0, 48.0);
             break;
         }
     }
@@ -2063,9 +2063,10 @@ void AOpenLegendScene::RefreshDevHearthLight()
         Light->SetUseInverseSquaredFalloff(false);
         Light->SetIntensityUnits(ELightUnits::Unitless);
         Light->SetLightFalloffExponent(3.0f);
-        Light->SetIntensity(2.6f);
+        Light->SetIntensity(1.35f);
         Light->SetAttenuationRadius(850.f);
-        Light->SetSourceRadius(32.f);
+        Light->SetSourceRadius(36.f);
+        Light->SpecularScale = 0.10f;
         Light->ShadowBias = 0.45f;
         Light->ShadowSlopeBias = 0.85f;
         Light->SetCastShadows(true);
@@ -2075,7 +2076,7 @@ void AOpenLegendScene::RefreshDevHearthLight()
     Light->SetWorldLocation(HearthScenePos);
 
     // Warm front-3/4 hearth bounce placed at chest/eye height (far enough from grass to avoid
-    // overexposed ground circles and casting clean soft shadows to prevent jawline light-leak streaks).
+    // overexposed ground circles and softly specular-damped to prevent jawline highlight streaks).
     const FQuat HeadingQ = FRotator(0.0, OwnSceneYaw, 0.0).Quaternion();
     const FVector FillPos = OwnSceneLocation + HeadingQ.RotateVector(FVector(245.0, -135.0, 168.0));
     auto* Fill = DevHearthFillLight.Get();
@@ -2088,9 +2089,10 @@ void AOpenLegendScene::RefreshDevHearthLight()
         Fill->SetUseInverseSquaredFalloff(false);
         Fill->SetIntensityUnits(ELightUnits::Unitless);
         Fill->SetLightFalloffExponent(2.0f);
-        Fill->SetIntensity(1.65f);
+        Fill->SetIntensity(2.15f);
         Fill->SetAttenuationRadius(900.f);
         Fill->SetSourceRadius(42.f);
+        Fill->SpecularScale = 0.24f;
         Fill->ShadowBias = 0.50f;
         Fill->ShadowSlopeBias = 0.90f;
         Fill->SetCastShadows(true);
