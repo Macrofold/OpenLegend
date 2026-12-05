@@ -569,13 +569,31 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0135, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0}, smooth_iters=4)
     am.enforce_all_build_head_clearance(torso, head_obj_t, min_clearance_m=0.0115, z_min=float(neck.z) - 0.14)
     # Run outward-only convex steel dome fairing LAST across the FULL torso (`pel.z - 0.16 .. neck.z - 0.01`, 64 passes!)
-    # so `M100_F100` reads as a flawless rigid forged Gothic dome (ZERO clavicle pits/craters, ZERO horizontal belly creases!).
+    # followed by 24 bilateral Laplacian fairing passes on F100 breastplate/clavicle/belly interior vertices so BOTH
+    # outward bumps/pits AND horizontal belly creases iron out into a flawless rigid forged Gothic dome!
     ah.fair_outward_convex_morphs(torso, (float(pel.x), float(pel.y)), ('M000_F100', 'M050_F100', 'M100_F100'), (float(pel.z) - 0.16, float(neck.z) - 0.01), max_abs_x=sh_span * 0.56, iters=64)
-    # On F100 heavy builds, keep lower hip tasset lateral flare compact AND clear arm/forearm sleeves +3.4cm laterally
-    # outward so armored forearms/gauntlets hang cleanly OUTSIDE the heavy knight's hips (ZERO arm-to-hip clipping!).
     base_tp = torso.data.shape_keys.key_blocks['Basis']
+    adj_tp: list[list[int]] = [[] for _ in range(len(base_tp.data))]
+    for ed_t in torso.data.edges:
+        a_t, b_t = ed_t.vertices[0], ed_t.vertices[1]
+        adj_tp[a_t].append(b_t); adj_tp[b_t].append(a_t)
+    f100_dome_vs = [
+        i for i, pt_b in enumerate(base_tp.data)
+        if (float(pel.z) - 0.14) < float(pt_b.co.z) < (float(neck.z) - 0.025)
+        and abs(float(pt_b.co.x) - float(pel.x)) < sh_span * 0.47
+        and adj_tp[i]
+    ]
     for bn_f100 in ('M000_F100', 'M050_F100', 'M100_F100'):
         if (kb_fh := torso.data.shape_keys.key_blocks.get(bn_f100)) is not None:
+            for _ in range(28):
+                nxt_d = {}
+                for iv_d in f100_dome_vs:
+                    nbs_d = adj_tp[iv_d]
+                    avg_d = sum((kb_fh.data[nb].co for nb in nbs_d), Vector()) / float(len(nbs_d))
+                    nxt_d[iv_d] = kb_fh.data[iv_d].co.lerp(avg_d, 0.45)
+                for iv_d, co_d in nxt_d.items():
+                    kb_fh.data[iv_d].co = co_d
+            # Keep lower hip tasset lateral flare compact AND clear arm/forearm sleeves +3.4cm laterally outward!
             for iv_h, pt_b in enumerate(base_tp.data):
                 dx_b = float(pt_b.co.x) - float(pel.x)
                 pf_h = kb_fh.data[iv_h].co
@@ -719,8 +737,22 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     if host_dbl_l is not None:
         ah.clear_morphs_outside_host(legs, host_dbl_l, min_clr=0.0125, smooth_iters=3); bpy.data.objects.remove(host_dbl_l, do_unlink=True)
     ah.enforce_all_build_body_clearance(legs, b_master, min_clearance_m=0.0145, compression_weights={'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0}, ground_sole_zero=True, smooth_iters=4)
-    # Give F100 steel calf greaves +6 mm radial ease so shrunk F100 doublet hose NEVER pierces medial calf greaves!
+    # Keep rigid steel sabaton toe caps (`slot 1`, `z < foot.z + 0.06`) uniformly scaled per build
+    # (ZERO per-toe morph warping on `M100_F100` heavy builds!) + fair F100 steel calf/thigh plate smoothly.
     b_lk = legs.data.shape_keys.key_blocks['Basis']
+    sab_vset = {vi for p in legs.data.polygons if p.material_index == 1 for vi in p.vertices}
+    for bn_all in (*wc.CORNER_BUILDS, 'M050_F100'):
+        if (kb_al := legs.data.shape_keys.key_blocks.get(bn_all)) is not None:
+            sc_sab = 1.035 if 'F100' in bn_all else (1.015 if 'M100' in bn_all else (0.985 if bn_all == 'M000_F000' else 1.0))
+            for iv_s in sab_vset:
+                pt_sb = b_lk.data[iv_s].co
+                sd_sb = 'l' if float(pt_sb.x) >= float(pel_l.x) else 'r'
+                ank_sb = jpos[f'foot_{sd_sb}']
+                kb_al.data[iv_s].co = Vector((
+                    float(ank_sb.x) + (float(pt_sb.x) - float(ank_sb.x)) * sc_sab,
+                    float(ank_sb.y) + (float(pt_sb.y) - float(ank_sb.y)) * sc_sab,
+                    max(0.0, float(pt_sb.z) * sc_sab),
+                ))
     for bn_fl in ('M050_F100', 'M100_F100'):
         if (kb_fl := legs.data.shape_keys.key_blocks.get(bn_fl)) is not None:
             for il_v, pt_lb in enumerate(b_lk.data):

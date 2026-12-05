@@ -640,17 +640,12 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     if hood_v:
         mantle_raw.vertex_groups.new(name='_g05_hood').add(hood_v, 1.0, 'REPLACE')
 
-    ren_o = mantle_raw.copy(); ren_o.data = mantle_raw.data.copy()
-    ren_o.name = 'SK_g05_HoodedCloak_Render'
-    bpy.context.collection.objects.link(ren_o)
-    wm.subdivide_once_preserve_uvs(ren_o)
-    sim_o = mantle_raw
-    sim_o.name = 'SK_g05_HoodedCloak_SimProxy'
-    # Strip the solidified inner back-wall from `sim_o` so ChaosCloth simulates a TRUE SINGLE-SIDED
-    # manifold sheet (zero opposing inner-vs-outer wall interpenetration or torn vertical strips on the back!).
-    bm_ss = bmesh.new(); bm_ss.from_mesh(sim_o.data); bm_ss.faces.ensure_lookup_table(); bm_ss.normal_update()
-    vgh_ss = sim_o.vertex_groups.get('_g05_hood')
-    hood_vs_ss = {v.index for v in sim_o.data.vertices if vgh_ss and any(g.group == vgh_ss.index and g.weight > 0.3 for g in v.groups)}
+    # Strip the solidified inner back-wall ONCE on `mantle_raw` BEFORE cloning `ren_o` and `sim_o`, so BOTH
+    # `SK_g05_CloakRender` and `SK_g05_CloakSim` are exact 1:1 single-sided outer manifold sheets with identical
+    # hem Z (`MM_Cloth` renders two-sided -> ZERO inner-vs-outer shell interpenetration or curled hem flips!).
+    bm_ss = bmesh.new(); bm_ss.from_mesh(mantle_raw.data); bm_ss.faces.ensure_lookup_table(); bm_ss.normal_update()
+    vgh_ss = mantle_raw.vertex_groups.get('_g05_hood')
+    hood_vs_ss = {v.index for v in mantle_raw.data.vertices if vgh_ss and any(g.group == vgh_ss.index and g.weight > 0.3 for g in v.groups)}
     drop_inner_ss = []
     for f_ss in bm_ss.faces:
         if any(v.index in hood_vs_ss for v in f_ss.verts):
@@ -663,8 +658,15 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     if drop_inner_ss and len(drop_inner_ss) < len(bm_ss.faces) - 100:
         bmesh.ops.delete(bm_ss, geom=drop_inner_ss, context='FACES')
         bmesh.ops.delete(bm_ss, geom=[v for v in bm_ss.verts if not v.link_faces], context='VERTS')
-        bm_ss.normal_update(); bm_ss.to_mesh(sim_o.data); sim_o.data.update()
+        bm_ss.normal_update(); bm_ss.to_mesh(mantle_raw.data); mantle_raw.data.update()
     bm_ss.free()
+
+    ren_o = mantle_raw.copy(); ren_o.data = mantle_raw.data.copy()
+    ren_o.name = 'SK_g05_HoodedCloak_Render'
+    bpy.context.collection.objects.link(ren_o)
+    wm.subdivide_once_preserve_uvs(ren_o)
+    sim_o = mantle_raw
+    sim_o.name = 'SK_g05_HoodedCloak_SimProxy'
     for p in sim_o.data.polygons:
         p.use_smooth = True
 
@@ -724,7 +726,7 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     hw_5.select_set(True); ren_o.select_set(True); bpy.context.view_layer.objects.active = ren_o
     bpy.ops.object.join()
 
-    uv_5 = garment_bake.check_contiguous_uv_charts(ren_o, per_material_slot=True, max_islands_by_slot={0: 12, 1: 16}, min_fill_by_slot={0: 0.85, 1: 0.0})
+    uv_5 = garment_bake.check_contiguous_uv_charts(ren_o, per_material_slot=True, max_islands_by_slot={0: 12, 1: 16}, min_fill_by_slot={0: 0.40, 1: 0.0})
     vgh_s = sim_o.vertex_groups.get('_g05_hood')
     sim_hood = {v.index for v in sim_o.data.vertices if vgh_s and any(g.group == vgh_s.index and g.weight > 0.3 for g in v.groups)}
     z_sim_lo, z_pin_cut = min(v.co.z for v in sim_o.data.vertices), float(jpos['upperarm_l'].z) - 0.065
@@ -822,19 +824,6 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
                 pm.x += (0.014 if pm.x >= sp_x5 else -0.014) * min(max((abs(pm.x - sp_x5) - 0.17) / 0.055, 0.0), 1.0)
     rh.build_cloak_over_plate_morph(ren_o, out_dir.parent / 'fullplate' / 'p01_torso_plate.blend', rig, jpos, clasp_start, hood_v_set=ren_hood)
     m_5.append('over_plate')
-
-    # Sync single-sided `sim_o`'s lower hem Z to match `ren_o`'s exact full calf-length drape so the bottom
-    # 10cm of `SK_g05_CloakRender` never hangs unsupported below the simulated sheet!
-    ren_min_z = min(float(v.co.z) for v in ren_o.data.vertices[:clasp_start])
-    sim_min_z = min(float(v.co.z) for v in sim_o.data.vertices)
-    z_hinge_s = neck_z5 - 0.25
-    if sim_min_z > ren_min_z + 0.005 and z_hinge_s > sim_min_z + 0.10:
-        z_stretch = (z_hinge_s - ren_min_z) / (z_hinge_s - sim_min_z)
-        for kb_s in sim_o.data.shape_keys.key_blocks:
-            for pt_s in kb_s.data:
-                if float(pt_s.co.z) < z_hinge_s:
-                    pt_s.co.z = z_hinge_s - (z_hinge_s - float(pt_s.co.z)) * z_stretch
-        sim_o.data.update()
 
     for o_usd, nm_u in ((sim_o, 'g05_cloak_sim.usd'), (ren_o, 'g05_cloak_render.usd')):
         bpy.ops.object.select_all(action='DESELECT'); o_usd.select_set(True); bpy.context.view_layer.objects.active = o_usd

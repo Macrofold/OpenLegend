@@ -433,9 +433,9 @@ def derive_sculpted_open_visor_helm(
         else: cap.data.uv_layers.new(name='UVMap')
         cap.data.uv_layers.active = cap.data.uv_layers['UVMap']
         bm_c = bmesh.new(); bm_c.from_mesh(cap.data); bm_c.normal_update()
-        # Carve a clean medieval arming-coif face oval (keeping forehead hairline `z >= z_hd + 0.068`,
-        # temples, ears, and outer cheeks `|x - h_ctr.x| >= 0.056` snugly wrapped in padded dark charcoal
-        # coif cloth -> ZERO bald forehead into hollow cave AND ZERO bright hollow cheek light gap!).
+        # Carve a clean medieval arming-coif face oval centered on actual face/eye anatomy (`eye_ctr = z_hd + 0.0636`,
+        # `brow_top = z_hd + 0.0992`): exposes chin, mouth, nose, eyes, and eyebrows 100% cleanly (`z_hd - 0.026 .. z_hd + 0.110`)
+        # while snugly wrapping the upper forehead hairline, temples, ears, and outer cheeks (`|x| >= 6.8cm`) in dark cloth!
         drop_c = []
         for f in bm_c.faces:
             fc_c = f.calc_center_median()
@@ -443,9 +443,8 @@ def derive_sculpted_open_visor_helm(
                 drop_c.append(f)
                 continue
             if fc_c.y < h_ctr.y + 0.015:
-                # Oval cutout exposing eyebrows, eyes, nose, cheeks, mouth, chin cleanly
-                nx_e = (fc_c.x - h_ctr.x) / 0.062
-                nz_e = (fc_c.z - (z_hd + 0.010)) / 0.058
+                nx_e = (fc_c.x - h_ctr.x) / 0.070
+                nz_e = (fc_c.z - (z_hd + 0.042)) / 0.068
                 if (nx_e * nx_e + nz_e * nz_e) < 1.0:
                     drop_c.append(f)
         if drop_c and len(drop_c) < len(bm_c.faces) - 20:

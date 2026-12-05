@@ -497,6 +497,13 @@ def _ue_sanitize(receipt_path: Path) -> None:
             )
             print(f"[stage_runtime_characters] Built {cloth_phat.get_path_name()} ({cloth_phat_res})", flush=True)
 
+    # Ensure MM_Cloth renders two-sided so single-sided ChaosCloth capes show clean dark wool inside & outside!
+    mm_cloth_rt = unreal.load_asset("/Game/Characters/Materials/MM_Cloth")
+    if mm_cloth_rt is not None:
+        mm_cloth_rt.set_editor_property("two_sided", True)
+        mel.recompile_material(mm_cloth_rt)
+        _save(mm_cloth_rt)
+
     # Calibrate Full Plate steel & chainmail reflectance for live woodland sky & firelight
     mi_mail = unreal.load_asset("/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail")
     if mi_mail is not None:
