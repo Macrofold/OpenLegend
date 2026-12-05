@@ -593,6 +593,18 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                     nxt_d[iv_d] = kb_fh.data[iv_d].co.lerp(avg_d, 0.45)
                 for iv_d, co_d in nxt_d.items():
                     kb_fh.data[iv_d].co = co_d
+            # Uniformly expand the smoothed F100 front/back dome +16mm radially outward so Laplacian
+            # smoothing NEVER shrinks the steel cuirass back onto `SK_p01_ArmingDoubletMail` (ZERO
+            # clavicle chainmail flecks AND ZERO lower-abdomen seam sliver!).
+            for iv_d in f100_dome_vs:
+                pf_d = kb_fh.data[iv_d].co
+                rv_d = Vector((float(pf_d.x) - float(pel.x), float(pf_d.y) - float(pel.y), 0.0))
+                if rv_d.length > 0.04:
+                    wz_d = math.sin(math.pi * min(max((float(base_tp.data[iv_d].co.z) - (float(pel.z) - 0.14)) / max((float(neck.z) - 0.025) - (float(pel.z) - 0.14), 0.1), 0.0), 1.0))
+                    # Bias outward push stronger on front chest & belly (`y < pel.y`)
+                    wf_d = 0.018 if float(pf_d.y) < float(pel.y) else 0.008
+                    pf_d.x += (rv_d.x / rv_d.length) * (wf_d * (0.45 + 0.55 * wz_d))
+                    pf_d.y += (rv_d.y / rv_d.length) * (wf_d * (0.45 + 0.55 * wz_d))
             # Keep lower hip tasset lateral flare compact AND clear arm/forearm sleeves +3.4cm laterally outward!
             for iv_h, pt_b in enumerate(base_tp.data):
                 dx_b = float(pt_b.co.x) - float(pel.x)

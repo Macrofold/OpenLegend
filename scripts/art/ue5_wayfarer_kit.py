@@ -640,9 +640,10 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     if hood_v:
         mantle_raw.vertex_groups.new(name='_g05_hood').add(hood_v, 1.0, 'REPLACE')
 
-    # Strip the solidified inner back-wall ONCE on `mantle_raw` BEFORE cloning `ren_o` and `sim_o`, so BOTH
-    # `SK_g05_CloakRender` and `SK_g05_CloakSim` are exact 1:1 single-sided outer manifold sheets with identical
-    # hem Z (`MM_Cloth` renders two-sided -> ZERO inner-vs-outer shell interpenetration or curled hem flips!).
+    # Strip BOTH the solidified inner back-wall AND the 4mm perpendicular bottom/side thickness rim strips
+    # (`dot(normal, rad_out) < 0.22`) ONCE on `mantle_raw` BEFORE cloning `ren_o` and `sim_o`, then keep
+    # strictly the clean 1-manifold outer cloth sheet (`MM_Cloth` renders two-sided -> ZERO inner-wall
+    # poke-through AND ZERO dangling perpendicular hem pinwheel flaps!).
     bm_ss = bmesh.new(); bm_ss.from_mesh(mantle_raw.data); bm_ss.faces.ensure_lookup_table(); bm_ss.normal_update()
     vgh_ss = mantle_raw.vertex_groups.get('_g05_hood')
     hood_vs_ss = {v.index for v in mantle_raw.data.vertices if vgh_ss and any(g.group == vgh_ss.index and g.weight > 0.3 for g in v.groups)}
@@ -653,11 +654,35 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
         fc_ss = f_ss.calc_center_median()
         if fc_ss.z < neck_z5 - 0.02:
             rad_ss = Vector((fc_ss.x - sp_x5, fc_ss.y - sp_y5, 0.0))
-            if rad_ss.length > 0.03 and float(f_ss.normal.dot(rad_ss.normalized())) < -0.10:
+            if rad_ss.length > 0.03 and (float(f_ss.normal.dot(rad_ss.normalized())) < 0.22 or abs(float(f_ss.normal.z)) > 0.72):
                 drop_inner_ss.append(f_ss)
     if drop_inner_ss and len(drop_inner_ss) < len(bm_ss.faces) - 100:
         bmesh.ops.delete(bm_ss, geom=drop_inner_ss, context='FACES')
         bmesh.ops.delete(bm_ss, geom=[v for v in bm_ss.verts if not v.link_faces], context='VERTS')
+        # Also remove any tiny disconnected rim scraps (< 40 faces) left along the hem/front edge
+        bm_ss.faces.ensure_lookup_table(); vis_ss, drop_sc = set(), []
+        for f0 in bm_ss.faces:
+            if f0.index in vis_ss: continue
+            st_s, comp_s = [f0], []; vis_ss.add(f0.index)
+            while st_s:
+                cur_s = st_s.pop(); comp_s.append(cur_s)
+                for nb_s in (n for e in cur_s.edges for n in e.link_faces if n.index not in vis_ss):
+                    vis_ss.add(nb_s.index); st_s.append(nb_s)
+            if len(comp_s) < 40: drop_sc.extend(comp_s)
+        if drop_sc and len(drop_sc) < len(bm_ss.faces) - 100:
+            bmesh.ops.delete(bm_ss, geom=drop_sc, context='FACES')
+            bmesh.ops.delete(bm_ss, geom=[v for v in bm_ss.verts if not v.link_faces], context='VERTS')
+        # Smooth the single open bottom hem boundary loop so the cloth edge hangs clean and straight
+        bm_ss.edges.ensure_lookup_table()
+        hem_bvs = {v for e in bm_ss.edges if len(e.link_faces) == 1 for v in e.verts if float(v.co.z) < pel_z5 - 0.15}
+        for _ in range(6):
+            nxt_h = {}
+            for bv in hem_bvs:
+                nbs_h = [e.other_vert(bv) for e in bv.link_edges if len(e.link_faces) == 1 and e.other_vert(bv) in hem_bvs]
+                if len(nbs_h) == 2:
+                    nxt_h[bv] = bv.co.lerp(0.5 * (nbs_h[0].co + nbs_h[1].co), 0.50)
+            for bv, co_h in nxt_h.items():
+                bv.co = co_h
         bm_ss.normal_update(); bm_ss.to_mesh(mantle_raw.data); mantle_raw.data.update()
     bm_ss.free()
 
