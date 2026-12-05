@@ -276,8 +276,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
         _save(dup)
         return dup
 
-    mm_hair_cards = _make_clean_cards_master("MM_CharacterHairCards", 0.04)
-    mm_brow_cards = _make_clean_cards_master("MM_CharacterEyebrowCards", 0.06)
+    mm_hair_cards = _make_clean_cards_master("MM_CharacterHairCards", 0.14)
+    mm_brow_cards = _make_clean_cards_master("MM_CharacterEyebrowCards", 0.14)
 
     # ------------------------------------------------------------------
     # 4. Replace /MetaHumanCharacter/ material slots on SK_HumanMale_Head_LOD0
@@ -506,9 +506,9 @@ def _ue_sanitize(receipt_path: Path) -> None:
     for steel_name in ("MI_p01_TorsoSteel", "MI_p01_LegsSteel", "MI_p01_SabatonsSteel", "MI_p01_GauntletsSteel", "MI_p01_HelmSteel"):
         mi_st = unreal.load_asset(f"/Game/Wardrobe/FullPlate/Materials/{steel_name}")
         if mi_st is not None:
-            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 0.78)
-            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 0.78)
-            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.24)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 0.90)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 0.58)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.18)
             mel.update_material_instance(mi_st)
             _save(mi_st)
 
@@ -545,9 +545,9 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "/Game/Wardrobe/FullPlate/SK_p01_MailSkirtRender",
             "/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail",
             "pelvis",
-            6.0,
-            0.060,
-            cloth_phat,
+            2.5,
+            0.080,
+            None,
         ),
     )
     rebuilt_cloth = []

@@ -915,21 +915,22 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     }
 
     // For full-length cloaks/capes (SpanZ > 60cm), keep the upper shoulder yoke, hood, collar,
-    // and front clasp (top 26% of Z) strictly pinned, ramping smoothly through mid-back (26%..52%)
-    // so Idle hangs cleanly with zero mid-back shelf while the entire lower thigh/calf skirt sweeps freely!
+    // and front clasp (top 22% of Z) strictly pinned, ramping with a smooth cubic curve through
+    // mid-back (22%..54%) so Idle hangs smoothly with zero mid-back horizontal shelf while the
+    // lower thigh/calf skirt sweeps freely clear of running legs!
     if (SpanZ > 60.f && MaxDistMap.Num() > 0 && Sim3DPosCheck.Num() >= MaxDistMap.Num())
     {
         for (int32 i = 0; i < MaxDistMap.Num(); ++i)
         {
             const float NormDown = FMath::Clamp((MaxZ - Sim3DPosCheck[i].Z) / SpanZ, 0.f, 1.f);
-            if (NormDown < 0.26f)
+            if (NormDown < 0.22f)
             {
                 MaxDistMap[i] = 0.f;
             }
             else
             {
-                const float HeightScale = FMath::Clamp((NormDown - 0.26f) / 0.26f, 0.f, 1.f);
-                MaxDistMap[i] = HeightScale * HeightScale;
+                const float T = FMath::Clamp((NormDown - 0.22f) / 0.32f, 0.f, 1.f);
+                MaxDistMap[i] = T * T * (3.f - 2.f * T);
             }
         }
     }
@@ -964,22 +965,22 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         Properties.AddWeightedFloatValue(FName(TEXT("TetherStiffness")), FVector2f(0.92f, 0.92f), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("TetherScale")), FVector2f(1.0f, 1.0f), EnabledAnim);
 
-        Properties.AddWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")), FVector2f((SpanZ > 60.f) ? 0.85f : 0.95f, (SpanZ > 60.f) ? 0.85f : 0.95f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f((SpanZ > 60.f) ? 0.65f : 0.85f, (SpanZ > 60.f) ? 0.65f : 0.85f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f((SpanZ > 60.f) ? 0.62f : 0.50f, (SpanZ > 60.f) ? 0.62f : 0.50f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")), FVector2f((SpanZ > 60.f) ? 0.88f : 0.95f, (SpanZ > 60.f) ? 0.88f : 0.95f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f((SpanZ > 60.f) ? 0.72f : 0.85f, (SpanZ > 60.f) ? 0.72f : 0.85f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f((SpanZ > 60.f) ? 0.78f : 0.50f, (SpanZ > 60.f) ? 0.78f : 0.50f), EnabledAnim);
 
-        // Balance AnimDrive on full capes (SpanZ > 60cm): gently holds full calf-length drape at Idle
-        // without inward bunching, while leg collision capsules sweep it cleanly during Run!
-        const float AnimStiff = (SpanZ > 60.f) ? 0.08f : 0.42f;
-        const float AnimDamp = (SpanZ > 60.f) ? 0.26f : 0.60f;
+        // Balance AnimDrive on full capes (SpanZ > 60cm): keeps coherent woven drape and hem shape
+        // at Idle/Run while single-sided sim + leg capsules sweep cleanly behind running strides!
+        const float AnimStiff = (SpanZ > 60.f) ? 0.16f : 0.42f;
+        const float AnimDamp = (SpanZ > 60.f) ? 0.42f : 0.60f;
         Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(AnimStiff, AnimStiff), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(AnimDamp, AnimDamp), EnabledAnim);
 
-        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.28f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.18f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("CollisionThickness")), (SpanZ > 60.f) ? 1.65f : 1.10f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.30f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.20f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("CollisionThickness")), (SpanZ > 60.f) ? 1.65f : 1.00f, EnabledAnim);
         Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.14f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("GravityScale")), (SpanZ > 60.f) ? 0.90f : 0.72f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("GravityScale")), (SpanZ > 60.f) ? 0.92f : 0.72f, EnabledAnim);
         Properties.AddValue(FName(TEXT("NumIterations")), 4, EnabledOnly);
         Properties.AddValue(FName(TEXT("NumSubsteps")), 3, EnabledOnly);
     }
@@ -1086,13 +1087,14 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
             float MaskSkinBlend = 1.f;
             if (SpanZ > 60.f)
             {
-                if (RenNormDown < 0.26f)
+                if (RenNormDown < 0.22f)
                 {
                     MaskSkinBlend = 1.f;
                 }
                 else
                 {
-                    MaskSkinBlend = FMath::Clamp(1.f - (RenNormDown - 0.26f) / 0.14f, 0.f, 1.f);
+                    const float TB = FMath::Clamp((RenNormDown - 0.22f) / 0.28f, 0.f, 1.f);
+                    MaskSkinBlend = 1.f - (TB * TB * (3.f - 2.f * TB));
                 }
             }
             else if (MD.SourceMeshVertIndices[3] != 0xFFFF && AvgMask >= 0.18f)

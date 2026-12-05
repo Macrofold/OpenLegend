@@ -204,6 +204,13 @@ def derive_sculpted_open_visor_helm(
         bmesh.ops.delete(bm, geom=win_f, context='FACES')
         if (lv := [v for v in bm.verts if not v.link_faces]):
             bmesh.ops.delete(bm, geom=lv, context='VERTS')
+    # Slim & lower the oversized front chin bevor (`z < z_hd - 0.014`) so it cups the jawline cleanly
+    # instead of projecting outward like a giant cup choking the mouth!
+    for vb_c in bm.verts:
+        if float(vb_c.co.y) < h_ctr.y - 0.015 and (z_gorget_cut + 0.010) < float(vb_c.co.z) < (z_hd - 0.008):
+            w_chin = min(max((float(vb_c.co.z) - (z_gorget_cut + 0.010)) / 0.055, 0.0), 1.0)
+            vb_c.co.y += 0.012 * w_chin
+            vb_c.co.z -= 0.008 * w_chin
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0012)
     _smooth_open_cut_border(bm, iters=28)
     uv_l = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
@@ -356,10 +363,36 @@ def derive_sculpted_open_visor_helm(
                 pass
 
     pivot_h = Vector((h_ctr.x, h_ctr.y - 0.022, z_hd + 0.098))
-    rot_h = Matrix.Rotation(math.radians(-68.0), 3, Vector((1.0, 0.0, 0.0)))
+    rot_h = Matrix.Rotation(math.radians(-56.0), 3, Vector((1.0, 0.0, 0.0)))
     for vv in bm_v.verts:
         p_rot = pivot_h + rot_h @ (vv.co - pivot_h)
-        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.065, p_rot.y - 0.008, p_rot.z + 0.024))
+        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.035, p_rot.y - 0.004, p_rot.z + 0.018))
+    # Symmetrize the raised visor cleanly across `x = h_ctr.x` (keeping the cleaner `-X` half mirrored onto `+X`
+    # so ZERO asymmetric protruding curved flange/hook juts past the left temple!)
+    bmesh.ops.bisect_plane(
+        bm_v, geom=list(bm_v.verts) + list(bm_v.edges) + list(bm_v.faces), dist=1e-5,
+        plane_co=Vector((h_ctr.x, h_ctr.y, z_hd)), plane_no=Vector((1.0, 0.0, 0.0)), clear_outer=True,
+    )
+    bm_v.verts.index_update(); bm_v.verts.ensure_lookup_table(); bm_v.faces.ensure_lookup_table()
+    orig_vv = list(bm_v.verts); orig_vf = list(bm_v.faces)
+    v_mir_v = {}
+    for vv_o in orig_vv:
+        if abs(float(vv_o.co.x) - h_ctr.x) < 0.0005:
+            vv_o.co.x = h_ctr.x
+            v_mir_v[vv_o.index] = vv_o
+        else:
+            v_mir_v[vv_o.index] = bm_v.verts.new(Vector((2.0 * h_ctr.x - vv_o.co.x, vv_o.co.y, vv_o.co.z)))
+    for fo_v in orig_vf:
+        mvs_v = [v_mir_v[v.index] for v in reversed(fo_v.verts)]
+        try:
+            fm_v = bm_v.faces.new(tuple(mvs_v))
+            fm_v.smooth = True
+            fm_v.material_index = fo_v.material_index
+            for lm_v, lo_v in zip(fm_v.loops, reversed(list(fo_v.loops))):
+                lm_v[uv_v].uv = lo_v[uv_v].uv.copy()
+        except ValueError:
+            pass
+    bmesh.ops.remove_doubles(bm_v, verts=list(bm_v.verts), dist=0.0008)
 
     for pin_i, sgn_v in enumerate((-1.0, 1.0)):
         pin_m = (
@@ -400,14 +433,21 @@ def derive_sculpted_open_visor_helm(
         else: cap.data.uv_layers.new(name='UVMap')
         cap.data.uv_layers.active = cap.data.uv_layers['UVMap']
         bm_c = bmesh.new(); bm_c.from_mesh(cap.data); bm_c.normal_update()
-        # Cut ALL front face/eye/temple/ear/forehead faces cleanly behind the ears (y < h_ctr.y + 0.048)
-        # so ZERO grey arming-cap band or cheek edge crosses inside the open visor!
-        drop_c = [
-            f for f in bm_c.faces
-            if f.material_index != 0
-            or f.calc_center_median().z < float(jpos['neck_01'].z) - 0.006
-            or f.calc_center_median().y < h_ctr.y + 0.048
-        ]
+        # Carve a clean medieval arming-coif face oval (keeping forehead hairline `z >= z_hd + 0.068`,
+        # temples, ears, and outer cheeks `|x - h_ctr.x| >= 0.056` snugly wrapped in padded dark charcoal
+        # coif cloth -> ZERO bald forehead into hollow cave AND ZERO bright hollow cheek light gap!).
+        drop_c = []
+        for f in bm_c.faces:
+            fc_c = f.calc_center_median()
+            if f.material_index != 0 or fc_c.z < float(jpos['neck_01'].z) - 0.006:
+                drop_c.append(f)
+                continue
+            if fc_c.y < h_ctr.y + 0.015:
+                # Oval cutout exposing eyebrows, eyes, nose, cheeks, mouth, chin cleanly
+                nx_e = (fc_c.x - h_ctr.x) / 0.062
+                nz_e = (fc_c.z - (z_hd + 0.010)) / 0.058
+                if (nx_e * nx_e + nz_e * nz_e) < 1.0:
+                    drop_c.append(f)
         if drop_c and len(drop_c) < len(bm_c.faces) - 20:
             bmesh.ops.delete(bm_c, geom=drop_c, context='FACES')
             bmesh.ops.delete(bm_c, geom=[v for v in bm_c.verts if not v.link_faces], context='VERTS')
