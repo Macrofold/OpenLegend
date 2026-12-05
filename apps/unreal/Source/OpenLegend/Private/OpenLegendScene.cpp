@@ -221,6 +221,8 @@ void AOpenLegendScene::EndPlay(const EEndPlayReason::Type Reason)
     ClearDevCrowd();
     if (DevHearthLight.IsValid()) DevHearthLight->DestroyComponent();
     DevHearthLight.Reset();
+    if (DevHearthFillLight.IsValid()) DevHearthFillLight->DestroyComponent();
+    DevHearthFillLight.Reset();
 #endif
     Clear();
     MutableAssets.Reset();
@@ -2060,33 +2062,38 @@ void AOpenLegendScene::RefreshDevHearthLight()
         Light->SetLightColor(FLinearColor(1.f, 0.46f, 0.16f));
         Light->SetUseInverseSquaredFalloff(false);
         Light->SetIntensityUnits(ELightUnits::Unitless);
-        Light->SetLightFalloffExponent(2.2f);
-        Light->SetIntensity(7.0f);
-        Light->SetAttenuationRadius(950.f);
-        Light->SetSourceRadius(14.f);
+        Light->SetLightFalloffExponent(3.0f);
+        Light->SetIntensity(2.6f);
+        Light->SetAttenuationRadius(850.f);
+        Light->SetSourceRadius(32.f);
+        Light->ShadowBias = 0.45f;
+        Light->ShadowSlopeBias = 0.85f;
         Light->SetCastShadows(true);
         Light->RegisterComponent();
         DevHearthLight = Light;
     }
     Light->SetWorldLocation(HearthScenePos);
 
-    // Warm front-3/4 hearth bounce / torch fill so face, wool weave, and forged steel read clearly at night.
+    // Warm front-3/4 hearth bounce placed at chest/eye height (far enough from grass to avoid
+    // overexposed ground circles and casting clean soft shadows to prevent jawline light-leak streaks).
     const FQuat HeadingQ = FRotator(0.0, OwnSceneYaw, 0.0).Quaternion();
-    const FVector FillPos = OwnSceneLocation + HeadingQ.RotateVector(FVector(175.0, -110.0, 118.0));
+    const FVector FillPos = OwnSceneLocation + HeadingQ.RotateVector(FVector(245.0, -135.0, 168.0));
     auto* Fill = DevHearthFillLight.Get();
     if (!Fill)
     {
         Fill = NewObject<UPointLightComponent>(this);
         Fill->SetMobility(EComponentMobility::Movable);
         Fill->SetupAttachment(GetRootComponent());
-        Fill->SetLightColor(FLinearColor(1.f, 0.54f, 0.24f));
+        Fill->SetLightColor(FLinearColor(1.f, 0.56f, 0.25f));
         Fill->SetUseInverseSquaredFalloff(false);
         Fill->SetIntensityUnits(ELightUnits::Unitless);
-        Fill->SetLightFalloffExponent(2.4f);
-        Fill->SetIntensity(3.4f);
-        Fill->SetAttenuationRadius(750.f);
-        Fill->SetSourceRadius(22.f);
-        Fill->SetCastShadows(false);
+        Fill->SetLightFalloffExponent(2.0f);
+        Fill->SetIntensity(1.65f);
+        Fill->SetAttenuationRadius(900.f);
+        Fill->SetSourceRadius(42.f);
+        Fill->ShadowBias = 0.50f;
+        Fill->ShadowSlopeBias = 0.90f;
+        Fill->SetCastShadows(true);
         Fill->RegisterComponent();
         DevHearthFillLight = Fill;
     }
@@ -2113,23 +2120,24 @@ void AOpenLegendScene::SetDevCrowdCount(int32 ExtraCount)
         const TCHAR* Dye;
         TArray<TPair<const TCHAR*, const TCHAR*>> Slots;
     };
-    // Place extra characters on unobstructed clearing grass well clear of boulders, signpost, and hearth.
+    // Place all 3 extra characters across the open central-right meadow (-Y from Mike) so ZERO boulders,
+    // berry bushes, logs, or signposts stand in front of or overlap any character's feet or arms.
     const FCrowdSpec Specs[3] = {
-        {FVector(-12.0, 125.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
+        {FVector(20.0, -110.0, 0.0), 0.0f, 0.0f, 1.74f, TEXT("UndyedFlax"), {
             {TEXT("Wardrobe_Torso"), TEXT("g01_LinenTunic")},
             {TEXT("Wardrobe_Vest"), TEXT("g02_ScoutVest")},
             {TEXT("Wardrobe_Legs"), TEXT("g03_Trousers")},
             {TEXT("Wardrobe_Boots"), TEXT("g04_ScoutBoots")},
             {TEXT("Wardrobe_Cloak"), TEXT("g05_HoodedCloak")},
         }},
-        {FVector(15.0, -225.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
+        {FVector(25.0, -225.0, 0.0), 1.0f, 0.0f, 1.84f, TEXT("MossGreen"), {
             {TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass")},
             {TEXT("Wardrobe_Legs"), TEXT("a01_RangerLegs")},
             {TEXT("Wardrobe_Boots"), TEXT("a01_RangerBoots")},
             {TEXT("Wardrobe_Hands"), TEXT("a01_GlovesBracers")},
             {TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl")},
         }},
-        {FVector(15.0, 240.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
+        {FVector(25.0, -335.0, 0.0), 1.0f, 1.0f, 1.82f, TEXT("Charcoal"), {
             {TEXT("Wardrobe_Torso"), TEXT("p01_ArmingDoubletMail")},
             {TEXT("Wardrobe_Armor"), TEXT("p01_TorsoPlate")},
             {TEXT("Wardrobe_MailSkirt"), TEXT("p01_MailSkirt")},

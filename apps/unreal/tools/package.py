@@ -805,6 +805,7 @@ def prepare_mutable_characters(work, project, editor, env, log, studio_content):
         ("MutablePlateRbanAnimBP", "plateRbanAnimBP"),
         ("MutablePlateRbanPhysics", "plateRbanPhysics"),
         ("MutableBodyPhysics", "bodyPhysics"),
+        ("MutableClothCollisionPhysics", "clothCollisionPhysics"),
         ("MutableWetStatusId", "wetStatusId"),
     )
     for ini_key, json_key in scalar_map:

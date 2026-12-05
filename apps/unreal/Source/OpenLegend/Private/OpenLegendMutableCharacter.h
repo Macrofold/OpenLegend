@@ -14,9 +14,9 @@
  *   - Active `UChaosClothComponent` companions (`g05` cloak, `a01` cowl, `p01` mail skirt) suppress their
  *     duplicate Mutable skinned mesh option at close range to prevent double-layer Z-fighting, while
  *     mirroring `PrimaryDyeTint`/`SecondaryTrimTint`/`WearAmount`/`Wetness` on dynamic material instances.
- *   - Groom components never repeatedly toggle `bHiddenInGame` (which can starve UE 5.8's HairStrands
- *     visibility pool); when hidden under a closed helm or in Economy mode without cards, they tuck
- *     below ground while Eyebrows and Hair switch cleanly to LOD2 Hair Cards (`SetUseCards(true)`).
+ *   - Groom components keep `r.HairStrands.Strands=1` globally so per-component visibility and
+ *     HairStrands <-> HairCards (LOD0 cards) switching toggle cleanly mid-session without
+ *     invalidating HairStrands rest resources; hair hides cleanly under closed and open plate helms.
  *   - Async `UCustomizableObjectInstance` updates re-apply active locomotion (`Idle`/`Walk`/`Run`),
  *     `HeadComp` post-RBF sync (or paired head clip), `ABP_p01_PlateRBAN`, Groom state, ChaosCloth
  *     bindings, and CustomDepth reveal stencils immediately in `UpdatedNativeDelegate`.
@@ -90,6 +90,7 @@ public:
     UClass* GetPlateRbanAnimBP() const;
     UPhysicsAsset* GetPlateRbanPhysics() const;
     UPhysicsAsset* GetBodyPhysics() const;
+    UPhysicsAsset* GetClothCollisionPhysics() const;
 
     struct FLoadedGroom
     {
@@ -116,6 +117,7 @@ private:
     TStrongObjectPtr<UClass> PlateRbanAnimBP;
     TStrongObjectPtr<UObject> PlateRbanPhysics;
     TStrongObjectPtr<UObject> BodyPhysics;
+    TStrongObjectPtr<UObject> ClothCollisionPhysics;
     FLoadedGroom Eyebrows, Eyelashes, Hair, HairHatFlat;
     TMap<FString, TStrongObjectPtr<UObject>> ChaosClothAssets;
 };

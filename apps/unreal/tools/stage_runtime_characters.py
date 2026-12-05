@@ -255,12 +255,29 @@ def _ue_sanitize(receipt_path: Path) -> None:
     mel.update_material_instance(mi_lash_cards)
     _save(mi_lash_cards)
 
-    # 3d. Load UE 5.8 runtime HairStrands plugin shaders (zero MetaHumanCharacter dependency;
-    # natively support Substrate HairStrands and HairCards atlas coverage/depth/tangent packing).
+    # 3d. Load UE 5.8 runtime HairStrands plugin shaders (zero MetaHumanCharacter dependency) and
+    # derive clean non-stippled runtime HairCards / EyebrowCards master materials with calibrated
+    # OpacityMaskClipValue so FXAA Economy mode renders soft chestnut eyebrows & hair (zero 0.01 fringe stipple).
     mm_hair_strands = unreal.load_asset("/HairStrands/Materials/HairDefaultMaterial")
-    mm_hair_cards = unreal.load_asset("/HairStrands/Materials/HairCardsDefaultMaterial")
-    if mm_hair_strands is None or mm_hair_cards is None:
-        raise RuntimeError(f"Missing UE 5.8 HairStrands runtime materials: strands={mm_hair_strands}, cards={mm_hair_cards}")
+    mm_hair_cards_base = unreal.load_asset("/HairStrands/Materials/HairCardsDefaultMaterial")
+    if mm_hair_strands is None or mm_hair_cards_base is None:
+        raise RuntimeError(f"Missing UE 5.8 HairStrands runtime materials: strands={mm_hair_strands}, cards={mm_hair_cards_base}")
+
+    def _make_clean_cards_master(name: str, clip_val: float):
+        dest = f"{mat_dir}/{name}"
+        if eal.does_asset_exist(dest):
+            eal.delete_asset(dest)
+        dup = eal.duplicate_asset("/HairStrands/Materials/HairCardsDefaultMaterial", dest)
+        if dup is None:
+            return mm_hair_cards_base
+        dup.set_editor_property("opacity_mask_clip_value", float(clip_val))
+        dup.set_editor_property("two_sided", True)
+        mel.recompile_material(dup)
+        _save(dup)
+        return dup
+
+    mm_hair_cards = _make_clean_cards_master("MM_CharacterHairCards", 0.34)
+    mm_brow_cards = _make_clean_cards_master("MM_CharacterEyebrowCards", 0.44)
 
     # ------------------------------------------------------------------
     # 4. Replace /MetaHumanCharacter/ material slots on SK_HumanMale_Head_LOD0
@@ -334,14 +351,14 @@ def _ue_sanitize(receipt_path: Path) -> None:
         dup_cache[path] = localized
         return localized
 
-    # Repoint Groom MaterialInstances onto UE 5.8 runtime HairDefaultMaterial / HairCardsDefaultMaterial
+    # Repoint Groom MaterialInstances onto UE 5.8 runtime HairDefaultMaterial / clean HairCards masters
     groom_mi_tints = {
-        "MI_HumanMale_Eyebrows": (mm_hair_strands, (0.032, 0.020, 0.013, 1.0), 0.44),
-        "MI_HumanMale_Eyelashes": (mm_hair_strands, (0.020, 0.013, 0.009, 1.0), 0.42),
-        "MI_HumanMale_Hair": (mm_hair_strands, (0.044, 0.027, 0.016, 1.0), 0.44),
-        "MI_HumanMale_Eyebrows_Cards": (mm_hair_cards, (0.032, 0.020, 0.013, 1.0), 0.48),
-        "MI_HumanMale_Hair_Cards": (mm_hair_cards, (0.044, 0.027, 0.016, 1.0), 0.48),
-        "MI_HumanMale_Hair_Helmet": (mm_hair_cards, (0.044, 0.027, 0.016, 1.0), 0.50),
+        "MI_HumanMale_Eyebrows": (mm_hair_strands, (0.044, 0.027, 0.017, 1.0), 0.46),
+        "MI_HumanMale_Eyelashes": (mm_hair_strands, (0.022, 0.014, 0.010, 1.0), 0.42),
+        "MI_HumanMale_Hair": (mm_hair_strands, (0.046, 0.028, 0.017, 1.0), 0.44),
+        "MI_HumanMale_Eyebrows_Cards": (mm_brow_cards, (0.048, 0.030, 0.019, 1.0), 0.50),
+        "MI_HumanMale_Hair_Cards": (mm_hair_cards, (0.046, 0.028, 0.017, 1.0), 0.48),
+        "MI_HumanMale_Hair_Helmet": (mm_hair_cards, (0.046, 0.028, 0.017, 1.0), 0.50),
     }
     loaded_groom_mis = {}
     for mi_name, (parent_mat, rgba, rough) in groom_mi_tints.items():
@@ -397,6 +414,23 @@ def _ue_sanitize(receipt_path: Path) -> None:
         for idx_gm, gm in enumerate(g_mats):
             gm.set_editor_property("material", strands_mi if idx_gm == 0 else cards_mi)
         ga.set_editor_property("hair_groups_materials", g_mats)
+
+        # Ensure Eyebrows & Eyelashes strands have physically readable raster width in High Lumen mode
+        # (raw 0.011cm eyebrow strands drop below pixel coverage at gameplay camera distances).
+        if ga_name in ("GA_HumanMale_Eyebrows", "GA_HumanMale_Eyelashes"):
+            rend_groups = list(ga.get_editor_property("hair_groups_rendering"))
+            for rg in rend_groups:
+                gs = rg.get_editor_property("geometry_settings")
+                if ga_name == "GA_HumanMale_Eyebrows":
+                    gs.set_editor_property("hair_width", 0.042)
+                    gs.set_editor_property("hair_root_scale", 1.65)
+                    gs.set_editor_property("hair_tip_scale", 0.72)
+                else:
+                    gs.set_editor_property("hair_width", 0.018)
+                    gs.set_editor_property("hair_root_scale", 1.30)
+                    gs.set_editor_property("hair_tip_scale", 0.45)
+                rg.set_editor_property("geometry_settings", gs)
+            ga.set_editor_property("hair_groups_rendering", rend_groups)
         _save(ga)
 
     # Localize GroomBindingAsset source meshes
@@ -426,6 +460,59 @@ def _ue_sanitize(receipt_path: Path) -> None:
         print(f"[stage_runtime_characters] Built {head_sync_abp.get_path_name()}", flush=True)
 
     # ------------------------------------------------------------------
+    # 5b2. Calibrate LOD ScreenSize thresholds so close/mid gameplay stays on crisp LOD0
+    #      and build clean 6-capsule lower-body collision PHYS_ClothBodyCollision for ChaosCloth
+    # ------------------------------------------------------------------
+    for skm_lod in (body_skm, head_skm):
+        if skm_lod is not None:
+            lib.set_skeletal_mesh_lod_screen_sizes(skm_lod, [1.0, 0.24, 0.12, 0.05])
+
+    cloth_phat = None
+    if body_skm is not None:
+        cloth_phat_path = "/Game/Characters/HumanMale/LOD0/PHYS_ClothBodyCollision"
+        if eal.does_asset_exist(cloth_phat_path):
+            cloth_phat = unreal.load_asset(cloth_phat_path)
+        else:
+            cloth_phat = eal.duplicate_asset(
+                "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Body_LOD0_PhysicsAsset",
+                cloth_phat_path,
+            )
+        if cloth_phat is not None:
+            # Bone-axis-aligned lower-body collision capsules (pelvis/spine_02/thighs/calves ONLY —
+            # zero oversized shoulder/head ragdoll capsules!) so running legs sweep cloaks cleanly
+            # behind the stride and the pelvis holds chainmail skirts outside the arming trousers.
+            cloth_phat_res = lib.populate_wardrobe_physics_asset(
+                cloth_phat,
+                body_skm,
+                [
+                    unreal.Name("pelvis"),
+                    unreal.Name("spine_02"),
+                    unreal.Name("thigh_l"),
+                    unreal.Name("thigh_r"),
+                    unreal.Name("calf_l"),
+                    unreal.Name("calf_r"),
+                ],
+                [14.0, 14.5, 10.5, 10.5, 7.5, 7.5],
+                [14.0, 18.0, 0.0, 0.0, 0.0, 0.0],
+            )
+            print(f"[stage_runtime_characters] Built {cloth_phat.get_path_name()} ({cloth_phat_res})", flush=True)
+
+    # Calibrate Full Plate steel & chainmail reflectance for live woodland sky & firelight
+    mi_mail = unreal.load_asset("/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail")
+    if mi_mail is not None:
+        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.84, 0.86, 0.90, 1.0))
+        mel.update_material_instance(mi_mail)
+        _save(mi_mail)
+    for steel_name in ("MI_p01_TorsoSteel", "MI_p01_LegsSteel", "MI_p01_SabatonsSteel", "MI_p01_GauntletsSteel", "MI_p01_HelmSteel"):
+        mi_st = unreal.load_asset(f"/Game/Wardrobe/FullPlate/Materials/{steel_name}")
+        if mi_st is not None:
+            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 0.78)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 0.78)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.24)
+            mel.update_material_instance(mi_st)
+            _save(mi_st)
+
+    # ------------------------------------------------------------------
     # 5c. Rebuild staged UChaosClothAssets with true 3D-scale 2D rest patterns & bounded solver properties
     # ------------------------------------------------------------------
     chaos_rebuild_specs = (
@@ -436,8 +523,9 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "/Game/Wardrobe/Wayfarer/SK_g05_CloakRender",
             "/Game/Wardrobe/Wayfarer/Materials/MI_g05_CloakWool",
             "spine_05",
-            8.0,
-            0.060,
+            16.0,
+            0.048,
+            cloth_phat,
         ),
         (
             "/Game/Wardrobe/Archer",
@@ -448,6 +536,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "neck_01",
             4.5,
             0.055,
+            None,
         ),
         (
             "/Game/Wardrobe/FullPlate",
@@ -456,27 +545,28 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "/Game/Wardrobe/FullPlate/SK_p01_MailSkirtRender",
             "/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail",
             "pelvis",
-            5.0,
-            0.065,
+            6.0,
+            0.060,
+            cloth_phat,
         ),
     )
     rebuilt_cloth = []
-    for pkg_dir, ca_name, sim_p, ren_p, mat_p, ref_bone, max_dist_cm, air_damp in chaos_rebuild_specs:
+    for pkg_dir, ca_name, sim_p, ren_p, mat_p, ref_bone, max_dist_cm, air_damp, ca_phat in chaos_rebuild_specs:
         sim_skm = unreal.load_asset(sim_p)
         ren_skm = unreal.load_asset(ren_p)
         ren_mat = unreal.load_asset(mat_p)
         if sim_skm is None or ren_skm is None:
             raise RuntimeError(f"Missing ChaosCloth source meshes for {ca_name}: sim={sim_p}, ren={ren_p}")
         ca_obj = lib.build_chaos_cloth_asset_from_skeletal_meshes(
-            pkg_dir, ca_name, sim_skm, ren_skm, None, ren_mat, unreal.Name(ref_bone), float(max_dist_cm), float(air_damp)
+            pkg_dir, ca_name, sim_skm, ren_skm, ca_phat, ren_mat, unreal.Name(ref_bone), float(max_dist_cm), float(air_damp)
         )
         if ca_obj is None:
             raise RuntimeError(f"Failed rebuilding ChaosClothAsset {pkg_dir}/{ca_name}")
         rebuilt_cloth.append(ca_obj.get_path_name())
-        print(f"[stage_runtime_characters] Rebuilt ChaosCloth {ca_obj.get_path_name()} (maxDist={max_dist_cm}cm)", flush=True)
+        print(f"[stage_runtime_characters] Rebuilt ChaosCloth {ca_obj.get_path_name()} (maxDist={max_dist_cm}cm, phat={ca_phat is not None})", flush=True)
 
     # ------------------------------------------------------------------
-    # 6. Repoint forbidden materials inside CO_HumanBase & CO_ModularWardrobe and recompile!
+    # 6. Repoint forbidden materials & clip-tag fixes inside CO_HumanBase & CO_ModularWardrobe and recompile!
     # ------------------------------------------------------------------
     teeth_ref_str = f"{mi_teeth.get_class().get_path_name()}'{mi_teeth.get_path_name()}'"
     lash_ref_str = f"{mi_lash_cards.get_class().get_path_name()}'{mi_lash_cards.get_path_name()}'"
@@ -491,6 +581,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
             continue
         repointed_nodes = 0
         for nd in list(lib.get_mutable_nodes(co)):
+            nd_cls = nd.get_class().get_name()
             for raw in lib.get_object_properties(nd):
                 parts = str(raw).split("|", 2)
                 if len(parts) == 3 and any(fp in parts[2] for fp in FORBIDDEN_PREFIXES):
@@ -506,6 +597,22 @@ def _ue_sanitize(receipt_path: Path) -> None:
                         lib.reconstruct_mutable_node(nd)
                         repointed_nodes += 1
                         print(f"[stage_runtime_characters] Repointed {co_path} node {nd.get_name()}.{parts[0]} -> {target_ref}", flush=True)
+                # Ensure p01_TorsoPlate's ClipWithMesh clips arming_doublet inside the cuirass/gorget/pauldrons
+                # so doublet chainmail collar never pokes through the steel gorget when arms drop into Idle/Run!
+                if (
+                    nd_cls == "CustomizableObjectNodeModifierClipWithMesh"
+                    and len(parts) == 3
+                    and parts[0] == "RequiredTags"
+                    and "forearm_bracer" in parts[2]
+                    and "arming_doublet" not in parts[2]
+                ):
+                    lib.set_property_from_text(
+                        nd,
+                        "RequiredTags",
+                        '("body_skin","head_skin","garment_underlayer","forearm_bracer","arming_doublet")',
+                    )
+                    lib.reconstruct_mutable_node(nd)
+                    print(f"[stage_runtime_characters] Added arming_doublet clip tag on {co_path} {nd.get_name()}", flush=True)
         _save(co)
         ok = bool(lib.compile_mutable_object_sync(co, False))
         _save(co)

@@ -659,6 +659,33 @@ bool UOpenLegendAssetBuilderLibrary::ConfigureSkeletalMeshLodReduction(
 #endif
 }
 
+bool UOpenLegendAssetBuilderLibrary::SetSkeletalMeshLodScreenSizes(
+    USkeletalMesh* SkelMesh,
+    const TArray<float>& ScreenSizes)
+{
+#if WITH_EDITOR
+    if (!SkelMesh || ScreenSizes.IsEmpty())
+    {
+        return false;
+    }
+    SkelMesh->Modify();
+    const int32 NumLods = SkelMesh->GetLODNum();
+    for (int32 i = 0; i < NumLods && i < ScreenSizes.Num(); ++i)
+    {
+        if (FSkeletalMeshLODInfo* Info = SkelMesh->GetLODInfo(i))
+        {
+            Info->ScreenSize.Default = FMath::Clamp(ScreenSizes[i], 0.01f, 2.0f);
+        }
+    }
+    SkelMesh->MarkPackageDirty();
+    SaveAssetObject(SkelMesh);
+    UE_LOG(LogTemp, Display, TEXT("OpenLegendAssetBuilder: SetLodScreenSizes %s (%d LODs)"), *SkelMesh->GetName(), NumLods);
+    return true;
+#else
+    return false;
+#endif
+}
+
 UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     const FString& PackagePath,
     const FString& AssetName,
@@ -847,31 +874,57 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     }
 
     const TConstArrayView<FVector3f> Sim3DPosCheck = ClothFacade.GetSimPosition3D();
+    float MinZ = FLT_MAX;
+    float MaxZ = -FLT_MAX;
+    for (int32 i = 0; i < MaxDistMap.Num() && i < Sim3DPosCheck.Num(); ++i)
+    {
+        MinZ = FMath::Min(MinZ, Sim3DPosCheck[i].Z);
+        MaxZ = FMath::Max(MaxZ, Sim3DPosCheck[i].Z);
+    }
+    const float SpanZ = (MaxZ > MinZ) ? (MaxZ - MinZ) : 1.f;
+
     // Safety fallback if the imported sim mesh lacked vertex-color pin weights: pin top 18% of Z height
     if (PinnedCount == 0 && MaxDistMap.Num() > 0 && Sim3DPosCheck.Num() >= MaxDistMap.Num())
     {
-        float MinZ = FLT_MAX;
-        float MaxZ = -FLT_MAX;
-        for (int32 i = 0; i < MaxDistMap.Num(); ++i)
-        {
-            MinZ = FMath::Min(MinZ, Sim3DPosCheck[i].Z);
-            MaxZ = FMath::Max(MaxZ, Sim3DPosCheck[i].Z);
-        }
-        const float SpanZ = FMath::Max(MaxZ - MinZ, 1.f);
-        MinMask = 1.f;
-        MaxMask = 0.f;
         for (int32 i = 0; i < MaxDistMap.Num(); ++i)
         {
             const float NormDown = FMath::Clamp((MaxZ - Sim3DPosCheck[i].Z) / SpanZ, 0.f, 1.f);
             const float Val = (NormDown < 0.18f) ? 0.f : FMath::Clamp((NormDown - 0.18f) / 0.82f, 0.f, 1.f);
             MaxDistMap[i] = Val;
-            if (Val <= 0.f)
-            {
-                ++PinnedCount;
-            }
-            MinMask = FMath::Min(MinMask, Val);
-            MaxMask = FMath::Max(MaxMask, Val);
         }
+    }
+
+    // For full-length cloaks/capes (SpanZ > 60cm), keep the entire upper shoulder yoke, hood, collar,
+    // front clasp, and upper-arm cap (top 36% of Z) strictly pinned (MaxDistance=0, 100% skeletal skinning)
+    // so the collar never pulls into the quilted vest or sleeves while the lower skirt simulates freely!
+    if (SpanZ > 60.f && MaxDistMap.Num() > 0 && Sim3DPosCheck.Num() >= MaxDistMap.Num())
+    {
+        for (int32 i = 0; i < MaxDistMap.Num(); ++i)
+        {
+            const float NormDown = FMath::Clamp((MaxZ - Sim3DPosCheck[i].Z) / SpanZ, 0.f, 1.f);
+            if (NormDown < 0.36f)
+            {
+                MaxDistMap[i] = 0.f;
+            }
+            else
+            {
+                const float HeightScale = FMath::Clamp((NormDown - 0.36f) / 0.24f, 0.f, 1.f);
+                MaxDistMap[i] *= HeightScale;
+            }
+        }
+    }
+
+    PinnedCount = 0;
+    MinMask = 1.f;
+    MaxMask = 0.f;
+    for (int32 V3 = 0; V3 < MaxDistMap.Num(); ++V3)
+    {
+        if (MaxDistMap[V3] <= 0.f)
+        {
+            ++PinnedCount;
+        }
+        MinMask = FMath::Min(MinMask, MaxDistMap[V3]);
+        MaxMask = FMath::Max(MaxMask, MaxDistMap[V3]);
     }
 
     // Populate Chaos Cloth simulation property collection so MaxDistance, Geodesic Tethers,
@@ -893,17 +946,19 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
 
         Properties.AddWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")), FVector2f(0.95f, 0.95f), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f(0.85f, 0.85f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f(0.55f, 0.55f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f(0.50f, 0.50f), EnabledAnim);
 
-        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(0.68f, 0.68f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(0.72f, 0.72f), EnabledAnim);
+        // Keep AnimDrive moderate so leg/pelvis collision capsules smoothly push the lower cloak skirt
+        // backward during running strides while preserving crisp drape at rest.
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(0.42f, 0.42f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(0.60f, 0.60f), EnabledAnim);
 
-        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.38f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.25f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("CollisionThickness")), 0.30f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.35f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("GravityScale")), 0.70f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("NumIterations")), 2, EnabledOnly);
+        Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.34f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.22f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("CollisionThickness")), 0.95f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.22f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("GravityScale")), 0.72f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("NumIterations")), 3, EnabledOnly);
         Properties.AddValue(FName(TEXT("NumSubsteps")), 2, EnabledOnly);
     }
 
@@ -1001,13 +1056,19 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
 
             const float AvgMask = (MaxDistMap[I0] + MaxDistMap[I1] + MaxDistMap[I2]) / 3.f;
             const float AbsOffsetCm = FMath::Abs(MD.PositionBaryCoordsAndDist.W);
-            // Keep collar, hood, front clasp, and any rigid detail >2.5cm from the sim sheet 100%
-            // skeletally skinned, smoothly blending into live ChaosCloth on the free lower drape.
-            const float DistSkinBlend = FMath::Clamp((AbsOffsetCm - 1.2f) / 1.4f, 0.f, 1.f);
-            float MaskSkinBlend = 1.f;
-            if (MD.SourceMeshVertIndices[3] != 0xFFFF && AvgMask >= 0.22f)
+            const float RenNormDown = FMath::Clamp((MaxZ - RenPos[rv].Z) / SpanZ, 0.f, 1.f);
+            // Keep collar, hood, front clasp, upper shoulder yoke (top 36% on full capes), and any
+            // thick detail >1.2cm from the sim sheet 100% skeletally skinned, smoothly blending into
+            // live ChaosCloth on the free lower skirt.
+            float DistSkinBlend = FMath::Clamp((AbsOffsetCm - 1.0f) / 1.4f, 0.f, 1.f);
+            if (SpanZ > 60.f && RenNormDown < 0.38f)
             {
-                MaskSkinBlend = FMath::Clamp(1.f - (AvgMask - 0.22f) / 0.30f, 0.f, 1.f);
+                DistSkinBlend = 1.f;
+            }
+            float MaskSkinBlend = 1.f;
+            if (MD.SourceMeshVertIndices[3] != 0xFFFF && AvgMask >= 0.28f)
+            {
+                MaskSkinBlend = FMath::Clamp(1.f - (AvgMask - 0.28f) / 0.32f, 0.f, 1.f);
             }
             DstSkinBlend[rv] = FMath::Max(MaskSkinBlend, DistSkinBlend);
         }
@@ -1080,11 +1141,14 @@ FString UOpenLegendAssetBuilderLibrary::PopulateWardrobePhysicsAsset(
     PhysAsset->ConstraintSetup.Reset();
     PhysAsset->CollisionDisableTable.Empty();
 
+    const TArray<FTransform>& RefBonePose = RefSkel.GetRefBonePose();
+    const int32 NumBones = RefSkel.GetNum();
     const int32 Count = FMath::Min3(BoneNames.Num(), RadiiCm.Num(), LengthsCm.Num());
     for (int32 i = 0; i < Count; ++i)
     {
         const FName BoneName = BoneNames[i];
-        if (RefSkel.FindBoneIndex(BoneName) == INDEX_NONE)
+        const int32 BoneIdx = RefSkel.FindBoneIndex(BoneName);
+        if (BoneIdx == INDEX_NONE)
         {
             continue;
         }
@@ -1092,8 +1156,46 @@ FString UOpenLegendAssetBuilderLibrary::PopulateWardrobePhysicsAsset(
         BS->BoneName = BoneName;
         BS->PhysicsType = PhysType_Kinematic;
         BS->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
-        FKSphylElem Cap(FMath::Max(2.0f, RadiiCm[i]), FMath::Max(4.0f, LengthsCm[i]));
+
+        // Align the capsule along the bone's actual primary structural child segment in bone-local space
+        // (ignoring helper/twist/corrective child bones, and keeping pelvis/spine centered on spine axis).
+        FVector BestChildPos = FVector::ZeroVector;
+        double BestLen = 0.0;
+        const FString BoneLower = BoneName.ToString().ToLower();
+        for (int32 c = 0; c < NumBones; ++c)
+        {
+            if (RefSkel.GetParentIndex(c) != BoneIdx)
+            {
+                continue;
+            }
+            const FString ChildStr = RefSkel.GetBoneName(c).ToString().ToLower();
+            if (ChildStr.Contains(TEXT("twist")) || ChildStr.Contains(TEXT("corrective")) || ChildStr.Contains(TEXT("out")) || ChildStr.Contains(TEXT("in")))
+            {
+                continue;
+            }
+            if ((BoneLower == TEXT("pelvis") || BoneLower.StartsWith(TEXT("spine_"))) && !ChildStr.StartsWith(TEXT("spine_")))
+            {
+                continue;
+            }
+            const FVector LocalLoc = RefBonePose[c].GetLocation();
+            const double Len = LocalLoc.Size();
+            if (Len > BestLen)
+            {
+                BestLen = Len;
+                BestChildPos = LocalLoc;
+            }
+        }
+
+        const float Radius = FMath::Max(2.0f, RadiiCm[i]);
+        const float Length = (LengthsCm[i] > 0.f) ? FMath::Max(4.0f, LengthsCm[i]) : FMath::Max(6.0f, static_cast<float>(BestLen) * 0.85f);
+        FKSphylElem Cap(Radius, Length);
         Cap.SetName(BoneName);
+        if (BestLen > 4.0)
+        {
+            const FVector AxisDir = BestChildPos.GetSafeNormal();
+            Cap.Center = BestChildPos * 0.5;
+            Cap.Rotation = FRotationMatrix::MakeFromZ(AxisDir).Rotator();
+        }
         BS->AggGeom.SphylElems.Add(Cap);
         BS->CreatePhysicsMeshes();
         PhysAsset->SkeletalBodySetups.Add(BS);

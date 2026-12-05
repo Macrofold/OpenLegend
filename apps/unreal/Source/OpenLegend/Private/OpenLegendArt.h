@@ -53,6 +53,7 @@ struct FMutableCharacterRegistry
     FString PlateRbanAnimBPPath;
     FString PlateRbanPhysicsPath;
     FString BodyPhysicsPath;
+    FString ClothCollisionPhysicsPath;
     FString WetStatusId;
     double ReferenceHeightCm = 203.19;
     double ModelYaw = -90.0;

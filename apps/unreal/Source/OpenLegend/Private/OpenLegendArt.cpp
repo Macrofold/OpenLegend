@@ -65,6 +65,7 @@ const FMutableCharacterRegistry& MutableCharacterRegistry()
         GConfig->GetString(Section, TEXT("MutablePlateRbanAnimBP"), Out.PlateRbanAnimBPPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutablePlateRbanPhysics"), Out.PlateRbanPhysicsPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutableBodyPhysics"), Out.BodyPhysicsPath, GGameIni);
+        GConfig->GetString(Section, TEXT("MutableClothCollisionPhysics"), Out.ClothCollisionPhysicsPath, GGameIni);
         GConfig->GetString(Section, TEXT("MutableWetStatusId"), Out.WetStatusId, GGameIni);
         double RefHeight = 203.19;
         if (GConfig->GetDouble(Section, TEXT("MutableReferenceHeightCm"), RefHeight, GGameIni) && RefHeight > 50.0)

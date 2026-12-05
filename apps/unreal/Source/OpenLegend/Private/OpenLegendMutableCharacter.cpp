@@ -129,7 +129,9 @@ void ConfigureGroomForTier(
     }
     else
     {
-        Comp->SetForcedLOD(2);
+        // Use high-detail LOD0 Hair Cards (`CardsMesh_Group0_LOD0`) instead of coarse LOD2 cards
+        // so Economy-tier eyebrows and hair read smoothly with zero coarse card artifacts.
+        Comp->SetForcedLOD(0);
         Comp->SetUseCards(true);
         auto* CardsMat = Cast<UMaterialInterface>(Groom.CardsMaterial.Get());
         if (auto* Mat = CardsMat ? CardsMat : Cast<UMaterialInterface>(Groom.StrandsMaterial.Get()))
@@ -198,6 +200,8 @@ bool FMutableCharacterAssets::EnsureLoaded(const FMutableCharacterRegistry& Regi
         PlateRbanPhysics.Reset(LoadObject<UPhysicsAsset>(nullptr, *Registry.PlateRbanPhysicsPath));
     if (!Registry.BodyPhysicsPath.IsEmpty())
         BodyPhysics.Reset(LoadObject<UPhysicsAsset>(nullptr, *Registry.BodyPhysicsPath));
+    if (!Registry.ClothCollisionPhysicsPath.IsEmpty())
+        ClothCollisionPhysics.Reset(LoadObject<UPhysicsAsset>(nullptr, *Registry.ClothCollisionPhysicsPath));
 
     LoadGroomSpec(Registry.Eyebrows, Eyebrows);
     LoadGroomSpec(Registry.Eyelashes, Eyelashes);
@@ -224,6 +228,7 @@ UClass* FMutableCharacterAssets::GetHeadSyncAnimBP() const { return HeadSyncAnim
 UClass* FMutableCharacterAssets::GetPlateRbanAnimBP() const { return PlateRbanAnimBP.Get(); }
 UPhysicsAsset* FMutableCharacterAssets::GetPlateRbanPhysics() const { return Cast<UPhysicsAsset>(PlateRbanPhysics.Get()); }
 UPhysicsAsset* FMutableCharacterAssets::GetBodyPhysics() const { return Cast<UPhysicsAsset>(BodyPhysics.Get()); }
+UPhysicsAsset* FMutableCharacterAssets::GetClothCollisionPhysics() const { return Cast<UPhysicsAsset>(ClothCollisionPhysics.Get()); }
 
 void FMutableCharacterAssets::Reset()
 {
@@ -241,6 +246,7 @@ void FMutableCharacterAssets::Reset()
     PlateRbanAnimBP.Reset();
     PlateRbanPhysics.Reset();
     BodyPhysics.Reset();
+    ClothCollisionPhysics.Reset();
     Eyebrows = {};
     Eyelashes = {};
     Hair = {};
@@ -498,13 +504,15 @@ void FMutableCharacterRuntime::ApplyMorphParametersToInstance(
     const bool bCuirass = HasSlotOption(State.Wardrobe, TEXT("Wardrobe_Torso"), TEXT("a01_Cuirass"));
     const bool bLegPlate = HasSlotOption(State.Wardrobe, TEXT("Wardrobe_Legs"), TEXT("p01_LegPlateSabatons"));
 
-    // Body compression morphs fit under-skin cleanly beneath belts, cuirasses, boots, and bracers.
+    // Body compression morphs fit under-skin cleanly beneath belts, cuirasses, boots, plate, and bracers.
+    // Full Plate uses 1.0 compression matching ue5_fullplate_kit.py's authoring fit weights.
+    const bool bPlateKit = bHasArmor || bLegPlate;
     SafeSetFloat(Inst, TEXT("compress_under_briefs"), bHasLegs ? 0.0f : 1.0f);
-    SafeSetFloat(Inst, TEXT("compress_waist_belt"), (bHasVest || bCuirass || bHasArmor) ? 0.85f : (bHasTorso ? 0.45f : 0.0f));
-    SafeSetFloat(Inst, TEXT("compress_chest_corset"), (bCuirass || bHasArmor) ? 0.70f : (bHasVest ? 0.35f : 0.0f));
-    SafeSetFloat(Inst, TEXT("compress_calf_boot"), (bHasBoots || bLegPlate) ? 0.90f : 0.0f);
-    SafeSetFloat(Inst, TEXT("compress_cuff_wrist"), bHasHands ? 0.85f : 0.0f);
-    SafeSetFloat(Inst, TEXT("compress_thigh_tuck"), (bHasLegs && (bHasBoots || bLegPlate)) ? 0.65f : 0.0f);
+    SafeSetFloat(Inst, TEXT("compress_waist_belt"), bPlateKit ? 1.0f : ((bHasVest || bCuirass) ? 0.85f : (bHasTorso ? 0.45f : 0.0f)));
+    SafeSetFloat(Inst, TEXT("compress_chest_corset"), bPlateKit ? 1.0f : (bCuirass ? 0.70f : (bHasVest ? 0.35f : 0.0f)));
+    SafeSetFloat(Inst, TEXT("compress_calf_boot"), bPlateKit ? 1.0f : (bHasBoots ? 0.90f : 0.0f));
+    SafeSetFloat(Inst, TEXT("compress_cuff_wrist"), bPlateKit ? 1.0f : (bHasHands ? 0.85f : 0.0f));
+    SafeSetFloat(Inst, TEXT("compress_thigh_tuck"), bPlateKit ? 1.0f : ((bHasLegs && bHasBoots) ? 0.65f : 0.0f));
 
     // Garment-on-garment interaction morphs.
     SafeSetFloat(Inst, TEXT("tucked_in_boots"), (bHasLegs && bHasBoots) ? 1.0f : 0.0f);
@@ -583,9 +591,11 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
     SyncGrooms(*CachedAssets, OpenLegendHighLumenTier());
     SyncClothMaterialParameters();
 
-    // Rebind active ChaosCloth components to the exact 342-bone BodyDriverComp after Mutable updates.
-    // Omit raw MetaHuman ragdoll capsules; bounded MaxDistance + GeodesicTethers + AnimDrive keep drape clean.
+    // Rebind active ChaosCloth components to the exact 342-bone BodyDriverComp after Mutable updates,
+    // attaching our tight bone-axis-aligned lower-body collision capsules (pelvis/spine_02/thighs/calves)
+    // to cloaks and mail skirts so running legs sweep cloaks cleanly backward and mail skirts stay outside thighs.
     USkeletalMeshComponent* ClothLeader = BodyDriverComp.Get() ? BodyDriverComp.Get() : BodyComp.Get();
+    UPhysicsAsset* ClothColPhys = CachedAssets->GetClothCollisionPhysics();
     if (ClothLeader && ClothLeader->GetSkeletalMeshAsset())
     {
         for (auto& Pair : ClothComps)
@@ -594,6 +604,8 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
             {
                 Cloth->SetLeaderPoseComponent(ClothLeader, true);
                 Cloth->ResetCollisionSources();
+                if (ClothColPhys && !Pair.Key.Contains(TEXT("HoodedCowl")))
+                    Cloth->AddCollisionSource(ClothLeader, ClothColPhys);
                 Cloth->ForceNextUpdateTeleportAndReset();
             }
         }
@@ -737,14 +749,16 @@ void FMutableCharacterRuntime::RefreshGraphicsTier(const FMutableCharacterAssets
 void FMutableCharacterRuntime::SyncGrooms(const FMutableCharacterAssets& Assets, bool bHighLumen)
 {
     const bool bClosedHelm = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("p01_HelmClosed"));
-    const bool bHasHoodOrOpenHelm = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl"))
-        || HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("p01_HelmOpen"));
+    const bool bOpenHelm = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("p01_HelmOpen"));
+    const bool bHasHood = HasSlotOption(AppliedState.Wardrobe, TEXT("Wardrobe_Head"), TEXT("a01_HoodedCowl"));
 
     ConfigureGroomForTier(EyebrowsComp.Get(), Assets.GetEyebrows(), !bClosedHelm, bHighLumen);
     ConfigureGroomForTier(EyelashesComp.Get(), Assets.GetEyelashes(), !bClosedHelm, bHighLumen);
 
-    const bool bWantHair = AppliedState.bShowHair && !bClosedHelm;
-    const bool bUseFlatComp = bHasHoodOrOpenHelm && HairHatFlatComp.IsValid();
+    // Hide scalp hair under both closed and open steel armets (knight wears an enclosed coif under steel);
+    // switch to flattened HairHatFlat under fabric hoods (a01_HoodedCowl).
+    const bool bWantHair = AppliedState.bShowHair && !bClosedHelm && !bOpenHelm;
+    const bool bUseFlatComp = bHasHood && HairHatFlatComp.IsValid();
     ConfigureGroomForTier(HairComp.Get(), Assets.GetHair(false), bWantHair && !bUseFlatComp, bHighLumen);
     if (HairHatFlatComp.IsValid())
         ConfigureGroomForTier(HairHatFlatComp.Get(), Assets.GetHair(true), bWantHair && bUseFlatComp, bHighLumen);
@@ -840,6 +854,8 @@ void FMutableCharacterRuntime::SyncChaosCloth(
             Comp->PrecachePSOs();
             Comp->RegisterComponent();
             Comp->ResetCollisionSources();
+            if (UPhysicsAsset* ClothColPhys = Assets.GetClothCollisionPhysics(); ClothColPhys && !Key.Contains(TEXT("HoodedCowl")))
+                Comp->AddCollisionSource(ClothLeader, ClothColPhys);
             ClothComps.Add(Key, Comp);
             InOutRegisteredParts.Add(Comp);
         }

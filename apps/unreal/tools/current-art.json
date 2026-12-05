@@ -98,6 +98,7 @@
     "plateRbanAnimBP": "/Game/Wardrobe/FullPlate/ABP_p01_PlateRBAN.ABP_p01_PlateRBAN_C",
     "plateRbanPhysics": "/Game/Wardrobe/FullPlate/PHYS_FullPlate_RBAN.PHYS_FullPlate_RBAN",
     "bodyPhysics": "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Body_LOD0_PhysicsAsset.SK_HumanMale_Body_LOD0_PhysicsAsset",
+    "clothCollisionPhysics": "/Game/Characters/HumanMale/LOD0/PHYS_ClothBodyCollision.PHYS_ClothBodyCollision",
     "wetStatusId": "status-damp",
     "referenceHeightCm": 203.19,
     "modelYaw": -90,

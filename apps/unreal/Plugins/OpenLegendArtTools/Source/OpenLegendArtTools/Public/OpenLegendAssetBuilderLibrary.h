@@ -98,6 +98,15 @@ public:
         bool bRecomputeNormals = false);
 
     /**
+     * Set per-LOD ScreenSize display thresholds on a USkeletalMesh (e.g. [1.0, 0.24, 0.12, 0.05])
+     * so close and mid-range gameplay stays on crisp LOD0 while distant crowds drop smoothly to LOD1-LOD3.
+     */
+    UFUNCTION(BlueprintCallable, Category = "OpenLegend|SkeletalMesh")
+    static bool SetSkeletalMeshLodScreenSizes(
+        USkeletalMesh* SkelMesh,
+        const TArray<float>& ScreenSizes);
+
+    /**
      * Build a genuine UE 5.8 UChaosClothAsset from a single-sided simulation proxy SkeletalMesh
      * (whose Vertex Color R channel encodes normalized MaxDistance in [0, 1]) and a thick render
      * SkeletalMesh, binding proxy deformer barycentrics, geodesic tethers, and a PhysicsAsset.
