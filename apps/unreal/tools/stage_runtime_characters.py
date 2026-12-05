@@ -492,8 +492,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
                     unreal.Name("calf_l"),
                     unreal.Name("calf_r"),
                 ],
-                [15.5, 15.0, 12.5, 12.5, 9.5, 9.5],
-                [16.0, 18.0, 0.0, 0.0, 0.0, 0.0],
+                [12.0, 12.8, 11.4, 11.4, 8.6, 8.6],
+                [14.0, 16.0, 0.0, 0.0, 0.0, 0.0],
             )
             print(f"[stage_runtime_characters] Built {cloth_phat.get_path_name()} ({cloth_phat_res})", flush=True)
 
@@ -523,8 +523,8 @@ def _ue_sanitize(receipt_path: Path) -> None:
             "/Game/Wardrobe/Wayfarer/SK_g05_CloakRender",
             "/Game/Wardrobe/Wayfarer/Materials/MI_g05_CloakWool",
             "spine_05",
-            56.0,
-            0.036,
+            48.0,
+            0.040,
             cloth_phat,
         ),
         (
