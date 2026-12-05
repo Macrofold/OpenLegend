@@ -118,8 +118,8 @@ def derive_sculpted_open_visor_helm(
     planes = [
         (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd + 0.100)), Vector((0.0, -0.26, -0.9656)).normalized()),
         (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd - 0.016)), Vector((0.0, -0.28, 0.9600)).normalized()),
-        (Vector((h_ctr.x + 0.078, h_ctr.y - 0.035, z_hd + 0.036)), Vector((-0.955, -0.22, -0.198)).normalized()),
-        (Vector((h_ctr.x - 0.078, h_ctr.y - 0.035, z_hd + 0.036)), Vector((0.955, -0.22, -0.198)).normalized()),
+        (Vector((h_ctr.x + 0.088, h_ctr.y - 0.035, z_hd + 0.036)), Vector((-0.955, -0.22, -0.198)).normalized()),
+        (Vector((h_ctr.x - 0.088, h_ctr.y - 0.035, z_hd + 0.036)), Vector((0.955, -0.22, -0.198)).normalized()),
     ]
 
     def _in_opening(pt: Vector) -> bool:
@@ -188,10 +188,11 @@ def derive_sculpted_open_visor_helm(
         plane_co=Vector((h_ctr.x, h_ctr.y, z_gorget_cut)), plane_no=Vector((0.0, 0.0, 1.0)), clear_inner=True,
     )
     bm.faces.ensure_lookup_table()
-    # Delete ONLY rear-shoulder tail scraps (`y > h_ctr.y + 0.015`), keeping 100% of front chin bevor unbroken!
+    # Delete rear-shoulder tail scraps AND ragged side gorget wings (`|x| > 10.5cm` below neck_01), keeping front chin bevor intact!
     tail_f = [
         f for f in bm.faces
-        if f.calc_center_median().y > h_ctr.y + 0.015 and f.calc_center_median().z < float(jpos['neck_01'].z) - 0.002
+        if (f.calc_center_median().y > h_ctr.y + 0.015 and f.calc_center_median().z < float(jpos['neck_01'].z) - 0.002)
+        or (f.calc_center_median().z < float(jpos['neck_01'].z) - 0.015 and abs(f.calc_center_median().x - h_ctr.x) > 0.105)
     ]
     if tail_f and len(tail_f) < len(bm.faces):
         bmesh.ops.delete(bm, geom=tail_f, context='FACES')
@@ -236,10 +237,10 @@ def derive_sculpted_open_visor_helm(
         inw_s = (cav_ctr - v_s.co).normalized() if (cav_ctr - v_s.co).length > 1e-4 else Vector((0.0, 1.0, 0.0))
         sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0045)
     for f_o in outer_faces:
-        # Keep continuous dark inner lining strictly behind the rear skull/nape (fc_o.y >= h_ctr.y + 0.015)
+        # Keep continuous dark inner lining strictly behind the rear skull/nape (fc_o.y >= h_ctr.y + 0.048)
         # so ZERO inner-wall cheek flaps or forehead liners protrude into the open face window!
         fc_o = f_o.calc_center_median()
-        if fc_o.y < h_ctr.y + 0.015 and (z_hd - 0.025) < fc_o.z < (z_hd + 0.125):
+        if fc_o.y < h_ctr.y + 0.048 and (z_hd - 0.035) < fc_o.z < (z_hd + 0.130):
             continue
         ivs_o = [sk_in_map[v.index] for v in reversed(f_o.verts)]
         try:
@@ -399,13 +400,13 @@ def derive_sculpted_open_visor_helm(
         else: cap.data.uv_layers.new(name='UVMap')
         cap.data.uv_layers.active = cap.data.uv_layers['UVMap']
         bm_c = bmesh.new(); bm_c.from_mesh(cap.data); bm_c.normal_update()
-        # Cut ALL front face/eye/temple/forehead faces cleanly behind the ears (y < h_ctr.y + 0.018)
-        # so ZERO grey arming-cap band crosses the forehead or temples inside the open visor!
+        # Cut ALL front face/eye/temple/ear/forehead faces cleanly behind the ears (y < h_ctr.y + 0.048)
+        # so ZERO grey arming-cap band or cheek edge crosses inside the open visor!
         drop_c = [
             f for f in bm_c.faces
             if f.material_index != 0
             or f.calc_center_median().z < float(jpos['neck_01'].z) - 0.006
-            or f.calc_center_median().y < h_ctr.y + 0.018
+            or f.calc_center_median().y < h_ctr.y + 0.048
         ]
         if drop_c and len(drop_c) < len(bm_c.faces) - 20:
             bmesh.ops.delete(bm_c, geom=drop_c, context='FACES')

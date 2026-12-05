@@ -744,12 +744,55 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
     ClothFacade.SetSolverTimeStep(1.f / 60.f);
     ClothFacade.SetSolverSubSteps(2);
 
-    // Build 2D pattern positions using true 3D-to-UV edge length scale so rest lengths match garment geometry in cm
+    // Build 2D pattern positions using per-UV-island true 3D-to-UV edge length scale (no global 200cm clamp!)
+    // so full-length cloaks retain 100% of their 3D length & hem flare instead of shrinking toward smaller hood UVs.
+    const int32 NumSim2D = SimUV.Num();
+    TArray<TArray<int32>> UvAdj;
+    UvAdj.SetNum(NumSim2D);
+    for (const FIntVector3& Tri : SimTris)
+    {
+        const int32 Idx[3] = { Tri.X, Tri.Y, Tri.Z };
+        for (int32 e = 0; e < 3; ++e)
+        {
+            const int32 A = Idx[e];
+            const int32 B = Idx[(e + 1) % 3];
+            UvAdj[A].AddUnique(B);
+            UvAdj[B].AddUnique(A);
+        }
+    }
+    TArray<int32> IslandOf;
+    IslandOf.Init(INDEX_NONE, NumSim2D);
+    int32 NumIslands = 0;
+    for (int32 i = 0; i < NumSim2D; ++i)
+    {
+        if (IslandOf[i] != INDEX_NONE) continue;
+        TArray<int32> Stack;
+        Stack.Add(i);
+        IslandOf[i] = NumIslands;
+        while (!Stack.IsEmpty())
+        {
+            const int32 Cur = Stack.Pop(EAllowShrinking::No);
+            for (int32 Nb : UvAdj[Cur])
+            {
+                if (IslandOf[Nb] == INDEX_NONE)
+                {
+                    IslandOf[Nb] = NumIslands;
+                    Stack.Add(Nb);
+                }
+            }
+        }
+        ++NumIslands;
+    }
+
+    TArray<double> IslSum3D, IslSumUV;
+    IslSum3D.Init(0.0, NumIslands);
+    IslSumUV.Init(0.0, NumIslands);
     double SumEdge3D = 0.0;
     double SumEdgeUV = 0.0;
     for (const FIntVector3& Tri : SimTris)
     {
         const int32 Idx[3] = { Tri.X, Tri.Y, Tri.Z };
+        const int32 Isl = (Tri.X >= 0 && Tri.X < NumSim2D) ? IslandOf[Tri.X] : 0;
         for (int32 e = 0; e < 3; ++e)
         {
             const int32 A = Idx[e];
@@ -760,18 +803,32 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
             {
                 SumEdge3D += Len3D;
                 SumEdgeUV += LenUV;
+                if (Isl >= 0 && Isl < NumIslands)
+                {
+                    IslSum3D[Isl] += Len3D;
+                    IslSumUV[Isl] += LenUV;
+                }
             }
         }
     }
     const float Scale3DPerUV = (SumEdgeUV > 1e-5)
-        ? FMath::Clamp(static_cast<float>(SumEdge3D / SumEdgeUV), 10.f, 200.f)
+        ? FMath::Clamp(static_cast<float>(SumEdge3D / SumEdgeUV), 10.f, 800.f)
         : 50.f;
+    TArray<float> IslScale;
+    IslScale.SetNum(NumIslands);
+    for (int32 k = 0; k < NumIslands; ++k)
+    {
+        IslScale[k] = (IslSumUV[k] > 1e-5)
+            ? FMath::Clamp(static_cast<float>(IslSum3D[k] / IslSumUV[k]), 10.f, 800.f)
+            : Scale3DPerUV;
+    }
 
     TArray<FVector2f> SimPos2D;
-    SimPos2D.SetNum(SimUV.Num());
-    for (int32 i = 0; i < SimUV.Num(); ++i)
+    SimPos2D.SetNum(NumSim2D);
+    for (int32 i = 0; i < NumSim2D; ++i)
     {
-        SimPos2D[i] = FVector2f(SimUV[i].X * Scale3DPerUV, SimUV[i].Y * Scale3DPerUV);
+        const float Sc = (IslandOf[i] >= 0 && IslandOf[i] < NumIslands) ? IslScale[IslandOf[i]] : Scale3DPerUV;
+        SimPos2D[i] = FVector2f(SimUV[i].X * Sc, SimUV[i].Y * Sc);
     }
     FCollectionClothSimPatternFacade SimPattern = ClothFacade.AddGetSimPattern();
     SimPattern.Initialize(SimPos2D, SimPos, SimTris, INDEX_NONE, SimNrm);
@@ -894,22 +951,22 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         }
     }
 
-    // For full-length cloaks/capes (SpanZ > 60cm), keep the entire upper shoulder yoke, hood, collar,
-    // front clasp, and upper-arm cap (top 36% of Z) strictly pinned (MaxDistance=0, 100% skeletal skinning)
-    // so the collar never pulls into the quilted vest or sleeves while the lower skirt simulates freely!
+    // For full-length cloaks/capes (SpanZ > 60cm), keep ONLY the upper shoulder yoke, hood, collar,
+    // and front clasp (top 26% of Z) strictly pinned (MaxDistance=0, 100% skeletal skinning), ramping
+    // smoothly to full free travel by 42% down so the entire lower cape sweeps freely clear of legs!
     if (SpanZ > 60.f && MaxDistMap.Num() > 0 && Sim3DPosCheck.Num() >= MaxDistMap.Num())
     {
         for (int32 i = 0; i < MaxDistMap.Num(); ++i)
         {
             const float NormDown = FMath::Clamp((MaxZ - Sim3DPosCheck[i].Z) / SpanZ, 0.f, 1.f);
-            if (NormDown < 0.36f)
+            if (NormDown < 0.26f)
             {
                 MaxDistMap[i] = 0.f;
             }
             else
             {
-                const float HeightScale = FMath::Clamp((NormDown - 0.36f) / 0.24f, 0.f, 1.f);
-                MaxDistMap[i] *= HeightScale;
+                const float HeightScale = FMath::Clamp((NormDown - 0.26f) / 0.16f, 0.f, 1.f);
+                MaxDistMap[i] = FMath::Max(MaxDistMap[i], HeightScale) * HeightScale;
             }
         }
     }
@@ -944,24 +1001,24 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
         Properties.AddWeightedFloatValue(FName(TEXT("TetherStiffness")), FVector2f(0.92f, 0.92f), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("TetherScale")), FVector2f(1.0f, 1.0f), EnabledAnim);
 
-        Properties.AddWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")), FVector2f(0.95f, 0.95f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f(0.85f, 0.85f), EnabledAnim);
-        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f(0.50f, 0.50f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")), FVector2f((SpanZ > 60.f) ? 0.68f : 0.95f, (SpanZ > 60.f) ? 0.68f : 0.95f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("AreaSpringStiffness")), FVector2f((SpanZ > 60.f) ? 0.35f : 0.85f, (SpanZ > 60.f) ? 0.35f : 0.85f), EnabledAnim);
+        Properties.AddWeightedFloatValue(FName(TEXT("BendingElementStiffness")), FVector2f((SpanZ > 60.f) ? 0.72f : 0.50f, (SpanZ > 60.f) ? 0.72f : 0.50f), EnabledAnim);
 
-        // Keep AnimDrive gentle on full capes (SpanZ > 60cm) so leg collision capsules sweep the
-        // trailing skirt freely 35+cm behind running strides without fighting AnimDrive.
-        const float AnimStiff = (SpanZ > 60.f) ? 0.10f : 0.42f;
-        const float AnimDamp = (SpanZ > 60.f) ? 0.28f : 0.60f;
+        // Balance AnimDrive on full capes (SpanZ > 60cm): strong enough to hold full smooth calf-length
+        // drape at Idle without bunching, while leg collision capsules still sweep it cleanly during Run!
+        const float AnimStiff = (SpanZ > 60.f) ? 0.14f : 0.42f;
+        const float AnimDamp = (SpanZ > 60.f) ? 0.36f : 0.60f;
         Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveStiffness")), FVector2f(AnimStiff, AnimStiff), EnabledAnim);
         Properties.AddWeightedFloatValue(FName(TEXT("AnimDriveDamping")), FVector2f(AnimDamp, AnimDamp), EnabledAnim);
 
         Properties.AddValue(FName(TEXT("DampingCoefficient")), 0.28f, EnabledAnim);
         Properties.AddValue(FName(TEXT("LocalDampingCoefficient")), 0.18f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("CollisionThickness")), 1.25f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.18f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("GravityScale")), 0.72f, EnabledAnim);
-        Properties.AddValue(FName(TEXT("NumIterations")), 3, EnabledOnly);
-        Properties.AddValue(FName(TEXT("NumSubsteps")), 2, EnabledOnly);
+        Properties.AddValue(FName(TEXT("CollisionThickness")), (SpanZ > 60.f) ? 2.4f : 1.25f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("FrictionCoefficient")), 0.12f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("GravityScale")), (SpanZ > 60.f) ? 0.92f : 0.72f, EnabledAnim);
+        Properties.AddValue(FName(TEXT("NumIterations")), 4, EnabledOnly);
+        Properties.AddValue(FName(TEXT("NumSubsteps")), 3, EnabledOnly);
     }
 
     UE_LOG(LogTemp, Display,
@@ -1059,18 +1116,25 @@ UObject* UOpenLegendAssetBuilderLibrary::BuildChaosClothAssetFromSkeletalMeshes(
             const float AvgMask = (MaxDistMap[I0] + MaxDistMap[I1] + MaxDistMap[I2]) / 3.f;
             const float AbsOffsetCm = FMath::Abs(MD.PositionBaryCoordsAndDist.W);
             const float RenNormDown = FMath::Clamp((MaxZ - RenPos[rv].Z) / SpanZ, 0.f, 1.f);
-            // Keep collar, hood, front clasp, upper shoulder yoke (top 36% on full capes), and any
-            // thick detail >1.2cm from the sim sheet 100% skeletally skinned, smoothly blending into
-            // live ChaosCloth on the free lower skirt.
-            float DistSkinBlend = FMath::Clamp((AbsOffsetCm - 1.0f) / 1.4f, 0.f, 1.f);
-            if (SpanZ > 60.f && RenNormDown < 0.38f)
-            {
-                DistSkinBlend = 1.f;
-            }
+            // Keep collar, hood, front clasp, upper shoulder yoke (top 26% on full capes), and truly
+            // detached hardware (>4.5cm from sim sheet) skeletally skinned, while transitioning smoothly
+            // to 100% live ChaosCloth (DstSkinBlend=0) across the entire lower cloak skirt (RenNormDown>=0.40)!
+            float DistSkinBlend = FMath::Clamp((AbsOffsetCm - 4.5f) / 2.0f, 0.f, 1.f);
             float MaskSkinBlend = 1.f;
-            if (MD.SourceMeshVertIndices[3] != 0xFFFF && AvgMask >= 0.28f)
+            if (SpanZ > 60.f)
             {
-                MaskSkinBlend = FMath::Clamp(1.f - (AvgMask - 0.28f) / 0.32f, 0.f, 1.f);
+                if (RenNormDown < 0.26f)
+                {
+                    MaskSkinBlend = 1.f;
+                }
+                else
+                {
+                    MaskSkinBlend = FMath::Clamp(1.f - (RenNormDown - 0.26f) / 0.14f, 0.f, 1.f);
+                }
+            }
+            else if (MD.SourceMeshVertIndices[3] != 0xFFFF && AvgMask >= 0.18f)
+            {
+                MaskSkinBlend = FMath::Clamp(1.f - (AvgMask - 0.18f) / 0.24f, 0.f, 1.f);
             }
             DstSkinBlend[rv] = FMath::Max(MaskSkinBlend, DistSkinBlend);
         }

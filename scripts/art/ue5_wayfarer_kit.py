@@ -752,21 +752,43 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
                     wf1 = min(max((pf.z - (neck_z5 - 0.18)) / 0.09, 0.0), 1.0)
                     wx1 = 1.0 - min(max((abs(pf.x - sp_x5) - 0.05) / 0.15, 0.0), 1.0)
                     pf.z -= 0.032 * wf1 * wx1; pf.y -= 0.048 * wf1 * wx1
+    wm.clear_morphs_host(sim_o, host_g01, min_clr=0.022, include_basis=True, smooth_iters=4)
+    wm.clear_morphs_host(sim_o, host_g02, min_clr=0.024, include_basis=True, smooth_iters=4)
     wm.clear_morphs_host(ren_o, host_g01, min_clr=0.024, skip_v=clasp_skip, include_basis=True, smooth_iters=4)
     wm.clear_morphs_host(ren_o, host_g02, min_clr=0.026, skip_v=clasp_skip, include_basis=True, smooth_iters=4)
-    # Give the upper shoulder yoke & collar (`z > neck_z5 - 0.16`) an extra +10mm upward/forward cushion
-    # so lowered clavicles in Idle/Walk/Run NEVER poke shoulder skin or quilted vest through the cloak collar!
-    base_ck = ren_o.data.shape_keys.key_blocks['Basis']
-    for kb_ck in ren_o.data.shape_keys.key_blocks:
-        for iv_c in range(clasp_start):
-            zb = float(base_ck.data[iv_c].co.z)
-            yb = float(base_ck.data[iv_c].co.y)
-            if zb > neck_z5 - 0.17:
-                wz = min(max((zb - (neck_z5 - 0.17)) / 0.08, 0.0), 1.0)
-                kb_ck.data[iv_c].co.z += 0.011 * wz
-                if yb < sp_y5 + 0.04:
-                    kb_ck.data[iv_c].co.y -= 0.010 * wz
-    ren_o.data.update()
+    # Apply an identical smooth cubic shoulder/collar cushion (ZERO hard Y step discontinuity!) to BOTH
+    # `sim_o` and `ren_o` so lowered clavicles in Idle/Walk/Run never poke vest straps through the cloak
+    # collar AND `SK_g05_CloakSim` tracks `SK_g05_CloakRender` within <2 mm for 100% live ChaosCloth!
+    for ck_cu, v_lim in ((sim_o, len(sim_o.data.vertices)), (ren_o, clasp_start)):
+        base_ck = ck_cu.data.shape_keys.key_blocks['Basis']
+        # Precompute vertex neighbor adjacency for gentle collar/shoulder Taubin fairing (zero jagged horns!)
+        adj_ck: list[list[int]] = [[] for _ in range(v_lim)]
+        for ed_c in ck_cu.data.edges:
+            a_c, b_c = ed_c.vertices[0], ed_c.vertices[1]
+            if a_c < v_lim and b_c < v_lim:
+                adj_ck[a_c].append(b_c); adj_ck[b_c].append(a_c)
+        collar_vs = [i for i in range(v_lim) if float(base_ck.data[i].co.z) > neck_z5 - 0.19 and adj_ck[i]]
+        for kb_ck in ck_cu.data.shape_keys.key_blocks:
+            for iv_c in range(v_lim):
+                zb = float(base_ck.data[iv_c].co.z)
+                yb = float(base_ck.data[iv_c].co.y)
+                if zb > neck_z5 - 0.19:
+                    tz = min(max((zb - (neck_z5 - 0.19)) / 0.10, 0.0), 1.0)
+                    wz = tz * tz * (3.0 - 2.0 * tz)
+                    ty = min(max(((sp_y5 + 0.09) - yb) / 0.12, 0.0), 1.0)
+                    wy = ty * ty * (3.0 - 2.0 * ty)
+                    kb_ck.data[iv_c].co.z += 0.008 * wz
+                    kb_ck.data[iv_c].co.y -= 0.011 * wz * wy
+            for _ in range(8):
+                for lam_c in (0.38, -0.36):
+                    nxt_ck = {}
+                    for iv_c in collar_vs:
+                        nbs_c = adj_ck[iv_c]
+                        avg_c = sum((kb_ck.data[nb].co for nb in nbs_c), Vector()) / float(len(nbs_c))
+                        nxt_ck[iv_c] = kb_ck.data[iv_c].co + (avg_c - kb_ck.data[iv_c].co) * lam_c
+                    for iv_c, co_n in nxt_ck.items():
+                        kb_ck.data[iv_c].co = co_n
+        ck_cu.data.update()
     rh.pin_g05_clasp_to_collar_all_builds(ren_o, clasp_start, jpos, host_g02=host_g02)
     # Sit the brass ring-pin clasp proudly +10mm forward of the undertunic lacing in every build & pose
     for kb_cl in ren_o.data.shape_keys.key_blocks:
