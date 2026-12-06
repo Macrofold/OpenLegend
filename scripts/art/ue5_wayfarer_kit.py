@@ -744,7 +744,7 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     uv_5 = garment_bake.check_contiguous_uv_charts(ren_o, per_material_slot=True, max_islands_by_slot={0: 12, 1: 16}, min_fill_by_slot={0: 0.40, 1: 0.0})
     vgh_s = sim_o.vertex_groups.get('_g05_hood')
     sim_hood = {v.index for v in sim_o.data.vertices if vgh_s and any(g.group == vgh_s.index and g.weight > 0.3 for g in v.groups)}
-    z_sim_lo, z_pin_cut = min(v.co.z for v in sim_o.data.vertices), float(jpos['upperarm_l'].z) - 0.065
+    z_sim_lo, z_pin_cut = min(v.co.z for v in sim_o.data.vertices), float(jpos['upperarm_l'].z) - 0.115
     ca_s = sim_o.data.color_attributes.new(name='Color', type='BYTE_COLOR', domain='CORNER')
     pin_vs, free_vs = set(), set()
     for poly in sim_o.data.polygons:

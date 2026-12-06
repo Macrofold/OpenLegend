@@ -701,11 +701,21 @@ void FMutableCharacterRuntime::ApplyLocomotionClips(const FMutableCharacterAsset
     auto ApplyClip = [bForceRestart, bShouldPlay](USkeletalMeshComponent* Comp, UAnimSequenceBase* Clip, float* OutTime, const float* MatchTime)
     {
         if (!Comp || !Comp->GetSkeletalMeshAsset() || !Clip) return;
-        if (bForceRestart || Comp->GetAnimationMode() != EAnimationMode::AnimationSingleNode
-            || Comp->AnimationData.AnimToPlay != Clip)
+        const bool bSameClip = (Comp->GetAnimationMode() == EAnimationMode::AnimationSingleNode
+            && Comp->AnimationData.AnimToPlay == Clip);
+        float PreservedTime = -1.0f;
+        if (bSameClip)
+        {
+            if (auto* SingleBefore = Comp->GetSingleNodeInstance())
+                PreservedTime = SingleBefore->GetCurrentTime();
+        }
+        if (bForceRestart || !bSameClip)
         {
             Comp->PlayAnimation(Clip, true);
-            if (MatchTime) Comp->SetPosition(*MatchTime, false);
+            if (MatchTime)
+                Comp->SetPosition(*MatchTime, false);
+            else if (PreservedTime >= 0.0f)
+                Comp->SetPosition(PreservedTime, false);
         }
         if (auto* Single = Comp->GetSingleNodeInstance())
         {
@@ -718,6 +728,17 @@ void FMutableCharacterRuntime::ApplyLocomotionClips(const FMutableCharacterAsset
     {
         ApplyClip(BodySkel, BodyClip, &SyncTime, nullptr);
         ApplyClip(BodyDrv, BodyClip, nullptr, &SyncTime);
+    }
+    // Compensate for AS_HumanMale_Run's retargeted foot-strike root dip (-5cm) so boots & sabatons stay above terrain.
+    if (BodySkel)
+    {
+        FVector RelLoc = BodySkel->GetRelativeLocation();
+        const float TargetZ = (CurrentGait == EMotionGait::Run) ? 3.5f : 0.0f;
+        if (!FMath::IsNearlyEqual(RelLoc.Z, TargetZ, 0.05f))
+        {
+            RelLoc.Z = TargetZ;
+            BodySkel->SetRelativeLocation(RelLoc);
+        }
     }
 
     auto ApplyHead = [&](USkeletalMeshComponent* Comp)
