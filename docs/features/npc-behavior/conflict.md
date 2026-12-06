@@ -14,15 +14,15 @@ Both makers want the commission. The apprentice’s new leaf pattern draws a cro
 
 ### S152. A rival helps
 
-_Accept food from the person you hope to beat, then meet them again when both of you want the same commission._
+_See a rival feed Irin tonight and bid to beat them tomorrow, then choose whose work you want._
 
-Irin Vale is hungry. Dain, a rival, puts three berries within reach and offers them freely. Irin can eat, leave them or ask what Dain wants in return. Dain may simply have noticed the hunger. A player traveling with either might share a meal with both or be the only one who saw the offer. At the next commission, Irin can bid hard, suggest working together or speak up for Dain when it would be easier to stay quiet. Dain has a reason to care what Irin thinks of their work even if nobody mentions the berries again.
+Tomorrow Irin Vale and Dain will bid for the same commission. Tonight Irin is hungry. Dain puts three berries within reach and offers them freely, then gets back to preparing their own bid. Irin can eat, decline or share the player’s supper instead. In the morning a player commissioning the work can hear both bids. Dain can press for the order as hard as ever. Irin might praise Dain’s work and still make the better offer. Whoever wins, the other can turn up at the next fair wanting another chance.
 
 ### S135. Ruthless opportunism
 
-_Ask Torren Ash for the road and discover whether giving up something you value will get a frightened traveler home._
+_Ask Torren Ash for the road and discover whether offering him something you value will persuade him to let you pass._
 
-Torren sees a traveler carrying a bag and hears a request for directions. He wants the bag and is willing to hurt a stranger for it. He can decide to make a demand, quote a price, leave the traveler alone or change his mind when other people arrive. The traveler can refuse, offer the bag, run, or seek company on the road. A player can take either traveler’s side or pass by. If Torren accepts a concession and lets the traveler leave, the traveler gets home short of the supplies he took. A later warning about the road reaches only the people someone warned.
+Torren sees a traveler carrying a bag and hears a request for directions. He wants the bag and is willing to hurt a stranger for it. He can decide to make a demand, quote a price, leave the traveler alone or change his mind when other people arrive. The traveler can refuse, offer the bag, run, or seek company on the road. A player accompanying them can bargain for the traveler, side with Torren or leave them to settle it. If Torren accepts a concession and lets the traveler leave, the traveler gets home short of the supplies he took. A later warning about the road reaches only the people someone warned.
 
 ### S195. A village’s seed is within reach
 
@@ -86,4 +86,4 @@ Mira Fen remembers the wooden bird from her birthday and Lio admitting that he t
 
 _Watch Nara decide what she owes the person who saved her life when paying them back could cost a friend their trust._
 
-Rowan rescued Nara Reed in a flood. Now Rowan wants to know what Maren plans to do about a job, something Maren told Nara in confidence. Nara can speak, press Rowan to ask Maren, offer a different favor or walk away. Maren may willingly tell Rowan if asked, decline, or change their plans. The player may be someone Maren confides in next time, or someone Rowan approaches after Nara refuses. A disclosure can travel farther than Nara meant it to. Someone who only heard Rowan repeat the story still has Rowan’s account of what Maren might do.
+Rowan rescued Nara Reed in a flood. Now Rowan wants Maren on a crew and would like an answer before offering the place to someone else. Nara knows what Maren told her privately about work. Rowan reminds Nara of the rescue and asks her to reveal Maren’s plans. Nara can speak, press Rowan to ask Maren, offer a different favor or walk away. Maren may willingly tell Rowan if asked, decline, or change their plans. The player may be someone Maren confides in next time, or someone Rowan approaches after Nara refuses. A disclosure can travel farther than Nara meant it to. Someone who only heard Rowan repeat the story still has Rowan’s account of what Maren might do.

@@ -20,7 +20,7 @@ Six households usually buy a sack each and the seller has six. A carter guesses 
 
 _You can entrust someone with a purchase and later discover what they did when the tool they had been saving for came up for sale._
 
-The person running the errand comes across a departing dealer selling a tool that would let them take work of their own. Their money falls short. The purse you gave them for household shopping would cover the difference. They could bargain, come to ask you for a loan, borrow without asking or walk away. Eda may let the dealer go before risking the household’s money. Neri may count on replacing it with the first job. If you agreed to lend the money, the purchase can be a shared success. If the cupboard stays empty, what you hear when the shopper comes back may decide whom you trust with next week’s purse.
+The person running the errand comes across a departing dealer selling a tool that would let them take work of their own. Their money falls short. The purse you gave them for household shopping would cover the difference. They could bargain, come to ask you for a loan, spend the household’s money without permission or walk away. Eda may let the dealer go before risking the household’s money. Neri may count on replacing it with the first job. If you agreed to lend the money, the purchase can be a shared success. If the cupboard stays empty, what you hear when the shopper comes back may decide whom you trust with next week’s purse.
 
 ### S72. Three-way barter with one missing yes
 
@@ -66,16 +66,10 @@ _You can show a second potter how to make roof tiles that fit, then come back to
 
 A row of tiles from a maker’s new molds fits a village roof and sheds water. A second potter has clay, kiln space and an interest in supplying the next house. They can study the work, ask to borrow the molds, try a batch of their own or stay with the bowls they sell well. The old yard still has the abbey’s order. Its owner can stand by proven work, cut a price, improve a tile or ask to buy exclusive use of the molds. A player with a roof to cover can use whichever sound tiles they can obtain. When the next family builds, see whose tiles are available and who is still making a living from them.
 
-## A product finds its public
+## At the fair
 
 ### S67. The blue sash at the dance
 
-_You can make a piece of cloth for one dancer and find people wearing their own versions of it at the next fair._
+_Make something for a dancer and stand in the audience the first night they wear it._
 
-A dancer admires the way a pale streak runs through a length of blue cloth. They ask the dyer to make it into a sash. If you made the cloth, you can sell it, wear it yourself or try dyeing another length together. If you are buying, you can be the dancer who starts wearing it. If they wear it in public, an admirer can ask the dancer where it came from. A rival dyer might promise the same blue, make a different stripe that catches on, or decline to chase a fashion. An isolated sale is a fine outcome. A customer wearing the sash in another town can also carry the fashion there before anyone knows the first dyer’s name.
-
-### S77. Reeds at the edge of a shared patch
-
-_You can furnish a house with mats from the marsh and see whether the people who taught you weaving can still make a living there._
-
-Several households cut the same reed bed. This season there are few mature stems. A weaver has an order to fill and another gatherer has arrived with an empty boat. Either can take the best stems while they last, propose cutting smaller bundles, seek another patch or offer the customer a smaller mat. A player who supplies suitable reeds from elsewhere can get the work moving straightaway. If the households choose to reserve part of the bed, return in the growing season to see what grew back and who comes to cut it. Their plans can change with the harvest.
+A dancer brings a length of blue cloth to the dyer. They love the pale streak down one edge and want a sash that will show it when they turn. You can make the sash, help the dancer try the cloth with their steps, or come to watch the dance. If they like it, they may commission a set for the troupe. Another dancer might want a different color or prefer the costume they already own. When the company performs, you can pick out the person who came to the shop by that flash of blue. One delighted customer can be the dyer’s whole return.

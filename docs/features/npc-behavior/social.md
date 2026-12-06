@@ -40,13 +40,13 @@ Nell tells Esi Dawn about her trip. Esi may race her to the end of the lane, wan
 
 _Turn a flirtation into a date and discover what the other person actually enjoys._
 
-Two adults have been flirting at supper. Either can invite the other for a walk by the lanterns, ask for a dance or leave it at a good evening. One might like to be seen dancing together and the other prefer a quiet place to talk. They can change plans together or spend the evening apart. If one asks for a kiss, agreement to the walk leaves the other free to accept, decline or end the date. Either can stop before contact.
+Two adults have been flirting at supper. Either can invite the other for a walk by the lanterns, ask for a dance or leave it at a good evening. One might like to be seen dancing together and the other prefer a quiet place to talk. They can change plans together or spend the evening apart. If one asks for a kiss, agreement to the walk leaves the other free to accept, decline or end the date. Either can change their mind before or during a kiss.
 
 ### S09. A suitor hears a clear refusal
 
 _Turn down a date and still have a place in the public game you came to play._
 
-An adult declines romance and says they would enjoy a game of dice with the suitor. The suitor can accept the friendship or choose a different table. When the game next meets, the suitor is keeping the guest list and the other adult arrives with a date. They qualify for a place. A jealous host might turn them away. Players who see it can object, make room at their own table or leave with them. A different host next week, or an evening when all three simply play dice, is a consequence the player can experience.
+An adult declines romance and says they would enjoy a game of dice with the suitor. The suitor can accept the friendship or choose a different table. When the game next meets, the suitor is keeping the guest list and the other adult arrives with a date. The guest who declined still qualifies for a place. A jealous host might turn them away. Players who see it can object, make room at their own table or leave with them. A different host next week, or an evening when all three simply play dice, is a consequence the player can experience.
 
 ### S03. A life together in two ports
 
@@ -58,7 +58,7 @@ A sailmaker in a relationship is offered a loft of their own in the next port. T
 
 _Play a final round with a friend who might stake their fare home for the pleasure of the game._
 
-The last ferry is still at the landing. Bram might risk the fare on one more throw. Another player at the table can suggest a game without stakes, offer a ride or keep the wager. The friend is free to refuse any of those offers. Winning can make a good story. Losing can leave two people hunting for a bed or a boat, unless somebody pays the fare or they already have another way home.
+The last ferry is still at the landing. Bram might risk the fare on one more throw. Another player at the table can suggest a game without stakes, offer a ride or keep the wager. The friend is free to refuse any of those offers. Winning can make a good story. If Bram loses, the player can stay to help a friend find a bed or sail on the ferry alone. A spare fare or another ride solves the problem on the spot.
 
 ## Private memories and shared pleasures
 
@@ -66,7 +66,7 @@ The last ferry is still at the landing. Bram might risk the fare on one more thr
 
 _Take a walk with Sella and discover what one ordinary stretch of river meant to someone you know._
 
-Sella Vale’s late partner Ansel once carved a mark at the riverside that the two of them joked looked like a lopsided sun. On an invitation to walk there she may lead a companion to the spot, ask them to come but keep its history private, or suggest meeting elsewhere. If she does share the joke, the companion can remember it when they return together. A player who simply walks in her company can still have given her the evening she wanted.
+Sella Vale’s late partner Ansel once carved a crooked star on the riverside bench. Sella called it a lopsided sun and made him laugh. On an invitation to walk there she may lead a companion to the spot, ask them to come but keep its history private, or suggest meeting elsewhere. If she does share the joke, the companion can remember it when they return together. A player who simply walks in her company can still have given her the evening she wanted.
 
 ### S144. A household association
 

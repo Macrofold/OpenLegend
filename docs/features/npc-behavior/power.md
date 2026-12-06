@@ -8,7 +8,7 @@
 
 _Stand beside carters when a collector reaches for their pay, and see whether the deputy will open the gate against an order._
 
-The miller has paid the toll. The collector knows the remaining sack belongs to the carters and has a household of their own to feed. They can wave the cart on or demand another sack. The deputy can raise the bar, back the demand or let the carters turn around. A player who saw payment can speak for them, take their place in the queue or go by another road. If someone pays the collector from their own purse, the carters can still take their wages home. A deputy who witnessed an abuse may walk out of the captain’s service even if the carters never complain.
+The miller has paid the toll. The collector knows the remaining sack belongs to the carters and has a household of their own to feed. They can wave the cart on or demand another sack. The deputy can raise the bar, back the demand or let the carters turn around. A player who saw payment can say so, cover the demand, or lead the carters to another crossing. If someone pays the collector from their own purse, the carters can still take their wages home. A deputy who witnessed an abuse may walk out of the captain’s service even if the carters never complain.
 
 ### S178. Who will stop their own wheel?
 
@@ -28,13 +28,13 @@ The steward wants to know who stopped a mill. A witness saw their cousin stop it
 
 _Help displaced traders claim a place in the city market, then come back and buy from the people who chose to sell there._
 
-The lord makes displaced carters swear to serve against their old village before they can sell under their own names in the square. Some would take the oath to earn a living. Others will work for wages or sell through a sworn trader who takes a cut. A player can offer space at their own stall, take business to an outside market or join the traders in asking the city to open its square. Shopkeepers who enjoy the present custom have their own reasons to resist. If the city lifts the requirement, former holdouts can rent their own stalls. A carter who built a good business outside may prefer to stay there.
+The city council admits displaced carters to the square under their own names only if they swear to serve the lord who drove them from their village, even against that village. Some would take the oath to earn a living. Others will work for wages or sell through a sworn trader who takes a cut. A player can offer space at their own stall, take business to an outside market or join the traders in asking the city to open its square. Shopkeepers who enjoy the present custom have their own reasons to resist. If the city lifts the requirement, former holdouts can rent their own stalls. A carter who built a good business outside may prefer to stay there.
 
 ### S184. The captive at the mill
 
 _Bring a daughter to see her captive parent or help the miller turn down the work the keeper demands for a visit._
 
-A captive miller is told the flour from a waiting load is for the garrison. They have seen displaced families go hungry. The keeper offers a family visit if they mill the grain. The miller might do it for their daughter, insist on seeing her first or refuse. The player can find the daughter, speak for the prisoners, feed the displaced families independently or seek the miller’s release. The daughter can come of her own accord or decline the meeting. If the keeper relents, a family can have an afternoon together even while the grain sits unground.
+A captive miller is told the flour from a waiting load is for the garrison. They have seen displaced families go hungry. The keeper offers a family visit if they mill the grain. The miller might do it for their daughter, insist on seeing her first or refuse. The player can find the daughter, speak for the prisoners, feed the displaced families independently or seek the miller’s release. If the keeper relents, the daughter can choose whether to come. The family can have an afternoon together even while the grain sits unground.
 
 ### S185. A place set for someone who died upriver
 
@@ -46,7 +46,7 @@ The miller was taken in the fighting and died upriver. Their partner has heard o
 
 _Bring water back to the gardens below a city and see what the people upstream are willing to give up to keep it flowing._
 
-In a valley whose canals can actually carry water to either district, the city has drawn most of the summer stream into its dye works. A grower from the lower gardens wants enough released for the coming crop. The dyers have cloth in the vats and workers expecting pay. A player can go between the two places, bring an offer of produce, help find another supply, or back the city in keeping its water. The person at the sluice can honor a bargain, refuse it or open the channel before the authorities agree. Visit the gardens after a release to see where the water reached, and the workshops to see which orders the dyers took. A good supply for both can end the dispute.
+In a valley whose canals can actually carry water to either district, the city has drawn most of the summer stream into its dye works. A grower from the lower gardens wants enough released for the coming crop. The dyers have cloth in the vats and workers expecting pay. A player can go between the two places, bring an offer of produce, help find another supply, or back the city in keeping its water. The person at the sluice can honor a bargain, refuse it or open the channel before the authorities agree. Visit the gardens after a release to see where the water reached, and the workshops to see which cloth the dyers finished. A good supply for both can end the dispute.
 
 ## Restitution and the next market
 

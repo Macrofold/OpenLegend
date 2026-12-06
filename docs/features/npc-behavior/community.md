@@ -8,25 +8,25 @@
 
 _Step out of the audience for a first public solo, or hear what two old friends can make of a song written for three._
 
-Two musicians meet to perform with a player who has yet to arrive. They can sing as a duet, wait or invite a listener who knows the third part. That listener may relish the chance, ask to sing beside someone, or prefer to stay in the crowd. If the player does arrive, the musicians can fit them in or finish the verse already under way. Someone who enjoyed singing that evening can turn up to sing at the next gathering of their own accord.
+Two old friends have rehearsed a song with a player whose part includes a solo. The audience is here and the player has yet to arrive. They can sing as a duet, wait or invite a listener who knows the third part. That listener may relish the chance, ask to sing beside someone, or prefer to stay in the crowd. If the player does arrive, the musicians can fit them in or finish the verse already under way. Someone who enjoyed singing that evening can turn up to sing at the next gathering of their own accord.
 
 ### S36. An improvised custom returns the next year
 
 _Start a small tradition with friends and come back to find out who picked it up and what it means to them._
 
-Three friends tied blue ribbons to their sleeves for an absent boatwright at the lantern feast. This year the boatwright is home. Last year’s participants can wear the ribbons again, put theirs away or offer one to the boatwright. Others at the feast can ask about the gesture, copy it to honor their own absent friends or wear blue because they like it. The surprise can be finding a ribbon on a stranger’s sleeve, or finding that the three friends kept the occasion to themselves.
+At the lantern feast three friends tie blue ribbons to their sleeves for an absent boatwright. A player can take part in that first gesture. At the following feast the boatwright is home. The three friends can wear the ribbons again, put theirs away or offer one to the boatwright. Others at the feast can ask about the gesture, copy it to honor their own absent friends or wear blue because they like it. The surprise can be finding a ribbon on a stranger’s sleeve, or finding that the three friends kept the occasion to themselves.
 
 ### S164. Doubt without losing the people
 
 _Sing with someone who loves the company and the music while questioning what the group believes._
 
-Tessa Brook enjoyed her last evening with Rowan’s singing circle. She has private doubts about its doctrine. As a guest she can sing a favorite part, bring a friend, listen or sit this one out. Being asked to lead a declaration she doubts gives her a different choice. Rowan can offer her a different part without demanding a confession. Tessa can also choose to discuss her doubts with someone she trusts. People who only heard her sing know which part she sang.
+Tessa Brook enjoyed her last evening with Rowan’s singing circle. She has private doubts about its doctrine. As a guest she can sing a favorite part, bring a friend, listen or sit this one out. Being asked to lead a declaration she doubts gives her a different choice. Rowan can offer her a different part without demanding a confession. Tessa can also choose to discuss her doubts with someone she trusts. Rowan might still save her a place next time even if she declined to lead.
 
 ### S26. When the bay shines
 
 _Go out after dark with a local who knows when the water shines and watch the light trail from an oar._
 
-In a bay where the water sometimes glows when disturbed, a boat hand spots the first gleam beside the landing. They might fetch the sibling who has never seen it, take visitors for a fare or cast off alone for a night’s fishing. A player can offer their own boat, join an invited party or watch the white-green light break along the shore. They can arrive too late for the sight and still meet a neighbor who went out and has a story to tell. The glow depends on conditions in that bay.
+In a bay where the water sometimes glows when disturbed, a boat hand spots the first gleam beside the landing. They might fetch the sibling who has never seen it, take visitors for a fare or cast off alone for a night’s fishing. A player can offer their own boat, join an invited party or watch the white-green light break along the shore. They can arrive too late for the sight and still meet a neighbor who went out and has a story to tell.
 
 ## Shaping public places
 
@@ -40,7 +40,7 @@ The sentry wants to open an intact stretch of the old wall to the public. A ward
 
 _Help a forbidden comedy find an audience and choose how openly to stand behind the performers._
 
-The city council barred a comedy about one of its members from the public stage. People petitioning to lift the ban gave their names on a promise that only the clerk would see them. As the hearing approaches, Bram might volunteer to speak in the square. A printer who sells to the councillor’s household might offer a private reading in their yard. The organizer can recruit public supporters or break confidence and answer to anyone whose name they expose. The council may lift the ban, uphold it or lose its audience to the smaller gatherings. The player can perform, listen or put their own name forward.
+The city council barred a comedy about one of its members from the public stage. People petitioning to lift the ban gave their names on a promise that only the clerk would see them. As the hearing approaches, Bram might volunteer to speak in the square. A printer who sells to the councillor’s household might offer a private reading in their yard. The organizer can recruit public supporters or break confidence and answer to anyone whose name they expose. The council can lift the ban or leave the troupe playing to smaller gatherings. The player can perform, listen or put their own name forward.
 
 ### S38. A bridge gets two names
 
@@ -60,7 +60,7 @@ A donor will supply a sewing circle if the finished coats bear the family crest.
 
 _Pursue different plans with a friend while the guide you both like has a day and a purpose of their own._
 
-A guide has agreed to take one player to meet the potters at dawn. Another wants the guide to come to the bridge instead and says the whole party has changed its plans. The first player can speak for themself, head to the workshops alone or join the visit to the bridge. The guide can keep the appointment, ask the potters to meet later, recommend somebody else or take the better offer and risk losing a customer. A party can split, do both things, and come back with two stories to tell.
+A guide has agreed to take one player to the potters at dawn and is keen to show them a friend's new glaze. Another player offers better pay to come to the bridge and identify the visiting boats. The first player can speak for themself, head to the workshops alone or join the visit to the bridge. The guide can keep the appointment, ask the potters to meet later, recommend somebody else or take the better offer and risk losing a customer. A party can split, do both things, and come back with two stories to tell.
 
 ### S39. A sibling has been covering quietly
 

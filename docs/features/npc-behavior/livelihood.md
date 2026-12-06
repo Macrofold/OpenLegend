@@ -36,12 +36,6 @@ _You can travel with the herders who disappear from the winter market and see wh
 
 When the upland grass comes in, the cheesemaker takes the herd to its summer pasture. A daughter who has spent every summer there wants to stay in town this year and sell the cheese herself. You can walk up with the herd, find the pasture independently, offer to bring the first cheeses back, or buy them from someone else. The daughter can take the stall, arrange for another seller or decide she misses the work uphill. Visit either end in summer to discover who took which opportunity and whether the cheese made it to market.
 
-### S47. The stepping stones disappear behind them
-
-_You can turn back for someone stranded on a river crossing and see them reach the bank under their own steam or in a ferryman’s boat._
-
-Two walkers are crossing as the river rises. The slower one reaches a raised landing, with the stones behind them already under water. A ferryman on the far bank can hear a call. A player who has a boat can go straight to them. The walker may prefer to wait for the water to fall, ask for passage or use a crossing someone has already built. The other walker can stay within shouting distance or go for help. Finding them safely home later is possible even if you left to fetch the ferry.
-
 ### S192. A flock at the edge of rising water
 
 _You can help a shepherd bring the flock home without sacrificing a neighbor’s crop, or face that neighbor if the sheep get into the oats._
@@ -62,4 +56,4 @@ At the far port, a glassmaker wants to see the kilns that made a cup carried abo
 
 _You can lift a cart cover, find a nest full of chicks, and stop by later to see whether they fledged._
 
-A carter lent you the handcart for a delivery and has yet to see the nest. Show them and they might offer their wheelbarrow, help carry the load, or ask to move their cart anyway. You can take two trips, use another cart or leave the decision to its owner. If you leave the nest alone, the carter may start bringing their child to watch from the yard. Once the chicks have gone, the carter can put the cart back to work. If the birds have already gone, take the cart and get on with the day.
+The handcart has stood under the eaves since the last fair. Its owner has lent it to you for a delivery and has yet to see the nest. Show them and they might offer their wheelbarrow, help carry the load, or ask to move their cart anyway. You can take two trips, use another cart or leave the decision to its owner. If you leave the nest alone, the carter may start bringing their child to watch from the yard. Once the chicks have gone, the carter can put the cart back to work. If the birds have already gone, take the cart and get on with the day.

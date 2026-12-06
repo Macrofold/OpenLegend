@@ -28,7 +28,7 @@ In a river where salmon run from the sea, fish have begun to pass the old blocka
 
 _Get a family’s grain home for supper while the porter still has a chance to earn today’s wage._
 
-The baker can pay for a delivery now. Another household owns its sack at the same mill, has nothing else for supper, and can pay tomorrow. The porter could carry for either or take a haying job that pays today. Another porter would gladly work if someone they trust stayed with the children. A player can carry the family’s sack, pull an ordinary cart with both owners’ leave, take the children for the afternoon if invited, or lend the delivery money. If the sacks are already home, visit the people baking or earning their wages. Nobody needs to repeat the journey.
+The baker can pay for a delivery now. Another household owns its sack at the same mill, has nothing else for supper, and can pay tomorrow. The porter has time for one trip on foot before the mill closes. The haying crew offers a sure wage today. Another porter would gladly work if someone they trust stayed with the children. A player can carry the family’s sack, take the children for the afternoon if invited, or lend the delivery money. With a cart they can deliver for either customer or both in one trip. Each customer decides who may take their own sack. If the sacks are already home, visit the people baking or earning their wages. Nobody needs to repeat the journey.
 
 ### S170. Sell the cart or make another season of it?
 
