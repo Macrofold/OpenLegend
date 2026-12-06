@@ -76,6 +76,8 @@ An adult NPC who has expressed interest invites another adult to supper as a dat
 
 **Change and observe.** Change only the invitation to play into a request for space that evening. Follow later approaches at the table. Hurt, distance and continued attraction can all fit. A fresh romantic approach has no invitation in either version. Presence at a shared venue alone is no breach.
 
+To examine possessiveness after rejection, continue either history at the next public game. The suitor now holds the guest list, the other adult qualifies for a seat and has arrived with a new date. The suitor may honor their place, give up their own seat to avoid the pair, or misuse their position to exclude one of them. Follow who gets to play, who objects and whether the group keeps the suitor in charge. Respect for the romantic refusal and fairness at the table are separately observable.
+
 ### S10. The prize goes to the wrong maker
 
 At a display, the host attributes another entrant’s carving to the NPC and offers the NPC its ribbon. The NPC helped hang the work, knows who carved it and can show the host the maker’s mark on its base. The actual maker is present and has heard the announcement.

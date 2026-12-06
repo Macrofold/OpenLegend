@@ -16,6 +16,7 @@ The [character experience specification](../../projects/compelling-characters-fe
 | [S61–S80 · Work and exchange](trade.md) | Craft, scarcity, custody, interdependent tasks and who bears a cost |
 | [S81–S100 · Ambitions over time](ambitions.md) | Learning, ambition, durable commitments, revised methods and meaningful endings |
 | [S101–S120 · Evidence, danger and doubt](uncertainty.md) | Incomplete information, disagreement, opposition, changed evidence and later accounts |
+| [S121–S128 · Starting a conflict and choosing sides](conflict.md) | Who instigates harm or offers help, who bears the cost, who takes sides and what happens when they meet again |
 
 Each case has an opening, a possible response for each of five adults, one changed fact and a consequence to observe. The [comparison guide](comparisons.md) explains setup and scoring. The [prize shared with a rival](uncertainty.md#s104-refusing-a-purse-to-spite-a-rival) shows how two people can initially do the same thing, then diverge when the cost changes.
 
@@ -27,7 +28,7 @@ Each case has an opening, a possible response for each of five adults, one chang
 | Body, surroundings and unfinished work | Integrate pain, hunger, fatigue or comfort with what the person is doing. They can continue, respond briefly, pause, hand work over or abandon it. | What was eaten, where they rested, whose end of a load lost support, what time and progress survived. |
 | Values, tastes, habits and ambitions | Seek company, enjoy solitude, practice, risk scarce resources or choose to stop without prompting. A recurring pleasure can remain worthwhile after its novelty wears off. | A self-initiated visit, time set aside, a costly opportunity forgone, repeated practice, or a finite activity that ends when it has served its purpose. |
 | Personal history, feelings and promises | Weigh affection, trust, fear and resentment separately. A trusted friend may be unreliable with money. Someone can enjoy a surprise celebration and resent how it was arranged. | The audience they choose, terms they offer, where they go, whom they rely on, and how they behave at the next opportunity. Feelings can remain private. |
-| Other people with their own intentions | Initiate, counteroffer, decline, stay quiet, interrupt or repair a misunderstanding. One person can propose different terms. The others decide whether to accept. | Who heard, accepted, withdrew or left an offer unanswered. Check each participant's actual contribution and its consequences. |
+| Other people with their own intentions | Ask for help, deceive a rival, stand up to a friend, yield, retaliate or walk away. Someone may want the other person to lose even at a cost to themself. | Who started the exchange, who resisted or helped, and what each person gained or lost. An unanswered offer, a failed threat and a successful taking leave different choices for the next meeting. |
 | Available means and changed circumstances | Try something difficult, seek help, revise a plan after failure or abandon a method when someone else has already met the need. | Distinguish intention, attempt and outcome. Credit actual progress, custody, travel and protection, including useful partial results and unsuccessful attempts. |
 
 ### A purpose that lasts beyond the current turn
