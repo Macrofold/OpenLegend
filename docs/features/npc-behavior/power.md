@@ -40,7 +40,7 @@ The city council admits displaced carters to the square under their own names on
 
 _Gather fuel with a family who has always used the common wood, then stand beside them when their neighbors consider leasing it away._
 
-Here, households that own shares in the common decide its leases. Anyone in the village, including the tenants, can gather fallen wood there. A charcoal burner offers enough money to reroof the village hall in return for sole use of a wooded slope through winter. A tenant who depends on that slope can ask a shareholder to speak for them. The owners can accept the offer as it stands, refuse it, or propose reserving fallen wood or leasing less land if the burner agrees. You can supply fuel or roofing, or take part as a shareholder if you have a share. Come back after snow to join the family gathering nearby, walk with them to a more distant wood, or share a meal in the newly dry hall if the roof was actually mended.
+Here, households that own shares in the common decide its leases. Anyone in the village, including the tenants, can gather fallen wood there. A charcoal burner offers enough money to reroof the village hall in return for sole use of a wooded slope through winter. A tenant who depends on that slope can ask a shareholder to speak for them. The owners can take the offer as it stands or refuse it. They might ask the burner to take a smaller stretch or let people keep gathering fallen wood. You can supply fuel or roofing, or take part as a shareholder if you have a share. Come back after snow to join the family gathering nearby, walk with them to a more distant wood, or share a meal in the newly dry hall if the roof was actually mended.
 
 ### S184. The captive at the mill
 

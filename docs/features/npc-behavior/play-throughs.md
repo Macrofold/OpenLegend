@@ -4,6 +4,10 @@
 
 A case can end with the first bowl of supper or the first person across a bridge. For a longer visit, stay with the same people and let what they actually do determine which opening comes next. A player can arrive late, solve a problem early, or go somewhere else.
 
+## From spring planting to a winter table
+
+Sow [two kinds of barley](livelihood.md#s45-two-strips-of-barley) with a family and come back for the harvest. A carter who tastes a loaf may want to grow the grain across the ridge. They can take seed only if someone kept some and is willing to part with it. If you also joined [Iven Marr’s apple picking](trade.md#s65-the-cider-from-picking-day), take a loaf when he opens the cider. At breakfast he might tell you [whose names he has been looking for](social.md#s11-another-place-at-iven-marrs-breakfast), or just ask how the barley did. A profitable picking day and an ordinary winter supper can be the whole season. On your next journey across the ridge, you might find the carter bringing in a harvest of their own.
+
 ## A home on either bank
 
 Build a [dry crossing](ambitions.md#s96-someone-else-finishes-the-crossing-first) and walk to work with the neighbor who uses it. That afternoon, the person who was laying stones might have time for a job on your side of the river. If a flood has displaced a [weaver](hardship.md#s171-a-dry-bed-leaves-the-loom-idle), a spare room there could let them earn a living again. They can start as soon as they have their loom and space to work. When the way to [their old village](hardship.md#s173-seats-on-the-spring-cart) opens, offer to take them. They might move home, come back to town before the next cloth market, or ask you to take their father while they keep the business. Which door would you knock on next time you needed new cloth?

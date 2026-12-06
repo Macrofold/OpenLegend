@@ -54,7 +54,7 @@ The lower pasture is filling with water. There is time to take the ridge, but th
 
 _Build a house on a newly traveled pass and return after the last autumn caravan to see who chose to become your neighbor._
 
-A mule driver wants a year-round stop between two valleys. A herder who spends summers on the pass would sell milk to travelers but needs grazing for the herd. A cook would like a busy summer and a winter at home. You can open your house to travelers, agree on room for the herd, run the stop through winter yourself or simply stay for supper. A courier who still crosses in winter offers to pay for a regular bed. The driver may stay for that trade, while the cook takes their earnings home. Snow might find one household keeping a light on for the occasional traveler, several families making a settlement together, or the houses shuttered until the first spring caravan.
+A mule driver wants a year-round stop between two valleys. A herder who spends summers on the pass would sell milk to travelers but needs grazing for the herd. A cook would like a busy summer and a winter at home. You can open your house to travelers, agree on room for the herd, run the stop through winter yourself or simply stay for supper. A courier who still crosses in winter offers to pay for a regular bed. The driver may stay for that trade, while the cook takes their earnings home. Snow might find one household keeping a light on, several families making a settlement together, or the houses shuttered until spring. A carrier who learns where they can get a winter bed and feed for the mules has a reason to try a journey they used to put off until the thaw.
 
 ### S41. The first ship back from the far shore
 
