@@ -66,6 +66,12 @@ _You can mend a family chest so its owner can keep tracing the old maker’s mar
 
 The mark is on a damaged strip. The owner would rather have a visible join than lose the original wood. A craftworker can preserve the strip, help the owner work on the repair, or give the chest back if the job is beyond them. The owner might also keep the marked strip separately and choose a sound new panel. When the chest comes home, a visitor can see what the repair left visible and ask who made the mark. It is up to the owner whether to tell them.
 
+### S69. The cooper recognizes the barrel
+
+_Catch a crew before it sails with a leaking water barrel, then see what the maker does for the customers who have already left._
+
+At the quay a new barrel starts leaking as it is filled. The cooper sees their mark and recognizes the hoops from the batch sold to several crews. They can check the barrels still ashore, offer replacements or blame the crew for handling this one roughly. A player can lend a sound barrel and let the boat sail, show the cooper where this one leaks, or carry word to a crew at another landing. A crew told in time can check its own supply and fill a sound vessel there. One that never heard the warning has only the water it actually kept. The next order can go to the cooper who made things right, or to a rival the customer now trusts more.
+
 ### S193. A second yard can make the tiles
 
 _You can show a second potter how to make roof tiles that fit, then come back to a village where the old yard has a rival._

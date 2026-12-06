@@ -66,6 +66,12 @@ _Bring the person who kept a dance alive after their friend died to an evening w
 
 Each year the surviving organizer has opened the hall for the dance the two friends used to run. A younger dancer wants to host this year and has ideas for the music. The organizer can hand over the room, turn up as a guest, teach the old opening dance, or spend this particular evening elsewhere. If both would rather attend, another dancer can offer to host or hold the dance outdoors. The player can dance with whoever comes. Hearing the old tune in a stranger’s hands can matter as much as seeing familiar faces return.
 
+### S86. A good mill on dry ground
+
+_Walk the dry millrace with the woman who built the mill, then come back to see what she and her neighbors have made of the place._
+
+Bellwold’s river changed course. Nella Reed’s mill is sound, but its wheel no longer turns. A village on the new channel has a working mill. You can take grain there today. Nella has drawn a smaller mill and needs a site with water, iron and terms she can live with. The grower on the new bank wants to keep their landing. The working miller likes the extra customers and might offer Nella a partnership or keep the work. You can back her plan, lease the old building for another trade, or buy from the miller already grinding. Follow the next flour home. The original building might be a busy workshop even if nobody ever grinds another sack there. [Nella Reed and her six mills](../../repertoires/worlds/medieval-survival.md#nella-reed-42--builder-of-six-mills-and-one-disaster)
+
 ### S96. Someone else finishes the crossing first
 
 _Build a footbridge and see a neighbor start using it on the way to work._

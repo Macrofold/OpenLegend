@@ -50,6 +50,12 @@ _You can help a shepherd bring the flock home without sacrificing a neighbor’s
 
 The lower pasture is filling with water. There is time to take the ridge, but the shepherd will lose their turn selling at market. A gate through the standing oats gives the flock a shorter way to high ground. The grower wants this year’s grain and previously refused passage. Offer to take the market goods yourself, help turn the sheep up the ridge, seek the grower’s leave, or let the two settle it. The shepherd can open the gate over the grower’s objection. A strayed sheep can trample some oats even if the flock went by the ridge. When the two meet again they can judge the damage, make it good, or arrange a strip of pasture for the next flood.
 
+### S50. The first winter on the pass
+
+_Build a house on a newly traveled pass and return after the last autumn caravan to see who chose to become your neighbor._
+
+A mule driver wants a year-round stop between two valleys. A herder who spends summers on the pass would sell milk to travelers but needs grazing for the herd. A cook would like a busy summer and a winter at home. You can open your house to travelers, agree on room for the herd, run the stop through winter yourself or simply stay for supper. The driver can move there if they can make a living, and the cook can take their earnings home when the trade thins. Snow might find one household keeping a light on for the occasional traveler, several families making a settlement together, or the houses shuttered until the first spring caravan.
+
 ### S41. The first ship back from the far shore
 
 _You can help find a sea passage and come home aboard a ship whose passengers from the far shore have plans for your port._

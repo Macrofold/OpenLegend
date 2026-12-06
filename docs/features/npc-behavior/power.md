@@ -28,7 +28,7 @@ The steward wants to know who stopped a mill. A witness saw their cousin stop it
 
 _Help someone win the harbor keys, then bring your own boat in to see whether they keep their word._
 
-In this port the crews choose a warden who assigns berths at the inner quay. A fishing pilot wants the small boats to unload there at dawn. A warehouse keeper wants the same tide for the trading ships that pay shore hands to unload them. You can speak for either, cast your crew’s vote if they chose you to do it, or stay out of the contest. The winner can keep a promise, split the morning between boats, or give the best berth to a friend. When the first boats come in, fishers might have a short walk to market or be carrying baskets from the outer beach. A new landing can give everybody room. The crews will still remember whose interests their warden served. [An election about something](../../repertoires/institutions-politics.md#an-election-about-something)
+In this port the crews choose a warden who assigns berths at the inner quay. A fishing pilot is standing for warden so the small boats can unload there at dawn. A warehouse keeper running against them wants the same tide for the trading ships that pay shore hands to unload them. You can speak for either, cast your crew’s vote if they chose you to do it, or stay out of the contest. The winner can keep a promise, split the morning between boats, or give the best berth to a friend. When the first boats come in, fishers might have a short walk to market or be carrying baskets from the outer beach. A new landing can give everybody room. A crew turned away can decide whom to back when the keys next change hands. [An election about something](../../repertoires/institutions-politics.md#an-election-about-something)
 
 ### S182. A stall for an oath
 
@@ -40,7 +40,7 @@ The city council admits displaced carters to the square under their own names on
 
 _Gather fuel with a family who has always used the common wood, then stand beside them when their neighbors consider leasing it away._
 
-Here, households that own shares in the common decide its leases. Anyone in the village, including the tenants, can gather fallen wood there. A charcoal burner offers enough money to reroof the village hall in return for sole use of a wooded slope through winter. A tenant who depends on that slope can ask a shareholder to speak for them. The owners might refuse, reserve fallen wood for everyone or lease a smaller stretch if the burner agrees. You can supply fuel or roofing, or take part as a shareholder if you have a share. Come back after snow to join the family gathering nearby, walk with them to a more distant wood, or share a meal in the newly dry hall if the roof was actually mended.
+Here, households that own shares in the common decide its leases. Anyone in the village, including the tenants, can gather fallen wood there. A charcoal burner offers enough money to reroof the village hall in return for sole use of a wooded slope through winter. A tenant who depends on that slope can ask a shareholder to speak for them. The owners can accept the offer as it stands, refuse it, or propose reserving fallen wood or leasing less land if the burner agrees. You can supply fuel or roofing, or take part as a shareholder if you have a share. Come back after snow to join the family gathering nearby, walk with them to a more distant wood, or share a meal in the newly dry hall if the roof was actually mended.
 
 ### S184. The captive at the mill
 
