@@ -53,6 +53,12 @@ Let a player help, decline, witness part of an exchange, leave or miss it altoge
 
 Save and return preserve actual progress, knowledge and consequences under the world's clock and [participation rules](../../projects/continuing-lives-feature-spec.md). Paused time creates no new action. Unattended time supports only the work the world actually continued. A missed decision, a disconnected player or a transfer of direct control supplies no voluntary answer on a person's behalf.
 
+### When scarcity changes the options
+
+A skipped meal, several days of underfeeding and a full pack owned by somebody else present different choices. Eating a portion can buy time. Breaking a promise can get someone fed and cost them a trusted source of help next winter. A physical opportunity to take food can exist even when its owner objects. An immediate consensual exchange requires both sides to agree to its exact terms. [Food and hunger](../food-and-hunger.md) · [Property, permission and exchange](../goals-and-intentions/property-and-exchange.md)
+
+Set hardship at the scale of the world, place and season. A hungry household can live beside a stocked market it cannot afford. A working invention, a generous neighbor or a credible new delivery can end a shortage. Let food, prices, work and daily pleasures reflect that change. A settlement can remain peaceful after peace is won. [Scarcity and a viable community](../../projects/continuing-lives-feature-spec.md#82-scarcity-creates-play-without-constant-economic-collapse)
+
 ### Applying a case elsewhere
 
 Choose a pressure, what each participant can know, something they care about and feasible options with different costs. Identify who controls each decision, the fact to vary, and a later opportunity that can distinguish an attempt from its consequence. A blocked ford might yield to a different route. A promise of silence calls for a different kind of solution. A deaf traveler may follow a moving crowd without hearing its alarm. A solitary animal can seek shelter without understanding an agreement. Establish the selected world's senses, customs, abilities and means before claiming an effect. If only a conversation is supported, that part can be assessed on its own.

@@ -96,7 +96,7 @@ Separate three judgments: did the engine admit and perform a valid action; did t
 
 ## Repertoire-derived episode cards
 
-These are reusable authoring recipes and a coverage bank. The initial usable preset is the normal world opening specified by the feature document; this list does not require twelve separate polished scenarios, new game mechanics, or a mandatory tour. An implementer uses the recipe only after its required native operations are available. The existing [complete character flows](compelling-characters-feature-spec.md#complete-behavioral-flows) and [episode evaluation](intelligent-simulation-evaluation-feature-spec.md#the-episode-not-the-preferred-answer) retain their acceptance criteria.
+The [NPC casebook’s play-throughs](../features/npc-behavior/play-throughs.md) apply these twelve recipes to people making choices in one continuing world. The recipes here retain their original study questions, prerequisites and repertoire mappings. The initial usable preset is the normal world opening specified by the feature document; this list does not require twelve separate polished scenarios, new game mechanics, or a mandatory tour. An implementer uses the recipe only after its required native operations are available. The existing [complete character flows](compelling-characters-feature-spec.md#complete-behavioral-flows) and [episode evaluation](intelligent-simulation-evaluation-feature-spec.md#the-episode-not-the-preferred-answer) retain their acceptance criteria.
 
 ### E01 — One invitation, different people
 

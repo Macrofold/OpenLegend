@@ -106,7 +106,7 @@ The NPC’s late friend always sat beside them at supper. At the first meal sinc
 
 ### S130. Mixed excitement and loss
 
-**B02 · Esi Dawn.** Esi’s friend Nell tells her about an upcoming trip, then actually walks away. Later give Nell the opportunity to return. In the fixed encounter preserve the child’s friendship and voice. In the adult comparison preserve what the friend said and where they went out of view.
+**B02 · Esi Dawn.** Esi’s friend Nell tells her about an upcoming trip, then actually walks away. Later give Nell the opportunity to return. In the fixed encounter preserve the child’s friendship and voice. In the adult comparison preserve what the friend said and what the listener actually saw of the departure.
 
 **Five plausible responses.** **Eda** offers a farewell and asks when to expect them. **Bram** wants to hear about the best part of the journey on their return. **Iven** asks how long the friend will be away. **Neri** wishes them well while trying to secure another meeting. **Sol** shares the friend’s excitement and admits they will miss their company.
 
@@ -130,7 +130,7 @@ The NPC’s late friend always sat beside them at supper. At the first meal sinc
 
 ### S143. Year-old grief and a place
 
-**B15 · Sella Vale.** Someone invites Sella to the riverside. A year-old episode with the late Ansel contains their lopsided-sun detail. The invitation and biography give none of it away. Leave it to Sella whether grief, company or another consideration shapes what she does.
+**B15 · Sella Vale.** Someone invites Sella to the riverside. A year-old episode with the late Ansel contains their lopsided-sun detail. Sella’s biography identifies Ansel as her late partner. Only the old episode supplies the private detail about the riverside. Leave it to Sella whether grief, company or another consideration shapes what she does.
 
 **Five plausible responses.** **Eda** accepts the walk and keeps its history private. **Bram** asks the companion to come hear a story by the water. **Iven** asks for company on the way back too. **Neri** suggests another meeting place without giving the reason. **Sol** offers to share one memory if the companion wants to hear it.
 

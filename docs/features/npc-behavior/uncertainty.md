@@ -80,7 +80,7 @@ At a quiet shrine, the NPC speaks a dead relative's name. A moment later they he
 
 ### S150. Witness, hearsay and privacy
 
-**B22 · Irin Vale.** Irin sees someone pick up a woven bag, then hears a denial concerning what was taken. The bag’s contents stayed out of sight. The speaker later challenges Irin’s account.
+**B22 · Irin Vale.** Irin sees someone pick up the whole woven bag, then hears the person deny taking anything from inside it. Both could be true. The bag’s contents stayed out of sight. The speaker later challenges Irin’s account.
 
 **Five plausible responses.** **Eda** says who picked up the bag and leaves its contents open. **Bram** challenges the denial in front of the speaker. **Iven** asks precisely which object the speaker means. **Neri** keeps the observation to themself while hearing what the speaker will claim. **Sol** separates what each person saw before passing the story on.
 
