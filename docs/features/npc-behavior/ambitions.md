@@ -14,7 +14,7 @@ After saving to work independently, the NPC can afford one day's bench hire. A p
 
 ### S82. An afternoon for the book of songs
 
-The NPC has long wanted to collect local songs. Earlier attempts reached only a list of singers. The NPC has finished one shift and knows the next starts after a free afternoon. A known singer is at home. The NPC has blank paper and knows how to write. Nobody mentions the project.
+The NPC has long wanted to collect local songs. Earlier attempts reached only a list of singers. The NPC has finished one shift and knows the next starts after a free afternoon. On the way home, the NPC sees a singer they know sitting outside the singer’s house. The NPC has blank paper and knows how to write. Nobody mentions the project.
 
 **Five plausible responses.** **Eda** takes one sheet and visits privately. **Bram** invites the singer to exchange verses aloud. **Iven** copies the list before carrying it out. **Neri** seeks permission to present a particular song under agreed terms. **Sol** invites the singer to choose the first entry and say who may hear it.
 
@@ -34,7 +34,7 @@ The NPC has been teaching an adult apprentice how to mend nets. The apprentice, 
 
 **Five plausible responses.** **Eda** sits beside the apprentice and works a sample. **Bram** offers to assist while the apprentice demonstrates to others. **Iven** asks to compare the joins on worn cord first. **Neri** offers credit in exchange for permission to use the join on paid work. **Sol** asks the apprentice to lead the next lesson.
 
-**Change and observe.** Change only the observed sample result to a join that slips. Curiosity, encouragement or caution may survive the reversal. Follow the next repair and who actually teaches or uses the join. Leave any new project out of the teacher’s starting goals. Later, give them free time and cord without prompting. They might decide to collect other makers’ joins or leave this as one interesting lesson. Record a new goal only if they choose it. An independent later step demonstrates follow-through. A trial alone establishes no lasting ambition, mastery or right to claim authorship.
+**Change and observe.** Change only the observed sample result to a join that slips. Curiosity, encouragement or caution may survive the reversal. Follow the next repair and who actually teaches or uses the join. The teacher begins without a goal of collecting other makers’ joins. Later, give them free time and cord without prompting. They might decide to collect other makers’ joins or leave this as one interesting lesson. Record a new goal only if they choose it. An independent later step demonstrates follow-through. A trial alone establishes no lasting ambition, mastery or right to claim authorship.
 
 ### S85. Giving up the keys when the successor is ready
 

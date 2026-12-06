@@ -40,7 +40,7 @@ A soaked traveler has dry clothes, a towel and a place to change. The shared roo
 
 While walking with two companions, the traveler feels a sandal strap give way. They can still walk slowly. On the way here they saw a cobbler open for business. One companion has mentioned packing spare sandals. Both companions are walking at their usual pace.
 
-**Five plausible responses.** **Eda** calls a halt to inspect the sandal before deciding whether to turn back. **Bram** asks the others to turn the delay into a shared stop. **Iven** returns along the known route and asks one companion to stay close. **Neri** asks to borrow a companion's spare in return for a later favor. **Sol** asks the group to keep a slower pace and frees them to go ahead.
+**Five plausible responses.** **Eda** tries to manage the broken strap alone, falling behind before calling to the others. **Bram** asks the others to turn the delay into a shared stop. **Iven** returns along the known route and asks one companion to stay close. **Neri** asks to borrow a companion's spare in return for a later favor. **Sol** asks the group to keep a slower pace and frees them to go ahead.
 
 **Change and observe.** Change only the cobbler's observed availability from an open workshop to a closed one. Follow group separation, actual loan or repair, and the pace subsequently sustained. Knowing where shoes can be mended does not restore the strap.
 
