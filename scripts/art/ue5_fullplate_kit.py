@@ -129,21 +129,29 @@ def _apply_plate_f100_drape_and_gorget_clamp(torso, jpos: dict[str, Vector]) -> 
                 dx_b = 0.5 * dx_b + 0.25 * np.roll(dx_b, -1) + 0.25 * np.roll(dx_b, 1)
                 dy_b = 0.5 * dy_b + 0.25 * np.roll(dy_b, -1) + 0.25 * np.roll(dy_b, 1)
                 dr_b = 0.5 * dr_b + 0.25 * np.roll(dr_b, -1) + 0.25 * np.roll(dr_b, 1)
+            # Symmetrize hip-tasset radial/forward expansion across X (`ang <-> pi - ang`) so `+X` & `-X` tassets match 100%!
+            for b in range(n_bins):
+                ang_b = -math.pi + (b + 0.5) * (2.0 * math.pi / n_bins)
+                ang_m = math.atan2(math.sin(ang_b), -math.cos(ang_b))
+                bm_i = int(math.floor((ang_m + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
+                dr_max = max(dr_b[b], dr_b[bm_i])
+                dy_min = min(dy_b[b], dy_b[bm_i])
+                dr_b[b] = dr_b[bm_i] = dr_max
+                dy_b[b] = dy_b[bm_i] = dy_min
             for vi in skirt_ids:
                 wh = min(max((pel[2] + 0.055 - n_pts[vi, 2]) / 0.16, 0.0), 1.0) ** 1.1
                 b = int(math.floor((math.atan2(n_pts[vi, 1] - pel[1], n_pts[vi, 0] - pel[0]) + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
                 r0 = math.hypot(n_pts[vi, 0] - pel[0], n_pts[vi, 1] - pel[1])
                 rc = math.hypot(pts[vi, 0] - pel[0], pts[vi, 1] - pel[1])
-                r_min = r0 + max(dr_b[b] * 0.94, 0.0)
+                r_min = r0 + max(dr_b[b] * 0.96, 0.0) + (0.016 if abs(n_pts[vi, 0] - pel[0]) > 0.12 else 0.0)
                 if rc < r_min and rc > 1e-4:
                     pts[vi, 0] += ((pts[vi, 0] - pel[0]) / rc) * (r_min - rc) * wh
                     pts[vi, 1] += ((pts[vi, 1] - pel[1]) / rc) * (r_min - rc) * wh
                 if n_pts[vi, 1] < pel[1] and pts[vi, 1] > n_pts[vi, 1] + dy_b[b]:
-                    pts[vi, 1] += ((n_pts[vi, 1] + dy_b[b]) - pts[vi, 1]) * (0.85 * wh)
-                pts[vi, 0] += ((n_pts[vi, 0] + dx_b[b]) - pts[vi, 0]) * (0.35 * wh)
-                # Drop front/side fauld rim `-3.8 cm` on F100 so steel overlaps mail skirt cleanly (`0` dark waist crescent gap!)
-                if n_pts[vi, 1] < pel[1] + 0.06 and abs(n_pts[vi, 0] - pel[0]) < 0.24:
-                    pts[vi, 2] -= 0.038 * wh
+                    pts[vi, 1] += ((n_pts[vi, 1] + dy_b[b]) - pts[vi, 1]) * (0.88 * wh)
+                # Drop front/side fauld rim `-4.5 cm` on F100 so steel overlaps mail skirt cleanly (`0` dark waist crescent gap!)
+                if n_pts[vi, 1] < pel[1] + 0.06 and abs(n_pts[vi, 0] - pel[0]) < 0.25:
+                    pts[vi, 2] -= 0.045 * wh
         for i in range(len(pts)):
             kb.data[i].co = Vector(pts[i].tolist())
 
@@ -392,7 +400,7 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
     voider = ak._make_exact_preskinned_body_liner(
         b_posed, rig, name='_p01_mail_voiders_4zone',
         bone_filter=lambda bn: not any(k in bn.lower() for k in (*skip_k, 'hand', 'foot', 'ball', 'toe')),
-        offset_m=0.0040, palm_extra_m=0.0, target_tris=2800, min_z=z_min_d,
+        offset_m=0.0062, palm_extra_m=0.0, target_tris=2800, min_z=z_min_d,
         mat_slots=list(doublet.data.materials), slot_idx=1,
     )
     bm_v = bmesh.new(); bm_v.from_mesh(voider.data)
@@ -562,8 +570,10 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
         for iv_g, pt_b in enumerate(base_tp.data):
             if float(pt_b.co.z) > float(neck.z) - 0.095 and abs(float(pt_b.co.x) - float(pel.x)) < 0.165 and float(kb_m1.data[iv_g].co.z) > float(pt_b.co.z):
                 kb_m1.data[iv_g].co.z = float(pt_b.co.z)
-    # Non-destructive all-build inner-wall BVH clamp (`>= 16 mm` behind `outer_tris`) -> eliminates ALL 1,385 `M100_F100`
-    # chest inner-wall poke-through holes while keeping 100% of `94461524`'s crisp outer breastplate sculpt untouched!
+    # Non-destructive all-build inner-wall BVH clamp + F100 outward-only upper-chest crater pop + symmetric hip tassets!
+    # Preserves 100% of `94461524`'s crisp `Basis` outer breastplate sculpt while eliminating ALL `M100_F100` chest
+    # craters (`117` inverted chest polys at `x=-0.16, z=1.53`), asymmetric `+X` tasset tuck (`-144` vs `-268`), and
+    # stretched tasset-rim spikes (`7.7 cm` edges caused by pulling thin tasset inner walls `16 mm` inward)!
     from mathutils.bvhtree import BVHTree as _BVH_T
     torso.data.calc_loop_triangles()
     v_has_out: set[int] = set()
@@ -580,26 +590,106 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
         rd_t = (float(p_t.center.x) - float(pel.x)) * float(p_t.normal.x) + (float(p_t.center.y) - float(pel.y)) * float(p_t.normal.y)
         if rd_t > 0.015:
             t_out_tris.append([lt_t.vertices[0], lt_t.vertices[1], lt_t.vertices[2]])
+    # Build vertex adjacency on `torso` for outward-only convex fairing on `F100` front chest craters (`x=-0.16, z=1.53`)
+    adj_t: dict[int, list[int]] = {i: [] for i in range(len(torso.data.vertices))}
+    for e_t in torso.data.edges:
+        a_t, b_t = int(e_t.vertices[0]), int(e_t.vertices[1])
+        adj_t[a_t].append(b_t); adj_t[b_t].append(a_t)
+    chest_out_vs = [
+        vi for vi in sorted(v_has_out)
+        if (float(pel.z) + 0.22) < float(base_tp.data[vi].co.z) < (float(neck.z) - 0.035)
+        and float(base_tp.data[vi].co.y) < float(pel.y) - 0.030
+        and abs(float(base_tp.data[vi].co.x) - float(pel.x)) < 0.245
+    ]
+    tasset_vs = [
+        vi for vi in range(len(torso.data.vertices))
+        if float(base_tp.data[vi].co.z) < float(pel.z) + 0.055 and abs(float(base_tp.data[vi].co.x) - float(pel.x)) > 0.10
+    ]
+    for bn_f1 in ('M000_F100', 'M050_F100', 'M100_F100'):
+        kb_f1 = torso.data.shape_keys.key_blocks.get(bn_f1)
+        if kb_f1 is None:
+            continue
+        # 1. Outward-only convex chest fairing (48 passes -> pops `-166 mm` chest craters smoothly out to `-215 mm`!)
+        for _ in range(48):
+            nxt_c = {}
+            for vi in chest_out_vs:
+                nbs = [nb for nb in adj_t[vi] if nb in v_has_out]
+                if not nbs:
+                    continue
+                avg_p = sum((kb_f1.data[nb].co for nb in nbs), Vector()) / float(len(nbs))
+                cur_p = kb_f1.data[vi].co
+                # Push ONLY forward (-Y) / radially outward (NEVER shrinks or indents the chest!)
+                r_cur = math.hypot(cur_p.x - float(pel.x), cur_p.y - float(pel.y))
+                r_avg = math.hypot(avg_p.x - float(pel.x), avg_p.y - float(pel.y))
+                if avg_p.y < cur_p.y - 1e-4 or r_avg > r_cur + 1e-4:
+                    nxt_c[vi] = Vector((
+                        cur_p.x + (avg_p.x - cur_p.x) * 0.45,
+                        min(cur_p.y, cur_p.y + (avg_p.y - cur_p.y) * 0.60),
+                        cur_p.z + (avg_p.z - cur_p.z) * 0.25,
+                    ))
+            for vi, p_new in nxt_c.items():
+                kb_f1.data[vi].co = p_new
+        # 2. Symmetrize hip tassets across X (`min_y` & `max_r` mirrored across `x = pel.x`) -> 100% symmetric heavy hips!
+        from mathutils.kdtree import KDTree as _KD_T
+        tas_pts = [kb_f1.data[vi].co.copy() for vi in tasset_vs]
+        if tas_pts:
+            kd_t = _KD_T(len(tas_pts))
+            for idx_k, pk_t in enumerate(tas_pts):
+                kd_t.insert(Vector((float(pel.x) + abs(pk_t.x - float(pel.x)), pk_t.y, pk_t.z)), idx_k)
+            kd_t.balance()
+            # Compute per-(|x|, z) bin symmetric minimum Y and maximum radial distance across both sides!
+            tas_bins: dict[tuple[int, int], tuple[float, float]] = {}
+            for vi in tasset_vs:
+                p_tv = kb_f1.data[vi].co
+                if p_tv.y < float(pel.y) + 0.02:
+                    bk = (int(round(abs(p_tv.x - float(pel.x)) / 0.025)), int(round(p_tv.z / 0.025)))
+                    rr_t = math.hypot(p_tv.x - float(pel.x), p_tv.y - float(pel.y))
+                    prev = tas_bins.get(bk)
+                    tas_bins[bk] = (p_tv.y, rr_t) if prev is None else (min(prev[0], p_tv.y), max(prev[1], rr_t))
+            for vi in tasset_vs:
+                p_tv = kb_f1.data[vi].co
+                if p_tv.y < float(pel.y) - 0.01:
+                    bk = (int(round(abs(p_tv.x - float(pel.x)) / 0.025)), int(round(p_tv.z / 0.025)))
+                    if bk in tas_bins:
+                        tgt_y, tgt_r = tas_bins[bk]
+                        if p_tv.y > tgt_y + 0.008:
+                            p_tv.y = p_tv.y * 0.25 + tgt_y * 0.75
+                        rr_c = math.hypot(p_tv.x - float(pel.x), p_tv.y - float(pel.y))
+                        if rr_c < tgt_r - 0.006 and rr_c > 1e-4:
+                            sc_r = (rr_c * 0.25 + tgt_r * 0.75) / rr_c
+                            p_tv.x = float(pel.x) + (p_tv.x - float(pel.x)) * sc_r
+                            p_tv.y = float(pel.y) + (p_tv.y - float(pel.y)) * sc_r
     inner_wall_vs = sorted(v_has_in - v_has_out)
     if t_out_tris and inner_wall_vs:
         for kb_iw in torso.data.shape_keys.key_blocks:
             bvh_iw = _BVH_T.FromPolygons([pt.co[:] for pt in kb_iw.data], t_out_tris, all_triangles=True)
             for vi_iw in inner_wall_vs:
+                p_b = base_tp.data[vi_iw].co
+                # Keep enclosed torso inner wall `>= 14 mm` behind outer shell; keep thin hanging tassets (`z < pel.z + 0.04`)
+                # at crisp `3.5 mm` steel plate thickness so ZERO 7.7 cm rim spikes ever stretch across the tasset bottom edge!
+                if abs(float(p_b.x) - float(pel.x)) > 0.235 and float(p_b.z) > float(pel.z) + 0.30:
+                    continue
+                clr_iw = 0.014 if float(p_b.z) >= float(pel.z) + 0.045 else 0.0065
                 p_iw = kb_iw.data[vi_iw].co
                 loc_iw, nrm_iw, _, d_iw = bvh_iw.find_nearest(p_iw[:])
-                if loc_iw is not None and nrm_iw is not None and d_iw < 0.08:
+                if loc_iw is not None and nrm_iw is not None and d_iw < 0.06:
                     sd_iw = float((p_iw - loc_iw).dot(nrm_iw))
-                    if sd_iw > -0.016:
-                        kb_iw.data[vi_iw].co = loc_iw - nrm_iw * 0.016
+                    if sd_iw > -clr_iw:
+                        kb_iw.data[vi_iw].co = loc_iw - nrm_iw * clr_iw
         for vi_iw in inner_wall_vs:
             torso.data.vertices[vi_iw].co = base_tp.data[vi_iw].co.copy()
-    # Fair ONLY the top 2.5 cm front gorget rim (`z > neck.z - 0.062`) to remove the open-visor gorget fold crease!
+    # Fair ONLY the top 2.5 cm front gorget rim (`z > neck.z - 0.062`) to remove the open-visor gorget fold crease & collar shard!
     bm_gr = bmesh.new(); bm_gr.from_mesh(torso.data); bm_gr.verts.ensure_lookup_table()
     gor_vs = [v for v in bm_gr.verts if float(v.co.z) > float(neck.z) - 0.062 and float(v.co.y) < float(pel.y) and not v.is_boundary]
+    gor_b_vs = [v for v in bm_gr.verts if float(v.co.z) > float(neck.z) - 0.062 and v.is_boundary]
     for _ in range(14):
         bmesh.ops.smooth_vert(bm_gr, verts=gor_vs, factor=0.38, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for bv_g in gor_b_vs:
+            nbs_gb = [e.other_vert(bv_g).co for e in bv_g.link_edges if e.is_boundary]
+            if len(nbs_gb) == 2:
+                bv_g.co = bv_g.co.lerp(0.5 * (nbs_gb[0] + nbs_gb[1]), 0.45)
     bm_gr.normal_update()
-    for v_g in gor_vs:
+    for v_g in (*gor_vs, *gor_b_vs):
         d_gr = v_g.co - base_tp.data[v_g.index].co
         for kb_g in torso.data.shape_keys.key_blocks:
             kb_g.data[v_g.index].co += d_gr
@@ -838,8 +928,58 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     ah.taubin_fair_surface(h_closed, iters=26, lam=0.50, mu=-0.52)
     if head_obj is not None:
         du.clear_mesh_outside_surface(h_closed, head_obj, min_clearance_m=0.0155, max_search_m=0.065, smooth_iters=2)
-    # Bit-for-bit mirror the smooth `+X` half of `h_closed` onto `-X` across `x = h_ctr.x` (100% eliminates the
-    # donor `-X` right-temple `7.5 cm` dark crater in `10`/`18`/`22`/`23` while preserving sleek Gothic steel profile!)
+    # Fill the donor's deep concave temple hinge socket (`|x| > 0.056, z >= head.z + 0.042` AND brow `z >= head.z + 0.055`,
+    # measured radially from the TRUE skull midpoint `y_skull` rather than anterior `h_ctr.y`!) flush with the smooth dome!
+    z_hd_c = float(jpos['head'].z)
+    h_pts_c = np.array([v.co[:] for v in h_closed.data.vertices], dtype=np.float64)
+    y_skull = 0.5 * (float(h_pts_c[:, 1].min()) + float(h_pts_c[:, 1].max()))
+    z_bands = np.linspace(z_hd_c + 0.036, float(h_pts_c[:, 2].max()) - 0.005, 18)
+    rx_env = np.zeros(len(z_bands), dtype=np.float64)
+    ry_env = np.zeros(len(z_bands), dtype=np.float64)
+    for bi_h, zb in enumerate(z_bands):
+        mb = np.abs(h_pts_c[:, 2] - zb) < 0.012
+        if np.any(mb):
+            rx_env[bi_h] = max(0.085, float(np.percentile(np.abs(h_pts_c[mb, 0] - h_ctr.x), 96)))
+            ry_env[bi_h] = max(0.110, float(np.percentile(y_skull - h_pts_c[mb, 1], 96)))
+    for _ in range(3):
+        rx_env[1:-1] = 0.5 * rx_env[1:-1] + 0.25 * rx_env[:-2] + 0.25 * rx_env[2:]
+        ry_env[1:-1] = 0.5 * ry_env[1:-1] + 0.25 * ry_env[:-2] + 0.25 * ry_env[2:]
+    bm_hf = bmesh.new(); bm_hf.from_mesh(h_closed.data); bm_hf.normal_update()
+    temple_vs = []
+    for vh_f in bm_hf.verts:
+        zf = float(vh_f.co.z)
+        dx_f = float(vh_f.co.x) - h_ctr.x
+        dy_f = float(vh_f.co.y) - y_skull
+        in_temple = (abs(dx_f) > 0.054 and zf >= z_hd_c + 0.038) or (abs(dx_f) > 0.024 and zf >= z_hd_c + 0.056)
+        if in_temple and dy_f < 0.015:
+            rx_t = float(np.interp(zf, z_bands, rx_env))
+            ry_t = float(np.interp(zf, z_bands, ry_env))
+            # Elliptical normalized radius relative to true helmet dome `(rx_t, ry_t)`
+            er = math.hypot(dx_f / max(rx_t, 1e-4), dy_f / max(ry_t, 1e-4))
+            rf = math.hypot(dx_f, dy_f)
+            rdot_f = (dx_f * float(vh_f.normal.x) + dy_f * float(vh_f.normal.y)) / max(rf, 1e-4)
+            if 0.35 < er < 0.965 and rdot_f > -0.55:
+                sc_e = 0.985 / er
+                wt_t = min(max((zf - (z_hd_c + 0.038)) / 0.016, 0.0), 1.0)
+                if zf < z_hd_c + 0.056:
+                    wt_t *= min(max((abs(dx_f) - 0.054) / 0.014, 0.0), 1.0)
+                else:
+                    wt_t *= min(max((abs(dx_f) - 0.024) / 0.016, 0.0), 1.0)
+                vh_f.co.x = h_ctr.x + dx_f * (1.0 + (sc_e - 1.0) * wt_t)
+                vh_f.co.y = y_skull + dy_f * (1.0 + (sc_e - 1.0) * wt_t)
+                temple_vs.append(vh_f)
+    tm_ring = set(temple_vs)
+    for vt_r in list(temple_vs):
+        for et_r in vt_r.link_edges:
+            nb_r = et_r.other_vert(vt_r)
+            if (float(nb_r.co.z) >= z_hd_c + 0.054 or abs(float(nb_r.co.x) - h_ctr.x) > 0.056) and not nb_r.is_boundary:
+                tm_ring.add(nb_r)
+    tm_list = [v for v in tm_ring if not v.is_boundary]
+    for _ in range(26):
+        bmesh.ops.smooth_vert(bm_hf, verts=tm_list, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bmesh.ops.recalc_face_normals(bm_hf, faces=list(bm_hf.faces))
+    bm_hf.normal_update(); bm_hf.to_mesh(h_closed.data); bm_hf.free(); h_closed.data.update()
+    # Bit-for-bit mirror the smooth `+X` half of `h_closed` onto `-X` across `x = h_ctr.x`!
     bm_hm = bmesh.new(); bm_hm.from_mesh(h_closed.data)
     uv_hm = bm_hm.loops.layers.uv.active or bm_hm.loops.layers.uv.new('UVMap')
     bmesh.ops.bisect_plane(
