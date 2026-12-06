@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                              | Last updated         |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| In progress | Bounded PG02 behavior and model-specific response-format support are delivered. The expanded behavior comparisons are specified and broader qualification remains open. | 2026-12-06 |
+| In progress | Bounded PG02 behavior and model-specific response-format support are delivered; broader character qualification remains open. | 2026-11-04 02:32 UTC |
 
 **Accepted product direction, October 3, 2026; proposed delivery choices.** Mike requires multidimensional characters whose embodied experience, inner life, attention, choices and consequences work together. This is a product-design assignment, not permission to implement or run paid experiments. The authorship clarification is developed in the [scoped technical design](compelling-characters-tech-design.md). [Emotional physiology and adaptive reappraisal](emotional-physiology-feature-spec.md) specifies the selected general emotion system; broader psychological-needs mechanics and automatic personality development remain separately scoped. Existing implemented foundations and their unfinished acceptance retain their recorded status.
 
@@ -139,7 +139,7 @@ The early integrated slice must give bodily experience, social contact/belonging
 
 Mixed experiences are allowed. A character can enjoy working with someone and still resent an earlier slight, be fed but lonely, be tired and proud, or value a group while wanting an afternoon alone. Do not collapse these into one happiness score. Satisfaction can reduce the urgency of one pursuit while another concern persists.
 
-The [NPC behavior specification and scenario collection](../features/npc-behavior/README.md) applies these authorship rules to 120 additional situations. Its five-person comparisons follow the same individual across changed circumstances and different individuals facing the same facts, including costs, refusals and later consequences.
+The [NPC behavior collection](../features/npc-behavior/README.md) applies these authorship rules to matched situations with five different residents.
 
 ## Context as the character's current perspective
 

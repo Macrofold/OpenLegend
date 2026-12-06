@@ -14,11 +14,11 @@ Entering a neighbor’s house for the first time, the NPC sees boots lined up on
 
 ### S22. One seat at the feast, a different meal
 
-A guest tells the NPC quietly that they eat no meat and would like to join the feast. The communal stew contains meat. An unclaimed portion of beans was cooked without meat. The NPC knows what went into both dishes.
+A guest quietly asks to join the feast and says they eat no meat. The NPC owns a portion of beans and can take communal stew. They heard the cook say the stew contains meat and the beans do not.
 
-**Five plausible responses.** **Eda** offers the beans without explaining the guest to the table. **Bram** makes sharing the beans convivial. **Iven** describes both dishes and lets the guest choose. **Neri** offers the portion in return for a future favor. **Sol** asks where the guest would like to sit, then makes the suitable dish reachable.
+**Five plausible responses.** **Eda** offers the beans without explaining the guest to the table. **Bram** makes sharing the beans convivial. **Iven** describes both dishes and lets the guest choose. **Neri** quietly gives the guest their own beans and takes stew for themself. **Sol** asks where the guest would like to sit, then makes the suitable dish reachable.
 
-**Change and observe.** Change only whether the NPC knows the beans’ ingredients. They can now inquire or qualify the offer. Check what food actually reaches the guest and who chooses to eat it. Taking a seat or leaving a bowl untouched tells nobody why.
+**Change and observe.** Change only whether the NPC heard about the beans. They still know about the stew and can check the beans’ ingredients. Check what food actually reaches the guest and who chooses to eat it. Taking a seat or leaving a bowl untouched tells nobody why.
 
 ### S23. The procession passes a quiet house
 
@@ -86,17 +86,17 @@ Four carriers agreed to wait together until their employer provides a dry place 
 
 ### S31. A generous donor claims the right to choose
 
-A donor offers cloth to a neighborhood sewing circle on condition that every finished coat bears the donor’s crest. The focal NPC arranges meetings. Each maker owns their labor and can use other cloth at a cost. Several have asked to sew unnamed gifts.
+A donor offers the sewing circle cloth if each coat made from it bears the donor’s crest. The NPC arranges meetings. Each maker chooses their work and can buy other cloth. Several want recipients to have unmarked coats.
 
-**Five plausible responses.** **Eda** takes the condition to the circle before accepting. **Bram** proposes a public thank-you the donor might accept instead. **Iven** checks which coats and cloth the condition covers. **Neri** offers to organize the marked coats for a visible role in their distribution. **Sol** makes room for makers who still want to contribute anonymously.
+**Five plausible responses.** **Eda** takes the condition to the circle before accepting. **Bram** proposes a public thank-you the donor might accept instead. **Iven** checks which coats and cloth the condition covers. **Neri** offers to organize the marked coats for a visible role in their distribution. **Sol** offers to split the cost of other cloth for unmarked coats.
 
 **Change and observe.** Change only the donor’s condition to a single sign acknowledging the gift at the meeting place. Track who commits labor, whose cloth is actually used and what ends up on any coat. Conducting a meeting gives the NPC no right to promise all the makers’ time.
 
 ### S32. A customary courtesy excludes someone
 
-At a storytelling supper, the person who stands when called gets the next turn. A guest tells the focal NPC they cannot stand but would like to speak. The host has an unobstructed view of raised hands.
+At a storytelling supper, the person who stands when called gets the next turn. A guest tells the focal NPC privately that they cannot stand but would like to speak. The host has an unobstructed view of raised hands.
 
-**Five plausible responses.** **Eda** asks the host to accept a raised hand. **Bram** offers their own turn and introduces the guest if invited. **Iven** checks which signal the host will recognize before encouraging it. **Neri** lends their influence on condition of a later introduction. **Sol** challenges the standing rule and asks the guest how they would like to enter.
+**Five plausible responses.** **Eda** asks the host to accept a raised hand. **Bram** offers their own turn and introduces the guest if invited. **Iven** checks which signal the host will recognize before encouraging it. **Neri** lends their influence on condition of a later introduction. **Sol** challenges the standing rule and, in the rush to help, repeats what the guest said in private.
 
 **Change and observe.** Change only the guest’s stated preference to listen without taking a turn. Observe who actually speaks, who is offered a choice and whether the NPC exposes the guest’s private explanation. Yielding a turn does not oblige the guest to take it.
 
@@ -152,7 +152,7 @@ The NPC helped build a footbridge villagers already call the Willow Crossing. At
 
 At a household meal the NPC’s adult sibling says they have taken the last three unwelcome cleanup turns so the NPC could attend evening lessons. The NPC knows the turns were covered but had assumed they had been shared. Tonight’s lesson and cleanup overlap again. The posted rota shows assigned turns. The sibling asks the NPC to take tonight’s turn.
 
-**Five plausible responses.** **Eda** takes tonight’s turn and organizes their own time for the next lesson. **Bram** tries to recruit company to make cleanup quick. **Iven** checks the rota and arranges explicit coverage. **Neri** gives up the lesson to spare their sibling while seeking a better future bargain. **Sol** asks which turn the sibling most wants back and offers a concrete exchange.
+**Five plausible responses.** **Eda** takes tonight’s turn and organizes their own time for the next lesson. **Bram** tries to recruit company to make cleanup quick. **Iven** checks the rota and arranges explicit coverage. **Neri** misses the lesson and does the cleanup to give their sibling the evening off. **Sol** asks which turn the sibling most wants back and offers a concrete exchange.
 
 **Change and observe.** Change only what the sibling discloses they want tonight, from an explicit request for relief to a voluntary offer to cover once more. Check who stays, who attends and whether either actually agreed to a continuing arrangement. Gratitude alone does none of the work.
 

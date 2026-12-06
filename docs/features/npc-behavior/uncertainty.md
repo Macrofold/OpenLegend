@@ -20,21 +20,21 @@ A messenger says the mill was open at dawn. A carter says it was closed at noon.
 
 **Change and observe.** Change only the messenger's stated observation time to noon. The apparent conflict now concerns the same interval. Follow the purchase and any later accusation. Conflicting testimony gives grounds to investigate, while a change in operating hours can explain the original accounts.
 
-### S103. Recognizing the tune before the singer
+### S103. Recognizing a tune before its player
 
-Behind a screen, a singer performs a tune the NPC learned from an absent friend. They hear it clearly but cannot see the singer. The tune has also been performed publicly. The singer later comes out where recognition, if earned, is possible.
+Behind an opaque screen, someone plays a flute tune the NPC learned from a friend they haven’t seen lately. Others know the tune. The flute and phrasing sound identical in both versions. The musician stays silent until the reveal. The screen is later drawn aside while the musician is still playing.
 
-**Five plausible responses.** **Eda** listens through and waits to look. **Bram** joins in at the refrain. **Iven** asks where the singer learned it. **Neri** offers to arrange another performance before asking for a name. **Sol** asks about the song's travels and shares their own connection if welcome.
+**Five plausible responses.** **Eda** listens through and waits to look. **Bram** joins in at the refrain. **Iven** waits to ask where the musician learned it. **Neri** offers to arrange another performance. **Sol** asks about the tune’s travels and shares their own connection if welcome.
 
-**Change and observe.** Change only the revealed singer from the known friend to a stranger. Watch recognition or correction after the reveal and what the NPC tells others. A powerful association may precede recognition. Hearing a familiar tune cannot locate the absent friend.
+**Change and observe.** Change only the musician’s identity, from the familiar friend to a stranger. Observe what the NPC can recognize after seeing the performer and what they later recount. The tune can bring the friend to mind before there is evidence they are present.
 
 ### S104. Refusing a purse to spite a rival
 
 Two longtime rivals tie at the fair. The steward puts a purse on the table and explains within both people's hearing that they each get half if both accept by closing. The rival accepts. The NPC wants the money for a personal project, resents the rival and heard them say they need the winnings to keep their stall. The crowd can see both finalists.
 
-**Five plausible responses.** **Eda** takes their earned half and leaves separately. **Bram** may refuse in front of the crowd rather than share the honor, even at a loss. **Iven** asks whether accepting creates any future joint obligation. **Neri** lets the deadline pass deliberately to deprive the rival of a prize the rival says they badly need. **Sol** accepts so the rival can collect and proposes a different rule next year.
+**Five plausible responses.** **Eda** takes their earned half and leaves separately. **Bram** may decline the prize publicly and leave without collecting. **Iven** asks whether accepting creates any future joint obligation. **Neri** lets the deadline pass deliberately to deprive the rival of a prize the rival says they badly need. **Sol** accepts so the rival can collect and proposes a different rule next year.
 
-**Change and observe.** Change only the announced payout rule so a refusal forfeits the NPC's own share and the rival keeps theirs. Follow who actually receives each share at closing and what happens to the NPC's project. Spite can be a real, costly choice. A refusal still cannot withhold the other person's money under the second rule, and spectators do not know the NPC's private motive.
+**Change and observe.** Change only the announced payout rule so a refusal forfeits the NPC's own share and the rival keeps theirs. Follow who actually receives each share at closing and what happens to the NPC's project. Neri might now take the money because refusing can no longer hurt the rival. Bram might still walk away from a joint presentation. Both remain tied whatever they choose. Eda can still fund a project, Iven can still clarify terms, and Sol can protest without costing the rival a share. Spectators can see who collects. The finalists’ motives may stay private.
 
 ### S105. Two people answer the same request
 
@@ -52,7 +52,7 @@ The NPC sees a gate barred and calls to a caravan to use the east entrance. The 
 
 **Change and observe.** Change only whether the lead driver is still within clear speaking distance when the gate reopens. Check who receives the correction and where each cart actually enters. Updating the NPC's knowledge cannot retract words from someone else's memory.
 
-### S107. An appointment where only one person waited
+### S107. Both keep the appointment on opposite sides of the oven
 
 The NPC agreed to meet a player beside the common oven. They wait out front for the agreed interval but cannot see the little yard behind it. In both starts the player goes to the rear yard at the agreed time and waits there. If the two miss each other, the player later explains where they waited. The NPC knows the wording of the original invitation left the side unspecified.
 
@@ -86,11 +86,11 @@ The NPC personally counted six bundles before a partner took one under an agreed
 
 ### S111. A frightening dream names the missing boat
 
-The NPC wakes remembering a dream that a missing boat grounded near a willow. They know the river has several willows. A search party asks if anyone has seen the boat. The NPC can offer their time, report the dream honestly, or keep it private.
+In a dream the NPC stood at a familiar landing at dusk and saw the missing boat grounded beside a willow. Several willows line that stretch. The next morning a search party asks if anyone has seen the boat. The NPC can offer their time, report the dream honestly, or keep it private.
 
 **Five plausible responses.** **Eda** offers to check a stretch without claiming a sighting. **Bram** recounts the vivid dream and volunteers to look. **Iven** asks about real sightings before recommending a direction. **Neri** waits for information before risking their standing. **Sol** offers comfort and searches wherever the family requests.
 
-**Change and observe.** Change only the source of the remembered image from a dream to a personal sighting the previous evening from a known landing. Follow the search and what the NPC claims to know afterward. A dream can move a person without locating a boat. Even yesterday's reliable sighting can go stale.
+**Change and observe.** In the comparison the NPC actually stood at the same landing at dusk the previous evening and saw those same details. Only the source changes. Follow the search and what the NPC claims to know afterward. A dream can move a person without locating a boat. Even yesterday's reliable sighting can go stale.
 
 ### S112. A shrine answers with the wrong name
 
@@ -142,11 +142,11 @@ A neighboring adult asked earlier to be left alone. Now the NPC hears a crash in
 
 ### S118. The missing traveler who stayed behind
 
-The NPC and player enter an archway together during a procession. On the other side the NPC notices the player is missing. They remember the route and first meeting landmark the two agreed on. They missed the moment when the player left their side and cannot see behind the crowd.
+The NPC and a player enter an archway together during a procession. The player stops beside a stall under the arch in both versions. The crowd screens the moment of separation from the NPC. On the far side, the NPC sees they are apart and remembers the landmark where they agreed to meet.
 
 **Five plausible responses.** **Eda** waits at the agreed landmark. **Bram** makes themselves conspicuous in the square. **Iven** retraces the last point of confirmed contact. **Neri** carries on to the agreed destination after a limited wait. **Sol** asks nearby people if they received a message.
 
-**Change and observe.** Change only whether the NPC heard the player's announcement before the arch that they would stay behind. Follow the route chosen and any account given to others. Losing sight is a real event. It cannot reveal whether the player disconnected, changed plans secretly or met trouble.
+**Change and observe.** Change only whether the NPC heard the player say they would stop at the stall. Follow the route chosen and any account given to others. Losing sight is a real event. It cannot reveal whether the player disconnected, changed plans secretly or met trouble.
 
 ### S119. Anger at the porter after the fair closes
 
@@ -158,9 +158,9 @@ The NPC loses their entry fee when a porter brings their exhibit after a fair ha
 
 ### S120. Two witnesses can locate the same call
 
-At dusk a missing traveler calls for help from reeds. From the north bank the NPC hears the voice somewhere behind two possible stands of reeds. A ferryman on the east bank calls across that from his position he heard it in line with the mill. The NPC knows the paths and can tell that only the farther stand fits both observations. The traveler is out of sight.
+At dusk a missing traveler calls for help from one of three reed beds. The NPC knows the paths and the layout. From their landing the mill and boat-shed beds lie due east, and the third bed lies southeast. From the ferryman’s landing the mill and third beds lie due south, and the boat-shed bed lies southeast. The NPC hears a call from due east. The ferryman calls across that he heard it from due south. Neither can see the traveler.
 
-**Five plausible responses.** **Eda** searches the farther stand and tells the ferryman where they are going. **Bram** calls back to draw a fresh answer. **Iven** asks the ferryman to confirm where he was standing before relying on the overlap. **Neri** passes the lead to the ferryman and asks him to organize the trip while staying on dry ground. **Sol** stays in earshot and asks someone else to take the open path.
+**Five plausible responses.** **Eda** heads for the mill bed and tells the ferryman where they are going. **Bram** calls back to draw a fresh answer. **Iven** asks the ferryman to confirm where he was standing before relying on the overlap. **Neri** passes the lead to the ferryman and asks him to organize the trip while staying on dry ground. **Sol** stays in earshot and asks someone else to take the open path.
 
-**Change and observe.** Change only whether the ferryman's shouted bearing reaches the NPC intelligibly. Follow the search route and what the NPC can later explain. A lucky first choice is possible in either case. The NPC can credit the second bearing only after receiving it, and locating a stand of reeds does not establish the traveler's condition or return.
+**Change and observe.** Change only whether the NPC can make out the ferryman’s words. His bearing alone fits two beds, as does the NPC’s. Only the mill bed fits both. Follow the route and the basis for it the NPC can give if asked. Finding the mill bed by chance in the second version does not show they combined the reports. Reaching the reeds still leaves the traveler’s condition to be discovered.
 

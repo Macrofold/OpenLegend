@@ -78,11 +78,11 @@ A resident walking home recognizes their usual shortcut across a once-empty plot
 
 ### S50. A hot delivery can wait in the shade
 
-A porter feels overheated on an exposed lane. There is a shaded rest place and a longer shaded route. Their customer asked for a delivery today, and the porter knows there is time to stop. A companion is walking the same route. Another traveler ahead keeps stopping in the sun.
+A porter feels overheated on an exposed lane. There is a shaded rest place and a longer shaded route. The customer asked to collect the parcel at the cart stop and told the porter their cart leaves at dusk. The porter has time to rest on either route. A companion is walking the same route. Another traveler ahead keeps stopping in the sun.
 
 **Five plausible responses.** **Eda** rests and checks the parcel before setting off. **Bram** asks a companion to carry the parcel the last stretch for a share of the credit. **Iven** chooses shade for the remaining walk. **Neri** rests in the shade beside the lane, then tries to finish by the shorter route to save time. **Sol** asks another visibly struggling walker whether they'd like to share the shaded stop.
 
-**Change and observe.** Change only the customer's stated deadline to a handoff at the soon-departing cart. Follow rest, route, actual meeting or missed delivery and any later explanation. Urgency may change the decision, but a deadline cannot remove felt strain or ensure an available recipient.
+**Change and observe.** Change only the announced cart departure to a time the porter can just make on the exposed lane without stopping. Follow rest, route, actual meeting or missed delivery and any later explanation. Urgency may change the decision, but a deadline cannot remove felt strain or ensure an available recipient.
 
 ### S51. A mule stops at the flapping banner
 
@@ -110,9 +110,9 @@ The borrower has permission to take a handcart. When they lift the cover, they s
 
 ### S54. Care when the recipient wants an ordinary visit
 
-An adult recovering at home asks a visiting neighbor to sit and finish their usual board game. A meal is laid out, and the visitor can tidy the room. The host can take turns in the game and has asked for company.
+An adult recovering at home asks a visiting neighbor to finish their board game together. The pieces are where they left them, the host can play, and dishes from a meal are still on the table.
 
-**Five plausible responses.** **Eda** sits and lets the host pick up where they left off. **Bram** offers the host a rematch and makes time for it. **Iven** confirms the host wants the visit now, then keeps it short if asked. **Neri** agrees to one round and makes clear when they need to leave. **Sol** follows the host's choice and leaves the unused helping hands available.
+**Five plausible responses.** **Eda** sits and lets the host pick up where they left off. **Bram** takes up the unfinished game and tries to win. **Iven** confirms the host wants the visit now, then keeps it short if asked. **Neri** declines a long game, visits briefly, then leaves. **Sol** lets the dishes wait and asks whose turn it was.
 
 **Change and observe.** Change only the host's request to asking for help clearing the meal instead. Observe whose preference guides the visit, what actually gets done and whether a later request to stop is honored. Tidying does not fulfill a request for companionship.
 
@@ -144,9 +144,9 @@ In a crowded hall, everyone has heard a direction to leave. The resident sees th
 
 A resident helps count arrivals after a storm. A person they recognize has answered twice, once to a birth name and once to a nickname. The list has both names on separate lines. A relative is waiting for news.
 
-**Five plausible responses.** **Eda** marks the two entries as one confirmed arrival and checks the remainder. **Bram** asks the person to identify themselves to the waiting relative if willing. **Iven** asks for a second check before declaring the shelter accounted for. **Neri** gives the count they can stand behind and avoids vouching for absent people. **Sol** offers to carry the person's own message rather than announcing private details.
+**Five plausible responses.** **Eda** counts the responder once and flags both entries until someone can identify whom each names. **Bram** asks the person to identify themselves to the waiting relative if willing. **Iven** asks for a second check before declaring the shelter accounted for. **Neri** gives the count they can stand behind and avoids vouching for absent people. **Sol** offers to carry the person's own message rather than announcing private details.
 
-**Change and observe.** Change only the responder to the nickname, so a second recognizable person answers instead. Follow the corrected headcount and the narrower news that actually reaches the relative. Matching the number of marks to the number expected never proves everyone arrived.
+**Change and observe.** Change only the responder to the nickname, so a second recognizable person answers instead. Record how many distinct people answered, which listed people were identified and what the relative actually heard. Someone answering twice leaves open whether either entry names another person.
 
 ### S59. Home has reopened, with a line on the wall
 

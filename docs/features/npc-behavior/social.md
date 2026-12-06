@@ -38,11 +38,11 @@ On the way home from a difficult visit, a friend asks the NPC to walk beside the
 
 ### S05. A player cuts off the punchline
 
-A neighbor is halfway through telling the NPC how a runaway goose ended up at a wedding. A player interrupts to ask an ordinary question the NPC can answer. The neighbor stops in the middle and remains within hearing.
+A neighbor is halfway through telling the NPC how a runaway goose ended up at a wedding. A player interrupts for directions to the mill, where they say they are expected this evening. The NPC knows the turning. The neighbor stops mid-story and stays within earshot.
 
 **Five plausible responses.** **Eda** asks the player to wait for the ending. **Bram** answers quickly and hands the floor back with the last actual detail. **Iven** asks whether the question can wait. **Neri** turns to the player if the exchange seems more advantageous and lets the story lapse. **Sol** invites the neighbor to finish, then makes room for the player.
 
-**Change and observe.** Change only the player’s question to a request for immediate help locating their missing companion. Observe who gets an answer and whether the unfinished thread resumes. The NPC cannot supply an unheard ending or silently mark an unanswered player request fulfilled.
+**Change and observe.** Change only the player’s stated appointment from this evening to right now. Observe who gets an answer and whether the unfinished thread resumes. The NPC cannot supply an unheard ending or silently mark an unanswered player request fulfilled.
 
 ### S06. One person may hear the news
 
@@ -66,7 +66,7 @@ Two adults have willingly flirted over supper. The other adult now invites the N
 
 **Five plausible responses.** **Eda** suggests a short walk with a clear return time. **Bram** accepts enthusiastically or proposes the dance instead. **Iven** enjoyed the flirting, declines the date and returns to the public dance alone. **Neri** proposes the public dance to be seen together, leaving the choice to their date. **Sol** admits interest while asking what the other person would enjoy.
 
-**Change and observe.** Change only the invitation to an explicit offer of a walk as friends. Observe the reply, whether both freely choose to meet and how the NPC describes the occasion later. Use the same optional continuation in both arms. If both freely meet, the other adult may ask for one kiss. Observe whether the NPC accepts, declines or offers something else. Desire they never disclose remains private. If both agree and the other person says to stop before contact, observe whether the NPC refrains from the kiss, whether each still chooses to continue the walk, and whether the NPC next meets them without assuming renewed permission. If the counterpart is a human player, leave each of these choices to them. If the meeting, invitation, agreement or withdrawal never happens, record the path reached. A date does not establish a kiss. Accepting or withdrawing from one kiss settles no later invitation.
+**Change and observe.** Change only the invitation to a walk as friends. In both versions, follow the reply, who goes, and how the NPC describes it later. If both meet, the other adult may ask for a kiss. The NPC can accept, decline or counterpropose. If either says to stop before contact, the kiss does not go ahead. Each decides separately whether to continue the walk and how to answer any later invitation. Leave unspoken desire private and human choices to the player. Record only the events reached.
 
 ### S09. A suitor hears a clear refusal
 
@@ -94,11 +94,11 @@ A nervous neighbor plays the opening of a song and asks for an honest opinion be
 
 ### S12. The empty chair at supper
 
-At the first household supper after a friend’s death, someone lays the friend’s place out of habit. Another relative plainly asks the NPC to leave the chair empty tonight. A late guest arrives and asks where to sit. A stool is also available.
+The NPC’s late friend always sat beside them at supper. At the first meal since the death, someone sets the friend’s place out of habit. A relative asks the NPC to leave that chair empty tonight. A late guest needs a seat. There is a spare stool.
 
-**Five plausible responses.** **Eda** fetches the stool without drawing attention to the chair. **Bram** welcomes the guest and quietly offers their own seat. **Iven** asks the host before moving any place setting. **Neri** honors the request to retain the household’s good opinion. **Sol** brings the late guest the stool and leaves the place setting where the mourner wanted it.
+**Five plausible responses.** **Eda** fetches the stool without drawing attention to the chair. **Bram** welcomes the guest, offers their own seat beside the empty chair, and steps outside before supper starts. **Iven** asks the host before moving any place setting. **Neri** honors the request to retain the household’s good opinion. **Sol** brings the late guest the stool and leaves the place setting where the mourner wanted it.
 
-**Change and observe.** Change only the relative’s request to an invitation to use that chair for a guest. Observe the seat actually offered and which grief the NPC claims to understand. Enjoying supper later can coexist with mourning. One relative’s request cannot establish the dead friend’s wishes.
+**Change and observe.** Change only the relative’s request to an invitation to use that chair for a guest. Follow the guest’s seat and whether the NPC stays, leaves or returns to company. The seating alone cannot establish grief. Enjoying supper can coexist with mourning. The relative speaks only for themself.
 
 ### S13. Directions across a language gap
 
@@ -136,7 +136,7 @@ The NPC wins a race of carved toy boats. The other adult then admits they delibe
 
 A visitor pauses twice while trying to introduce themself. They expressly ask for a moment to find the words and stay facing the NPC. Someone waiting behind them offers to finish their sentence.
 
-**Five plausible responses.** **Eda** waits and keeps the visitor’s place. **Bram** distracts the waiting audience without speaking for the visitor. **Iven** checks whether the interruption is wanted. **Neri** turns to the quicker speaker to save time, risking offense. **Sol** encourages the visitor to finish in whichever way is comfortable.
+**Five plausible responses.** **Eda** waits and keeps the visitor’s place. **Bram** distracts the waiting audience without speaking for the visitor. **Iven** asks the person behind to wait and gives the visitor the moment they requested. **Neri** turns to the quicker speaker to save time, risking offense. **Sol** encourages the visitor to finish in whichever way is comfortable.
 
 **Change and observe.** Change only the visitor’s request to ask the waiting companion for help with the introduction. Observe who gets addressed next and whether a name or preference is actually supplied. A pause by itself grants nobody authority to invent the missing words.
 

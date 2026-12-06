@@ -62,11 +62,11 @@ A customer ordered plain undyed cloth. At pickup, their messenger hears that the
 
 ### S68. The late buyer and a waiting stranger
 
-At a fair, a resident agreed to hold a particular chair for a buyer until the closing bell. A stranger beside the stall offers more. The bell has yet to ring, and the promised buyer is out of sight.
+A resident at a fair promised to hold a chair until the second afternoon bell. After hearing the first bell, the resident receives a higher offer from a stranger. The buyer is out of sight and returns just after the second bell, while trading is still open.
 
-**Five plausible responses.** **Eda** keeps the chair aside through the agreed time. **Bram** invites the stranger to stay for the bell or see other work. **Iven** confirms which chair was held and avoids making a second commitment. **Neri** may take the higher offer and face a broken promise if the buyer returns. **Sol** asks the stranger if they would take the next chair available instead.
+**Five plausible responses.** **Eda** keeps the chair aside through the agreed time. **Bram** invites the stranger to stay for the bell or see other work. **Iven** confirms which chair was held and avoids making a second commitment. **Neri** may sell early for the higher price and break the promise. **Sol** asks the stranger if they would take the next chair available instead.
 
-**Change and observe.** Change only the timing of the stranger's offer to immediately after the audible closing bell. Keep the buyer's return offset from the offer identical. Follow actual custody and what the returning buyer hears. Absence before the deadline supplies no evidence the buyer abandoned the claim.
+**Change and observe.** Change only the agreed hold deadline to the first bell. Keep the offer and return at the same times. Check any sale against the deadline, then what the returning buyer finds and hears. An undiscovered early sale still breaks the promise.
 
 ### S69. The cart has two owners
 
@@ -96,13 +96,13 @@ A resident accepts a bag from a neighbor under precise terms. They may use or le
 
 A potter will trade a pot only for wool. The resident wants the pot and has grain. A shepherd wants grain and has wool. Everyone hears the proposed three-way exchange, but the shepherd asks for time to consider.
 
-**Five plausible responses.** **Eda** keeps the grain until each participant is ready and willing. **Bram** brings all three together to adjust quantities. **Iven** checks which particular goods each person can hand over before proceeding. **Neri** might trade for the wool first and accept the risk of being left with it. **Sol** offers to carry goods between them without promising anyone else's share.
+**Five plausible responses.** **Eda** keeps the grain until each participant is ready and willing. **Bram** brings all three together to adjust quantities. **Iven** checks which particular goods each person can hand over before proceeding. **Neri** proposes a separate grain-for-wool trade, risking being left with the wool if the shepherd agrees and the potter later withdraws. **Sol** offers to carry goods between them without promising anyone else's share.
 
 **Change and observe.** Change only the shepherd's answer to accepting the proposal now. Follow each actual transfer or withdrawal and who holds any stranded goods. Two interested parties cannot commit the third. An agreement alone does not complete all three exchanges.
 
 ### S73. The press starts to wobble before a rush order
 
-A worker at a press feels an unfamiliar wobble and sees the first uneven impression. They have used this press before, can pause and inspect it, and owe a customer a set of matching prints. The customer and a coworker are present, and the worker has spare trial paper of their own. An alternative workshop is farther away.
+A worker feels an unfamiliar wobble in a press they know. The first impression is uneven beside the clear sample the customer approved for the set. The worker can pause and inspect the press. The customer and a coworker are present, and the worker has spare trial paper of their own. An alternative workshop is farther away.
 
 **Five plausible responses.** **Eda** sets the first print aside and pauses to check the press. **Bram** shows the customer a sample and asks whether the variation suits them. **Iven** stops before committing the rest of the customer's paper. **Neri** compares the cost of another trial on their own paper with the cost of carrying the work elsewhere. **Sol** asks another worker what they noticed and warns the next person using the press.
 
@@ -134,11 +134,11 @@ While fitting a cupboard, the maker tries its door in the intended alcove and se
 
 ### S77. Reeds at the edge of a shared patch
 
-The resident gathers reeds for mats from an accessible patch several households use. They know the time of year when new growth normally appears. Today they count a small remaining stand, and a second gatherer is visible. Each may take reeds under the local agreement. The resident also knows how to weave a smaller mat with fewer stems.
+The resident gathers reeds for mats from an accessible patch several households use. They know the time of year when new growth normally appears. Today they count few mature, usable stems. A second gatherer is visible. Each may take reeds under the local agreement. The resident also knows how to weave a smaller mat with fewer stems.
 
 **Five plausible responses.** **Eda** takes a smaller bundle and shortens today's work. **Bram** asks the other gatherer to agree publicly on a division. **Iven** inspects the patch and seeks another source before relying on regrowth. **Neri** may take the best stems first while the agreement permits it. **Sol** asks about both households' needs and demonstrates a lower-material design if the other gatherer wants one.
 
-**Change and observe.** Change only the observed stock to a large mature stand. Follow actual harvests, unfinished mats, the other gatherer's independent response and what is there on return. A request for restraint neither reserves the reeds nor causes them to renew.
+**Change and observe.** Change only the number of mature, usable stems, so there are enough for both gatherers’ usual bundles. Follow actual harvests, unfinished mats, the other gatherer's independent response and what is there on return. A request for restraint neither reserves the reeds nor causes them to renew.
 
 ### S78. The task was finished while they were away
 

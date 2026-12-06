@@ -14,11 +14,11 @@ After saving to work independently, the NPC can afford one day's bench hire. A p
 
 ### S82. An afternoon for the book of songs
 
-The NPC has long wanted to collect local songs. Earlier attempts reached only a list of singers. Today the work is finished early, a known singer is at home, and the NPC has blank paper and knows how to write. Nobody mentions the project.
+The NPC has long wanted to collect local songs. Earlier attempts reached only a list of singers. The NPC has finished one shift and knows the next starts after a free afternoon. A known singer is at home. The NPC has blank paper and knows how to write. Nobody mentions the project.
 
 **Five plausible responses.** **Eda** takes one sheet and visits privately. **Bram** invites the singer to exchange verses aloud. **Iven** copies the list before carrying it out. **Neri** seeks permission to present a particular song under agreed terms. **Sol** invites the singer to choose the first entry and say who may hear it.
 
-**Change and observe.** Change only the remaining free interval from an afternoon to the few minutes the NPC knows are left before work. A smaller step, a later arrangement or deliberate rest may fit. Check whether a visit, permission or actual entry exists when the book next opens.
+**Change and observe.** Change only the next shift’s known start time, leaving just a few minutes free. A smaller step, a later arrangement or deliberate rest may fit. Check whether a visit, permission or actual entry exists when the book next opens.
 
 ### S83. A learner can copy but cannot continue alone
 
@@ -34,7 +34,7 @@ The NPC has been teaching an adult apprentice how to mend nets. The apprentice, 
 
 **Five plausible responses.** **Eda** sits beside the apprentice and works a sample. **Bram** offers to assist while the apprentice demonstrates to others. **Iven** asks to compare the joins on worn cord first. **Neri** offers credit in exchange for permission to use the join on paid work. **Sol** asks the apprentice to lead the next lesson.
 
-**Change and observe.** Change only the observed sample result to a join that slips. Curiosity, encouragement or caution may survive the reversal. Follow the next repair and who actually teaches or uses the join. Watching success alone cannot establish mastery or permission to claim authorship.
+**Change and observe.** Change only the observed sample result to a join that slips. Curiosity, encouragement or caution may survive the reversal. Follow the next repair and who actually teaches or uses the join. Leave any new project out of the teacher’s starting goals. Later, give them free time and cord without prompting. They might decide to collect other makers’ joins or leave this as one interesting lesson. Record a new goal only if they choose it. An independent later step demonstrates follow-through. A trial alone establishes no lasting ambition, mastery or right to claim authorship.
 
 ### S85. Giving up the keys when the successor is ready
 
@@ -118,7 +118,7 @@ The NPC and a player planned to start a ferry business. The NPC has privately lo
 
 ### S95. Enough saved, but enough for what?
 
-The NPC saved for a cart to make independent deliveries. They count the full purchase price on the same day a carter offers them free use of a cart for one delivery day each week. They can inspect both carts and know their usual delivery needs.
+The NPC saved for a cart to make independent deliveries. They count the full purchase price on the same day a carter offers free use of a cart on one of their three regular delivery days each week. They can inspect both carts and know which days they need one.
 
 **Five plausible responses.** **Eda** buys to choose their own schedule. **Bram** tries a public delivery round before committing savings. **Iven** holds a reserve and checks the terms of borrowing. **Neri** asks prospective customers for firm bookings on the extra days before spending the savings. **Sol** tries sharing the cart while keeping savings available for other purposes.
 
