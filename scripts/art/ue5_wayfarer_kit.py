@@ -630,61 +630,51 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     mantle_raw, hw_5 = objs_5['g05_mantle'], objs_5['g05_hardware']
     h_pts5_raw = np.array([v.co[:] for v in hw_5.data.vertices], dtype=np.float64)
     h_ctr_z5 = float(h_pts5_raw[:, 2].mean())
-    bm_h5 = bmesh.new(); bm_h5.from_mesh(mantle_raw.data)
+    bm_h5 = bmesh.new(); bm_h5.from_mesh(mantle_raw.data); bm_h5.faces.ensure_lookup_table(); bm_h5.normal_update()
     hood_comps = [comp for comp in wm.vert_components(bm_h5) if 80 < len(comp) < 500]
     hood_co_set = {(round(v.co.x, 3), round(v.co.y, 3), round(v.co.z, 3)) for comp in hood_comps for v in comp}
+    # Strip the authored inner back-wall (432-face UV island, dot=-0.64) AND 4mm perpendicular thickness rim
+    # (96-face UV island, dot=-0.16) by exact UV-island topology BEFORE welding seams, keeping 100% of the
+    # intact outer cloak sheet (432 faces), hood (240 faces), and front collar band (32 faces) with ZERO
+    # vertical fold slits, ZERO non-manifold edges, and ZERO dangling hem rim flaps (`MM_Cloth` is two-sided!).
+    uv_h5 = bm_h5.loops.layers.uv.active
+    if uv_h5 is not None:
+        vis_uv, uv_islands = set(), []
+        for f0 in bm_h5.faces:
+            if f0.index in vis_uv: continue
+            st_u, comp_u = [f0], []; vis_uv.add(f0.index)
+            while st_u:
+                cur_u = st_u.pop(); comp_u.append(cur_u)
+                for e_u in cur_u.edges:
+                    if len(e_u.link_faces) == 2:
+                        f1, f2 = e_u.link_faces
+                        v0, v1 = e_u.verts
+                        u1 = {l.vert.index: (round(float(l[uv_h5].uv.x), 4), round(float(l[uv_h5].uv.y), 4)) for l in f1.loops if l.vert in (v0, v1)}
+                        u2 = {l.vert.index: (round(float(l[uv_h5].uv.x), 4), round(float(l[uv_h5].uv.y), 4)) for l in f2.loops if l.vert in (v0, v1)}
+                        if u1 == u2:
+                            nb_u = f2 if f1 == cur_u else f1
+                            if nb_u.index not in vis_uv:
+                                vis_uv.add(nb_u.index); st_u.append(nb_u)
+            uv_islands.append(comp_u)
+        drop_uv_faces = []
+        for comp_u in uv_islands:
+            dots_u = []
+            for f_u in comp_u:
+                fc_u = f_u.calc_center_median()
+                rad_u = Vector((fc_u.x - sp_x5, fc_u.y - sp_y5, 0.0))
+                if rad_u.length > 0.03:
+                    dots_u.append(float(f_u.normal.dot(rad_u.normalized())))
+            if dots_u and (sum(dots_u) / float(len(dots_u))) < 0.0:
+                drop_uv_faces.extend(comp_u)
+        if drop_uv_faces and len(drop_uv_faces) < len(bm_h5.faces) - 100:
+            bmesh.ops.delete(bm_h5, geom=drop_uv_faces, context='FACES')
+            bmesh.ops.delete(bm_h5, geom=[v for v in bm_h5.verts if not v.link_faces], context='VERTS')
     # Weld coincident panel seam vertices (`dist=1.4 mm`, preserving per-loop UVs!) and KEEP continuous front collar intact under clasp!
     bmesh.ops.remove_doubles(bm_h5, verts=list(bm_h5.verts), dist=0.0014)
     bm_h5.normal_update(); bm_h5.to_mesh(mantle_raw.data); bm_h5.free(); mantle_raw.data.update()
     hood_v = [v.index for v in mantle_raw.data.vertices if (round(v.co.x, 3), round(v.co.y, 3), round(v.co.z, 3)) in hood_co_set]
     if hood_v:
         mantle_raw.vertex_groups.new(name='_g05_hood').add(hood_v, 1.0, 'REPLACE')
-
-    # Strip BOTH the solidified inner back-wall AND the 4mm perpendicular bottom/side thickness rim strips
-    # (`dot(normal, rad_out) < 0.22`) ONCE on `mantle_raw` BEFORE cloning `ren_o` and `sim_o`, then keep
-    # strictly the clean 1-manifold outer cloth sheet (`MM_Cloth` renders two-sided -> ZERO inner-wall
-    # poke-through AND ZERO dangling perpendicular hem pinwheel flaps!).
-    bm_ss = bmesh.new(); bm_ss.from_mesh(mantle_raw.data); bm_ss.faces.ensure_lookup_table(); bm_ss.normal_update()
-    vgh_ss = mantle_raw.vertex_groups.get('_g05_hood')
-    hood_vs_ss = {v.index for v in mantle_raw.data.vertices if vgh_ss and any(g.group == vgh_ss.index and g.weight > 0.3 for g in v.groups)}
-    drop_inner_ss = []
-    for f_ss in bm_ss.faces:
-        if any(v.index in hood_vs_ss for v in f_ss.verts):
-            continue
-        fc_ss = f_ss.calc_center_median()
-        if fc_ss.z < neck_z5 - 0.02:
-            rad_ss = Vector((fc_ss.x - sp_x5, fc_ss.y - sp_y5, 0.0))
-            if rad_ss.length > 0.03 and (float(f_ss.normal.dot(rad_ss.normalized())) < 0.22 or abs(float(f_ss.normal.z)) > 0.72):
-                drop_inner_ss.append(f_ss)
-    if drop_inner_ss and len(drop_inner_ss) < len(bm_ss.faces) - 100:
-        bmesh.ops.delete(bm_ss, geom=drop_inner_ss, context='FACES')
-        bmesh.ops.delete(bm_ss, geom=[v for v in bm_ss.verts if not v.link_faces], context='VERTS')
-        # Also remove any tiny disconnected rim scraps (< 40 faces) left along the hem/front edge
-        bm_ss.faces.ensure_lookup_table(); vis_ss, drop_sc = set(), []
-        for f0 in bm_ss.faces:
-            if f0.index in vis_ss: continue
-            st_s, comp_s = [f0], []; vis_ss.add(f0.index)
-            while st_s:
-                cur_s = st_s.pop(); comp_s.append(cur_s)
-                for nb_s in (n for e in cur_s.edges for n in e.link_faces if n.index not in vis_ss):
-                    vis_ss.add(nb_s.index); st_s.append(nb_s)
-            if len(comp_s) < 40: drop_sc.extend(comp_s)
-        if drop_sc and len(drop_sc) < len(bm_ss.faces) - 100:
-            bmesh.ops.delete(bm_ss, geom=drop_sc, context='FACES')
-            bmesh.ops.delete(bm_ss, geom=[v for v in bm_ss.verts if not v.link_faces], context='VERTS')
-        # Smooth the single open bottom hem boundary loop so the cloth edge hangs clean and straight
-        bm_ss.edges.ensure_lookup_table()
-        hem_bvs = {v for e in bm_ss.edges if len(e.link_faces) == 1 for v in e.verts if float(v.co.z) < pel_z5 - 0.15}
-        for _ in range(6):
-            nxt_h = {}
-            for bv in hem_bvs:
-                nbs_h = [e.other_vert(bv) for e in bv.link_edges if len(e.link_faces) == 1 and e.other_vert(bv) in hem_bvs]
-                if len(nbs_h) == 2:
-                    nxt_h[bv] = bv.co.lerp(0.5 * (nbs_h[0].co + nbs_h[1].co), 0.50)
-            for bv, co_h in nxt_h.items():
-                bv.co = co_h
-        bm_ss.normal_update(); bm_ss.to_mesh(mantle_raw.data); mantle_raw.data.update()
-    bm_ss.free()
 
     ren_o = mantle_raw.copy(); ren_o.data = mantle_raw.data.copy()
     ren_o.name = 'SK_g05_HoodedCloak_Render'

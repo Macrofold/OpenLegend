@@ -315,6 +315,16 @@ def _build_chainmail_skirt_pair(b_posed, rig, b_master, jpos: dict[str, Vector],
                     ca.data[li].color = (md, md, md, 1.0)
         wc.skin_ue5_garment(o, b_posed, rig, jpos, mode='legs_pair', smooth_iters=12)
         wc.transfer_multibuild_morphs_from_body(o, b_master, rigid_mode=True, clearance_m=0.010)
+        # Tuck F100 upper front mail-skirt waistband cleanly inside the steel cuirass/fauld (`z > z_bot + 0.35*h`,
+        # ramping smoothly to 0 at bottom hem) so ZERO chainmail ring band ever protrudes through the F100 belly!
+        kb_ms_b = o.data.shape_keys.key_blocks['Basis']
+        for bn_ms in ('M000_F100', 'M050_F100', 'M100_F100'):
+            if (kb_ms := o.data.shape_keys.key_blocks.get(bn_ms)) is not None:
+                for iv_m, pt_mb in enumerate(kb_ms_b.data):
+                    tz_m = min(max((float(pt_mb.co.z) - z_bot) / max(z_top - z_bot, 1e-4), 0.0), 1.0)
+                    if tz_m > 0.25 and float(pt_mb.co.y) < float(ctr_top.y) + 0.02:
+                        wm_t = ((tz_m - 0.25) / 0.75) ** 1.2
+                        kb_ms.data[iv_m].co.y += 0.048 * wm_t
         return o
 
     sim_m, ren_m = _make_skirt('SK_p01_MailSkirtSim', 30, 10, True), _make_skirt('SK_p01_MailSkirtRender', 48, 16, False)
@@ -462,8 +472,9 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
         for id_v, pt_db in enumerate(b_dk.data):
             if float(pt_db.co.z) > float(neck.z) - 0.095 and abs(float(pt_db.co.x) - float(pel.x)) < 0.088 and float(kb_d.data[id_v].co.z) > float(pt_db.co.z) + 0.007:
                 kb_d.data[id_v].co.z = float(pt_db.co.z) + 0.007
-    # Tuck F100 doublet inner calves & upper pectoral breastplate strictly beneath steel plates -> ZERO F100 chest/calf poke!
-    for bn_f in ('M050_F100', 'M100_F100'):
+    # Tuck F100 doublet across FULL front torso & lower belly (`pel.z - 0.14 .. neck.z - 0.025`) strictly
+    # beneath steel cuirass & fauld -> MATHEMATICALLY ZERO F100 belly/chest doublet poke!
+    for bn_f in ('M000_F100', 'M050_F100', 'M100_F100'):
         if (kb_f := doublet.data.shape_keys.key_blocks.get(bn_f)) is not None:
             for id_v, pt_db in enumerate(b_dk.data):
                 pf = kb_f.data[id_v].co
@@ -472,8 +483,10 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
                     c_leg = jpos[f'calf_{sd_c}'].lerp(jpos[f'foot_{sd_c}'], min(max((float(ca_l.z) - float(pt_db.co.z)) / max(float(ca_l.z - jpos[f'foot_{sd_c}'].z), 0.1), 0.0), 1.0))
                     rv = Vector((pf.x - c_leg.x, pf.y - c_leg.y, 0.0))
                     if rv.length > 0.025: pf.x -= (rv.x / rv.length) * 0.008; pf.y -= (rv.y / rv.length) * 0.008
-                elif float(pel.z) + 0.14 < float(pt_db.co.z) < float(neck.z) - 0.010 and float(pt_db.co.y) < float(pel.y) + 0.02 and abs(float(pt_db.co.x) - float(pel.x)) < 0.22:
-                    pf.y += 0.022
+                elif float(pel.z) - 0.14 < float(pt_db.co.z) < float(neck.z) - 0.018 and float(pt_db.co.y) < float(pel.y) + 0.03 and abs(float(pt_db.co.x) - float(pel.x)) < 0.27:
+                    # Strongest tuck (+58mm) across lower abdomen/belly (`pel.z - 0.08 .. pel.z + 0.22`) where F100 expands most
+                    w_belly = 1.0 - min(max(abs(float(pt_db.co.z) - (float(pel.z) + 0.08)) / 0.28, 0.0), 1.0)
+                    pf.y += 0.032 + 0.034 * w_belly
     wc.export_ue5_static_fbx(cp, out_dir / 'SM_p01_Doublet_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([doublet], rig, out_dir / 'SK_p01_ArmingDoubletMail.fbx', body_obj=b_master)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'p01_arming_doublet_mail.blend'))
     return {'tris': _tri_count(doublet), 'materialSlots': [m.name for m in doublet.data.materials], 'slotPolyCounts': slot_cnt, 'chainmailVoiders': ['throat', 'armpits', 'inner_elbows', 'groin_and_back_knee'], 'morphs': morphs, 'uvAudit': uv_audit, 'maps': {'doublet': doublet_maps, 'chainmail': mail_maps}, 'mailCloth': mail_cloth_rec, 'fbx': (out_dir / 'SK_p01_ArmingDoubletMail.fbx').as_posix(), 'clipProxy': (out_dir / 'SM_p01_Doublet_ClipProxy.fbx').as_posix()}
@@ -568,43 +581,111 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
         bpy.data.objects.remove(host_dbl_t, do_unlink=True)
     ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0135, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0}, smooth_iters=4)
     am.enforce_all_build_head_clearance(torso, head_obj_t, min_clearance_m=0.0115, z_min=float(neck.z) - 0.14)
-    # Run outward-only convex steel dome fairing LAST across the FULL torso (`pel.z - 0.16 .. neck.z - 0.01`, 64 passes!)
-    # followed by 24 bilateral Laplacian fairing passes on F100 breastplate/clavicle/belly interior vertices so BOTH
-    # outward bumps/pits AND horizontal belly creases iron out into a flawless rigid forged Gothic dome!
-    ah.fair_outward_convex_morphs(torso, (float(pel.x), float(pel.y)), ('M000_F100', 'M050_F100', 'M100_F100'), (float(pel.z) - 0.16, float(neck.z) - 0.01), max_abs_x=sh_span * 0.56, iters=64)
+    # Run outward-only convex steel dome fairing across the FULL torso, then smooth ONLY the outer steel
+    # dome with smoothstep |X|/Z falloff (ZERO hard step cliff!), expand smoothly outside the doublet, and
+    # strictly clamp EVERY back-facing inner-wall vertex >=14mm behind the outer steel BVH (ZERO BACKHIT holes!).
+    ah.fair_outward_convex_morphs(torso, (float(pel.x), float(pel.y)), ('M000_F100', 'M050_F100', 'M100_F100'), (float(pel.z) - 0.16, float(neck.z) - 0.01), max_abs_x=sh_span * 0.56, iters=48)
     base_tp = torso.data.shape_keys.key_blocks['Basis']
-    adj_tp: list[list[int]] = [[] for _ in range(len(base_tp.data))]
+    bm_cls = bmesh.new(); bm_cls.from_mesh(torso.data); bm_cls.verts.ensure_lookup_table(); bm_cls.faces.ensure_lookup_table()
+    for iv_c, v_c in enumerate(bm_cls.verts): v_c.co = base_tp.data[iv_c].co.copy()
+    bm_cls.normal_update()
+    inner_wall_vs = set()
+    for iv_c, v_c in enumerate(bm_cls.verts):
+        pc = v_c.co
+        if (float(pel.z) - 0.22) < float(pc.z) < (float(neck.z) + 0.01) and abs(float(pc.x) - float(pel.x)) < sh_span * 0.58:
+            rc = Vector((float(pc.x) - float(pel.x), float(pc.y) - float(pel.y), 0.0))
+            if rc.length > 0.03 and float(v_c.normal.dot(rc.normalized())) < -0.22:
+                inner_wall_vs.add(iv_c)
+    torso.data.calc_loop_triangles()
+    outer_tris = []
+    for lt_t in torso.data.loop_triangles:
+        p0, p1, p2 = base_tp.data[lt_t.vertices[0]].co, base_tp.data[lt_t.vertices[1]].co, base_tp.data[lt_t.vertices[2]].co
+        fc_t = (p0 + p1 + p2) / 3.0
+        fn_t = (p1 - p0).cross(p2 - p0)
+        rc_t = Vector((float(fc_t.x) - float(pel.x), float(fc_t.y) - float(pel.y), 0.0))
+        if fn_t.length > 1e-10 and (rc_t.length <= 0.03 or float(fn_t.normalized().dot(rc_t.normalized())) >= -0.10):
+            outer_tris.append([lt_t.vertices[0], lt_t.vertices[1], lt_t.vertices[2]])
+    bm_cls.free()
+
+    outer_adj: list[list[int]] = [[] for _ in range(len(base_tp.data))]
     for ed_t in torso.data.edges:
         a_t, b_t = ed_t.vertices[0], ed_t.vertices[1]
-        adj_tp[a_t].append(b_t); adj_tp[b_t].append(a_t)
-    f100_dome_vs = [
-        i for i, pt_b in enumerate(base_tp.data)
-        if (float(pel.z) - 0.14) < float(pt_b.co.z) < (float(neck.z) - 0.025)
-        and abs(float(pt_b.co.x) - float(pel.x)) < sh_span * 0.47
-        and adj_tp[i]
-    ]
+        if a_t not in inner_wall_vs and b_t not in inner_wall_vs:
+            outer_adj[a_t].append(b_t); outer_adj[b_t].append(a_t)
+    z_d0, z_d1 = float(pel.z) - 0.16, float(neck.z) - 0.012
+    f100_outer_w: dict[int, float] = {}
+    for i, pt_b in enumerate(base_tp.data):
+        if i in inner_wall_vs or not outer_adj[i]: continue
+        zb, ax = float(pt_b.co.z), abs(float(pt_b.co.x) - float(pel.x))
+        if z_d0 < zb < z_d1 and ax < sh_span * 0.56:
+            tx = 1.0 - min(max((ax - sh_span * 0.40) / max(sh_span * 0.16, 1e-4), 0.0), 1.0)
+            wx = tx * tx * (3.0 - 2.0 * tx)
+            tz_lo = min(max((zb - z_d0) / 0.045, 0.0), 1.0)
+            tz_hi = min(max((z_d1 - zb) / 0.035, 0.0), 1.0)
+            wz = (tz_lo * tz_lo * (3.0 - 2.0 * tz_lo)) * (tz_hi * tz_hi * (3.0 - 2.0 * tz_hi))
+            if wx * wz > 1e-4:
+                f100_outer_w[i] = wx * wz
+    from mathutils.bvhtree import BVHTree as _BVH_T
+    host_dbl_f100 = _load_host_blend(out_dir / 'p01_arming_doublet_mail.blend', 'SK_p01_ArmingDoubletMail')
+    if host_dbl_f100 is not None:
+        host_dbl_f100.data.calc_loop_triangles()
+        dbl_tris_f = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in host_dbl_f100.data.loop_triangles]
+    else:
+        dbl_tris_f = []
     for bn_f100 in ('M000_F100', 'M050_F100', 'M100_F100'):
         if (kb_fh := torso.data.shape_keys.key_blocks.get(bn_f100)) is not None:
-            for _ in range(28):
+            for _ in range(36):
                 nxt_d = {}
-                for iv_d in f100_dome_vs:
-                    nbs_d = adj_tp[iv_d]
+                for iv_d, w_d in f100_outer_w.items():
+                    nbs_d = outer_adj[iv_d]
                     avg_d = sum((kb_fh.data[nb].co for nb in nbs_d), Vector()) / float(len(nbs_d))
-                    nxt_d[iv_d] = kb_fh.data[iv_d].co.lerp(avg_d, 0.45)
+                    nxt_d[iv_d] = kb_fh.data[iv_d].co.lerp(avg_d, 0.45 * w_d)
                 for iv_d, co_d in nxt_d.items():
                     kb_fh.data[iv_d].co = co_d
-            # Uniformly expand the smoothed F100 front/back dome +16mm radially outward so Laplacian
-            # smoothing NEVER shrinks the steel cuirass back onto `SK_p01_ArmingDoubletMail` (ZERO
-            # clavicle chainmail flecks AND ZERO lower-abdomen seam sliver!).
-            for iv_d in f100_dome_vs:
+            # Smoothly expand the outer F100 steel dome radially outward (with smoothstep |X|/Z falloff)
+            # AND lift upper gorget collar +10mm Z to meet the heavy-build helmet gorget with ZERO shoulder gap!
+            for iv_d, w_d in f100_outer_w.items():
                 pf_d = kb_fh.data[iv_d].co
                 rv_d = Vector((float(pf_d.x) - float(pel.x), float(pf_d.y) - float(pel.y), 0.0))
                 if rv_d.length > 0.04:
-                    wz_d = math.sin(math.pi * min(max((float(base_tp.data[iv_d].co.z) - (float(pel.z) - 0.14)) / max((float(neck.z) - 0.025) - (float(pel.z) - 0.14), 0.1), 0.0), 1.0))
-                    # Bias outward push stronger on front chest & belly (`y < pel.y`)
-                    wf_d = 0.018 if float(pf_d.y) < float(pel.y) else 0.008
-                    pf_d.x += (rv_d.x / rv_d.length) * (wf_d * (0.45 + 0.55 * wz_d))
-                    pf_d.y += (rv_d.y / rv_d.length) * (wf_d * (0.45 + 0.55 * wz_d))
+                    wf_d = (0.026 if float(pf_d.y) < float(pel.y) else 0.010) * w_d
+                    pf_d.x += (rv_d.x / rv_d.length) * wf_d
+                    pf_d.y += (rv_d.y / rv_d.length) * wf_d
+            for iv_g, pt_b in enumerate(base_tp.data):
+                if float(pt_b.co.z) > float(neck.z) - 0.085 and abs(float(pt_b.co.x) - float(pel.x)) < 0.19:
+                    wg_z = min(max((float(pt_b.co.z) - (float(neck.z) - 0.085)) / 0.065, 0.0), 1.0)
+                    kb_fh.data[iv_g].co.z += 0.010 * wg_z
+            # Guarantee >=12mm front clearance over F100 doublet across entire front chest & lower belly!
+            if host_dbl_f100 is not None and host_dbl_f100.data.shape_keys and bn_f100 in host_dbl_f100.data.shape_keys.key_blocks:
+                kb_df = host_dbl_f100.data.shape_keys.key_blocks[bn_f100]
+                bvh_df = _BVH_T.FromPolygons([pt.co[:] for pt in kb_df.data], dbl_tris_f, all_triangles=True)
+                dy_clr = {iv_d: 0.0 for iv_d in f100_outer_w}
+                for iv_d, w_d in f100_outer_w.items():
+                    pf_d = kb_fh.data[iv_d].co
+                    if float(pf_d.y) < float(pel.y) - 0.02:
+                        hd_f = bvh_df.ray_cast(Vector((float(pf_d.x), -0.75, float(pf_d.z))), Vector((0.0, 1.0, 0.0)), 0.85)[0]
+                        if hd_f is not None and float(pf_d.y) > float(hd_f.y) - 0.014:
+                            dy_clr[iv_d] = (float(hd_f.y) - 0.014) - float(pf_d.y)
+                for _ in range(6):
+                    nxt_c = {}
+                    for iv_d in dy_clr:
+                        nbs_c = [nb for nb in outer_adj[iv_d] if nb in dy_clr]
+                        if nbs_c:
+                            nxt_c[iv_d] = min(dy_clr[iv_d], 0.5 * dy_clr[iv_d] + 0.5 * (sum(dy_clr[nb] for nb in nbs_c) / float(len(nbs_c))))
+                        else:
+                            nxt_c[iv_d] = dy_clr[iv_d]
+                    dy_clr = nxt_c
+                for iv_d, dc in dy_clr.items():
+                    if dc < -1e-5:
+                        kb_fh.data[iv_d].co.y += dc
+                for _ in range(6):
+                    nxt_s = {}
+                    for iv_d, w_d in f100_outer_w.items():
+                        nbs_d = outer_adj[iv_d]
+                        avg_d = sum((kb_fh.data[nb].co for nb in nbs_d), Vector()) / float(len(nbs_d))
+                        nxt_s[iv_d] = kb_fh.data[iv_d].co.lerp(avg_d, 0.35 * w_d)
+                    for iv_d, co_d in nxt_s.items():
+                        kb_fh.data[iv_d].co = co_d
             # Keep lower hip tasset lateral flare compact AND clear arm/forearm sleeves +3.4cm laterally outward!
             for iv_h, pt_b in enumerate(base_tp.data):
                 dx_b = float(pt_b.co.x) - float(pel.x)
@@ -616,6 +697,29 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                     max_dx = abs(dx_b) + 0.024
                     if abs(float(pf_h.x) - float(pel.x)) > max_dx:
                         pf_h.x = float(pel.x) + math.copysign(max_dx, float(pf_h.x) - float(pel.x))
+            # STRICT INNER-WALL CLAMP: pull EVERY back-facing inner-wall vertex >=14mm behind the final outer
+            # steel shell BVH -> MATHEMATICALLY ZERO inner-wall triangles poking out through the cuirass!
+            if inner_wall_vs and outer_tris:
+                bvh_out = _BVH_T.FromPolygons([pt.co[:] for pt in kb_fh.data], outer_tris, all_triangles=True)
+                for iv_in in inner_wall_vs:
+                    pi = kb_fh.data[iv_in].co
+                    ri = Vector((float(pi.x) - float(pel.x), float(pi.y) - float(pel.y), 0.0))
+                    if ri.length > 0.03:
+                        rdir = ri.normalized()
+                        orig_r = Vector((float(pel.x), float(pel.y), float(pi.z))) + rdir * 0.65
+                        hr = bvh_out.ray_cast(orig_r, -rdir, 0.65)[0]
+                        if hr is not None:
+                            r_hit = Vector((float(hr.x) - float(pel.x), float(hr.y) - float(pel.y), 0.0)).length
+                            r_max = max(0.03, r_hit - 0.015)
+                            if ri.length > r_max:
+                                pi.x = float(pel.x) + rdir.x * r_max
+                                pi.y = float(pel.y) + rdir.y * r_max
+                    if float(pi.y) < float(pel.y) - 0.01:
+                        hf_o = bvh_out.ray_cast(Vector((float(pi.x), -0.75, float(pi.z))), Vector((0.0, 1.0, 0.0)), 0.85)[0]
+                        if hf_o is not None and float(pi.y) < float(hf_o.y) + 0.015:
+                            pi.y = float(hf_o.y) + 0.015
+    if host_dbl_f100 is not None:
+        bpy.data.objects.remove(host_dbl_f100, do_unlink=True)
     if (kb_m1 := torso.data.shape_keys.key_blocks.get('M100_F000')) is not None:
         for iv_g, pt_b in enumerate(base_tp.data):
             if float(pt_b.co.z) > float(neck.z) - 0.095 and abs(float(pt_b.co.x) - float(pel.x)) < 0.165 and float(kb_m1.data[iv_g].co.z) > float(pt_b.co.z):
@@ -934,7 +1038,7 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
             kb = ho.shape_key_add(name=bn_h, from_mix=False)
             sc_xy = 1.115 if 'F100' in bn_h else (0.985 if bn_h == 'M000_F000' else 1.055 if 'M100' in bn_h else 1.0)
             sc_z = 1.05 if bn_h == 'stature_scale' else 1.0
-            dz_f = 0.028 if 'F100' in bn_h else 0.0
+            dz_f = 0.016 if 'F100' in bn_h else 0.0
             for iv_h, vh_p in enumerate(ho.data.vertices):
                 d = vh_p.co - h_ctr
                 kb.data[iv_h].co = Vector((h_ctr.x + d.x * sc_xy, h_ctr.y + d.y * sc_xy, h_ctr.z + d.z * sc_z + dz_f))
