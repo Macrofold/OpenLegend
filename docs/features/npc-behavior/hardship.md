@@ -32,11 +32,11 @@ The last sheaves are bound. Any promised crop share comes from them. Local custo
 
 ### S199. Who puts the first sack in the winter store?
 
-After a good harvest a neighbor offers their dry loft and a key for a shared winter store. Nothing has been deposited. One grower can spare a sack without touching seed or supper. Selling it would buy the new coat they want. A household that lost its own crop has nothing to put in. Everyone present hears the proposed terms. Any household could ask the keeper for food according to need while stock lasts. People can propose other terms, contribute, help care for the stock or stay out.
+After a good harvest a neighbor offers to keep a shared winter store in their dry loft. They hold the key. Nothing has been deposited. One grower can spare a sack without touching seed or supper. Selling it would buy the new coat they want. A household that lost its own crop has nothing to put in. Everyone present hears the proposed terms. Any household could ask the keeper for food according to need while stock lasts. People can propose other terms, contribute, help care for the stock or stay out.
 
 **Five plausible responses.** **Eda** deposits the sack, then offers to take a turn checking the loft. **Bram** brings theirs to market and publicly invites others to match it. **Iven** keeps theirs at home, uneasy about who can get it back in winter. **Neri** offers the sack in return for a say over releases. **Sol** asks the household without grain what conditions would let them seek food without shame.
 
-**Change and observe.** Change only the proposed terms. Each depositor could reclaim up to their own deposit, with no draw promised to other households. Follow who agrees, what actually gets stored, who does the work and what remains when the household asks in winter. A keeper can honor the terms, change their mind, favor kin or take stock. A contributor can withdraw if they can obtain their grain. At spring planting, who still wants a common store, and whose sack was never there?
+**Change and observe.** Change only the proposed terms. Each depositor could reclaim up to their own deposit, with no draw promised to other households. Follow who agrees, what actually gets stored, who does the work, whether the sacks stay sound and what remains when the household asks in winter. A keeper can honor the terms, change their mind, favor kin or take stock. A contributor can withdraw if they can obtain their grain. At spring planting, who still wants a common store, and whose sack was never there?
 
 ## When the grain cart stops
 
@@ -94,7 +94,7 @@ At the thaw the weaver finds that neighbors have rebuilt the cottage wall. Two r
 
 ### S198. A meal for the person who can leave
 
-After days of scant food at a snowbound lodge, the resident owns one more portion, which can be divided. A relative too weak to make the journey asks for food. A neighbor offers to carry word to a relief cart over the pass and asks to take the portion. The cart is due there at dusk today. It might not arrive. The resident and relative know the route and the schedule. The neighbor can choose to leave without the food, wait or change their mind on the way.
+After days of scant food at a snowbound lodge, the resident owns one more portion, which can be divided. A relative too weak to make the journey asks for food. A neighbor offers to carry word to a relief cart over the pass and asks to take the portion. The cart is due there at dusk today. It might not arrive. All three know the route and the schedule. Nobody at the lodge has seen the cart today. The neighbor can choose to leave without the food, wait or change their mind on the way.
 
 **Five plausible responses.** **Eda** divides the portion and tells each person what remains. **Bram** gives the neighbor the whole portion and asks them to bring the driver back. **Iven** feeds the relative now rather than risk both a missed meal and a failed journey. **Neri** keeps the food and offers one of their own tools if the neighbor returns with help. **Sol** offers the food to the relative first and listens if the relative would rather the neighbor have it.
 

@@ -92,7 +92,7 @@ Weeks into peace, a former retainer rents a stall to mend harness, a trade open 
 
 **Five plausible responses.** **Eda** opens on time and approaches the carter privately after work. **Bram** offers to do the first repair in front of the crowd. **Iven** offers to take work by appointment to avoid the market crowd. **Neri** asks the neighbor to bring in paying customers for a share of the takings. **Sol** offers to mend the carter’s harness and respects a refusal to meet.
 
-**Change and observe.** Change only whether the recognized old colors hang in view. The neighbor may speak, withhold custom or buy a repair. Follow actual orders and who comes back tomorrow. In continued play, use the retainer’s own past and what the neighbor could recognize or learn. A witness who left the captain’s service can face blame for standing by or a false accusation of taking the grain. Displaying old colors cannot establish either deed.
+**Change and observe.** Change only whether the recognized old colors hang in view. The neighbor may speak, withhold custom or buy a repair. Follow actual orders and who comes back tomorrow. In continued play, use the retainer’s own past and what the neighbor could recognize or learn. A witness who left the captain’s service can face blame for standing by or a false accusation of taking the grain. Displaying old colors cannot establish either deed. If an accusation spreads, a witness can name the person they actually saw or stay silent. On market day, who has heard the correction and who still refuses to trade?
 
 ### S188. Skittles on feast day
 

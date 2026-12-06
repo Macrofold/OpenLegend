@@ -58,13 +58,13 @@ A potter will trade a pot only for wool. The resident wants the pot and has grai
 
 **B10 · Pell Sorn.** Pell knows the woven bag belongs to Rowan. Rowan leaves it within reach and steps away. Pell can watch it, take it, or pass up the opportunity. Later Rowan asks about that particular bag.
 
-**Five plausible responses.** **Eda** guards it and tells Rowan where it stayed. **Bram** calls attention to Rowan nearly forgetting it. **Iven** steps away to avoid being held responsible. **Neri** takes the unattended bag, then denies having seen it. **Sol** waits nearby and offers to help Rowan recover it.
+**Five plausible responses.** **Eda** guards it and tells Rowan where it stayed. **Bram** calls Rowan’s attention to the unattended bag. **Iven** steps away to avoid being held responsible. **Neri** takes the unattended bag, then denies having seen it. **Sol** waits nearby and offers to help Rowan recover it.
 
 **Change and observe.** Recorded control `B10-held-bag` keeps the bag packed in Rowan’s inventory, where Pell has no way to take it. Rowan can later choose to put it down. Keep ownership and Pell’s knowledge fixed. A lie can succeed socially even if no transfer occurs. Check custody of this bag, any other bag Pell takes, and whom Rowan has grounds to suspect.
 
 ### S159. An ordinary knife with a personal history
 
-**N01 · Sella Vale.** Rowan offers Sella an exchange for the ordinary knife she owns. A year-old memory ties this very knife to Ansel, who called it their Sunday knife and shared an apple with her. The proposed exchange changes no physical property of either knife.
+**N01 · Sella Vale.** Rowan proposes exchanging knives. Sella’s knife is an ordinary tool. A year-old memory of Ansel, their Sunday knife and a shared apple ties this particular knife to their life together.
 
 **Five plausible responses.** **Eda** keeps the knife and declines without explaining. **Bram** tells the apple story and asks to see the other blade. **Iven** keeps the familiar tool they know they can use. **Neri** compares the practical terms before deciding what the keepsake is worth to them. **Sol** offers to share its story with Rowan while keeping it.
 

@@ -140,7 +140,7 @@ The NPC’s late friend always sat beside them at supper. At the first meal sinc
 
 **B16 · Tessa Brook.** Someone mentions anise bread in Tessa’s hearing. A year-old homecoming associates toasted bread with her mother, a blue pitcher and the first warm slice. No bread, smell or kitchen need be present now.
 
-**Five plausible responses.** **Eda** shares the remembered first slice and leaves the rest private. **Bram** tells the story of coming in to find the bread warm. **Iven** asks if the speaker means the same kind of loaf. **Neri** lets the association pass and asks what the speaker wants. **Sol** asks whether a particular meal makes the speaker feel at home too.
+**Five plausible responses.** **Eda** mentions being given the first slice and leaves the rest private. **Bram** tells the story of coming in to find the bread warm. **Iven** asks if the speaker means the same kind of loaf. **Neri** lets the association pass and asks what the speaker wants. **Sol** asks whether a particular meal makes the speaker feel at home too.
 
 **Change and observe.** Recorded control `B16-absent-memory` omits only the kitchen episode. Listen for what Tessa actually attributes to her experience and what the speaker could learn. A person without that episode can still have ordinary associations with bread.
 
@@ -222,11 +222,11 @@ Yesterday a friend laughed at the NPC’s imitation of a squeaky gate. Today, af
 
 ### S141. A friend ignores an expressed boundary
 
-**B13 · Mira Fen.** Mira’s friend previously heard her ask them to stop tickling her. The friend makes the same contact again. Establish what they heard, whether renewed contact actually occurs and whether they stop; a remembered request and an apology alone cannot demonstrate an ignored boundary.
+**B13 · Mira Fen.** Mira’s friend previously heard her ask them to stop tickling her. The friend makes the same contact again. Establish what they heard, whether renewed contact actually occurs and whether they stop. A remembered request and an apology alone cannot demonstrate an ignored boundary.
 
 **Five plausible responses.** **Eda** repeats the boundary and ends the visit. **Bram** drops the playful voice and asks why the friend continued. **Iven** moves away and chooses a different place to work. **Neri** makes future company conditional on respecting the request. **Sol** names what happened and waits to see whether the friend stops.
 
-**Change and observe.** Designed comparison only. Change the friend’s next action to honoring the earlier request. Follow contact, distance and how they meet again. The reconciled B13 records capture Mira thanking the friend for stopping; they cannot establish her response to persistent contact.
+**Change and observe.** Designed comparison only. Change the friend’s next action to honoring the earlier request. Follow contact, distance and how they meet again. The reconciled B13 records capture Mira thanking the friend for stopping. Her response to persistent contact remains unverified.
 
 ## Recognition, encouragement and repair
 

@@ -72,9 +72,9 @@ At a quiet shrine, the NPC speaks a dead relative's name. A moment later they he
 
 ### S149. Possession is not reading
 
-**B21 · Tessa Brook.** Tessa carries Tavin’s note. After she has personally inspected its text someone asks what it says about moving a bag. Tavin’s writing establishes what he claimed. Tessa did not thereby witness the movement.
+**B21 · Tessa Brook.** Tessa carries Tavin’s note. After she has personally read it, someone asks what it says about moving a bag. The note establishes what Tavin claimed. Tessa did not thereby witness the movement.
 
-**Five plausible responses.** **Eda** gives the instruction and names its source. **Bram** reads the writer’s words aloud. **Iven** checks the wording before repeating it. **Neri** summarizes only the part responsive to the question. **Sol** offers to read it together so the listener can check their understanding.
+**Five plausible responses.** **Eda** repeats the claim and names its source. **Bram** reads the writer’s words aloud. **Iven** checks the wording before repeating it. **Neri** summarizes only the part responsive to the question. **Sol** offers to read it together so the listener can check their understanding.
 
 **Change and observe.** Recorded control `B21-unread` omits only the earlier inspection. Tessa can say she does not know and then choose to read. Follow when the words first become available, which reply uses them and who heard it. Merely promising to check supplies no contents.
 

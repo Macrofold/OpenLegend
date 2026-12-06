@@ -6,7 +6,7 @@
 
 Six households usually buy one sack apiece. The stall has six. A carter guesses tomorrow’s grain will be late. If one buyer buys two, someone else can go home empty today even though the carter was wrong. Who shares their supper, who asks double for the extra sack, and what changes when the cart arrives on time? A town also has people who miss the whole affair because they have a song to learn, a promise to keep or someone they want to see.
 
-The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This casebook brings together 199 situations by subject. Each has a decision for a resident, five plausible responses, one fact to vary and an outcome someone could discover. NPCs can start things without a player, run into someone with an opposing purpose and live with what either of them does.
+The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This casebook brings together 199 situations by subject. Each has a decision for a resident, five plausible responses, one fact to vary at a time and an outcome someone could discover. NPCs can start things without a player, run into someone with an opposing purpose and live with what either of them does.
 
 | Find situations by subject | What to follow |
 | --- | --- |

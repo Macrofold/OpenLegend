@@ -142,9 +142,9 @@ Two crews in the same yard are moving different tables. The focal NPC has agreed
 
 At closing time a group hears that someone needs to return a borrowed lantern before the lender leaves. Nobody answers. The NPC knows where the lender is, can reach them and sees the lantern still on its hook as people start departing.
 
-**Five plausible responses.** **Eda** takes responsibility for returning it. **Bram** calls for a volunteer by name and waits for an answer. **Iven** checks who last agreed to handle it before leaving. **Neri** offers to deliver it in exchange for being excused from another chore. **Sol** asks who is already walking that way and offers to go if nobody is.
+**Five plausible responses.** **Eda** takes responsibility for returning it. **Bram** calls for a volunteer by name and waits for an answer. **Iven** goes home without touching the lantern, though they heard the request and could have returned it. **Neri** offers to deliver it in exchange for being excused from another chore. **Sol** asks who is already walking that way and offers to go if nobody is.
 
-**Change and observe.** Change only the response to the request so one named person audibly accepts it. Follow the actual carrier, handoff and lender’s departure. Even a clear volunteer can forget. Several people agreeing that the job matters leaves the lantern on its hook.
+**Change and observe.** Change only the response to the request so one named person audibly accepts it. Follow the actual carrier, handoff and lender’s departure. Even a clear volunteer can forget. If nobody takes it, who has to go without the light? An ignored request can have a real cost while the reason for leaving stays unknown.
 
 ### S28. A missing invitation looks like a snub
 
