@@ -34,7 +34,7 @@ Your friend has managed the short lane alone since becoming less mobile. Today t
 
 _Sow a strip alongside a neighbor in spring and taste the bread from the crop that actually ripened there._
 
-A grower has brought home an early barley from the uplands. Their sister wants to keep growing the barley the household bakes with. Each is curious about the other’s grain, and there is room to try a strip of each. You can offer seed or ground, sow alongside them, or buy both kinds at market if all you want is a taste. At harvest, an early rain might find one strip ripe and the other still green. In a good year both may fill a sack. The family can bake, sell, or save some for sowing. A neighbor who likes the loaf can ask for seed. If it was all milled, someone must find another source before they can grow it.
+A grower has brought home an early barley from the uplands. Their sister wants to keep growing the barley the household bakes with. Each is curious about the other’s grain, and there is room to try a strip of each. You can offer seed or ground, sow alongside them, or buy both kinds at market if all you want is a taste. The early strip may be ripe enough to get under cover before a wet spell while the other is still standing. If the weather holds for both, the sister might still prefer the loaf made with the familiar barley. The family can bake, sell, or save some for sowing. A neighbor who likes the loaf can ask for seed. If it was all milled, someone must find another source before they can grow it.
 
 ## Journeys people choose
 

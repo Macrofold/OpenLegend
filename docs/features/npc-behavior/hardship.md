@@ -26,7 +26,7 @@ In a river where salmon run from the sea, fish have begun to pass the old blocka
 
 _Take in a dairy farmer’s favorite cow for a hard winter and be at the gate when the herd goes back out to grass._
 
-Rain spoiled much of the hay this household cut. The farmer can sell a cow while buyers are in town, but wants her back with the herd in spring. A neighbor over the ridge has dry hay and an empty stall and would take cheese from the next season in return. You can winter the cow, buy her, bring enough feed for her to stay, or let the two neighbors make their own bargain. Come spring, the cow lent for the winter can walk home. A buyer may want to keep a cow they bought outright. The farmer returns to milking the herd they actually kept and still owes whatever they promised for its keep.
+Rain spoiled much of the hay this household cut. The farmer can sell a cow while buyers are in town, but wants her back with the herd in spring. A neighbor over the ridge has dry hay and an empty stall and would take cheese from the next season in return. You can winter the cow, buy her, bring enough feed for her to stay, or let the two neighbors make their own bargain. Come spring, the cow lent for the winter can walk home. A buyer may want to keep a cow they bought outright. If the neighbors agreed on cheese, the first rounds from the dairy have a home over the ridge.
 
 ## When the grain cart stops
 
@@ -48,7 +48,7 @@ The carrier has lost their ox. Small loads still move by hand, but their old bul
 
 _Help save a street you know, or come back after the fire and find the people whose homes and work have moved._
 
-Smoke is coming from the sail loft above the quay. The sailmaker can raise the alarm while someone closer goes to wake the resident next door. A boat owner may help, take their boat clear, or offer the family a berth for the night. If you or a neighbor put out the fire while it is small, people can sleep at home. If it spreads, get people clear, offer shelter or help save what can still be reached. The sailmaker can borrow another bench and finish a saved order. If the sailcloth or the loft was lost, the customer can wait, buy elsewhere or bring fresh cloth. On your next walk somebody might be back in their own doorway, working down the street or gone to live with kin.
+Before dawn, smoke is coming from the sail loft above the quay. The sailmaker can raise the alarm while someone closer goes to wake the resident next door. A boat owner may help, take their boat clear, or offer the family a berth for the night. If you or a neighbor put out the fire while it is small, people can sleep at home. If it spreads, get people clear, offer shelter or help save what can still be reached. With the cloth saved, the sailmaker can borrow another bench and finish the sail. If the cloth burned, the customer can wait, buy elsewhere or bring another length. On your next walk somebody might be back in their own doorway, working down the street or gone to live with kin.
 
 ### S171. A dry bed leaves the loom idle
 

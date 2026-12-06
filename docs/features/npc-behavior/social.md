@@ -60,6 +60,12 @@ _Keep a romance alive across the water, or part on terms both people can live wi
 
 A sailmaker in a relationship is offered a loft of their own in the next port. Their partner loves the home they have made here and has a livelihood of their own. Either role can belong to a player. The two can look at the loft together, move, visit one another on market days, or wish each other well and part. Each decides what to give up. Returning on the ferry to find a partner waiting, finding them at work instead, or buying a sail from someone once loved gives the decision a life beyond the farewell.
 
+### S10. The family they want to become
+
+_Build a life with someone you love and find out what happens when one of you starts wanting a child._
+
+Two adults run a pottery together. One pictures raising a child in the rooms above it. The other loves the weeks they spend away selling their work together and may want to keep that life. Either can bring the subject up, ask for time or give a settled answer. A grandparent who wants to help can offer a particular afternoon, and the couple can decide whether that makes any difference. If both choose parenthood in a world that supports it, a later visit can find them caring for the child who actually joined their family. They might instead set off together for another summer, or part because their hopes really do differ. A player can be either partner or the friend one chooses to tell. [Choosing to raise a family](../../projects/generations-and-family-life/childhood-and-population.md#a-separate-decision-about-a-child)
+
 ### S07. The last coin and one more throw
 
 _Play a final round with a friend who might stake their fare home for the pleasure of the game._

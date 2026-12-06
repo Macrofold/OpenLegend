@@ -2,6 +2,20 @@
 
 [Scenario index](README.md) · [Five comparison profiles](comparisons.md)
 
+## Children and the people who raise them
+
+### S23. An afternoon back on the green
+
+_Hear a new parent play for the dancers again and come home with them to the neighbor who spent the afternoon with their baby._
+
+A fiddler misses playing with the band on the green. A neighbor they trust would like an afternoon getting to know the baby and offers to watch them at home. If the parent agrees and the neighbor has what the baby needs, the fiddler can play the whole set. You can join the dancers, play alongside them, or spend the afternoon with the baby if invited. The parent can also bring the baby and listen, take a shorter turn, or enjoy a quiet day at home. When the fiddler comes back, the neighbor may have found a tune the baby settled to. Next time the neighbor may be the one who wants to dance. [Care, play and growing independence](../../projects/generations-and-family-life/childhood-and-population.md#care-must-work-without-repeated-rescue-by-the-player)
+
+### S22. Tess takes her boat to the sea
+
+_Take a child who races toy boats in the village ditch to see the sea for the first time._
+
+Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. When her father takes his pottery to a coastal fair, she can ask to go with him, invite you along if her family agrees, or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to explore with her father, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The club can have raced and found a faster boat while she was away. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
+
 ## Belonging and celebration
 
 ### S34. The missing voice in a trio
@@ -9,12 +23,6 @@
 _Step out of the audience to sing in public for the first time, or hear what two old friends can make of a song written for three._
 
 Two old friends have rehearsed with a third singer, who may be another player. The audience is here and the third singer has yet to arrive. The friends can sing as a duet, wait or invite a listener who knows the third part. That listener may relish the chance, ask to sing beside someone, or prefer to stay in the crowd. If the third singer does arrive, the musicians can fit them in or finish the verse already under way. Someone who enjoyed singing that evening can turn up to sing at the next gathering of their own accord.
-
-### S22. Tess takes her boat to the sea
-
-_Take a child who races toy boats in the village ditch to see the sea for the first time._
-
-Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. When her father takes his pottery to a coastal fair, she can ask to go with him, invite you along if her family agrees, or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to explore with her father, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The club can have raced and found a faster boat while she was away. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
 
 ### S36. An improvised custom returns the next year
 

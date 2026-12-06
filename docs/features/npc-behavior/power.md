@@ -36,6 +36,12 @@ _Help displaced traders claim a place in the city market, then come back and buy
 
 The city council admits displaced carters to the square under their own names only if they swear to serve the lord who drove them from their village, even against that village. Some would take the oath to earn a living. Others will work for wages or sell through a sworn trader who takes a cut. A player can offer space at their own stall, take business to an outside market or join the traders in asking the city to open its square. Shopkeepers who enjoy the present custom have their own reasons to resist. If the city lifts the requirement, former holdouts can rent their own stalls. A carter who built a good business outside may prefer to stay there.
 
+### S181. The winter wood
+
+_Gather fuel with a family who has always used the common wood, then stand beside them when their neighbors consider leasing it away._
+
+Here, households that own shares in the common decide its leases. Anyone in the village, including the tenants, can gather fallen wood there. A charcoal burner offers enough money to reroof the village hall in return for sole use of a wooded slope through winter. A tenant who depends on that slope can ask a shareholder to speak for them. The owners might refuse, reserve fallen wood for everyone or lease a smaller stretch if the burner agrees. You can supply fuel or roofing, or take part as a shareholder if you have a share. Come back after snow to join the family gathering nearby, walk with them to a more distant wood, or share a meal in the newly dry hall if the roof was actually mended.
+
 ### S184. The captive at the mill
 
 _Bring a daughter to see her captive parent or help the miller turn down the work the keeper demands for a visit._

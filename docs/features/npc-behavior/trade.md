@@ -14,7 +14,7 @@ Fishers coming off the water want hot food. A cook usually sells in the morning 
 
 _Pick apples in an orchard that has more than the town will buy, then open a barrel with the people who helped save the harvest._
 
-Iven Marr’s trees have borne well. The regular buyers have what they want and there is ripe fruit left on the branches. A neighbor with a press wants a share of the cider. A carrier knows a market beyond the ridge and would rather take sound apples there. Join the picking, buy fresh fruit, offer a cart, or lend your press on terms the grower accepts. Iven can invite anyone to take the windfalls or sell the whole crop at the gate. Come winter there may be cider to share, a customer across the ridge asking for another load, or fruit that fell and rotted where it lay. [Iven Marr and his three harvest books](../../repertoires/worlds/medieval-survival.md#iven-marr-34--the-orchard-keeper-with-three-harvest-books)
+Iven Marr’s trees have borne well. The regular buyers have what they want and there is ripe fruit left on the branches. A neighbor with a press wants a share of the cider. A carrier knows a market beyond the ridge and would rather take sound apples there. Join the picking, buy fresh fruit, offer a cart, or lend your press on terms the grower accepts. Iven can invite anyone to take the windfalls or sell the remaining fruit at the gate if another buyer comes. Come winter there may be cider to share, a customer across the ridge asking for more next autumn, or fruit that fell and rotted where it lay. [Iven Marr and his three harvest books](../../repertoires/worlds/medieval-survival.md#iven-marr-34--the-orchard-keeper-with-three-harvest-books)
 
 ### S191. Six sacks for six households
 

@@ -58,6 +58,12 @@ Two longtime rivals have drawn a crowd by tying at the fair. A promoter offers e
 
 ## An enemy in front of you
 
+### S105. Peace has reached only one watch
+
+_Get two people who fought on opposite banks to meet in the middle while one of their posts still believes the fighting goes on._
+
+The two captains have agreed to reopen the ford and release the carters their watches detained. One post has the order. The other sentry last heard that the opposite bank had taken their cousin. A signed copy, a captain coming in person or the cousin walking back across can give that sentry a reason to lower the bar. You can bring the news, ask someone both sides trust to go, or cross with the first carter willing to try. Another messenger can arrive before you. If only one watch releases its captives, one family may get someone home while the other still waits. Even with both bars raised, frightened carters can choose a longer road until somebody they know has made it across.
+
 ### S114. Surrender with a companion still unaccounted for
 
 _You can accept an opponent’s surrender while your companions are still listening for the other fighter who disappeared from sight._
