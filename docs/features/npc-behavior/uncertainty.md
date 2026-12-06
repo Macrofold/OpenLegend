@@ -6,7 +6,7 @@
 
 ### S103. Recognizing a tune before its player
 
-_You can follow a familiar tune through an unfamiliar town and find either an old friend or someone who once sat and played with them._
+_Follow a tune from home through an unfamiliar town and find out who else knows it._
 
 A traveler hears a flutist play a tune their friend used to play at home. They can turn down the lane, join in from where they stand, or enjoy hearing it and go on. If the musician is the friend, the two can pick up an old duet or discover that their parts have changed. If someone else learned the tune, ask how. A musician who learned it at the next town’s dance can tell you about that evening. One who learned it from their mother may have no idea who your friend is, and still know a verse you have never heard.
 
@@ -28,13 +28,13 @@ _You can find a way back into a city district lost to a flood and walk its stree
 
 In this town the old council deliberately diverted water through the lower district. Most residents know the story from a monument honoring the people who saved the upper city. A survivor wants their old street named there too. A miller tracing a leak has uncovered the top of a stair. You can follow the miller, ask the survivor for another entrance, or find your own way down wherever the ground is accessible. Marks on an old sluice show where the water was sent. A surviving council order can establish who authorized it. The survivor can show you where the warning reached them and which neighbors they saw leave.
 
-Someone who already knows why the district flooded can go straight to the old street or help reopen a dry entrance. Other families may come there to remember, search their homes or seek permission to settle again. The miller can mend the leak and go back to work without joining any of them. [Authored worlds and personal discovery](../../narrative/authored-worlds-and-personal-discovery.md#author-a-history-let-people-discover-and-change-the-world)
+Someone who already knows why the district flooded can go straight to the old street or help reopen a dry entrance. Other families may come there to remember, search their homes or seek permission to settle again. The survivor can ask the keepers of the monument to name the street even if its entrance stays closed. If the keepers agree, you can come back with the survivor to read the new inscription. The miller can mend the leak and go back to work. [Authored worlds and personal discovery](../../narrative/authored-worlds-and-personal-discovery.md#author-a-history-let-people-discover-and-change-the-world)
 
 ### S120. A voice across the marsh
 
-_You can find someone calling from the marsh by listening from one bank and talking to a person who heard them from the other._
+_Join a ferryman searching for someone calling across the marsh and help bring them home._
 
-In winding channels a call carries farther than a figure can be seen. A ferryman knows the landings and wants to get the caller home. From your bank the voice seems to come from behind the mill or the boat shed. From his landing the ferryman heard it from the direction of the mill, clear of the boat shed. You can put those accounts together, call back, take your own boat across, or look from higher ground. If the caller answers plainly, go straight to them. They might be hurt, stranded on a dry bank, or already walking out after someone nearer offered a hand. Finding them is enough to bring news back to the people still searching.
+Someone is calling for a lift among the winding channels. If they can tell you which landing they’re on, you or the ferryman can go straight there. If only the cry carries, the ferryman heard it from the opposite bank and knows the landings. You can compare what you heard, look from higher ground, or take a boat out yourself. Someone closer might give the caller a lift first. When you see them coming home, you can call off the search.
 
 ## What you do with what you learn
 
@@ -60,7 +60,7 @@ A boatbuilder’s sibling has heard nothing since the boatbuilder left the river
 
 _You can see a finalist give up money they need because a public rematch would pay a rival they resent._
 
-Two longtime rivals have drawn a crowd by tying at the fair. A promoter offers each a fee to come back for a deciding match. One wants the fee to keep their stall open and accepts. The other is saving for a project of their own. They can accept, openly decline or let the offer lapse for both. Bram may dislike being billed alongside the rival. Neri may relish costing the rival the fee even more than earning their own. A player can stage a different contest, offer the rival paid work or persuade the promoter to book a solo exhibition. If either performer can earn the fee alone, a refusal can still cost the refuser money, but the rival gets to decide for themselves. The crowd can see who shows up. It may never learn their reasons.
+Two longtime rivals have drawn a crowd by tying at the fair. A promoter offers each a fee to come back for a deciding match. One wants the fee to keep their stall open and accepts. The other is saving for a project of their own. They can accept, openly decline or let the offer lapse for both. Denying a rival the fee may give the second performer more satisfaction than earning their own. A player can stage a different contest, offer the rival paid work or persuade the promoter to book a solo exhibition. If the promoter will pay for a solo performance, the stallholder can take the stage and earn the fee alone. The crowd can see who shows up. It may never learn their reasons.
 
 ## An enemy in front of you
 
@@ -80,4 +80,4 @@ One opponent drops their staff and asks to stop. Another who threatened the grou
 
 _You can give a former enemy a night under your roof while people outside still want revenge._
 
-The keeper of a refuge recognizes the caller at dusk. During the feud this person turned the keeper’s sibling away from shelter. A hostile crowd is approaching and the keeper has discretion to open the door. Iven might draw the bolt at once, afraid of what will happen outside. Neri might keep it shut deliberately. A player can speak for the caller, offer shelter elsewhere, go talk to the crowd or walk away. If the crowd disperses, let the caller go home safely. If the keeper admits them, they can share a roof for the night, even if the keeper still wants an answer for what happened to their sibling.
+The keeper of a refuge recognizes the caller at dusk. During the feud this person turned the keeper’s sibling away from shelter. A hostile crowd is approaching and the keeper has discretion to open the door. The keeper might let the caller in at once for fear of what the crowd will do, or turn them away out of anger on their sibling’s behalf. A player can speak for the caller, offer shelter elsewhere, go talk to the crowd or walk away. If the crowd disperses, let the caller go home safely. If the keeper admits them, they can share a roof for the night, even if the keeper still wants an answer for what happened to their sibling.

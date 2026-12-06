@@ -94,6 +94,6 @@ The NPC and a player planned to run a ferry. The NPC no longer wants the work, b
 
 ### S97. Inheriting someone else's quarrel
 
-_Make the first friend across a family feud and discover who else will risk sitting down to supper together._
+_Share supper across a family feud and find out who will knock on the other household’s door next time._
 
-A resident grew up hearing their older relative’s account of the quarrel and has turned down invitations for years. Now the relative says the households have made peace and invites the resident to a shared supper. The resident may go out of curiosity, bring someone they trust or stay away because they remember what it cost. A player can introduce two people privately even if the elders still quarrel. At the next invitation, who knocks on the door of their own accord? A friendship between two people can survive a supper that went badly for everyone else.
+Two families have kept their distance for years. Someone from one household would like a neighbor from the other to come to supper. You can introduce them at market, or the host can go over and ask. The neighbor grew up hearing their aunt’s account of the quarrel. They might bring a friend, ask the host to eat at their place instead, or keep their distance even if the elders make peace. A friendship between two people can survive a supper that went badly for everyone else.

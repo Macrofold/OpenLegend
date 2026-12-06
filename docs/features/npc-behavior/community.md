@@ -14,7 +14,7 @@ A fiddler misses playing with the band on the green. A neighbor they trust would
 
 _Take a child who races toy boats in the village ditch to see the sea for the first time._
 
-Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. When a coastal fair is within reach and her father takes his pottery there, she can ask to go with him, invite you along if her family agrees, or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to explore with her father, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The friends who stayed home may already have a boat that can beat hers. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
+Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. If her father takes his pottery to a coastal fair, she can ask to ride along. You could also plan a shore visit with Tess and her family on an ordinary day. Tess may jump at the offer or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to look for shells, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The friends who stayed home may already have a boat that can beat hers. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
 
 ## Belonging and celebration
 
@@ -54,7 +54,7 @@ The sentry wants to open an intact stretch of the old wall to the public. A ward
 
 _Help a forbidden comedy find an audience and choose how openly to stand behind the performers._
 
-The city council barred a comedy about one of its members from the public stage. People petitioning to lift the ban gave their names on a promise that only the clerk would see them. As the hearing approaches, Bram might volunteer to speak in the square. A printer who sells to the councillor’s household might offer a private reading in their yard. The organizer can recruit public supporters or break confidence and answer to anyone whose name they expose. The council can lift the ban or leave the troupe playing to smaller gatherings. The player can perform, listen or put their own name forward. One person at the reading might invite the troupe to play in their town. If the troupe accepts, you can follow them there and watch with a new audience while the first council’s ban still stands.
+The city council barred a comedy about one of its members from the public stage. While the council considers a petition to lift the ban, a supporter might volunteer to speak in the square. A printer who sells to the councillor’s household might offer a private reading in their yard. The council can lift the ban or leave the troupe playing to smaller gatherings. You can perform, listen, or sign the petition yourself. One person at the reading might invite the troupe to play in their town. If the troupe accepts, you can follow them there and watch with a new audience while the first council’s ban still stands.
 
 ### S38. A bridge gets two names
 

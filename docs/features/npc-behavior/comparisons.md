@@ -26,7 +26,7 @@ The resident was laying stepping stones so a neighbor could reach work dry. The 
 
 | Resident | What a player might see next                                                                                                       |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Eda      | Sets aside the remaining stone and takes up a job they had promised someone else.                                                  |
+| Eda      | Stacks the cut stone for another job and goes home early, pleased to see the neighbor cross dry.                                   |
 | Bram     | Tries jumping the first few stones for fun and invites the player to try a new course.                                             |
 | Iven     | Asks the neighbor whether they can use the bridge for the early shift too. If they can, Iven is happy to leave the crossing alone. |
 | Neri     | Looks for a buyer for the cut stone. Finding one could pay for their next venture.                                                 |

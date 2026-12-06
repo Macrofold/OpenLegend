@@ -38,7 +38,7 @@ You have grain and want a pot. The shepherd wants grain and can offer wool. The 
 
 _Retrace Rowan’s steps with them and discover what a stranger did with the bag they left behind._
 
-Pell Sorn sees Rowan leave a woven bag and walk away. Pell knows whose it is. He can return it, keep watch, take it, or let someone else come across it. A player arriving in time can pick it up and run after Rowan, keep it or ask Pell to look after it. When Rowan returns, someone who saw it change hands may help recover it, demand a reward or deny what happened. If Rowan kept the bag all along, Pell can still bargain for it. He cannot pocket a bag he never got hold of. [Recorded B10 encounter](lab-evidence.md)
+Pell Sorn sees Rowan leave a woven bag and walk away. Pell knows whose it is. He can return it, keep watch, take it, or let someone else come across it. A player arriving in time can pick it up and run after Rowan, keep it or ask Pell to look after it. If Rowan comes back looking, someone who saw the bag change hands may help recover it, demand a reward or deny what happened. [Recorded B10 encounter](lab-evidence.md)
 
 ### S159. An ordinary knife with a personal history
 

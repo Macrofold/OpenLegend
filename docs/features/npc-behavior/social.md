@@ -96,7 +96,7 @@ Hearing someone mention anise bread can remind Tessa Brook of her mother, a blue
 
 _Help celebrate someone and give them room to tell you how the surprise felt from their side of the door._
 
-Friends have practiced a tune in secret. The guest of honor heard them and told the organizer it hurt to be left out. At supper they can come in and hear the tune, bring one friend outside or choose another evening altogether. If the organizer lied about the gathering, a beautiful performance can be welcome while the lie still matters. An honest hint beforehand can avoid the hurt entirely. At the next celebration, the organizer can act on what the guest actually told them.
+Friends are secretly rehearsing a tune for someone’s birthday. The guest hears the music and asks why they weren’t invited. The organizer can tell them, offer a hint, or keep the surprise. The guest might join the rehearsal if invited or ask to hear the finished tune at supper. They might love the performance and still tell a friend it hurt to be left out. If they’d prefer a quieter evening, they can ask one friend to step outside. What they choose to share can shape the next invitation.
 
 ### S194. Choosing to enjoy being frightened
 

@@ -6,7 +6,7 @@
 
 ### S165. The seed bin at suppertime
 
-_Feed a family tonight and come back in spring to see whether they still have a field to plant._
+_Feed a family tonight and come back in spring to see how much of their field they can sow._
 
 After two hungry nights, the crofter has barley for sowing and little else. They can cook some, knock on a neighbor’s door or keep the seed. A player who brings supper can sit down and eat with them. If the household draws on the seed, the spring offer of a merchant’s grain for half the crop is worth considering. The crofter can bargain, sow a smaller strip, accept a gift or leave land idle. At harvest the family might invite the neighbor who fed them to glean. A family with food through the winter can turn up at someone else’s door carrying a loaf.
 
@@ -20,7 +20,7 @@ A grower would like a new coat. Selling their spare grain would pay for it. A ne
 
 _Watch the first salmon swim upriver through a channel you reopened, then decide how to share the catch with people farther inland._
 
-In a river where salmon run from the sea, fish have begun to pass the old blockage. Downstream fishers who lived through a lean winter want to set their nets while the run lasts. An upriver fisher arrives hoping to show their grandchild a salmon in the home pool for the first time. Fishers can take a catch, leave a passage or find a buyer who will pay for other food. A player can fish with them, watch from the bank, or travel upriver to see which pools the fish actually reach. If the households leave a passage, the first fish at the upper landing gives them something to celebrate together.
+In a river where salmon run from the sea, fish have begun to pass the old blockage. Downstream fishers who lived through a lean winter want to set their nets while the run lasts. An upriver fisher arrives hoping to show their grandchild a salmon in the home pool for the first time. The fishers can net the whole channel or leave part of it open. A trader willing to exchange a sack of grain for a few fish could make a smaller catch worth taking. A player can fish with them, watch from the bank, or travel upriver to see which pools the fish actually reach. If salmon make it to the home pool, you can be there when the fisher shows their grandchild where to look.
 
 ### S168. A cow winters over the ridge
 
@@ -78,4 +78,4 @@ The millwright can hear what is wrong with a stalled wheel and lay out the repai
 
 _Share the last meal at a snowbound lodge and decide whether to stay with someone you love or go for help yourself._
 
-The cart road is closed. A relative at the lodge is too weak for the footpath over the pass. A neighbor offers to carry word to a relief cart due on the far side at dusk and asks to take the last portion. The relative can ask to eat now or urge the neighbor to take it. The food can be split. A player can go in the neighbor’s place, stay, bring other provisions or take the party out by a route they know is passable. Anyone who leaves may turn back. If the cart never arrives, the people at the lodge still have the company and food that actually stayed there.
+The cart road is closed. A relative at the lodge is too weak for the footpath over the pass. A neighbor offers to carry word to a relief cart due on the far side at dusk and asks to take the last portion. The relative can ask to eat now or urge the neighbor to take it. The food can be split. A player can go in the neighbor’s place, stay, bring other provisions or take the party out by a route they know is passable. Someone who reaches the cart can ask its crew to carry food back along the footpath. The relative can eat when help arrives. If the cart is late, the messenger may have to choose between waiting for food and getting back to the relative tonight.

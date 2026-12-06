@@ -48,7 +48,7 @@ When the upland grass comes in, the cheesemaker takes the herd to its summer pas
 
 _You can help a shepherd bring the flock home without sacrificing a neighbor’s crop, or face that neighbor if the sheep get into the oats._
 
-The lower pasture is filling with water. There is time to take the ridge, but the shepherd will lose their turn selling at market. A gate through the standing oats gives the flock a shorter way to high ground. The grower wants this year’s grain and previously refused passage. Offer to take the market goods yourself, help turn the sheep up the ridge, seek the grower’s leave, or let the two settle it. The shepherd can open the gate over the grower’s objection. A strayed sheep can trample some oats even if the flock went by the ridge. When the two meet again they can judge the damage, make it good, or arrange a strip of pasture for the next flood.
+The lower pasture is filling with water. There is time to take the ridge, but the shepherd would miss the wool market. A gate through the standing oats gives the flock a shorter way to high ground. The grower wants this year’s grain and previously refused passage. Offer to take the wool to market, help turn the sheep up the ridge, seek the grower’s leave, or let the two settle it. The shepherd can open the gate over the grower’s objection. If the whole flock takes the ridge, the oats are safe. If sheep trample the grain, the grower can show the shepherd the damage and ask them to make it good. Either may want to agree on a way through before the next flood.
 
 ### S50. The first winter on the pass
 
