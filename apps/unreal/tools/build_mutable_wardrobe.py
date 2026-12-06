@@ -111,7 +111,7 @@ WARDROBE_CATALOG: dict[str, list[tuple[str, str, str | None, str, tuple[str, ...
         ("p01_Gauntlets30", "/Game/Wardrobe/FullPlate/SK_p01_Gauntlets30", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Gauntlets_ClipProxy", "", ("body_skin", "garment_underlayer")),
     ],
     "Wardrobe_Armor": [
-        ("p01_TorsoPlate", "/Game/Wardrobe/FullPlate/SK_p01_TorsoPlate", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Torso_ClipProxy", "", ("body_skin", "head_skin", "garment_underlayer", "forearm_bracer", "arming_doublet")),
+        ("p01_TorsoPlate", "/Game/Wardrobe/FullPlate/SK_p01_TorsoPlate", "/Game/Wardrobe/FullPlate/ClipProxies/SM_p01_Torso_ClipProxy", "", ("body_skin", "head_skin", "garment_underlayer", "forearm_bracer")),
     ],
     "Wardrobe_MailSkirt": [
         ("p01_MailSkirt", "/Game/Wardrobe/FullPlate/SK_p01_MailSkirtRender", None, "", ()),

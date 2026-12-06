@@ -460,12 +460,17 @@ def _ue_sanitize(receipt_path: Path) -> None:
         print(f"[stage_runtime_characters] Built {head_sync_abp.get_path_name()}", flush=True)
 
     # ------------------------------------------------------------------
-    # 5b2. Calibrate LOD ScreenSize thresholds so close/mid gameplay stays on crisp LOD0
-    #      and build clean 6-capsule lower-body collision PHYS_ClothBodyCollision for ChaosCloth
+    # 5b2. Calibrate LOD ScreenSize thresholds on ALL character & wardrobe SkeletalMeshes so close/mid/crowd
+    #      shots stay on crisp LOD0 while far gameplay steps down cleanly to LOD1-LOD3, and build clean
+    #      6-capsule lower-body collision PHYS_ClothBodyCollision for ChaosCloth cloaks
     # ------------------------------------------------------------------
-    for skm_lod in (body_skm, head_skm):
-        if skm_lod is not None:
-            lib.set_skeletal_mesh_lod_screen_sizes(skm_lod, [1.0, 0.24, 0.12, 0.05])
+    for root_lod in ("/Game/Characters", "/Game/Wardrobe"):
+        for ad_lod in ar.get_assets_by_path(root_lod, recursive=True):
+            if str(ad_lod.asset_class_path.asset_name) != "SkeletalMesh":
+                continue
+            skm_lod = unreal.load_asset(str(ad_lod.package_name))
+            if skm_lod is not None and skm_lod.get_num_lods() >= 2:
+                lib.set_skeletal_mesh_lod_screen_sizes(skm_lod, [1.0, 0.16, 0.08, 0.035])
 
     cloth_phat = None
     if body_skm is not None:
@@ -504,18 +509,19 @@ def _ue_sanitize(receipt_path: Path) -> None:
         mel.recompile_material(mm_cloth_rt)
         _save(mm_cloth_rt)
 
-    # Calibrate Full Plate steel & chainmail reflectance for live woodland sky & firelight
+    # Calibrate Full Plate steel & chainmail reflectance to authentic satin-brushed European forged steel
+    # (never mirror-like liquid chrome!) matching approved Project 2 studio lookdev (`94461524`).
     mi_mail = unreal.load_asset("/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail")
     if mi_mail is not None:
-        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.94, 0.96, 1.0, 1.0))
+        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.78, 0.80, 0.84, 1.0))
         mel.update_material_instance(mi_mail)
         _save(mi_mail)
     for steel_name in ("MI_p01_TorsoSteel", "MI_p01_LegsSteel", "MI_p01_SabatonsSteel", "MI_p01_GauntletsSteel", "MI_p01_HelmSteel"):
         mi_st = unreal.load_asset(f"/Game/Wardrobe/FullPlate/Materials/{steel_name}")
         if mi_st is not None:
-            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 1.00)
-            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 0.92)
-            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.25)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 0.96)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 1.15)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.18)
             mel.update_material_instance(mi_st)
             _save(mi_st)
 
@@ -604,22 +610,6 @@ def _ue_sanitize(receipt_path: Path) -> None:
                         lib.reconstruct_mutable_node(nd)
                         repointed_nodes += 1
                         print(f"[stage_runtime_characters] Repointed {co_path} node {nd.get_name()}.{parts[0]} -> {target_ref}", flush=True)
-                # Ensure p01_TorsoPlate's ClipWithMesh clips arming_doublet inside the cuirass/gorget/pauldrons
-                # so doublet chainmail collar never pokes through the steel gorget when arms drop into Idle/Run!
-                if (
-                    nd_cls == "CustomizableObjectNodeModifierClipWithMesh"
-                    and len(parts) == 3
-                    and parts[0] == "RequiredTags"
-                    and "forearm_bracer" in parts[2]
-                    and "arming_doublet" not in parts[2]
-                ):
-                    lib.set_property_from_text(
-                        nd,
-                        "RequiredTags",
-                        '("body_skin","head_skin","garment_underlayer","forearm_bracer","arming_doublet")',
-                    )
-                    lib.reconstruct_mutable_node(nd)
-                    print(f"[stage_runtime_characters] Added arming_doublet clip tag on {co_path} {nd.get_name()}", flush=True)
         _save(co)
         ok = bool(lib.compile_mutable_object_sync(co, False))
         _save(co)

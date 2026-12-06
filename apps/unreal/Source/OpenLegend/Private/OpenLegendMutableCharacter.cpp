@@ -591,9 +591,36 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
     SyncGrooms(*CachedAssets, OpenLegendHighLumenTier());
     SyncClothMaterialParameters();
 
+    // Calibrate LOD ScreenSize thresholds on Mutable's freshly generated Body & Head SkeletalMeshes
+    // so close/medium/crowd hero views stay on crisp LOD0 while distant gameplay steps down to LOD1-LOD3.
+    static constexpr float HeroLodScreenSizes[4] = { 1.0f, 0.16f, 0.08f, 0.035f };
+    auto CalibrateGeneratedLods = [](USkeletalMeshComponent* Comp)
+    {
+        if (!Comp) return;
+        if (USkeletalMesh* Mesh = Comp->GetSkeletalMeshAsset())
+        {
+            const int32 NumLods = Mesh->GetLODNum();
+            bool bChanged = false;
+            for (int32 LodIdx = 0; LodIdx < NumLods && LodIdx < 4; ++LodIdx)
+            {
+                if (FSkeletalMeshLODInfo* Info = Mesh->GetLODInfo(LodIdx))
+                {
+                    if (!FMath::IsNearlyEqual(Info->ScreenSize.Default, HeroLodScreenSizes[LodIdx], 1e-3f))
+                    {
+                        Info->ScreenSize.Default = HeroLodScreenSizes[LodIdx];
+                        bChanged = true;
+                    }
+                }
+            }
+            if (bChanged) Comp->MarkRenderStateDirty();
+        }
+    };
+    CalibrateGeneratedLods(BodyComp.Get());
+    CalibrateGeneratedLods(HeadComp.Get());
+
     // Rebind active ChaosCloth components to the exact 342-bone BodyDriverComp after Mutable updates,
-    // attaching our tight bone-axis-aligned lower-body collision capsules (pelvis/spine_02/thighs/calves)
-    // to cloaks and mail skirts so running legs sweep cloaks cleanly backward and mail skirts stay outside thighs.
+    // attaching lower-body collision capsules strictly to long cloaks so running legs sweep cloaks cleanly
+    // while short mail skirts hang straight over the groin arch without capsule pushback.
     USkeletalMeshComponent* ClothLeader = BodyDriverComp.Get() ? BodyDriverComp.Get() : BodyComp.Get();
     UPhysicsAsset* ClothColPhys = CachedAssets->GetClothCollisionPhysics();
     if (ClothLeader && ClothLeader->GetSkeletalMeshAsset())
@@ -604,7 +631,7 @@ void FMutableCharacterRuntime::HandleInstanceUpdated(UCustomizableObjectInstance
             {
                 Cloth->SetLeaderPoseComponent(ClothLeader, true);
                 Cloth->ResetCollisionSources();
-                if (ClothColPhys && !Pair.Key.Contains(TEXT("HoodedCowl")))
+                if (ClothColPhys && Pair.Key.Contains(TEXT("HoodedCloak")))
                     Cloth->AddCollisionSource(ClothLeader, ClothColPhys);
                 Cloth->ForceNextUpdateTeleportAndReset();
             }
@@ -870,7 +897,7 @@ void FMutableCharacterRuntime::SyncChaosCloth(
             Comp->PrecachePSOs();
             Comp->RegisterComponent();
             Comp->ResetCollisionSources();
-            if (UPhysicsAsset* ClothColPhys = Assets.GetClothCollisionPhysics(); ClothColPhys && !Key.Contains(TEXT("HoodedCowl")))
+            if (UPhysicsAsset* ClothColPhys = Assets.GetClothCollisionPhysics(); ClothColPhys && Key.Contains(TEXT("HoodedCloak")))
                 Comp->AddCollisionSource(ClothLeader, ClothColPhys);
             ClothComps.Add(Key, Comp);
             InOutRegisteredParts.Add(Comp);
