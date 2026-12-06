@@ -4,9 +4,17 @@ Open Legend is a game. Choose situations worth playing, witnessing, or coming ba
 
 ## Start with why anyone would care
 
-Name the person facing a decision and what they stand to gain or lose. Then ask what might draw a player in. A familiar face, curiosity about a rival, a chance to discover somewhere new, or the pleasure of seeing a friend succeed can all be enough.
+**Before writing the scene or its variations, say in one sentence what a player would be glad the game lets them do, discover, or witness. If the best answer is “an NPC could react realistically,” drop the premise.** Apply the same test to existing scenarios. The casebook can get shorter. A familiar face, curiosity about a rival, a chance to discover somewhere new, or the pleasure of seeing a friend succeed can all be enough.
+
+A dinner guest glimpses a riddle's answer and has to decide whether to pretend to solve it. Drop that premise. It takes a staged accident and several people's assumptions just to put a minor point of etiquette in play. Consider a resident meeting their brother's killer at the market after personally promising the killer safe passage. The player can understand at once what it costs the resident to keep the peace, and other traders have reason to care whether the guarantee holds. An unusual encounter earns its place when the experience is worth the setup. [The spoiled riddle](social.md#s14-winning-would-spoil-the-riddle) · [Safe conduct at the market](conflict.md#s197-meeting-a-brothers-killer-under-safe-conduct)
 
 In the [mill scenario](hardship.md#s169-one-sack-before-the-mill-closes), the baker is a customer. The local porter makes the choice. The baker can pay today, a household that needs its grain can pay later, and the porter can earn a sure wage elsewhere. A player can want the porter to earn a living and the family to eat. Those interests give someone a reason to stop and help.
+
+## Build scenarios out of things players and NPCs already want to do
+
+Start with something a person wants to build, explore, protect, learn, or change. Look for where someone else's pursuit meets theirs. A neighbor wants a dry route to work. An NPC is laying stepping stones. If the player builds a footbridge, the neighbor can use it and the NPC can put the remaining stone to another use. The pleasure for the player is seeing people recognize and use something they built. That can happen wherever people have a reason to cross. [Someone else finishes the crossing first](ambitions.md#s96-someone-else-finishes-the-crossing-first)
+
+The same approach works at a larger scale. In the example of a settlement that deliberately flooded its lower district, a player tracing a water problem and a survivor trying to set the record straight have separate reasons to seek the truth. Their meeting could lead to a sealed entrance or a dispute over reopening it. Either pursuit already makes sense before the two meet. [Authored worlds and personal discovery](../../narrative/authored-worlds-and-personal-discovery.md#author-a-history-let-people-discover-and-change-the-world)
 
 ## Respect how the game is meant to feel to play
 
@@ -15,6 +23,8 @@ Picture the player performing the action. Which part do they want to spend time 
 ## Make realism earn its place
 
 Include a real-world complication when the player gains something they can perceive, such as an interesting decision or a satisfying skill to master. An ordinary cart should roll when one person pulls it. **Do not require an NPC to steady it.** Leave pebbles tipping the cart and slightly uneven loads throwing it off balance out of the simulation. The useful question about a delivery can be who gets the goods and what that makes possible. Adding a second operator solely to manage balance makes that choice harder to act on.
+
+Apply the same restraint to etiquette, memory, and misunderstandings. **What would the player lose if the game passed over this detail?** A host can welcome a visitor without a scenario about dry stockings, where the boots go, and what the guest infers about customs at the next house. A soaked traveler can get dry without asking the game to distinguish a movable folding screen from one fixed to the floor. Let those visits get on with whatever brought the people there. [Boots at the door](community.md#s21-a-rule-at-someone-elses-door) · [The folding screen](livelihood.md#s44-wet-clothes-and-a-folding-screen)
 
 ## Think bigger about what can change
 
@@ -44,4 +54,4 @@ For each participant, establish what they know, what they want, and what they ca
 
 Describe the starting facts, who controls each choice, and what a player could observe afterward. The household owns a sack and the baker offers a coin. Those are facts the author establishes. Who accepts the work, who gets paid, and who eats depend on what people actually do. If the point of a scenario depends on a new gameplay rule, identify that dependency so the rule's value to the player can be judged. Its implementation belongs in the technical design.
 
-When reviewing a case, ask **why would anyone care, what would make it enjoyable to play or witness, and what could actually change?** If the answers are thin, reconsider the premise before adding detail.
+When reviewing a finished case, return to the reason you chose it. Can the player actually experience the part worth caring about? What can change because of what someone does?
