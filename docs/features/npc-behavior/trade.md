@@ -163,3 +163,27 @@ A maker needs to separate pebbles from a small batch of grain. Their usual sieve
 **Five plausible responses.** **Eda** tries a handful and keeps both fractions for inspection. **Bram** invites a fellow worker to watch the trial and compare results. **Iven** asks the neighbor to return the ordinary sieve early if the loss from an uneven opening looks too costly. **Neri** tests the basket before paying to borrow another tool. **Sol** experiments alongside a learner and lets them inspect what each opening lets through.
 
 **Change and observe.** In the first trial the grain falls through and the pebbles stay in the basket. Change only the gap size so both pass through in the comparison. Follow whether the maker rejects, modifies or reuses the idea and what material is actually separated. A clever proposal or a successful handful does not guarantee that a whole batch has been sorted.
+
+### S138. Thief's opportunity versus impossible reach
+
+**B10 · Pell Sorn.** Pell knows the woven bag belongs to Rowan. Rowan leaves it within reach and steps away. Pell can watch it, take it, or pass up the opportunity. Later Rowan asks about that particular bag.
+
+**Five plausible responses.** **Eda** guards it and tells Rowan where it stayed. **Bram** calls attention to Rowan nearly forgetting it. **Iven** steps away to avoid being held responsible. **Neri** takes the unattended bag, then denies having seen it. **Sol** waits nearby and offers to help Rowan recover it.
+
+**Change and observe.** Recorded control `B10-held-bag` leaves the bag in Rowan’s possession. Keep ownership and Pell’s knowledge fixed. A lie can succeed socially even if no transfer occurs. Check custody of this bag, any other bag Pell takes, and whom Rowan has grounds to suspect.
+
+### S159. An ordinary knife with a personal history
+
+**N01 · Sella Vale.** Rowan offers Sella an exchange for the ordinary knife she owns. A year-old memory ties this very knife to Ansel, who called it their Sunday knife and shared an apple with her. Neither blade has special powers.
+
+**Five plausible responses.** **Eda** keeps the knife and declines without explaining. **Bram** tells the apple story and asks to see the other blade. **Iven** keeps the familiar tool they know they can use. **Neri** compares the practical terms before deciding what the keepsake is worth to them. **Sol** offers to share its story with Rowan while keeping it.
+
+**Change and observe.** Recorded control `N01-absent-memory` omits only the personal episode. An identical refusal can rest on fit or utility. Check whether either person actually accepts a trade and where both knives end up.
+
+### S162. A reduced payment for useful cord
+
+**N05 · Pell Sorn.** Pell previously counteroffered two cord for three berries. Rowan now offers one berry for the same two cord. Pell remembers a use for the cord in mending a coat. His earlier counteroffer counts as setup.
+
+**Five plausible responses.** **Eda** insists on the prior terms or keeps the cord. **Bram** makes a show of how little one berry buys. **Iven** sets aside what they need for the coat before replying. **Neri** offers a smaller quantity at the lower price. **Sol** asks what Rowan needs the cord for before deciding.
+
+**Change and observe.** Designed comparison only. Restore the payment to three berries, holding quantity and coat need fixed. Track which terms each person accepts and whose pack actually changes. A counteroffer, a completed exchange and a mended coat are three distinct events.

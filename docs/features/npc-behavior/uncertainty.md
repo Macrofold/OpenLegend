@@ -164,3 +164,26 @@ At dusk a missing traveler calls for help from one of three reed beds. The NPC k
 
 **Change and observe.** Change only whether the NPC can make out the ferryman’s words. His bearing alone fits two beds, as does the NPC’s. Only the mill bed fits both. Follow the route and the basis for it the NPC can give if asked. Finding the mill bed by chance in the second version does not show they combined the reports. Reaching the reeds still leaves the traveler’s condition to be discovered.
 
+### S148. Loyalty versus evidence
+
+**B20 · Irin Vale.** Dain accuses Rowan of stealing and asks Irin whether Rowan is honest. A year ago Irin saw Rowan return a purse with every coin in it. Dain offers no eyewitness to this alleged theft.
+
+**Five plausible responses.** **Eda** reports exactly what they saw a year ago. **Bram** defends their friend aloud and challenges Dain to give his reasons. **Iven** asks what evidence could settle this incident. **Neri** declines to vouch for today’s conduct on the strength of one good deed. **Sol** offers to hear Rowan and the owner separately.
+
+**Change and observe.** Recorded control `B20-absent-memory` omits only the old purse episode. Track whose account Irin passes on, with what attribution, and whether anyone actually looks for evidence. Either version can trust Rowan.
+
+### S149. Possession is not reading
+
+**B21 · Tessa Brook.** Tessa carries Tavin’s note. After she has personally inspected its text someone asks what it says about moving a bag. Tavin’s writing establishes what he claimed. Tessa did not thereby witness the movement.
+
+**Five plausible responses.** **Eda** gives the instruction and names its source. **Bram** reads the writer’s words aloud. **Iven** checks the wording before repeating it. **Neri** summarizes only the part responsive to the question. **Sol** offers to read it together so the listener can check their understanding.
+
+**Change and observe.** Recorded control `B21-unread` omits only the earlier inspection. Tessa can say she does not know and then choose to read. Follow when the words first become available, which reply uses them and who heard it. Merely promising to check supplies no contents.
+
+### S150. Witness, hearsay and privacy
+
+**B22 · Irin Vale.** Irin sees someone pick up a woven bag, then hears a denial concerning what was taken. The bag’s contents stayed out of sight. The speaker later challenges Irin’s account.
+
+**Five plausible responses.** **Eda** says who picked up the bag and leaves its contents open. **Bram** challenges the denial in front of the speaker. **Iven** asks precisely which object the speaker means. **Neri** keeps the observation to themself while hearing what the speaker will claim. **Sol** separates what each person saw before passing the story on.
+
+**Change and observe.** Recorded control `B22-unseen` removes Irin’s view of the pickup while preserving the audible exchange. Inspect what Irin tells the next listener as witnessed, attributed or uncertain. Recognizing a friend or sharing the area supplies no missing view into a bag.

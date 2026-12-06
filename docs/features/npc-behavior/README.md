@@ -17,6 +17,7 @@ The [character experience specification](../../projects/compelling-characters-fe
 | [S81–S100 · Ambitions over time](ambitions.md) | Learning, ambition, durable commitments, revised methods and meaningful endings |
 | [S101–S120 · Evidence, danger and doubt](uncertainty.md) | Incomplete information, disagreement, opposition, changed evidence and later accounts |
 | [S121–S128 · Starting a conflict and choosing sides](conflict.md) | Who instigates harm or offers help, who bears the cost, who takes sides and what happens when they meet again |
+| [Food, work and shelter](hardship.md) | What a household eats or plants, who works, and what survives into the next season |
 
 Each case has an opening, a possible response for each of five adults, one changed fact and a consequence to observe. The [comparison guide](comparisons.md) explains setup and scoring. The [prize shared with a rival](uncertainty.md#s104-refusing-a-purse-to-spite-a-rival) shows how two people can initially do the same thing, then diverge when the cost changes.
 

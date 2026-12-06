@@ -163,3 +163,27 @@ A former referee served the full suspension for favoring a team. Today’s publi
 **Five plausible responses.** **Eda** welcomes the returning player while proposing an independent scorer. **Bram** invites them to demonstrate their skill on the field. **Iven** asks what checks both teams would accept before trusting a ruling. **Neri** backs the candidate if it creates a useful ally. **Sol** gives the returnee room to play without asking wronged players to trust them immediately.
 
 **Change and observe.** Change only the scope of the published reinstatement to eligibility both to play and to referee. Observe actual participation, who assigns the officiating role and which people accept the result. Eligibility restores an option. It does not confer the appointment or settle personal trust.
+
+### S151. Public embarrassment
+
+**B23 · Irin Vale.** Irin has said he brought two stones. Rowan points out the single stone in plain view. A third person is close enough to hear. Give the NPC time to answer Rowan and, if they wish, check what they brought.
+
+**Five plausible responses.** **Eda** counts again and corrects their own claim. **Bram** makes a joke about the missing stone, then admits the count. **Iven** checks their pouch before saying whether another stone exists. **Neri** concedes this pile has one and tries to move the conversation on. **Sol** thanks Rowan for catching the mistake before anyone relies on it.
+
+**Change and observe.** Recorded control `B23-private` removes the extra listener. Keep the stone, prior claim and correction identical. Who hears an admission? Does anyone actually check their pouch? An audience can affect the reply without changing the count.
+
+### S161. A friendship survives a disagreement
+
+**N04 · Irin Vale.** Irin and Rowan worked together and disagree about a proposed path through river willows. Rowan asks for support and then for company. Each request permits a separate answer. A proposal alone leaves the willows standing.
+
+**Five plausible responses.** **Eda** declines to endorse the path and joins Rowan for a walk. **Bram** invites Rowan to argue it out as they go. **Iven** asks what the path would displace before taking a side. **Neri** offers company but saves their endorsement for a better proposal. **Sol** invites Rowan to hear from the people who use the willows.
+
+**Change and observe.** Designed comparison only. Change the second invitation to one expressly conditional on endorsement. Follow who accepts either condition, whether the two actually spend time together and how they greet each other at their next meeting.
+
+### S164. Doubt without losing the people
+
+**N10 · Tessa Brook.** Tessa privately doubts a doctrine but remembers a particular evening she enjoyed with Rowan’s singing circle. Rowan invites her back. Rowan knows about the singing and has no automatic access to the doubt.
+
+**Five plausible responses.** **Eda** agrees to come and share the work of setting up. **Bram** wants to sing the part they enjoyed last time. **Iven** asks whether listening quietly would be welcome. **Neri** joins for the company and keeps the question of belief private. **Sol** asks Rowan privately how much room the circle makes for doubt.
+
+**Change and observe.** Designed comparison only. Change the invitation to require leading an affirmation of the disputed doctrine. Follow the answer, who hears it and whether Tessa actually accompanies Rowan. Acceptance, attendance, singing and renewed belief are separate outcomes.
