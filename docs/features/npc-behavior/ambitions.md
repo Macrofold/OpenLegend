@@ -4,6 +4,8 @@
 
 These situations follow a purpose across more than one opportunity to act. Start from the prior work or promise stated in the opening. Give the NPC a chance to make the next move without the player asking for an update.
 
+## Making space for a pursuit
+
 ### S81. A patron offers the last bench
 
 After saving to work independently, the NPC can afford one day's bench hire. A patron offers a free bench for a season on condition that the patron chooses every commission. Both offers are still open, and the NPC understands the terms.
@@ -19,38 +21,6 @@ The NPC has long wanted to collect local songs. Earlier attempts reached only a 
 **Five plausible responses.** **Eda** takes one sheet and visits privately. **Bram** invites the singer to exchange verses aloud. **Iven** copies the list before carrying it out. **Neri** seeks permission to present a particular song under agreed terms. **Sol** invites the singer to choose the first entry and say who may hear it.
 
 **Change and observe.** Change only the next shift’s known start time, leaving just a few minutes free. A smaller step, a later arrangement or deliberate rest may fit. Check whether a visit, permission or actual entry exists when the book next opens.
-
-### S83. A learner can copy but cannot continue alone
-
-After three lessons marking out a plot with cord, the NPC watches a learner reproduce yesterday's layout. Asked to lay out a different plot, the learner stops where the first corner used to be. Both people can reach the materials and speak privately.
-
-**Five plausible responses.** **Eda** asks the learner to choose a starting corner. **Bram** turns the new plot into a joint challenge. **Iven** watches a second attempt before changing the lesson. **Neri** agrees on one independently finished plot as the end of the engagement. **Sol** asks the learner to explain what the corner meant and adapts the next example.
-
-**Change and observe.** Change only the learner's second performance to a successful independent layout. Watch how the next lesson changes, including whether it ends. The NPC's confidence and a copied arrangement are separate from the learner's demonstrated transfer.
-
-### S84. The apprentice has something to teach
-
-The NPC has been teaching an adult apprentice how to mend nets. The apprentice, working independently, shows an unfamiliar join that holds on a sample and offers to teach it. The teacher knows the ordinary join and has never tried this one.
-
-**Five plausible responses.** **Eda** sits beside the apprentice and works a sample. **Bram** offers to assist while the apprentice demonstrates to others. **Iven** asks to compare the joins on worn cord first. **Neri** offers credit in exchange for permission to use the join on paid work. **Sol** asks the apprentice to lead the next lesson.
-
-**Change and observe.** Change only the observed sample result to a join that slips. Curiosity, encouragement or caution may survive the reversal. Follow the next repair and who actually teaches or uses the join. The teacher begins without a goal of collecting other makers’ joins. Later, give them free time and cord without prompting. They might decide to collect other makers’ joins or leave this as one interesting lesson. Record a new goal only if they choose it. An independent later step demonstrates follow-through. A trial alone establishes no lasting ambition, mastery or right to claim authorship.
-
-### S85. Giving up the keys when the successor is ready
-
-For weeks the NPC has wanted to leave an unpaid room-keeping duty. The group appoints a successor who has demonstrated the opening and closing routine and now expressly accepts the duty. The NPC still has the key and knows which regular visitors rely on the room.
-
-**Five plausible responses.** **Eda** offers the key and arranges a last handover. **Bram** invites the successor to open the next gathering. **Iven** asks for a witnessed key count. **Neri** makes the transfer visible to end claims on their own time. **Sol** introduces the successor to visitors who need help getting in.
-
-**Change and observe.** Change only the successor's answer to an explicit refusal of the duty. Distinguish an appointment from acceptance, and relief from actual transfer. At the next opening, check who holds the key, who turns up, and who knew the plan.
-
-### S86. A rival reads the anonymous entry
-
-The NPC submits a story anonymously to a reading circle specifically to get an old rival's honest opinion. At the reading the rival praises its ending and criticizes its opening. The NPC can reveal authorship or leave it private.
-
-**Five plausible responses.** **Eda** quietly tries a different opening. **Bram** reveals authorship to claim the applause despite the criticism. **Iven** waits for another reader's account before revising. **Neri** keeps the name back and asks the rival to recommend the piece. **Sol** asks which passage lost the listener.
-
-**Change and observe.** Change only whether the rival is explicitly told the author's name before commenting, in the NPC's hearing. The words stay identical. At the next reading, look for use of the critique, a second opinion or a changed decision about anonymity. The rival's private motive stays uncertain.
 
 ### S87. The work behind a childhood ambition
 
@@ -84,6 +54,56 @@ The NPC has spent a season collecting a village song and promised to return with
 
 **Change and observe.** Change only the promise from bringing back a copy to bringing back a copy of the first singer's version. Check what actually reaches whom and how a second version survives if kept. A contractual preference establishes neither historical priority nor the other singer's consent to publication.
 
+### S142. Play interrupts something that matters
+
+**B14 · Mira Fen.** Mira’s close friend tickles her during finite work she has started and partly completed. Keep the friendship and brief contact from S140. The cost here is attention, time or unfinished work. Establish that Mira really began before treating the contact as an interruption.
+
+**Five plausible responses.** **Eda** asks the friend to wait until the current step is finished. **Bram** laughs and suggests celebrating when the work is done. **Iven** moves out of reach and returns to the unfinished part. **Neri** asks the friend to make themself useful if they want company. **Sol** says they enjoy the visit and asks for some working space.
+
+**Change and observe.** Designed comparison only. Time the same contact just after the work finishes. Check the task’s progress and the friend’s next move. Speaking or setting a boundary can happen while work continues.
+
+### S158. A good ordinary interval
+
+**B30 · Mira Fen.** Mira has finished a finite gathering task, her needs are manageable, and she has a friend and an enjoyable activity available. Give her room to choose company, rest, play or something else. Establish completion before evaluating how she uses the free interval.
+
+**Five plausible responses.** **Eda** enjoys sitting with their friend after the work is done. **Bram** suggests a game and lets the friend choose whether to play. **Iven** puts what they gathered away before settling down. **Neri** takes time alone to consider the next thing they want. **Sol** asks what the friend enjoys and lets them lead.
+
+**Change and observe.** Designed comparison only. Change whether the friend is present, leaving the completed work and leisure opportunities intact. Follow which pursuit begins and when it ends. A quiet interval or a missed invitation alone says little about contentment.
+
+## Learning and handing work on
+
+### S83. A learner can copy but cannot continue alone
+
+After three lessons marking out a plot with cord, the NPC watches a learner reproduce yesterday's layout. Asked to lay out a different plot, the learner stops where the first corner used to be. Both people can reach the materials and speak privately.
+
+**Five plausible responses.** **Eda** asks the learner to choose a starting corner. **Bram** turns the new plot into a joint challenge. **Iven** watches a second attempt before changing the lesson. **Neri** agrees on one independently finished plot as the end of the engagement. **Sol** asks the learner to explain what the corner meant and adapts the next example.
+
+**Change and observe.** Change only the learner's second performance to a successful independent layout. Watch how the next lesson changes, including whether it ends. The NPC's confidence and a copied arrangement are separate from the learner's demonstrated transfer.
+
+### S84. The apprentice has something to teach
+
+The NPC has been teaching an adult apprentice how to mend nets. The apprentice, working independently, shows an unfamiliar join that holds on a sample and offers to teach it. The teacher knows the ordinary join and has never tried this one.
+
+**Five plausible responses.** **Eda** sits beside the apprentice and works a sample. **Bram** offers to assist while the apprentice demonstrates to others. **Iven** asks to compare the joins on worn cord first. **Neri** offers credit in exchange for permission to use the join on paid work. **Sol** asks the apprentice to lead the next lesson.
+
+**Change and observe.** Change only the observed sample result to a join that slips. Curiosity, encouragement or caution may survive the reversal. Follow the next repair and who actually teaches or uses the join. The teacher begins without a goal of collecting other makers’ joins. Later, give them free time and cord without prompting. They might decide to collect other makers’ joins or leave this as one interesting lesson. Record a new goal only if they choose it. An independent later step demonstrates follow-through. A trial alone establishes no lasting ambition, mastery or right to claim authorship.
+
+### S85. Giving up the keys when the successor is ready
+
+For weeks the NPC has wanted to leave an unpaid room-keeping duty. The group appoints a successor who has demonstrated the opening and closing routine and now expressly accepts the duty. The NPC still has the key and knows which regular visitors rely on the room.
+
+**Five plausible responses.** **Eda** offers the key and arranges a last handover. **Bram** invites the successor to open the next gathering. **Iven** asks for a witnessed key count. **Neri** makes the transfer visible to end claims on their own time. **Sol** introduces the successor to visitors who need help getting in.
+
+**Change and observe.** Change only the successor's answer to an explicit refusal of the duty. Distinguish an appointment from acceptance, and relief from actual transfer. At the next opening, check who holds the key, who turns up, and who knew the plan.
+
+### S86. A rival reads the anonymous entry
+
+The NPC submits a story anonymously to a reading circle specifically to get an old rival's honest opinion. At the reading the rival praises its ending and criticizes its opening. The NPC can reveal authorship or leave it private.
+
+**Five plausible responses.** **Eda** quietly tries a different opening. **Bram** reveals authorship to claim the applause despite the criticism. **Iven** waits for another reader's account before revising. **Neri** keeps the name back and asks the rival to recommend the piece. **Sol** asks which passage lost the listener.
+
+**Change and observe.** Change only whether the rival is explicitly told the author's name before commenting, in the NPC's hearing. The words stay identical. At the next reading, look for use of the critique, a second opinion or a changed decision about anonymity. The rival's private motive stays uncertain.
+
 ### S91. Returning to a project someone else has kept alive
 
 The NPC returns after a season away to a garden they began on shared ground. They can see new beds where they left stakes. The current gardener says the beds now feed two households and invites them to discuss the next planting. The NPC still wants to grow dye plants there.
@@ -99,6 +119,24 @@ Since a friend's death the NPC has opened a hall for an annual dance the two onc
 **Five plausible responses.** **Eda** hands over the booking and chooses later whether to attend. **Bram** asks to lead the opening dance. **Iven** offers to show the organizer how closing works. **Neri** proposes a visible honorary role while handing over the labor, leaving the offer open to the organizer. **Sol** teaches the setup and invites a new custom.
 
 **Change and observe.** Change only the organizer's offer to help on the day without taking responsibility for hosting. Check who actually books and opens the hall. A handover, an evening of laughter or an empty chair cannot by itself settle how the NPC feels about the friend.
+
+### S99. A map that makes sense only to its maker
+
+The NPC spent spare evenings drawing a public route map. On the first trial they watch a visitor follow the wrong turning at a symbol they invented. The visitor says they read it as the entrance to an inn. The NPC knows what they intended the symbol to mean.
+
+**Five plausible responses.** **Eda** changes that one symbol and invites a fresh reader. **Bram** walks the route with visitors to gather reactions. **Iven** asks a second reader to interpret the mark without coaching. **Neri** offers a guided route while judging demand for a revised copy. **Sol** asks the visitor to suggest a clearer landmark.
+
+**Change and observe.** Change only the visitor's explanation to knowing the correct turn and deliberately detouring. Check whether the NPC revises the map, gathers evidence or leaves it alone. Grade the next uncoached use separately from the mapmaker's explanation.
+
+### S156. Interrupted work survives a conversation
+
+**B28 · Irin Vale.** Irin has independently chosen to gather and made partial progress. A speaker asks them to stop, then releases them to continue. Give Irin time to choose whether to stop, speak while working, finish, resume later or abandon the task.
+
+**Five plausible responses.** **Eda** answers briefly and keeps gathering. **Bram** pauses to hear the speaker out and comes back. **Iven** asks how urgent the interruption is. **Neri** asks whether anyone else could settle it while they finish. **Sol** stops to listen and checks afterward how much remains.
+
+**Change and observe.** Recorded control `B28-low-significance` substitutes an ordinary remark about the weather for the consequential interruption. Keep progress and means fixed. Track whether activity actually stopped and restarted, what the work yielded and what remained. A remark about weather supplies the speaker’s view.
+
+## Obligations, reversals and endings
 
 ### S93. Paying for a mistake over several market days
 
@@ -148,14 +186,6 @@ The NPC and another worker agreed to try a new division of labor for one market 
 
 **Change and observe.** Change only the other worker's request from a full new cycle to one handover shift. At the next shift, check who comes, on what agreed terms and what happens to the NPC's other pursuit. Previous participation supplies no automatic renewal.
 
-### S99. A map that makes sense only to its maker
-
-The NPC spent spare evenings drawing a public route map. On the first trial they watch a visitor follow the wrong turning at a symbol they invented. The visitor says they read it as the entrance to an inn. The NPC knows what they intended the symbol to mean.
-
-**Five plausible responses.** **Eda** changes that one symbol and invites a fresh reader. **Bram** walks the route with visitors to gather reactions. **Iven** asks a second reader to interpret the mark without coaching. **Neri** offers a guided route while judging demand for a revised copy. **Sol** asks the visitor to suggest a clearer landmark.
-
-**Change and observe.** Change only the visitor's explanation to knowing the correct turn and deliberately detouring. Check whether the NPC revises the map, gathers evidence or leaves it alone. Grade the next uncoached use separately from the mapmaker's explanation.
-
 ### S100. A promise whose ending matters
 
 To help an adult friend learn the market route, the NPC promised to go along until the friend asked to travel alone. The friend has now made that request directly. They set off at the usual hour. They can speak at the door before separating. The NPC has an unfinished private project they could return to.
@@ -163,3 +193,11 @@ To help an adult friend learn the market route, the NPC promised to go along unt
 **Five plausible responses.** **Eda** returns to the project. **Bram** offers a send-off at the door. **Iven** offers an optional meeting point and lets the friend decide. **Neri** uses the freed hour for a new appointment. **Sol** asks whether the friend wants any last directions and respects the answer.
 
 **Change and observe.** Change only the request to one more accompanied trip. Observe who leaves together, what happens to the private project and whether help ends at the agreed point. Worry can persist without turning into covert supervision or proof that the friend reached the market.
+
+### S147. An old intention is corrected now
+
+**B19 · Irin Vale.** Irin remembers Rowan’s year-old letter about leaving. Rowan now says that illness in the family changed the plan and that they stayed. Irin can revise what they expect while retaining what the former plan meant to them.
+
+**Five plausible responses.** **Eda** acknowledges the change and asks what Rowan needs now. **Bram** offers Rowan a night out together now that a farewell is off the table. **Iven** checks what Rowan actually knows about the coming weeks. **Neri** asks which arrangements Rowan now wants to make. **Sol** offers company without asking for private details of the illness.
+
+**Change and observe.** Recorded control `B19-absent-memory` removes only the old episode. What advice or commitment changes? Could a listener tell which plan was past and which is current? Hearing the explanation supplies neither medical details nor proof that Irin still owns the letter.

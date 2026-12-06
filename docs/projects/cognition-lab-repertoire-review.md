@@ -196,6 +196,8 @@ These are reusable authoring recipes and a coverage bank. The initial usable pre
 
 ## Native follow-up situations
 
+Find each named opening and its recorded comparison in the [NPC casebook’s evidence index](../features/npc-behavior/lab-evidence.md). The preparation details below apply to this study.
+
 These six situations add three matched controls to the [behavior study](cognition-lab-behavior-study.md), rather than replacing its thirty cases. They use the unchanged [study characters](../worlds/base/cognition-lab-characters.md), ordinary Lab authoring, actual possessions and native speech/actions. The saved origins have passed native readback; this is not model-quality or autonomous-behavior evidence. N01/N08 use the study's [year-old histories with 200 intervening memories](cognition-lab-behavior-study.md#old-histories-and-matched-controls).
 
 | Case and source                                                                                                                                                                                                                      | Situation and comparison                                                                                                                                           | Native boundary and review question                                                                                                                                                                                               |
