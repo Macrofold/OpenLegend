@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                            | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Build qualification, participant sessions and findings remain open in the delivery tracker. | 2026-11-07   |
+| In progress | Build qualification, participant sessions and findings remain open in the delivery tracker. | 2026-12-03   |
 
 **Design origin:** [DG03 / ND26](../maintainers/needs-design.md#dg03--a-useful-demo-and-early-audience-learning). **Work owner:** [FPV01–FPV09](../maintainers/first-playable-validation.md). The [world specification](../worlds/base/playable-openings.md#first-playable-game-target) owns the required game, [gameplay priorities](../repertoires/gameplay-priorities.md) owns selection, and this plan owns how to learn from a named build. Applicable authorization, [verification/spending rules](../../.agents/rules/verification.md) and service requirements govern execution.
 
@@ -10,7 +10,7 @@
 
 Mike decides whether and when to run participant sessions. The session plan and its findings support his product decisions separately from [development completion](../../AGENTS.md#completion-and-handoff--every-task).
 
-Determine whether intended adult browser survival-adventure/sandbox players understand the world, make meaningful choices, value their camp and relationships, and want another activity or session. Examine useful invention and independent character consequences within the same game, not only as separate technical demonstrations.
+Determine whether intended adult survival-adventure/sandbox players understand the world, make meaningful choices, value their camp and relationships, and want another activity or session. Examine useful invention and independent character consequences within the same game, not only as separate technical demonstrations.
 
 Use early partial tests to resolve specific uncertainties while the complete experience is being built. State the missing coverage rather than redefining the first playable. Participant feedback informs creative judgment; it does not allocate the game's direction by vote.
 
@@ -24,9 +24,9 @@ Record the selected activity, source requirements, available capabilities, remai
 
 ## Step 2 — settle the session envelope
 
-Record the responsible operator, invitation permission, adult-participant criteria, access/device/browser expectations, applicable authorized time/spend, support route and stopping conditions. Use existing authorizations where they apply; do not infer permission from a document or discovered credential.
+Record the responsible operator, invitation permission, adult-participant criteria, build/device/access expectations, applicable authorized time/spend, support route and stopping conditions. Use existing authorizations where they apply; do not infer permission from a document or discovered credential.
 
-Choose supervised testing or a properly qualified hosted invitation environment. Apply the relevant [production requirements](../maintainers/production-deployment.md), including PD01/PD03/PD07/PD08 where applicable, without requiring unrelated future services. Under the [development save policy](../../AGENTS.md#development-save-policy), resolve any necessary owner decision before promising retained progress to real users; otherwise clearly disclose a disposable test. Browser delivery and the adult audience are already selected.
+Choose supervised testing or a properly qualified hosted invitation environment. Apply the relevant [production requirements](../maintainers/production-deployment.md), including PD01/PD03/PD07/PD08 where applicable, without requiring unrelated future services. Under the [development save policy](../../AGENTS.md#development-save-policy), resolve any necessary owner decision before promising retained progress to real users; otherwise clearly disclose a disposable test. The adult audience is selected; access and available native journeys follow [current Unreal coverage](../features/unreal-player/README.md#decisions-and-needs-design) and [UE04/UE08](../maintainers/unreal-engine-5-migration.md). Label earlier-client comparisons explicitly.
 
 Explain AI involvement, operator-borne costs, known limitations, feedback use, progress handling and the right to stop. Recording is optional and consented. Use participant codes and collect only necessary observations; contact details, raw conversations and recordings stay out of Git. No favorable review or continued participation is owed.
 
@@ -90,7 +90,7 @@ Before observing results, state what evidence would justify the next commitment 
 
 Use existing [positioning](../../archive/06-marketing/positioning-and-copy.md) and [channel experiments](../../archive/06-marketing/ideas-channels-and-experiments.md). Prepare representative gameplay material, a concise invitation, a real next action and an opt-in contact route. Select relevant players/communities manually before investing in outreach tooling.
 
-Keep survival-adventure play distinct from authoring/developer demonstrations and personal support for the founder. Advertise only what the named build supports. Broaden relevant outreach when repeated evidence supports it; do not require a daily posting schedule, fixed contact quota, paid ads, Steam preparation or crowdfunding under the browser-only direction. Actual posting and invitations require authorization/readiness.
+Keep survival-adventure play distinct from authoring/developer demonstrations and personal support for the founder. Advertise only what the named build supports. Broaden relevant outreach when repeated evidence supports it; do not require a daily posting schedule, fixed contact quota, paid ads, Steam preparation or crowdfunding without selecting that commercial route. Actual posting and invitations require authorization/readiness.
 
 ## Step 7 — review, correct and retest
 
@@ -108,10 +108,12 @@ Full acceptance follows the [world's complete target](../worlds/base/playable-op
 
 ## Supervised session handoff for the complete Main
 
-**Prepared; participants unavailable.** The implementation branch is
+**Historical browser handoff; prepared, participants unavailable.** This packet records the earlier client and does not qualify the current installed player. Use [FPV01](../maintainers/first-playable-validation.md#fpv01--baseline-and-requirement-coverage) and current Unreal owners to prepare a native session.
+
+The implementation branch was
 `codex/implement-complete-first-playable` in
 `/Users/mzw/.codex/worktrees/214c/OpenLegend`. Pin its final qualified commit and
-production build before a session. The [current delivery/evidence record](../verification/first-playable-world/2026/2026-10-24-residents-and-cooperation.md#complete-main-and-personal-agreement-integration)
+production build before a session. The [earlier delivery/evidence record](../verification/first-playable-world/2026/2026-10-24-residents-and-cooperation.md#complete-main-and-personal-agreement-integration)
 keeps remaining software, performance, independent-behavior and Ada acceptance
 gaps explicit. This packet schedules nothing, recruits nobody and grants no
 additional provider allowance.

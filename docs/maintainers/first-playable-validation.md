@@ -1,10 +1,12 @@
 # First playable — delivery and player validation
 
-| Status      | Current progress                                                                                                                                                                                          | Last updated |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The complete Main implementation and recorded full local build/check pass are available; integrated gameplay/performance, independent-character/invention and real-participant qualification remain open. | 2026-11-15   |
+| Status      | Current progress                                                                                                                                              | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Earlier Main evidence is retained; selected Unreal delivery, integrated gameplay/performance, independent behavior and participant qualification remain open. | 2026-12-03   |
 
 **Start here:** [complete design map](../projects/first-playable-world-feature-spec.md#complete-design-map) → [required scenario](../worlds/base/playable-openings.md#first-playable-game-target) → [playtest plan](../projects/first-playable-playtest-plan.md) → the tasks below. This is the coordination owner for **DG03 / ND26**. The world document owns the experience; [gameplay priorities](../repertoires/gameplay-priorities.md) owns selection; subsystem trackers own detailed delivery. [CO01](commercial-offers.md) owns commercial adoption independently of ordinary playtesting.
+
+Current player access and available coverage follow [the Unreal target](../features/unreal-player/README.md#decisions-and-needs-design) and [UE04/UE08](unreal-engine-5-migration.md). The smaller port defers building, invention, cooperation and creator work. Keep those broader FPV requirements open; earlier browser checks do not certify their native delivery.
 
 Current animal delivery uses sequential escape and entity-local path waits; the
 [October 22 evidence](../verification/first-playable-world/2026/2026-10-24-final-controls-and-continuation.md#sequential-escape-local-path-waits-and-hunting--october-22)
@@ -39,7 +41,7 @@ Use this map to establish readiness on the actual working revision. The [complet
 | [Predators and dark travel](../worlds/base/playable-openings.md#wildlife-darkness-and-predators)                 | Base world, [first threat](../worlds/base/first-threat-encounter.md), AC/AG and spatial perception/light owners                                                                                                         | Selected roaming predator/group behavior, readable danger, real defenses and escape. Stag evidence alone does not qualify wolves or packs.                                                                                       |
 | [Roaming hostile people](../worlds/base/playable-openings.md#distant-hostile-people-and-unscripted-camp-contact) | CF01–CF05 and their existing design pair, AG/CE and social                                                                                                                                                              | Resource/hunt/exploration purposes leading through real travel and perception to camp discovery; meaningful fight, de-escalation, trade and flight opportunities. Qualify reachability and ordinary encounter pacing separately. |
 | [Adventure and continuing consequence](../worlds/base/playable-openings.md#full-experience-acceptance-and-scope) | [Expeditions/rewards](parallel-batch-04-expeditions-and-exchange.md), [save/load](save-and-load.md), knowledge/custody/history owners and [verification](../verification.md)                                            | A worthwhile destination/challenge, useful reward or improvement, and another activity where it matters; coherent camp, stock and observed relationship consequences on return.                                                  |
-| Participant access                                                                                               | [PD01–PD10](production-deployment.md), enabled MP/privacy/accounting owners                                                                                                                                             | Qualify the actual supervised or hosted test arrangement. Adult audience and browser delivery are selected; broader service and payment acceptance remain separate.                                                              |
+| Participant access                                                                                               | [Unreal access](../features/unreal-player/desktop-access.md), [UE04/UE08](unreal-engine-5-migration.md), applicable [PD01–PD10](production-deployment.md) and MP/privacy/accounting owners                              | Qualify the actual supervised or hosted test arrangement. The adult audience and installed desktop direction are selected; qualify actual build/device access. Broader service and payment acceptance remain separate.           |
 
 ## Immediate sequence
 
@@ -124,7 +126,7 @@ owns the full sequence and cross-layer risk. FPV01 closes build/coverage selecti
 
 ## FPV04 — Session operations and release readiness
 
-- [ ] Record the operator, invitation permission, adult-participant criteria, browser/access arrangement, consent, support, applicable authorized time/spend and stopping conditions.
+- [ ] Record the operator, invitation permission, adult-participant criteria, build/device/access arrangement, consent, support, applicable authorized time/spend and stopping conditions.
 - [ ] Run relevant existing checks on the offered configuration, including meaningful failures and separately authorized live-provider work where required.
 - [ ] Choose supervised/disposable testing or a qualified hosted invitation service and satisfy the applicable PD/MP requirements. Resolve any needed owner decision on real-user continuity before promising retained progress.
 
