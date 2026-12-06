@@ -14,6 +14,7 @@
 #include "CollisionQueryParams.h"
 #include "Components/LineBatchComponent.h"
 #include "Brushes/SlateImageBrush.h"
+#include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/Texture2D.h"
@@ -113,6 +114,9 @@ void AOpenLegendPlayer::BeginPlay()
     if (FParse::Param(FCommandLine::Get(), TEXT("OpenLegendVerifyContextGestures"))) PointerCheck.Emplace();
 #endif
     if (!IsLocalController()) return;
+#if UE_BUILD_DEBUG || UE_BUILD_DEVELOPMENT
+    GEngine->SetEngineStat(GetWorld(), GetWorld()->GetGameViewport(), TEXT("FPS"), true);
+#endif
     Scene = GetWorld()->SpawnActor<AOpenLegendScene>();
     ViewCamera = GetWorld()->SpawnActor<ACameraActor>();
     if (ViewCamera)

@@ -34,7 +34,9 @@ Unreal follows the acknowledged reply ID in the signed recent jobs. **Check resu
 
 Use [the standalone launcher](tools/play-local-mac.sh) with the packaged Mac app, trusted release directory, Rust server executable and world ID. Set `OPEN_LEGEND_DATABASE_URL`, `OPEN_LEGEND_DATA_DIR` and `PORT` for that local world. To offer **Restart scenario** in the Escape menu, set `OPEN_LEGEND_CREATION_OPENING_SHA256` to the reviewed release's published opening digest. Restart asks for confirmation, then opens the selected start running and keeps the prior world under **Before last load** in Checkpoints.
 
-The packaged game starts in a regular window, including when opened directly with a saved fullscreen preference. The Mac launcher requests 1920 × 1080 pixels when it fits and reduces the dimensions on smaller displays. Set `OPEN_LEGEND_WINDOW_SIZE=960x680` for a deliberate small-window check. See the [Unreal playtest launch rules](../../.agents/rules/verification.md#windowed-unreal-playtests).
+The packaged game starts in a regular window. Debug and Development games show Unreal’s FPS and frame-time counter when the local player starts.
+
+The Mac launcher fits the window to the main display using backing pixels. It defaults to 1920 × 1080. To save a size for one monitor, run `defaults write org.openlegend.launcher WindowSizesByDisplay -dict-add "$display_uuid" 3840x2160` with that display’s Core Graphics UUID. An explicit `OPEN_LEGEND_WINDOW_SIZE=960x680` overrides the saved size for one launch. See the [Unreal playtest launch rules](../../.agents/rules/verification.md#windowed-unreal-playtests).
 
 The launcher loads `.env` for the configured AI services and defaults to $10 for the current game launch. Closing the app drains the dedicated server and ends that allowance. Switching windows or restarting the scenario keeps the same balance. [Local AI setup](../../docs/live-ai-setup.md)
 

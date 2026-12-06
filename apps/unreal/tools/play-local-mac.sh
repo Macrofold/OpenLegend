@@ -35,6 +35,7 @@ else
     # Unreal takes backing pixels. Leave room for macOS window chrome.
     window_size=$(/usr/bin/osascript -l JavaScript 2>/dev/null <<'JS'
 ObjC.import("AppKit");
+ObjC.import("CoreGraphics");
 
 function run() {
     const screen = $.NSScreen.screens.firstObject;
@@ -44,8 +45,19 @@ function run() {
         screen.visibleFrame, $.NSWindowStyleMaskTitled
     );
     const scale = screen.backingScaleFactor;
-    const width = Math.min(1920, Math.floor(content.size.width * scale));
-    const height = Math.min(1080, Math.floor(content.size.height * scale));
+    const defaults = $.NSUserDefaults.alloc.initWithSuiteName("org.openlegend.launcher");
+    const sizes = defaults.dictionaryForKey("WindowSizesByDisplay");
+    let target = [1920, 1080];
+    if (!sizes.isNil()) {
+        const uuid = $.CGDisplayCreateUUIDFromDisplayID($.CGMainDisplayID());
+        const key = ObjC.castRefToObject($.CFUUIDCreateString(null, uuid));
+        const value = ObjC.unwrap(sizes.objectForKey(key));
+        if (typeof value === "string" && /^[1-9]\d*x[1-9]\d*$/.test(value)) {
+            target = value.split("x").map(Number);
+        }
+    }
+    const width = Math.min(target[0], Math.floor(content.size.width * scale));
+    const height = Math.min(target[1], Math.floor(content.size.height * scale));
     return width > 0 && height > 0 ? `${width}x${height}` : "";
 }
 JS
