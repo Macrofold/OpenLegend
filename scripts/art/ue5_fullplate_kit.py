@@ -537,18 +537,20 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
                     y_db_lim = -0.215 * (1.0 - 0.28 * (xn_db ** 2))
                     if float(pf.y) < y_db_lim:
                         pf.y = y_db_lim
-    # Tuck lower pelvis/upper-thigh doublet `-11 mm` radially inward across ALL builds (including Basis) so
-    # `CA_p01_MailSkirt` hangs proudly in front of the groin arch AND zero underlayer pierces the outer hip tassets!
+    # Tuck lower pelvis/upper-thigh doublet `-11 mm` radially inward AND tuck front chest doublet `+12 mm` inward
+    # across ALL builds so ZERO chainmail peeks through the smoothed upper breastplate or steel hip tassets!
     for kb_dt_all in doublet.data.shape_keys.key_blocks:
         if kb_dt_all.name == 'stature_scale': continue
         for id_v, pt_db in enumerate(b_dk.data):
+            p_dt = kb_dt_all.data[id_v].co
             if float(pt_db.co.z) < float(pel.z) + 0.06:
-                p_dt = kb_dt_all.data[id_v].co
                 rv_dt = Vector((float(p_dt.x) - float(pel.x), float(p_dt.y) - float(pel.y), 0.0))
                 if rv_dt.length > 0.04:
                     wt_dt = min(max((float(pel.z) + 0.06 - float(pt_db.co.z)) / 0.10, 0.0), 1.0)
-                    p_dt.x -= (rv_dt.x / rv_dt.length) * (0.011 * wt_dt)
-                    p_dt.y -= (rv_dt.y / rv_dt.length) * (0.011 * wt_dt)
+                    p_dt.x -= (rv_dt.x / rv_dt.length) * (0.012 * wt_dt)
+                    p_dt.y -= (rv_dt.y / rv_dt.length) * (0.012 * wt_dt)
+            elif (float(pel.z) + 0.14) < float(pt_db.co.z) < (float(neck.z) - 0.020) and float(pt_db.co.y) < float(pel.y) and abs(float(pt_db.co.x) - float(pel.x)) < 0.20:
+                p_dt.y += 0.014
     for id_v, pt_db in enumerate(b_dk.data):
         doublet.data.vertices[id_v].co = pt_db.co.copy()
     doublet.data.update()
@@ -926,6 +928,22 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                 nxt_b_fin[iv_d] = pb_f.lerp(avg_d, 0.42 * w_d)
         for iv_d, co_d in nxt_b_fin.items():
             base_tp.data[iv_d].co = co_d
+    # Restore +10mm forward crown on smoothed Basis front chest so 36 fairing passes never shrink onto doublet chainmail,
+    # AND flare outer hip tassets +10mm radially outward so upper-thigh leg armor never pokes through the side tasset!
+    for iv_d, w_d in f100_outer_w.items():
+        pb_f = base_tp.data[iv_d].co
+        if float(pb_f.z) > float(pel.z) + 0.06 and float(pb_f.y) < float(pel.y) - 0.02:
+            pb_f.y -= 0.010 * w_d
+    for kb_ts in torso.data.shape_keys.key_blocks:
+        if kb_ts.name == 'stature_scale': continue
+        for iv_t, pt_tb in enumerate(base_tp.data):
+            if float(pt_tb.co.z) < float(pel.z) + 0.04 and abs(float(pt_tb.co.x) - float(pel.x)) > 0.10:
+                pt_k = kb_ts.data[iv_t].co
+                rv_t = Vector((float(pt_k.x) - float(pel.x), float(pt_k.y) - float(pel.y), 0.0))
+                if rv_t.length > 0.08:
+                    wt_t = min(max((float(pel.z) + 0.04 - float(pt_tb.co.z)) / 0.12, 0.0), 1.0)
+                    pt_k.x += (rv_t.x / rv_t.length) * (0.011 * wt_t)
+                    pt_k.y += (rv_t.y / rv_t.length) * (0.011 * wt_t)
     if (kb_m1 := torso.data.shape_keys.key_blocks.get('M100_F000')) is not None:
         for iv_g, pt_b in enumerate(base_tp.data):
             if float(pt_b.co.z) > float(neck.z) - 0.095 and abs(float(pt_b.co.x) - float(pel.x)) < 0.165 and float(kb_m1.data[iv_g].co.z) > float(pt_b.co.z):
@@ -992,6 +1010,16 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                 shrink_g = min(0.022 * wa_g, rv_g.length - 0.045)
                 vl.co.x -= (rv_g.x / rv_g.length) * shrink_g
                 vl.co.y -= (rv_g.y / rv_g.length) * shrink_g
+    legs.data.update()
+    # Tuck the very top upper-hip rim of `legs` (`z > pel_l.z - 0.11`) smoothly -10mm radially inward so
+    # upper-thigh leather/padding stays cleanly concealed underneath `SK_p01_TorsoPlate`'s steel hip tassets!
+    for vl_h in legs.data.vertices:
+        if float(vl_h.co.z) > float(pel_l.z) - 0.11:
+            wh_l = min(max((float(vl_h.co.z) - (float(pel_l.z) - 0.11)) / 0.10, 0.0), 1.0)
+            rv_hl = Vector((float(vl_h.co.x) - float(pel_l.x), float(vl_h.co.y) - float(pel_l.y), 0.0))
+            if rv_hl.length > 0.08:
+                vl_h.co.x -= (rv_hl.x / rv_hl.length) * (0.010 * wh_l)
+                vl_h.co.y -= (rv_hl.y / rv_hl.length) * (0.010 * wh_l)
     legs.data.update()
     # Strip spiky donor buckle/strap outlier nubs along the outer greaves/calves (`z = z_ft_p + 0.04 .. ca_l.z - 0.03`)
     # by clamping radial outliers above ring p75 + 6mm, followed by 24 Taubin fairing passes -> smooth forged greaves!
