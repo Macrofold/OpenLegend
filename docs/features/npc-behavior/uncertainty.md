@@ -48,7 +48,7 @@ Dain accuses Rowan of stealing. Irin Vale once saw Rowan return a purse with eve
 
 _Make a bowl from clay a friend took you to dig, then decide what to do when somebody offers to buy the directions._
 
-A potter offers to show you where their family gets its pale clay and asks you to keep the spot between you. Anyone may dig there. You can decline the confidence, say that you already know the bank, or go with them and make a bowl together. Later a tile maker who admires the fired color wants enough for a large order. You can sell directions, keep the confidence, or introduce the makers to bargain. The tile maker can find the bank independently. A cartload taken from a shallow seam leaves less for the next visitor. The potter can see the fresh cut without knowing who told whom. If everyone leaves it alone, you can still return with your friend for the clay for another bowl.
+A potter offers to show you where their family gets its pale clay and asks you to keep the spot between you. Anyone may dig there. You can decline the confidence, say that you already know the bank, or go with them and make a bowl together. Later a tile maker who admires the fired color wants enough for a large order. You can sell directions, keep the confidence, or introduce the makers to bargain. The tile maker can find the bank independently. A cartload taken from a shallow seam leaves less for the next visitor. The potter can see the fresh cut without knowing who told whom. If the tile maker names you as the one who sold the directions, your friend may still invite you to supper but go digging alone next time.
 
 ### S118. The traveler who would rather stay missing
 
