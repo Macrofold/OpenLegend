@@ -157,3 +157,19 @@ Before broad asset production, resolve camera freedom, minimum devices and desir
 ## DG26 product refinement
 
 The [researched voice/call proposal](../../docs/projects/voice-and-calls-feature-spec.md) now gives the earlier audio options separate complete stages. Playback follows committed listener-specific words, identity and lawful delivery; reviewed microphone text stays private until ordinary submission. Actual timed speech and raw human voice need their own qualified world-time/evidence/disclosure behavior. The earlier “start/end/cancel” media sketch does not describe current instantaneous speech, and a panner or low-pass filter never protects unheard content. [HE07](../../docs/maintainers/hearing-and-speech.md#he07--optional-speech-media-and-selected-hearing-extensions), [NC23](../../docs/maintainers/narration-and-conversations.md#nc23--consented-private-slate-calls) and PS04 retain delivery; the underlying tool references above remain research options, not selected providers or measured game quality.
+
+## Combat Fury assessment — 2026-12-02
+
+**Recommendation:** Combat Fury is a weak fit as Open Legend's core combat system under the [current Unreal/Rust boundary](../../docs/features/unreal-player/README.md), where Rust decides gameplay outcomes. It may be useful for a separate combat-feel prototype or selected Unreal presentation components. This records an assessment, not an adoption decision.
+
+The vendor documents editable Blueprint components, data tables and animation notifies covering weapons, combos, hitboxes, parries, directional reactions, finishers, dodges and enemy behavior. Components can be used separately and their code modified. Flexibility is substantial; the question is how much useful work survives integration. [Vendor overview](https://www.wikiful.com/@BP.Systems/bp-systems-unreal-engine-assets/combat-fury)
+
+Main concerns:
+
+- **Single-player scope:** The vendor explicitly lists no network replication. Open Legend's multiplayer timing and Rust integration remain our work; even an Unreal-replicated alternative would still need that external authority connection. [Vendor listing](https://bpsystems.gumroad.com/l/combatfury)
+- **Gameplay and presentation overlap:** The Hit Reaction component includes health, stamina, fear/posture and lives, while animation notifies carry damage and attack settings. Reusing its presentation would require separating or bypassing those state changes so Rust remains the sole authority. [Component documentation](https://www.wikiful.com/@BP.Systems/bp-systems-unreal-engine-assets/combat-fury/components/hit-reaction-component/component-overview)
+- **Customization cost:** Editable code permits changes, but adapting the package's assumptions could consume its time savings. Directional reactions alone do not establish our desired directional defense behavior.
+
+If reconsidered, try one attack and defense/interruption with Rust deciding consequences and the selected component supplying animation/feedback. Use that result to judge whether selective reuse saves work.
+
+**Evidence limits:** Public vendor documentation and listings only; no paid-source audit, integration, performance measurement or exact Unreal-version/Mac compatibility validation.
