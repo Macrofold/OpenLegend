@@ -34,7 +34,7 @@ Your friend has managed the short lane alone since becoming less mobile. Today t
 
 _Sow a strip alongside a neighbor in spring and taste the bread from the crop that actually ripened there._
 
-A grower has brought home an early barley from the uplands. Their sister wants to keep growing the barley the household bakes with. Each is curious about the other’s grain, and there is room to try a strip of each. You can offer seed or ground, sow alongside them, or buy both kinds at market if all you want is a taste. The early strip may be ripe enough to get under cover before a wet spell while the other is still standing. If the weather holds for both, the sister might still prefer the loaf made with the familiar barley. The family can bake, sell, or save some for sowing. A neighbor who likes the loaf can ask for seed. If it was all milled, someone must find another source before they can grow it.
+A grower has brought home an early barley from the uplands. Their sister wants to keep growing the barley the household bakes with. Each is curious about the other’s grain, and there is room to try a strip of each. You can offer seed or ground, sow alongside them, or buy both kinds at market if all you want is a taste. The early strip may be ripe enough to get under cover before a wet spell while the other is still standing. If the weather holds for both, the sister might still prefer the loaf made with the familiar barley. The family can bake, sell, or save some for sowing. A neighbor who likes the loaf can ask for seed. If a neighbor carries seed across the ridge, you can see what it yields on their land next harvest. If it was all milled, they must find seed elsewhere.
 
 ## Journeys people choose
 
@@ -54,7 +54,7 @@ The lower pasture is filling with water. There is time to take the ridge, but th
 
 _Build a house on a newly traveled pass and return after the last autumn caravan to see who chose to become your neighbor._
 
-A mule driver wants a year-round stop between two valleys. A herder who spends summers on the pass would sell milk to travelers but needs grazing for the herd. A cook would like a busy summer and a winter at home. You can open your house to travelers, agree on room for the herd, run the stop through winter yourself or simply stay for supper. The driver can move there if they can make a living, and the cook can take their earnings home when the trade thins. Snow might find one household keeping a light on for the occasional traveler, several families making a settlement together, or the houses shuttered until the first spring caravan.
+A mule driver wants a year-round stop between two valleys. A herder who spends summers on the pass would sell milk to travelers but needs grazing for the herd. A cook would like a busy summer and a winter at home. You can open your house to travelers, agree on room for the herd, run the stop through winter yourself or simply stay for supper. A courier who still crosses in winter offers to pay for a regular bed. The driver may stay for that trade, while the cook takes their earnings home. Snow might find one household keeping a light on for the occasional traveler, several families making a settlement together, or the houses shuttered until the first spring caravan.
 
 ### S41. The first ship back from the far shore
 

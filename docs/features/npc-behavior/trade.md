@@ -70,7 +70,7 @@ The mark is on a damaged strip. The owner would rather have a visible join than 
 
 _Catch a crew before it sails with a leaking water barrel, then see what the maker does for the customers who have already left._
 
-At the quay a new barrel starts leaking as it is filled. The cooper sees their mark and recognizes the hoops from the batch sold to several crews. They can check the barrels still ashore, offer replacements or blame the crew for handling this one roughly. A player can lend a sound barrel and let the boat sail, show the cooper where this one leaks, or carry word to a crew at another landing. A crew told in time can check its own supply and fill a sound vessel there. One that never heard the warning has only the water it actually kept. The next order can go to the cooper who made things right, or to a rival the customer now trusts more.
+At the quay a new barrel starts leaking as it is filled. The cooper sees their mark and recognizes the hoops from the batch sold to several crews. They can check the barrels still ashore, offer replacements or blame the crew for handling this one roughly. A player can lend a sound barrel and let the boat sail, show the cooper where this one leaks, or carry word to a crew at another landing. A crew told in time can check its supply and refill there. Another may have to put in early for water, while a boat whose barrels hold can sail on. The next order can go to the cooper who made things right, or to a rival the customer now trusts more.
 
 ### S193. A second yard can make the tiles
 

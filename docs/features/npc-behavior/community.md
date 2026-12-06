@@ -2,7 +2,7 @@
 
 [Scenario index](README.md) · [Five comparison profiles](comparisons.md)
 
-## Children and the people who raise them
+## Family life
 
 ### S23. An afternoon back on the green
 
@@ -14,7 +14,7 @@ A fiddler misses playing with the band on the green. A neighbor they trust would
 
 _Take a child who races toy boats in the village ditch to see the sea for the first time._
 
-Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. When her father takes his pottery to a coastal fair, she can ask to go with him, invite you along if her family agrees, or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to explore with her father, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The club can have raced and found a faster boat while she was away. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
+Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. When a coastal fair is within reach and her father takes his pottery there, she can ask to go with him, invite you along if her family agrees, or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to explore with her father, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The club can have raced and found a faster boat while she was away. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
 
 ## Belonging and celebration
 

@@ -34,6 +34,20 @@ The resident was laying stepping stones so a neighbor could reach work dry. The 
 
 For a second opening, the neighbor turns back because the gate onto the bridge is locked. Keep the job, materials and people the same. The resident could finish the stones, help get the gate opened or walk away. If the player opens it immediately, let that solve the problem. Come back to see which route the neighbor actually uses and what became of the unfinished work. Agreement among the five is entirely plausible.
 
+## Who takes the road with you?
+
+In the [cottage case](conflict.md#s122-the-companion-who-stays-at-the-cottage), compare the guide after the landholder offers to pay and the player agrees to clear the house. In every opening the guide has eaten at the family’s table, saw the winter rent paid, and promised to guide the party across the pass. Clearing a cottage was outside that agreement. Each of the five has the same need for wages.
+
+| Guide | One choice the player could live with afterward                                                                                                                                     |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eda   | Refuses the extra job, then turns up at dawn to keep the original promise to guide the party.                                                                                       |
+| Bram  | Names the broken agreement in front of the prospective tenant. If the party still takes the job, Bram can walk away in full view of the people whose good opinion mattered to them. |
+| Iven  | Fears what a public quarrel could cost the family. Offers to go with them to a room they have chosen and loses the next day’s guiding fee by staying.                               |
+| Neri  | Takes the job and seeks future work from the landholder. The tenant who once fed Neri may close their door on the next visit.                                                       |
+| Sol   | Asks the household what help they want. If they mean to stay and contest the eviction, Sol can stay with them even though a bed elsewhere would be simpler to arrange.              |
+
+Try the same opening with the player turning the job down. The guide can take the offer independently, stay to help or set off with the player as planned. See who actually goes over the pass, who occupies the cottage, and who gets paid. Two guides can both object to the eviction and leave different people better off.
+
 ## How to compare a choice
 
 1. **Choose a moment that matters.** Name the player experience and the particular decision in question. Give the resident something they already care about and at least one alternative they can take. Leave the choice to them. If somebody else has to make a demand so the scene can begin, that run can show how people respond to a demand. To find out who starts trouble or offers kindness unasked, give them the opportunity and leave the opening quiet.

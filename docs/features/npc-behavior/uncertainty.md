@@ -48,7 +48,7 @@ Dain accuses Rowan of stealing. Irin Vale once saw Rowan return a purse with eve
 
 _Make a bowl from clay a friend took you to dig, then decide what to do when somebody offers to buy the directions._
 
-A potter takes you to a small bank of pale clay on land where anyone may dig. Their family has used it for years and they ask you to keep the spot between you. You can make a bowl together, decline the confidence before they take you, or show them another bank you already know. Later a tile maker who admires the fired color wants enough for a large order. You can sell directions, keep the confidence, or introduce the makers to bargain. The tile maker can find the bank independently. A cartload taken from a shallow seam leaves less for the next visitor. The potter can see the fresh cut without knowing who told whom. If everyone leaves it alone, you can still return with your friend for the clay for another bowl.
+A potter offers to show you where their family gets its pale clay and asks you to keep the spot between you. Anyone may dig there. You can decline the confidence, say that you already know the bank, or go with them and make a bowl together. Later a tile maker who admires the fired color wants enough for a large order. You can sell directions, keep the confidence, or introduce the makers to bargain. The tile maker can find the bank independently. A cartload taken from a shallow seam leaves less for the next visitor. The potter can see the fresh cut without knowing who told whom. If everyone leaves it alone, you can still return with your friend for the clay for another bowl.
 
 ### S118. The traveler who would rather stay missing
 
@@ -68,7 +68,7 @@ Two longtime rivals have drawn a crowd by tying at the fair. A promoter offers e
 
 _Meet the first boat bringing prisoners home and help a family find out why their carter wasn’t aboard._
 
-Two river towns have agreed to release the carters they detained during the fighting. One keeper has heard directly from their captain and can let people go at once. A watch upriver still has the last order to hold two carters. You can go with their families, bring the captain to the watch, offer a boat or spend the day with people already home. The upriver guards may seek confirmation, open the door as soon as they hear, or knowingly disobey. If they already sent the carters home by another route, the searchers can take that road or go home to meet them. Neither town has to wait for equal numbers before freeing someone. If one side keeps its word first, one family can have supper together while another is still deciding whom to trust with the journey.
+Two river towns have agreed to release the carters they detained during the fighting. One keeper has heard directly from their captain and can let people go at once. A watch upriver still has the last order to hold two carters. One guard’s cousin was taken by the opposite bank. You can go with their families, bring the captain to the watch, offer a boat or spend the day with people already home. The upriver guards may seek confirmation, open the door as soon as they hear, or hold the carters until their own kin returns. If they already sent the carters home by another route, the searchers can take that road or go home to meet them. Neither town has to wait for equal numbers before freeing someone. If one side keeps its word first, one family can have supper together while another is still deciding whom to trust with the journey.
 
 ### S114. Surrender with a companion still unaccounted for
 
