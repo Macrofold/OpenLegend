@@ -7,6 +7,7 @@ These established documents own supported behavior and explicitly labeled remain
 | Installed Unreal desktop play, landscape and art | [Unreal player experience](unreal-player/README.md)                                                             |
 | Actions, offered choices and execution           | [Actions](../action-capabilities.md), [agency](../agent-agency.md)                                              |
 | Noticing, reacting and remembering               | [Witness decisions, personal reactions and memories](noticing-and-remembering/README.md)                        |
+| NPC choices across ordinary and exceptional situations | [NPC behavior and five-person comparisons](npc-behavior/README.md) |
 | Character experience, recollection and knowledge | [Memory](../memory-architecture.md), [knowledge](../knowledge.md), [action experience](../action-experience.md) |
 | Situation-aware character decisions              | [Context behavior](situation-aware-cognition-context.md)                                                        |
 | Speech, hearing and narration                    | [Hearing](../hearing-and-speech.md), [narration/conversations](../narration-and-conversations.md)               |
