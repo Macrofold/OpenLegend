@@ -22,13 +22,13 @@ _Help a traveler catch their ferry even when neither of you speaks the other's l
 
 The traveler shows a sketch of the ferry. A resident knows the landing and can point out the turn, draw it or walk there with them. The traveler can recognize the way and set off alone. If they do want company, the walk can be their first acquaintance in town. Neri might offer a paid escort. The traveler decides whether a price they understand is worth paying.
 
-### S129. Wonder with individuality
+### S129. Esi’s stone animals
 
 _Show a child something you found and see what she sees in it._
 
 Esi Dawn is ten and the stone a familiar adult shows her has an odd shape. Give her room to turn it over, name the creature she sees, or fetch a stone of her own to show in return. She can lose interest as soon as a friend comes by. If the finder gives it to her, a later visitor might find a row of stone animals on her step. If they keep it, Esi can point out fresh finds on the next walk.
 
-### S130. Mixed excitement and loss
+### S130. Nell is going away
 
 _See a journey through the eyes of the friend who stays behind, both at the goodbye and at the reunion._
 
@@ -44,9 +44,9 @@ Two adults have been flirting at supper. Either can invite the other for a walk 
 
 ### S09. A suitor hears a clear refusal
 
-_Turn down a date and still have a place in the public game you came to play._
+_Turn down a date and still meet the same people for dice at the inn._
 
-An adult declines romance and says they would enjoy a game of dice with the suitor. The suitor can accept the friendship or choose a different table. When the game next meets, the suitor is keeping the guest list and the other adult arrives with a date. The guest who declined still qualifies for a place. A jealous host might turn them away. Players who see it can object, make room at their own table or leave with them. A different host next week, or an evening when all three simply play dice, is a consequence the player can experience.
+The suitor hosts a weekly dice game at a public inn. An adult they asked on a date declines romance but accepts an invitation to play. Next week the guest arrives with a date of their own. The suitor might welcome them both or, out of jealousy, withdraw the invitation. Anyone can start another game at the inn. A player at the table might speak up for the guest or join them at a new table. Come back next week and see who still wants to play with the suitor.
 
 ### S03. A life together in two ports
 
@@ -62,13 +62,13 @@ The last ferry is still at the landing. Bram might risk the fare on one more thr
 
 ## Private memories and shared pleasures
 
-### S143. Year-old grief and a place
+### S143. The crooked star on the riverside bench
 
 _Take a walk with Sella and discover what one ordinary stretch of river meant to someone you know._
 
-Sella Vale’s late partner Ansel once carved a crooked star on the riverside bench. Sella called it a lopsided sun and made him laugh. On an invitation to walk there she may lead a companion to the spot, ask them to come but keep its history private, or suggest meeting elsewhere. If she does share the joke, the companion can remember it when they return together. A player who simply walks in her company can still have given her the evening she wanted.
+A year after Ansel’s death, Sella Vale is invited back to the riverside bench where her partner carved a crooked star. Sella called it a lopsided sun and made him laugh. She may lead a companion to the spot, ask them to come but keep its history private, or suggest meeting elsewhere. If she does share the joke, the companion can remember it when they return together. A player who simply walks in her company can still have given her the evening she wanted.
 
-### S144. A household association
+### S144. The first warm slice
 
 _Make a friend something that tastes of home, if they choose to tell you what that means to them._
 

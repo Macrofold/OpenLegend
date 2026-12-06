@@ -18,7 +18,7 @@ _See a rival feed Irin tonight and bid to beat them tomorrow, then choose whose 
 
 Tomorrow Irin Vale and Dain will bid for the same commission. Tonight Irin is hungry. Dain puts three berries within reach and offers them freely, then gets back to preparing their own bid. Irin can eat, decline or share the player’s supper instead. In the morning a player commissioning the work can hear both bids. Dain can press for the order as hard as ever. Irin might praise Dain’s work and still make the better offer. Whoever wins, the other can turn up at the next fair wanting another chance.
 
-### S135. Ruthless opportunism
+### S135. Torren wants the traveler’s bag
 
 _Ask Torren Ash for the road and discover whether offering him something you value will persuade him to let you pass._
 
@@ -38,7 +38,7 @@ Storms have kept the fishing boats in port. Now bales of good cloth are washing 
 
 ## Fear, power and peace
 
-### S153. Fear and protecting somebody else
+### S153. Nara sees the blow coming
 
 _See whether a frightened friend will risk something for you, and whether their intervention gives you time to get clear._
 
@@ -76,7 +76,7 @@ _See someone who cheated a porter give them an unexpected chance to say goodbye 
 
 The porter’s sister is leaving from across the river. The person who deliberately withheld the porter’s wages has a ticket for the last public crossing, which they need to reach a paid shift. Nobody has asked them for it. They can give it up, settle the debt, carry a message or take their seat. The porter is free to accept a gesture and still demand their pay. A player with a boat can take the porter across and let the other traveler keep the shift. What matters at the far landing is whether the siblings see one another before the departure.
 
-### S145. Affection and betrayal together
+### S145. Supper with the friend who stole Mira’s savings
 
 _Meet the friend who once stole Mira’s savings and discover what she is still willing to share with him._
 

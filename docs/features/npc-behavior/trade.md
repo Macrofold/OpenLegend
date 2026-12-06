@@ -22,7 +22,7 @@ _You can entrust someone with a purchase and later discover what they did when t
 
 The person running the errand comes across a departing dealer selling a tool that would let them take work of their own. Their money falls short. The purse you gave them for household shopping would cover the difference. They could bargain, come to ask you for a loan, spend the household’s money without permission or walk away. Eda may let the dealer go before risking the household’s money. Neri may count on replacing it with the first job. If you agreed to lend the money, the purchase can be a shared success. If the cupboard stays empty, what you hear when the shopper comes back may decide whom you trust with next week’s purse.
 
-### S72. Three-way barter with one missing yes
+### S72. Who goes home with the wool?
 
 _You can spot a trade that gets three people something they want and see whether you are willing to be the one left holding the wool._
 

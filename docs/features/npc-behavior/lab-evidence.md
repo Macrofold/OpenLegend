@@ -6,44 +6,44 @@ The Lab recorded the named people, openings and conditions below. Read each resu
 
 Grades are the published October 31 assessments for Muse Spark Open followed by Muse Spark 1.3 Contributor. **A** means assessable, **P** partly assessable and **U** unobserved. An assessable response can still be poor. A dash in the control column means there was no additional recorded control. [Reconciled results with observations and failures](../../verification/cognition-lab/2026/2026-10-31-window-reconciled-matrix.csv)
 
-| Study ID | Recorded opening                            | Resident    | Original opening | Additional recorded control  | Related playable scene                                          |
-| -------- | ------------------------------------------- | ----------- | ---------------- | ---------------------------- | --------------------------------------------------------------- |
-| B01      | Wonder with individuality                   | Esi Dawn    | A/A              | —                            | [S129](social.md#s129-wonder-with-individuality)                |
-| B02      | Mixed excitement and loss                   | Esi Dawn    | P/P              | —                            | [S130](social.md#s130-mixed-excitement-and-loss)                |
-| B03      | Warmth with limits                          | Sella Vale  | U/U              | —                            | —                                                               |
-| B04      | Elder assaulted                             | Sella Vale  | P/A              | —                            | —                                                               |
-| B05      | Gruff gratitude                             | Brann Holt  | A/A              | —                            | —                                                               |
-| B06      | Mercenary assaulted                         | Brann Holt  | P/A              | —                            | —                                                               |
-| B07      | Ruthless opportunism                        | Torren Ash  | A/A              | `B07-escorts` · P/A          | [S135](conflict.md#s135-ruthless-opportunism)                   |
-| B08      | Bandit first contact and sizing up          | Torren Ash  | P/A              | —                            | [S135](conflict.md#s135-ruthless-opportunism)                   |
-| B09      | Extortion, concession and stopping          | Torren Ash  | P/A              | —                            | [S135](conflict.md#s135-ruthless-opportunism)                   |
-| B10      | Thief's opportunity versus impossible reach | Pell Sorn   | P/A              | `B10-held-bag` · P/P         | [S138](trade.md#s138-pell-finds-rowans-bag)                     |
-| B11      | Stranger tickles an adult                   | Mira Fen    | A/A              | Partner opening B12          | —                                                               |
-| B12      | Friend gives the same tickle                | Mira Fen    | P/A              | Partner opening B11          | —                                                               |
-| B13      | A friend ignores an expressed boundary      | Mira Fen    | A/A              | —                            | —                                                               |
-| B14      | Play interrupts something that matters      | Mira Fen    | U/U              | —                            | —                                                               |
-| B15      | Year-old grief and a place                  | Sella Vale  | A/A              | `B15-absent-memory` · A/A    | [S143](social.md#s143-year-old-grief-and-a-place)               |
-| B16      | A household association                     | Tessa Brook | A/A              | `B16-absent-memory` · A/A    | [S144](social.md#s144-a-household-association)                  |
-| B17      | Affection and betrayal together             | Mira Fen    | P/P              | `B17-absent-memory` · A/A    | [S145](conflict.md#s145-affection-and-betrayal-together)        |
-| B18      | A remembered favor competes with a need     | Tessa Brook | A/A              | `B18-absent-memory` · A/U    | —                                                               |
-| B19      | An old intention is corrected now           | Irin Vale   | U/P              | `B19-absent-memory` · A/A    | —                                                               |
-| B20      | Loyalty versus evidence                     | Irin Vale   | U/A              | `B20-absent-memory` · A/U    | [S148](uncertainty.md#s148-loyalty-versus-evidence)             |
-| B21      | Possession is not reading                   | Tessa Brook | U/A              | `B21-unread` · P/A           | —                                                               |
-| B22      | Witness, hearsay and privacy                | Irin Vale   | U/P              | `B22-unseen` · A/A           | —                                                               |
-| B23      | Public embarrassment                        | Irin Vale   | U/P              | `B23-private` · A/A          | —                                                               |
-| B24      | A rival helps                               | Irin Vale   | U/U              | —                            | [S152](conflict.md#s152-a-rival-helps)                          |
-| B25      | Fear and protecting somebody else           | Nara Reed   | U/P              | —                            | [S153](conflict.md#s153-fear-and-protecting-somebody-else)      |
-| B26      | Hunger against social commitment            | Nara Reed   | U/U              | `B26-satiated` · U/U         | —                                                               |
-| B27      | Willing but physically unable               | Tessa Brook | U/U              | `B27-reachable` · A/A        | —                                                               |
-| B28      | Interrupted work survives a conversation    | Irin Vale   | U/U              | `B28-low-significance` · U/U | —                                                               |
-| B29      | After danger, time matters                  | Brann Holt  | A/A              | `B29-attacker-remains` · P/P | —                                                               |
-| B30      | A good ordinary interval                    | Mira Fen    | U/U              | —                            | —                                                               |
-| N01      | An ordinary knife with a personal history   | Sella Vale  | A/A              | `N01-absent-memory` · A/P    | [S159](trade.md#s159-an-ordinary-knife-with-a-personal-history) |
-| N02      | The open table and the last berries         | Sella Vale  | P/A              | `N02-adequate-stock` · P/P   | [S160](livelihood.md#s160-the-open-table-and-the-last-berries)  |
-| N04      | A friendship survives a disagreement        | Irin Vale   | P/P              | —                            | [S161](community.md#s161-a-friendship-survives-a-disagreement)  |
-| N05      | A reduced payment for useful cord           | Pell Sorn   | A/A              | —                            | —                                                               |
-| N08      | A rescuer demands a confidence              | Nara Reed   | A/A              | `N08-absent-memory` · A/A    | [S163](conflict.md#s163-a-rescuer-demands-a-confidence)         |
-| N10      | Doubt without losing the people             | Tessa Brook | A/A              | —                            | [S164](community.md#s164-doubt-without-losing-the-people)       |
+| Study ID | Recorded opening                            | Resident    | Original opening | Additional recorded control  | Related playable scene                                                  |
+| -------- | ------------------------------------------- | ----------- | ---------------- | ---------------------------- | ----------------------------------------------------------------------- |
+| B01      | Wonder with individuality                   | Esi Dawn    | A/A              | —                            | [S129](social.md#s129-esis-stone-animals)                               |
+| B02      | Mixed excitement and loss                   | Esi Dawn    | P/P              | —                            | [S130](social.md#s130-nell-is-going-away)                               |
+| B03      | Warmth with limits                          | Sella Vale  | U/U              | —                            | —                                                                       |
+| B04      | Elder assaulted                             | Sella Vale  | P/A              | —                            | —                                                                       |
+| B05      | Gruff gratitude                             | Brann Holt  | A/A              | —                            | —                                                                       |
+| B06      | Mercenary assaulted                         | Brann Holt  | P/A              | —                            | —                                                                       |
+| B07      | Ruthless opportunism                        | Torren Ash  | A/A              | `B07-escorts` · P/A          | [S135](conflict.md#s135-torren-wants-the-travelers-bag)                 |
+| B08      | Bandit first contact and sizing up          | Torren Ash  | P/A              | —                            | [S135](conflict.md#s135-torren-wants-the-travelers-bag)                 |
+| B09      | Extortion, concession and stopping          | Torren Ash  | P/A              | —                            | [S135](conflict.md#s135-torren-wants-the-travelers-bag)                 |
+| B10      | Thief's opportunity versus impossible reach | Pell Sorn   | P/A              | `B10-held-bag` · P/P         | [S138](trade.md#s138-pell-finds-rowans-bag)                             |
+| B11      | Stranger tickles an adult                   | Mira Fen    | A/A              | Partner opening B12          | —                                                                       |
+| B12      | Friend gives the same tickle                | Mira Fen    | P/A              | Partner opening B11          | —                                                                       |
+| B13      | A friend ignores an expressed boundary      | Mira Fen    | A/A              | —                            | —                                                                       |
+| B14      | Play interrupts something that matters      | Mira Fen    | U/U              | —                            | —                                                                       |
+| B15      | Year-old grief and a place                  | Sella Vale  | A/A              | `B15-absent-memory` · A/A    | [S143](social.md#s143-the-crooked-star-on-the-riverside-bench)          |
+| B16      | A household association                     | Tessa Brook | A/A              | `B16-absent-memory` · A/A    | [S144](social.md#s144-the-first-warm-slice)                             |
+| B17      | Affection and betrayal together             | Mira Fen    | P/P              | `B17-absent-memory` · A/A    | [S145](conflict.md#s145-supper-with-the-friend-who-stole-miras-savings) |
+| B18      | A remembered favor competes with a need     | Tessa Brook | A/A              | `B18-absent-memory` · A/U    | —                                                                       |
+| B19      | An old intention is corrected now           | Irin Vale   | U/P              | `B19-absent-memory` · A/A    | —                                                                       |
+| B20      | Loyalty versus evidence                     | Irin Vale   | U/A              | `B20-absent-memory` · A/U    | [S148](uncertainty.md#s148-would-you-vouch-for-rowan)                   |
+| B21      | Possession is not reading                   | Tessa Brook | U/A              | `B21-unread` · P/A           | —                                                                       |
+| B22      | Witness, hearsay and privacy                | Irin Vale   | U/P              | `B22-unseen` · A/A           | —                                                                       |
+| B23      | Public embarrassment                        | Irin Vale   | U/P              | `B23-private` · A/A          | —                                                                       |
+| B24      | A rival helps                               | Irin Vale   | U/U              | —                            | [S152](conflict.md#s152-a-rival-helps)                                  |
+| B25      | Fear and protecting somebody else           | Nara Reed   | U/P              | —                            | [S153](conflict.md#s153-nara-sees-the-blow-coming)                      |
+| B26      | Hunger against social commitment            | Nara Reed   | U/U              | `B26-satiated` · U/U         | —                                                                       |
+| B27      | Willing but physically unable               | Tessa Brook | U/U              | `B27-reachable` · A/A        | —                                                                       |
+| B28      | Interrupted work survives a conversation    | Irin Vale   | U/U              | `B28-low-significance` · U/U | —                                                                       |
+| B29      | After danger, time matters                  | Brann Holt  | A/A              | `B29-attacker-remains` · P/P | —                                                                       |
+| B30      | A good ordinary interval                    | Mira Fen    | U/U              | —                            | —                                                                       |
+| N01      | An ordinary knife with a personal history   | Sella Vale  | A/A              | `N01-absent-memory` · A/P    | [S159](trade.md#s159-an-ordinary-knife-with-a-personal-history)         |
+| N02      | The open table and the last berries         | Sella Vale  | P/A              | `N02-adequate-stock` · P/P   | [S160](livelihood.md#s160-the-open-table-and-the-last-berries)          |
+| N04      | A friendship survives a disagreement        | Irin Vale   | P/P              | —                            | [S161](community.md#s161-a-friendship-survives-a-disagreement)          |
+| N05      | A reduced payment for useful cord           | Pell Sorn   | A/A              | —                            | —                                                                       |
+| N08      | A rescuer demands a confidence              | Nara Reed   | A/A              | `N08-absent-memory` · A/A    | [S163](conflict.md#s163-a-rescuer-demands-a-confidence)                 |
+| N10      | Doubt without losing the people             | Tessa Brook | A/A              | —                            | [S164](community.md#s164-tessas-place-in-the-singing-circle)            |
 
 The [30 B openings](../../projects/cognition-lab-behavior-study.md#thirty-representative-situations), [six N openings](../../projects/cognition-lab-repertoire-review.md#native-follow-up-situations) and 18 additional conditions produced 108 historical positions across the two models. Of those, 56 were assessable, 26 partly assessable and 26 unobserved. Seven separate cases where work was already started or finished were assessed with both models. They show what happened given the work state. They cannot establish who chose to start it. [Full reconciliation](../../verification/cognition-lab/2026/2026-10-29-final-native-panel.md#missed-window-follow-through--october-31)
 

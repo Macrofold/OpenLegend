@@ -4,11 +4,11 @@
 
 ## Belonging and celebration
 
-### S34. The third singer never arrives
+### S34. The missing voice in a trio
 
-_Step out of the audience for a first public solo, or hear what two old friends can make of a song written for three._
+_Step out of the audience to sing in public for the first time, or hear what two old friends can make of a song written for three._
 
-Two old friends have rehearsed a song with a player whose part includes a solo. The audience is here and the player has yet to arrive. They can sing as a duet, wait or invite a listener who knows the third part. That listener may relish the chance, ask to sing beside someone, or prefer to stay in the crowd. If the player does arrive, the musicians can fit them in or finish the verse already under way. Someone who enjoyed singing that evening can turn up to sing at the next gathering of their own accord.
+Two old friends have rehearsed with a third singer, who may be another player. The audience is here and the third singer has yet to arrive. The friends can sing as a duet, wait or invite a listener who knows the third part. That listener may relish the chance, ask to sing beside someone, or prefer to stay in the crowd. If the third singer does arrive, the musicians can fit them in or finish the verse already under way. Someone who enjoyed singing that evening can turn up to sing at the next gathering of their own accord.
 
 ### S36. An improvised custom returns the next year
 
@@ -16,7 +16,7 @@ _Start a small tradition with friends and come back to find out who picked it up
 
 At the lantern feast three friends tie blue ribbons to their sleeves for an absent boatwright. A player can take part in that first gesture. At the following feast the boatwright is home. The three friends can wear the ribbons again, put theirs away or offer one to the boatwright. Others at the feast can ask about the gesture, copy it to honor their own absent friends or wear blue because they like it. The surprise can be finding a ribbon on a stranger’s sleeve, or finding that the three friends kept the occasion to themselves.
 
-### S164. Doubt without losing the people
+### S164. Tessa’s place in the singing circle
 
 _Sing with someone who loves the company and the music while questioning what the group believes._
 
@@ -36,7 +36,7 @@ _Walk above the roofs with a former sentry and see the city from a place where o
 
 The sentry wants to open an intact stretch of the old wall to the public. A ward councillor can open the west stair. The city mason wants stone for the baths and has permission to salvage the ruined east end. People whose windows look onto the sound west walk may welcome evening visitors or want a screen. A player can go up with the sentry if admitted, help open an entrance, or help the mason find another source if both want the same stones. An open stretch can attract promenaders while work goes on elsewhere. Come back at dusk to see who uses the view, even if a longer circuit is never built.
 
-### S29. A petition was private yesterday
+### S29. An audience for the forbidden comedy
 
 _Help a forbidden comedy find an audience and choose how openly to stand behind the performers._
 
@@ -56,17 +56,11 @@ A donor will supply a sewing circle if the finished coats bear the family crest.
 
 ## Choosing whom to stand beside
 
-### S33. Two players claim one guide
+### S33. One guide and two invitations
 
 _Pursue different plans with a friend while the guide you both like has a day and a purpose of their own._
 
 A guide has agreed to take one player to the potters at dawn and is keen to show them a friend's new glaze. Another player offers better pay to come to the bridge and identify the visiting boats. The first player can speak for themself, head to the workshops alone or join the visit to the bridge. The guide can keep the appointment, ask the potters to meet later, recommend somebody else or take the better offer and risk losing a customer. A party can split, do both things, and come back with two stories to tell.
-
-### S39. A sibling has been covering quietly
-
-_Give the person who quietly made someone else’s evening lessons possible an evening of their own._
-
-A resident learns at supper that their sibling has been doing the household cleanup on lesson nights. Tonight the sibling wants to go dancing. The learner can miss a class, offer to clean up together before going out or ask someone else to take a turn. If a player pitches in, both siblings may get the evening they want. The family can change the regular arrangement, or one sibling may choose to keep giving that time without wanting anyone to call it a debt.
 
 ### S161. A friendship survives a disagreement
 

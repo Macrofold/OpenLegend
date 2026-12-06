@@ -30,7 +30,7 @@ In this town the old council deliberately diverted water through the lower distr
 
 Someone who already knows why the district flooded can go straight to the old street or help reopen a dry entrance. Other families may come there to remember, search their homes or seek permission to settle again. The miller can mend the leak and go back to work without joining any of them. [Authored worlds and personal discovery](../../narrative/authored-worlds-and-personal-discovery.md#author-a-history-let-people-discover-and-change-the-world)
 
-### S120. Two witnesses can locate the same call
+### S120. A voice across the marsh
 
 _You can find someone calling from the marsh by listening from one bank and talking to a person who heard them from the other._
 
@@ -38,7 +38,7 @@ In winding channels a call carries farther than a figure can be seen. A ferryman
 
 ## What you do with what you learn
 
-### S148. Loyalty versus evidence
+### S148. Would you vouch for Rowan?
 
 _You can hear someone defend a friend on the strength of a kindness they actually witnessed and help settle whether that friend has been falsely accused._
 
