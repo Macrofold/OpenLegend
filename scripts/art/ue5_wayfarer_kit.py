@@ -669,8 +669,13 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
         if drop_uv_faces and len(drop_uv_faces) < len(bm_h5.faces) - 100:
             bmesh.ops.delete(bm_h5, geom=drop_uv_faces, context='FACES')
             bmesh.ops.delete(bm_h5, geom=[v for v in bm_h5.verts if not v.link_faces], context='VERTS')
-    # Weld coincident panel seam vertices (`dist=1.4 mm`, preserving per-loop UVs!) and KEEP continuous front collar intact under clasp!
+    # Weld coincident panel seam vertices (`dist=1.4 mm`, preserving per-loop UVs!) AND weld the 4mm removed-rim
+    # shoulder/collar/hood seam (`dist=9.5 mm` above upper chest) so ZERO dark fold-split gap or jagged collar notch
+    # appears in portrait close-ups (`03`/`05`)!
     bmesh.ops.remove_doubles(bm_h5, verts=list(bm_h5.verts), dist=0.0014)
+    upper_b_vs = [v for v in bm_h5.verts if v.is_boundary and float(v.co.z) > pel_z5 + 0.28]
+    if len(upper_b_vs) >= 4:
+        bmesh.ops.remove_doubles(bm_h5, verts=upper_b_vs, dist=0.0095)
     bm_h5.normal_update(); bm_h5.to_mesh(mantle_raw.data); bm_h5.free(); mantle_raw.data.update()
     hood_v = [v.index for v in mantle_raw.data.vertices if (round(v.co.x, 3), round(v.co.y, 3), round(v.co.z, 3)) in hood_co_set]
     if hood_v:
@@ -792,22 +797,33 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
     wm.clear_morphs_host(sim_o, host_g02, min_clr=0.024, include_basis=True, smooth_iters=4)
     wm.clear_morphs_host(ren_o, host_g01, min_clr=0.024, skip_v=clasp_skip, include_basis=True, smooth_iters=4)
     wm.clear_morphs_host(ren_o, host_g02, min_clr=0.026, skip_v=clasp_skip, include_basis=True, smooth_iters=4)
-    # Apply an identical smooth cubic shoulder/collar cushion (ZERO hard Y step discontinuity!) to BOTH
-    # `sim_o` and `ren_o` so lowered clavicles in Idle/Walk/Run never poke vest straps through the cloak
-    # collar AND `SK_g05_CloakSim` tracks `SK_g05_CloakRender` within <2 mm for 100% live ChaosCloth!
+    # Apply an identical smooth cubic shoulder/collar cushion + lateral/rear upper-arm sleeve clearance
+    # (ZERO hard Y step discontinuity, ZERO right-sleeve poke-through on standing back view `06`, and
+    # ZERO jagged inner-collar notch in portrait close-ups `03`/`05`!) to BOTH `sim_o` and `ren_o`!
     for ck_cu, v_lim in ((sim_o, len(sim_o.data.vertices)), (ren_o, clasp_start)):
         base_ck = ck_cu.data.shape_keys.key_blocks['Basis']
-        # Precompute vertex neighbor adjacency for gentle collar/shoulder Taubin fairing (zero jagged horns!)
         adj_ck: list[list[int]] = [[] for _ in range(v_lim)]
-        for ed_c in ck_cu.data.edges:
-            a_c, b_c = ed_c.vertices[0], ed_c.vertices[1]
-            if a_c < v_lim and b_c < v_lim:
-                adj_ck[a_c].append(b_c); adj_ck[b_c].append(a_c)
+        b_cnt_ck: dict[int, int] = {}
+        for p_ck in ck_cu.data.polygons:
+            vs_p = list(p_ck.vertices)
+            for k_e in range(len(vs_p)):
+                a_e, b_e = vs_p[k_e], vs_p[(k_e + 1) % len(vs_p)]
+                if a_e < v_lim and b_e < v_lim:
+                    ek = (a_e, b_e) if a_e < b_e else (b_e, a_e)
+                    b_cnt_ck[ek] = b_cnt_ck.get(ek, 0) + 1
+        b_adj_ck: dict[int, list[int]] = {}
+        for (a_c, b_c), cnt_e in b_cnt_ck.items():
+            adj_ck[a_c].append(b_c); adj_ck[b_c].append(a_c)
+            if cnt_e == 1:
+                b_adj_ck.setdefault(a_c, []).append(b_c)
+                b_adj_ck.setdefault(b_c, []).append(a_c)
         collar_vs = [i for i in range(v_lim) if float(base_ck.data[i].co.z) > neck_z5 - 0.19 and adj_ck[i]]
+        collar_b_vs = [i for i, nbs in b_adj_ck.items() if len(nbs) == 2 and float(base_ck.data[i].co.z) > neck_z5 - 0.22 and float(base_ck.data[i].co.y) < sp_y5 + 0.08]
         for kb_ck in ck_cu.data.shape_keys.key_blocks:
             for iv_c in range(v_lim):
-                zb = float(base_ck.data[iv_c].co.z)
+                xb = float(base_ck.data[iv_c].co.x)
                 yb = float(base_ck.data[iv_c].co.y)
+                zb = float(base_ck.data[iv_c].co.z)
                 if zb > neck_z5 - 0.19:
                     tz = min(max((zb - (neck_z5 - 0.19)) / 0.10, 0.0), 1.0)
                     wz = tz * tz * (3.0 - 2.0 * tz)
@@ -815,7 +831,24 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
                     wy = ty * ty * (3.0 - 2.0 * ty)
                     kb_ck.data[iv_c].co.z += 0.004 * wz
                     kb_ck.data[iv_c].co.y -= 0.010 * wz * wy
-            for _ in range(12):
+                # Smooth outward lateral/rear cushion over relaxed-idle upper-arm sleeves (`06` back view: 0 sleeve poke!)
+                ax_s = abs(xb - sp_x5)
+                if (pel_z5 + 0.06) < zb < (neck_z5 - 0.01) and ax_s > 0.115 and yb > sp_y5 - 0.065:
+                    tx_s = min(max((ax_s - 0.115) / 0.085, 0.0), 1.0)
+                    wx_s = tx_s * tx_s * (3.0 - 2.0 * tx_s)
+                    tz_s = math.sin(math.pi * min(max((zb - (pel_z5 + 0.06)) / max((neck_z5 - 0.01) - (pel_z5 + 0.06), 1e-4), 0.0), 1.0))
+                    ty_s = min(max((yb - (sp_y5 - 0.065)) / 0.070, 0.0), 1.0)
+                    w_slv = wx_s * (tz_s ** 0.65) * (ty_s * ty_s * (3.0 - 2.0 * ty_s))
+                    kb_ck.data[iv_c].co.x += math.copysign(0.022 * w_slv, xb - sp_x5)
+                    kb_ck.data[iv_c].co.y += 0.016 * w_slv
+            for _ in range(18):
+                nxt_b = {}
+                for iv_b in collar_b_vs:
+                    n0, n1 = b_adj_ck[iv_b]
+                    nxt_b[iv_b] = kb_ck.data[iv_b].co.lerp(0.5 * (kb_ck.data[n0].co + kb_ck.data[n1].co), 0.55)
+                for iv_b, co_b in nxt_b.items():
+                    kb_ck.data[iv_b].co = co_b
+            for _ in range(14):
                 for lam_c in (0.36, -0.35):
                     nxt_ck = {}
                     for iv_c in collar_vs:

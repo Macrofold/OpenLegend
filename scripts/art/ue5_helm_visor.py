@@ -392,40 +392,56 @@ def derive_sculpted_open_visor_helm(
     rot_h = Matrix.Rotation(math.radians(-64.0), 3, Vector((1.0, 0.0, 0.0)))
     for vv in bm_v.verts:
         p_rot = pivot_h + rot_h @ (vv.co - pivot_h)
-        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.035, p_rot.y - 0.004, max(z_hd + 0.102, p_rot.z + 0.024)))
+        # Keep raised visor tucked cleanly inside skull width (0.94x X, clamped |dx| <= 0.084) so outer cheek-cut
+        # tips NEVER flare outward into jagged hooks/ears on either side of the helmet silhouette!
+        dx_v = (p_rot.x - h_ctr.x) * 0.94
+        if abs(dx_v) > 0.084:
+            dx_v = math.copysign(0.084, dx_v)
+        vv.co = Vector((h_ctr.x + dx_v, p_rot.y - 0.004, max(z_hd + 0.104, p_rot.z + 0.024)))
     # Symmetrize the raised visor cleanly across `x = h_ctr.x` (mirroring the smoother `+X` half onto `-X`
-    # so ZERO sawtooth brow teeth or asymmetric cheek flange ever overhang the eyes!)
-    bmesh.ops.bisect_plane(
-        bm_v, geom=list(bm_v.verts) + list(bm_v.edges) + list(bm_v.faces), dist=1e-5,
-        plane_co=Vector((h_ctr.x, h_ctr.y, z_hd)), plane_no=Vector((-1.0, 0.0, 0.0)), clear_outer=True,
-    )
-    bm_v.verts.index_update(); bm_v.verts.ensure_lookup_table(); bm_v.faces.ensure_lookup_table()
-    orig_vv = list(bm_v.verts); orig_vf = list(bm_v.faces)
-    v_mir_v = {}
-    for vv_o in orig_vv:
-        if abs(float(vv_o.co.x) - h_ctr.x) < 0.0005:
-            vv_o.co.x = h_ctr.x
-            v_mir_v[vv_o.index] = vv_o
-        else:
-            v_mir_v[vv_o.index] = bm_v.verts.new(Vector((2.0 * h_ctr.x - vv_o.co.x, vv_o.co.y, vv_o.co.z)))
-    for fo_v in orig_vf:
-        mvs_v = [v_mir_v[v.index] for v in reversed(fo_v.verts)]
-        try:
-            fm_v = bm_v.faces.new(tuple(mvs_v))
-            fm_v.smooth = True
-            fm_v.material_index = fo_v.material_index
-            for lm_v, lo_v in zip(fm_v.loops, reversed(list(fo_v.loops))):
-                lm_v[uv_v].uv = lo_v[uv_v].uv.copy()
-        except ValueError:
-            pass
-    bmesh.ops.remove_doubles(bm_v, verts=list(bm_v.verts), dist=0.0008)
+    # so ZERO sawtooth brow teeth or asymmetric cheek flange ever overhang the eyes!), smooth lateral rims,
+    # and re-mirror so left and right profiles are 100.00% bit-for-bit identical!
+    for _pass_mir in range(2):
+        bmesh.ops.bisect_plane(
+            bm_v, geom=list(bm_v.verts) + list(bm_v.edges) + list(bm_v.faces), dist=1e-5,
+            plane_co=Vector((h_ctr.x, h_ctr.y, z_hd)), plane_no=Vector((-1.0, 0.0, 0.0)), clear_outer=True,
+        )
+        bm_v.verts.index_update(); bm_v.verts.ensure_lookup_table(); bm_v.faces.ensure_lookup_table()
+        orig_vv = list(bm_v.verts); orig_vf = list(bm_v.faces)
+        v_mir_v = {}
+        for vv_o in orig_vv:
+            if abs(float(vv_o.co.x) - h_ctr.x) < 0.0005:
+                vv_o.co.x = h_ctr.x
+                v_mir_v[vv_o.index] = vv_o
+            else:
+                v_mir_v[vv_o.index] = bm_v.verts.new(Vector((2.0 * h_ctr.x - vv_o.co.x, vv_o.co.y, vv_o.co.z)))
+        for fo_v in orig_vf:
+            mvs_v = [v_mir_v[v.index] for v in reversed(fo_v.verts)]
+            try:
+                fm_v = bm_v.faces.new(tuple(mvs_v))
+                fm_v.smooth = True
+                fm_v.material_index = fo_v.material_index
+                for lm_v, lo_v in zip(fm_v.loops, reversed(list(fo_v.loops))):
+                    lm_v[uv_v].uv = lo_v[uv_v].uv.copy()
+            except ValueError:
+                pass
+        bmesh.ops.remove_doubles(bm_v, verts=list(bm_v.verts), dist=0.0008)
+        if _pass_mir == 0:
+            # Smooth lateral outer wings (`|x - h_ctr.x| > 0.062`) to melt any curled corner hook flush into the visor arch
+            wing_vs = [v for v in bm_v.verts if abs(float(v.co.x) - h_ctr.x) > 0.062]
+            for _ in range(18):
+                bmesh.ops.smooth_vert(bm_v, verts=wing_vs, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            for vw in wing_vs:
+                dx_w = float(vw.co.x) - h_ctr.x
+                if abs(dx_w) > 0.083:
+                    vw.co.x = h_ctr.x + math.copysign(0.083, dx_w)
 
     for pin_i, sgn_v in enumerate((-1.0, 1.0)):
         pin_m = (
-            Matrix.Translation(pivot_h + Vector((sgn_v * 0.096, -0.008, -0.002)))
+            Matrix.Translation(pivot_h + Vector((sgn_v * 0.086, -0.006, -0.002)))
             @ Matrix.Rotation(math.radians(90.0), 4, 'Y')
         )
-        ret = bmesh.ops.create_cone(bm_v, cap_ends=True, cap_tris=False, segments=14, radius1=0.0085, radius2=0.0085, depth=0.008, matrix=pin_m)
+        ret = bmesh.ops.create_cone(bm_v, cap_ends=True, cap_tris=False, segments=14, radius1=0.0055, radius2=0.0055, depth=0.005, matrix=pin_m)
         pin_faces = {f for v in ret['verts'] for f in v.link_faces}
         u_base = 0.840 + pin_i * 0.045
         for fp in pin_faces:
