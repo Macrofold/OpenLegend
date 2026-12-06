@@ -139,6 +139,8 @@ The early integrated slice must give bodily experience, social contact/belonging
 
 Mixed experiences are allowed. A character can enjoy working with someone and still resent an earlier slight, be fed but lonely, be tired and proud, or value a group while wanting an afternoon alone. Do not collapse these into one happiness score. Satisfaction can reduce the urgency of one pursuit while another concern persists.
 
+The [NPC behavior collection](../features/npc-behavior/README.md) applies these authorship rules to matched situations with five different residents.
+
 ## Context as the character's current perspective
 
 ### A world window and a salient inner life
