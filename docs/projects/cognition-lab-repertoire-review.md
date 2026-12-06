@@ -96,7 +96,7 @@ Separate three judgments: did the engine admit and perform a valid action; did t
 
 ## Repertoire-derived episode cards
 
-These are reusable authoring recipes and a coverage bank. The initial usable preset is the normal world opening specified by the feature document; this list does not require twelve separate polished scenarios, new game mechanics, or a mandatory tour. An implementer uses the recipe only after its required native operations are available. The existing [complete character flows](compelling-characters-feature-spec.md#complete-behavioral-flows) and [episode evaluation](intelligent-simulation-evaluation-feature-spec.md#the-episode-not-the-preferred-answer) retain their acceptance criteria.
+The [NPC casebook’s play-throughs](../features/npc-behavior/play-throughs.md) illustrate how people’s choices can carry into the next encounter. The recipes here retain their original study questions, prerequisites and repertoire mappings. The initial usable preset is the normal world opening specified by the feature document; this list does not require twelve separate polished scenarios, new game mechanics, or a mandatory tour. An implementer uses the recipe only after its required native operations are available. The existing [complete character flows](compelling-characters-feature-spec.md#complete-behavioral-flows) and [episode evaluation](intelligent-simulation-evaluation-feature-spec.md#the-episode-not-the-preferred-answer) retain their acceptance criteria.
 
 ### E01 — One invitation, different people
 
@@ -195,6 +195,8 @@ These are reusable authoring recipes and a coverage bank. The initial usable pre
 **Stopping and scope.** End when the selected finite objective or observation interval ends. Do not force a new quest, productivity increase, promotion or relationship change. A multi-year return, teaching progression or public celebration requires its native owners; a narrower supported return conversation can examine continuity first. Sources: ACR-198, HMY003, HMY118, HMY158, HMY238, INS-292, ECON-195, ECON-221, ECON-222; [CE-F05](compelling-characters-feature-spec.md#ce-f05--meaningful-repetition-versus-perseveration).
 
 ## Native follow-up situations
+
+Find each named opening and its recorded comparison in the [NPC casebook’s evidence index](../features/npc-behavior/lab-evidence.md). The preparation details below apply to this study.
 
 These six situations add three matched controls to the [behavior study](cognition-lab-behavior-study.md), rather than replacing its thirty cases. They use the unchanged [study characters](../worlds/base/cognition-lab-characters.md), ordinary Lab authoring, actual possessions and native speech/actions. The saved origins have passed native readback; this is not model-quality or autonomous-behavior evidence. N01/N08 use the study's [year-old histories with 200 intervening memories](cognition-lab-behavior-study.md#old-histories-and-matched-controls).
 

@@ -2,7 +2,7 @@
 
 **Status: local implementation and bounded follow-through complete; wider model selection and sustained behavioral acceptance remain open. Updated 2026-11-01 20:00 UTC.** This plan applies the existing [Lab feature specification](cognition-lab-feature-spec.md#10-comparison-and-character-quality-workflow) and [technical design](cognition-lab-tech-design.md#16-qualification-contracts). [CL13](../maintainers/cognition-lab.md#cl13--bounded-live-model-and-behavior-iteration) owns the study; [CE05](../maintainers/character-experience.md#ce05--integrated-character-quality-and-complete-cost-qualification), CTR10 and the [episode evaluation design](intelligent-simulation-evaluation-feature-spec.md) retain broader acceptance. The October 26 round had a $100 aggregate ceiling and eight working hours; the October 27 follow-up has its own stated scope and ceiling below. Model defaults and action thresholds remain unchanged. The [current execution report and complete matrix](../verification/cognition-lab-native-model-study.md) distinguish original selections, operating alternatives, actual provider invocations and unobserved cells.
 
-For further situations and five-person comparisons, see the [NPC behavior specification](../features/npc-behavior/README.md).
+The [study ID index](../features/npc-behavior/lab-evidence.md) lists all the recorded openings and controls and points to related experiences in the [playable casebook](../features/npc-behavior/README.md). This study preserves the experiment as conducted.
 
 ## Prompted old-memory recall — November 1, 2026
 

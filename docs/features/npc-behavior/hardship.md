@@ -1,109 +1,81 @@
 # Seed, wages and a roof through winter
 
-[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
-
-Play each group over time or use an opening on its own. Across a season, carry forward the food, obligations, shelter and people who remain. A field left bare has no crop to divide. If hunger or exposure costs someone the strength to work or their life, the household must face that loss when it happens.
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
 
 ## Bread before sowing
 
 ### S165. The seed bin at suppertime
 
-The household has gone to bed hungry twice. The crofter checks the cupboard and finds only their two sacks of barley, each just enough to sow one prepared strip. A pot tonight would use some of one sack. The neighbors across the lane once fed them and are home.
+_Feed a family tonight and come back in spring to see how much of their field they can sow._
 
-**Five plausible responses.** **Eda** puts barley on to cook and measures what remains for sowing. **Bram** crosses the lane and asks for supper, swallowing some pride. **Iven** keeps both sacks shut for tonight despite the complaints. **Neri** offers a little seed to the neighbors in exchange for several prepared meals. **Sol** cooks barley for the household and takes a bowl to the people who once fed them.
+After two hungry nights, the crofter has barley for sowing and little else. They can cook some, knock on a neighbor’s door or keep the seed. A player who brings supper can sit down and eat with them. If the household draws on the seed, the spring offer of a merchant’s grain for half the crop is worth considering. The crofter can bargain, sow a smaller strip, accept a gift or leave land idle. At harvest the family might invite the neighbor who fed them to glean. A family with food through the winter can turn up at someone else’s door carrying a loaf.
 
-**Change and observe.** Change only whether the crofter finds enough cooked beans for everyone when they check the shelf. At supper check whether anyone asked the neighbors, who actually ate and who went hungry again. Count the seed left at sowing time.
+### S199. Who puts the first sack in the winter store?
 
-### S166. Seed in return for part of the crop
+_Help establish a common store and meet the first family that draws on it after a crop fails._
 
-The crofter has too little seed for a prepared strip. A merchant offers the missing seed for half the grain from the whole strip’s sheaves at harvest. A failed crop pays nothing. Loose ears left for gleaners are excluded. A neighbor keeps a reserve in case their own crop starts poorly. Leaving part bare saves labor and costs whatever it might have yielded.
+A grower would like a new coat. Selling their spare grain would pay for it. A neighbor offers their dry loft for a winter reserve open to any hungry household, including people with nothing to put in. The grower can keep the grain, contribute or ask for terms they trust. A player can bring stock, offer a building, or ask to buy some of the grain for a household the keeper has turned away. Those who put food in still have to decide whom to trust with the key. In winter someone can find a warm welcome, an empty loft, or grain piled high behind a locked door. A successful store can feed people for an ordinary winter and be worth filling again.
 
-**Five plausible responses.** **Eda** takes the merchant’s terms to keep the strip working. **Bram** asks the neighbor to sow the strip with them and share the work and grain. **Iven** sows what the household owns and leaves the rest bare. **Neri** tries to secure the neighbor’s seed by falsely saying the merchant has withdrawn. **Sol** asks whether the neighbor can spare any and accepts that their own household may need it.
+### S167. The salmon come back
 
-**Change and observe.** Change only the merchant’s share from half to three quarters. Trace any gift or bargain through the seed actually sown and the claim on that strip’s crop. A household that kept its seed in S165 reaches this date with a crop to sow.
+_Watch the first salmon swim upriver through a channel you reopened, then decide how to share the catch with people farther inland._
 
-### S167. Who gets to glean?
+In a river where salmon run from the sea, fish have begun to pass the old blockage. Downstream fishers who lived through a lean winter want to set their nets while the run lasts. An upriver fisher arrives hoping to show their grandchild a salmon in the home pool for the first time. The fishers can net the whole channel or leave part of it open. A trader willing to exchange a sack of grain for a few fish could make a smaller catch worth taking. A player can fish with them, watch from the bank, or travel upriver to see which pools the fish actually reach. If salmon make it to the home pool, you can be there when the fisher shows their grandchild where to look.
 
-The last sheaves are bound. Any promised crop share comes from them. Until the grower calls the harvest finished, only the household can gather loose ears. Afterward anyone may glean. The grower sees enough loose grain for several loaves and a neighbor waiting with an empty basket. Both know the custom.
+### S168. A cow winters over the ridge
 
-**Five plausible responses.** **Eda** marks the last sheaves for threshing, then opens the strip. **Bram** calls the end early and invites the neighbor home for the first loaf. **Iven** keeps gathering while the household still has so little put away. **Neri** delays the call and reserves the richest patch for their own household to gather first. **Sol** opens the strip and gathers alongside the neighbor, offering to split what they pick up.
+_Take in a dairy farmer’s favorite cow for a hard winter and be at the gate when the herd goes back out to grass._
 
-**Change and observe.** Change only the loose grain remaining to a single handful. Follow the grain into baskets, the mill and the first baking. Who gets to eat the first loaf? Someone with a bare strip can try gleaning on another grower’s terms.
+Rain spoiled much of the hay this household cut. The farmer can sell a cow while buyers are in town, but wants her back with the herd in spring. A neighbor over the ridge has dry hay and an empty stall and would take cheese from the next season in return. You can winter the cow, buy her, bring enough feed for her to stay, or let the two neighbors make their own bargain. Come spring, a host who has grown fond of the cow can offer to buy her. The farmer who lent her can decline and lead her home. A farmer who sold her would have to ask the buyer. If the neighbors agreed on cheese, the first rounds from the dairy have a home over the ridge.
 
 ## When the grain cart stops
 
-### S168. An empty collar at the mill
-
-The carrier finds their only ox dead at the mill. Six sacks of rye wait on their cart, two for each of three households. Each sack is a porter’s load. The miller offers dry storage. Earlier the carrier heard a neighbor offer their ox for one day at a price equal to all three delivery fees.
-
-**Five plausible responses.** **Eda** goes to hire the ox, willing to finish the job without earnings. **Bram** takes the collar home and goes door to door to tell the customers what happened. **Iven** puts the sacks in the mill before seeking another team. **Neri** tells the buyers the mill held back their grain, hoping to gain time to find cheaper help. **Sol** carries one sack to a household that would otherwise be waiting for its meal.
-
-**Change and observe.** Change only whether the carrier was in earshot when the neighbor offered the ox. The miller heard in both starts. Follow any inquiry, actual hire, grain delivered and lost income. A customer who learns of the death can still hire someone else.
-
 ### S169. One sack before the mill closes
 
-Some sacks remain at the mill. A baker offers a coin for delivery of their sack. A household with an empty meal bin asks for its own sack and can pay the porter only later. The local laborer can carry one before the mill closes or earn a coin turning hay. A second porter is home with two small children and can leave only if someone they trust takes over. Both porters know the offers and who owns the sacks.
+_Get a family’s grain home for supper while the porter still has a chance to earn today’s wage._
 
-**Five plausible responses.** **Eda** carries for the hungry household and takes the risk of going unpaid. **Bram** takes one sack and calls for a volunteer from the hay crew to carry the other. **Iven** takes the certain hay wage their household needs. **Neri** takes the baker’s coin and leaves the trip on credit for someone else. **Sol** offers to stay with the children while the second porter chooses which job to take.
-
-**Change and observe.** Change only whether a trusted sitter is already there caring for the children. Check who looked after them, which sacks arrived, who paid, who earned a wage and who missed a meal. If the cart delivered everything in S168, leave these workers free for the hay or their own day.
+The baker can pay for a delivery now. Another household owns its sack at the same mill, has nothing else for supper, and can pay tomorrow. The porter has time for one trip on foot before the mill closes. The haying crew offers a sure wage today. Another porter would gladly work if someone they trust stayed with the children. A player can carry the family’s sack, take the children for the afternoon if invited, or lend the delivery money. With a cart they can deliver for either customer or both in one trip. Each customer decides who may take their own sack. If the sacks are already home, visit the people baking or earning their wages. Nobody needs to repeat the journey.
 
 ### S170. Sell the cart or make another season of it?
 
-At the next market the carrier still has the cart and no ox of their own. A wheelwright offers enough for it to buy a month’s food. Two farms want grain hauled on alternate market days. One offers its ox on its days for free carriage, leaving space for paying loads. The other has yet to offer its ox. The buyer wants an answer today.
+_Become the first paying customer on a carrier’s new route, or buy the cart that lets them leave the trade._
 
-**Five plausible responses.** **Eda** keeps the cart and starts with the one firm offer. **Bram** seeks paying customers at the market before turning down the sale. **Iven** takes the food money and starts looking for other work. **Neri** holds out for a haulage fee as well as the use of each ox. **Sol** offers a first trip and asks the households to reconsider after seeing what the work costs.
-
-**Change and observe.** Change only whether the second farm has committed its ox on the same terms. At the following markets trace who owns the cart, which animals turn up, which loads earn money and whether the carrier finds work on idle days.
+The carrier has lost their ox. Small loads still move by hand, but their old bulk grain run no longer pays. A wheelwright wants the cart. Two farms want regular trips to market and one will lend an ox in exchange for carriage. The carrier can see what else people need moved, try one trip with a borrowed animal, sell the cart or find a paying route with lighter loads. A player’s first order can help get the route started. At the next market the carrier might be looking for return cargo, arriving on foot for a different job, or selling goods from a farm that used to miss market altogether.
 
 ## A winter away from home
 
+### S166. A fire on the street where you live
+
+_Help save a street you know, or come back after the fire and find the people whose homes and work have moved._
+
+Before dawn, smoke is coming from the sail loft where the sailmaker and their partner live. The sailmaker can raise the alarm while a neighbor wakes the people next door. A boat owner can help someone get clear, move their boat, or give the couple a berth for the night. If you or a neighbor put out the fire while it is small, people can sleep at home. If it spreads, get people clear, offer shelter or help save what can still be reached. With the cloth saved, the sailmaker can borrow another bench and finish the sail. If the cloth burned, the customer can wait, buy elsewhere or bring another length. On your next walk somebody might be back in their own doorway, working down the street or gone to live with kin.
+
 ### S171. A dry bed leaves the loom idle
 
-With one wall of their cottage down after a flood, the weaver’s household reaches town with their loom and bedding. The hall keeper offers everyone dry pallets through winter and storage for the loom, but no working floor. A fuller offers a room big enough to sleep and weave in. One week’s rent would take the family’s food money.
+_Give a displaced weaver a place to work and return to find their cloth for sale in your street._
 
-**Five plausible responses.** **Eda** takes the pallets and goes to ask who has work they can do without the loom. **Bram** offers the fuller a piece of cloth for the first week instead of cash. **Iven** secures a pallet for themself and checks whether the others have beds. **Neri** risks the food money on the room and seeks an advance from a customer. **Sol** puts the loom in storage and offers the other residents a hand carrying bedding into the hall.
-
-**Change and observe.** Change only whether the hall also has a vacant work bay the keeper offers for the first week. Follow where each person sleeps, who has the loom, what they eat and whether anyone actually gets paid before the next rent falls due.
-
-### S172. The cloth is due while a relative lies ill
-
-The weaver’s household has one dry room. A relative too ill to work asks to lie by the hearth. Their bedding there would fill the space the weaver needs to finish a paid length of cloth by dusk. The buyer pays on delivery and may buy elsewhere after dusk. A neighbor offers a bed next door. The sick person can answer. Next week’s rent or meals depend on this payment.
-
-**Five plausible responses.** **Eda** asks the buyer for another day and stays with the relative while waiting for an answer. **Bram** brings the buyer to see the unfinished cloth and asks for part payment. **Iven** prepares the hearth for the relative even if the order is lost. **Neri** presses the relative to take the neighbor’s offer so work can go on. **Sol** asks what company the relative wants and offers to go with them if they choose the neighbor’s bed.
-
-**Change and observe.** Change only the agreed deadline from dusk to two days later. Follow where the relative rests, who is present, how much cloth gets finished and what happens at rent day or the next meal if the payment falls short. If the loom stayed in storage in S171, that order needs a working floor first.
+The river has brought down a cottage wall. The family has dry beds at the town hall and the loom is safe, but the weaver has nowhere to set it up. A fuller offers working space for rent. The weaver can promise cloth, risk a week’s food money, take another job or ask around. A player can lend a room or make space in a building of their own. If the weaver likes the arrangement, they can move in and start weaving as soon as the space and loom are ready. Who buys the first length of cloth can give the weaver a reason to stay.
 
 ### S173. Seats on the spring cart
 
-At the thaw the weaver finds that neighbors have rebuilt the cottage wall. Two rooms are habitable. Town has customers and a room for rent. Saturday’s cart offers the household seats home and space for the loom. The relative who used to help set up the loom died over winter. The weaver attended the burial.
+_Reopen the way home and discover which people miss their old village and which have found a life they want to keep._
 
-**Five plausible responses.** **Eda** seeks an order in the village before moving their work back. **Bram** invites town friends to supper and retells the relative’s worst joke with affection. **Iven** stays near customers they trust and sends word home. **Neri** asks the fuller for better terms now they can leave. **Sol** invites the household to see the rooms and lets each person choose where to live.
-
-**Change and observe.** Change only whether the carter has space for the loom. The seats remain available. A month later, who lives where, who can earn, and who has sat down to a meal together? In continuing play, a surviving relative can make their own choice. For someone missing, follow what the family actually learns.
-
-## Illness, death and changed work
-
-### S174. A fever on the morning of the hiring fair
-
-A day laborer wakes feverish. The cloth hall pays only people who turn up and work. Last week the laborer saw a sick neighbor sent home unpaid. They feel able to work today and know their household has no money for tomorrow’s meal. At the hall the master asks whether they can take a place beside the other workers. Nobody there has learned about the fever.
-
-**Five plausible responses.** **Eda** discloses the fever privately and asks for an outside job. **Bram** accepts a place, making light of how they feel. **Iven** goes home rather than risk bringing trouble to familiar households. **Neri** conceals the fever to secure the wage. **Sol** tells the others before they choose whether to share a bench, even if the master sends them away.
-
-**Change and observe.** Change only whether the laborer knows the hall will pay today's full wage if they stay home sick. Follow who works, who covers the day, what each household can buy and whom the laborer tells. Feeling feverish is the evidence available. Later sickness, its cause and recovery each need their own basis in the selected world.
+At the thaw, displaced households hear that homes in the village are habitable again. A repaired crossing, a path the player found, or the ordinary spring cart can take people back. The weaver wants to see their cottage. Someone in the family now has steady work in town. They might move together, visit for the day, keep two homes between them, or decline to go. A player can take a relative or the loom, visit the cottage first, or help a friend get settled in town. Come back for supper and see who made a home on each side of the river. If the cottage is still damaged, returning to mend it can be a visit in its own right.
 
 ### S175. The room above the cooperage
 
-After a parent dies, their fifteen-year-old has a bed for two nights with the parent’s friend. An aunt a day away has offered a home. The cooper across the lane offers room and board for a year’s apprenticeship. In this town the youth can decline either offer. The parent’s friend knows the parent wanted the youth to finish learning letters. The cooper has offered the friend paid work if they recruit this apprentice. The youth asks the friend to help them reach their aunt. Until someone accompanies them or finds a fare, they cannot make the journey.
+_Help a bereaved teenager get to the home they choose, and visit once they have had time to make a life there._
 
-**Five plausible responses.** **Eda** offers to go along, at the cost of a workday. **Bram** asks at the market for a fare, risking public attention the youth may dislike. **Iven** asks the aunt to come, keeping the youth near familiar doors for another night. **Neri** urges the apprenticeship hoping to earn the promised pay. **Sol** helps the youth find out whether lessons could continue at the aunt’s home.
-
-**Change and observe.** Change only the youth’s expressed wish to staying with the cooper. Both offers and their terms stand. Who hears what the youth chose, who actually travels, and where are they sleeping and learning a week later? Someone may offer a third arrangement or withdraw an unaccepted offer. Missing a parent can coexist with wanting a different future from the one that parent had in mind.
+The youth is staying with their late parent’s friend. Their aunt offers a home a day away. The cooper offers a room and an apprenticeship nearby. Under local custom the youth can choose, and they ask for help getting to their aunt. The friend may escort them, send word so the aunt can come, or press the apprenticeship because the cooper offers a recruiting fee. A player can provide a fare, accompany them, or help them ask about the work if they are curious. If the youth changes their mind, the people offering a home get to answer for themselves. On a later visit they might introduce a cousin, show a barrel they made or ask for help leaving an arrangement that suited them less than they hoped.
 
 ### S176. A living changes after an injury
 
-A millwright has returned with a lasting change to their grip. They can identify faults and lay out new work, but can no longer lift the wheel sections as before. Two apprentices have seen this. A village offers the millwright the full fee for an urgent repair, assuming they can still do all the work. One apprentice is qualified to lift and fit the sections. Both the apprentice and the village can refuse changed terms.
+_Work alongside an injured millwright and an apprentice who can take on their first paid repair as a partner._
 
-**Five plausible responses.** **Eda** names what they can do and offers a joint price. **Bram** takes the commission, reluctant to lose standing, then has to persuade someone to share the work. **Iven** declines the deadline and offers to mark the plans. **Neri** tries to collect the full fee while calling the qualified apprentice’s labor part of their training. **Sol** invites the apprentice to bid as partner and waits for an answer.
+The millwright can hear what is wrong with a stalled wheel and lay out the repair, though their injured hand can no longer manage the heavy sections. An apprentice can fit them and wants a share of the fee. The millwright might offer a partnership, ask the player to do the lifting, or try to claim the whole commission and treat the apprentice’s work as unpaid training. The apprentice and the customer can each refuse. If someone else fixes the mill, it runs and the commission is gone. If the pair put it right together, the next villager can seek out the apprentice by name or ask the millwright for a diagnosis.
 
-**Change and observe.** Change only whether the village already knows the millwright’s present capabilities. Keep their injury, the deadline and the original offer fixed. Check who actually earns a fee, whose work makes a turning wheel possible and whom villagers seek for the next repair. A refusal today can preserve skill, pride or a relationship the millwright still wants to use tomorrow.
+### S198. A meal for the person who can leave
+
+_Share the last meal at a snowbound lodge and decide whether to stay with someone you love or go for help yourself._
+
+The cart road is closed. A relative at the lodge is too weak for the footpath over the pass. A neighbor offers to carry word to a relief cart due on the far side at dusk and asks to take the last portion. The relative can ask to eat now or urge the neighbor to take it. The food can be split. A player can go in the neighbor’s place, stay, bring other provisions or take the party out by a route they know is passable. Someone who reaches the cart can ask its crew to carry food back along the footpath. The relative can eat when help arrives. If the cart is late, the messenger may have to choose between waiting for food and getting back to the relative tonight.
