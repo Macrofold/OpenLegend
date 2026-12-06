@@ -6,7 +6,7 @@ Open Legend is a game. Choose situations worth playing, witnessing, or coming ba
 
 **Before writing the scene or its variations, say in one sentence what a player would be glad the game lets them do, discover, or witness. If the best answer is “an NPC could react realistically,” drop the premise.** Apply the same test to existing scenarios. The casebook can get shorter. A familiar face, curiosity about a rival, a chance to discover somewhere new, or the pleasure of seeing a friend succeed can all be enough.
 
-A dinner guest glimpses a riddle's answer and has to decide whether to pretend to solve it. Drop that premise. It takes a staged accident and several people's assumptions just to put a minor point of etiquette in play. Consider a resident meeting their brother's killer at the market after personally promising the killer safe passage. The player can understand at once what it costs the resident to keep the peace, and other traders have reason to care whether the guarantee holds. An unusual encounter earns its place when the experience is worth the setup. [The spoiled riddle](social.md#s14-winning-would-spoil-the-riddle) · [Safe conduct at the market](conflict.md#s197-meeting-a-brothers-killer-under-safe-conduct)
+A dinner guest glimpses a riddle's answer and has to decide whether to pretend to solve it. Drop that premise. It takes a staged accident and several people's assumptions just to put a minor point of etiquette in play. Consider a resident meeting their brother's killer at the market after personally promising the killer safe passage. The player can understand at once what it costs the resident to keep the peace, and other traders have reason to care whether the guarantee holds. An unusual encounter earns its place when the experience is worth the setup. [Safe conduct at the market](conflict.md#s197-meeting-a-brothers-killer-under-safe-conduct)
 
 In the [mill scenario](hardship.md#s169-one-sack-before-the-mill-closes), the baker is a customer. The local porter makes the choice. The baker can pay today, a household that needs its grain can pay later, and the porter can earn a sure wage elsewhere. A player can want the porter to earn a living and the family to eat. Those interests give someone a reason to stop and help.
 
@@ -24,19 +24,19 @@ Picture the player performing the action. Which part do they want to spend time 
 
 Include a real-world complication when the player gains something they can perceive, such as an interesting decision or a satisfying skill to master. An ordinary cart should roll when one person pulls it. **Do not require an NPC to steady it.** Leave pebbles tipping the cart and slightly uneven loads throwing it off balance out of the simulation. The useful question about a delivery can be who gets the goods and what that makes possible. Adding a second operator solely to manage balance makes that choice harder to act on.
 
-Apply the same restraint to etiquette, memory, and misunderstandings. **What would the player lose if the game passed over this detail?** A host can welcome a visitor without a scenario about dry stockings, where the boots go, and what the guest infers about customs at the next house. A soaked traveler can get dry without asking the game to distinguish a movable folding screen from one fixed to the floor. Let those visits get on with whatever brought the people there. [Boots at the door](community.md#s21-a-rule-at-someone-elses-door) · [The folding screen](livelihood.md#s44-wet-clothes-and-a-folding-screen)
+Apply the same restraint to etiquette, memory, and misunderstandings. **What would the player lose if the game passed over this detail?** A host can welcome a visitor without a scenario about dry stockings, where the boots go, and what the guest infers about customs at the next house. A soaked traveler can get dry without asking the game to distinguish a movable folding screen from one fixed to the floor. Let those visits get on with whatever brought the people there.
 
 ## Think bigger about what can change
 
 Across the casebook, give decisions consequences a player can experience at scales from a person to a world. Imagine coming back later. Who can now go somewhere, do something, or meet someone they couldn't before? Who lost an opportunity? The following examples illustrate the range.
 
-| Scale | A consequence someone could discover |
-| --- | --- |
-| Person | Someone helps with a delivery. A family eats that evening and the porter can still earn a wage. |
-| Town | A ferry reopens. A child runs down to meet a grandparent who can visit from the other bank again. |
-| City | Vendors win the right to sell in the central square. On a later visit, the player can buy from a familiar seller where guards once drove them away. |
-| Region | Rival towns agree to safe passage. Caravans return to settlements they had bypassed, and the player can cross the old front with one. |
-| World | A crew establishes a route between continents. Later, travelers from the far shore arrive in familiar ports with purposes of their own. |
+| Scale  | A consequence someone could discover                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Person | Someone helps with a delivery. A family eats that evening and the porter can still earn a wage.                                                     |
+| Town   | A ferry reopens. A child runs down to meet a grandparent who can visit from the other bank again.                                                   |
+| City   | Vendors win the right to sell in the central square. On a later visit, the player can buy from a familiar seller where guards once drove them away. |
+| Region | Rival towns agree to safe passage. Caravans return to settlements they had bypassed, and the player can cross the old front with one.               |
+| World  | A crew establishes a route between continents. Later, travelers from the far shore arrive in familiar ports with purposes of their own.             |
 
 One changed life can carry a whole scenario. Look across the collection for a wider range of ambition, including lasting gains, discoveries, and things people build together.
 
