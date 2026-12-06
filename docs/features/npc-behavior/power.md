@@ -20,7 +20,7 @@ The collector accepted the one sack due on the miller’s load. The collector co
 
 A miller sees a carter go unpaid after a collector takes the carters’ grain. Three millers own a wheel apiece. Each can grind today. The district has no flour in reserve. The witness can afford one idle day. Nobody has proposed a stoppage.
 
-**Five plausible responses.** **Eda** grinds the grain already promised to customers and declines another load from the collector. **Bram** stops their wheel and calls for the others to follow. **Iven** keeps grinding because households need bread tonight. **Neri** offers to grind for customers of any mill that stops. **Sol** offers flour from their own share and asks if the carters want others involved.
+**Five plausible responses.** **Eda** grinds for households that bring their grain and declines the collector’s business. **Bram** stops their wheel and calls for the others to follow. **Iven** keeps grinding because households need bread tonight. **Neri** offers to grind for customers of any mill that stops. **Sol** offers the carters a share of what they grind today and asks whether they want others involved.
 
 **Change and observe.** Change only the district’s known flour reserve to two days’ supply. Other millers decide whether to join, take business or help the carters another way. Next morning count working wheels, wages and bread delivered. A person can support the carters and still keep grinding.
 
@@ -36,7 +36,7 @@ The steward offers silver for whoever names the person who stopped a mill. The w
 
 A retainer saw their captain take grain the carters had earned. At dawn their term ends. They can seek renewal, go home or seek service with a rival at the same wage. Their pay for this term is still due.
 
-**Five plausible responses.** **Eda** lays down the captain’s colors and claims the pay owed. **Bram** seeks a place with the rival and asks to be received in public. **Iven** seeks renewal with the captain whose pay has reliably fed their household. **Neri** offers to stay if the captain gives them the collector’s better-paid post. **Sol** leaves service and offers the carters company when they seek their grain.
+**Five plausible responses.** **Eda** lays down the captain’s colors and claims the pay owed. **Bram** seeks a place with the rival and asks to be received in public. **Iven** seeks renewal because the work and people are familiar. **Neri** offers to stay if the captain gives them the collector’s post with a raise. **Sol** leaves service and offers the carters company when they seek their grain.
 
 **Change and observe.** Change only the agreed end of the retainer’s term to next month. Someone may still walk away and face a claim of desertion. Follow which lord learns of the departure or offer and from whom. Who takes the retainer into service, if anyone? The next morning, who gets paid and who turns up at the old post?
 
@@ -104,6 +104,6 @@ Weeks into peace, a former retainer rents a stall to mend harness, a trade open 
 
 After the truce, former opponents and displaced families share a feast. Skittles and a ball lie unused in the yard. The resident sees their old playing partner, who served the other lord. Some people came only to eat.
 
-**Five plausible responses.** **Eda** sets up the pins and practices alone until someone asks for a turn. **Bram** challenges the old partner and makes a performance of missing. **Iven** watches from the food stall and can join once the game feels familiar. **Neri** picks two former opponents for their skill, leaving out an old ally who expected a place. **Sol** offers a newcomer their first throw and waits to see if they want it.
+**Five plausible responses.** **Eda** sets up the pins and practices alone until someone asks for a turn. **Bram** challenges the old partner and makes a performance of missing. **Iven** watches from the food stall and can join once the game feels familiar. **Neri** tries to recruit their skilled former partner, even if an old ally takes offense. **Sol** offers a newcomer their first throw and waits to see if they want it.
 
 **Change and observe.** Change only the previous playing relationship. The two never played together. The other bowler is just as skilled and served the same lord. Follow who plays, who leaves and who comes back to set the pins tomorrow. People can share a good game and still refuse each other’s company afterward.

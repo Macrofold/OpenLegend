@@ -70,7 +70,7 @@ At the next market the carrier still has the cart and no ox of their own. A whee
 
 With one wall of their cottage down after a flood, the weaver’s household reaches town with their loom and bedding. The hall keeper offers everyone dry pallets through winter and storage for the loom, but no working floor. A fuller offers a room big enough to sleep and weave in. One week’s rent would take the family’s food money.
 
-**Five plausible responses.** **Eda** takes the pallets and goes to ask who has work they can do without the loom. **Bram** offers the fuller a piece of cloth for the first week instead of cash. **Iven** secures a pallet for themself and checks whether the others have beds. **Neri** risks the food money on the room and seeks an advance from a customer. **Sol** puts the loom in storage and offers the other residents a hand carrying bedding into the hall.
+**Five plausible responses.** **Eda** takes the pallets and goes to ask who has work they can do without the loom. **Bram** offers to weave cloth for the fuller in place of the first week’s cash rent. **Iven** secures a pallet for themself and checks whether the others have beds. **Neri** risks the food money on the room and seeks an advance from a customer. **Sol** puts the loom in storage and offers the other residents a hand carrying bedding into the hall.
 
 **Change and observe.** Change only whether the hall also has a vacant work bay the keeper offers for the first week. Follow where each person sleeps, who has the loom, what they eat and whether anyone actually gets paid before the next rent falls due.
 
@@ -78,7 +78,7 @@ With one wall of their cottage down after a flood, the weaver’s household reac
 
 The weaver’s household has one dry room. A relative too ill to work asks to lie by the hearth. Their bedding there would fill the space the weaver needs to finish a paid length of cloth by dusk. The buyer pays on delivery and may buy elsewhere after dusk. A neighbor offers a bed next door. The sick person can answer. Next week’s rent or meals depend on this payment.
 
-**Five plausible responses.** **Eda** asks the buyer for another day and stays with the relative while waiting for an answer. **Bram** brings the buyer to see the unfinished cloth and asks for part payment. **Iven** prepares the hearth for the relative even if the order is lost. **Neri** presses the relative to take the neighbor’s offer so work can go on. **Sol** asks what company the relative wants and offers to go with them if they choose the neighbor’s bed.
+**Five plausible responses.** **Eda** asks the buyer for another day and stays with the relative while waiting for an answer. **Bram** invites the buyer to see the unfinished cloth and asks for part payment. **Iven** prepares the hearth for the relative even if the order is lost. **Neri** presses the relative to take the neighbor’s offer so work can go on. **Sol** asks what company the relative wants and offers to go with them if they choose the neighbor’s bed.
 
 **Change and observe.** Change only the agreed deadline from dusk to two days later. Follow where the relative rests, who is present, how much cloth gets finished and what happens at rent day or the next meal if the payment falls short. If the loom stayed in storage, first establish a work floor and an accepted order. If the hall gave the family a separate work bay, bedding leaves it free. Carry forward only the time spent caring and the actual rent or food still owed.
 
@@ -86,7 +86,7 @@ The weaver’s household has one dry room. A relative too ill to work asks to li
 
 At the thaw the weaver finds that neighbors have rebuilt the cottage wall. Two rooms are habitable. Town has customers and a room for rent. Saturday’s cart offers the household seats home and space for the loom. The relative who used to help set up the loom died over winter. The weaver attended the burial.
 
-**Five plausible responses.** **Eda** seeks an order in the village before moving their work back. **Bram** invites town friends to supper and retells the relative’s worst joke with affection. **Iven** stays near customers they trust and sends word home. **Neri** asks the fuller for better terms now they can leave. **Sol** invites the household to see the rooms and lets each person choose where to live.
+**Five plausible responses.** **Eda** seeks an order in the village before moving their work back. **Bram** asks the carter for a seat and invites town friends to supper before leaving, where they retell the relative’s worst joke. **Iven** stays near customers they trust and sends word home. **Neri** asks the fuller for better terms now they can leave. **Sol** invites the household to see the rooms and lets each person choose where to live.
 
 **Change and observe.** Change only whether the carter has space for the loom. The seats remain available. A month later, who lives where, who can earn, and who has sat down to a meal together? In continuing play, a surviving relative can make their own choice. For someone missing, follow what the family actually learns. If the wall was never repaired, transport home still leaves the household needing shelter.
 
@@ -96,7 +96,7 @@ At the thaw the weaver finds that neighbors have rebuilt the cottage wall. Two r
 
 Snow has closed the cart road to a lodge. A footpath over the pass remains open. After days of scant food the resident owns one more portion, which can be divided. A relative too weak to make the journey asks for food. A neighbor offers to carry word to a relief cart over the pass and asks to take the portion. The cart is due there at dusk today. It might not arrive. All three know the route and the schedule. Nobody at the lodge has seen the cart today. The neighbor can choose to leave without the food, wait or change their mind on the way.
 
-**Five plausible responses.** **Eda** divides the portion and tells each person what remains. **Bram** gives the neighbor the whole portion and asks them to bring the driver back. **Iven** feeds the relative now rather than risk both a missed meal and a failed journey. **Neri** keeps the food and offers one of their own tools if the neighbor returns with help. **Sol** offers the food to the relative first and listens if the relative would rather the neighbor have it.
+**Five plausible responses.** **Eda** divides the portion and tells each person what remains. **Bram** gives the neighbor the whole portion and asks them to bring the driver back. **Iven** feeds the relative now rather than risk both a missed meal and a failed journey. **Neri** keeps the food and promises the neighbor a day’s work if they return with help. **Sol** offers the food to the relative first and listens if the relative would rather the neighbor have it.
 
 **Change and observe.** Change only the known date of the same cart to three days from now. Follow who eats, who can still travel, who carries the message, and whether any help makes it back. A small meal can buy time without restoring lost capacity. If the neighbor fails to return, people at the lodge may suspect abandonment even though they never saw what happened on the pass.
 
