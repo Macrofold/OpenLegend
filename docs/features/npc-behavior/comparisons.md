@@ -36,7 +36,7 @@ For a second opening, the neighbor turns back because the gate onto the bridge i
 
 ## Who takes the road with you?
 
-In the [cottage case](conflict.md#s122-the-companion-who-stays-at-the-cottage), compare the guide after the landholder offers to pay and the player agrees to clear the house. Every version of the guide has eaten at the family’s table, witnessed the winter rent payment and promised to guide the party across the pass. Clearing a cottage was outside that agreement. Each of the five has the same need for money. The day’s guiding wage and the landholder’s extra pay are separate offers.
+In the [cottage case](conflict.md#s122-the-companion-who-stays-at-the-cottage), compare the guide when the landholder offers to pay and the player agrees in the tenants’ hearing. Every version of the guide has eaten at the family’s table, witnessed the winter rent payment and promised to guide the party across the pass. Clearing a cottage was outside that agreement. Each of the five has the same need for money. The day’s guiding wage and the landholder’s extra pay are separate offers.
 
 | Guide | One choice the player could live with afterward                                                                                                                                            |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
