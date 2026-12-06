@@ -3,7 +3,7 @@
 
 Encodes OpenLegend's canonical Unreal Engine 5.8 character foundation architecture
 (`docs/production-workflows/art-flows/body-reference-family.md §3 & §7`,
-`docs/projects/ue5-body-foundation-upgrade-plan.md`):
+`docs/projects/ue5-character-and-wardrobe-master-plan.md` — NOTE: see Section 3 & 4 of that master plan before running or editing this module; `V10` donor-head NICP, `_fair_body_dihedrals`, `_calibrate_support_proportions`, `F050` Gaussian blobs, and `+7.4 mm` brief domes are superseded):
   - **MetaHuman Creator is a topology & rig donor ONLY — never a face likeness or proportion authority.**
     Never keep stock `MH_NeutralMale_Head` / `"Orlando"` as `F = 0` identity, never read retired Nov 11 Peacock
     arrays (`authoring-controls.npz`, `fits/*/headSkin.npz`, `donorRaw`, `donorRegistered`), and never warp a

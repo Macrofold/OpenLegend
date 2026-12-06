@@ -2,7 +2,7 @@
 
 Use one record at `art-direction/studies/<study-id>/README.md` ([naming](README.md#7-working-files-ids-and-records)) and link it from the [study index](../../../art-direction/studies/README.md). Adapt the outline below and omit fields that do not apply. Exact asset inventories stay in the existing storage catalogs and indexes; the record links them rather than inventing another schema.
 
-The record holds current state, not a diary: replace stale lines as the study moves on, and keep Mike's decisions and words.
+The record holds current state, not a diary: replace stale lines as the study moves on, and keep the Human Developer's decisions and words.
 
 ## Record outline
 
@@ -32,7 +32,7 @@ Keep every candidate, including rejected ones. Do not renumber after one is drop
 
 ### Decisions
 
-One line per decision point (A direction, B candidate, C acceptance) and per consequential correction: the date, what was chosen or sent back, by whom, and Mike's words when he gave them.
+One line per decision point (A direction, B candidate, C acceptance) and per consequential correction: the date, what was chosen or sent back, by whom, and the Human Developer's words when they gave them.
 
 ### Interpretations
 
@@ -63,7 +63,7 @@ provider job is not a qualified target export. See [Animation authoring](animati
 
 Observed strengths and defects, fit with the brief and look, play-check results, critique findings and what was fixed. Link the source/current comparisons and name remaining anatomical, construction, surface and source-to-export losses separately. Slider/handle counts and render counts do not establish likeness. For production checks, name the export revision, tool or viewer, and conditions. Keep visual judgment, export checks and runtime evidence distinct. For an AF07 handoff/check trial, name the affected checks repeated under the [repair map](../assets-and-animation.md#repair-map-and-downstream-effects) and the prior evidence that remains valid.
 
-**Cost:** balance before and after each paid batch, exact model IDs, request counts, dollar values (with the conversion used) and the running task total; mark unknowns. Note use of Mike's plan quotas (for example Claude Design) and his manual involvement.
+**Cost:** balance before and after each paid batch, exact model IDs, request counts, dollar values (with the conversion used) and the running task total; mark unknowns. Note use of the Human Developer's plan quotas (for example Claude Design) and his manual involvement.
 
 **Effort (for a production proof or method comparison):** hands-on work, provider wait/run time, meaningful repair passes and total elapsed time. Separate estimates from observations and do not add overlapping waits as though they were sequential labour. One successful character does not establish the cost of a varied, compatible population. Routine focused edits need no timing study.
 
@@ -73,6 +73,6 @@ The exact candidate or revision, available files, open decision and next stage. 
 
 ## Final message from a run
 
-Give Mike the comparison sheet or direct previews, candidate IDs, a short recommendation when useful, the cost, genuine gaps, and **one commit-pinned study record link** that a new thread can resume from. A local commit alone does not make a reachable link: push under existing authorization, or say plainly that the link is local only. For a two-route comparison, return one shared index link when a coordinator owns it; otherwise each route's record link.
+Give the Human Developer the comparison sheet or direct previews, candidate IDs, a short recommendation when useful, the cost, genuine gaps, and **one commit-pinned study record link** that a new thread can resume from. A local commit alone does not make a reachable link: push under existing authorization, or say plainly that the link is local only. For a two-route comparison, return one shared index link when a coordinator owns it; otherwise each route's record link.
 
 If publication is incomplete, say "not yet archived" and name the preserved working files and the access blocker. A study-only request ends with the saved study; selecting or implementing it is a separate requested continuation.

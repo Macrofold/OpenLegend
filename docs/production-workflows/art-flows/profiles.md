@@ -33,7 +33,7 @@ These checks judge whether art helps the game, independently of style. Run the o
 
 ## UI style
 
-**Scope:** the interface's materials and construction language: surfaces, frames, edges and ornament, plus the parts the brief lists. The accepted interface direction is named in [current direction at a glance](../../../art-direction/decisions.md#current-direction-at-a-glance); new interface art extends it unless Mike asks to explore a new direction. A new direction study is the only case that compares contenders.
+**Scope:** the interface's materials and construction language: surfaces, frames, edges and ornament, plus the parts the brief lists. The accepted interface direction is named in [current direction at a glance](../../../art-direction/decisions.md#current-direction-at-a-glance); new interface art extends it unless the Human Developer asks to explore a new direction. A new direction study is the only case that compares contenders.
 
 For each contender, or for an extension of the accepted direction, cover:
 
@@ -51,7 +51,7 @@ Use a few well-organized sheets with legible labels from a real text layer. Pres
 
 ## General style
 
-Produce a few coherent directions using the same representative subjects and viewing conditions. State shape, proportion, palette and value, material, edge and lighting rules, and show one meaningful variation that tests consistency. Explain the intended emotional effect and how it relates to the [current direction](../../../art-direction/decisions.md#current-direction-at-a-glance), or why it departs from it when Mike asked for that.
+Produce a few coherent directions using the same representative subjects and viewing conditions. State shape, proportion, palette and value, material, edge and lighting rules, and show one meaningful variation that tests consistency. Explain the intended emotional effect and how it relates to the [current direction](../../../art-direction/decisions.md#current-direction-at-a-glance), or why it departs from it when the Human Developer asked for that.
 
 Avoid replacing practical comparison with unrelated polished hero images. A concept's medium may differ from the game's finished look; the art direction says how. Production requires the specific reusable files requested: "a style" alone is not an asset family or a renderer specification. Route each requested asset through its [production recipe](production.md#3-finish-the-relevant-asset-types) or [3D models](3d-models.md).
 

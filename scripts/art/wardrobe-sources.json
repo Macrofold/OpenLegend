@@ -1,0 +1,381 @@
+{
+  "version": 1,
+  "ownerDoc": "docs/production-workflows/art-flows/wardrobe.md",
+  "planManifestDoc": "docs/projects/ue5-character-and-wardrobe-master-plan.md#23-pinned-wardrobe-and-armor-source-manifest",
+  "foundationManifest": "scripts/art/person_transfer/foundation-sources.json",
+  "hardPrerequisiteGate": "ZERO garment or armor authoring, retopology, draping, or UE5 import may start until ALL 9 body builds + the confirmed Column 1 canonical head pass matched Blender Cycles visual comparison and receive explicit chat approval from the Human Developer (Gate 1 in docs/projects/ue5-character-and-wardrobe-master-plan.md, overriding 1:00-8:00 AM quiet hours).",
+  "mannequinHeadIgnoreRule": "2D garment/armor concept sheets (kit-setA-*, g01..g04-setA-*, a01-setA-*, p01-setA-*) govern ONLY garment/armor silhouette, cut, drape, and materials; body proportions and the fixed canonical Column 1 head come strictly from the owner-approved 9-body foundation in scripts/art/person_transfer/foundation-sources.json (authoritativeUe5Sources).",
+  "outfits": {
+    "wayfarer": {
+      "kitVisualTargets2D": [
+        {
+          "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/kit-setA/kit-setA-front.png",
+          "bytes": 4010429,
+          "sha256": "f90a128817037e8446cdbdd854c4d52d7e55ff2547f82e1701d1e1b1a344b279"
+        },
+        {
+          "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/kit-setA/kit-setA-left.png",
+          "bytes": 3075701,
+          "sha256": "3fa216d03cfb2055863a33eef1b58966566d8f347c8832dbfc9edd5cfdb0614e"
+        },
+        {
+          "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/kit-setA/kit-setA-back.png",
+          "bytes": 4644313,
+          "sha256": "c1cdbac452f107f9013718eaa5d4934a321470a3981b3cb1225a1b88cd8edfcc"
+        },
+        {
+          "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/kit-setA/kit-setA-front34.png",
+          "bytes": 5004949,
+          "sha256": "e0bf53e093fdc6254b49c4825bf235489cda5ccb7623b05ff43e00a239ed5439"
+        }
+      ],
+      "pieces": {
+        "g01": {
+          "name": "Wayfarer Woven-Linen Field Tunic",
+          "authoringMethod": "2d_sewing_pattern_drape_on_pinned_ue5_lod0_body",
+          "visualTargetsSetA": [
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setA/g01-setA-front.png",
+              "bytes": 3454072,
+              "sha256": "e484c68141f1abb1d6d4de1628750969c639852cf15ef277131103ede87e065c"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setA/g01-setA-left.png",
+              "bytes": 4035381,
+              "sha256": "e668fe1aafdc1c07673b15d8d8cd4caa6806b7327d814df7c95f896d42061b90"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setA/g01-setA-back.png",
+              "bytes": 3500737,
+              "sha256": "00f8b5ca60ad5d087e22afc4c5f8619ee37bdb6e5aa641a441246a66bec817c8"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setA/g01-setA-front34.png",
+              "bytes": 4272711,
+              "sha256": "6cde15cbeb71aa562cc303e7bdefb1f39440307e51591d41f39bce8d669e79a4"
+            }
+          ],
+          "setBDir": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setB",
+          "macroSwatch": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setB/g01-setB-macro.png",
+            "bytes": 9745334,
+            "sha256": "1822e9f64333e74db262b2842df28a07a718bc506648dd3083a81fe6055a364e"
+          },
+          "regressionFloorOnly": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/wardrobe-proof-package/boards/board-v3-g01-compare.png",
+            "bytes": 3324932,
+            "sha256": "fb755507224c19f934bc787b3e7fde1507f4eab2fcaf4b067943177c2949c169"
+          }
+        },
+        "g02": {
+          "name": "Quilted Wool & Leather Scout Vest",
+          "authoringMethod": "2d_sewing_pattern_45deg_diamond_quilt_over_armless_g01_dress_form",
+          "visualTargetsSetA": [
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setA/g02-setA-front.png",
+              "bytes": 4355634,
+              "sha256": "cec3fb3d9b2c77a725e1d1b200a918feaf9cbfa3b896b44ae66765c7a5124c60"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setA/g02-setA-left.png",
+              "bytes": 4253524,
+              "sha256": "75efcfe528d800c7a752d035f1b846a9b9f71148b2617c5deaf8bfa9e76632fa"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setA/g02-setA-back.png",
+              "bytes": 3659732,
+              "sha256": "1c130e8bd9c796aa5e894e135232e47931f42403b6eac59630c2adf21e26b5a3"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setA/g02-setA-front34.png",
+              "bytes": 4321351,
+              "sha256": "542524186393f487d9af4091317fc0cc2394984f502a33f885c8dd8832864e26"
+            }
+          ],
+          "setBDir": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setB",
+          "macroSwatch": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setB/g02-setB-macro.png",
+            "bytes": 9134258,
+            "sha256": "4957ee6aadf4fa4307680ceb9595459a113edcd76d40bac1239dcf8a6c8cf3a2"
+          },
+          "regressionFloorOnly": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/wardrobe-proof-package/boards/board-v3-g02-compare.png",
+            "bytes": 3693006,
+            "sha256": "2b9ebfa6bccdc8097a005d3633a80cd5e5f80b4085a7477adaf18d9cf0d6c66f"
+          }
+        },
+        "g03": {
+          "name": "Wayfarer Tailored Field Trousers",
+          "authoringMethod": "2d_sewing_pattern_drape_untucked_and_tucked_variants",
+          "visualTargetsSetA": [
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setA/g03-setA-front.png",
+              "bytes": 4822295,
+              "sha256": "dcab69a837d3553e71449344ffded48c27e503368a1e6a36fcec85c0438e5f53"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setA/g03-setA-left.png",
+              "bytes": 4680901,
+              "sha256": "5e586ed79d46fa7ead6619268d3a457a983fdfd9410ebe4dac58b8b8e6fee734"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setA/g03-setA-back.png",
+              "bytes": 4799825,
+              "sha256": "6d6208cb3219cd7a4ff750376a981a27e2b51f45a1f46c566c295e081d68525a"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setA/g03-setA-front34.png",
+              "bytes": 4701332,
+              "sha256": "8605d0dfc3dba70cab981ed20c91c152c4801ba5226e09dbfbca4bc616f68e3c"
+            }
+          ],
+          "setBDir": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setB",
+          "macroSwatch": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setB/g03-setB-macro.png",
+            "bytes": 11494934,
+            "sha256": "b4f4dad1246cc6bb56013a7b2d37292bfaee229e86379c1977e03c0a40083a61"
+          }
+        },
+        "g04": {
+          "name": "Wayfarer Mid-Calf Leather Scout Boots",
+          "authoringMethod": "single_boot_sculpt_retopo_mirror_paired",
+          "visualTargetsSetA": [
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setA/g04-setA-front.png",
+              "bytes": 4790820,
+              "sha256": "e452b27f084a4b4c330a0d668afd1ac19607872bbfeece7a9525462dcd4c3790"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setA/g04-setA-left.png",
+              "bytes": 4456876,
+              "sha256": "4479cc094785f412c99292452a43d10c26ceae0a116ca2e3f4ad1519c3e75811"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setA/g04-setA-back.png",
+              "bytes": 4585402,
+              "sha256": "524de7c7e1bf6446071a20f1826c3e794e2a65f740e56eb1cc95a406ece380d7"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setA/g04-setA-front34.png",
+              "bytes": 4613867,
+              "sha256": "f50a1a4db118c77198563631aec6adb5ccbce78a731545c5c107a1efe6dd4ab6"
+            }
+          ],
+          "setBDir": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setB",
+          "macroSwatch": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setB/g04-setB-macro.png",
+            "bytes": 8515335,
+            "sha256": "71fd886060498e23b1117781f7917491687b7dc06a0b544e3941ddd53b10ac14"
+          }
+        },
+        "g05": {
+          "name": "Wayfarer Hooded Cloak / Mantle",
+          "authoringMethod": "2d_cloak_panel_arms_down_usd_to_ue5_chaos_cloth_asset",
+          "visualTargetsSetA": "Use kitVisualTargets2D (kit-setA-front/left/back/front34.png) paired with setBOrthographics",
+          "setBOrthographics": [
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g05-setB/g05-setB-front.png",
+              "bytes": 3047739,
+              "sha256": "acb105a50b5e3ae050f04824843e58224e3864e4965577052e211a2616a0ae2a"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g05-setB/g05-setB-left.png",
+              "bytes": 3364547,
+              "sha256": "14c43529408997037ffd24433935e98bb82bf02b1d43c2307067e4b64b691a09"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g05-setB/g05-setB-back.png",
+              "bytes": 3081894,
+              "sha256": "2f0904e2dde9fdfab56de3d7de91b327e4d7aaef0dafe9654b735c45bb9acee1"
+            },
+            {
+              "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g05-setB/g05-setB-right.png",
+              "bytes": 2624285,
+              "sha256": "64713843b2ebcf40a6560832c53db2ed7df4095cd4792600120c3bc6672ebbe9"
+            }
+          ],
+          "macroSwatch": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g05-setB/g05-setB-macro.png",
+            "bytes": 9221361,
+            "sha256": "6d0e0054d0a72cb34a60b36e157db09ddb347c33a5143124405633ec6354e223"
+          }
+        }
+      }
+    },
+    "a01": {
+      "name": "4-Piece Archer Leather Armor",
+      "authoringMethod": "retopo_and_4k_to_2k_cage_bake_from_highpoly_donors_at_slim_1.5_to_3mm_clip_ease",
+      "visualTargetsSetA": [
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/a01-setA/a01-setA-front.png",
+          "bytes": 3444665,
+          "sha256": "92caad7f2a6cff8ce55abb20cd86b80e7d70bdcd6b2d7b7743c77ab235bd1f14"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/a01-setA/a01-setA-left.png",
+          "bytes": 2920631,
+          "sha256": "a08d052cdfee15b74f5ea56763a165150830a2fd414720b9b4bac82be3a0a4bf"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/a01-setA/a01-setA-back.png",
+          "bytes": 3372844,
+          "sha256": "7956454493cc1cff368a6cedb006b32fc62b027342c12fc9a15938419af4a235"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/a01-setA/a01-setA-front34.png",
+          "bytes": 3532087,
+          "sha256": "c1264d2d0310ae08d28276d0fe1107668283341b72dc0dc25bab5ff17f7b2236"
+        }
+      ],
+      "setBDir": "2026-11-29-modular-armor-sets/refs/a01-setB",
+      "macroSwatch": {
+        "workspaceRel": "2026-11-29-modular-armor-sets/refs/a01-setB/a01_macro.png",
+        "bytes": 10422443,
+        "sha256": "960ea18c7e2d95a0ff69e9b6b89fd9f8c668eda41fbdd88d697c3517ca5759b4"
+      },
+      "authoritativeHighPolyDonors3D": {
+        "torso": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/a01_torso/model.glb",
+          "bytes": 50789376,
+          "sha256": "d9ad1a1a563564ed00cbaab76ccbf9546668792d95e7324c32839889b88dbb17"
+        },
+        "legs": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/a01_legs/model.glb",
+          "bytes": 30879768,
+          "sha256": "d71af2a1a8a3862e542187a40a6cc95360ffc5f056467b67e0876c1508f23215"
+        },
+        "gloves": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/a01_gloves/model.glb",
+          "bytes": 27987956,
+          "sha256": "ef4b8acacb4da19fe28cd74ff88c4ca03aec91572aa799de10c1560d83b5d40b"
+        },
+        "boots": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/a01_boots/model.glb",
+          "bytes": 29565660,
+          "sha256": "e6b1a533cbf330088fb9b794eb9ed6af6b451afcb98a7191973270f6a11d565f"
+        }
+      },
+      "regressionFloorsOnly": [
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/gate3/a01/boards/a01_archer_leather_vs_setA.png",
+          "bytes": 6313202,
+          "sha256": "43e8ca5ecbc6a69285a03aa2bba498f7452fb376ffa35df7dd0cfdfa0d51c31c",
+          "role": "floor_only_never_copy_puffy_torso_or_baldric_creases"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/gate3/a01/boards/a01_archer_leather_closeups.png",
+          "bytes": 3881145,
+          "sha256": "be37538aea58d61b72fcc1d9139f4f0433400f7a4147e2c4cc8175c8980840c9",
+          "role": "floor_only"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/gate3/a01/boards/a01_archer_leather_5builds.png",
+          "bytes": 6627707,
+          "sha256": "594969e3fa05e1431fbd52a302492c2fe007896c0b4d0b5f06c1b22ec56c515b",
+          "role": "floor_only"
+        }
+      ]
+    },
+    "p01": {
+      "name": "Modular 15th-Century Full Plate Armor",
+      "authoringMethod": "retopo_and_4k_to_2k_cage_bake_from_highpoly_donors_with_intact_culet_and_continuous_underlayer",
+      "visualTargetsSetA": [
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/p01-setA/p01-setA-front.png",
+          "bytes": 3724693,
+          "sha256": "ffd31780ac26f0959c85b9a6a7f88963df047e429b0a8b719318f09ccc821b84"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/p01-setA/p01-setA-left.png",
+          "bytes": 3077713,
+          "sha256": "40095c29e9847d01ca2fc3bfa9c122a6136346c70cb83951395cbb8a3458aeeb"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/p01-setA/p01-setA-back.png",
+          "bytes": 3777353,
+          "sha256": "e881f2ea2ef69e5d2e2e0d602d6491b9122c0fce9cb02e0f698149b72a39a865"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/refs/p01-setA/p01-setA-front34.png",
+          "bytes": 3652512,
+          "sha256": "8d39e80dab1badf3ddb5d7aae277d8fe7d99f84ab958c057d670e071d20742e2"
+        }
+      ],
+      "setBDir": "2026-11-29-modular-armor-sets/refs/p01-setB",
+      "macroSwatch": {
+        "workspaceRel": "2026-11-29-modular-armor-sets/refs/p01-setB/p01_macro.png",
+        "bytes": 9208343,
+        "sha256": "7a8703f5d6887bf05f7fe6a4bd19f4f8c20effa11f743e76cb0d3bf5489ddce4"
+      },
+      "authoritativeHighPolyDonors3D": {
+        "helm": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/p01_helm/model.glb",
+          "bytes": 34326056,
+          "sha256": "8222f3fa58dc62b2640e584df5f5dbd97859f5e7139a8feab47fbd6ada1dd688"
+        },
+        "torso": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/p01_torso/model.glb",
+          "bytes": 81099488,
+          "sha256": "ffcc705d9c17305452ae4f42f5cb077bffeee24e1ce814179f9bea604b7303b2"
+        },
+        "legs": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/p01_legs/model.glb",
+          "bytes": 291835248,
+          "sha256": "7de7f5b02eb415fe761343587c87ea12e1f014abcfaf8cb065504d402497be23"
+        },
+        "gauntlets": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/p01_gauntlets/model.glb",
+          "bytes": 40567404,
+          "sha256": "c8cfce0d92f90a82d096fc5c551ffcc10eb4a26f56b94e202d84303143ca8e70"
+        },
+        "sabatons": {
+          "workspaceRel": "2026-11-29-modular-armor-sets/donors/p01_sabatons/model.glb",
+          "bytes": 22466616,
+          "sha256": "6876cf9b79c2009bc4d189bd278e4de5540fcf0fcdf381c27f3f70df3f41809c"
+        }
+      },
+      "regressionFloorsOnly": [
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/gate3/p01/boards/p01_full_plate_vs_setA.png",
+          "bytes": 6437587,
+          "sha256": "a0c81b06eedf10349291af15211f11a946ed7715ad2223552708498cd932f629",
+          "role": "floor_only_never_copy_broken_culet_ragged_knees_or_warped_xstraps"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/gate3/p01/boards/p01_full_plate_closeups.png",
+          "bytes": 3835017,
+          "sha256": "3beafe90d2af454e9906869b64c7feac80d488103720bdc1a24c1fdad2ddd792",
+          "role": "floor_only"
+        },
+        {
+          "workspaceRel": "2026-11-29-modular-armor-sets/gate3/p01/boards/p01_full_plate_5builds.png",
+          "bytes": 6799818,
+          "sha256": "44327cb80939a31d202b07fc8648b781875b9e3e34893caf34080b18ebd7f7ad",
+          "role": "floor_only"
+        }
+      ]
+    }
+  },
+  "forbiddenInputs": [
+    {
+      "pattern": "2026-11-29-modular-armor-sets/gate3/a01/exports/",
+      "reason": "Browser-era low-poly floor exports (with puffy pre-Mutable torso and baldric creases); rebuild from authoritativeHighPolyDonors3D (donors/a01_*/model.glb) instead."
+    },
+    {
+      "pattern": "2026-11-29-modular-armor-sets/gate3/p01/exports/",
+      "reason": "Browser-era low-poly floor exports (with sliced/crumpled rear culet, ragged knee backs, and warped X-straps); rebuild from authoritativeHighPolyDonors3D (donors/p01_*/model.glb) instead."
+    },
+    {
+      "pattern": "2026-11-25-garment-authoring-proof/archive-v4/refs/set-a-base-body/",
+      "reason": "Old Stage-B mannequin turnaround with Nov 11 Peacock elongated skull; never use as body or head target."
+    },
+    {
+      "pattern": "gate1_orlando",
+      "reason": "Wardrobe built onto banned stock UE 5.8 MetaHuman Orlando body."
+    },
+    {
+      "pattern": "ue5-wardrobe-v1/",
+      "reason": "Rejected premature Dec 5-6 wardrobe/armor exports built onto the unapproved V10 207.62 cm body before Gate 1 body approval (puffed g05 shoulders, sagging a01 collar/pauldrons, blown-out white-chrome p01 missing cuisses/sabatons)."
+    }
+  ]
+}

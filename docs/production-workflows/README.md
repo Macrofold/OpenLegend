@@ -10,7 +10,7 @@ The route is chosen for the wanted experience. Improving the weight of a carried
 
 ## Run an art request
 
-For any art request, use the [art workflow](art-flows/README.md). Say what you want, optionally with tools, fidelity or a stopping point; the agent handles the brief, tool work, review sheets, revisions and saving, and asks Mike to decide only the direction, the candidate and acceptance. It separates a study, usable production files and explicit game integration, loads only the relevant [deliverable profile](art-flows/profiles.md), takes every stage's platform and model from [tools and defaults](art-flows/tools.md), turns concepts and character sheets into game models through [3D models](art-flows/3d-models.md), and preserves outputs through the project's S3 workflow. The workflow takes its look from the art direction rather than defining one. A study can finish before any playable build.
+For any art request, use the [art workflow](art-flows/README.md). Say what you want, optionally with tools, fidelity or a stopping point; the agent handles the brief, tool work, review sheets, revisions and saving, and asks the Human Developer to decide only the direction, the candidate and acceptance. It separates a study, usable production files and explicit game integration, loads only the relevant [deliverable profile](art-flows/profiles.md), takes every stage's platform and model from [tools and defaults](art-flows/tools.md), turns concepts and character sheets into game models through [3D models](art-flows/3d-models.md), and preserves outputs through the project's S3 workflow. The workflow takes its look from the art direction rather than defining one. A study can finish before any playable build.
 
 ## The common route
 

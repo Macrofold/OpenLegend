@@ -32,6 +32,7 @@ if str(ART_SCRIPTS_DIR) not in sys.path:
 from asset_workspace import external_output  # noqa: E402
 
 FOUNDATION_MANIFEST_PATH = PACKAGE_DIR / "foundation-sources.json"
+WARDROBE_MANIFEST_PATH = ART_SCRIPTS_DIR / "wardrobe-sources.json"
 
 
 def sha256_file(path: Path) -> str:
@@ -196,6 +197,119 @@ def resolve_foundation_manifest_path(explicit: Path | str | None = None) -> Path
 
 def load_foundation_manifest(profile_path: Path | str | None = None) -> dict:
     return json.loads(resolve_foundation_manifest_path(profile_path).read_text())
+
+
+def load_wardrobe_manifest(manifest_path: Path | str | None = None) -> dict:
+    """Load the hash-pinned wardrobe & armor source manifest (`scripts/art/wardrobe-sources.json`)."""
+    target = Path(manifest_path).expanduser().resolve() if manifest_path else WARDROBE_MANIFEST_PATH
+    if not target.is_file():
+        raise FileNotFoundError(f"Wardrobe sources manifest not found: {target}")
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
+def assert_not_forbidden_source(
+    candidate_path: Path | str,
+    *,
+    npz_key: str | None = None,
+    manifest: dict | None = None,
+    wardrobe_manifest: dict | None = None,
+) -> None:
+    """Fail closed if `candidate_path` (or `candidate_path#npz_key`) matches any `forbiddenInputs` rule.
+
+    Prevents scripts from loading retired Peacock arrays (`authoring-controls.npz`,
+    `transfer-arrays.npz#donorRaw`, `headSkin.npz#full`), rejected `V10` (`zero_warp_family_v1/`) or
+    `Dec 1` (`MH_ConformedMale_Head.fbx`) outputs, stock MetaHuman `Orlando` presets, or browser-era
+    `gate3` floor GLBs as authoritative geometry inputs.
+    """
+    import fnmatch
+
+    norm = str(candidate_path).replace("\\", "/")
+    norm_with_key = f"{norm}#{npz_key}" if npz_key else norm
+    docs = [manifest or load_foundation_manifest()]
+    if wardrobe_manifest is not None:
+        docs.append(wardrobe_manifest)
+    elif WARDROBE_MANIFEST_PATH.is_file():
+        docs.append(load_wardrobe_manifest())
+
+    for doc in docs:
+        for rule in doc.get("forbiddenInputs", []):
+            pat = str(rule["pattern"]).replace("\\", "/")
+            target_str = norm_with_key if "#" in pat else norm
+            if pat in target_str or fnmatch.fnmatch(target_str, f"*{pat}*"):
+                raise ValueError(
+                    f"Forbidden input blocked by source manifest ({pat!r}): {norm_with_key}\n"
+                    f"Reason: {rule.get('reason', 'disallowed source')}"
+                )
+
+
+def resolve_verified_ue5_support_sources(
+    coordinate_id: str,
+    workspace: Path | None = None,
+    profile_path: Path | str | None = None,
+) -> dict[str, Path]:
+    """Resolve and SHA-256-verify the pinned UE5 inputs for one 9-grid support (`M000-F000`..`M100-F100`).
+
+    Performs full-file SHA-256 verification on `visualTarget2D`, `cleanDonor3D`, `solvedLod0Body`,
+    `linenBriefsSourceGlb`, and `regressionFloorBoard` from `authoritativeUe5Sources.supports[coordinate_id]`.
+    Callers should call this once at startup and record the returned paths + hashes in their output `receipt.json`.
+    """
+    ws = resolve_workspace_root(workspace)
+    manifest = load_foundation_manifest(profile_path)
+    supports = manifest.get("authoritativeUe5Sources", {}).get("supports", {})
+    if coordinate_id not in supports:
+        raise KeyError(
+            f"Coordinate {coordinate_id!r} not in authoritativeUe5Sources.supports (expected one of {sorted(supports)})"
+        )
+    entry = supports[coordinate_id]
+    out: dict[str, Path] = {}
+    for role_key in (
+        "visualTarget2D",
+        "cleanDonor3D",
+        "solvedLod0Body",
+        "linenBriefsSourceGlb",
+        "regressionFloorBoard",
+    ):
+        spec = entry[role_key]
+        path = (ws / spec["workspaceRel"]).resolve()
+        assert_not_forbidden_source(path, npz_key=spec.get("npzKey"), manifest=manifest)
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Missing pinned {role_key} for {coordinate_id}: {path} (from foundation-sources.json)"
+            )
+        actual_sha = sha256_file(path)
+        if actual_sha != spec["sha256"]:
+            raise ValueError(
+                f"SHA-256 mismatch on {coordinate_id}.{role_key} ({path}): "
+                f"expected {spec['sha256']}, got {actual_sha}"
+            )
+        out[role_key] = path
+    return out
+
+
+def resolve_verified_ue5_canonical_head_sources(
+    workspace: Path | None = None,
+    profile_path: Path | str | None = None,
+) -> dict[str, Path]:
+    """Resolve and SHA-256-verify the owner-confirmed Column 1 Pre-UE5 canonical head & neutral LOD0 containers."""
+    ws = resolve_workspace_root(workspace)
+    manifest = load_foundation_manifest(profile_path)
+    head_src = manifest.get("authoritativeUe5Sources", {}).get("canonicalHeadSource", {})
+    if not head_src:
+        raise KeyError("authoritativeUe5Sources.canonicalHeadSource missing from foundation-sources.json")
+    out: dict[str, Path] = {}
+    for role_key, spec in head_src.items():
+        path = (ws / spec["workspaceRel"]).resolve()
+        assert_not_forbidden_source(path, npz_key=spec.get("npzKey"), manifest=manifest)
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing pinned canonicalHeadSource.{role_key}: {path}")
+        actual_sha = sha256_file(path)
+        if actual_sha != spec["sha256"]:
+            raise ValueError(
+                f"SHA-256 mismatch on canonicalHeadSource.{role_key} ({path}): "
+                f"expected {spec['sha256']}, got {actual_sha}"
+            )
+        out[role_key] = path
+    return out
 
 
 def _matches_role_hash(path: Path, spec: dict) -> bool:

@@ -7,7 +7,7 @@ current provider, model, version, access and cost facts. Exact helper behavior a
 source adapter belong to the [tech design](../../projects/art-workflow-tech-design.md#11-nvidia-motion-authoring).
 
 **Current readiness, November 5, 2026:** the default human-motion source passed one hosted
-generation and source-skeleton Blender import, and Mike accepted its preview
+generation and source-skeleton Blender import, and the Human Developer accepted its preview
 ([source proof](../../../art-direction/studies/2026-11-05-kimodo-api-test/README.md)).
 Target adaptation remains planned in AF15 and target-rig qualification in AF16. The existing
 `clips` helper supports compatible library reuse, but cannot yet import this source directly.

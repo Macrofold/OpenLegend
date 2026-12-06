@@ -32,7 +32,7 @@ A dependency on another assignment in the same batch is an allocation defect, no
 
 ## Name a new branch in each prompt
 
-For an edit-authorized standalone assignment, tell the recipient to **create and switch to a new branch** and give its exact name. Use a concise, change-specific `codex/<descriptive-name>` by default. Honor Mike's branch instructions. If he specifies a branch to work on, name that branch. If he asks for read-only work or prohibits branch creation, omit the creation step. A specified **base** identifies the starting revision and can still be the base of a new work branch.
+For an edit-authorized standalone assignment, tell the recipient to **create and switch to a new branch** and give its exact name. Use a concise, change-specific `codex/<descriptive-name>` by default. Honor the Human Developer's branch instructions. If they specify a branch to work on, name that branch. If he asks for read-only work or prohibits branch creation, omit the creation step. A specified **base** identifies the starting revision and can still be the base of a new work branch.
 
 Give independent new branches different names. Check known branches and earlier allocations to avoid reusing an existing task branch. Replace placeholders before publishing the prompt.
 

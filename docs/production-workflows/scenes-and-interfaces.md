@@ -162,7 +162,7 @@ For inventory, test the actual supported equipment or transfer action and its re
 
 ### 6. Review, repair and preserve the useful design
 
-Compare the intended and actual full-screen result at equivalent size and state. Prioritize defects that affect hierarchy, recognition, decision-making or the game's atmosphere. Route weak artwork back to its source; route spacing or hierarchy to composition/components; route stale information or incorrect behavior to its semantic owner.
+Compare the intended exemplar/source reference (**primary visual target**) directly side by side with the actual full-screen result at equivalent size and state—keeping any prior approved rendered screen or scene capture alongside strictly as a minimum-quality regression floor to surpass, never as the target to copy. Prioritize defects that affect hierarchy, recognition, decision-making or the game's atmosphere. Route weak artwork back to its source; route spacing or hierarchy to composition/components; route stale information or incorrect behavior to its semantic owner.
 
 Inspect the packaged result when changes to assets, fonts, CSS or delivery can differ from development. Reuse relevant checks and add work only to resolve a concrete remaining risk. Preserve the exemplar, accepted source art, component changes, useful state fixture and concise repair notes in their established locations.
 

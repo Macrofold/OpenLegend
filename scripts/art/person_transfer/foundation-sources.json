@@ -3,7 +3,7 @@
   "foundationId": "base-masculine-adult-9grid-ue5-lod0-v1",
   "worldId": "base",
   "ownerDoc": "docs/production-workflows/art-flows/body-reference-family.md#12-data-and-module-ownership",
-  "planManifestDoc": "docs/projects/ue5-body-foundation-upgrade-plan.md#pinned-input-and-target-file-manifest",
+  "planManifestDoc": "docs/projects/ue5-character-and-wardrobe-master-plan.md#2-pinned-input-and-target-file-manifest",
   "worldAppearanceOwner": "docs/worlds/base/people-appearance.md#baseline-coverage",
   "referenceStatureMetres": 1.78,
   "defaultSex": "male",
@@ -29,16 +29,9 @@
     "compiledSha256": "1cc9f37e64e7bae785182836a91b0fa394b7aa4fc6d89d2e3f91e3a7bcecd9f8",
     "masterSha256": "f6babaf6eb6b6e76cefaaf7851cd5ee6ed1b2b2cabdaa02563233c891cd297ee",
     "profileSha256": "af02119f562ef3af491b06335c4732ed9deb0362079beb6cf3eab1e36d13e3b0",
-    "workspaceCandidates": [
-      "ue5-body-v1/body_family_package/family.json"
-    ],
-    "requiredControls": [
-      "muscleMass",
-      "fullness"
-    ],
-    "retiredControls": [
-      "definition"
-    ],
+    "workspaceCandidates": ["ue5-body-v1/body_family_package/family.json"],
+    "requiredControls": ["muscleMass", "fullness"],
+    "retiredControls": ["definition"],
     "wholePersonTargetMeshes": {
       "bodySkin": 9,
       "headSkin": 9
@@ -47,11 +40,84 @@
   "authoritativeUe5Sources": {
     "neutralAnchorCoordinate": "M050-F000",
     "canonicalFaceAnchorCoordinate": "M050-F000",
-    "canonicalFaceIsolationRule": "Solve ONE canonical facial identity (brow, eye sockets/eyelids, nasal bridge/tip/nostrils, philtrum/lips, chin button at F=0, ears) exclusively from M050-F000 (c15 + donors/M050-F000/model.glb) and hold that facial identity fixed across all 9 (M, F) builds so body sliders never mutate facial identity or age. Non-anchor 3D donors supply ONLY neck/nape/trapezius/collar/masseter breadth at F=0, smooth cheek/jowl/submental-double-chin/neck/cranial adipose fullness at F=1, and 4K body skin/normal bakes \u2014 never independent facial identities.",
-    "metahumanDonorPolicy": "UE 5.8 MetaHumanCharacter is a topology (32,334 body / 24,414 head-skin LOD0 verts) and skeleton/rig (342-bone Body.dna + RBF + 875-bone Face.dna RigLogic) container ONLY \u2014 never keep stock MH_Neutral* or MH_Orlando* body proportions or face likeness.",
+    "nativeRestStatureMetres": 2.0319,
+    "canonicalFaceIsolationRule": "Transfer the owner-confirmed Column 1 Pre-UE5 canonical head (2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb == fits/M050-F000/headSkin.npz['reference'], native 203.19 cm rest frame, exact U_mh = 2*U_col1, V_mh = V_col1 UV correspondence) directly onto MH_NeutralMale_Head.fbx LOD0 (24,414 Slot-0 verts + eyeLeft/eyeRight/teeth/oral/lashes) with 0.0 mm scale inflation, zero donor-head NICP, zero procedural Gaussian facial surgery, zero UE5 import_from_template PCA face warp, and < 0.1 mm FACIAL_L/R_Eye bone-to-eyeball sphere-center alignment. Hold 100% of the head, face, cranium, jaw, chin, cheeks, ears, eyes, and teeth (hops > 8 above the 92-vertex neck collar) at 0.000 mm vertex delta across ALL 9 (M, F) builds — deforming strictly the smooth 1..8-hop lower-neck collar transition to weld 0.000 mm position and continuous cross-seam normals onto each build's 92-vertex body collar.",
+    "metahumanDonorPolicy": "UE 5.8 MetaHumanCharacter is a topology (32,502 raw / 29,853 welded body & 24,414 head-skin LOD0 verts) and skeleton/rig (342-bone Body.dna + RBF + 875-bone Face.dna RigLogic) container ONLY — never keep stock MH_Neutral* or MH_Orlando* body proportions or face likeness, and never let UE 5.8 import_from_template overwrite the sculpted Column 1 head geometry or pop eyeballs.",
+    "canonicalHeadSource": {
+      "coveredWitnessGlb": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb",
+        "bytes": 8611176,
+        "sha256": "02b7e31e7fad852adf6f3592692dcec25976714aeb355081612174806c9accc2",
+        "role": "owner_confirmed_column1_pre_ue5_head_eyes_teeth_lashes_oral_authority"
+      },
+      "baseFamilyCompiledJson": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/compiled.json",
+        "bytes": 29865649,
+        "sha256": "f36b34f0c7a31a8079bcdcdaf1bc4854d2e47ddef37893fb8fdebd04b192773d",
+        "role": "canonical_pre_ue5_family_package_with_seams_landmarks_and_head_parts"
+      },
+      "headSkinReferenceNpz": {
+        "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M050-F000/headSkin.npz",
+        "npzKey": "reference",
+        "forbiddenKeys": ["full"],
+        "bytes": 303731,
+        "sha256": "61ee58fd2c1f5e42460ec5bcf5b34b02aa0fbaa627beb0b199e91f657d97ff6b",
+        "role": "exact_0.00096mm_match_to_coveredWitnessGlb_headSkin"
+      },
+      "skinAlbedoPng": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/0.png",
+        "bytes": 2304965,
+        "sha256": "c6432f925f8c940afc21c433ddf3b651cab6130b8acd1e61026170d5e852aa7c",
+        "role": "canonical_head_albedo_left_half_with_intact_painted_brows_lashes_and_warm_tone"
+      },
+      "skinNormalPng": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/1.png",
+        "bytes": 3568266,
+        "sha256": "b2431d1f231b5b34123a30d2e47409356e1e004562809daac31d336d5ad6a7d5",
+        "role": "canonical_head_normal_left_half"
+      },
+      "eyesAlbedoPng": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/3.png",
+        "bytes": 355116,
+        "sha256": "f1637df8e3401f6d7d1c1d57663fbae21913eb863a9e9a7fa95178fa434853ce",
+        "role": "canonical_warm_hazel_brown_iris_and_clean_offwhite_sclera_map"
+      },
+      "teethAlbedoPng": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/4.png",
+        "bytes": 463958,
+        "sha256": "4303044a6c7ff8bf60491f9a109a19a8da5022c37fca43b4458c93a0fd510217",
+        "role": "canonical_teeth_and_gums_albedo"
+      },
+      "lashesAlbedoPng": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/5.png",
+        "bytes": 66255,
+        "sha256": "f485dcee6c772014352bcdd155bb5233124a27c748c7ccfba9c0ee6342f198c7",
+        "role": "canonical_lashes_alpha_albedo"
+      },
+      "neutralBodyFbx": {
+        "workspaceRel": "ue5-body-v1/neutral_master/fbx/MH_NeutralMale_Body.fbx",
+        "bytes": 2846656,
+        "sha256": "6bb7b10c43bc5b0b024ba4d0999b0cfd942140943568296e3f07a7b22956a05f",
+        "role": "clean_ue58_lod0_body_topology_and_uv_container_only"
+      },
+      "neutralHeadFbx": {
+        "workspaceRel": "ue5-body-v1/neutral_master/fbx/MH_NeutralMale_Head.fbx",
+        "bytes": 4159856,
+        "sha256": "7365a36c5fa50837959f09244f4c4e11f5edaca52920f248379f00afe94f4dd8",
+        "role": "clean_ue58_lod0_head_topology_and_uv_container_only"
+      }
+    },
     "overviewSheets2D": {
-      "frontAndRightProfile": "2026-11-12-body-reference-family/study/grid-9-20261112/review/grid-3x3-front-profile.png",
-      "turnarounds": "2026-11-12-body-reference-family/study/grid-9-20261112/review/grid-3x3-turnarounds.png"
+      "frontAndRightProfile": {
+        "workspaceRel": "2026-11-12-body-reference-family/study/grid-9-20261112/review/grid-3x3-front-profile.png",
+        "bytes": 8772461,
+        "sha256": "143ce760235ffd1bfe897b654333c9eac439be31c650adcb6ada8ebdd8e51f79"
+      },
+      "turnarounds": {
+        "workspaceRel": "2026-11-12-body-reference-family/study/grid-9-20261112/review/grid-3x3-turnarounds.png",
+        "bytes": 12514473,
+        "sha256": "d75861e0525ec252c119df45a7f3147e8ebe05609233effb28ccf867455d3aa4"
+      }
     },
     "supports": {
       "M000-F000": {
@@ -65,7 +131,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M000-F000/model.glb",
           "bytes": 12063716,
           "sha256": "c4a0979d2291c563c3238cb6f1280e897ab95c7b8f80d5c320db9ddd1a839556",
-          "role": "neck_masseter_and_4k_body_skin_donor_only_keep_m050_face"
+          "role": "lower_neck_collar_and_4k_body_skin_donor_only_keep_canonical_col1_head"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M000-F000/lod0.npz",
@@ -98,7 +164,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M050-F000/model.glb",
           "bytes": 6687536,
           "sha256": "b2018f8643257f1ea1dc057ba10a4b375fdb3bd59f6046ab1c1fae81b1529ab4",
-          "role": "sole_canonical_face_identity_and_4k_head_body_skin_donor"
+          "role": "4k_body_skin_and_torso_limb_donor_only_never_head_or_face_authority"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M050-F000/lod0.npz",
@@ -131,7 +197,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M100-F000/model.glb",
           "bytes": 13827064,
           "sha256": "fd00c27e8dd11b0e5a6b4d66300b393977a6117c63dcff1fb293e9b376ce0a0f",
-          "role": "neck_masseter_and_4k_body_skin_donor_only_keep_m050_face"
+          "role": "lower_neck_collar_and_4k_body_skin_donor_only_keep_canonical_col1_head"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M100-F000/lod0.npz",
@@ -164,7 +230,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M000-F100/model.glb",
           "bytes": 10306360,
           "sha256": "534039b788a878dd3fb465920203274dd20734caff62e2fcfc1ef78b870938a5",
-          "role": "fullness_soft_tissue_envelope_and_4k_body_skin_donor_only_keep_m050_face"
+          "role": "fullness_body_soft_tissue_and_4k_body_skin_donor_only_keep_canonical_col1_head"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M000-F100/lod0.npz",
@@ -197,7 +263,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M050-F100/model.glb",
           "bytes": 9303088,
           "sha256": "79bb704c8be0aee5f174a10e5e29466358a6a8e0fc4026557f464e5bf8ae8b04",
-          "role": "fullness_soft_tissue_envelope_and_4k_body_skin_donor_only_keep_m050_face"
+          "role": "fullness_body_soft_tissue_and_4k_body_skin_donor_only_keep_canonical_col1_head"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M050-F100/lod0.npz",
@@ -230,7 +296,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M100-F100/model.glb",
           "bytes": 10197680,
           "sha256": "ddccf7d247819d9562fb191f0af885bbfb99467eb50c89fb142edbaf59046024",
-          "role": "fullness_soft_tissue_envelope_and_4k_body_skin_donor_only_keep_m050_face"
+          "role": "fullness_body_soft_tissue_and_4k_body_skin_donor_only_keep_canonical_col1_head"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M100-F100/lod0.npz",
@@ -255,23 +321,35 @@
     },
     "interpolatedMidpoints": {
       "M000-F050": {
-        "visualTarget2D": "2026-11-12-body-reference-family/study/grid-9-20261112/candidates/c17-M000-F050.png",
-        "synthesisRule": "0.5 * (M000-F000 + M000-F100) via body-grid.py; escalate to Stage C donor only on visual/measured failure"
+        "visualTarget2D": {
+          "workspaceRel": "2026-11-12-body-reference-family/study/grid-9-20261112/candidates/c17-M000-F050.png",
+          "bytes": 4698208,
+          "sha256": "5b5401fa2e6c3bec9506d8ac8190f38d3080d1c9799f075d4c61a4014d67eb41"
+        },
+        "synthesisRule": "Stage C dedicated donor required: linear 0.5*(M000-F000 + M000-F100) ghosts across the 5.3 cm nipple/navel drop and V10's 0.28-weight Gaussian blobs failed visually; generate clean Meshy 3D donor from c17-M000-F050.png and fit via person-transfer.py LOD0 pipeline."
       },
       "M050-F050": {
-        "visualTarget2D": "2026-11-12-body-reference-family/study/grid-9-20261112/candidates/c18-M050-F050.png",
-        "synthesisRule": "0.5 * (M050-F000 + M050-F100) via body-grid.py; escalate to Stage C donor only on visual/measured failure"
+        "visualTarget2D": {
+          "workspaceRel": "2026-11-12-body-reference-family/study/grid-9-20261112/candidates/c18-M050-F050.png",
+          "bytes": 5810915,
+          "sha256": "7af3c89050c630791674fb3a4fa9ce0ae8d38f033dc139696337802904b9ea21"
+        },
+        "synthesisRule": "Stage C dedicated donor required: linear 0.5*(M050-F000 + M050-F100) ghosts across the 5.3 cm nipple/navel drop and V10's 0.32-weight Gaussian blobs failed visually; generate clean Meshy 3D donor from c18-M050-F050.png and fit via person-transfer.py LOD0 pipeline."
       },
       "M100-F050": {
-        "visualTarget2D": "2026-11-12-body-reference-family/study/grid-9-20261112/candidates/c19-M100-F050.png",
-        "synthesisRule": "0.5 * (M100-F000 + M100-F100) via body-grid.py; escalate to Stage C donor only on visual/measured failure"
+        "visualTarget2D": {
+          "workspaceRel": "2026-11-12-body-reference-family/study/grid-9-20261112/candidates/c19-M100-F050.png",
+          "bytes": 5736452,
+          "sha256": "655ee7d1c852c221871d3c88c86d137f6dff89b4ee4c0877f8676f6713382f72"
+        },
+        "synthesisRule": "Stage C dedicated donor required: linear 0.5*(M100-F000 + M100-F100) ghosts across the 5.3 cm nipple/navel drop and V10's 0.36-weight Gaussian blobs failed visually; generate clean Meshy 3D donor from c19-M100-F050.png and fit via person-transfer.py LOD0 pipeline."
       }
     }
   },
   "forbiddenInputs": [
     {
       "pattern": "person-transfer-foundation/v1/authoring-controls.npz",
-      "reason": "Legacy Nov 11 Peacock m_tal_nrw (203.19 cm) body array; never use as UE5 body or head geometry target (use authoritativeUe5Sources.supports.<ID>.solvedLod0Body instead)."
+      "reason": "Legacy Nov 11 Peacock Stage-A body array; never use as UE5 body geometry target (use authoritativeUe5Sources.supports.<ID>.solvedLod0Body instead)."
     },
     {
       "pattern": "person-transfer-foundation/v1/transfer-arrays.npz#donorRaw",
@@ -282,8 +360,20 @@
       "reason": "Rejected Nov 11 bearded/haired boxer-shorts Peacock scan."
     },
     {
-      "pattern": "family-20261113/fits/*/headSkin.npz",
-      "reason": "Browser LOD1 head fit contaminated with the Nov 11 Peacock +4.7 cm elongated rear-occiput hair shelf (d/w = 1.33); never use as UE5 head target or starting seed (fit directly from clean LOD0 topology onto donors/<ID>/model.glb)."
+      "pattern": "family-20261113/fits/*/headSkin.npz#full",
+      "reason": "Squashed-chin Stage-B export variant (Col 3 of cycles_head_comparison_pre_ue5_vs_now.png); use ONLY M050-F000/headSkin.npz#reference or 2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb (confirmed Col 1 canonical head)."
+    },
+    {
+      "pattern": "conformed_m_tal_nrw/fbx/MH_ConformedMale_Head.fbx",
+      "reason": "Rejected Dec 1 UE5 MetaHumanCharacter PCA face auto-conformer output (Col 2: inflated head scale ~1.3x, hollowed gaunt cheeks, popped eyeballs out of sockets)."
+    },
+    {
+      "pattern": "ue5-body-v1/zero_warp_family_v1/",
+      "reason": "Rejected V10 body/head/briefs exports (Col 5: +15.5% inflated c15 head, +54.8 mm F100 pumpkin-head morphs, 39.5 mm FACIAL_Eye bone desync, 960-pass Laplacian body melt, X-crush hacks, and 0.28-weight Gaussian F050 blobs)."
+    },
+    {
+      "pattern": "ue5-body-v1/zero_warp_v2/",
+      "reason": "Rejected intermediate V10 scratch export."
     },
     {
       "pattern": "orlando_master",
@@ -297,7 +387,7 @@
   "roles": {
     "canonicalLod0": {
       "deprecatedForUe5Geometry": true,
-      "note": "Legacy Nov 11 Peacock authoring-controls.npz retained strictly for historical archive bootstrap; FORBIDDEN as UE5 body/head geometry input (see authoritativeUe5Sources and forbiddenInputs).",
+      "note": "Legacy Nov 11 Peacock authoring-controls.npz retained strictly for historical archive bootstrap; FORBIDDEN as UE5 body geometry input (see authoritativeUe5Sources and forbiddenInputs).",
       "index": "art-direction/studies/2026-11-12-body-reference-family/stage-a-fit-evidence.index.json",
       "archiveMember": "body-reference-family/stage-a/fit-evidence/workspace.tar.gz",
       "innerPath": "exact-lean-inputs/authoring-controls.npz",
@@ -306,7 +396,7 @@
         "2026-11-11-peacock-full-transfer/study/continuation/finish/root/body-audit/body-v3/authoring-controls.npz"
       ],
       "bytes": 3144923,
-      "sha256": "5fb3dea0f1435f46880ff5b7b693042520953cb794d008f2c31830d60f85e6e"
+      "sha256": "5fb3dea0f1435f46880ff5b7b693042520953cb794d008f2c31830d686f85e6e"
     },
     "canonicalLod1": {
       "deprecatedForUe5Geometry": true,
@@ -322,14 +412,8 @@
       "sha256": "42f4919aa21b52489f12b64e293a9da39285822293cd710b160b3e4b57cb0999"
     },
     "canonicalTriangles": {
-      "allowedKeysOnly": [
-        "lod0Base",
-        "lod0Triangles"
-      ],
-      "forbiddenKeys": [
-        "donorRaw",
-        "donorRegistered"
-      ],
+      "allowedKeysOnly": ["lod0Base", "lod0Triangles"],
+      "forbiddenKeys": ["donorRaw", "donorRegistered"],
       "note": "Read ONLY lod0Triangles / lod0Base vertex-graph connectivity to verify 1:1 BFS isomorphism with UE 5.8 LOD0 body.",
       "index": "art-direction/studies/2026-11-12-body-reference-family/stage-a-fit-evidence.index.json",
       "archiveMember": "body-reference-family/stage-a/fit-evidence/workspace.tar.gz",

@@ -20,7 +20,7 @@ Keep decisions that affect the actual result in the brief/provider operation: bo
 
 ## Start with the current brief
 
-Translate the existing brief rather than asking Mike to fill another form. Use this order to connect the decisions already required by the workflow; it is not another production stage:
+Translate the existing brief rather than asking the Human Developer to fill another form. Use this order to connect the decisions already required by the workflow; it is not another production stage:
 
 1. **Name the result and its purpose.** Use the existing Purpose field: what should someone notice, understand or enjoy, and where will they see or use it? Recognizing a returning person, reading a creature's preparation, understanding an invented tool's construction and enjoying a beautiful place are all valid purposes. A focused repair can simply name the defect; it needs no new gameplay justification.
 2. **Start from the exact source.** Identify the accepted asset/reference and relevant look rules. Separate identity and construction locks from the permitted changes. A provisional or rejected source is not an approved starting point.
