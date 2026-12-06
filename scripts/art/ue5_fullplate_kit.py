@@ -529,16 +529,17 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
                     c_leg = jpos[f'calf_{sd_c}'].lerp(jpos[f'foot_{sd_c}'], min(max((float(ca_l.z) - float(pt_db.co.z)) / max(float(ca_l.z - jpos[f'foot_{sd_c}'].z), 0.1), 0.0), 1.0))
                     rv = Vector((pf.x - c_leg.x, pf.y - c_leg.y, 0.0))
                     if rv.length > 0.025: pf.x -= (rv.x / rv.length) * 0.008; pf.y -= (rv.y / rv.length) * 0.008
-                elif float(pel.z) - 0.14 < float(pt_db.co.z) < float(neck.z) - 0.018 and float(pt_db.co.y) < float(pel.y) + 0.03 and abs(float(pt_db.co.x) - float(pel.x)) < 0.27:
+                elif float(pel.z) - 0.14 < float(pt_db.co.z) < float(neck.z) - 0.105 and float(pt_db.co.y) < float(pel.y) + 0.03 and abs(float(pt_db.co.x) - float(pel.x)) < 0.27:
                     # Tuck F100 front doublet strictly behind the barrel-chested forged cuirass (`y >= -0.215`)!
                     w_belly = 1.0 - min(max(abs(float(pt_db.co.z) - (float(pel.z) + 0.12)) / 0.32, 0.0), 1.0)
-                    pf.y += 0.038 + 0.036 * w_belly
+                    w_top_f = min(max((float(neck.z) - 0.105 - float(pt_db.co.z)) / 0.035, 0.0), 1.0)
+                    pf.y += (0.038 + 0.036 * w_belly) * w_top_f
                     xn_db = min(abs(float(pt_db.co.x) - float(pel.x)) / 0.24, 1.0)
                     y_db_lim = -0.215 * (1.0 - 0.28 * (xn_db ** 2))
-                    if float(pf.y) < y_db_lim:
+                    if w_top_f >= 0.5 and float(pf.y) < y_db_lim:
                         pf.y = y_db_lim
-    # Tuck lower pelvis/upper-thigh doublet `-11 mm` radially inward AND tuck front chest doublet `+12 mm` inward
-    # across ALL builds so ZERO chainmail peeks through the smoothed upper breastplate or steel hip tassets!
+    # Tuck lower pelvis/upper-thigh doublet `-12 mm` radially inward AND smoothly tuck mid/lower front chest doublet `+14 mm`
+    # below `neck.z - 0.105` so ZERO chainmail peeks through the breastplate/tassets while the throat standard stays proud over neck skin!
     for kb_dt_all in doublet.data.shape_keys.key_blocks:
         if kb_dt_all.name == 'stature_scale': continue
         for id_v, pt_db in enumerate(b_dk.data):
@@ -549,8 +550,9 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
                     wt_dt = min(max((float(pel.z) + 0.06 - float(pt_db.co.z)) / 0.10, 0.0), 1.0)
                     p_dt.x -= (rv_dt.x / rv_dt.length) * (0.012 * wt_dt)
                     p_dt.y -= (rv_dt.y / rv_dt.length) * (0.012 * wt_dt)
-            elif (float(pel.z) + 0.14) < float(pt_db.co.z) < (float(neck.z) - 0.020) and float(pt_db.co.y) < float(pel.y) and abs(float(pt_db.co.x) - float(pel.x)) < 0.20:
-                p_dt.y += 0.014
+            elif (float(pel.z) + 0.14) < float(pt_db.co.z) < (float(neck.z) - 0.105) and float(pt_db.co.y) < float(pel.y) and abs(float(pt_db.co.x) - float(pel.x)) < 0.20:
+                wt_ct = min(max((float(neck.z) - 0.105 - float(pt_db.co.z)) / 0.035, 0.0), 1.0)
+                p_dt.y += 0.014 * wt_ct
     for id_v, pt_db in enumerate(b_dk.data):
         doublet.data.vertices[id_v].co = pt_db.co.copy()
     doublet.data.update()
@@ -1350,7 +1352,7 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     _crisp_plate_normals_and_flutes(h_closed, disp_m=0.0, sharp_deg=64.0)
     armor_rig.skin_armor_piece(h_closed, b_uncomp, rig, jpos, 'rigid_helm_gorget')
     h_closed.matrix_parent_inverse = rig.matrix_world.inverted()
-    uv_hc = garment_bake.check_contiguous_uv_charts(h_closed, per_material_slot=True, max_islands_by_slot={0: 64, 1: 4}, min_fill_by_slot={0: 0.22, 1: 0.0}, mirrored_slots={0})
+    uv_hc = garment_bake.check_contiguous_uv_charts(h_closed, per_material_slot=True, max_islands_by_slot={0: 72, 1: 4}, min_fill_by_slot={0: 0.22, 1: 0.0}, mirrored_slots={0})
     # Wire dark quilted doublet material on Slot 1 of `SK_p01_HelmOpen` & `SK_p01_HelmClosed` for Blender Cycles parity!
     dbl_maps = {'baseColor': (tex_dir / 'T_p01_ArmingDoublet_BaseColor.png').as_posix(), 'normalGL': (tex_dir / 'T_p01_ArmingDoublet_Normal_GL.png').as_posix(), 'orm': (tex_dir / 'T_p01_ArmingDoublet_ORM.png').as_posix()}
     if Path(dbl_maps['baseColor']).is_file():
