@@ -6,7 +6,7 @@
 
 Build a bridge and a neighbor can take it to work tomorrow. Someone who was laying stepping stones may be glad to spend the afternoon on something else. That first crossing can be the whole story. If people start taking the path to market, come back later and see who sells food there, who still uses the ford, or who has made a friend on the walk.
 
-The casebook contains 100 playable situations across nine chapters. Case numbers stay useful as references even where the sequence has gaps. Each case opens with one sentence about something worth doing, discovering or witnessing. The circumstances that follow belong to that example. The people involved decide how it turns out. For a longer visit, follow the [connected play-throughs](play-throughs.md). For a new opening, use the [authoring principles](authoring-principles.md).
+The casebook contains 99 playable situations across nine chapters. Case numbers stay useful as references even where the sequence has gaps. Each case opens with one sentence about something worth doing, discovering or witnessing. The circumstances that follow belong to that example. The people involved decide how it turns out. For a longer visit, follow the [connected play-throughs](play-throughs.md). For a new opening, use the [authoring principles](authoring-principles.md).
 
 | Find a situation                                             | Cases | What a player can experience                                                                                                        |
 | ------------------------------------------------------------ | ----: | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ The casebook contains 100 playable situations across nine chapters. Case numbers
 | [Work, invention and exchange](trade.md)                     |    11 | Improvise a useful tool, find customers for a rival workshop, or see a night market grow around a cook’s fire.                      |
 | [Ambitions and obligations](ambitions.md)                    |    14 | Learn from an apprentice, join a friend’s lifelong dream of performing, or meet the people who kept a garden alive.                 |
 | [Evidence, danger and doubt](uncertainty.md)                 |    10 | Look for a fallen star, follow a tune to an old friend, or walk the drowned quarter with someone who grew up there.                 |
-| [Conflict and choosing sides](conflict.md)                   |    13 | Take a risk for a companion, face someone who means real harm, or meet the person who killed your brother under a promise of peace. |
+| [Conflict and choosing sides](conflict.md)                   |    12 | Take a risk for a companion, face someone who means real harm, or meet the person who killed your brother under a promise of peace. |
 | [Food, work and shelter](hardship.md)                        |    10 | Reopen a river to salmon, build a winter reserve, or help a displaced family decide where home is now.                              |
 | [Living under local power](power.md)                         |    10 | Contest a toll, face a strike, go into business in a once-forbidden square or bowl with someone who fought on the other side.       |
 

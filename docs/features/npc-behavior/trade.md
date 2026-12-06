@@ -30,7 +30,7 @@ You have grain and want a pot. The shepherd wants grain and can offer wool. The 
 
 ### S138. Pell finds Rowan’s bag
 
-_You can go back for a bag you left behind and discover what a stranger did with the chance to take it._
+_Retrace Rowan’s steps with them and discover what a stranger did with the bag they left behind._
 
 Pell Sorn sees Rowan leave a woven bag and walk away. Pell knows whose it is. He can return it, keep watch, take it, or let someone else come across it. A player arriving in time can pick it up and run after Rowan, keep it or ask Pell to look after it. When Rowan returns, someone who saw it change hands may help recover it, demand a reward or deny what happened. If Rowan kept the bag all along, Pell can still bargain for it. He cannot pocket a bag he never got hold of. [Recorded B10 encounter](lab-evidence.md)
 
@@ -72,4 +72,4 @@ A row of tiles from a maker’s new molds fits a village roof and sheds water. A
 
 _Make something for a dancer and stand in the audience the first night they wear it._
 
-A dancer brings a length of blue cloth to the dyer. They love the pale streak down one edge and want a sash that will show it when they turn. You can make the sash, help the dancer try the cloth with their steps, or come to watch the dance. If they like it, they may commission a set for the troupe. Another dancer might want a different color or prefer the costume they already own. When the company performs, you can pick out the person who came to the shop by that flash of blue. One delighted customer can be the dyer’s whole return.
+A dancer spots a length of blue cloth at the dyer’s stall. They love the pale streak down one edge and want a sash that will show it when they turn. You can make the sash, help the dancer try the cloth with their steps, or come to watch the dance. If they like it, they may commission a set for the troupe. Another dancer might want a different color or prefer the costume they already own. When the company performs, you can pick out the person who came to the shop by that flash of blue. One delighted customer can be the dyer’s whole return.

@@ -8,7 +8,7 @@
 
 _You can sit down opposite a friend recovering at home and find out whether they can still beat you at your unfinished game._
 
-The board is where you left it. Your friend remembers that it is their turn and has had all morning to consider their move. Bram is delighted to have a serious opponent again. Sol may arrive ready to clear dishes and wind up asking for a rematch. Play, offer an errand, visit briefly or let your friend rest. They can tire, stop ahead and remind you of the score on your next visit. If they ask for help with supper today, you can give that instead.
+The board is where you left it. Your friend remembers that it is their turn and has had all morning to consider their move. A friend who loves competition might relish having a serious opponent again. A visitor who came to clear dishes may wind up asking for a rematch. Play, offer an errand, visit briefly or let your friend rest. They can tire, stop ahead and remind you of the score on your next visit. If they ask for help with supper today, you can give that instead.
 
 ### S160. The open table and the last berries
 

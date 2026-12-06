@@ -76,7 +76,7 @@ A resident has been laying stepping stones to give the neighbor a dry crossing. 
 
 _Give travelers a route they can use without a guide and learn what the people who walked it would put on the map._
 
-A resident marks the mountain pass with a peaked line above a fork in the road. A visitor reads it as the gabled roof of the inn they can see down one lane and heads that way. The player can sketch the fork, point out the pass or walk the rest of the way with them. Once the visitor explains how they read the map, its maker can label the pass or draw both landmarks. The next traveler can try the revised map alone. Someone who comes back by a different pass can bring news of a shorter route worth putting on the next copy.
+A resident has drawn the pass they take to market. A visitor wants to try the route alone. Give them the map, point out the turn from town or offer to walk together. They might reach market on the first attempt. If the peaked mark at the fork looks more like the roof of the inn than the ridge to them, they can ask a passerby or add a landmark of their own. When they come home, the maker can learn which marks helped and where the visitor found a shorter way. Another traveler can set off with their discoveries on the next copy.
 
 ## Changing one's mind
 

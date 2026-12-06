@@ -10,13 +10,7 @@ A person can go looking for profit, revenge, a frightened audience or a chance t
 
 _Put a former apprentice’s work beside their teacher’s and see whose carving ends up in the hall._
 
-Both makers want the commission. The apprentice’s new leaf pattern draws a crowd, and the teacher knows who invented it. A proud teacher might bring the crowd in close to see the cut, show off something finer, or claim the pattern as their own. The player can commission a panel, try their hand at a design, or bring another buyer. If there is room for both makers to earn a living, it becomes especially revealing which of them still wants the other to lose. Return to see the panel in place and whether the two will take another job together.
-
-### S152. A rival helps
-
-_See a rival feed Irin tonight and bid to beat them tomorrow, then choose whose work you want._
-
-Tomorrow Irin Vale and Dain will bid for the same commission. Tonight Irin is hungry. Dain puts three berries within reach and offers them freely, then gets back to preparing their own bid. Irin can eat, decline or share the player’s supper instead. In the morning a player commissioning the work can hear both bids. Dain can press for the order as hard as ever. Irin might praise Dain’s work and still make the better offer. Whoever wins, the other can turn up at the next fair wanting another chance.
+Both makers want the commission. The apprentice’s new leaf pattern draws a crowd, and the teacher knows who invented it. A proud teacher might bring the crowd in close to see the cut, show off something finer, or claim the pattern as their own. The player can commission a panel, try their hand at a design, or bring another buyer. A teacher who shares supper with the apprentice before the judging can still want to win. If there is room for both makers to earn a living, it becomes especially revealing which of them still wants the other to lose. Return to see the panel in place and whether the two will take another job together.
 
 ### S135. Torren wants the traveler’s bag
 
@@ -26,7 +20,7 @@ Torren sees a traveler carrying a bag and hears a request for directions. He wan
 
 ### S195. A village’s seed is within reach
 
-_Choose a side when hungry travelers reach the seed store, then visit the fields they either spared or emptied._
+_Choose a side when hungry travelers reach the seed store, then return in spring to see what the village can sow._
 
 The keeper has put the grain by for spring and refuses to sell it. Some travelers have food for tonight and know a farm offering work for a meal tomorrow. A hungry sibling asks for help. A traveler may suggest taking a sack, offer their own supper, look for work or start stealing for resale with food already in their pack. Their companions can join, leave, protect the keeper or care for someone hurt in the struggle. A player who feeds the party can end the immediate shortage. Anyone who wanted the seed for profit still has a choice to make. If nobody takes it, the village has its seed and no raid to avenge.
 

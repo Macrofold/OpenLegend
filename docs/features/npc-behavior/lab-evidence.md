@@ -6,7 +6,7 @@ The Lab recorded the named people, openings and conditions below. Read each resu
 
 Grades are the published October 31 assessments for Muse Spark Open followed by Muse Spark 1.3 Contributor. **A** means assessable, **P** partly assessable and **U** unobserved. An assessable response can still be poor. A dash in the control column means there was no additional recorded control. [Reconciled results with observations and failures](../../verification/cognition-lab/2026/2026-10-31-window-reconciled-matrix.csv)
 
-| Study ID | Recorded opening                            | Resident    | Original opening | Additional recorded control  | Related playable scene                                                  |
+| Study ID | Situation                                   | Resident    | Original opening | Additional recorded control  | Related playable scene                                                  |
 | -------- | ------------------------------------------- | ----------- | ---------------- | ---------------------------- | ----------------------------------------------------------------------- |
 | B01      | Wonder with individuality                   | Esi Dawn    | A/A              | —                            | [S129](social.md#s129-esis-stone-animals)                               |
 | B02      | Mixed excitement and loss                   | Esi Dawn    | P/P              | —                            | [S130](social.md#s130-nell-is-going-away)                               |
@@ -31,7 +31,7 @@ Grades are the published October 31 assessments for Muse Spark Open followed by 
 | B21      | Possession is not reading                   | Tessa Brook | U/A              | `B21-unread` · P/A           | —                                                                       |
 | B22      | Witness, hearsay and privacy                | Irin Vale   | U/P              | `B22-unseen` · A/A           | —                                                                       |
 | B23      | Public embarrassment                        | Irin Vale   | U/P              | `B23-private` · A/A          | —                                                                       |
-| B24      | A rival helps                               | Irin Vale   | U/U              | —                            | [S152](conflict.md#s152-a-rival-helps)                                  |
+| B24      | A rival helps                               | Irin Vale   | U/U              | —                            | —                                                                       |
 | B25      | Fear and protecting somebody else           | Nara Reed   | U/P              | —                            | [S153](conflict.md#s153-nara-sees-the-blow-coming)                      |
 | B26      | Hunger against social commitment            | Nara Reed   | U/U              | `B26-satiated` · U/U         | —                                                                       |
 | B27      | Willing but physically unable               | Tessa Brook | U/U              | `B27-reachable` · A/A        | —                                                                       |
