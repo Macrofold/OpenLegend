@@ -10,6 +10,12 @@ _You can open a stall after the city market closes and eat with the people who w
 
 Fishers coming off the water want hot food. A cook usually sells in the morning but would like to try selling supper instead. You can offer a hearth, bring a pot of your own, buy the first bowl or take a seat beside the crews. The cook can try a night and give it up if the takings are poor. If customers return, another seller might come down after the day market, or a neighbor woken by the company might offer a quieter place on the next quay. On a late return to port you can find out who kept the fire going.
 
+### S65. The cider from picking day
+
+_Pick apples in an orchard that has more than the town will buy, then open a barrel with the people who helped save the harvest._
+
+Iven Marr’s trees have borne well. The regular buyers have what they want and there is ripe fruit left on the branches. A neighbor with a press wants a share of the cider. A carrier knows a market beyond the ridge and would rather take sound apples there. Join the picking, buy fresh fruit, offer a cart, or lend your press on terms the grower accepts. Iven can invite anyone to take the windfalls or sell the whole crop at the gate. Come winter there may be cider to share, a customer across the ridge asking for another load, or fruit that fell and rotted where it lay. [Iven Marr and his three harvest books](../../repertoires/worlds/medieval-survival.md#iven-marr-34--the-orchard-keeper-with-three-harvest-books)
+
 ### S191. Six sacks for six households
 
 _You can stand in a well-stocked market and watch a shortage start with a rumor, or help everyone get dinner before the last sack goes._

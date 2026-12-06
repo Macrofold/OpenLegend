@@ -10,6 +10,12 @@ _Come home to find that a friend remembered something the two of you wanted to d
 
 The first plums have ripened on a tree the player and a gardener planted together. The gardener can come looking for the player to taste one, save a few for their return or give the fruit to whoever visits that day. A player who gets there first can bring the gardener a plum instead. If the player would rather finish a job alone, the gardener can get on with the harvest. A shared meal, a jar of preserves or the news that the birds got everything makes a different homecoming.
 
+### S06. A home between expeditions
+
+_Build a home with your traveling companions and find out who will still be there to welcome you after the next expedition._
+
+Two companions are tired of lodging separately between journeys. One has enough coin to rent a house, the other would love a yard to grow things in. You can offer a place you built, take a room with them or just come for supper. Those who move in decide what each can use. When a new party sets out in spring, the gardener might stay for the peas they sowed while a housemate goes for a share of the expedition’s earnings. Come home early and you might be put to work shelling peas at your own kitchen table. A companion who wants a home across the lane can keep a place at supper too. [Households and chosen family](../../repertoires/relationships.md#households-and-chosen-family)
+
 ### S04. Company without conversation
 
 _Walk a friend home after a difficult visit and let them decide when they have something to say._

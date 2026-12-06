@@ -28,6 +28,14 @@ _You can be there the first time a friend feels able to try your old hill walk a
 
 Your friend has managed the short lane alone since becoming less mobile. Today the hill appeals to them. You might carry the picnic, take a gentler route together, or meet them at the top if they would rather try the climb alone. The friend can turn back at the first view and eat there. On another visit they might be the one waiting at your door with lunch packed. A difficult day also gives them a perfectly good reason to invite you to eat at home.
 
+## A farming year
+
+### S45. Two strips of barley
+
+_Sow a strip alongside a neighbor in spring and taste the bread from the crop that actually ripened there._
+
+A grower has brought home an early barley from the uplands. Their sister wants to keep growing the barley the household bakes with. Each is curious about the other’s grain, and there is room to try a strip of each. You can offer seed or ground, sow alongside them, or buy both kinds at market if all you want is a taste. At harvest, an early rain might find one strip ripe and the other still green. In a good year both may fill a sack. The family can bake, sell, or save some for sowing. A neighbor who likes the loaf can ask for seed. If it was all milled, someone must find another source before they can grow it.
+
 ## Journeys people choose
 
 ### S48. Summer above the tree line

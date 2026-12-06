@@ -22,6 +22,12 @@ _Watch the first salmon swim upriver through a channel you reopened, then decide
 
 In a river where salmon run from the sea, fish have begun to pass the old blockage. Downstream fishers who lived through a lean winter want to set their nets while the run lasts. An upriver fisher arrives hoping to show their grandchild a salmon in the home pool for the first time. Fishers can take a catch, leave a passage or find a buyer who will pay for other food. A player can fish with them, watch from the bank, or travel upriver to see which pools the fish actually reach. If the households leave a passage, the first fish at the upper landing gives them something to celebrate together.
 
+### S168. A cow winters over the ridge
+
+_Take in a dairy farmer’s favorite cow for a hard winter and be at the gate when the herd goes back out to grass._
+
+Rain spoiled much of the hay this household cut. The farmer can sell a cow while buyers are in town, but wants her back with the herd in spring. A neighbor over the ridge has dry hay and an empty stall and would take cheese from the next season in return. You can winter the cow, buy her, bring enough feed for her to stay, or let the two neighbors make their own bargain. Come spring, the cow lent for the winter can walk home. A buyer may want to keep a cow they bought outright. The farmer returns to milking the herd they actually kept and still owes whatever they promised for its keep.
+
 ## When the grain cart stops
 
 ### S169. One sack before the mill closes
