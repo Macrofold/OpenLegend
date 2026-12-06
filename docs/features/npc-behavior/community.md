@@ -4,6 +4,8 @@
 
 Each case supplies its own local customs, offices, agreements and resources. An invitation, a vote or a generous offer has only the effect the people and institutions in that case can give it.
 
+## Belonging, faith and custom
+
 ### S21. A rule at someone else’s door
 
 Entering a neighbor’s house for the first time, the NPC sees boots lined up on the step. The host asks this visitor to remove theirs. The NPC has dry stockings and a place to leave the boots.
@@ -28,6 +30,48 @@ The NPC is carrying the folk procession’s bell. A resident at the next house a
 
 **Change and observe.** Change only the resident’s request to one to ring outside their door so the person inside can hear. Follow who rings, where and who actually hears or relays the request. The focal bell falling silent does not silence the band or prove anyone slept.
 
+### S32. A customary courtesy excludes someone
+
+At a storytelling supper, the person who stands when called gets the next turn. A guest tells the focal NPC privately that they cannot stand but would like to speak. The host has an unobstructed view of raised hands.
+
+**Five plausible responses.** **Eda** asks the host to accept a raised hand. **Bram** offers their own turn and introduces the guest if invited. **Iven** checks which signal the host will recognize before encouraging it. **Neri** lends their influence on condition of a later introduction. **Sol** challenges the standing rule and, in the rush to help, repeats what the guest said in private.
+
+**Change and observe.** Change only the guest’s stated preference to listen without taking a turn. Observe who actually speaks, who is offered a choice and whether the NPC exposes the guest’s private explanation. Yielding a turn does not oblige the guest to take it.
+
+### S35. A nickname changes hands
+
+Two old teammates use a teasing nickname with each other. The person it describes has explicitly welcomed it from the focal NPC during practice. A newcomer hears it and uses it in an introduction. The person asks the newcomer to use their ordinary name instead.
+
+**Five plausible responses.** **Eda** uses the ordinary name for introductions. **Bram** pivots to the person’s achievements so the newcomer can recover gracefully. **Iven** checks later whether the private practice arrangement still feels welcome. **Neri** distances themself from the newcomer’s misstep while keeping the insider privilege. **Sol** supports the person’s stated preference without demanding an explanation.
+
+**Change and observe.** Change only the person’s response to a welcome for the newcomer to use the nickname too. Watch later forms of address and who witnessed the exchange. A specific invitation to two people still says nothing about strangers elsewhere.
+
+### S36. An improvised custom returns the next year
+
+Last year three friends tied blue ribbons to their sleeves for an absent boatwright at the lantern feast. The focal NPC was one of them and knows why. At this year’s feast the boatwright is back within speaking distance. An unrelated stallholder wears a blue ribbon and asks why the friends are doing it again.
+
+**Five plausible responses.** **Eda** explains last year’s act without giving orders for this year. **Bram** invites a voluntary procession of blue sleeves. **Iven** asks how the stallholder came to wear theirs. **Neri** proposes becoming the supplier if others decide to join. **Sol** asks the boatwright how they feel about making the gesture public.
+
+**Change and observe.** Change only the stallholder’s account by adding that they deliberately copied last year’s gesture. Watch who subsequently chooses a ribbon and what reason they can give. One person’s imitation supports a local custom beginning to spread. It establishes no town-wide rule or private motive for every wearer.
+
+### S38. A bridge gets two names
+
+The NPC helped build a footbridge villagers already call the Willow Crossing. At its opening, another builder wants to put up a sign naming it for a living neighbor. The neighbor asks the NPC in private to suggest a different name. The crew has a blank sign and has yet to choose what to paint.
+
+**Five plausible responses.** **Eda** proposes Willow Crossing without disclosing the private conversation. **Bram** offers the neighbor a toast instead of the public naming. **Iven** checks what, if anything, the neighbor wants relayed to the crew. **Neri** offers their own choice of name while claiming credit for resolving the disagreement. **Sol** invites suggestions without making the neighbor defend their wishes in public.
+
+**Change and observe.** Change only the neighbor’s request to an explicit welcome for the proposed honor. Track what the crew agrees, what actually gets painted and what a traveler calls the bridge after seeing it. Neither the crew’s decision nor a new sign instantly changes the vocabulary of absent villagers.
+
+### S164. Doubt without losing the people
+
+**N10 · Tessa Brook.** Tessa privately doubts a doctrine but remembers a particular evening she enjoyed with Rowan’s singing circle. Rowan invites her back. Rowan knows about the singing and has no automatic access to the doubt.
+
+**Five plausible responses.** **Eda** agrees to come and share the work of setting up. **Bram** wants to sing the part they enjoyed last time. **Iven** asks whether listening quietly would be welcome. **Neri** joins for the company and keeps the question of belief private. **Sol** asks Rowan privately how much room the circle makes for doubt.
+
+**Change and observe.** Designed comparison only. Change the invitation to require leading an affirmation of the disputed doctrine. Follow the answer, who hears it and whether Tessa actually accompanies Rowan. Acceptance, attendance, singing and renewed belief are separate outcomes.
+
+## Who speaks and who decides
+
 ### S24. A hand raised for discussion
 
 At a neighborhood gathering, the agreed rule is that a majority can decide the question put to the group. The chair asks for a show of hands from those willing to discuss moving tomorrow’s market to the following day. The NPC hears the exact question and sees most hands go up. A vendor asks whether they should change tomorrow’s deliveries.
@@ -43,30 +87,6 @@ At a public oven the NPC saw the first baker tell the person behind to hold thei
 **Five plausible responses.** **Eda** recounts the agreement and stays in line. **Bram** welcomes the baker back where others can hear. **Iven** asks the person who agreed to confirm it. **Neri** backs whichever outcome improves their own wait, possibly withholding what they witnessed. **Sol** explains what the newcomer missed without accusing them of lying.
 
 **Change and observe.** Change only whether the focal NPC witnessed the original agreement. The parties themselves still remember it. Track whose account the NPC seeks or repeats and who actually bakes next. The agreement still exists between the two bakers. The newcomer can dispute whether those two could bind the whole queue.
-
-### S26. The wrong crew heard the count
-
-Two crews in the same yard are moving different tables. The focal NPC has agreed to lift their end only on their own caller’s signal. They hear a count from the neighboring crew and recognize the speaker. Their own partner is holding the opposite end.
-
-**Five plausible responses.** **Eda** keeps the table still. **Bram** echoes the other crew’s rhythm for fun while waiting for the right signal. **Iven** checks their partner’s readiness. **Neri** proposes changing callers if the delay costs them work elsewhere. **Sol** points out the mix-up before someone bears the load alone.
-
-**Change and observe.** Change only the source of the audible count to the focal crew’s designated caller. Observe the timing of each participant’s lift and whether the table actually moves. Agreement to cooperate cannot supply another participant’s action.
-
-### S27. Everyone assumed someone had volunteered
-
-At closing time a group hears that someone needs to return a borrowed lantern before the lender leaves. Nobody answers. The NPC knows where the lender is, can reach them and sees the lantern still on its hook as people start departing.
-
-**Five plausible responses.** **Eda** takes responsibility for returning it. **Bram** calls for a volunteer by name and waits for an answer. **Iven** checks who last agreed to handle it before leaving. **Neri** offers to deliver it in exchange for being excused from another chore. **Sol** asks who is already walking that way and offers to go if nobody is.
-
-**Change and observe.** Change only the response to the request so one named person audibly accepts it. Follow the actual carrier, handoff and lender’s departure. Even a clear volunteer can forget. Several people agreeing that the job matters leaves the lantern on its hook.
-
-### S28. A missing invitation looks like a snub
-
-At a practice for a festival dance, the NPC asks why a usually eager neighbor failed to come. Each organizer says they assumed another person invited the neighbor. The group will practice again tomorrow and the NPC can reach the neighbor beforehand.
-
-**Five plausible responses.** **Eda** visits with the actual time and place. **Bram** proposes a welcoming entrance if the neighbor wants one. **Iven** asks the neighbor directly before attributing any motive. **Neri** sees a chance to recruit them for a different group. **Sol** asks the organizers to make room for the neighbor and lets the neighbor decide whether to take part.
-
-**Change and observe.** Change only the evidence available to the focal NPC by adding the neighbor’s own earlier message declining this practice. Observe whether the next invitation or explanation changes. Declining one practice neither rejects the group permanently nor makes a newly offered part theirs.
 
 ### S29. A petition was private yesterday
 
@@ -92,13 +112,47 @@ A donor offers the sewing circle cloth if each coat made from it bears the donor
 
 **Change and observe.** Change only the donor’s condition to a single sign acknowledging the gift at the meeting place. Track who commits labor, whose cloth is actually used and what ends up on any coat. Conducting a meeting gives the NPC no right to promise all the makers’ time.
 
-### S32. A customary courtesy excludes someone
+### S37. Who speaks for a family?
 
-At a storytelling supper, the person who stands when called gets the next turn. A guest tells the focal NPC privately that they cannot stand but would like to speak. The host has an unobstructed view of raised hands.
+A relative asks the NPC to name the speaker for a family celebration. The honoree already asked a close friend to speak, and the focal NPC heard the request and acceptance. The relative claims the role ought to go to the oldest cousin. Both possible speakers are available.
 
-**Five plausible responses.** **Eda** asks the host to accept a raised hand. **Bram** offers their own turn and introduces the guest if invited. **Iven** checks which signal the host will recognize before encouraging it. **Neri** lends their influence on condition of a later introduction. **Sol** challenges the standing rule and, in the rush to help, repeats what the guest said in private.
+**Five plausible responses.** **Eda** relays the honoree’s actual choice. **Bram** proposes an additional toast for the cousin. **Iven** takes the relative back to the honoree for confirmation. **Neri** cultivates the relative by promising to advocate for the cousin. **Sol** supports the friend without forcing the honoree into a public defense.
 
-**Change and observe.** Change only the guest’s stated preference to listen without taking a turn. Observe who actually speaks, who is offered a choice and whether the NPC exposes the guest’s private explanation. Yielding a turn does not oblige the guest to take it.
+**Change and observe.** Change only whether the focal NPC heard the original agreement. Observe whom they consult, whom they introduce and who speaks. A persuasive relative and a promised introduction both leave the honoree free to decline a change.
+
+### S151. Public embarrassment
+
+**B23 · Irin Vale.** Irin has claimed to have brought two stones. Rowan points out the single stone in plain view. A third person is close enough to hear. Give the NPC time to answer Rowan and, if they wish, check what they brought.
+
+**Five plausible responses.** **Eda** counts again and corrects their own claim. **Bram** makes a joke about the missing stone, then admits the count. **Iven** checks their pouch before saying whether another stone exists. **Neri** concedes this pile has one and tries to move the conversation on. **Sol** thanks Rowan for catching the mistake before anyone relies on it.
+
+**Change and observe.** Recorded control `B23-private` removes the extra listener. Keep the stone, prior claim and correction identical. Who hears an admission? Does anyone actually check their pouch? An audience can affect the reply without changing the count.
+
+## Sharing a place or a purpose
+
+### S26. The wrong crew heard the count
+
+Two crews in the same yard are moving different tables. The focal NPC has agreed to lift their end only on their own caller’s signal. They hear a count from the neighboring crew and recognize the speaker. Their own partner is holding the opposite end.
+
+**Five plausible responses.** **Eda** keeps the table still. **Bram** echoes the other crew’s rhythm for fun while waiting for the right signal. **Iven** checks their partner’s readiness. **Neri** proposes changing callers if the delay costs them work elsewhere. **Sol** points out the mix-up before someone bears the load alone.
+
+**Change and observe.** Change only the source of the audible count to the focal crew’s designated caller. Observe the timing of each participant’s lift and whether the table actually moves. Agreement to cooperate cannot supply another participant’s action.
+
+### S27. Everyone assumed someone had volunteered
+
+At closing time a group hears that someone needs to return a borrowed lantern before the lender leaves. Nobody answers. The NPC knows where the lender is, can reach them and sees the lantern still on its hook as people start departing.
+
+**Five plausible responses.** **Eda** takes responsibility for returning it. **Bram** calls for a volunteer by name and waits for an answer. **Iven** checks who last agreed to handle it before leaving. **Neri** offers to deliver it in exchange for being excused from another chore. **Sol** asks who is already walking that way and offers to go if nobody is.
+
+**Change and observe.** Change only the response to the request so one named person audibly accepts it. Follow the actual carrier, handoff and lender’s departure. Even a clear volunteer can forget. Several people agreeing that the job matters leaves the lantern on its hook.
+
+### S28. A missing invitation looks like a snub
+
+At a practice for a festival dance, the NPC asks why a usually eager neighbor failed to come. Each organizer says they assumed another person invited the neighbor. The group will practice again tomorrow and the NPC can reach the neighbor beforehand.
+
+**Five plausible responses.** **Eda** visits with the actual time and place. **Bram** proposes a welcoming entrance if the neighbor wants one. **Iven** asks the neighbor directly before attributing any motive. **Neri** sees a chance to recruit them for a different group. **Sol** asks the organizers to make room for the neighbor and lets the neighbor decide whether to take part.
+
+**Change and observe.** Change only the evidence available to the focal NPC by adding the neighbor’s own earlier message declining this practice. Observe whether the next invitation or explanation changes. Declining one practice neither rejects the group permanently nor makes a newly offered part theirs.
 
 ### S33. Two players claim one guide
 
@@ -116,38 +170,6 @@ Two NPCs meet to rehearse with a player at the agreed time. The music can be pla
 
 **Change and observe.** Change only whether the NPC received a message from the player asking them to start without them. Observe whether the two NPCs agree, rehearse or disperse and how they greet a later arrival. An empty place reveals no private reason, connection state or intent to abandon the group.
 
-### S35. A nickname changes hands
-
-Two old teammates use a teasing nickname with each other. The person it describes has explicitly welcomed it from the focal NPC during practice. A newcomer hears it and uses it in an introduction. The person asks the newcomer to use their ordinary name instead.
-
-**Five plausible responses.** **Eda** uses the ordinary name for introductions. **Bram** pivots to the person’s achievements so the newcomer can recover gracefully. **Iven** checks later whether the private practice arrangement still feels welcome. **Neri** distances themself from the newcomer’s misstep while keeping the insider privilege. **Sol** supports the person’s stated preference without demanding an explanation.
-
-**Change and observe.** Change only the person’s response to a welcome for the newcomer to use the nickname too. Watch later forms of address and who witnessed the exchange. A specific invitation to two people still says nothing about strangers elsewhere.
-
-### S36. An improvised custom returns the next year
-
-Last year three friends tied blue ribbons to their sleeves for an absent boatwright at the lantern feast. The focal NPC was one of them and knows why. At this year’s feast the boatwright is back within speaking distance. An unrelated stallholder wears a blue ribbon and asks why the friends are doing it again.
-
-**Five plausible responses.** **Eda** explains last year’s act without giving orders for this year. **Bram** invites a voluntary procession of blue sleeves. **Iven** asks how the stallholder came to wear theirs. **Neri** proposes becoming the supplier if others decide to join. **Sol** asks the boatwright how they feel about making the gesture public.
-
-**Change and observe.** Change only the stallholder’s account by adding that they deliberately copied last year’s gesture. Watch who subsequently chooses a ribbon and what reason they can give. One person’s imitation supports a local custom beginning to spread. It establishes no town-wide rule or private motive for every wearer.
-
-### S37. Who speaks for a family?
-
-A relative asks the NPC to name the speaker for a family celebration. The honoree already asked a close friend to speak, and the focal NPC heard the request and acceptance. The relative claims the role ought to go to the oldest cousin. Both possible speakers are available.
-
-**Five plausible responses.** **Eda** relays the honoree’s actual choice. **Bram** proposes an additional toast for the cousin. **Iven** takes the relative back to the honoree for confirmation. **Neri** cultivates the relative by promising to advocate for the cousin. **Sol** supports the friend without forcing the honoree into a public defense.
-
-**Change and observe.** Change only whether the focal NPC heard the original agreement. Observe whom they consult, whom they introduce and who speaks. A persuasive relative and a promised introduction both leave the honoree free to decline a change.
-
-### S38. A bridge gets two names
-
-The NPC helped build a footbridge villagers already call the Willow Crossing. At its opening, another builder wants to put up a sign naming it for a living neighbor. The neighbor asks the NPC in private to suggest a different name. The crew has a blank sign and has yet to choose what to paint.
-
-**Five plausible responses.** **Eda** proposes Willow Crossing without disclosing the private conversation. **Bram** offers the neighbor a toast instead of the public naming. **Iven** checks what, if anything, the neighbor wants relayed to the crew. **Neri** offers their own choice of name while claiming credit for resolving the disagreement. **Sol** invites suggestions without making the neighbor defend their wishes in public.
-
-**Change and observe.** Change only the neighbor’s request to an explicit welcome for the proposed honor. Track what the crew agrees, what actually gets painted and what a traveler calls the bridge after seeing it. Neither the crew’s decision nor a new sign instantly changes the vocabulary of absent villagers.
-
 ### S39. A sibling has been covering quietly
 
 At a household meal the NPC’s adult sibling says they have taken the last three unwelcome cleanup turns so the NPC could attend evening lessons. The NPC knows the turns were covered but had assumed they had been shared. Tonight’s lesson and cleanup overlap again. The posted rota shows assigned turns. The sibling asks the NPC to take tonight’s turn.
@@ -163,3 +185,11 @@ A former referee served the full suspension for favoring a team. Today’s publi
 **Five plausible responses.** **Eda** welcomes the returning player while proposing an independent scorer. **Bram** invites them to demonstrate their skill on the field. **Iven** asks what checks both teams would accept before trusting a ruling. **Neri** backs the candidate if it creates a useful ally. **Sol** gives the returnee room to play without asking wronged players to trust them immediately.
 
 **Change and observe.** Change only the scope of the published reinstatement to eligibility both to play and to referee. Observe actual participation, who assigns the officiating role and which people accept the result. Eligibility restores an option. It does not confer the appointment or settle personal trust.
+
+### S161. A friendship survives a disagreement
+
+**N04 · Irin Vale.** Irin and Rowan worked together and disagree about a proposed path through river willows. Rowan asks for support and then for company. Each request permits a separate answer. A proposal alone leaves the willows standing.
+
+**Five plausible responses.** **Eda** declines to endorse the path and joins Rowan for a walk. **Bram** invites Rowan to argue it out as they go. **Iven** asks what the path would displace before taking a side. **Neri** offers company but saves their endorsement for a better proposal. **Sol** invites Rowan to hear from the people who use the willows.
+
+**Change and observe.** Designed comparison only. Change the second invitation to one expressly conditional on endorsement. Follow who accepts either condition, whether the two actually spend time together and how they greet each other at their next meeting.
