@@ -330,7 +330,7 @@ impl HuntRead<'_> {
 
         let owns_active = active.filter(|action| action.id == work.action_id);
         if owns_active
-            .is_some_and(|action| action.strike_phase == Some(crate::contact::StrikePhase::Windup))
+            .is_some_and(|action| matches!(action.strike_phase, Some(crate::contact::StrikePhase::Windup | crate::contact::StrikePhase::Active)))
         {
             return Ok(HuntChoice::Hold);
         }
@@ -401,6 +401,9 @@ impl HuntRead<'_> {
         if let Some(action) = active.filter(|action| action.id == work.action_id) {
             if action.strike_phase == Some(crate::contact::StrikePhase::Windup) {
                 return Ok(HuntChoice::Stop);
+            }
+            if action.strike_phase == Some(crate::contact::StrikePhase::Active) {
+                return Ok(HuntChoice::Hold);
             }
             if action.kind == "move" {
                 return Ok(HuntChoice::Hold);

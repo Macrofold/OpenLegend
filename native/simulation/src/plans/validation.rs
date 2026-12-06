@@ -84,10 +84,12 @@ pub(crate) fn valid_command(
             definition_id,
             weapon_item_id,
             auto_equip,
+            aim_point,
             envelope,
         } => {
             is_safe_record_id(target_id)
                 && envelope.human_initiated != Some(true)
+                && aim_point.is_none()
                 && match (weapon_item_id, target_life, auto_equip) {
                     (None, None, None) => world
                         .retained
@@ -214,7 +216,7 @@ pub(crate) fn valid_command(
         | NativeCommand::LearnRecord { .. }
         | NativeCommand::DescriptiveAct { .. }
         | NativeCommand::OperateGate { .. }
-        | NativeCommand::TreatScar { .. }
+        | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. } | NativeCommand::PlaceAssembly { .. }
         | NativeCommand::Teach { .. }
         | NativeCommand::Respawn { .. }
         | NativeCommand::ConfirmFinalBlow { .. } => false,

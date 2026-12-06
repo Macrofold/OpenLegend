@@ -93,9 +93,11 @@ export interface AimState {
   reservationId: string;
   manual: boolean;
   ready: boolean;
+  readyAt?: number;
   /** Current aiming subject; Action.targetId retains the original intended subject. */
   aimTarget?: AimPointSubject;
   aimPoint?: WorldPoint;
+  openSpace?: true;
   aimPointSubject?: AimPointSubject;
   observedMotion?: {
     fromAt: number;
@@ -230,6 +232,7 @@ export interface ProjectileFlight {
   remainingRange: number;
   injury: number;
   handling: number;
+  spreadRadius?: number;
   execution?: AttackExecutionProfile & { score: number };
   encounters?: Record<
     string,
@@ -304,14 +307,16 @@ export function bindAim(
 /** Change only the final aiming choice, preserving earned motion for the same body. */
 export function retargetAim(
   aim: AimState,
-  choice: Pick<AimState, 'aimTarget' | 'aimPoint' | 'aimPointSubject'>,
+  choice: Pick<AimState, 'aimTarget' | 'aimPoint' | 'aimPointSubject' | 'openSpace'>,
 ): AimState {
   if (!choice.aimPoint && !choice.aimTarget) return { ...aim };
   const next = { ...aim };
   delete next.aimTarget;
   delete next.aimPoint;
   delete next.aimPointSubject;
+  delete next.openSpace;
   if (choice.aimPoint) {
+    if (choice.openSpace) next.openSpace = true;
     next.aimPoint = { ...choice.aimPoint };
     if (choice.aimPointSubject) next.aimPointSubject = { ...choice.aimPointSubject };
     delete next.observedMotion;
@@ -705,7 +710,7 @@ export function releaseShot(
       quantity: 1,
     };
   const support = creditRelease(world, actor, definition, released, events);
-  if (support && target && handling.definition) {
+  if (support && target && handling.definition?.practice?.coaching) {
     const watch = capturePracticeWatch(
       world,
       actor,
@@ -1425,11 +1430,13 @@ export function validateRanged(world: WorldState): void {
       !hasRecordFields(
         aim,
         ['sourceLife', 'tool', 'ammunition', 'reservationId', 'manual', 'ready'],
-        ['observedMotion', 'aimTarget', 'aimPoint', 'aimPointSubject'],
+        ['observedMotion', 'aimTarget', 'aimPoint', 'aimPointSubject', 'readyAt', 'openSpace'],
       ) ||
       !!aim.aimPoint === !!aim.aimTarget ||
       (aim.aimTarget !== undefined && !validAimPointSubject(aim.aimTarget)) ||
       (aim.aimPoint !== undefined && !finitePoint(aim.aimPoint)) ||
+      (aim.openSpace !== undefined &&
+        (aim.openSpace !== true || !aim.aimPoint || !!aim.aimPointSubject)) ||
       (aim.aimPointSubject !== undefined &&
         (!aim.aimPoint || !validAimPointSubject(aim.aimPointSubject))) ||
       (aim.observedMotion !== undefined &&
@@ -1447,6 +1454,9 @@ export function validateRanged(world: WorldState): void {
       aim.sourceLife !== (entity.actor!.physicalLife ?? 0) ||
       typeof aim.manual !== 'boolean' ||
       typeof aim.ready !== 'boolean' ||
+      aim.ready !== (aim.readyAt !== undefined) ||
+      (aim.readyAt !== undefined &&
+        (!Number.isFinite(aim.readyAt) || aim.readyAt < 0 || aim.readyAt > world.simTime)) ||
       !isDefinitionPin(aim.tool) ||
       !isDefinitionPin(aim.ammunition) ||
       aim.manual !== (action.type === 'aim') ||
@@ -1503,6 +1513,7 @@ export function validateRanged(world: WorldState): void {
           'targetLife',
           'lethalPermission',
           'nearPassObservedLives',
+          'spreadRadius',
           'execution',
           'encounters',
           'practiceWatch',
@@ -1582,6 +1593,9 @@ export function validateRanged(world: WorldState): void {
       flight.injury < 0 ||
       typeof flight.practice !== 'boolean' ||
       typeof flight.sourceExited !== 'boolean' ||
+      (flight.spreadRadius !== undefined &&
+        (!Number.isFinite(flight.spreadRadius) ||
+          !(flight.spreadRadius > 0 && flight.spreadRadius < 90))) ||
       typeof flight.requiresLethalReview !== 'boolean' ||
       typeof flight.attackDigest !== 'string' ||
       !flight.attackDigest ||

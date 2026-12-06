@@ -591,7 +591,8 @@ impl InvocationCursor {
                         let mut from = actor
                             .world_position()
                             .ok_or(ExecutionError::InvalidPosition)?;
-                        from.y += actor.body_profile().interaction_height;
+                        let source_interaction_height = actor.body_profile().interaction_height;
+                        from.y += source_interaction_height;
                         let mut goal = target
                             .world_position()
                             .ok_or(ExecutionError::InvalidPosition)?;
@@ -616,7 +617,7 @@ impl InvocationCursor {
                             self.reserve(
                                 heap_sum([
                                     start.heap_bytes().ok_or(ExecutionError::Capacity)?,
-                                    actor.body_profile().id.len(),
+                                    actor.ordinary_body_profile().id.len(),
                                     target
                                         .supported_position()
                                         .as_ref()
@@ -628,7 +629,8 @@ impl InvocationCursor {
                             )?;
                             let route = RouteQuery::Approach {
                                 from: start,
-                                body: actor.body_profile().into_owned(),
+                                body: actor.travel_body_profile().into_owned(),
+                                source_interaction_height,
                                 target_position: target
                                     .world_position()
                                     .ok_or(ExecutionError::InvalidPosition)?,

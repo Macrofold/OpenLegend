@@ -244,6 +244,12 @@ impl SpatialProvider {
         {
             return Err(SpatialError::InvalidQuery);
         }
+        if q.solid_sphere_sweeps.iter().any(|sweep| {
+            !finite(sweep.from) || !finite(sweep.to)
+                || !sweep.radius.is_finite() || sweep.radius <= 0.0
+        }) {
+            return Err(SpatialError::InvalidQuery);
+        }
         if q.flight.iter().any(|leg| {
             !finite(leg.from)
                 || !finite(leg.to)
@@ -277,6 +283,9 @@ impl SpatialProvider {
         let flight = q.flight.iter().map(|leg| self.can_fly(leg)).collect();
         let movement_rays = collect_funded_answers(&q.movement_rays, |ray| {
             self.movement_ray(ray, &mut allocation)
+        })?;
+        let solid_sphere_sweeps = collect_funded_answers(&q.solid_sphere_sweeps, |sweep| {
+            self.solid_sphere_sweep(sweep, &mut allocation)
         })?;
         let support = q
             .support
@@ -370,6 +379,7 @@ impl SpatialProvider {
             walking,
             flight,
             movement_rays,
+            solid_sphere_sweeps,
             support,
             standing,
             surface_lines,
@@ -385,6 +395,7 @@ impl SpatialProvider {
             solid_spaces: q.solid_spaces.iter().map(|space| self.solid_space(space)).collect(),
             placement_volumes: q.placement_volumes.iter().map(|volume| self.placement_clearance(volume)).collect(),
             placement_stances: q.placement_stances.iter().map(|query| self.placement_stances(query)).collect(),
+            assembly_sites: q.assembly_sites.iter().map(|query| self.assembly_site(query)).collect(),
         };
         Ok(FundedAnswers {
             answers,
@@ -436,6 +447,28 @@ impl SpatialProvider {
         Ok(Some(MovementRayHit { fraction, collider_ids }))
     }
 
+    fn solid_sphere_sweep(
+        &self,
+        sweep: &openlegend_simulation::geometry::SolidSphereSweep,
+        allocation: &mut ByteReservation,
+    ) -> Result<Option<openlegend_simulation::geometry::SolidSphereHit>, SpatialError> {
+        use openlegend_simulation::geometry::SolidSphereHit;
+        let mut closest: Option<(f64, &str, Point, Point)> = None;
+        self.scene.visit_swept_sphere(sweep.from, sweep.to, sweep.radius, |shape| {
+            if let Some((fraction, point, normal)) = shape.solid.as_ref()
+                .and_then(|solid| solid.sweep_sphere(sweep.from, sweep.to, sweep.radius))
+                && closest.is_none_or(|prior| (fraction, shape.id.as_str()) < (prior.0, prior.1))
+            {
+                closest = Some((fraction, &shape.id, point, normal));
+            }
+        });
+        let Some((fraction, collider, point, normal)) = closest else {
+            return Ok(None);
+        };
+        allocation.resize(allocation.bytes().checked_add(collider.len()).ok_or(SpatialError::Capacity)?)?;
+        Ok(Some(SolidSphereHit { fraction, collider_id: collider.into(), point, normal }))
+    }
+
     fn reserve_answers(
         &self,
         q: &GeometryQueries,
@@ -450,12 +483,15 @@ impl SpatialProvider {
             + q.walking.len()
             + q.flight.len()
             + size_of::<Option<MovementRayHit>>() * q.movement_rays.len()
+            + size_of::<Option<openlegend_simulation::geometry::SolidSphereHit>>()
+                * q.solid_sphere_sweeps.len()
             + q.standing.len()
             + 8 * q.sound.len()
             + size_of::<BodySweepAnswer>() * q.body_sweeps.len()
             + (size_of::<StandingSelection>() + self.surface_units) * q.standing_columns.len()
             + q.solid_spaces.len()
-            + q.placement_volumes.len() * size_of::<openlegend_simulation::geometry::PlacementClearance>()
+            + (q.placement_volumes.len() + q.assembly_sites.len())
+                * size_of::<openlegend_simulation::geometry::PlacementClearance>()
             + q.placement_stances.iter().map(|query| {
                 use openlegend_simulation::geometry::PlacementStance;
                 size_of::<Vec<PlacementStance>>() + 8 * (size_of::<PlacementStance>() + query.site.surface_id.len())

@@ -1145,7 +1145,7 @@ pub(crate) fn with_contact_choices<T>(
     selected: &str,
     game: &CurrentServer,
     controls: bool,
-    include_teaching: bool,
+    include_details: bool,
     consume: impl FnOnce(crate::player_http::actions::ContactMenu<'_>, &crate::player_references::PlayerReferences<'_>)
         -> Result<T, openlegend_simulation::runtime::RuntimeError>,
 ) -> Result<Option<T>, openlegend_simulation::runtime::RuntimeError> {
@@ -1162,7 +1162,7 @@ pub(crate) fn with_contact_choices<T>(
     let mut alias_error = None;
     let spatial=game.spatial.current(session.structure_scene()?.as_ref(),budget).map_err(RuntimeError::application_refused)?;
     let choices = session.with_player_contact_menu(
-        &scope.account_id, &scope.actor_id, include_teaching,
+        &scope.account_id, &scope.actor_id, include_details,
         |body| match references.contact(body.source_id, body.physical_life.unwrap_or(0), body.lease_id) {
             Ok(alias) => alias == selected,
             Err(problem) => { alias_error = Some(problem); false }

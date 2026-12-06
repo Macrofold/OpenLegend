@@ -1,3 +1,4 @@
+import { isRepositoryAssetPath } from '@open-legend/assets';
 import { validateAppearanceState } from './appearance-state.js';
 import { validateExpressions, type ExpressionDefinition } from './expression-definitions.js';
 import { invalidateAttentionPreparation } from './attention.js';
@@ -238,6 +239,47 @@ export interface WorldExperimentGuide {
   observe: string;
   prerequisites: string[];
 }
+/** Exact external combat geometry selected by the world for a body profile.
+ * The release owns the sampled payload. The world record retains only its pin. */
+export interface CombatFitReference {
+  bodyProfile: string;
+  /** Match a body using this selected rig without fitting other appearances. */
+  appearance?: string;
+  assetPath: string;
+  sha256: string;
+  guard?: FittedGuardBinding;
+  worn?: FittedWearBinding;
+  strikeAim?: FittedStrikeAim;
+}
+
+/** Three authored root yaws reuse one equipped strike's damaging clip. */
+export interface FittedStrikeAim {
+  definitionId: string;
+  yawOffsetsDegrees: [left: number, center: 0, right: number];
+  minHeightMetres: number;
+  maxHeightMetres: number;
+}
+
+/** Exact shield definition and world-authored response for its fitted face. */
+export interface FittedGuardBinding {
+  item: DefinitionPin;
+  material: { glanceBelowCosine: number };
+}
+
+/** An exact worn item adds a selected outer contact surface to this fit. */
+export interface FittedWearBinding {
+  item: DefinitionPin;
+  shape: {
+    key: string;
+    region: string;
+    joint: number;
+    offset: { x: number; y: number; z: number };
+    radius: number;
+    layer: number;
+  };
+  material: { resistancePerMetre: number; glanceBelowCosine: number };
+}
+
 export interface WorldModuleManifest {
   expressions?: ExpressionDefinition[];
   experimentGuides?: WorldExperimentGuide[];
@@ -255,6 +297,7 @@ export interface WorldModuleManifest {
   acousticsPin: DefinitionPin;
   rangedPolicy: RangedPolicy | null;
   rangedPolicyPin: DefinitionPin | null;
+  combatFits?: CombatFitReference[];
   activityHosts: DefinitionPin[];
   recipeFamilies: DefinitionPin[];
 }
@@ -365,6 +408,7 @@ export function createModuleManifest(
   rangedPolicy: RangedPolicy | null = null,
   experimentGuides: readonly WorldExperimentGuide[] = [],
   expressions: readonly ExpressionDefinition[] = [],
+  combatFits: readonly CombatFitReference[] = [],
 ): WorldModuleManifest {
   const manifest: WorldModuleManifest = {
     expressions: structuredClone([...expressions]),
@@ -385,6 +429,7 @@ export function createModuleManifest(
     activityHosts: activityHosts.map((pin) => ({ ...pin })),
     rangedPolicy: rangedPolicy && structuredClone(rangedPolicy),
     rangedPolicyPin: rangedPolicy && definitionPin(rangedPolicy),
+    ...(combatFits.length ? { combatFits: combatFits.map((fit) => structuredClone(fit)) } : {}),
   };
   validateModuleManifest(manifest);
   return manifest;
@@ -446,6 +491,62 @@ function boundedText(value: unknown, max: number): boolean {
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
+function validateFittedWear(worn: unknown): void {
+  object(worn, ['item', 'shape', 'material']);
+  const { item, shape, material } = worn;
+  object(shape, ['key', 'region', 'joint', 'offset', 'radius', 'layer']);
+  object(shape.offset, ['x', 'y', 'z']);
+  object(material, ['resistancePerMetre', 'glanceBelowCosine']);
+  const { key, region, joint, offset, radius, layer } = shape;
+  const { resistancePerMetre, glanceBelowCosine } = material;
+  if (
+    !isDefinitionPin(item) ||
+    typeof key !== 'string' ||
+    !isSafeRecordId(key) ||
+    typeof region !== 'string' ||
+    !isSafeRecordId(region) ||
+    typeof joint !== 'number' ||
+    !Number.isSafeInteger(joint) ||
+    joint < 0 ||
+    ![offset.x, offset.y, offset.z].every(finite) ||
+    !finite(radius) ||
+    radius <= 0 ||
+    typeof layer !== 'number' ||
+    !Number.isInteger(layer) ||
+    layer < 0 ||
+    layer > 0xffffffff ||
+    !finite(resistancePerMetre) ||
+    resistancePerMetre <= 0 ||
+    !finite(glanceBelowCosine) ||
+    glanceBelowCosine < 0 ||
+    glanceBelowCosine > 1
+  )
+    throw new Error('Invalid fitted worn attachment.');
+}
+
+function validateFittedStrikeAim(aim: unknown): void {
+  object(aim, ['definitionId', 'yawOffsetsDegrees', 'minHeightMetres', 'maxHeightMetres']);
+  const { definitionId, yawOffsetsDegrees, minHeightMetres, maxHeightMetres } = aim;
+  if (!Array.isArray(yawOffsetsDegrees) || yawOffsetsDegrees.length !== 3)
+    throw new Error('Invalid fitted strike aim.');
+  const [left, center, right] = yawOffsetsDegrees;
+  if (
+    typeof definitionId !== 'string' ||
+    !isSafeRecordId(definitionId) ||
+    !finite(left) ||
+    left < -90 ||
+    left >= 0 ||
+    center !== 0 ||
+    !finite(right) ||
+    right <= 0 ||
+    right > 90 ||
+    !finite(minHeightMetres) ||
+    minHeightMetres < 0 ||
+    !finite(maxHeightMetres) ||
+    maxHeightMetres <= minHeightMetres
+  )
+    throw new Error('Invalid fitted strike aim.');
+}
 /** Each observer still has one active detector per implementation. Several
  * authored definitions can use the same detector with different settings. */
 function validSenseBinding(
@@ -483,7 +584,43 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     'recipeFamilies',
     'rangedPolicy',
     'rangedPolicyPin',
+    'combatFits',
   ]);
+  if (manifest.combatFits !== undefined) {
+    if (!Array.isArray(manifest.combatFits)) throw new Error('Invalid world combat fit selection.');
+    const selected = new Set<string>();
+    for (const fit of manifest.combatFits) {
+      object(fit, [
+        'bodyProfile',
+        'appearance',
+        'assetPath',
+        'sha256',
+        'guard',
+        'worn',
+        'strikeAim',
+      ]);
+      if (
+        typeof fit.bodyProfile !== 'string' ||
+        fit.bodyProfile.length === 0 ||
+        selected.has(fit.bodyProfile) ||
+        (fit.appearance !== undefined && (typeof fit.appearance !== 'string' || !fit.appearance)) ||
+        !isRepositoryAssetPath(fit.assetPath) ||
+        typeof fit.sha256 !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(fit.sha256)
+      )
+        throw new Error('Invalid world combat fit reference.');
+      if (fit.guard !== undefined) {
+        object(fit.guard, ['item', 'material']);
+        object(fit.guard.material, ['glanceBelowCosine']);
+        const angle = fit.guard.material.glanceBelowCosine;
+        if (!isDefinitionPin(fit.guard.item) || !Number.isFinite(angle) || angle < 0 || angle > 1)
+          throw new Error('Invalid fitted guard attachment.');
+      }
+      if (fit.worn !== undefined) validateFittedWear(fit.worn);
+      if (fit.strikeAim !== undefined) validateFittedStrikeAim(fit.strikeAim);
+      selected.add(fit.bodyProfile);
+    }
+  }
   if (manifest.expressions !== undefined) validateExpressions(manifest.expressions);
   if (manifest.experimentGuides !== undefined) {
     if (!Array.isArray(manifest.experimentGuides))
@@ -2014,13 +2151,24 @@ export function validateWorldModules(world: WorldState): void {
     if (
       e.actor?.action?.type === 'strike' &&
       e.actor.action.strikePhase &&
-      (!['windup', 'recovery'].includes(e.actor.action.strikePhase ?? '') ||
-        (e.actor.action.strikePhase === 'windup' && e.actor.action.strikeOutcome !== undefined) ||
+      (!['windup', 'active', 'recovery'].includes(e.actor.action.strikePhase ?? '') ||
+        (e.actor.action.strikePhase !== 'recovery' && e.actor.action.strikeOutcome !== undefined) ||
         (e.actor.action.strikePhase === 'recovery' &&
           (!['hit', 'miss'].includes(e.actor.action.strikeOutcome ?? '') ||
             e.actor.combatReadyAt === undefined)))
     )
       throw new Error('Invalid saved melee phase.');
+    if (
+      activeAction?.strikeHeading !== undefined &&
+      (activeAction.type !== 'strike' ||
+        !activeAction.strikePhase ||
+        !activeAction.weaponItemId ||
+        e.actor?.controller !== 'player' ||
+        !finite(activeAction.strikeHeading) ||
+        activeAction.strikeHeading < -Math.PI ||
+        activeAction.strikeHeading >= Math.PI)
+    )
+      throw new Error('Invalid saved strike aim.');
     validateStrikeMotion(world, e);
     validateNativeFeeding(world, e);
     if (

@@ -1,9 +1,15 @@
 #include "OpenLegendPlayer.h"
 #include "Net/OpenLegendSession.h"
+#include "OpenLegendCoordinates.h"
 #include "OpenLegendMenuStyle.h"
+#include "OpenLegendScene.h"
 #include "OpenLegendGlass.h"
-#include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
+
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
+#include "HAL/PlatformTime.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
@@ -12,6 +18,16 @@ using namespace OpenLegend;
 
 namespace
 {
+constexpr double PreviewDelay = .18;
+constexpr double KeyboardStep = 16.;
+
+FString PlacementStatus(bool bAssembly, const FString& Status)
+{
+    return FString(bAssembly
+        ? TEXT("Click a site or use the arrow keys. Q/E rotate the plan. Enter reviews it. Escape cancels.")
+        : TEXT("Click a site or use the arrow keys. Enter reviews it. Escape cancels.")) + TEXT("\n") + Status;
+}
+
 TSharedRef<STextBlock> BuildText(const FString& Text, bool bMuted = false)
 {
     const auto& Style = FMenuStyle::Get();
@@ -23,107 +39,144 @@ bool IsBuildingPaused(const UOpenLegendSession* Session)
 {
     return Session && Bool(Object(Session->GetView(), TEXT("clock")), TEXT("paused"));
 }
+
+void BuildLabel(SVerticalBox& Panel, const FString& Text)
+{
+    if (!Text.IsEmpty()) Panel.AddSlot().AutoHeight().Padding(0, 0, 0, 10)[BuildText(Text)];
+}
+
+bool CanReviewMaterials(const FObject& Materials)
+{
+    if (!Materials) return true;
+    const auto& Lines = Array(Materials, TEXT("materials"));
+    if (Lines.IsEmpty() || String(Materials, TEXT("digest")).IsEmpty()) return false;
+    for (const auto& Entry : Lines)
+    {
+        const auto Line = Record(Entry);
+        if (String(Line, TEXT("name")).IsEmpty() || String(Line, TEXT("concern")).IsEmpty()) return false;
+    }
+    return true;
+}
+
+FString BuildCost(const FString& Name, double Quantity)
+{
+    return FString::Printf(TEXT("%s × %s"), *FText::AsNumber(Quantity).ToString(), *Name);
+}
 }
 
 TSharedRef<SWidget> AOpenLegendPlayer::BuildConstructionPanel()
 {
     return SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[SAssignNew(BoundaryBuildChoices, SVerticalBox)]
-        + SVerticalBox::Slot().AutoHeight()[SAssignNew(BuildChoices, SVerticalBox)];
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(BuildChoices, SVerticalBox)]
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(CampBuildChoices, SVerticalBox)];
 }
 
 void AOpenLegendPlayer::ReadBuildChoices()
 {
+    ResetBuildDraft();
+    if (!BuildChoices || !CampBuildChoices || !Session()) return;
     const uint64 Generation = ++BuildRequest;
-    BuildDefinition.Reset();
-    const auto View = Session() ? Session()->GetView() : nullptr;
-    const FString Scope = String(Object(View, TEXT("access")), TEXT("scope"));
-    const FString Timeline = String(View, TEXT("saveTimeline"));
-    const bool bRetain = SameWireText(Scope, BuildScope) && SameWireText(Timeline, BuildTimeline)
-        && BuildChoices->NumSlots() > 0;
-    if (!bRetain)
-    {
-        BuildChoices->ClearChildren();
-        BuildChoices->AddSlot().AutoHeight().Padding(0, 12)[BuildText(TEXT("Reading building choices…"), true)];
-    }
+    const auto View = Session()->GetView();
+    const auto Scope = String(Object(View, TEXT("access")), TEXT("scope"));
+    const auto Timeline = String(View, TEXT("saveTimeline"));
+    const bool bRetain = SameWireText(Scope, BuildScope) && SameWireText(Timeline, BuildTimeline);
     BuildScope = Scope;
     BuildTimeline = Timeline;
+    BoundaryBuildChoices->SetVisibility(EVisibility::Visible);
     ReadBoundaryBuildChoices();
-    const auto Weak = TWeakObjectPtr<AOpenLegendPlayer>(this);
-    const auto ShowFailure = [Weak, Generation] {
-        if (auto* Player = Weak.Get(); Player && Player->BuildReadIsCurrent(Generation))
-        {
-            Player->BuildChoices->ClearChildren();
-            Player->BuildChoices->AddSlot().AutoHeight().Padding(0, 8)[BuildText(TEXT("Building choices could not be read."))];
-            Player->BuildChoices->AddSlot().AutoHeight().HAlign(HAlign_Left)[SNew(SMenuCrestButton)
-                .Text(FText::FromString(TEXT("Try again"))).OnClicked_Lambda([Weak] {
-                    if (auto* Owner = Weak.Get()) Owner->ReadBuildChoices();
-                    return FReply::Handled();
-                })];
-        }
-    };
-    const bool bStarted = Session() && Session()->Read(TEXT("/api/construction/hearths"), [Weak, Generation, ShowFailure](int32 Code, FObject Result)
+    const TWeakObjectPtr<AOpenLegendPlayer> Weak(this);
+    const auto Read = [&](const TCHAR* Route, bool bAssembly, const TSharedPtr<SVerticalBox>& Panel)
     {
-        auto* Owner = Weak.Get();
-        if (!Owner || !Owner->BuildReadIsCurrent(Generation)) return;
-        if (Code != 200 || !Result) { ShowFailure(); return; }
-        Owner->BuildChoices->ClearChildren();
-        const auto& Style = FMenuStyle::Get();
-        const bool bAuthorized = Bool(Result, TEXT("authorized"));
-        const auto& Available = Array(Result, TEXT("choices"));
-        if (Available.IsEmpty() && String(Result, TEXT("boundaryLabel")).IsEmpty())
-            Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(TEXT("No building plans are available here."))];
-        for (const auto& Row : Available)
+        if (!bRetain || Panel->NumSlots() == 0)
         {
-            const auto Choice = Record(Row);
-            const auto Definition = Object(Choice, TEXT("definition"));
-            if (!Definition) continue;
-            const auto PlanName = String(Choice, TEXT("name"));
-            const auto ActionLabel = String(Choice, TEXT("actionLabel"));
-            const auto Description = String(Choice, TEXT("description"));
-            const auto Help = String(Choice, TEXT("help"));
-            const auto Glyph = String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
-            const auto Requirements = FText::Format(FText::FromString(TEXT("{0} × {1}. {2} seconds of work, plus walking.")),
-                FText::AsNumber(NumberOr(Choice, TEXT("inputQuantity"), 0)), FText::FromString(String(Choice, TEXT("inputName"))),
-                FText::AsNumber(NumberOr(Choice, TEXT("workSeconds"), 0))).ToString();
-            const auto CanPick = [Weak, Generation, bAuthorized] {
-                const auto* Player = Weak.Get();
-                return Player && Player->BuildReadIsCurrent(Generation) && Player->CanSubmitCommand()
-                    && bAuthorized && !IsBuildingPaused(Player->Session());
-            };
-            const auto Choose = SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Choose a place")))
-                .OnClicked_Lambda([Weak, Definition, ActionLabel, CanPick] {
-                    if (auto* Player = Weak.Get(); Player && CanPick() && Player->ShowMenu(EOpenLegendMenuPage::Closed))
-                    {
-                        Player->BuildDefinition = Definition;
-                        Player->BuildAction = ActionLabel;
-                        Player->bPickingBuildSite = true;
-                        Player->Outcome = TEXT("Click a spot on the ground. Escape cancels.");
-                    }
-                    return FReply::Handled();
-                });
-            Choose->SetEnabled(TAttribute<bool>::CreateLambda(CanPick));
-            Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 6, 0, 12)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[SNew(SHorizontalBox)
+            Panel->ClearChildren();
+            Panel->AddSlot().AutoHeight().Padding(0, 8)[BuildText(TEXT("Reading building choices…"), true)];
+        }
+        const auto Arrived = [Weak, Generation, Panel, bAssembly](int32 Code, FObject Result)
+        {
+            auto* Player = Weak.Get();
+            if (!Player || !Player->BuildOwnsCurrentView() || !Player->BuildRequestIsCurrent(Generation)) return;
+            Panel->ClearChildren();
+            if (Code != 200 || !Result)
+            {
+                BuildLabel(*Panel, bAssembly ? TEXT("Building plans could not be read.") : TEXT("Hearth plans could not be read."));
+                Panel->AddSlot().AutoHeight().HAlign(HAlign_Left)[SNew(SMenuCrestButton)
+                    .Text(FText::FromString(TEXT("Try again"))).OnClicked_Lambda([Weak] {
+                        if (auto* Owner = Weak.Get()) Owner->ReadBuildChoices();
+                        return FReply::Handled();
+                    })];
+                return;
+            }
+            const auto Suggested = Object(Result, TEXT("suggested"));
+            const bool bAuthorized = Bool(Result, TEXT("authorized"));
+            const auto& Style = FMenuStyle::Get();
+            const auto& Choices = Array(Result, TEXT("choices"));
+            if (!bAssembly && Choices.IsEmpty() && String(Result, TEXT("boundaryLabel")).IsEmpty())
+                BuildLabel(*Panel, TEXT("No hearth plans are available here."));
+            for (const auto& Entry : Choices)
+            {
+                const auto Choice = Record(Entry);
+                if (!Object(Choice, TEXT("definition"))) continue;
+                const auto Name = String(Choice, TEXT("name"));
+                const auto Glyph = String(Choice, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
+                const bool bAllowed = bAssembly ? Bool(Choice, TEXT("authorized")) : bAuthorized;
+                Panel->AddSlot().AutoHeight().Padding(0, 6, 0, 10)[SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[SNew(SBox)
                         .WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(*Glyph))]]
                     + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Style.Eyebrow(10.5f)).ColorAndOpacity(Style.Ink)
-                        .Text(FText::FromString(PlanName)).AutoWrapText(true)]]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[BuildText(Description)]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[BuildText(Requirements)]
-                + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)[BuildText(Help)]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MinDesiredHeight(36)[Choose]]];
-        }
-        if (!bAuthorized)
-        {
-            const auto Reason = String(Result, TEXT("reason"));
-            if (!Reason.IsEmpty()) Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(Reason, true)];
-        }
-        Owner->BuildChoices->AddSlot().AutoHeight()[SNew(SBox).Visibility_Lambda([Weak] {
-            return Weak.IsValid() && IsBuildingPaused(Weak->Session()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
-        })[BuildText(TEXT("Resume the world to choose a place or start work."), true)]];
-    });
-    if (!bStarted) ShowFailure();
+                        .Text(FText::FromString(Name)).AutoWrapText(true)]];
+                BuildLabel(*Panel, String(Choice, TEXT("description")));
+                if (bAssembly)
+                {
+                    for (const auto& Value : Array(Choice, TEXT("inputs")))
+                    {
+                        const auto Input = Record(Value);
+                        FString Cost = BuildCost(String(Input, TEXT("name")), NumberOr(Input, TEXT("quantity"), 0));
+                        double Available;
+                        if (Number(Input, TEXT("available"), Available))
+                            Cost += FString::Printf(TEXT(" (%s free in your pack)"), *FText::AsNumber(Available).ToString());
+                        BuildLabel(*Panel, Cost);
+                    }
+                    TArray<FString> Tools;
+                    for (const auto& Value : Array(Choice, TEXT("tools")))
+                    {
+                        FString ToolName;
+                        if (Value && Value->TryGetString(ToolName)) Tools.Add(MoveTemp(ToolName));
+                    }
+                    if (!Tools.IsEmpty())
+                        BuildLabel(*Panel, FString::Join(Tools, TEXT(" or ")) + TEXT(" (tool you keep)"));
+                    if (bAuthorized && !bAllowed) BuildLabel(*Panel, String(Choice, TEXT("reason")));
+                }
+                else BuildLabel(*Panel, BuildCost(String(Choice, TEXT("inputName")), NumberOr(Choice, TEXT("inputQuantity"), 0)));
+                const double Work = NumberOr(Choice, TEXT("workSeconds"), 0);
+                if (Work > 0) BuildLabel(*Panel, FText::AsNumber(Work).ToString() + TEXT(" game seconds of work, plus walking."));
+                BuildLabel(*Panel, String(Choice, TEXT("help")));
+
+                const auto CanPick = [Weak, Generation, bAllowed] {
+                    const auto* Owner = Weak.Get();
+                    return Owner && bAllowed && Owner->BuildOwnsCurrentView() && Owner->BuildRequestIsCurrent(Generation)
+                        && Owner->CanSubmitCommand() && !IsBuildingPaused(Owner->Session());
+                };
+                const auto Choose = SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Choose a place")))
+                    .AccessibleText(FText::FromString(TEXT("Choose a place for ") + Name))
+                    .OnClicked_Lambda([Weak, Choice, Suggested, bAssembly, CanPick] {
+                        if (auto* Owner = Weak.Get(); Owner && CanPick()) Owner->BeginBuildPlacement(Choice, Suggested, bAssembly);
+                        return FReply::Handled();
+                    });
+                Choose->SetEnabled(TAttribute<bool>::CreateLambda(CanPick));
+                Panel->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[SNew(SBox).MinDesiredHeight(36)[Choose]];
+            }
+            if (!bAuthorized) BuildLabel(*Panel, String(Result, TEXT("reason")));
+            if (!bAssembly)
+                Panel->AddSlot().AutoHeight()[SNew(SBox).Visibility_Lambda([Weak] {
+                    return Weak.IsValid() && IsBuildingPaused(Weak->Session()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+                })[BuildText(TEXT("Resume the world to choose a place or start work."), true)]];
+        };
+        if (!Session()->Read(Route, Arrived)) Arrived(0, nullptr);
+    };
+    Read(TEXT("/api/construction/hearths"), false, BuildChoices);
+    Read(TEXT("/api/construction/assemblies"), true, CampBuildChoices);
 }
 
 bool AOpenLegendPlayer::BuildOwnsCurrentView() const
@@ -134,101 +187,304 @@ bool AOpenLegendPlayer::BuildOwnsCurrentView() const
         && BuildScope.Equals(String(Object(View, TEXT("access")), TEXT("scope")), ESearchCase::CaseSensitive);
 }
 
-bool AOpenLegendPlayer::BuildReadIsCurrent(uint64 Request) const
+bool AOpenLegendPlayer::BuildRequestIsCurrent(uint64 Request) const
 {
-    return Request == BuildRequest && BuildOwnsCurrentView();
+    const auto View = Session() ? Session()->GetView() : nullptr;
+    return View && (bPickingBuildSite || MenuPage == EOpenLegendMenuPage::Building) && Request == BuildRequest
+        && SameWireText(BuildTimeline, String(View, TEXT("saveTimeline")))
+        && SameWireText(BuildScope, String(Object(View, TEXT("access")), TEXT("scope")));
 }
 
-void AOpenLegendPlayer::ReviewBuildSite(const FVector& Position, const FString& Support)
+void AOpenLegendPlayer::BeginBuildPlacement(const FObject& Choice, const FObject& Suggested, bool bAssembly)
 {
-    bPickingBuildSite = false;
-    if (ReviewBoundaryBuildSite(Position, Support)) return;
-    if (!BuildDefinition || !Session() || !CanSubmitCommand()) return;
-    auto Definition = BuildDefinition;
-    const FString Label = BuildAction;
-    const FString Scope = BuildScope, Timeline = BuildTimeline;
-    if (!ShowMenu(EOpenLegendMenuPage::Building) || !SameWireText(Scope, BuildScope) || !SameWireText(Timeline, BuildTimeline)) return;
-    // Cancel the catalogue read from opening Building. This selection now owns the visible page.
-    const uint64 Request = ++BuildRequest;
-    auto Plan = MakeShared<FJsonObject>();
-    auto Point = EncodePoint(Position);
-    Point->SetStringField(TEXT("surfaceId"), Support);
-    Plan->SetObjectField(TEXT("definition"), MakeShared<FJsonObject>(*Definition));
-    Plan->SetObjectField(TEXT("site"), Point);
-    TWeakObjectPtr<AOpenLegendPlayer> Weak(this);
-    BuildChoices->ClearChildren();
-    BuildChoices->AddSlot().AutoHeight().Padding(0, 8)[BuildText(TEXT("Checking this place…"), true)];
-    const auto ShowReview = [Weak, Request, Plan, Label, Definition](int32 Code, FObject Result)
+    const auto Definition = Object(Choice, TEXT("definition"));
+    if (!Definition || !CanSubmitCommand() || !ShowMenu(EOpenLegendMenuPage::Closed)) return;
+    auto& Draft = BuildDraft.Emplace();
+    Draft.Definition = Definition;
+    Draft.Action = String(Choice, TEXT("actionLabel"));
+    Draft.bAssembly = bAssembly;
+    bPickingBuildSite = true;
+    FSlateApplication::Get().SetAllUserFocusToGameViewport();
+
+    const auto* Client = GetWorld()->GetGameViewport();
+    const FVector2D ViewSize = Client && Client->Viewport ? FVector2D(Client->Viewport->GetSizeXY()) : FVector2D::ZeroVector;
+    Draft.Cursor = ViewSize * .5;
+    FVector2D Pointer, Screen;
+    if (ReadPickCursor(Pointer, Screen)) Draft.LastPointer = Pointer;
+    FVector Site;
+    if (const FString Support = String(Suggested, TEXT("surfaceId")); !Support.IsEmpty() && Point(Suggested, Site)
+        && ProjectWorldLocationToScreen(ToScene(Site), Screen) && Screen.X >= 0 && Screen.Y >= 0
+        && Screen.X < ViewSize.X && Screen.Y < ViewSize.Y)
     {
-        auto* Owner = Weak.Get();
-        if (!Owner || !Owner->BuildReadIsCurrent(Request)) return;
-        const auto& Style = FMenuStyle::Get();
-        Owner->BuildChoices->ClearChildren();
-        const bool bAccepted = Code == 200 && Bool(Result, TEXT("ok"));
-        const auto Message = String(Result, TEXT("message"));
-        const auto Materials = Object(Result, TEXT("materialReview"));
-        const auto ReviewDigest = String(Materials, TEXT("digest"));
-        const auto& Claimed = Array(Materials, TEXT("materials"));
-        bool bCanReviewClaims = !Materials || (!Claimed.IsEmpty() && !ReviewDigest.IsEmpty());
-        Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 4, 0, 10)[SNew(STextBlock)
-            .Font(Style.Title(15)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
-            .Text(FText::FromString(bAccepted ? TEXT("Ready to build") : TEXT("This place could not be used")))];
-        if (!Message.IsEmpty()) Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[BuildText(Message)];
-        for (const auto& Entry : Claimed)
+        Draft.Cursor = Screen;
+        Draft.Site = FBuildSite{Site, Support};
+        QueueBuildPreview(0);
+    }
+    else PickBuildSite(Draft.Cursor);
+}
+
+void AOpenLegendPlayer::PickBuildSite(const FVector2D& Cursor)
+{
+    if (!BuildDraft) return;
+    auto& Draft = *BuildDraft;
+    Draft.Cursor = Cursor;
+    const auto Hit = TraceSelection(Cursor);
+    const auto Site = Hit && !Hit->Surface.IsEmpty()
+        ? TOptional<FBuildSite>(FBuildSite{Hit->Position, Hit->Surface}) : TOptional<FBuildSite>();
+    if (!Draft.Revision || Draft.Site != Site)
+    {
+        Draft.Site = Site;
+        QueueBuildPreview(PreviewDelay);
+    }
+}
+
+void AOpenLegendPlayer::QueueBuildPreview(double Delay)
+{
+    if (!BuildDraft) return;
+    auto& Draft = *BuildDraft;
+    ++Draft.Revision;
+    Draft.Preview.Reset();
+    Draft.CheckAt = FPlatformTime::Seconds() + Delay;
+    Draft.Status = Draft.Site ? TEXT("Checking this site…") : TEXT("There is no supported ground at that point.");
+    if (Scene) Scene->ShowConstructionPreview(nullptr);
+    if (bPickingBuildSite) Outcome = PlacementStatus(Draft.bAssembly, Draft.Status);
+    else if (BuildOwnsCurrentView()) ShowBuildReview();
+}
+
+TSharedPtr<FJsonObject> AOpenLegendPlayer::MakeBuildPlan() const
+{
+    if (!BuildDraft || !BuildDraft->Site) return {};
+    const auto& Draft = *BuildDraft;
+    auto Plan = MakeShared<FJsonObject>();
+    auto Point = EncodePoint(Draft.Site->Position);
+    Point->SetStringField(TEXT("surfaceId"), Draft.Site->Support);
+    Plan->SetObjectField(TEXT("definition"), MakeShared<FJsonObject>(*Draft.Definition));
+    Plan->SetObjectField(TEXT("site"), Point);
+    if (Draft.bAssembly) Plan->SetNumberField(TEXT("orientation"), Draft.Orientation);
+    return Plan;
+}
+
+void AOpenLegendPlayer::UpdateBuildPlacement()
+{
+    if (!BuildDraft) return;
+    auto& Draft = *BuildDraft;
+    if (bPickingBuildSite && CanPick() && IsPointerOverWorld())
+    {
+        FVector2D Pointer, Screen;
+        if (ReadPickCursor(Pointer, Screen) && (!Draft.LastPointer || *Draft.LastPointer != Pointer))
         {
-            const auto Material = Record(Entry);
-            const auto Name = String(Material, TEXT("name"));
-            const auto Source = String(Material, TEXT("source"));
-            const auto Concern = String(Material, TEXT("concern"));
-            if (Name.IsEmpty() || Concern.IsEmpty())
-            {
-                bCanReviewClaims = false;
-                continue;
-            }
-            const auto Details = FText::AsNumber(NumberOr(Material, TEXT("quantity"), 0.)).ToString()
-                + TEXT(" × ") + Name + (Source.IsEmpty() ? FString() : TEXT(" · ") + Source);
-            Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(Details)];
-            Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[BuildText(Concern)];
+            Draft.LastPointer = Pointer;
+            PickBuildSite(Pointer);
         }
-        if (bAccepted && !bCanReviewClaims)
-            Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(TEXT("Could not review the materials for this work."))];
-        if (bAccepted && bCanReviewClaims)
-            Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNew(SBox).MinDesiredHeight(36)
-                [SNew(SButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel).Text(FText::FromString(Label))
-                .IsEnabled_Lambda([Weak, Request] {
-                    const auto* Player = Weak.Get();
-                    return Player && Player->BuildReadIsCurrent(Request) && Player->CanSubmitCommand()
-                        && !IsBuildingPaused(Player->Session());
-                })
-                .OnClicked_Lambda([Weak, Request, Plan, ReviewDigest]
-                {
-                    if (auto* Player = Weak.Get(); Player && Player->BuildReadIsCurrent(Request) && !IsBuildingPaused(Player->Session()))
-                    {
-                        auto Command = MakeShared<FJsonObject>();
-                        Command->SetStringField(TEXT("type"), TEXT("place-hearth"));
-                        auto Reviewed = MakeShared<FJsonObject>(*Plan);
-                        if (!ReviewDigest.IsEmpty()) Reviewed->SetStringField(TEXT("reviewDigest"), ReviewDigest);
-                        Command->SetObjectField(TEXT("hearthPlan"), Reviewed);
-                        if (Player->SubmitCommand(Command)) Player->ShowMenu(EOpenLegendMenuPage::Closed);
-                    }
-                    return FReply::Handled();
-                })]];
-        Owner->BuildChoices->AddSlot().AutoHeight()[SNew(SBox).MinDesiredHeight(32)
-            [SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Choose another place")))
-            .IsEnabled_Lambda([Weak, Request] {
-                const auto* Player = Weak.Get();
-                return Player && Player->BuildReadIsCurrent(Request) && Player->CanSubmitCommand()
-                    && !IsBuildingPaused(Player->Session());
-            }).OnClicked_Lambda([Weak, Request, Definition, Label] {
-                if (auto* Player = Weak.Get(); Player && Player->BuildReadIsCurrent(Request) && Player->ShowMenu(EOpenLegendMenuPage::Closed))
-                {
-                    Player->BuildDefinition = Definition;
-                    Player->BuildAction = Label;
-                    Player->bPickingBuildSite = true;
-                    Player->Outcome = TEXT("Click a spot on the ground. Escape cancels.");
-                }
-                return FReply::Handled();
-            })]];
+    }
+    if (!Draft.Site || Draft.bChecking || Draft.Checked == Draft.Revision || FPlatformTime::Seconds() < Draft.CheckAt) return;
+    const uint64 Request = BuildRequest, Revision = Draft.Revision;
+    if (!BuildRequestIsCurrent(Request)) return;
+    const TWeakObjectPtr<AOpenLegendPlayer> Weak(this);
+    const auto Complete = [Weak, Request, Revision](int32 Code, FObject Result)
+    {
+        auto* Player = Weak.Get();
+        if (!Player || !Player->BuildDraft || !Player->BuildRequestIsCurrent(Request)) return;
+        auto& Current = *Player->BuildDraft;
+        Current.bChecking = false;
+        if (Current.Revision != Revision) return;
+        Current.Checked = Revision;
+        Current.Preview = Code == 200 ? Result : nullptr;
+        const auto Materials = Object(Current.Preview, TEXT("materialReview"));
+        if (Bool(Current.Preview, TEXT("ok")) && !CanReviewMaterials(Materials))
+        {
+            Current.Preview.Reset();
+            Current.Status = TEXT("Could not review the materials for this work.");
+        }
+        else Current.Status = Bool(Current.Preview, TEXT("ok"))
+            ? FString(TEXT("Ready to build here.")) : String(Result, TEXT("message"));
+        if (Current.Status.IsEmpty()) Current.Status = TEXT("This site could not be checked. Try again.");
+        if (Player->Scene) Player->Scene->ShowConstructionPreview(Current.Preview);
+        if (Player->bPickingBuildSite) Player->Outcome = PlacementStatus(Current.bAssembly, Current.Status);
+        else if (Player->BuildOwnsCurrentView()) Player->ShowBuildReview();
     };
-    if (!Session()->Send(TEXT("/api/construction/hearth-preview"), Plan, ShowReview)) ShowReview(0, nullptr);
+    Draft.bChecking = true;
+    const TCHAR* Route = Draft.bAssembly ? TEXT("/api/construction/assembly-preview") : TEXT("/api/construction/hearth-preview");
+    if (!Session()->Send(Route, MakeBuildPlan(), Complete)) Complete(0, nullptr);
+}
+
+bool AOpenLegendPlayer::CanStartBuild() const
+{
+    const auto View = Session() ? Session()->GetView() : nullptr;
+    return BuildDraft && BuildDraft->Site && !BuildDraft->SubmittedCommand && BuildDraft->Checked == BuildDraft->Revision
+        && Bool(BuildDraft->Preview, TEXT("ok")) && BuildRequestIsCurrent(BuildRequest) && CanSubmitCommand()
+        && !Bool(Object(View, TEXT("clock")), TEXT("paused"));
+}
+
+void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, bool bAccepted, const FString& Message)
+{
+    // The result and its recovery lookup retain the same local command object.
+    if (!BuildDraft || !BuildDraft->SubmittedCommand || BuildDraft->SubmittedCommand != Object(Original, TEXT("command"))) return;
+    auto& Draft = *BuildDraft;
+    Draft.SubmittedCommand.Reset();
+    if (bAccepted)
+    {
+        ShowMenu(EOpenLegendMenuPage::Closed);
+        return;
+    }
+    Draft.Status = Message.IsEmpty() ? TEXT("Could not start building. Check this site again.") : Message;
+    if (Draft.Preview)
+    {
+        // A refusal or unresolved result invalidates the old green outline.
+        const auto Preview = MakeShared<FJsonObject>(*Draft.Preview);
+        Preview->SetBoolField(TEXT("ok"), false);
+        Draft.Preview = Preview;
+        if (Scene) Scene->ShowConstructionPreview(Draft.Preview);
+    }
+}
+
+void AOpenLegendPlayer::ShowBuildReview()
+{
+    if (!BuildChoices || !BuildDraft) return;
+    BuildChoices->ClearChildren();
+    CampBuildChoices->ClearChildren();
+    BoundaryBuildChoices->SetVisibility(EVisibility::Collapsed);
+    auto& Style = FMenuStyle::Get();
+    const TWeakObjectPtr<AOpenLegendPlayer> Weak(this);
+    BuildChoices->AddSlot().AutoHeight().Padding(4)[SNew(STextBlock).AutoWrapText(true).TextStyle(&Style.Label)
+        .Text_Lambda([Weak]
+        {
+            if (!Weak.IsValid() || !Weak->BuildDraft) return FText::GetEmpty();
+            if (Weak->BuildDraft->SubmittedCommand && !Weak->bSending && !Weak->bRetainingReceipt)
+                return FText::FromString(TEXT("Check the original result before starting again."));
+            const auto View = Weak->Session() ? Weak->Session()->GetView() : nullptr;
+            return FText::FromString(Bool(Object(View, TEXT("clock")), TEXT("paused"))
+                ? FString(TEXT("Resume the world to start building.")) : Weak->BuildDraft->Status);
+        })];
+    const auto ReviewedPreview = BuildDraft->Preview;
+    const auto Materials = Object(ReviewedPreview, TEXT("materialReview"));
+    for (const auto& Entry : Array(Materials, TEXT("materials")))
+    {
+        const auto Material = Record(Entry);
+        const auto Source = String(Material, TEXT("source"));
+        BuildLabel(*BuildChoices, BuildCost(String(Material, TEXT("name")), NumberOr(Material, TEXT("quantity"), 0))
+            + (Source.IsEmpty() ? FString() : TEXT(" · ") + Source));
+        BuildLabel(*BuildChoices, String(Material, TEXT("concern")));
+    }
+    auto AddAction = [&](const FString& Label, const FButtonStyle& Button, TAttribute<bool> Enabled, FOnClicked Action)
+    {
+        BuildChoices->AddSlot().AutoHeight().Padding(4)[SNew(SButton).ButtonStyle(&Button)
+            .TextStyle(&Style.Label).Text(FText::FromString(Label)).IsEnabled(Enabled).OnClicked(Action)];
+    };
+    AddAction(BuildDraft->Action.IsEmpty() ? TEXT("Start building") : BuildDraft->Action, Style.Primary,
+        TAttribute<bool>::CreateLambda([Weak] { return Weak.IsValid() && Weak->CanStartBuild(); }),
+        FOnClicked::CreateLambda([Weak, ReviewedPreview]
+        {
+            if (auto* Player = Weak.Get(); Player && Player->CanStartBuild() && Player->BuildDraft->Preview == ReviewedPreview)
+            {
+                const bool bAssembly = Player->BuildDraft->bAssembly;
+                auto Command = MakeShared<FJsonObject>();
+                Command->SetStringField(TEXT("type"), bAssembly ? TEXT("place-assembly") : TEXT("place-hearth"));
+                const auto Plan = Player->MakeBuildPlan();
+                const auto Digest = String(Object(ReviewedPreview, TEXT("materialReview")), TEXT("digest"));
+                if (!Digest.IsEmpty()) Plan->SetStringField(TEXT("reviewDigest"), Digest);
+                Command->SetObjectField(bAssembly ? TEXT("assemblyPlan") : TEXT("hearthPlan"), Plan);
+                Player->BuildDraft->SubmittedCommand = Command;
+                if (!Player->SubmitCommand(Command) && Player->BuildDraft)
+                    Player->BuildDraft->SubmittedCommand.Reset();
+            }
+            return FReply::Handled();
+        }));
+    AddAction(TEXT("Check again"), Style.Button, TAttribute<bool>::CreateLambda([Weak]
+    {
+        return Weak.IsValid() && Weak->BuildDraft && !Weak->BuildDraft->SubmittedCommand && !Weak->BuildDraft->bChecking;
+    }), FOnClicked::CreateLambda([Weak]
+    {
+        if (auto* Player = Weak.Get()) Player->QueueBuildPreview(0);
+        return FReply::Handled();
+    }));
+    const auto CanEdit = TAttribute<bool>::CreateLambda([Weak]
+    {
+        return Weak.IsValid() && Weak->BuildDraft && !Weak->BuildDraft->SubmittedCommand
+            && Weak->BuildOwnsCurrentView() && !IsBuildingPaused(Weak->Session());
+    });
+    if (BuildDraft->bAssembly) AddAction(TEXT("Rotate plan"), Style.Button, CanEdit, FOnClicked::CreateLambda([Weak]
+    {
+        if (auto* Player = Weak.Get()) Player->RotateBuildPlan(1);
+        return FReply::Handled();
+    }));
+    AddAction(TEXT("Choose another site"), Style.Button, CanEdit, FOnClicked::CreateLambda([Weak]
+    {
+        if (auto* Player = Weak.Get(); Player && Player->BuildDraft && Player->CanSubmitCommand()
+            && Player->BuildOwnsCurrentView() && !IsBuildingPaused(Player->Session()))
+        {
+            FBuildDraft Previous = *Player->BuildDraft;
+            if (Player->ShowMenu(EOpenLegendMenuPage::Closed))
+            {
+                Previous.bChecking = false;
+                Player->BuildDraft = MoveTemp(Previous);
+                Player->bPickingBuildSite = true;
+                Player->QueueBuildPreview(PreviewDelay);
+                FSlateApplication::Get().SetAllUserFocusToGameViewport();
+            }
+        }
+        return FReply::Handled();
+    }));
+}
+
+void AOpenLegendPlayer::ReviewBuildSite()
+{
+    if (!BuildDraft || !BuildDraft->Site) return;
+    BuildDraft->CheckAt = 0;
+    ShowMenu(EOpenLegendMenuPage::Building);
+}
+
+void AOpenLegendPlayer::ResetBuildDraft()
+{
+    if (bPickingBuildSite) Outcome.Reset();
+    bPickingBuildSite = false;
+    if (!BuildDraft) return;
+    BuildDraft.Reset();
+    ++BuildRequest;
+    if (Scene) Scene->ShowConstructionPreview(nullptr);
+}
+
+void AOpenLegendPlayer::CancelBuildPlacement()
+{
+    ResetBuildDraft();
+    ShowMenu(EOpenLegendMenuPage::Building);
+}
+
+void AOpenLegendPlayer::RotateBuildPlan(int32 QuarterTurns)
+{
+    if (!BuildDraft || !BuildDraft->bAssembly) return;
+    BuildDraft->Orientation = (BuildDraft->Orientation + QuarterTurns + 4) % 4;
+    QueueBuildPreview(PreviewDelay);
+}
+
+bool AOpenLegendPlayer::BuildPlacementKey(const FKey& Key, bool bRepeat)
+{
+    if (!BuildDraft || !CanPick()) return false;
+    if (Key == EKeys::Escape) { CancelBuildPlacement(); return true; }
+    if (Key == EKeys::Enter) { if (!bRepeat) ReviewBuildSite(); return true; }
+    const auto Mods = FSlateApplication::Get().GetModifierKeys();
+    if (Mods.IsShiftDown() || Mods.IsControlDown() || Mods.IsCommandDown() || Mods.IsAltDown()) return false;
+    auto& Draft = *BuildDraft;
+    if (Draft.bAssembly && (Key == EKeys::Q || Key == EKeys::E))
+    {
+        if (!bRepeat) RotateBuildPlan(Key == EKeys::Q ? -1 : 1);
+        return true;
+    }
+    const int32 X = Key == EKeys::Right ? 1 : Key == EKeys::Left ? -1 : 0;
+    const int32 Y = Key == EKeys::Down ? 1 : Key == EKeys::Up ? -1 : 0;
+    if (!X && !Y) return false;
+    FVector2D Cursor = Draft.Cursor;
+    if (Draft.Site)
+    {
+        FVector2D Projected;
+        if (ProjectWorldLocationToScreen(ToScene(Draft.Site->Position), Projected)) Cursor = Projected;
+    }
+    if (const auto* Client = GetWorld()->GetGameViewport(); Client && Client->Viewport)
+    {
+        const auto Size = Client->Viewport->GetSizeXY();
+        Cursor.X = FMath::Clamp(Cursor.X + X * KeyboardStep, 0., double(FMath::Max(0, Size.X - 1)));
+        Cursor.Y = FMath::Clamp(Cursor.Y + Y * KeyboardStep, 0., double(FMath::Max(0, Size.Y - 1)));
+        PickBuildSite(Cursor);
+    }
+    return true;
 }

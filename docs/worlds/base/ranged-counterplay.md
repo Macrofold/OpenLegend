@@ -4,6 +4,8 @@ These are implemented bundled-world choices. [Earlier native and database eviden
 
 ## Ranged tools and preparation
 
+This section describes the installed aiming and flight rules. The selected [physical combat design](../../features/physical-combat/attacks.md) gives bows release spread, deliberate aiming at a visible body part, and material response at the impact point. Ordinary hunting still aims using motion the hunter has actually observed.
+
 Use existing compatible sling/bow definitions, finite ammunition, injury, range and accuracy values. The existing 18-game-second shot preparation remains the default for those current families; execution and ordinary choice facts use the installed handling preparation when one applies. Add authored flight speed: **0.5 metres per game second** for stone and **3 metres per game second** for arrows. At the installed normal 60:1 time rate, these are respectively 30 and 180 metres per real second. This is tuning for a coarse straight-flight game, not a physical claim about historical weapons. Range stays the actual installed ranged weapon range; flight ends at contact or maximum range.
 
 The bow-like family admits ranges from 4 to 30 metres; the known Field bow reaches
@@ -65,7 +67,7 @@ Record attempted target/life separately from actual contact body/life/material, 
 
 ### Required physical cases
 
-CTR01 must exercise selected target hit; incidental human/NPC/animal hit; shielded incidental hit; intended target moving aside; several potential contacts with one earliest hit; current target-life replacement physically crossing versus not crossing the ray; source death/removal after release; practice interception; newly lethal injury after release; source re-entry after muzzle exit; active/fading/inactive participation and the exact deadline tie; blocked scenery; replay and current-format save/load. Ordinary ballistic range, injury and clock tuning remain unchanged by this permission revision. [The technical design](../../projects/combat-and-threat-responses-tech-design.md) owns the admission/continuation contract and module breakdown.
+CTR01 must exercise selected target hit; incidental human/NPC/animal hit; shielded incidental hit; intended target moving aside; several potential contacts with one earliest hit; current target-life replacement physically crossing versus not crossing the ray; source death/removal after release; practice interception; a protected interceptor downed by an ordinary shot; a shot that can finish only its approved downed life; source re-entry after muzzle exit; active/fading/inactive participation and the exact deadline tie; blocked scenery; replay and current-format save/load. Ordinary ballistic range, injury and clock tuning remain unchanged by this permission revision. [The technical design](../../projects/combat-and-threat-responses-tech-design.md) owns the admission/continuation contract and module breakdown.
 
 ## Evasion
 

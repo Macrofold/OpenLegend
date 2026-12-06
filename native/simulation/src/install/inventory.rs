@@ -474,9 +474,13 @@ struct Children {
 /// Inverse for removing one exposed item. Moving the last list into this
 /// value keeps its capacity funded until acceptance or exact rollback.
 pub(crate) struct RemovedInventoryChild {
-    membership: RemovedMembership,
+    membership: RemovedInventoryMembership,
     pub(crate) material: MaterialPresence,
 }
+
+/// A custody edit can leave the material present in the exposure roster.
+/// This inverse keeps only the ordinary contents membership and its backing.
+pub(crate) struct RemovedInventoryMembership(RemovedMembership);
 
 enum RemovedMembership {
     Member(usize),
@@ -746,7 +750,15 @@ impl Inventory {
         parent: &str,
         child: EntityHandle,
     ) -> Result<RemovedInventoryChild, crate::execution::ExecutionError> {
-        use crate::execution::ExecutionError;
+        let membership = self.detach_loose_membership(parent, child)?;
+        Ok(RemovedInventoryChild { membership, material: self.exposure.remove(child) })
+    }
+
+    pub(crate) fn detach_loose_membership(
+        &mut self,
+        parent: &str,
+        child: EntityHandle,
+    ) -> Result<RemovedInventoryMembership, ExecutionError> {
         let kids = self
             .children
             .get_mut(parent)
@@ -761,10 +773,7 @@ impl Inventory {
         }
         if kids.items.len() > 1 {
             kids.items.remove(at);
-            return Ok(RemovedInventoryChild {
-                membership: RemovedMembership::Member(at),
-                material: self.exposure.remove(child),
-            });
+            return Ok(RemovedInventoryMembership(RemovedMembership::Member(at)));
         }
         let (key, kids) = self
             .children
@@ -777,10 +786,7 @@ impl Inventory {
             .children
             .shift_remove_full(parent)
             .ok_or(ExecutionError::Invariant)?;
-        Ok(RemovedInventoryChild {
-            membership: RemovedMembership::Last { position, parent, children, storage },
-            material: self.exposure.remove(child),
-        })
+        Ok(RemovedInventoryMembership(RemovedMembership::Last { position, parent, children, storage }))
     }
 
     pub(crate) fn restore_loose_item(
@@ -789,8 +795,18 @@ impl Inventory {
         child: EntityHandle,
         removed: RemovedInventoryChild,
     ) -> Result<(), crate::execution::ExecutionError> {
-        use crate::execution::ExecutionError;
-        match removed.membership {
+        self.restore_loose_membership(parent, child, removed.membership)?;
+        self.exposure.insert(child, removed.material);
+        Ok(())
+    }
+
+    pub(crate) fn restore_loose_membership(
+        &mut self,
+        parent: &str,
+        child: EntityHandle,
+        removed: RemovedInventoryMembership,
+    ) -> Result<(), ExecutionError> {
+        match removed.0 {
             RemovedMembership::Member(position) => {
                 self.children
                     .get_mut(parent)
@@ -808,7 +824,6 @@ impl Inventory {
                 self.children.shift_insert(position, parent, children);
             }
         }
-        self.exposure.insert(child, removed.material);
         Ok(())
     }
 
@@ -888,6 +903,8 @@ impl Inventory {
 
     /// Visit affected stock in original order, without reading the rest once
     /// the caller has completed its bounded exact selection.
+    /// The flag tells the visitor whether it can access the item's contents.
+    /// The item itself has already passed the enclosing bags' access checks.
     pub(crate) fn visit_owned_until<'a>(
         &'a self,
         entities: &'a EntityStore,

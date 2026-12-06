@@ -139,6 +139,7 @@ impl<'a> PickupRead<'a> {
     pub(super) fn render<T>(
         &self,
         budget: &ByteBudget,
+        harvest: Option<RuntimeHarvestOffer<'_>>,
         encode: impl FnOnce(RuntimeResourceOffer<'_>) -> Result<T, RuntimeError>,
     ) -> Result<T, RuntimeError> {
         let maximum = self.observed.len() + self.inspected.map_or(0, |page| page.item_ids.len());
@@ -170,6 +171,7 @@ impl<'a> PickupRead<'a> {
                 && self.allows_all(items.len()),
             reason,
             items: &items,
+            harvest,
             sequence: self.state.physical.header.sequence,
         }))
     }

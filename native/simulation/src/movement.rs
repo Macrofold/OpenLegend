@@ -21,6 +21,19 @@ mod clearance;
 pub(crate) use clearance::{CompletedPathClearance, PathClearanceCursor, PathClearanceStep};
 
 const BODY_CELL_SIZE: f64 = 8.0;
+pub(crate) const FACING_TRAVEL_THRESHOLD: f64 = 1e-8;
+
+/// Facing follows a horizontal travel leg. Vertical-only movement and
+/// rounding-sized steps retain the previous facing.
+pub(crate) fn travel_heading(from: Point, to: Point, previous: f64) -> f64 {
+    let dx = to.x - from.x;
+    let dz = to.z - from.z;
+    if dx.hypot(dz) > FACING_TRAVEL_THRESHOLD {
+        crate::spatial::atan2(dx, dz)
+    } else {
+        previous
+    }
+}
 
 #[derive(Debug)]
 pub(crate) enum MovementError {
@@ -928,11 +941,7 @@ impl MotionCursor {
     fn move_to(&mut self, point: Point, support: String) {
         let from = self.position.point();
         let support_changed = support != self.position.surface_id;
-        let dx = point.x - from.x;
-        let dz = point.z - from.z;
-        if dx.hypot(dz) > 1e-8 {
-            self.heading = crate::spatial::atan2(dx, dz);
-        }
+        self.heading = travel_heading(from, point, self.heading);
         if point != from || support != self.position.surface_id {
             self.travelled += distance(from, point);
             self.steps += 1;

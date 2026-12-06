@@ -7,6 +7,7 @@
 #include "OpenLegendScene.generated.h"
 
 class UAnimationAsset;
+class UAnimSequenceBase;
 class UBillboardComponent;
 class UBoxComponent;
 class UDirectionalLightComponent;
@@ -21,6 +22,7 @@ class UPostProcessComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UStaticMesh;
+struct FCollisionQueryParams;
 enum class EOpenLegendOpeningFrame : uint8 { Preparing, Ready, Unavailable };
 UCLASS()
 class AOpenLegendScene final : public AActor
@@ -45,15 +47,31 @@ public:
     FString ContactAt(const FHitResult& Hit) const;
     // Context menus may hit the player's body. Camera, movement and attack traces ignore it.
     bool HitsOwnBody(const FVector& Start, const FVector& End) const;
+    FVector DisplayedAttackOrigin() const;
+    bool HasFittedCombat() const { return !FittedContacts.IsEmpty(); }
+    struct FCombatPick
+    {
+        FVector Position;
+        FString Contact, PoseReference;
+        double At, Distance;
+    };
+    // Collect current fitted hits at the displayed world time and exclude only
+    // those bodies' coarse proxies from the subsequent cover trace.
+    TOptional<FCombatPick> PickFittedCombat(const FVector& Start, const FVector& Direction,
+        double Range, FCollisionQueryParams& Cover) const;
     OpenLegend::FObject CurrentContact(const FString& PublicId) const;
     bool HasBodyHealthBars() const { return OwnHealth.IsSet() || !ContactHealth.IsEmpty(); }
     // Paint only known injury or recent recovery at the bodies' rendered head positions.
     void VisitBodyHealthBars(TFunctionRef<void(const FVector&, float)> Paint) const;
-    // Build the selection choices only when the player opens the nearby view.
+    // Copies and sorts the currently visible choices. Reuse the result until
+    // the revision changes when a member or its displayed label changes.
     TArray<TPair<FString, FString>> ContactChoices() const;
+    uint64 ContactChoicesRevision() const { return ChoicesRevision; }
     uint64 CameraGeometryRevision() const { return GeometryRevision; }
     FString SupportAt(const FHitResult& Hit) const;
     FString BlockerAt(const FHitResult& Hit) const;
+    // Draw the latest checked construction geometry. Preview lines never enter collision or picking.
+    void ShowConstructionPreview(const OpenLegend::FObject& Preview);
 
 private:
     struct FSurface
@@ -72,6 +90,22 @@ private:
     {
         FString Assets;
         double Yaw = 0;
+        FString FitDigest;
+        struct FAttachmentMount
+        {
+            TWeakObjectPtr<UStaticMesh> Mesh;
+            FName Bone;
+            FTransform Transform;
+            FString Item;
+        };
+        TOptional<FAttachmentMount> GuardMount, StrikeMount, WornMount;
+        struct FFittedClip
+        {
+            FString Asset;
+            bool bLooping;
+            mutable TWeakObjectPtr<UAnimationAsset> Loaded;
+        };
+        OpenLegend::TWireStringMap<FFittedClip> FittedClips;
     };
 
     struct FBodyArt
@@ -79,7 +113,11 @@ private:
         TArray<TWeakObjectPtr<UMeshComponent>> Parts;
         TWeakObjectPtr<UBillboardComponent> Illustration;
         TWeakObjectPtr<UStaticMeshComponent> PictureMask;
+        TWeakObjectPtr<UStaticMeshComponent> HeldGuard, HeldStrike, WornAttachment;
         TWeakObjectPtr<UAnimationAsset> Idle, Run;
+        TWeakObjectPtr<UAnimationAsset> FittedClip;
+        const FInstalledModel* Model = nullptr;
+        TOptional<double> FittedPhase;
         FTimerHandle IdleTimer;
         bool bMoving = false;
         bool bGaitHeld = false;
@@ -119,6 +157,7 @@ private:
 
         TWeakObjectPtr<UStaticMeshComponent> Mesh;
         TWeakObjectPtr<UBoxComponent> WalkBlocker;
+        TArray<TWeakObjectPtr<UPrimitiveComponent>> AssemblyPieces;
         FVector Foot = FVector::ZeroVector, ShownFoot = FVector::ZeroVector;
         double ShownYaw = 0, TurnStart = 0, TurnTarget = 0, TurnElapsed = 0;
         double Heading = 0, Width = 0, Height = 0;
@@ -131,6 +170,34 @@ private:
         TOptional<FWitnessedPath> WitnessedPath;
         TOptional<FSnapshotStep> SnapshotStep;
         OpenLegend::FObject Projection;
+        struct FCombatShape
+        {
+            FVector Center, EndCenter;
+            double Radius;
+        };
+        struct FCombatPose
+        {
+            struct FShapeKnot
+            {
+                double At = 0;
+                TArray<FVector> Centers;
+            };
+            FString Reference;
+            FString FitDigest;
+            FString StrikeAttachment;
+            double From = 0, Until = 0, At = 0;
+            FVector FromRoot, UntilRoot;
+            TArray<FCombatShape> Shapes;
+            TArray<FShapeKnot> ShapeKnots;
+            TWeakObjectPtr<UAnimationAsset> Animation;
+            double FromPhase = 0, UntilPhase = 0;
+            TOptional<double> FromHeading, UntilHeading;
+            double Reach = 0;
+            bool bLooping = false;
+            bool bGuard = false;
+        };
+        TOptional<FCombatPose> CombatPose;
+        TOptional<FCombatPose> PreviousCombatPose;
         FBodyArt Art;
     };
 
@@ -217,11 +284,15 @@ private:
     FTimerHandle HearingRedraw;
     UPROPERTY()
     TObjectPtr<ULineBatchComponent> HearingOutline;
+    UPROPERTY()
+    TObjectPtr<ULineBatchComponent> ConstructionPreview;
     void CaptureHearing(const OpenLegend::FObject& View, const OpenLegend::FObject& Player);
     void SetSoundBarrier(UPrimitiveComponent* Shape, const FString& Id, const OpenLegend::FObject& Source);
     void DrawHearingGuide();
 
     TMap<FString, FContact> Contacts;
+    uint64 ChoicesRevision = 0;
+    TSet<FString> FittedContacts;
     TSet<FString> MovingContacts;
     TMap<FString, FVector> VisibleFires;
     TMap<FString, TWeakObjectPtr<UPointLightComponent>> FireLights;
@@ -240,7 +311,18 @@ private:
     // Each matching selection has one pair of public clips, shared by its wearers.
     UPROPERTY(Transient)
     TArray<TObjectPtr<UAnimationAsset>> LoadedClips;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMesh>> LoadedCombatMeshes;
     FBodyArt OwnArt;
+    struct FOwnCombatAnimation
+    {
+        OpenLegend::FObject Source;
+        const FInstalledModel* Model;
+        TWeakObjectPtr<UAnimSequenceBase> Clip;
+        double Phase, Rate, Remaining, LastTick;
+        bool bLooping;
+    };
+    TOptional<FOwnCombatAnimation> OwnCombatAnimation;
     bool bUseArt = false;
     TSharedPtr<const FJsonValue> EntityRows;
     uint64 GeometryRevision = 0;
@@ -258,6 +340,10 @@ private:
     void RefreshScenery();
     void AddSurroundingGround();
     void ClearActors();
+    void UpdateCombatPose(const FString& Id, FContact& Contact, const OpenLegend::FObject& Row);
+    static const FContact::FCombatPose* DisplayedCombatPose(const FContact& Contact, double& At);
+    void ApplyCombatAnimation(FContact& Contact);
+    static void ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase);
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     void UpdateWaterDaylight(float Daylight);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
@@ -270,10 +356,19 @@ private:
     bool UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, const OpenLegend::FObject& Row,
         double Height);
     void ClearArt(FBodyArt& Art);
+    void ReadCombatMounts(const TCHAR* Section);
+    void RefreshCombatMounts(FBodyArt& Art, bool bGuard, const FString& StrikeAttachment = {});
+    void RefreshWornMount(FBodyArt& Art, const OpenLegend::FObject& Row);
+    void RefreshCombatMount(const FBodyArt& Art, const FInstalledModel::FAttachmentMount* Mount,
+        TWeakObjectPtr<UStaticMeshComponent>& Held, bool bFittedUnits = false);
+    void UpdateOwnCombatAnimation(const OpenLegend::FObject& Player);
+    void TickOwnCombatAnimation();
     void UpdatePictureAnimation(FBodyArt& Art);
-    static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false);
+    static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false, bool bForce = false);
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
         double Heading, double Width, double Height);
+    void UpdateAssembly(FContact& Contact, const FString& Id, const OpenLegend::FObject& Assembly);
+    void ClearAssembly(FContact& Contact);
     void PlaceMeasuredContact(FContact& Contact, const FString& Id, const FVector& Foot, double Heading,
         double Height, double Seconds, double Rate, double BaseRate, bool bContinuous, bool bObservedMoving,
         bool bKeepsPath, const TSharedPtr<FJsonValue>& WitnessedMotion);
@@ -300,8 +395,9 @@ private:
     bool SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
         double Diameter, double Height, bool bPreviewContacts) const;
     UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight,
-        UMaterialInterface* Material);
+        UMaterialInterface* Material, bool bPublicLayout = true);
     UPrimitiveComponent* Prism(const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,
-        UMaterialInterface* Material);
+        UMaterialInterface* Material, bool bPublicLayout = true);
+    static bool ReadPanel(const OpenLegend::FObject& Panel, FVector (&Top)[4], FVector (&Bottom)[4]);
     UStaticMeshComponent* Body();
 };

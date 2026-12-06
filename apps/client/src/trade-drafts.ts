@@ -10,6 +10,7 @@ export interface TradeDraftLot {
   disclosureEpoch?: string;
   /** A different compact offer can remain visible after a deliberate choice from remembered items. */
   comparedOffer?: string;
+  /** Once the exact terms disappear, only removing this row releases its submission block. */
   needsReview?: true;
 }
 

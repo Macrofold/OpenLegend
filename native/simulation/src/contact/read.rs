@@ -2,10 +2,11 @@
 
 use crate::commands::NativeCommand;
 use crate::execution::{ExecutionError, equipment_can_equip};
+use crate::geometry::SightRay;
 use crate::host::ByteBudget;
 use crate::install::{ItemDefinitionRead, MeleeProfile, equipped_melee};
 use crate::simulation::{InstalledWorld, SimulationState};
-use crate::state::{Action, Entity, EntityStore};
+use crate::state::{Action, Entity, EntityStore, Point};
 use crate::worlds::base_decision_offers::{NativeStrikeRead, StrikePreparationRead};
 
 #[derive(Clone, Copy)]
@@ -15,6 +16,7 @@ pub(crate) struct ContactRead<'a> {
     pub damage: f64,
     pub range: f64,
     pub approach_range: Option<f64>,
+    pub fitted_equipment_gap: Option<f64>,
     pub work_seconds: f64,
     pub recovery_seconds: Option<f64>,
     pub accuracy: Option<f64>,
@@ -40,6 +42,7 @@ impl<'a> From<&'a NativeStrikeRead> for ContactRead<'a> {
             damage: strike.damage,
             range: strike.range,
             approach_range: strike.approach_range,
+            fitted_equipment_gap: None,
             work_seconds: strike.work_seconds,
             recovery_seconds: strike.recovery_seconds,
             accuracy: strike.accuracy,
@@ -51,6 +54,51 @@ impl<'a> From<&'a NativeStrikeRead> for ContactRead<'a> {
 }
 
 impl<'a> ContactRead<'a> {
+    pub(crate) fn point_aim(self, installed: &'a InstalledWorld, source: &Entity) -> Option<&'a super::motion::FittedStrikeAim> {
+        let ContactKind::Equipped { definition, .. } = self.kind else { return None; };
+        if definition.execution.is_some() {
+            return None;
+        }
+        installed.manifest.fitted_strike_aim(source, self.id)
+    }
+
+    /// Exact exertion required by the admitted weapon grip or natural strike.
+    fn exertion_ports(self) -> &'a [String] {
+        match self.kind {
+            ContactKind::Natural(strike) => strike.exertion_ports.as_deref(),
+            ContactKind::Equipped { definition, .. } => definition.equipment_ports(),
+        }
+        .unwrap_or_default()
+    }
+
+    pub(super) fn wound_adjusted_damage(self, installed: &InstalledWorld, source: &Entity, at: f64) -> f64 {
+        self.damage * super::regional::exertion(installed, source, at, self.exertion_ports())
+    }
+
+    /// The attacker's current strength before timing, target effects and guard.
+    pub(crate) fn preview_damage(self, installed: &InstalledWorld, source: &Entity, at: f64) -> f64 {
+        self.wound_adjusted_damage(installed, source, at) * super::injury::outgoing_scar(installed, source)
+    }
+
+    /// Resolve the effective bodies for the approach range and return the
+    /// interaction ray the caller must check. Used for both feet and endpoints.
+    pub(crate) fn approach_ray(
+        self,
+        installed: &InstalledWorld,
+        source: &Entity,
+        target: &Entity,
+        from: Point,
+        budget: &ByteBudget,
+    ) -> Result<Option<SightRay>, ExecutionError> {
+        if let Some(gap) = self.fitted_equipment_gap {
+            return super::StrikeStance::FittedEquipment(gap)
+                .reach_from(installed, source, target, from, budget);
+        }
+        crate::geometry::interaction_reach_from(
+            source, target, from, self.approach_range.unwrap_or(self.range), budget,
+        )
+    }
+
     /// Resolve the exact intended weapon through the common equipment
     /// prerequisites when this request explicitly prepares to equip it.
     pub(crate) fn command(
@@ -162,6 +210,9 @@ impl<'a> ContactRead<'a> {
             return None;
         }
         let id = definition.pin.id.as_str();
+        let fitted_equipment_gap = installed.manifest.fit_for_body(source)
+            .and_then(|fit| fit.strike(id))
+            .and_then(|(_, strike)| strike.approach_range);
         let allowed_body = installed
             .occurrence_rules
             .value()
@@ -179,6 +230,7 @@ impl<'a> ContactRead<'a> {
             damage: profile.damage,
             range: profile.range,
             approach_range: Some(profile.approach_range),
+            fitted_equipment_gap,
             work_seconds: profile.windup_seconds,
             recovery_seconds: Some(profile.recovery_seconds),
             accuracy: Some(profile.accuracy),
@@ -212,5 +264,21 @@ impl<'a> ContactRead<'a> {
         (action.definition_version == Some(read.version)
             && action.contact_weapon_digest.as_deref() == digest)
             .then_some(read)
+    }
+
+    /// Recovery belongs to the admitted definition even if the swing's
+    /// original equipment or support was lost before it could hit.
+    pub(crate) fn committed_recovery(installed: &InstalledWorld, action: &Action) -> Option<f64> {
+        let id = action.definition_id.as_deref()?;
+        let version = action.definition_version?;
+        if let Some(digest) = action.contact_weapon_digest.as_deref() {
+            let item = installed.retained.items.get(id)?;
+            if item.pin.version != version || item.pin.digest != digest {
+                return None;
+            }
+            return item.melee_profile().map(|profile| profile.recovery_seconds);
+        }
+        let strike = installed.retained.native_strike_read.get(id)?;
+        (strike.version == version).then_some(strike.recovery_seconds.unwrap_or(0.0))
     }
 }

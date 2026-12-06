@@ -27,6 +27,7 @@ export type {
 } from './request-recovery.js';
 import type {
   ConstructionPlan,
+  AssemblyPlacementPlan,
   AssemblyView,
   HearthPlan,
   GateUsePlan,
@@ -61,6 +62,13 @@ export type {
 } from './inventory.js';
 export type Position = Readonly<WorldPoint>;
 export type { SurfacePoint, SpatialLayout };
+export interface AimSpreadView {
+  quickRadius: number;
+  settledRadius: number;
+  settleSeconds: number;
+  readyAt?: number;
+  origin?: Position;
+}
 export interface PrimaryActionSelection {
   targetId: string;
   actionId: string;
@@ -85,7 +93,14 @@ export interface PlayerInteractionAvailability {
 export interface CommandInput {
   execution?: AttackExecutionControl;
   aimPoint?: Position;
-  aimBasis?: { bodyReference?: string; surfaceId?: string; shapeId?: string };
+  aimBasis?: {
+    bodyReference?: string;
+    poseReference?: string;
+    displayedAt?: number;
+    surfaceId?: string;
+    shapeId?: string;
+    emptySpace?: true;
+  };
   bodyReference?: string;
   /** A contextual shortcut must still select this exact offer at command admission.
    * Omitted for an explicitly chosen menu action. Not native command authority. */
@@ -97,6 +112,7 @@ export interface CommandInput {
     | 'operate-gate'
     | 'impact-boundary'
     | 'place-hearth'
+    | 'place-assembly'
     | 'repeat-work'
     | 'construction-rest'
     | 'activity'
@@ -143,6 +159,7 @@ export interface CommandInput {
     | 'recover'
     | 'respawn'
     | 'treat-scar'
+    | 'treat-injury'
     | 'learn-record'
     | 'teach';
   constructionPlan?: ConstructionPlan;
@@ -153,6 +170,7 @@ export interface CommandInput {
   impactChoice?: string;
   boundaryImpact?: BoundaryImpactPlan;
   hearthPlan?: HearthPlan;
+  assemblyPlan?: AssemblyPlacementPlan;
   workBatch?: WorkBatchRequest;
   workBatchDigest?: string;
   bay?: number;
@@ -160,6 +178,9 @@ export interface CommandInput {
   activityFamilyId?: string;
   activityArguments?: Record<string, string | number | boolean>;
   methodId?: string;
+  method?: string;
+  injuryId?: string;
+  injuryRevision?: number;
   bindings?: Record<string, string | SurfacePoint>;
   resume?: boolean;
   historyAfter?: number;
@@ -481,7 +502,7 @@ export interface AiUsageView {
 export interface ActionAnimation {
   id: string;
   kind: 'punch' | 'melee';
-  phase?: 'windup' | 'recovery';
+  phase?: 'windup' | 'active' | 'recovery';
   tool?: string;
   progress: number;
   direction: { x: number; z: number };
@@ -537,6 +558,29 @@ export interface EntityView extends Named {
   positionMeasuredAt?: number;
   /** Contiguous visible ground motion in increasing game time. */
   witnessedMotion?: { points: Array<Position & { at: number }> };
+  /** Fitted picking geometry for the admitted sample or witnessed interval. */
+  combatPose?: {
+    reference: string;
+    from: number;
+    until: number;
+    fromRoot: Position;
+    untilRoot: Position;
+    fitSha256: string;
+    bodyHeight: number;
+    guard: boolean;
+    /** Definition of the equipped item confirmed by an active strike. */
+    strikeAttachment?: string;
+    animation: {
+      clip: string;
+      fromPhase: number;
+      untilPhase: number;
+      fromHeading?: number;
+      untilHeading?: number;
+    };
+    shapes: Array<{ center: Position; radius: number; endCenter?: Position }>;
+    /** Interior clip boundaries with one body-relative center per shape. */
+    shapeKnots?: Array<{ at: number; centers: Position[] }>;
+  };
   observedCarried?: {
     items: Array<{ itemKindAsObserved: string }>;
     /** An omitted time equals this view's sightConfirmedThrough. */
@@ -1284,7 +1328,13 @@ export interface GameView {
       command: CommandInput;
       profile?: TimedReleaseProfile;
     } & (
-      | { kind: 'ranged'; pointFire: boolean; targetRule?: 'living-actor' | 'living-animal' }
+      | {
+          kind: 'ranged';
+          pointFire: boolean;
+          freeAimRange?: number;
+          targetRule?: 'living-actor' | 'living-animal';
+          spread?: AimSpreadView;
+        }
       | { kind: 'melee' }
     );
     knowledgeRevision: number;
@@ -1309,6 +1359,21 @@ export interface GameView {
     participation?: 'active' | 'exiting' | 'inactive';
     participationRevision?: number;
     statusEffects?: StatusEffectView[];
+    injuries?: Array<{
+      id: string;
+      revision: number;
+      region: string;
+      label: string;
+      explanation: string;
+      stage: 'recovering' | 'fresh' | 'stable' | 'dressed';
+      bleeding: boolean;
+      actions: Array<{
+        label: string;
+        enabled: boolean;
+        reason?: string;
+        command: { type: 'treat-injury'; method: string; injuryId: string; injuryRevision: number };
+      }>;
+    }>;
     id: string;
     position: Position;
     supportSurfaceId: string | null;
@@ -1319,6 +1384,17 @@ export interface GameView {
     attributes: AttributeView[];
     practice: PracticeProgressView[];
     actionAnimation?: ActionAnimation | null;
+    combatAnimation?: {
+      fitSha256: string;
+      clip: string;
+      phase: number;
+      at: number;
+      rate: number;
+      until: number;
+      bodyHeight: number;
+      guard: boolean;
+      strikeAttachment?: string;
+    };
     /** World-selected held item for the explicit targeting gesture, without admission work. */
     equippedTargetItem?: { id: string; name: string };
     alive: boolean;
@@ -1333,6 +1409,7 @@ export interface GameView {
       elapsedSeconds: number;
       advancing: boolean;
       execution?: AttackExecutionView;
+      spread?: AimSpreadView;
       controls?: ActionOption[];
       detail?: string;
     } | null;
@@ -2204,8 +2281,8 @@ export interface PracticeProgressView {
   starting: boolean;
   releases: number;
   independentRequired: number;
-  coachedRequired: number;
-  coached: boolean;
+  coachedRequired?: number;
+  coached?: boolean;
   scope: string;
   effect: string;
   evidence: { occurrenceId: string; eventId: string; description: string }[];

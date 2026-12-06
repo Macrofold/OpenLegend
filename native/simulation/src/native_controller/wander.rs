@@ -125,7 +125,7 @@ impl WanderCursor {
             .entities
             .handle(actor)
             .ok_or(ExecutionError::MissingEntity)?;
-        let body = entity.body_profile().into_owned();
+        let body = entity.travel_body_profile().into_owned();
         let clock = state.wander.clone();
         let at = core.state.physical.header.sim_time;
         let angle = core.physical().draw() * std::f64::consts::PI * 2.0;

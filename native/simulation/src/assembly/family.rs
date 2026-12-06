@@ -328,6 +328,8 @@ pub(crate) struct ShelterRules {
     pub bay: Bay,
     pub arrangements: Vec<Arrangement>,
     pub limits: ShelterLimits,
+    #[serde(default)]
+    pub seconds: IndexMap<String, f64>,
 }
 heap_record!(ShelterRules {
     arrangements,
@@ -335,7 +337,8 @@ heap_record!(ShelterRules {
     usable_condition,
     materials,
     cover_profiles,
-    presentation
+    presentation,
+    seconds
 });
 #[derive(Deserialize)]
 pub(crate) struct ShelterSurfaces {
@@ -394,10 +397,14 @@ pub(crate) struct Bay {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Arrangement {
     pub id: String,
+    #[serde(default)]
+    pub name: crate::text::JsText,
+    #[serde(default)]
+    pub description: crate::text::JsText,
     pub maximum_bays: usize,
     pub row_heights: [f64; 2],
 }
-heap_record!(Arrangement { id });
+heap_record!(Arrangement { id, name, description });
 #[derive(Deserialize)]
 pub(crate) struct ShelterLimits {
     pub sockets: usize,

@@ -2,7 +2,7 @@
 //! owns the entity and child index, while the save owner writes their rows.
 use super::*;
 use crate::administration::ObjectMembership;
-use crate::install::{Inventory, RemovedInventoryChild};
+use crate::install::{Inventory, RemovedInventoryChild, RemovedInventoryMembership};
 use crate::state::{Entity, ItemLot, ItemRetirement, LineageKind, ObjectLineage};
 use crate::values::DefinitionPin;
 mod creator;
@@ -14,6 +14,7 @@ mod debit;
 mod pickup;
 mod drop;
 mod relocate;
+mod assembly;
 mod packing;
 mod transfer;
 mod stock;
@@ -31,7 +32,7 @@ pub(crate) use debit::{OwnedDebits, can_debit_lot, can_debit_lot_after_hold};
 pub(crate) use equipment::{EquipmentDecision, EquipmentRequest, equipment_can_equip, equipment_conflicts, equipment_fits};
 
 enum DirectStockSource<'a> {
-    Fresh,
+    Produced(Option<&'a [String]>),
     Split(&'a str),
     Salvage {
         claim: &'a crate::assembly::MaterialClaim,
@@ -67,6 +68,12 @@ enum ItemEdit {
         placement: Placement,
         claim: Option<Box<crate::assembly::MaterialClaim>>,
         item: (u64, crate::state::Individuality),
+    },
+    AssemblyAttached {
+        placement: Placement,
+        revision: u64,
+        individuality: crate::state::Individuality,
+        detached: RemovedInventoryMembership,
     },
     Move {
         destination: EntityHandle,
@@ -114,7 +121,7 @@ impl InventoryUndo {
     }
 
     pub(super) fn changed_placement(&self) -> bool {
-        matches!(self.edit, ItemEdit::Retired { .. } | ItemEdit::Equipment { .. } | ItemEdit::StructureAttachment { .. } | ItemEdit::Move { .. })
+        matches!(self.edit, ItemEdit::Retired { .. } | ItemEdit::Equipment { .. } | ItemEdit::AssemblyAttached { .. } | ItemEdit::StructureAttachment { .. } | ItemEdit::Move { .. })
     }
 
     pub(super) fn changed_contents(&self) -> impl Iterator<Item = (EntityHandle, bool)> + '_ {
@@ -201,6 +208,17 @@ impl InventoryUndo {
                 let lot = entity.item.as_mut().ok_or(ExecutionError::Invariant)?;
                 lot.assembly_claim = claim;
                 (lot.revision, lot.individuality) = item;
+                state.entities.settle_operational_memory(self.child, funding, true)?;
+            }
+            ItemEdit::AssemblyAttached { placement, revision, individuality, detached } => {
+                let parent = state.entities.resolve(self.parent).ok_or(ExecutionError::Invariant)?;
+                inventory.restore_loose_membership(&parent.id, self.child, detached)?;
+                let entity = state.entities.resolve_mut(self.child).ok_or(ExecutionError::Invariant)?;
+                entity.placement = Some(placement);
+                let item = entity.item.as_mut().ok_or(ExecutionError::Invariant)?;
+                item.assembly_claim = None;
+                item.revision = revision;
+                item.individuality = individuality;
                 state.entities.settle_operational_memory(self.child, funding, true)?;
             }
             ItemEdit::Move { destination, detached, old_placement, item_before } => {
@@ -347,11 +365,12 @@ impl CoreMutation<'_> {
     pub(crate) fn produce_carried_stock(
         &mut self, actor: &str, definition_id: &str, quantity: u64,
     ) -> Result<String, ExecutionError> {
-        self.produce_carried_item(actor, definition_id, quantity, true)
+        self.produce_carried_item(actor, definition_id, quantity, true, None)
     }
 
     pub(crate) fn produce_carried_item(
         &mut self, actor: &str, definition_id: &str, quantity: u64, portable_stock: bool,
+        origin_ids: Option<&[String]>,
     ) -> Result<String, ExecutionError> {
         let installed = self.state.installed.clone();
         let definition = installed.retained.items.get(definition_id).ok_or(ExecutionError::Invariant)?;
@@ -370,7 +389,8 @@ impl CoreMutation<'_> {
             self.grow_direct_lot(actor, &id, quantity, true)?;
             return Ok(id);
         }
-        self.create_direct_stock(actor, definition, quantity, DirectStockSource::Fresh)
+        let origins = origin_ids.filter(|_| definition.tracks_material_origins);
+        self.create_direct_stock(actor, definition, quantity, DirectStockSource::Produced(origins))
     }
 
     /// A split creates a new identity through the same direct item constructor
@@ -424,6 +444,11 @@ impl CoreMutation<'_> {
                 }).ok_or(ExecutionError::Capacity)?;
             }
         }
+        if let DirectStockSource::Produced(Some(origins)) = &source {
+            bytes = origins.iter().try_fold(bytes, |total, origin| {
+                total.checked_add(size_of::<String>() + origin.len())
+            }).ok_or(ExecutionError::Capacity)?;
+        }
         let prepared = budget.reserve(bytes)?;
         let attributes = if let Some(source) = split_source {
             source.attributes.clone()
@@ -448,6 +473,7 @@ impl CoreMutation<'_> {
             DirectStockSource::Salvage { claim, origins, contributions } => (
                 Some(origins.to_vec()), contributions.map(<[String]>::to_vec), Some(Box::new(claim.clone())),
             ),
+            DirectStockSource::Produced(Some(origins)) => (Some(origins.to_vec()), contributions, None),
             _ => (split_origins.unwrap_or_else(|| definition.tracks_material_origins.then(|| vec![result.clone()])),
                 contributions, None),
         };

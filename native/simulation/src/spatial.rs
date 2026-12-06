@@ -86,6 +86,13 @@ pub struct Extent {
     pub height: f64,
 }
 
+impl Extent {
+    /// Match the same upright shape that settles ordinary physical contact.
+    pub fn contains_point_at(self, root: Point, point: Point) -> bool {
+        moving_point_contact(point, point, root, root, self).is_some()
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct BodyPiece {
     pub from: Point,

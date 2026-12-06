@@ -144,7 +144,7 @@ For one actor moving along several waypoints, reuse the other-body sweep reader;
 | Wandering/foraging membership    | Current activity/capability, need/resource/stimulus/control                         | Existing chosen wait/review          |
 | Continuing controls              | Action stage, chosen stop/retarget, relevant perception/permission                  | Chosen finish/wait boundary          |
 
-Do not add separate timer queues per subsystem when its deadline is already available. A spatial change only wakes relations whose contract reads that location. A cooperative hunt ending does not cancel a released projectile; contributions already committed remain. A maintenance skip must not bypass current command admission or authority revocation.
+Do not add separate timer queues per subsystem when its deadline is already available. A spatial change only wakes relations whose contract reads that location. Withdrawing from combat help leaves released projectiles in flight and preserves effects already committed. A maintenance skip must not bypass current command admission or authority revocation.
 
 **Acceptance:** unrelated deer motion does not reconsider an exchange; expiry still occurs at its deadline. Revoke an exact contribution grant, end cooperation during work, remove a reservation's object, and let remains expire while nobody moves. Actual effects, permissions and player views agree. Eliminate obsolete unconditional calls after the dirty/due path covers them.
 

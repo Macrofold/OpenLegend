@@ -51,12 +51,13 @@ pub(super) fn visit(
         let Some(profile) = def.value().practice.as_ref() else {
             continue;
         };
+        let Some(coaching) = profile.coaching.as_ref() else { continue; };
         // An active participant can still end a lesson. A new request uses the
         // same installed body and communication requirements as the command.
-        if lesson.is_none() && !state.coaching_choice_available(source, target, profile).map_err(failure)? {
+        if lesson.is_none() && !state.coaching_choice_available(source, target, coaching).map_err(failure)? {
             continue;
         }
-        let p = &profile.presentation;
+        let p = &coaching.presentation;
         let _fields = budget.reserve(
             def.value()
                 .name
@@ -65,7 +66,7 @@ pub(super) fn visit(
                 .and_then(|n| n.checked_add(64))
                 .ok_or(CapacityError)?,
         )?;
-        let seconds = profile.feedback_seconds.to_string();
+        let seconds = coaching.feedback_seconds.to_string();
         let skill = def.value().name.to_lowercase();
         let fields = [
             ("target", TextRef::from(name)),
@@ -84,7 +85,7 @@ pub(super) fn visit(
                 let bytes = substituted_fields_bound(label, &fields)
                     .and_then(|n| n.checked_add(substituted_fields_bound(description, &fields)?))
                     .and_then(|n| n.checked_add(evidence.as_ref().map_or(Some(0), |evidence| {
-                        substituted_fields_bound(&p.evidence_item, evidence)
+                        substituted_fields_bound(&profile.presentation.evidence_item, evidence)
                     })?)).ok_or(CapacityError)?;
                 let storage = budget.reserve(bytes)?;
                 emit(RuntimeCoachingOffer {
@@ -94,7 +95,7 @@ pub(super) fn visit(
                     attempt,
                     label: substitute_fields(label, &fields),
                     description: substitute_fields(description, &fields),
-                    evidence: evidence.as_ref().map(|fields| substitute_fields(&p.evidence_item, fields)),
+                    evidence: evidence.as_ref().map(|fields| substitute_fields(&profile.presentation.evidence_item, fields)),
                     paused: state.physical.header.paused && !operation.ends(),
                     _storage: storage,
                 })
@@ -104,7 +105,7 @@ pub(super) fn visit(
             continue;
         }
         for (index, release) in crate::execution::own_releases(state, source, attribute) {
-            offer(Op::Receive, Some(&release.event_id), Some((index + 1, &p.evidence_fallback)),
+            offer(Op::Receive, Some(&release.event_id), Some((index + 1, &profile.presentation.evidence_fallback)),
                 &p.receive_label, &p.feedback_description)?;
         }
         if skills.get(attribute).is_some_and(|progress| progress.rank(profile) == 1) {

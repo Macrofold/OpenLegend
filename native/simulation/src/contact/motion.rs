@@ -12,10 +12,120 @@ use crate::native_response::{LocomotionMode, NativeLocomotion, NativeResponsePro
 use crate::simulation::InstalledWorld;
 use crate::spatial::{Extent, body_surface_distance};
 use crate::state::{Action, BodyProfile, Entity, Placement, Point, SurfacePoint};
-use super::ContactRead;
+use super::{ContactKind, ContactRead};
 use crate::worlds::base_decision_offers::StrikePreparationRead;
 use serde::{Deserialize, Serialize};
 use std::mem::size_of;
+
+/// An authored set of aim headings for one existing equipped strike clip.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct FittedStrikeAim {
+    pub definition_id: String,
+    yaw_offsets_degrees: [f64; 3],
+    min_height_metres: f64,
+    max_height_metres: f64,
+}
+
+heap_record!(FittedStrikeAim { definition_id });
+
+impl FittedStrikeAim {
+    pub(crate) fn valid(&self) -> bool {
+        let [left, center, right] = self.yaw_offsets_degrees;
+        crate::values::is_safe_record_id(&self.definition_id)
+            && (-90.0..0.0).contains(&left)
+            && center == 0.0
+            && right > 0.0 && right <= 90.0
+            && self.min_height_metres >= 0.0
+            && self.max_height_metres.is_finite()
+            && self.max_height_metres > self.min_height_metres
+    }
+
+    /// Select a root yaw from the exact current source and opponent roots.
+    /// A tie selects the first heading in the authored left-to-right order.
+    pub(crate) fn heading(&self, source: Point, opponent: Point, point: Point, reach: f64) -> Option<f64> {
+        let (x, z) = (point.x - source.x, point.z - source.z);
+        let (center_x, center_z) = (opponent.x - source.x, opponent.z - source.z);
+        if (x == 0.0 && z == 0.0) || (center_x == 0.0 && center_z == 0.0)
+            || x.hypot(z) > reach
+            || !(self.min_height_metres..=self.max_height_metres).contains(&(point.y - source.y))
+        {
+            return None;
+        }
+        use std::f64::consts::{PI, TAU};
+        let norm = |angle: f64| (angle + PI).rem_euclid(TAU) - PI;
+        let center = crate::spatial::atan2(center_x, center_z);
+        let offset = norm(crate::spatial::atan2(x, z) - center);
+        let [left, _, right] = self.yaw_offsets_degrees.map(f64::to_radians);
+        if !(left..=right).contains(&offset) {
+            return None;
+        }
+        let selected = if offset <= left * 0.5 { left } else if offset > right * 0.5 { right } else { 0.0 };
+        Some(norm(center + selected))
+    }
+}
+
+/// One damaging window from a clip keyed by the contact definition. A
+/// natural strike can use a body sphere; equipment owns a separate sphere.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StrikeFit {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equipment: Option<StrikeEquipmentFit>,
+    pub(crate) form: super::regional::ImpactForm,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approach_range: Option<f64>,
+    pub begin_phase: f64,
+    pub end_phase: f64,
+    pub seconds: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StrikeEquipmentFit {
+    pub item_id: String,
+    pub joint: usize,
+    pub offset: Point,
+    pub radius: f64,
+}
+
+heap_record!(StrikeEquipmentFit { item_id });
+heap_record!(StrikeFit { surface, equipment });
+
+impl StrikeFit {
+    pub(crate) fn valid(&self) -> bool {
+        (match (&self.surface, &self.equipment) {
+            (Some(surface), None) => crate::values::is_safe_record_id(surface),
+            (None, Some(gear)) => crate::values::is_safe_record_id(&gear.item_id)
+                && [gear.offset.x, gear.offset.y, gear.offset.z].into_iter().all(f64::is_finite)
+                && gear.radius.is_finite() && gear.radius > 0.0,
+            _ => false,
+        })
+            && self.approach_range.is_none_or(|range| {
+                self.equipment.is_some() && range.is_finite() && range > 0.0
+            })
+            && self.begin_phase >= 0.0
+            && self.begin_phase < self.end_phase
+            && self.end_phase <= 1.0
+            && self.seconds.is_finite()
+            && self.seconds > 0.0
+    }
+
+    pub(crate) fn matches(&self, contact: ContactKind<'_>) -> bool {
+        match (contact, &self.equipment) {
+            (ContactKind::Natural(_), None) => true,
+            (ContactKind::Equipped { definition, .. }, Some(gear)) => definition.pin.id == gear.item_id,
+            _ => false,
+        }
+    }
+
+    pub(crate) fn phase(&self, elapsed: f64) -> f64 {
+        self.begin_phase + (self.end_phase - self.begin_phase) *
+            (elapsed / self.seconds).clamp(0.0, 1.0)
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -224,33 +334,72 @@ pub(super) fn body_reach_from(
     installed: &InstalledWorld,
     actor: &Entity,
     target: &Entity,
-    mut from: Point,
+    from: Point,
     range: f64,
     budget: &ByteBudget,
 ) -> Result<Option<SightRay>, ExecutionError> {
-    let mut to = target
-        .world_position()
-        .ok_or(ExecutionError::InvalidPosition)?;
-    let a = crate::status::effective_body_profile(actor, budget)?;
-    let b = crate::status::effective_body_profile(target, budget)?;
-    if body_surface_distance(
-        from,
-        Extent {
-            radius: a.radius,
-            height: a.height,
-        },
-        to,
-        Extent {
-            radius: b.radius,
-            height: b.height,
-        },
-    ) > range + installed.spatial.epsilon
-    {
-        return Ok(None);
+    StrikeStance::Moving(range).reach_from(installed, actor, target, from, budget)
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum StrikeStance {
+    Moving(f64),
+    FittedEquipment(f64),
+}
+
+impl StrikeStance {
+    fn gap(self) -> f64 {
+        match self {
+            Self::Moving(gap) | Self::FittedEquipment(gap) => gap,
+        }
     }
-    from.y += a.interaction_height;
-    to.y += b.interaction_height;
-    Ok(Some(SightRay { from, to }))
+
+    /// Check the supported range before asking the geometry provider for
+    /// sight along the interaction anchors. Resolves both effective profiles.
+    pub(crate) fn reach_from(
+        self,
+        installed: &InstalledWorld,
+        actor: &Entity,
+        target: &Entity,
+        from: Point,
+        budget: &ByteBudget,
+    ) -> Result<Option<SightRay>, ExecutionError> {
+        let to = target
+            .world_position()
+            .ok_or(ExecutionError::InvalidPosition)?;
+        let a = crate::status::effective_body_profile(actor, budget)?;
+        let b = crate::status::effective_body_profile(target, budget)?;
+        Ok(self.ray(from, &a, to, &b, installed.spatial.epsilon))
+    }
+
+    fn ray(
+        self,
+        mut from: Point,
+        a: &BodyProfile,
+        mut to: Point,
+        b: &BodyProfile,
+        epsilon: f64,
+    ) -> Option<SightRay> {
+        // Surface distance itself saturates at zero for overlapping bodies.
+        // A fitted standing weapon needs room between the two ground footprints.
+        if matches!(self, Self::FittedEquipment(_))
+            && (from.x - to.x).hypot(from.z - to.z) + epsilon < a.radius + b.radius
+        {
+            return None;
+        }
+        if body_surface_distance(
+            from,
+            Extent { radius: a.radius, height: a.height },
+            to,
+            Extent { radius: b.radius, height: b.height },
+        ) > self.gap() + epsilon
+        {
+            return None;
+        }
+        from.y += a.interaction_height;
+        to.y += b.interaction_height;
+        Some(SightRay { from, to })
+    }
 }
 
 pub(crate) enum StrikeRouteStep {
@@ -293,7 +442,7 @@ pub(crate) struct StrikeRoute {
 impl StrikeRoute {
     pub(crate) fn prepare(
         installed: &InstalledWorld,
-        definition: &StrikePreparationRead,
+        standoff: StrikeStance,
         actor: &Entity,
         target: &Entity,
         existing: &[SurfacePoint],
@@ -318,29 +467,7 @@ impl StrikeRoute {
             .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut queries = GeometryQueries::new(binding);
-        let check = |mut point: Point| {
-            let within = body_surface_distance(
-                point,
-                Extent {
-                    radius: a.radius,
-                    height: a.height,
-                },
-                to,
-                Extent {
-                    radius: b.radius,
-                    height: b.height,
-                },
-            ) <= definition.stand_off_range + installed.spatial.epsilon;
-            within.then(|| {
-                let mut target_anchor = to;
-                point.y += a.interaction_height;
-                target_anchor.y += b.interaction_height;
-                SightRay {
-                    from: point,
-                    to: target_anchor,
-                }
-            })
-        };
+        let check = |point: Point| standoff.ray(point, &a, to, &b, installed.spatial.epsilon);
         let current = check(from);
         let last = existing.last().and_then(|point| check(point.point()));
         let (here, there) = (current.is_some(), last.is_some());
@@ -350,7 +477,7 @@ impl StrikeRoute {
         } else {
             actor.spatial.heading
         };
-        let radius = a.radius + b.radius + definition.stand_off_range;
+        let radius = a.radius + b.radius + standoff.gap();
         // The target's support supplies the height at the offset, including
         // on ramps. The request may not snap to a different floor.
         let mut stance = Some(SupportQuery {

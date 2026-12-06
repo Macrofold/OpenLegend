@@ -57,6 +57,12 @@ catalogue:
     - { categoryId: camp, kind: transform, id: 'base:weave-roof-mat' }
     - { categoryId: camp, kind: transform, id: 'base:clean-fibers' }
     - { categoryId: camp, kind: transform, id: 'base:twist-cord' }
+    - { categoryId: camp, kind: transform, id: 'base:trim-camp-post' }
+    - { categoryId: camp, kind: transform, id: 'base:trim-camp-gate-post' }
+    - { categoryId: camp, kind: transform, id: 'base:weave-wattle-panel' }
+    - { categoryId: camp, kind: transform, id: 'base:dress-gate-rail' }
+    - { categoryId: camp, kind: transform, id: 'base:weave-sliding-gate' }
+    - { categoryId: camp, kind: transform, id: 'base:weave-gate-access-panel' }
     - { categoryId: tools, kind: transform, id: 'base:knap-cutting-stone' }
     - { categoryId: tools, kind: transform, id: 'base:trim-club' }
     - { categoryId: food-fire, kind: family, id: 'base:fishing-line' }

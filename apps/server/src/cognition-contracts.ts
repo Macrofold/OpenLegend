@@ -714,11 +714,14 @@ export function boundResponseSchema(
     plan: responsePayloads.plan.extend({
       goalId: goal,
       watch: (physicalReference
-        ? watchTerms.extend({ subjectId: physicalReference }).nullable()
+        ? watchTerms
+            .extend({
+              subjectId: physicalReference,
+              until: watchTerms.shape.until.unwrap().positive().nullable(),
+            })
+            .nullable()
         : z.null()
-      )
-        .optional()
-        .describe(BASE_WATCH_TERM_INSTRUCTIONS),
+      ).describe(BASE_WATCH_TERM_INSTRUCTIONS),
       steps: z
         .array(
           responsePayloads.plan.shape.steps.element.extend({

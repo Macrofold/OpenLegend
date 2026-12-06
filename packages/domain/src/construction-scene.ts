@@ -1,6 +1,6 @@
 import { validateMaterialContributionPolicy } from './construction-contributions.js';
 import { orderedRecordGet, orderedRecordSet } from './ordered-record.js';
-import { isSafeRecordId } from './records.js';
+import { hasRecordFields, isSafeRecordId } from './records.js';
 import { finitePoint, resolveSupport } from '@open-legend/spatial';
 import { draftWorld } from './draft.js';
 import { definitionPin } from './world-modules.js';
@@ -10,6 +10,59 @@ import type { Transition, WorldState } from './types.js';
 import { activityHostForCommand } from './activity-hosts.js';
 import { validateDailyRain } from './rain.js';
 import { spatialMap } from './spatial-state.js';
+import { CONSTRUCTION_CAMP_MESSAGES, type ConstructionCampDraft } from './assembly-types.js';
+import { assemblyCoverProfile } from './assembly-cover.js';
+import { boundaryPostSlot } from './boundary-phase.js';
+
+/** Both authored item references and their installed pins use the same layout shape. */
+export function isConstructionCampDraft<Material>(
+  value: unknown,
+  material: (value: unknown) => value is Material,
+): value is ConstructionCampDraft<Material> {
+  const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+  return (
+    hasRecordFields(value, [
+      'id',
+      'version',
+      'name',
+      'description',
+      'icon',
+      'messages',
+      'roof',
+      'boundary',
+    ]) &&
+    isSafeRecordId(value.id) &&
+    typeof value.version === 'number' &&
+    Number.isSafeInteger(value.version) &&
+    value.version > 0 &&
+    text(value.name) &&
+    text(value.description) &&
+    isSafeRecordId(value.icon) &&
+    hasRecordFields(value.messages, CONSTRUCTION_CAMP_MESSAGES) &&
+    Object.values(value.messages).every(
+      (message) =>
+        hasRecordFields(message, ['code', 'message']) &&
+        isSafeRecordId(message.code) &&
+        text(message.message),
+    ) &&
+    hasRecordFields(value.roof, ['arrangementId', 'post', 'covering', 'binding']) &&
+    isSafeRecordId(value.roof.arrangementId) &&
+    material(value.roof.post) &&
+    material(value.roof.covering) &&
+    material(value.roof.binding) &&
+    hasRecordFields(value.boundary, ['actionLabel', 'outline', 'gateStart']) &&
+    text(value.boundary.actionLabel) &&
+    Array.isArray(value.boundary.outline) &&
+    value.boundary.outline.every(
+      (slot: unknown) =>
+        Array.isArray(slot) && slot.length === 2 && slot.every(Number.isSafeInteger),
+    ) &&
+    typeof value.boundary.gateStart === 'number' &&
+    Number.isSafeInteger(value.boundary.gateStart) &&
+    value.boundary.gateStart >= 0 &&
+    value.boundary.gateStart < value.boundary.outline.length
+  );
+}
 
 export function constructionProfile(world: WorldState) {
   const profile = world.constructionProfile;
@@ -44,6 +97,61 @@ export function boundaryConstructionProfile(world: WorldState) {
 export function constructionShowerText(text: string, seconds: number): string {
   return text.replaceAll('{minutes}', String(seconds / 60));
 }
+
+function validateCampDraft(
+  world: WorldState,
+  selected: NonNullable<ReturnType<typeof constructionProfile>>,
+  boundary: ReturnType<typeof boundaryConstructionProfile>,
+  camp: ConstructionCampDraft,
+): void {
+  if (!boundary || !isConstructionCampDraft(camp, isDefinitionPin))
+    throw new Error('The camp draft needs the selected boundary and exact material definitions.');
+  const { family } = selected;
+  const { arrangementId, ...materials } = camp.roof;
+  const layout = family.arrangements.find((arrangement) => arrangement.id === arrangementId);
+  if (!layout) throw new Error('The camp draft needs a supported roof arrangement.');
+  for (const [part, pin] of Object.entries(materials)) {
+    const item = world.itemDefinitions[pin.id];
+    const rule = item?.assemblyMaterial;
+    if (
+      !item ||
+      !sameDefinitionPin(pin, definitionPin(item)) ||
+      rule?.familyId !== family.id ||
+      rule.role !== (part === 'covering' ? 'cover' : part) ||
+      (rule.role === 'post' && layout.rowHeights.some((height) => height !== rule.postHeight)) ||
+      (rule.role === 'cover' && !assemblyCoverProfile(family, rule.coverProfile))
+    )
+      throw new Error('A camp draft material is unavailable for its selected role.');
+  }
+  const { outline, gateStart } = camp.boundary;
+  const { sections } = boundary.family.limits;
+  if (outline.length > sections) throw new Error('The camp draft has too many sections.');
+  const step = (index: number) => {
+    const [x, z] = outline[index % outline.length]!;
+    const [nextX, nextZ] = outline[(index + 1) % outline.length]!;
+    return [nextX - x, nextZ - z] as const;
+  };
+  const gate = step(gateStart);
+  const parking = step(gateStart + 1);
+  const area = outline.reduce((sum, [x, z], index) => {
+    const [nextX, nextZ] = outline[(index + 1) % outline.length]!;
+    return sum + x * nextZ - z * nextX;
+  }, 0);
+  if (
+    area <= 0 ||
+    new Set(outline.map(([x, z]) => boundaryPostSlot(x, z))).size !== outline.length ||
+    outline.some(([x, z], index) => {
+      const [dx, dz] = step(index);
+      return Math.max(Math.abs(x), Math.abs(z)) > sections || Math.abs(dx) + Math.abs(dz) !== 1;
+    }) ||
+    gate[0] !== parking[0] ||
+    gate[1] !== parking[1]
+  )
+    throw new Error(
+      'The camp draft needs a closed boundary with a straight gate and parking pair.',
+    );
+}
+
 /** Saved authored configuration must resolve before projection or any effects. */
 export function validateConstructionProfile(world: WorldState): void {
   validateDailyRain(world);
@@ -51,7 +159,9 @@ export function validateConstructionProfile(world: WorldState): void {
   if (world.constructionProfile && !selected)
     throw new Error('The selected construction profile needs an installed construction activity.');
   if (!selected) return;
-  boundaryConstructionProfile(world);
+  const boundary = boundaryConstructionProfile(world);
+  const camp = selected.profile.campDraft;
+  if (camp !== undefined) validateCampDraft(world, selected, boundary, camp);
   const { suggested, shower } = selected.profile;
   const placeIds = selected.profile.suggestionPlaceIds;
   if (

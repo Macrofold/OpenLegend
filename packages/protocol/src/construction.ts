@@ -123,6 +123,12 @@ export interface HearthConstructionView {
     workSeconds: number;
   }>;
 }
+/** Choose one installed Build card and a site. Rust selects and verifies its materials. */
+export interface AssemblyPlacementPlan {
+  definition: { id: string; version: number; digest: string };
+  site: SurfacePoint;
+  orientation: 0 | 1 | 2 | 3;
+}
 export interface BoundaryConstructionChoices {
   definition: { id: string; version: number; digest: string };
   name: string;

@@ -34,7 +34,7 @@ impl CommandExposure {
             | NativeCommand::Pickup { envelope, .. }
             | NativeCommand::Drop { envelope, .. }
             | NativeCommand::TendFire { envelope, .. }
-            | NativeCommand::TreatScar { envelope, .. }
+            | NativeCommand::TreatScar { envelope, .. } | NativeCommand::TreatInjury { envelope, .. }
             | NativeCommand::PracticeShot { envelope, .. }
             | NativeCommand::Guard { envelope, .. }
             | NativeCommand::Ranged { envelope, .. }
@@ -42,6 +42,7 @@ impl CommandExposure {
             | NativeCommand::ImpactBoundary { envelope, .. }
             | NativeCommand::PlaceHearth { envelope, .. }
             | NativeCommand::Construction { envelope, .. }
+            | NativeCommand::PlaceAssembly { envelope, .. }
             | NativeCommand::Cook { envelope, .. }
             | NativeCommand::Craft { envelope, .. }
             | NativeCommand::Move { envelope, .. }
@@ -65,7 +66,7 @@ impl CommandExposure {
                     .outward_activity
                     .actions;
                 let exposes_action = matches!(command, NativeCommand::Strike { .. } | NativeCommand::ReleaseStrike { .. } | NativeCommand::Guard { .. } | NativeCommand::Ranged { .. })
-                    || matches!(command, NativeCommand::Feed { .. } | NativeCommand::Gather { .. } | NativeCommand::Fish { .. } | NativeCommand::Cook { .. } | NativeCommand::Craft { .. } | NativeCommand::TendFire { .. } | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Follow { .. })
+                    || matches!(command, NativeCommand::Feed { .. } | NativeCommand::Gather { .. } | NativeCommand::Fish { .. } | NativeCommand::Cook { .. } | NativeCommand::Craft { .. } | NativeCommand::TendFire { .. } | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::PlaceAssembly { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Follow { .. })
                         && outward.iter().any(|kind| kind == command.kind());
                 if !exposes_action
                     && !entity

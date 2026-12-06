@@ -18,6 +18,7 @@ pub(super) struct OwnInventory<'a> {
     pub(super) items: Vec<OwnedItem<'a>>,
     pub(super) held: Vec<(&'a str, f64)>,
     pub(super) craft_stock: IndexMap<&'a str, u64>,
+    pub(super) treatment_stock: bool,
     pub(super) equipped: Vec<OwnedItem<'a>>,
     pub(super) equipped_target: Option<(usize, OwnedItem<'a>)>,
     pub(super) ranged_source: Option<PlayerRangedSource<'a>>,
@@ -54,8 +55,10 @@ pub(super) fn capture<'a>(
                     ammunition: None,
                     label: &definition.named.name,
                     point_fire: policy.point_fire,
+                    free_aim_range: policy.point_fire.then_some(weapon.range),
                     target_rule: policy.target_rule(),
                     profile: definition.execution.as_ref().map(|timing| &timing.profile),
+                    spread: crate::projectile::spread::for_weapon(state, actor, &definition.pin),
                 },
                 weapon.ammunition_kind.as_str(),
             ))
@@ -66,6 +69,7 @@ pub(super) fn capture<'a>(
         items: Vec::new(),
         held: Vec::new(),
         craft_stock: IndexMap::new(),
+        treatment_stock: false,
         equipped: Vec::new(),
         equipped_target: None,
         ranged_source,
@@ -77,6 +81,11 @@ pub(super) fn capture<'a>(
             .learned_capabilities
             .known_recipes(&actor.id)
             .is_empty();
+    let treatment_material = if !npc && crate::contact::regional::active(actor, state.physical.header.sim_time)
+        .any(|wound| wound.severity.is_some()) {
+        crate::contact::regional::care(installed.body_policy.as_ref().map(|policy| policy.value()))
+            .map(|rules| rules.material.as_str())
+    } else { None };
     state.inventory.visit_owned(
         &state.physical,
         &state.installed.retained,
@@ -85,6 +94,10 @@ pub(super) fn capture<'a>(
         &mut |item| {
             read.count += 1;
             if !npc {
+                if let Some(material) = treatment_material.filter(|material| !read.treatment_stock && *material == item.definition_id) {
+                    read.treatment_stock = state.physical.entities.get(item.id)
+                        .and_then(|lot| crate::contact::regional::treatment_material(state, lot, material)).is_some();
+                }
                 // Select from the same full, accessible inventory pass that
                 // funds the own view. The display page can omit this lot.
                 if let Some(source) = read.ranged_source.as_mut()
@@ -161,6 +174,7 @@ pub(super) fn capture<'a>(
                             item: item.id,
                             definition: strike.id,
                             label: &definition.named.name,
+                            point_strike: strike.point_aim(installed, actor).is_some(),
                             profile: definition.execution.as_ref().map(|timing| &timing.profile),
                         });
                     }

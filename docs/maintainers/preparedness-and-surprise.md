@@ -59,7 +59,7 @@ The technical design records the integrated A–E contracts and existing-owner e
 
 - [ ] Implement [native evaluation order](../projects/preparedness-and-surprise-tech-design.md#native-evaluation-order): complete melee captures before its irreversible draw; bind ranged release once; select actual projectile collision before pre-contact capture/mutation.
 - [ ] Apply [damage/consumption](../projects/preparedness-and-surprise-tech-design.md#damage-placement-and-outcome-consumption) in the shared contact owner and existing terminal receipts, including misses, blocks, zero injury, collateral and interception.
-- [ ] Include maximum surprise harm in precommit permission/lethal review without a hidden-readiness oracle or released-shot re-prompt. Preserve immutable release origin, trajectory, recovery and sampled results.
+- [ ] Keep target approval independent of private surprise and readiness. Verify the same public downed condition gives the same selection result and a released shot cannot reopen the prompt. Preserve immutable release origin, trajectory, recovery and sampled results.
 - [ ] Stage contact/body/reaction results before dependent nested acquisition/publication; retain compact outcome/provenance and reject conflicting replay.
 - [ ] Keep future multi-contact families behind the explicit extension gate. Add their bookkeeping with an actual producer, not to current single-contact attacks.
 

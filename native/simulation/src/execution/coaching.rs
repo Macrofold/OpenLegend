@@ -188,7 +188,7 @@ impl SimulationState {
         &self,
         chooser: &crate::state::Entity,
         partner: &crate::state::Entity,
-        profile: &crate::status::PracticeProfile,
+        profile: &crate::status::PracticeCoaching,
     ) -> Result<bool, ExecutionError> {
         Ok(chooser.id != partner.id
             && chooser.actor.as_ref().is_some_and(|actor| {
@@ -201,7 +201,7 @@ impl SimulationState {
     pub(crate) fn coaching_party_available(
         &self,
         entity: &crate::state::Entity,
-        profile: &crate::status::PracticeProfile,
+        profile: &crate::status::PracticeCoaching,
     ) -> Result<bool, ExecutionError> {
         let installed = &self.installed;
         let Some(actor) = entity.actor.as_ref() else {
@@ -212,7 +212,7 @@ impl SimulationState {
             && entity.actively_participates()
             && entity.retirement.is_none()
             && entity.supported_position().is_some()
-            && (!profile.coaching_eligibility.manual_work
+            && (!profile.eligibility.manual_work
                 || actor.body.as_ref().is_some_and(|body| {
                     installed
                         .occurrence_rules
@@ -222,7 +222,7 @@ impl SimulationState {
                         .manual_work_body_plans
                         .contains(&body.plan)
                 }))
-            && (profile.coaching_eligibility.communication != "spoken"
+            && (profile.eligibility.communication != "spoken"
                 || crate::worlds::InstalledSpeechAction::allows_speaker(entity))
             && !installed
                 .capabilities
@@ -242,6 +242,7 @@ impl CoreMutation<'_> {
             .filter(|definition| definition.pin() == &l.pin)
             .and_then(|definition| definition.value().practice.as_ref())
         else { return Ok(false); };
+        let Some(coaching) = profile.coaching.as_ref() else { return Ok(false); };
         let Some(learner) = state.physical.entities.get(&l.learner_id) else { return Ok(false); };
         let Some(coach) = state.physical.entities.get(&l.coach_id) else { return Ok(false); };
         let together = l.started_at.is_some();
@@ -260,7 +261,7 @@ impl CoreMutation<'_> {
             if !together && l.initiator_id != id {
                 continue;
             }
-            if !state.coaching_party_available(participant, profile)?
+            if !state.coaching_party_available(participant, coaching)?
                 || !l.actions.get(id).is_some_and(|action_id| {
                     body.action.as_ref().is_some_and(|action| {
                         action.id == *action_id && action.coaching_episode_id.as_ref() == Some(&l.id)
@@ -291,7 +292,7 @@ impl CoreMutation<'_> {
             return Ok(true);
         }
         Ok(crate::geometry::interaction_reach(
-            learner, coach, profile.communication_range, &self.journal.physical.budget,
+            learner, coach, coaching.communication_range, &self.journal.physical.budget,
         )?.is_some())
     }
 

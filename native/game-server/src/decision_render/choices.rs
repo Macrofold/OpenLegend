@@ -80,7 +80,7 @@ impl DecisionPolicy {
             | Meaning::Approach { body, .. }
             | Meaning::Strike { body, .. }
             | Meaning::EquippedStrike { body, .. }
-            | Meaning::Ranged { body }
+            | Meaning::Ranged { body, .. }
             | Meaning::Fish { body }
             | Meaning::Pickup { body }
             | Meaning::Cook { body }

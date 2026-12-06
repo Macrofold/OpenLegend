@@ -8,8 +8,10 @@ use openlegend_simulation::{
     encoding::{append_hex, json_record, sha256_hex, write_json_record},
     host::{ByteBudget, ByteReservation},
     received::TemporalReceiptLocator,
-    reception::ObserverSubject,
+    reception::{ObserverSubject, SensoryFacet},
     runtime::{NativeWorldSession, RuntimeError},
+    spatial::Extent,
+    state::Point,
 };
 use ring::{aead, hmac};
 use serde::{Serialize, de::DeserializeOwned};
@@ -39,6 +41,19 @@ const JOURNAL_SOURCE: &[u8] = b"openlegend-private-journal-source";
 pub(crate) const PRIVATE_CURSOR_BYTES: usize = 2048;
 
 const INVENTORY_GROUP: &[u8] = b"openlegend-private-inventory-group";
+const COMBAT_POSE: &[u8] = b"openlegend-private-combat-pose";
+
+#[derive(serde::Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CombatPoseStamp<Text> {
+    pub contact: Text,
+    pub fit: Text,
+    pub clip: Text,
+    pub from: openlegend_simulation::runtime::CombatPoseKnot,
+    pub until: openlegend_simulation::runtime::CombatPoseKnot,
+    pub body_height: f64,
+    pub guard: bool,
+}
 
 #[derive(serde::Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -249,6 +264,10 @@ impl ReferenceIssuer {
 
 
 
+    pub(crate) fn open_combat_pose(&self, token: &str) -> Option<CombatPoseStamp<String>> {
+        self.open_private(COMBAT_POSE, token)
+    }
+
     fn seal_private(&self, purpose: &[u8], value: &impl Serialize) -> Option<String> {
         let mut nonce = [0; aead::NONCE_LEN];
         getrandom::fill(&mut nonce).ok()?;
@@ -330,6 +349,38 @@ impl ReferenceIssuer {
             selected,
             expected_body,
             |_| Ok(true),
+            budget,
+        )
+    }
+
+    /// A coarse melee aim uses only the current directly observed body's
+    /// position and extent. Rust checks the point's exact sight line and
+    /// technique reach in the candidate that can commit the strike.
+    pub(crate) fn resolve_coarse_strike_point(
+        &self,
+        session: &NativeWorldSession,
+        scope: &RequestScope,
+        selected: &str,
+        expected_body: &str,
+        point: Point,
+        budget: &ByteBudget,
+    ) -> Result<Option<ResolvedContact>, RuntimeError> {
+        self.resolve_contact_matching(
+            session,
+            scope,
+            selected,
+            Some(expected_body),
+            |contact| {
+                let body = contact.body_facet().and_then(|facet| match &facet.value {
+                    SensoryFacet::Body { body } => Some(body),
+                    _ => None,
+                });
+                Ok(contact.actor && body.is_some_and(|body| {
+                    body.remains_phase.is_none()
+                        && Extent { radius: body.radius, height: body.height }
+                            .contains_point_at(body.position, point)
+                }))
+            },
             budget,
         )
     }
@@ -470,6 +521,12 @@ impl ReferenceIssuer {
 }
 
 impl PlayerReferences<'_> {
+    pub(crate) fn seal_combat_pose(&self, stamp: &CombatPoseStamp<&str>) -> Option<String> {
+        self.issuer
+            .seal_private(COMBAT_POSE, stamp)
+            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
+    }
+
     pub fn matches_reader(&self, world: &str, actor: &str) -> bool {
         self.origin.world_id == world && self.origin.actor_id == actor
     }

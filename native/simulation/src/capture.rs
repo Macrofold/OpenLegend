@@ -126,9 +126,10 @@ pub(crate) fn require_supported_known_agreement_read(
     let law = state.installed.account_law();
     if collection.records().any(|record| {
         let header = record.header();
+        let event_type = header.event_type.as_deref();
         header.agreement_body
             && (header.personal_agreement
-                && !header.event_type.as_deref().is_some_and(crate::handover::item_agreement_event)
+                && !event_type.is_some_and(crate::handover::item_agreement_event)
                 || !header.personal_agreement && header
                     .event_type
                     .as_deref()
@@ -519,12 +520,15 @@ fn capture_perception(
             // field among these captures. No neutral/canonical substitute.
             if !current[first..].iter().any(|field| {
                 matches!(
-                    field.facet().value,
+                    &field.facet().value,
                     crate::reception::SensoryFacet::Body { .. }
                 )
             }) {
                 return Err(ExecutionError::Invariant);
             }
+            // This proof covers the observed root path. Fitted surfaces and
+            // held gear require their own sight evidence before publication.
+            let witnessed_motion = witness.and_then(|paths| paths.current(state, actor_id, id));
             let subject = names.current_body_subject(id)?;
             let identity = subject
                 .as_ref()
@@ -569,7 +573,7 @@ fn capture_perception(
                     && entity.is_some_and(crate::time::witness_motion::ground_playback_target),
                 player: player_body,
                 _player_reservation: player_reservation,
-                witnessed_motion: witness.and_then(|paths| paths.current(state, actor_id, id)),
+                witnessed_motion,
                 first,
                 count: current.len() - first,
             });
@@ -1023,6 +1027,12 @@ pub(crate) fn with_actor_self<T>(
                     .map(|profile| profile.phase_label(guard.phase))
             }),
             execution: action.attack_execution.as_deref().map(|execution| execution.player_view()),
+            spread: action.ranged.as_ref().filter(|aim| aim.manual).and_then(|aim| {
+                let mut spread = crate::projectile::spread::for_weapon(state, entity, &aim.tool)?;
+                spread.ready_at = aim.ready_at;
+                spread.origin = crate::projectile::launch_origin(entity);
+                Some(spread)
+            }),
             ranged_ready: action.ranged.as_ref()
                 .filter(|aim| action.is_ranged_attack() && aim.manual)
                 .map(|aim| aim.ready),
@@ -1111,6 +1121,7 @@ pub(crate) fn with_actor_self<T>(
                 inventory: &inventory.items,
                 held_stock: &inventory.held,
                 craft_stock: &inventory.craft_stock,
+                treatment_stock: inventory.treatment_stock,
                 equipped: &inventory.equipped,
                 ranged_source: inventory.ranged_source,
                 melee_source: inventory.melee_source,
@@ -1138,6 +1149,10 @@ pub(crate) fn with_actor_self<T>(
                 attack_mode_notice: actor.attack_mode_notice.as_ref(),
                 natural_strike_ids: actor.natural_strike_ids.as_deref(),
                 action_animation,
+                combat_animation: crate::runtime::own_combat_animation(state, entity),
+                worn_appearance: (actor.alive && state.installed.manifest.has_fitted_worn_items())
+                    .then(|| crate::contact::material::fitted_worn_appearance(state, entity))
+                    .flatten(),
                 senses: &player_metadata
                     .as_ref()
                     .ok_or(ExecutionError::Invariant)?

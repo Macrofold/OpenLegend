@@ -43,11 +43,13 @@ impl RangedWeapon {
 pub(crate) struct Ammunition {
     pub kind: String,
     pub damage_bonus: f64,
+    pub penetration_per_harm: Option<f64>,
 }
 
 impl Ammunition {
     pub(crate) fn valid(&self) -> bool {
         is_safe_record_id(&self.kind) && self.damage_bonus.is_finite()
+            && self.penetration_per_harm.is_none_or(|value| value.is_finite() && value > 0.0)
     }
 }
 

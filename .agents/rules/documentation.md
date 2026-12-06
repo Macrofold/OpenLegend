@@ -30,9 +30,21 @@ If reconciliation finds no gaps or stale records, leave accurate entries unchang
 
 A task entry grants no execution authority. Routine edits and speculative improvements need no new task; significant actionable out-of-scope findings belong once in their owner. Age, low priority or unavailable verification does not make accepted work obsolete. Retiring an accepted requirement needs evidence that its purpose is satisfied elsewhere or no longer applies, or an authorized scope decision; do not silently cancel it for convenience. Keep IDs stable and file closed entries under the [tracker filing rules](../../docs/documentation-system.md#growth-rules-that-do-not-require-another-maintenance-programme).
 
-For development assignments expected to take substantial time, retain one compact current-progress section in the existing tracker or plan: unfinished scope, consequential decisions, next action, applicable evidence and owned resources/financial uncertainty. Replace stale content; do not create a parallel progress diary. A safety commit or routine reconciliation needs no new report or repeated deferral notes. Material planning risk and explicitly requested records still apply.
-
 Accepted policies expected to change use [Policies to revisit](../../docs/maintainers/revisitable-policies.md): current policy remains in its canonical owner; the register records why, when and by whom reconsideration is needed. A trigger grants no permission to relax it.
+
+## Project resync during development
+
+If work is expected to take **more than four hours of continuous AI agent coding**, use an existing project file for that work under `docs/projects/`, or create one. Link the file directly from the [project index](../../docs/projects/README.md). Do this when planning the work, or as soon as the estimate grows past four hours. A short project plan is enough when the design already lives elsewhere.
+
+When working on a project, keep one **Project resync** section at the **bottom of its project file**. If the project has several files, use the one that owns the active work and link to it from the index. Reuse an existing current-progress section, moving it to the bottom and preserving any incoming links. For substantial work that does not require a project file and has none, keep a compact progress section in its tracker or plan.
+
+- **Current state and next action.** Record the agreed outcome, what is implemented, what has actually been verified, what remains, and where to pick up next. Include blockers, consequential decisions and any resources or unresolved spending someone resuming the work needs to know about.
+- **Learnings so far.** Keep pitfalls to avoid again, corrections to the process, and the reason for each correction. Be specific enough that someone who missed the conversation can avoid repeating the mistake.
+- **References in use.** Give the actual filenames, document sections, evidence locations, websites or URLs needed to continue. Link to details in their owners and keep credentials out of the notes.
+
+Read the **entire section** at the start of project development, whenever work resumes and after conversation context is compacted or lost. During active development, **read the entire section and write it back up to date at least once every 20 minutes**. Record the last resync date and time. If the state is unchanged, update that time without adding another entry. Refresh the section before handoff as well.
+
+Treat this as persistent compaction of the ongoing work. Keep the **most important 10,000 tokens** you would want to remember if the conversation disappeared. **10,000 tokens is the maximum for the whole section**. Keep it shorter whenever possible. Replace stale details and condense or link lower-priority material before it would exceed the cap. The short status at the top and the focused tracker retain their existing purposes. Routine resyncs require no separate report, commit or verification run. Material planning risks and explicitly requested records still belong in their owners.
 
 ## Project status and completion
 

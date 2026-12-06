@@ -104,6 +104,8 @@ pub enum NpcOfferMeaning {
     },
     Ranged {
         body: usize,
+        #[serde(skip)]
+        tool: usize,
     },
     Guard {
         body: Option<usize>,
@@ -199,6 +201,7 @@ pub(crate) struct PreparedNpcCandidates {
     pub(super) selection: NpcObservationSelection,
     pub work: ResponseWorkIdentity,
     pub(super) work_context: NpcWorkContext,
+    pub(super) sight_checked: bool,
     pub(super) visible_body_ordinals: Vec<usize>,
     pub(super) activity: NpcActivityRead,
     pub(super) _work_storage: ByteReservation,
@@ -230,6 +233,12 @@ impl PreparedNpcCandidates {
     }
     pub(crate) fn selection(&self) -> &NpcObservationSelection {
         &self.selection
+    }
+
+    pub(crate) fn body_sight(&self, ordinal: usize) -> Option<bool> {
+        // Candidate preparation preserves the original body ordinal order.
+        (self.sight_checked && self.selection.contains_body(ordinal))
+            .then(|| self.visible_body_ordinals.binary_search(&ordinal).is_ok())
     }
 
     pub(crate) fn activity_facts(&self) -> NpcActivityFacts<'_> {

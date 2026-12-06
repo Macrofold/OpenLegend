@@ -14,7 +14,7 @@ CMA-L01/L02 are current enforced limits; their running-interface qualification r
 
 ## CMA-L03 — Stat range and step
 
-**Proposed · whole numbers 1–20, ordinary human 10, 5% per point (2 points of hit chance for Dexterity, 1 for Perception at range), hit chance clamped to 5–95% · Restrictiveness: Medium.** A small scale reads at a glance; 5% steps keep a 6–14 spread meaningful without outweighing equipment and practice. Scars at −4 keep today's 20% effects.
+**Proposed · whole numbers 1–20, ordinary human 10, 5% per point for the selected stat effects · Restrictiveness: Medium.** A small scale reads at a glance; 5% steps keep a 6–14 spread meaningful without outweighing equipment and practice. Scars at −4 keep today's 20% effects. The former per-stat-point hit-chance modifiers (two percentage points for Dexterity, one for Perception at range) and 5–95% hit-chance clamp are superseded for [physical combat](../features/physical-combat/README.md), which resolves hits geometrically.
 
 ## CMA-L04 — Carrying limit
 
@@ -26,4 +26,4 @@ CMA-L01/L02 are current enforced limits; their running-interface qualification r
 
 ## CMA-L06 — Armour floor
 
-**Proposed · each armour point removes 1 injury from each hit, to a minimum of 1 · Restrictiveness: Low.** Every hit stays consequential.
+**Superseded.** The earlier proposal summed all worn armour and required one point of injury from every connecting hit. [Physical combat](../worlds/base/physical-combat.md) resolves the material actually contacted and allows complete protection. This makes coverage gaps and deflections meaningful.

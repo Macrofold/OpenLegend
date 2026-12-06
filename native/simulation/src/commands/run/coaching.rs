@@ -29,7 +29,7 @@ impl CommandCursor {
         let Some(def) = installed
             .attributes
             .get(&pick.attribute_id)
-            .filter(|d| d.value().practice.is_some())
+            .filter(|d| d.value().coaching().is_some())
         else {
             self.coaching_refuse(
                 "coaching-unavailable",
@@ -42,6 +42,7 @@ impl CommandCursor {
             .practice
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
+        let coaching = profile.coaching.as_ref().ok_or(ExecutionError::Invariant)?;
         let actor = core
             .state
             .physical
@@ -59,19 +60,19 @@ impl CommandCursor {
                 active.settlement.is_none() && Some(&active.id) == pick.episode_id.as_ref()
                     && active.pin == *def.pin() && active.partner(&actor.id) == Some(&pick.target_id)
             }) {
-                self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+                self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
                 return self.drive(core, None);
             }
             return self.apply_coaching(core);
         }
         let available = if let Some(other) = other {
             other.physical_life() == Some(pick.target_life)
-                && core.state.coaching_choice_available(actor, other, profile)?
+                && core.state.coaching_choice_available(actor, other, coaching)?
                 && own.practice.as_ref().and_then(|practice| practice.get(&pick.attribute_id))
                     .is_some_and(|progress| pick.operation == Choice::Receive || progress.rank(profile) == 1)
         } else { false };
         if !available {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+            self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
             return self.drive(core, None);
         }
         self.ask_coaching_sight(core, false)
@@ -126,10 +127,10 @@ impl CommandCursor {
         let back = matches!(self.phase, Phase::CoachingBackSight);
         let installed = core.state.installed.clone();
         let pick = self.coaching_selection()?;
-        let profile = installed
+        let coaching = installed
             .attributes
             .get(&pick.attribute_id)
-            .and_then(|d| d.value().practice.as_ref())
+            .and_then(|d| d.value().coaching())
             .ok_or(ExecutionError::Invariant)?;
         if seen.seen(if back {
             self.actor_id()
@@ -137,7 +138,7 @@ impl CommandCursor {
             &pick.target_id
         }) != Some(true)
         {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+            self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
             return self.drive(core, None);
         }
         if !back {
@@ -153,11 +154,11 @@ impl CommandCursor {
         let Some(ray) = crate::geometry::interaction_reach(
             actor,
             other,
-            profile.communication_range,
+            coaching.communication_range,
             &self.budget,
         )?
         else {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
+            self.coaching_refuse("coaching-unavailable", &coaching.presentation.unavailable)?;
             return self.drive(core, None);
         };
         self.reserve(size_of::<crate::geometry::SightRay>())?;
@@ -175,7 +176,7 @@ impl CommandCursor {
             let d = i
                 .attributes
                 .get(&self.coaching_selection()?.attribute_id)
-                .and_then(|d| d.value().practice.as_ref())
+                .and_then(|d| d.value().coaching())
                 .ok_or(ExecutionError::Invariant)?;
             self.coaching_refuse("coaching-unavailable", &d.presentation.unavailable)?;
             return self.drive(core, None);
@@ -231,7 +232,7 @@ impl CommandCursor {
             .installed
             .attributes
             .get(&lesson.pin.id)
-            .and_then(|a| a.value().practice.as_ref())
+            .and_then(|a| a.value().coaching())
             .ok_or(ExecutionError::Invariant)?;
         let result = outcome(false, "cancelled", &p.presentation.cancel_result);
         match core.begin_finish_action(&actor, &action, result)? {
@@ -249,8 +250,8 @@ impl CommandCursor {
         let installed = core.state.installed.clone();
         let selection = self.coaching_selection()?;
         let def = installed.attributes.get(&selection.attribute_id).ok_or(ExecutionError::Invariant)?;
-        let profile = def.value().practice.as_ref().ok_or(ExecutionError::Invariant)?;
-        let p = &profile.presentation;
+        let coaching = def.value().coaching().ok_or(ExecutionError::Invariant)?;
+        let p = &coaching.presentation;
         let own = self.actor_id().to_owned();
         if selection.operation.ends() {
             if self.options.preview {
@@ -352,7 +353,7 @@ impl CommandCursor {
         };
         let id = episode.id.clone();
         let action = Action::coaching(
-            String::new(), other, id.clone(), episode.pin.clone(), profile.feedback_seconds,
+            String::new(), other, id.clone(), episode.pin.clone(), coaching.feedback_seconds,
         );
         self.action_storage = Some(self.budget.reserve(action.heap_bytes().ok_or(ExecutionError::Capacity)?)?);
         let label = &p.coaching_activity_label;

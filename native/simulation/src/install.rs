@@ -25,7 +25,7 @@ pub use crate::consumption::EatingOffer;
 pub(crate) use inventory::{EquipmentUse, Inventory};
 pub(crate) use inventory::ItemDefinitionRead;
 pub(crate) use inventory::{MeleeProfile, equipped_melee};
-pub(crate) use inventory::RemovedInventoryChild;
+pub(crate) use inventory::{RemovedInventoryChild, RemovedInventoryMembership};
 pub(crate) use inventory::inventory_display_limit;
 pub(crate) use inventory::item_count_pin;
 pub(crate) use inventory::validate_item as validate_native_item;
@@ -48,6 +48,7 @@ pub(crate) use retained::{
 mod social;
 pub(crate) use social::{SocialSettings, install_social};
 mod definitions;
+mod combat_fits;
 pub(crate) use content::{InstalledContent, TimePolicy, WorldProfile};
 pub(crate) use definitions::{
     AuthoredManifest, ExpressionTarget, PhysicalDefinitionInputs, PhysicalMeanings, install_physical_meanings,

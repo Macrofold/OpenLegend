@@ -81,6 +81,42 @@ export interface BodyPolicy {
     };
     impactAttention: { importance: number; urgency: number };
     unavailableText: string;
+    regionalInjuries?: Record<
+      string,
+      {
+        name: string;
+        description: string;
+        minimumHarm: number;
+        recoverySeconds: number;
+        movementFactor: number;
+        exertionFactor: number;
+        /** Apply the strength effect only to uses of this authored equipment port. */
+        exertionPort?: string;
+        depthResistance: number;
+        surfaceHarmFactor: number;
+      }
+    >;
+    regionalCare?: {
+      bodyProfiles: string[];
+      material: string;
+      missingMaterial: string;
+      unavailable: string;
+      interrupted: string;
+      bleedingLabel: string;
+      pulseSeconds: number;
+      maximumPulse: number;
+      maximumMovementPenalty: number;
+      maximumExertionPenalty: number;
+      dressedPenaltyFraction: number;
+      clotSeconds: [number, number, number];
+      stableSeconds: [number, number, number];
+      dressedSeconds: [number, number, number];
+      pulse: [number, number, number];
+      severityThresholds: [number, number, number];
+      woundChances: [number, number, number];
+      pressure: { id: string; label: string; complete: string; seconds: number };
+      dressing: { id: string; label: string; complete: string; seconds: number };
+    };
   };
   zeroHealth: {
     player: 'incapacitate' | 'die';
@@ -128,13 +164,17 @@ export interface BodyPolicy {
     reconsiderationInputs: Array<{ key: string; when: StatusCondition; director: boolean }>;
   };
 }
-function fields(value: unknown, required: string[]): asserts value is Record<string, unknown> {
+function fields(
+  value: unknown,
+  required: string[],
+  optional: string[] = [],
+): asserts value is Record<string, unknown> {
   if (
     !value ||
     typeof value !== 'object' ||
     Array.isArray(value) ||
     required.some((key) => !Object.hasOwn(value, key)) ||
-    Object.keys(value).some((key) => !required.includes(key))
+    Object.keys(value).some((key) => !required.includes(key) && !optional.includes(key))
   )
     throw new Error('Invalid body policy fields.');
 }
@@ -196,14 +236,124 @@ export function validateBodyPolicy(
     text(p.description);
   }
   if (policy.combat !== null) {
-    fields(policy.combat, [
-      'targets',
-      'humanIssuedTargets',
-      'projectileContact',
-      'encounters',
-      'impactAttention',
-      'unavailableText',
-    ]);
+    fields(
+      policy.combat,
+      [
+        'targets',
+        'humanIssuedTargets',
+        'projectileContact',
+        'encounters',
+        'impactAttention',
+        'unavailableText',
+      ],
+      ['regionalInjuries', 'regionalCare'],
+    );
+    const injuries = policy.combat.regionalInjuries;
+    if (injuries !== undefined) {
+      if (
+        !injuries ||
+        typeof injuries !== 'object' ||
+        Array.isArray(injuries) ||
+        !Object.keys(injuries).length
+      )
+        throw new Error('Invalid installed regional injury policy.');
+      for (const [region, rule] of Object.entries(injuries)) {
+        fields(
+          rule,
+          [
+            'name',
+            'description',
+            'minimumHarm',
+            'recoverySeconds',
+            'movementFactor',
+            'exertionFactor',
+            'depthResistance',
+            'surfaceHarmFactor',
+          ],
+          ['exertionPort'],
+        );
+        if (
+          !/^[a-z0-9:-]+$/u.test(region) ||
+          ![rule.minimumHarm, rule.recoverySeconds, rule.depthResistance].every(
+            (n) => Number.isFinite(n) && n > 0,
+          ) ||
+          ![rule.movementFactor, rule.exertionFactor].every(
+            (n) => Number.isFinite(n) && n > 0 && n <= 1,
+          ) ||
+          (rule.exertionPort !== undefined &&
+            (!isSafeRecordId(rule.exertionPort) || rule.exertionPort === 'assembly')) ||
+          !(rule.surfaceHarmFactor >= 0 && rule.surfaceHarmFactor <= 1)
+        )
+          throw new Error('Invalid regional injury rule.');
+        text(rule.name);
+        text(rule.description);
+      }
+    }
+    const care = policy.combat.regionalCare;
+    if (care !== undefined) {
+      fields(care, [
+        'bodyProfiles',
+        'material',
+        'missingMaterial',
+        'unavailable',
+        'interrupted',
+        'bleedingLabel',
+        'pulseSeconds',
+        'maximumPulse',
+        'maximumMovementPenalty',
+        'maximumExertionPenalty',
+        'dressedPenaltyFraction',
+        'clotSeconds',
+        'stableSeconds',
+        'dressedSeconds',
+        'pulse',
+        'severityThresholds',
+        'woundChances',
+        'pressure',
+        'dressing',
+      ]);
+      const key = (value: string): boolean =>
+        typeof value === 'string' && /^[a-z0-9:_-]+$/u.test(value);
+      const tuple = (value: number[], min: number, max: number): boolean =>
+        Array.isArray(value) &&
+        value.length === 3 &&
+        value.every((n) => Number.isFinite(n) && n >= min && n <= max);
+      if (
+        !injuries ||
+        !Array.isArray(care.bodyProfiles) ||
+        !care.bodyProfiles.length ||
+        !care.bodyProfiles.every(key) ||
+        !key(care.material) ||
+        care.pressure.id === care.dressing.id ||
+        ![care.pulseSeconds, care.maximumPulse].every((n) => Number.isFinite(n) && n > 0) ||
+        ![care.maximumMovementPenalty, care.maximumExertionPenalty].every((n) => n >= 0 && n < 1) ||
+        !Number.isFinite(care.dressedPenaltyFraction) ||
+        care.dressedPenaltyFraction < 0 ||
+        care.dressedPenaltyFraction > 1 ||
+        !tuple(care.clotSeconds, 0, Infinity) ||
+        !tuple(care.stableSeconds, Number.MIN_VALUE, Infinity) ||
+        !tuple(care.dressedSeconds, Number.MIN_VALUE, Infinity) ||
+        !tuple(care.pulse, Number.MIN_VALUE, Infinity) ||
+        !tuple(care.severityThresholds, 0, 1) ||
+        !tuple(care.woundChances, 0, 1) ||
+        !(
+          care.severityThresholds[0] < care.severityThresholds[1] &&
+          care.severityThresholds[1] < care.severityThresholds[2]
+        )
+      )
+        throw new Error('Invalid installed regional care policy.');
+      for (const method of [care.pressure, care.dressing]) {
+        fields(method, ['id', 'label', 'complete', 'seconds']);
+        if (!key(method.id) || !Number.isFinite(method.seconds) || !(method.seconds > 0))
+          throw new Error('Invalid installed regional care method.');
+        text(method.label);
+        text(method.complete);
+      }
+      text(care.missingMaterial);
+      text(care.unavailable);
+      text(care.interrupted);
+      text(care.bleedingLabel);
+    }
     if (!['injure-vulnerable-body', 'stop-only'].includes(policy.combat.projectileContact))
       throw new Error('Invalid installed projectile contact response.');
     const encounter = policy.combat.encounters;

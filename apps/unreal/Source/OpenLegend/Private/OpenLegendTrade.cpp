@@ -66,7 +66,8 @@ struct FTerm
     bool bCurrent = true;
     FString ReviewedHistory;
     FObject ComparedOffer;
-    bool bNeedsReview = false;
+    // A fresh exact read invalidated this selection. Only removing the row releases it.
+    bool bUnavailable = false;
 };
 
 struct FRemovedTerm
@@ -219,6 +220,11 @@ public:
     ~SOpenLegendTrade()
     {
         if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
+    }
+
+    void SetContact(const FString& Contact)
+    {
+        if (!Key.Contact.IsEmpty() && !bSuspendedForSpeech && !SameWireText(Key.Contact, Contact)) ClosePanel();
     }
 
     bool IsOpenForSelection() const
@@ -634,9 +640,9 @@ private:
             return Term.bGive == bGive && SameWireText(Id, String(Term.Item, TEXT("id")));
         }))
         {
+            if (Existing->bUnavailable) return false;
             Existing->Item = Selected;
             Existing->bCurrent = true;
-            Existing->bNeedsReview = false;
             if (!SelectedQuantity.IsEmpty()) Existing->Quantity = SelectedQuantity;
             if (!bGive)
             {
@@ -722,9 +728,35 @@ private:
                 return;
             }
         }
-        InventorySource.Reset();
+        const auto Offer = CurrentOffer();
+        if (!bUse && (bEditing || Offer))
+        {
+            // An inventory choice has not yet been added to this existing proposal.
+            Status = NSLOCTEXT("OpenLegend", "TradeUnaddedPortionUnavailable",
+                "The item or amount you chose in Inventory is no longer available to add.");
+            InventorySource.Reset();
+            bInventorySelectionPending = false;
+            return;
+        }
+        if (!bEditing) Edit(Offer);
+        const FString Id = String(InventorySource, TEXT("itemId"));
+        const int32 Existing = Terms.IndexOfByPredicate([&](const FTerm& Term) {
+            return Term.bGive && SameWireText(String(Term.Item, TEXT("id")), Id);
+        });
+        if (Existing == INDEX_NONE && Terms.Num() >= NumberOr(Data, TEXT("maximumLots"), 0))
+        {
+            Status = NSLOCTEXT("OpenLegend", "TradeInventoryOfferFull", "Remove an item from your offer before adding another.");
+            return;
+        }
+        const auto Pins = MakeShared<FJsonObject>(*InventorySource);
+        Pins->SetStringField(TEXT("id"), Id);
+        FTerm Missing{Pins, LexToString(static_cast<uint64>(NumberOr(Pins, TEXT("quantity"), 0))), true};
+        Missing.bCurrent = false;
+        Missing.bUnavailable = true;
+        if (Existing == INDEX_NONE) Terms.Add(MoveTemp(Missing));
+        else Terms[Existing] = MoveTemp(Missing);
         bInventorySelectionPending = false;
-        Status = NSLOCTEXT("OpenLegend", "TradeInventoryPortionUnavailable", "The selected amount is no longer available. Choose it again in Inventory.");
+        Status = FText::GetEmpty();
     }
 
     void ResolveSubmittedDraft()
@@ -835,24 +867,9 @@ private:
     void ReadUncheckedOwnLots()
     {
         // An edit can add a line after a read started. RefreshDraft flags exact
-        // misses for review, so only unchecked off-list lines need another read.
-        if (Terms.ContainsByPredicate([](const FTerm& Term) { return Term.bGive && !Term.bCurrent && !Term.bNeedsReview; }))
+        // misses as unavailable, so only unchecked off-list lines need another read.
+        if (Terms.ContainsByPredicate([](const FTerm& Term) { return Term.bGive && !Term.bUnavailable && !Term.bCurrent; }))
             Read();
-    }
-
-    void ReviewOwnItems()
-    {
-        for (auto& Term : Terms)
-        {
-            if (!Term.bGive || !Term.bNeedsReview) continue;
-            if (const auto Lot = CurrentOwnLot(String(Term.Item, TEXT("id"))))
-            {
-                Term.Item = Lot;
-                Term.bCurrent = true;
-                Term.bNeedsReview = false;
-            }
-        }
-        RenderBaskets();
     }
 
     void RefreshDraft()
@@ -861,16 +878,23 @@ private:
         bPriorCurrent = PriorOffer ? !!Prior : !bEditing || !CurrentOffer();
         for (auto& Term : Terms)
         {
+            if (Term.bUnavailable) continue;
             const auto Id = String(Term.Item, TEXT("id"));
             if (Term.bGive)
             {
                 const auto Item = CurrentOwnLot(Id);
-                Term.bNeedsReview = Term.bNeedsReview || (Item ? !SameLot(Item, Term.Item) : OwnLotWasReviewed(Id));
-                Term.bCurrent = Item && !Term.bNeedsReview;
+                const bool bLostPortion = Item && Quantity(Term.Quantity, Term.Item, true)
+                    && !Quantity(Term.Quantity, Item, true);
+                if ((Item && !SameLot(Item, Term.Item)) || bLostPortion || (!Item && OwnLotWasReviewed(Id)))
+                {
+                    Term.bUnavailable = true;
+                    Term.bCurrent = false;
+                    continue;
+                }
+                Term.bCurrent = !!Item;
                 if (Term.bCurrent) Term.Item = Item;
                 continue;
             }
-            if (Term.bNeedsReview) continue;
             const auto Remembered = FindLot(OtherLots, Id);
             auto Item = Remembered ? Remembered : CompactRequest(Prior, Id);
             if (Item && !SameLot(Item, Term.Item))
@@ -878,7 +902,7 @@ private:
                 if (Remembered || !SameLot(Item, Term.ComparedOffer))
                 {
                     Term.Item = LotPins(Term.Item);
-                    Term.bNeedsReview = true;
+                    Term.bUnavailable = true;
                     Term.bCurrent = false;
                     Term.ReviewedHistory.Reset();
                     Term.ComparedOffer.Reset();
@@ -1194,12 +1218,17 @@ private:
         const auto Outline = MakeShared<FSlateRoundedBoxBrush>(FLinearColor::Transparent, 5.f, FLinearColor::Transparent, 2.f);
         const bool bHidden = bEditable && !Term.bGive && !SameWireText(Term.ReviewedHistory, Key.History);
         const FText HiddenLabel = NSLOCTEXT("OpenLegend", "TradeRequestedItemNeedsReview", "Choose this requested item again or remove it.");
-        const FText Name = bHidden ? HiddenLabel : FText::FromString(LotName(Term.Item));
+        const auto NameText = LotName(Term.Item);
+        const FText Name = bHidden ? (Term.bUnavailable
+            ? NSLOCTEXT("OpenLegend", "TradeHiddenUnavailable", "Unavailable requested item") : HiddenLabel)
+            : NameText.IsEmpty() && Term.bUnavailable
+                ? NSLOCTEXT("OpenLegend", "TradeUnavailableItem", "Unavailable item") : FText::FromString(NameText);
         const FText Count = bHidden ? FText::GetEmpty() : FText::FromString(Term.Quantity);
         const FText QuantityName = FText::Format(NSLOCTEXT("OpenLegend", "TradeLotQuantity", "{0} quantity"),
             Name);
-        TSharedRef<SWidget> QuantityField = SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(Count);
-        if (bEditable && !bHidden && !Bool(Term.Item, TEXT("whole")))
+        TSharedRef<SWidget> QuantityField = SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(Count)
+            .ColorAndOpacity(Term.bUnavailable ? Style.Muted : Style.Ink);
+        if (bEditable && !Term.bUnavailable && !bHidden && !Bool(Term.Item, TEXT("whole")))
         {
             const auto Field = SNew(SEditableTextBox).Style(&Style.Field).Text(Count)
                 .AccessibleText(QuantityName).HintText(QuantityName)
@@ -1217,7 +1246,7 @@ private:
         const auto Contents = SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[
-                    bHidden ? Glyph(TEXT("ui-search"), 23.f) : LotArt(Term.Item, Term.bGive, 23.f)]
+                    SNew(SBox).IsEnabled(!Term.bUnavailable)[bHidden ? Glyph(TEXT("ui-search"), 23.f) : LotArt(Term.Item, Term.bGive, 23.f)]]
                 + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[
                     SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(Name)
                         .AutoWrapText(true).ColorAndOpacity(Term.bCurrent ? Style.Ink : Style.Muted)]];
@@ -1241,6 +1270,9 @@ private:
                     })[Glyph(TEXT("ui-close"), 11.f)]]];
         }
         Contents->AddSlot().AutoHeight().Padding(0, 2)[Controls];
+        if (bEditable && Term.bUnavailable)
+            Line(NSLOCTEXT("OpenLegend", "TradeRemoveUnavailableTerm",
+                "This selection is no longer available. Remove it to continue.").ToString(), Contents);
         double Transferable;
         if (bEditable && Term.bGive && Term.bCurrent)
         {
@@ -1384,20 +1416,10 @@ private:
         const auto Controls = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4));
         if (bEditable)
         {
-            bool bReviewOwn = false, bMissingOwn = false;
-            for (const auto& Term : Terms)
-            {
-                if (!Term.bGive || !Term.bNeedsReview) continue;
-                const auto Id = String(Term.Item, TEXT("id"));
-                if (CurrentOwnLot(Id)) bReviewOwn = true;
-                else if (OwnLotWasReviewed(Id)) bMissingOwn = true;
-            }
             Controls->AddSlot()[Button(TEXT("Agree"), [this] { SubmitTerms(false); },
                 TAttribute<bool>::CreateLambda([this] { return CanSubmitDraft(false); }), true)];
             Controls->AddSlot()[Button(TEXT("Show items"), [this] { SubmitTerms(true); },
                 TAttribute<bool>::CreateLambda([this] { return CanSubmitDraft(true); }))];
-            if (bReviewOwn)
-                Controls->AddSlot()[Button(TEXT("Review current items"), [this] { ReviewOwnItems(); })];
             if (!bPriorCurrent && Offer)
                 Controls->AddSlot()[Button(TEXT("Review current offer"), [this] {
                     bReviewCurrent = true;
@@ -1405,12 +1427,8 @@ private:
                 })];
             Controls->AddSlot()[Button(TEXT("Cancel edits"), [this] { LeaveEdit(); RenderBaskets(); RenderStock(); })];
             if (!bPriorCurrent) Line(Label(TEXT("draftChanged")), Baskets);
-            else if (Terms.ContainsByPredicate([](const FTerm& Term) { return !Term.bGive && !Term.bCurrent; }))
+            else if (Terms.ContainsByPredicate([](const FTerm& Term) { return !Term.bGive && !Term.bCurrent && !Term.bUnavailable; }))
                 Line(Label(TEXT("reviewItem")), Baskets);
-            if (bReviewOwn) Line(NSLOCTEXT("OpenLegend", "TradeOwnItemsChanged",
-                "Your selected items changed. Review the current items before sending.").ToString(), Baskets);
-            if (bMissingOwn) Line(NSLOCTEXT("OpenLegend", "TradeOwnItemMissing",
-                "An item you selected is no longer available. Remove it to continue.").ToString(), Baskets);
         }
         else if (bReviewCurrent)
         {
@@ -1483,7 +1501,8 @@ private:
         return Terms.Num() <= NumberOr(Data, TEXT("maximumLots"), 0)
             && Terms.ContainsByPredicate([](const FTerm& Term) { return Term.bGive; })
             && !Terms.ContainsByPredicate([bShow](const FTerm& Term) {
-                return (!bShow || Term.bGive) && (!Term.bCurrent || !Quantity(Term.Quantity, Term.Item, !bShow && Term.bGive));
+                return (!bShow || Term.bGive) && (Term.bUnavailable || !Term.bCurrent
+                    || !Quantity(Term.Quantity, Term.Item, !bShow && Term.bGive));
             });
     }
 
@@ -1623,4 +1642,9 @@ void OpenOpenLegendTrade(SWidget& Widget, FObject InventorySource)
 bool IsOpenLegendTradeOpen(const SWidget& Widget)
 {
     return static_cast<const SOpenLegendTrade&>(Widget).IsOpenForSelection();
+}
+
+void SetOpenLegendTradeContact(SWidget& Widget, const FString& Contact)
+{
+    static_cast<SOpenLegendTrade&>(Widget).SetContact(Contact);
 }

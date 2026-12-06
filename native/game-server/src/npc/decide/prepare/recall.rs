@@ -18,10 +18,7 @@ use openlegend_simulation::{
     capture::{NpcPersonalSelection, NpcSourceSelection},
     experience::PersonalSourceRef,
 };
-use std::{
-    collections::{HashMap, HashSet},
-    mem::size_of,
-};
+use std::{collections::HashSet, mem::size_of};
 
 pub(in crate::npc::decide) struct Collected {
     pub(super) original: Option<RuntimeNpcRead>,

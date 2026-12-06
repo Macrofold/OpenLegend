@@ -4,6 +4,7 @@
 #include "Delegates/Delegate.h"
 #include "Math/Vector2D.h"
 #include "Templates/Function.h"
+#include "OpenLegendJson.h"
 #include "OpenLegendMenuPage.h"
 #include "Templates/SharedPointer.h"
 

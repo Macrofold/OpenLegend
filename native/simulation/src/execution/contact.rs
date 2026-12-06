@@ -1,4 +1,30 @@
 use super::*;
+
+impl CoreMutation<'_> {
+    /// Retain the admitted recovery when the exact active swing ends early.
+    /// Ordinary hits and misses already enter recovery before action closure.
+    pub(crate) fn end_active_contact(
+        &mut self,
+        id: &str,
+        action_id: &str,
+    ) -> Result<(), ExecutionError> {
+        let physical = &self.state.physical;
+        let Some(action) = physical
+            .entities
+            .get(id)
+            .and_then(|source| source.actor.as_ref())
+            .and_then(|actor| actor.action.as_ref())
+            .filter(|action| action.id == action_id && action.strike_phase == Some(StrikePhase::Active))
+        else {
+            return Ok(());
+        };
+        let seconds = crate::contact::ContactRead::committed_recovery(&self.state.installed, action)
+            .ok_or(ExecutionError::Invariant)?;
+        let deadline = physical.header.sim_time + seconds;
+        self.physical().retain_combat_recovery(id, deadline)?;
+        crate::combat_encounters::recovery::arm(self, id, false)
+    }
+}
 use crate::contact::guard::GuardPhase;
 use crate::contact::{StrikeOutcome, StrikePhase};
 
@@ -142,6 +168,26 @@ impl PhysicalMutation<'_> {
         outcome: StrikeOutcome,
         seconds: f64,
     ) -> Result<(), ExecutionError> {
+        self.set_contact_phase(id, action_id, StrikePhase::Recovery, Some(outcome), seconds)
+    }
+
+    pub(crate) fn start_contact_active(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        seconds: f64,
+    ) -> Result<(), ExecutionError> {
+        self.set_contact_phase(id, action_id, StrikePhase::Active, None, seconds)
+    }
+
+    fn set_contact_phase(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        phase: StrikePhase,
+        outcome: Option<StrikeOutcome>,
+        seconds: f64,
+    ) -> Result<(), ExecutionError> {
         let entity = self
             .state
             .entities
@@ -154,7 +200,12 @@ impl PhysicalMutation<'_> {
             .and_then(|entity| entity.actor.as_ref())
             .and_then(|actor| actor.action.as_ref())
             .filter(|action| {
-                action.id == action_id && action.strike_phase == Some(StrikePhase::Windup)
+                action.id == action_id
+                    && matches!(
+                        (action.strike_phase, phase),
+                        (Some(StrikePhase::Windup), StrikePhase::Active | StrikePhase::Recovery)
+                            | (Some(StrikePhase::Active), StrikePhase::Recovery)
+                    )
             })
             .ok_or(ExecutionError::Invariant)?;
         let before = ContactPhase {
@@ -178,7 +229,9 @@ impl PhysicalMutation<'_> {
                 },
             )?;
         }
-        self.retain_combat_recovery(id, self.state.header.sim_time + seconds)?;
+        if phase == StrikePhase::Recovery {
+            self.retain_combat_recovery(id, self.state.header.sim_time + seconds)?;
+        }
         if moving {
             self.clear_movement_path(id, action_id)?;
             self.clear_action_navigation(id, action_id)?;
@@ -191,8 +244,8 @@ impl PhysicalMutation<'_> {
             .and_then(|entity| entity.actor.as_mut())
             .and_then(|actor| actor.action.as_mut())
             .ok_or(ExecutionError::Invariant)?;
-        action.strike_phase = Some(StrikePhase::Recovery);
-        action.strike_outcome = Some(outcome);
+        action.strike_phase = Some(phase);
+        action.strike_outcome = outcome;
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
         self.behavior_changed(id, false)?;

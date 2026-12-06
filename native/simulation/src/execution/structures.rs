@@ -9,6 +9,7 @@ use crate::assembly::{
     gate::{GateIntent, GateOperation},
     scene::StructureScene,
 };
+mod camp;
 
 pub(super) struct EditUndo {
     pub root: EntityHandle,

@@ -4,6 +4,7 @@
 use super::{RuntimeError, RuntimeNpcRead, failure};
 use crate::{
     attention::SceneAttentionPolicy,
+    capture::PreparedNpcRead,
     experience::AwarenessSourceBody,
     reception::{ObservedBody, SensoryFacet},
     state::Named,
@@ -131,6 +132,19 @@ impl RuntimeNpcRead {
             observed,
             track: body_facet.map(|(facet, _)| facet.exposure.track.as_str()),
         })
+    }
+
+    /// Use the existing decision sight batch. Recall and untested bodies
+    /// have no current-sight result, even when an earlier observation lasts.
+    pub fn body_sight(&self, ordinal: usize) -> Option<bool> {
+        let PreparedNpcRead::Offers(prepared) = self.preparation.as_ref()? else {
+            return None;
+        };
+        let body = self.read.perception.bodies.get(ordinal)?;
+        if body.source_id == self.read.perception.actor_id {
+            return None;
+        }
+        prepared.body_sight(ordinal)
     }
 
     /// Find a recorded speaker's body ordinal using its acquired lease and

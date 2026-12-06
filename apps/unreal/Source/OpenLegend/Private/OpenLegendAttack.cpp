@@ -33,13 +33,32 @@ bool IsRanged(const FObject& Source)
     return SameAttackText(String(Source, TEXT("kind")), TEXT("ranged"));
 }
 
+bool IsPointStrike(const FObject& Source)
+{
+    return Bool(Source, TEXT("pointStrike")) && !Object(Source, TEXT("profile"))
+        && SameAttackText(String(Source, TEXT("kind")), TEXT("melee"));
+}
+
+bool SameSubject(const FOpenLegendAim& A, const FOpenLegendAim& B)
+{
+    return SameAttackText(A.Contact, B.Contact) && SameAttackText(A.BodyReference, B.BodyReference);
+}
+
 FString BoundAction(const FObject& Command)
 {
     const FString Aim = String(Command, TEXT("aimId"));
     return Aim.IsEmpty() ? String(Command, TEXT("expectedActionId")) : Aim;
 }
 
-bool PutAim(FJsonObject& Command, const FObject& Source, const FOpenLegendAim& Aim)
+bool EligibleAssistedSubject(const FObject& Source, const FOpenLegendAim& Aim)
+{
+    const FString Rule = String(Source, TEXT("targetRule"));
+    return Aim.bLiving && (SameAttackText(Rule, TEXT("living-actor"))
+        || (SameAttackText(Rule, TEXT("living-animal")) && Aim.bAnimal));
+}
+
+bool PutAim(FJsonObject& Command, const FObject& Source, const FOpenLegendAim& Aim,
+    bool bAssistedOnly = false)
 {
     Command.RemoveField(TEXT("targetId"));
     Command.RemoveField(TEXT("bodyReference"));
@@ -47,17 +66,20 @@ bool PutAim(FJsonObject& Command, const FObject& Source, const FOpenLegendAim& A
     Command.RemoveField(TEXT("aimBasis"));
     const bool bHasBody = !Aim.Contact.IsEmpty() && !Aim.BodyReference.IsEmpty();
     const bool bRanged = IsRanged(Source);
-    const FString Rule = String(Source, TEXT("targetRule"));
-    const bool bLeads = bRanged && Aim.bLiving && (SameAttackText(Rule, TEXT("living-actor"))
-        || (SameAttackText(Rule, TEXT("living-animal")) && Aim.bAnimal));
-    if ((!bRanged || bLeads) && bHasBody)
+    const bool bSpread = Object(Source, TEXT("spread")).IsValid();
+    const bool bPointStrike = !bAssistedOnly && Aim.bDeliberate && IsPointStrike(Source);
+    if (bPointStrike && (!bHasBody || !Aim.bLiving)) return false;
+    const bool bPreciseBody = bPointStrike
+        || (bSpread && Aim.bDeliberate && bHasBody && Bool(Source, TEXT("pointFire")));
+    const bool bLeads = bRanged && !bPreciseBody && EligibleAssistedSubject(Source, Aim);
+    if ((!bRanged || bLeads) && bHasBody && !bPointStrike)
     {
         Command.SetStringField(TEXT("targetId"), Aim.Contact);
         Command.SetStringField(TEXT("bodyReference"), Aim.BodyReference);
         return true;
     }
-    if (!bRanged || !Bool(Source, TEXT("pointFire"))
-        || (!bHasBody && Aim.Surface.IsEmpty() && Aim.Shape.IsEmpty()))
+    if (!bPointStrike && ((bSpread && bAssistedOnly) || !bRanged || !Bool(Source, TEXT("pointFire"))
+        || (!bHasBody && Aim.Surface.IsEmpty() && Aim.Shape.IsEmpty() && !Aim.bEmptySpace)))
         return false;
     Command.SetObjectField(TEXT("aimPoint"), EncodePoint(Aim.Position));
     auto Basis = MakeShared<FJsonObject>();
@@ -65,9 +87,15 @@ bool PutAim(FJsonObject& Command, const FObject& Source, const FOpenLegendAim& A
     {
         Command.SetStringField(TEXT("targetId"), Aim.Contact);
         Basis->SetStringField(TEXT("bodyReference"), Aim.BodyReference);
+        if (bPreciseBody && !Aim.PoseReference.IsEmpty())
+        {
+            Basis->SetStringField(TEXT("poseReference"), Aim.PoseReference);
+            Basis->SetNumberField(TEXT("displayedAt"), Aim.DisplayedAt);
+        }
     }
-    if (!Aim.Surface.IsEmpty()) Basis->SetStringField(TEXT("surfaceId"), Aim.Surface);
-    if (!Aim.Shape.IsEmpty()) Basis->SetStringField(TEXT("shapeId"), Aim.Shape);
+    else if (!Aim.Surface.IsEmpty()) Basis->SetStringField(TEXT("surfaceId"), Aim.Surface);
+    else if (!Aim.Shape.IsEmpty()) Basis->SetStringField(TEXT("shapeId"), Aim.Shape);
+    else if (Aim.bEmptySpace) Basis->SetBoolField(TEXT("emptySpace"), true);
     Command.SetObjectField(TEXT("aimBasis"), MoveTemp(Basis));
     return true;
 }
@@ -116,11 +144,13 @@ void FOpenLegendAttack::ResetAttempt()
 {
     Attempt.Reset();
     Renewal.Reset();
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
 }
 
 bool FOpenLegendAttack::AcceptView(const FObject& Next)
 {
+    if (Object(View, TEXT("clock")) != Object(Next, TEXT("clock")))
+        ClockReceivedAt = FPlatformTime::Seconds();
     View = Next;
     const auto Own = Player();
     const auto Scope = Object(Own, TEXT("inputScope"));
@@ -194,14 +224,17 @@ bool FOpenLegendAttack::AcceptView(const FObject& Next)
 
 bool FOpenLegendAttack::CanAct(bool bWhilePaused) const
 {
+    const auto Own = Player();
     return View && !Owner.Epoch.IsEmpty() && !Owner.Token.IsEmpty()
-        && Bool(Object(View, TEXT("access")), TEXT("controlling")) && Bool(Player(), TEXT("alive"))
+        && Bool(Object(View, TEXT("access")), TEXT("controlling"))
+        && Bool(Own, TEXT("alive")) && !Object(Own, TEXT("downed"))
         && (bWhilePaused || !Bool(Object(View, TEXT("clock")), TEXT("paused")));
 }
 
 bool FOpenLegendAttack::CurrentAim(const FOpenLegendAim& Aim) const
 {
-    if (Aim.Contact.IsEmpty()) return !Aim.Surface.IsEmpty() || !Aim.Shape.IsEmpty();
+    if (Aim.Contact.IsEmpty()) return !Aim.Surface.IsEmpty() || !Aim.Shape.IsEmpty()
+        || (Aim.bEmptySpace && FreeAimRange() > 0);
     for (const auto& Value : Array(View, TEXT("entities")))
     {
         const auto Row = Record(Value);
@@ -260,14 +293,15 @@ bool FOpenLegendAttack::CanBegin() const
 
 bool FOpenLegendAttack::CanPrepare() const
 {
-    return CanBegin() && Object(Object(Player(), TEXT("attackSource")), TEXT("profile"));
+    const auto Source = Object(Player(), TEXT("attackSource"));
+    return CanBegin() && (Object(Source, TEXT("profile")) || IsPointStrike(Source));
 }
 
 bool FOpenLegendAttack::CanRelease() const
 {
     if (!CanAct() || Review || Renewal) return false;
     return Attempt ? !Attempt->FrozenAim && Attempt->ReleaseId.IsEmpty() && !Attempt->bCancelRequested
-            && !Attempt->bBeginUnconfirmed
+            && !Attempt->bBeginUnconfirmed && (Attempt->Profile || CanSubmit())
         : CanSubmit() && Bool(OfferedRelease(), TEXT("enabled"));
 }
 
@@ -288,19 +322,101 @@ bool FOpenLegendAttack::ShowsControls() const
     return bMode || Attempt || Review || OfferedRelease();
 }
 
+FObject FOpenLegendAttack::AimSource() const
+{
+    return Attempt ? Attempt->Source : Object(Player(), TEXT("attackSource"));
+}
+
+bool FOpenLegendAttack::UsesDeliberateAim(EOpenLegendAimInput Input) const
+{
+    const auto Source = AimSource();
+    if (!IsRanged(Source) && !IsPointStrike(Source)) return false;
+    return Input == EOpenLegendAimInput::DeliberateRelease
+        || (Input == EOpenLegendAimInput::PointerRelease
+            && PointerPress && FPlatformTime::Seconds() - PointerPress->DownAt >= HoldSeconds);
+}
+
+bool FOpenLegendAttack::HasPointStrike() const { return IsPointStrike(AimSource()); }
+
+bool FOpenLegendAttack::HasPreparedPointStrike() const
+{
+    return Attempt && IsPointStrike(Attempt->Source);
+}
+
+const FVector2D* FOpenLegendAttack::PreparedPointCursor() const
+{
+    return Attempt && Attempt->LastPointCursor ? &*Attempt->LastPointCursor : nullptr;
+}
+
+void FOpenLegendAttack::RememberPreparedPoint(const FOpenLegendAim& Aim)
+{
+    if (Aim.Cursor && Aim.bLiving && HasPreparedPointStrike() && SameSubject(Aim, Attempt->OriginalAim))
+        Attempt->LastPointCursor = Aim.Cursor;
+}
+
+void FOpenLegendAttack::ClearPreparedPoint()
+{
+    if (Attempt) Attempt->LastPointCursor.Reset();
+}
+
+bool FOpenLegendAttack::HasFittedAim() const
+{
+    const auto Source = AimSource();
+    return Bool(Source, TEXT("pointFire")) || IsPointStrike(Source);
+}
+
+bool FOpenLegendAttack::HasShotSpread() const { return Object(AimSource(), TEXT("spread")).IsValid(); }
+
+double FOpenLegendAttack::FreeAimRange() const
+{
+    const auto Source = AimSource();
+    return IsRanged(Source) && Bool(Source, TEXT("pointFire"))
+        ? FMath::Max(0.0, NumberOr(Source, TEXT("freeAimRange"), 0)) : 0;
+}
+
+TOptional<FOpenLegendAttack::FSpreadGuide> FOpenLegendAttack::SpreadGuide() const
+{
+    if (!CanAct() || !IsRanged(AimSource()) || (!Attempt && !OfferedRelease())) return {};
+    if (Attempt && (Attempt->bCancelRequested || Attempt->bBeginUnconfirmed)) return {};
+    if (Attempt && Attempt->FrozenSpread) return Attempt->FrozenSpread;
+    if (Review || Renewal || (Attempt && !Attempt->ReleaseId.IsEmpty())) return {};
+
+    auto Spread = Object(OwnAction(), TEXT("spread"));
+    if (!Spread) Spread = Object(AimSource(), TEXT("spread"));
+    const double Quick = NumberOr(Spread, TEXT("quickRadius"), 0);
+    const double Settled = NumberOr(Spread, TEXT("settledRadius"), 0);
+    const double Duration = NumberOr(Spread, TEXT("settleSeconds"), 0);
+    if (Settled <= 0 || Quick < Settled || Quick >= 90 || Duration <= 0) return {};
+
+    const auto Clock = Object(View, TEXT("clock"));
+    double ReadyAt, WorldSeconds;
+    double Weight = 0;
+    if (Number(Spread, TEXT("readyAt"), ReadyAt) && Number(Clock, TEXT("seconds"), WorldSeconds))
+    {
+        const double Speed = NumberOr(Clock, TEXT("baseRatio"), 0) * NumberOr(Clock, TEXT("speed"), 0);
+        if (FMath::IsFinite(Speed) && Speed > 0 && !Bool(Clock, TEXT("preparingNavigation")))
+            WorldSeconds += FMath::Max(0.0, FPlatformTime::Seconds() - ClockReceivedAt) * Speed;
+        Weight = FMath::Clamp((WorldSeconds - ReadyAt) / Duration, 0.0, 1.0);
+    }
+    FVector Origin;
+    return FSpreadGuide{FMath::Lerp(Quick, Settled, Weight),
+        Point(Object(Spread, TEXT("origin")), Origin) ? TOptional<FVector>(Origin) : TOptional<FVector>(), {}};
+}
+
 void FOpenLegendAttack::Begin(const TOptional<FOpenLegendAim>& Aim)
 {
+    const double DownAt = FPlatformTime::Seconds();
     if (bMode && CanRelease())
     {
         if (!Attempt)
         {
             FString ActionId = BoundAction(Object(OfferedRelease(), TEXT("command")));
-            if (!ActionId.IsEmpty()) PointerReleaseAction = MoveTemp(ActionId);
+            if (!ActionId.IsEmpty()) PointerPress = FPointerPress{MoveTemp(ActionId), DownAt};
             return;
         }
         if (!Attempt->ActionId.IsEmpty())
         {
-            PointerReleaseAction.Emplace();
+            PointerPress = FPointerPress{FString(), DownAt};
             return;
         }
     }
@@ -323,11 +439,12 @@ void FOpenLegendAttack::Begin(const TOptional<FOpenLegendAim>& Aim)
     Attempt.Emplace();
     Attempt->BeginId = BeginId;
     Attempt->Sequence = ++Sequence;
-    Attempt->DownAt = FPlatformTime::Seconds();
+    Attempt->DownAt = DownAt;
     Attempt->Source = Source;
     Attempt->Profile = Profile;
     Attempt->OriginalAim = *Aim;
-    PointerReleaseAction.Emplace();
+    RememberPreparedPoint(*Aim);
+    PointerPress = FPointerPress{FString(), DownAt};
     Message.Reset();
     if (!Profile) return;
     Command->SetObjectField(TEXT("execution"), Execution(TEXT("begin"), Sequence));
@@ -336,62 +453,117 @@ void FOpenLegendAttack::Begin(const TOptional<FOpenLegendAim>& Aim)
 
 void FOpenLegendAttack::Release(const TOptional<FOpenLegendAim>& Aim)
 {
-    auto Action = MoveTemp(PointerReleaseAction);
-    PointerReleaseAction.Reset();
-    if (!Action) return;
-    if (Action->IsEmpty()) ReleaseInternal(Aim, false);
-    else if (Aim) SubmitRecovered(Aim, *Action);
+    auto Press = MoveTemp(PointerPress);
+    PointerPress.Reset();
+    if (!Press) return;
+    const bool bSpread = HasShotSpread();
+    const bool bOrdinary = (bSpread || HasPointStrike()) && (!Aim || !Aim->bDeliberate);
+    const auto Selected = bOrdinary && bSpread ? OrdinaryAim(Aim, false) : Aim;
+    if (Press->Action.IsEmpty()) ReleaseInternal(Selected, bOrdinary);
+    else if (Selected) SubmitRecovered(Selected, Press->Action, bOrdinary);
 }
 
 void FOpenLegendAttack::CancelPointer()
 {
-    if (!PointerReleaseAction) return;
-    if (PointerReleaseAction->IsEmpty())
+    if (!PointerPress) return;
+    if (PointerPress->Action.IsEmpty())
     {
         Cancel();
         return;
     }
-    const FString ActionId = MoveTemp(*PointerReleaseAction);
-    PointerReleaseAction.Reset();
+    const FString ActionId = MoveTemp(PointerPress->Action);
+    PointerPress.Reset();
     if (SameAttackText(ActionId, String(OwnAction(), TEXT("id")))) CancelAction(ActionId);
 }
 
 void FOpenLegendAttack::Prepare(const TOptional<FOpenLegendAim>& Aim)
 {
     if (CanPrepare()) Begin(Aim);
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
 }
 
 void FOpenLegendAttack::ReleasePrepared(const TOptional<FOpenLegendAim>& Aim)
 {
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     if (Attempt) ReleaseInternal(Aim, false);
-    else SubmitRecovered({}, String(OwnAction(), TEXT("id")));
+    else if (Aim || !HasShotSpread()) SubmitRecovered(Aim, String(OwnAction(), TEXT("id")), false);
 }
 
 void FOpenLegendAttack::AttackNormally(const TOptional<FOpenLegendAim>& Aim)
 {
-    if (!Attempt && CanRelease())
+    const bool bAssisted = HasShotSpread();
+    if (!bAssisted && !Attempt && CanRelease())
     {
-        ReleasePrepared({});
+        SubmitRecovered({}, String(OwnAction(), TEXT("id")), true);
         return;
     }
-    if (!Attempt) Begin(Aim);
-    PointerReleaseAction.Reset();
-    ReleaseInternal(Aim, true);
+    const auto Selected = bAssisted ? OrdinaryAim(Aim, true) : Aim;
+    if (!Selected)
+    {
+        if (bAssisted && !Attempt && CanRelease())
+        {
+            const auto Command = Object(OfferedRelease(), TEXT("command"));
+            if (Command && SameAttackText(String(Command, TEXT("type")), TEXT("release-shot")))
+            {
+                SubmitRecovered({}, String(OwnAction(), TEXT("id")), true);
+                return;
+            }
+        }
+        SetMessage(TEXT("Choose an opponent in view."));
+        return;
+    }
+    if (!Attempt) Begin(Selected);
+    PointerPress.Reset();
+    if (!Attempt && CanRelease())
+        SubmitRecovered(Selected, String(OwnAction(), TEXT("id")), true);
+    else ReleaseInternal(Selected, true);
+}
+
+TOptional<FOpenLegendAim> FOpenLegendAttack::OrdinaryAim(const TOptional<FOpenLegendAim>& Aim,
+    bool bUseOriginal) const
+{
+    const auto Source = AimSource();
+    const FOpenLegendAim* Subject = Aim && EligibleAssistedSubject(Source, *Aim) && CurrentAim(*Aim) ? &*Aim : nullptr;
+    if (!Subject && bUseOriginal && Attempt && EligibleAssistedSubject(Source, Attempt->OriginalAim)
+        && CurrentAim(Attempt->OriginalAim)) Subject = &Attempt->OriginalAim;
+    if (!Subject) return {};
+    FOpenLegendAim Assisted;
+    Assisted.Contact = Subject->Contact;
+    Assisted.BodyReference = Subject->BodyReference;
+    Assisted.bLiving = true;
+    Assisted.bAnimal = Subject->bAnimal;
+    return Assisted;
 }
 
 void FOpenLegendAttack::ReleaseInternal(const TOptional<FOpenLegendAim>& Aim, bool bOrdinary)
 {
     if (Review || !CanAct()) return;
     if (!Attempt || !CanRelease()) return;
+    const bool bPointStrike = IsPointStrike(Attempt->Source);
     if (!Aim || !CurrentAim(*Aim)
-        || (!IsRanged(Attempt->Source) && (!SameAttackText(Aim->Contact, Attempt->OriginalAim.Contact)
-            || !SameAttackText(Aim->BodyReference, Attempt->OriginalAim.BodyReference))))
+        || (bPointStrike && !bOrdinary && !Aim->bLiving)
+        || (!IsRanged(Attempt->Source) && !SameSubject(*Aim, Attempt->OriginalAim)))
     {
         Cancel();
-        SetMessage(TEXT("Your original target is no longer under the aim point."));
+        SetMessage(bOrdinary ? TEXT("Choose an opponent in view.")
+            : TEXT("Your original target is no longer under the aim point."));
         return;
+    }
+    if (bPointStrike)
+    {
+        // A fitted untimed strike has no server action until release. Make sure
+        // the equipped attack is still the one this gesture prepared.
+        const auto Current = Object(Player(), TEXT("attackSource"));
+        const auto CurrentCommand = Object(Current, TEXT("command"));
+        const auto OriginalCommand = Object(Attempt->Source, TEXT("command"));
+        if (!IsPointStrike(Current) || !Bool(Current, TEXT("enabled"))
+            || !SameAttackText(String(CurrentCommand, TEXT("itemId")), String(OriginalCommand, TEXT("itemId")))
+            || !SameAttackText(String(CurrentCommand, TEXT("definitionId")), String(OriginalCommand, TEXT("definitionId"))))
+        {
+            Cancel();
+            SetMessage(TEXT("Your attack is no longer available."));
+            return;
+        }
     }
     auto Input = MakeShared<FJsonObject>();
     const double Period = NumberOr(Attempt->Profile, TEXT("periodSeconds"), 0);
@@ -403,8 +575,11 @@ void FOpenLegendAttack::ReleaseInternal(const TOptional<FOpenLegendAim>& Aim, bo
     }
     else
     {
-        Input->SetStringField(TEXT("kind"), TEXT("ordinary"));
+        Input->SetStringField(TEXT("kind"), !bOrdinary && (IsRanged(Attempt->Source) || bPointStrike)
+            ? TEXT("deliberate") : TEXT("ordinary"));
     }
+    Attempt->FrozenSpread = bOrdinary ? TOptional<FSpreadGuide>() : SpreadGuide();
+    if (Attempt->FrozenSpread) Attempt->FrozenSpread->FrozenPoint = Aim->Position;
     Attempt->FrozenAim = *Aim;
     Attempt->FrozenInput = MoveTemp(Input);
     SubmitRelease();
@@ -416,6 +591,7 @@ void FOpenLegendAttack::SubmitRelease()
         || (Attempt->Profile && Attempt->ActionId.IsEmpty())) return;
     const FOpenLegendAim Aim = MoveTemp(*Attempt->FrozenAim);
     Attempt->FrozenAim.Reset();
+    const bool bOrdinary = SameAttackText(String(Attempt->FrozenInput, TEXT("kind")), TEXT("ordinary"));
     if (!CurrentAim(Aim))
     {
         Cancel();
@@ -426,7 +602,7 @@ void FOpenLegendAttack::SubmitRelease()
     {
         const auto Base = Object(Attempt->Source, TEXT("command"));
         auto Command = MakeShared<FJsonObject>(*Base);
-        if (PutAim(*Command, Attempt->Source, Aim)) Submit(MoveTemp(Command), Attempt->BeginId);
+        if (PutAim(*Command, Attempt->Source, Aim, bOrdinary)) Submit(MoveTemp(Command), Attempt->BeginId);
         ResetAttempt();
         return;
     }
@@ -435,7 +611,7 @@ void FOpenLegendAttack::SubmitRelease()
     {
         Command->SetStringField(TEXT("type"), TEXT("release-shot"));
         Command->SetStringField(TEXT("aimId"), Attempt->ActionId);
-        if (!PutAim(*Command, Attempt->Source, Aim))
+        if (!PutAim(*Command, Attempt->Source, Aim, bOrdinary))
         {
             Cancel();
             return;
@@ -452,18 +628,23 @@ void FOpenLegendAttack::SubmitRelease()
     Input->SetObjectField(TEXT("input"), MakeShared<FJsonObject>(*Attempt->FrozenInput));
     Attempt->FrozenInput.Reset();
     Attempt->ReleaseId = NewCommandId();
-    if (!Submit(MoveTemp(Command), Attempt->ReleaseId)) Attempt->ReleaseId.Reset();
+    if (!Submit(MoveTemp(Command), Attempt->ReleaseId))
+    {
+        Attempt->ReleaseId.Reset();
+        Attempt->FrozenSpread.Reset();
+    }
 }
 
-void FOpenLegendAttack::SubmitRecovered(const TOptional<FOpenLegendAim>& Override, const FString& ActionId)
+void FOpenLegendAttack::SubmitRecovered(const TOptional<FOpenLegendAim>& Aim, const FString& ActionId,
+    bool bOrdinary)
 {
     if (Attempt || !CanRelease() || ActionId.IsEmpty() || !SameAttackText(ActionId, String(OwnAction(), TEXT("id"))))
         return;
     const auto Offered = Object(OfferedRelease(), TEXT("command"));
     if (!Offered) return;
     auto Command = MakeShared<FJsonObject>(*Offered);
-    if (Override && SameAttackText(String(Offered, TEXT("type")), TEXT("release-shot"))
-        && (!CurrentAim(*Override) || !PutAim(*Command, Object(Player(), TEXT("attackSource")), *Override)))
+    if (Aim && SameAttackText(String(Offered, TEXT("type")), TEXT("release-shot"))
+        && (!CurrentAim(*Aim) || !PutAim(*Command, AimSource(), *Aim, bOrdinary)))
     {
         SetMessage(TEXT("Choose a visible place to aim."));
         return;
@@ -483,7 +664,7 @@ bool FOpenLegendAttack::CancelAction(const FString& ActionId, const FString& Rev
 
 void FOpenLegendAttack::Cancel()
 {
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     Renewal.Reset();
     if (Review)
     {
@@ -523,13 +704,13 @@ bool FOpenLegendAttack::OfferReview(const FObject& Display, const FObject& Comma
         || !ReviewTargetIsCurrent(Command)) return false;
     if (Review && SameAttackText(String(Review->Display, TEXT("id")), String(Display, TEXT("id")))) return true;
     Renewal.Reset();
-    PointerReleaseAction.Reset();
+    PointerPress.Reset();
     if (Attempt)
     {
         Attempt->FrozenAim.Reset();
         Attempt->FrozenInput.Reset();
     }
-    Review = FReview {Display, Command, ReviewSummary(Display), Action, FString(), 0, bTimed, bPublished};
+    Review = FReview {Display, Command, ReviewSummary(Display), Action, FString(), bTimed, bPublished};
     if (OnReview) OnReview();
     return true;
 }
@@ -541,11 +722,11 @@ void FOpenLegendAttack::ConfirmReview()
     Command->SetStringField(TEXT("lethalReviewId"), String(Review->Display, TEXT("id")));
     if (Review->bTimed)
     {
-        Review->ConfirmSequence = ++Sequence;
-        Command->SetObjectField(TEXT("execution"), Execution(TEXT("confirm-review"), Sequence));
+        Command->SetObjectField(TEXT("execution"), Execution(TEXT("confirm-review"), ++Sequence));
     }
     Review->ConfirmId = NewCommandId();
-    if (!Submit(MoveTemp(Command), Review->ConfirmId)) Review->ConfirmId.Reset();
+    const FString ConfirmId = Review->ConfirmId;
+    if (!Submit(MoveTemp(Command), ConfirmId) && Review) Review->ConfirmId.Reset();
 }
 
 void FOpenLegendAttack::AcceptPendingRelease(const FObject& Result)
@@ -571,6 +752,16 @@ void FOpenLegendAttack::AcceptRenewal(const FObject& SentRelease, const FObject&
     {
         ResetAttempt();
         if (!Bool(Result, TEXT("movementAccepted"))) SetMessage(String(Result, TEXT("message")));
+    }
+}
+
+void FOpenLegendAttack::AbandonCommandResult(const FObject& Envelope)
+{
+    if (Review && !Review->ConfirmId.IsEmpty()
+        && SameAttackText(String(Envelope, TEXT("commandId")), Review->ConfirmId))
+    {
+        Review.Reset();
+        ResetAttempt();
     }
 }
 
@@ -612,22 +803,14 @@ void FOpenLegendAttack::AcceptCommandResult(const FObject& Envelope, int32 Statu
         return;
     }
     const bool bAccepted = Bool(Result, TEXT("ok"));
-    if (bConfirming && bAccepted && SameAttackText(String(Result, TEXT("code")), TEXT("final-blow-confirmed")))
+    if (bConfirming)
     {
         Review.Reset();
         ResetAttempt();
-        SetMessage(String(Result, TEXT("message")));
+        if (bAccepted) SetMessage(String(Result, TEXT("message")));
         return;
     }
-    bool bPrepared = bBeginning && bAccepted;
-    if (bConfirming)
-    {
-        const FString Operation = String(Object(Review->Command, TEXT("execution")), TEXT("operation"));
-        bPrepared = bAccepted && Attempt && SameAttackText(Operation, TEXT("begin"));
-        if (Attempt && Review->ConfirmSequence) Attempt->Sequence = Review->ConfirmSequence;
-        Review.Reset();
-    }
-    if (bPrepared && Attempt)
+    if (bBeginning && bAccepted)
     {
         Attempt->ActionId = String(Result, TEXT("actionId"));
         Attempt->Profile = Object(Object(Result, TEXT("execution")), TEXT("profile"));
@@ -649,14 +832,14 @@ void FOpenLegendAttack::AcceptCommandResult(const FObject& Envelope, int32 Statu
         else SubmitRelease();
         return;
     }
-    if (Attempt && Attempt->bCancelRequested && (bReleasing || bConfirming))
+    if (bReleasing && Attempt->bCancelRequested)
     {
         if (CancelAction(Attempt->ActionId)) ResetAttempt();
         return;
     }
-    if (bAccepted && (bReleasing || bConfirming) && Attempt)
+    if (bReleasing && bAccepted)
         AcceptPendingRelease(Result);
-    else if (bBeginning || bReleasing || bConfirming)
+    else if (bBeginning || bReleasing)
         ResetAttempt();
 }
 
@@ -674,6 +857,7 @@ FText FOpenLegendAttack::Status() const
     return FText::FromString(JoinLines({
         String(Read, TEXT("label")),
         String(Read, bOwnAction ? TEXT("detail") : TEXT("reason")),
+        Attempt && IsPointStrike(Attempt->Source) ? TEXT("Point at a visible part of your opponent, then release.") : FString(),
         String(Object(Attempt ? Attempt->Profile : Object(Source, TEXT("profile")), TEXT("labels")), TEXT("instruction"))
     }));
 }
@@ -711,12 +895,10 @@ FSlateColor FOpenLegendAttack::TimingColor()
 }
 
 TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Attack,
-    TFunction<TOptional<FOpenLegendAim>()> SampleAim, TSharedPtr<SWidget>& ReviewPanel,
-    TSharedPtr<SButton>& ReviewCancel)
+    TFunction<TOptional<FOpenLegendAim>(EOpenLegendAimInput)> SampleAim)
 {
     const auto& Style = FMenuStyle::Get();
     const auto Visibility = [Attack] { return Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; };
-    const auto ReviewVisibility = [Attack] { return Attack->BlocksSteering() ? EVisibility::Visible : EVisibility::Collapsed; };
     const auto OrdinaryControls = [Attack, Visibility] {
         return Attack->BlocksSteering() ? EVisibility::Collapsed : Visibility();
     };
@@ -732,7 +914,7 @@ TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Atta
             + SWrapBox::Slot()[
                 SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Attack normally")))
                 .IsEnabled_Lambda([Attack] { return Attack->CanBegin() || Attack->CanRelease(); })
-                .OnClicked_Lambda([Attack, SampleAim] { Attack->AttackNormally(SampleAim()); return FReply::Handled(); })]
+                .OnClicked_Lambda([Attack, SampleAim] { Attack->AttackNormally(SampleAim(EOpenLegendAimInput::Ordinary)); return FReply::Handled(); })]
             + SWrapBox::Slot()[
                 SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Cancel attack")))
                 .IsEnabled_Lambda([Attack] { return Attack->CanCancel(); })
@@ -742,11 +924,11 @@ TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Atta
             + SWrapBox::Slot()[
                 SNew(SMenuToggleButton).ButtonStyle(&Style.Button).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Prepare")))
                 .IsEnabled_Lambda([Attack] { return Attack->CanPrepare(); })
-                .OnClicked_Lambda([Attack, SampleAim] { Attack->Prepare(SampleAim()); return FReply::Handled(); })]
+                .OnClicked_Lambda([Attack, SampleAim] { Attack->Prepare(SampleAim(EOpenLegendAimInput::Begin)); return FReply::Handled(); })]
             + SWrapBox::Slot()[
                 SNew(SMenuToggleButton).ButtonStyle(&Style.Button).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Release")))
                 .IsEnabled_Lambda([Attack] { return Attack->CanRelease(); })
-                .OnClicked_Lambda([Attack, SampleAim] { Attack->ReleasePrepared(SampleAim()); return FReply::Handled(); })]]
+                .OnClicked_Lambda([Attack, SampleAim] { Attack->ReleasePrepared(SampleAim(EOpenLegendAimInput::DeliberateRelease)); return FReply::Handled(); })]]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[
             SNew(STextBlock).Font(Style.Body(10.5f)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
                 .Visibility_Lambda(Visibility).Text_Lambda([Attack] { return Attack->Status(); })]
@@ -755,22 +937,26 @@ TSharedRef<SWidget> MakeOpenLegendAttackPanel(TSharedRef<FOpenLegendAttack> Atta
                 return Attack->Timing() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })[SNew(SProgressBar).Style(&Style.Progress).BorderPadding(FVector2D::ZeroVector)
                 .Percent_Lambda([Attack] { return Attack->Timing(); })
-                .FillColorAndOpacity_Lambda([Attack] { return Attack->TimingColor(); })]]
+                .FillColorAndOpacity_Lambda([Attack] { return Attack->TimingColor(); })]];
+}
+
+TSharedRef<SWidget> MakeOpenLegendAttackReview(TSharedRef<FOpenLegendAttack> Attack, TSharedPtr<SButton>& ReviewCancel)
+{
+    const auto& Style = FMenuStyle::Get();
+    return SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[
-            SAssignNew(ReviewPanel, SVerticalBox).Visibility_Lambda(ReviewVisibility)
-            + SVerticalBox::Slot().AutoHeight()[
-                SNew(STextBlock).TextStyle(&Style.ControlLabel).AutoWrapText(true)
-                    .Text_Lambda([Attack] { return Attack->ReviewText(TEXT("summary")); })]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[
-                SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4))
-                + SWrapBox::Slot()[
-                    SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel)
-                        .Text_Lambda([Attack] { return Attack->ReviewText(TEXT("confirmLabel")); })
-                    .IsEnabled_Lambda([Attack] { return Attack->CanConfirm(); })
-                    .OnClicked_Lambda([Attack] { Attack->ConfirmReview(); return FReply::Handled(); })]
-                + SWrapBox::Slot()[
-                    SAssignNew(ReviewCancel, SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
-                        .Text_Lambda([Attack] { return Attack->ReviewText(TEXT("cancelLabel")); })
-                    .IsEnabled_Lambda([Attack] { return Attack->CanCancel(); })
-                    .OnClicked_Lambda([Attack] { Attack->Cancel(); return FReply::Handled(); })]]];
+            SNew(STextBlock).TextStyle(&Style.ControlLabel).AutoWrapText(true)
+                .Text_Lambda([Attack] { return Attack->ReviewText(TEXT("summary")); })]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[
+            SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4))
+            + SWrapBox::Slot()[
+                SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel)
+                    .Text_Lambda([Attack] { return Attack->ReviewText(TEXT("confirmLabel")); })
+                .IsEnabled_Lambda([Attack] { return Attack->CanConfirm(); })
+                .OnClicked_Lambda([Attack] { Attack->ConfirmReview(); return FReply::Handled(); })]
+            + SWrapBox::Slot()[
+                SAssignNew(ReviewCancel, SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
+                    .Text_Lambda([Attack] { return Attack->ReviewText(TEXT("cancelLabel")); })
+                .IsEnabled_Lambda([Attack] { return Attack->CanCancel(); })
+                .OnClicked_Lambda([Attack] { Attack->Cancel(); return FReply::Handled(); })]];
 }

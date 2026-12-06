@@ -120,9 +120,9 @@ fn watch(value: &SqlCell) -> bool {
             .get("placeLabel")
             .and_then(SqlCell::as_text)
             .is_some_and(|label| !label.trim_is_empty() && label.units_len() <= 160)
-        && value
-            .get("until")
-            .is_none_or(|n| n.as_f64().is_some_and(|n| n.is_finite() && n > 0.0))
+        && nullable(value.get("until"), |n| {
+            n.as_f64().is_some_and(|n| n.is_finite() && n > 0.0)
+        })
         && value.get("trigger").is_some_and(|trigger| {
             match trigger.get("kind").and_then(SqlCell::as_str) {
                 Some("sighting") => exact(trigger, &["kind"], &[]),

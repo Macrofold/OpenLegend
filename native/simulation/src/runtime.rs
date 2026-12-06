@@ -32,6 +32,13 @@ mod control;
 mod construction;
 pub use construction::{RuntimeBoundaryCatalogue, RuntimeBoundaryPreview, RuntimeBoundaryShape};
 pub use crate::commands::RuntimeGuardFacing;
+pub use crate::assembly::build::RuntimeAssemblyPlan;
+mod combat_pose;
+pub(crate) use combat_pose::own_combat_animation;
+pub use combat_pose::{
+    CombatAnimationCue, CombatPoseKnot, StampedCombatPoint, StationaryCombatPose,
+    StationaryCombatSphere,
+};
 pub use crate::contact::review::TimedReleaseReview;
 pub use crate::contact::{StrikePermission, StrikeReviewOffer};
 pub use crate::experience::{RetentionPreparation, render_account_summary};
@@ -164,7 +171,8 @@ pub use player::{
     InventoryCrumb, InventoryGroup, PlayerInteractionFacts, ResolvedInventoryGroup,
     RuntimeContactMenu, RuntimeFireChoice, RuntimeFireMenu, RuntimeFishOffer, RuntimeFishTool,
     RuntimeFoodMenu, RuntimeGatherOffer, RuntimeHearthCatalogue, RuntimeHearthShape,
-    RuntimeHeatContact, RuntimePickupLot, RuntimePickupOffer, RuntimePlayerCommand,
+    RuntimeAssemblyCatalogue, RuntimeAssemblyShape,
+    RuntimeHarvestOffer, RuntimeHeatContact, RuntimePickupLot, RuntimePickupOffer, RuntimePlayerCommand,
     RuntimePlayerInputState, RuntimePlayerPublication, RuntimePlayerRead, RuntimePreparation,
     RuntimeResourceOffer, RuntimeStatusChoice, RuntimeStatusMenu, StockGroupRefusal,
     StockGroupRequest, TypedWalk, VisibleFuel, stock_group_limit_message,

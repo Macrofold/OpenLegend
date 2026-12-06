@@ -50,12 +50,12 @@ impl MoveAdvanceCursor {
     }
 }
 
-use crate::body::{ProjectileContact, ScarEffect, scar_factor};
+use crate::body::ProjectileContact;
 use crate::commands::ranged_input::{launch_digest, review_digest};
 use crate::contact::review;
 use crate::geometry::SightRay;
 use crate::host::retained_size::HeapBytes;
-use crate::projectile::loadout::installed_loadout;
+use crate::projectile::loadout::{InstalledLoadout, installed_loadout};
 use crate::projectile::point_review::{PointReview, PointReviewStep};
 use crate::projectile::{
     ContactPolicy, RangedAim, RangedTarget, RuntimeRangedTarget, loadout, practice, selected_body,
@@ -79,6 +79,7 @@ pub(super) struct ReleaseRequest {
     target: Option<RangedTarget>,
     input: TimedReleaseInput,
     may_wait: bool,
+    ordinary_assisted: bool,
     pending: bool,
     review: Option<Box<(crate::contact::StrikePermission, ByteReservation)>>,
     _custody: ByteReservation,
@@ -117,6 +118,7 @@ impl MoveAdvanceCursor {
             target: target.map(RangedTarget::bound),
             input,
             may_wait,
+            ordinary_assisted: false,
             pending: false,
             review: None,
             _custody: custody,
@@ -158,9 +160,19 @@ impl MoveAdvanceCursor {
         &'a self,
         aim: &'a RangedAim,
     ) -> Result<RuntimeRangedTarget<'a>, ExecutionError> {
-        self.requested_ranged_release
+        let requested = self.requested_ranged_release
             .as_ref()
-            .and_then(|request| request.target.as_ref().map(RangedTarget::selected))
+            .and_then(|request| request.target.as_ref().map(RangedTarget::selected));
+        if self.requested_ranged_release.as_ref().is_some_and(|request| request.ordinary_assisted) {
+            let current = requested.and_then(|target| match target {
+                RuntimeRangedTarget::Subject { id, life } => Some((id, life)),
+                RuntimeRangedTarget::Point { subject, .. } => subject,
+            });
+            return current.or_else(|| aim.aim_target.as_ref().map(|body| (body.id.as_str(), body.life)))
+                .map(|(id, life)| RuntimeRangedTarget::Subject { id, life })
+                .ok_or(ExecutionError::Invariant);
+        }
+        requested
             .or_else(|| aim.selected())
             .ok_or(ExecutionError::Invariant)
     }
@@ -214,11 +226,7 @@ impl MoveAdvanceCursor {
 }
 
 fn origin(entity: &Entity) -> Result<Point, ExecutionError> {
-    let mut point = entity
-        .world_position()
-        .ok_or(ExecutionError::InvalidPosition)?;
-    point.y += entity.ordinary_body_profile().interaction_height;
-    Ok(point)
+    crate::projectile::launch_origin(entity).ok_or(ExecutionError::InvalidPosition)
 }
 
 fn aim_line(from: Point, to: Point, range: f64) -> Option<SightRay> {
@@ -230,6 +238,7 @@ fn geometry_target<'a>(
     core: &'a CoreMutation<'_>,
     source: &Entity,
     selection: RuntimeRangedTarget<'_>,
+    range: f64,
 ) -> Result<Option<(Option<&'a Entity>, Point)>, ExecutionError> {
     match selection {
         RuntimeRangedTarget::Subject { id, life } => {
@@ -240,7 +249,7 @@ fn geometry_target<'a>(
                 crate::projectile::target_point(body).ok_or(ExecutionError::InvalidPosition)?;
             Ok(Some((Some(body), point)))
         }
-        RuntimeRangedTarget::Point { point, subject } => {
+        RuntimeRangedTarget::Point { point, subject, open_space } => {
             if !core
                 .state
                 .installed
@@ -256,7 +265,11 @@ fn geometry_target<'a>(
                     body.actively_participates() && body.physical_life() == Some(life)
                 })
             });
-            Ok(Some((body, point)))
+            if open_space {
+                Ok(crate::projectile::range_reference(source, point, range).map(|point| (None, point)))
+            } else {
+                Ok(Some((body, point)))
+            }
         }
     }
 }
@@ -278,7 +291,7 @@ impl MoveAdvanceCursor {
             }
             self.start_motion(
                 core,
-                installed.movement_speed(actor)? * self.seconds,
+                installed.movement_speed_at(actor, core.state.physical.header.sim_time - self.seconds)? * self.seconds,
                 Phase::PositiveMotion,
             )?;
             return self.drive(core, None);
@@ -342,7 +355,7 @@ impl MoveAdvanceCursor {
         {
             return self.ranged_fail(&rules.not_applicable.message, core);
         }
-        let (weapon, _) = installed_loadout(&installed, aim)?;
+        let weapon = installed_loadout(&installed, aim)?.weapon;
         let tool_id = action
             .weapon_item_id
             .as_deref()
@@ -388,8 +401,15 @@ impl MoveAdvanceCursor {
             // and cannot cancel the player's option to redirect.
             return self.finish_manual_aim(core);
         }
-        let selection = self.selected_shot(aim)?;
-        let Some((subject, point)) = geometry_target(core, actor, selection)? else {
+        if let Some(request) = self.requested_ranged_release.as_mut() {
+            request.ordinary_assisted = request.input == TimedReleaseInput::Ordinary
+                && practice::spread_for_tool(state, actor, &aim.tool).is_some();
+        }
+        let selection = match self.selected_shot(aim) {
+            Ok(selection) => selection,
+            Err(_) => return self.ranged_fail(&rules.not_applicable.message, core),
+        };
+        let Some((subject, point)) = geometry_target(core, actor, selection, weapon.range)? else {
             return self.ranged_fail(&rules.not_applicable.message, core);
         };
         if action.stage != "approaching" && aim_line(origin(actor)?, point, weapon.range).is_none()
@@ -445,8 +465,9 @@ impl MoveAdvanceCursor {
         let aim = action.ranged.as_ref().ok_or(ExecutionError::Invariant)?;
         let installed = core.state.installed.clone();
         let rules = installed.ordinary_actions.value();
+        let weapon = installed_loadout(&installed, aim)?.weapon;
         let selection = self.selected_shot(aim)?;
-        let Some((subject, point)) = geometry_target(core, actor, selection)? else {
+        let Some((subject, point)) = geometry_target(core, actor, selection, weapon.range)? else {
             return self.ranged_fail(&rules.not_applicable.message, core);
         };
         let visible = match selection {
@@ -473,7 +494,6 @@ impl MoveAdvanceCursor {
         if action.stage == "approaching" {
             // Approaches belong to a selected subject. A point never chooses
             // movement or gives credit for the preceding travel interval.
-            let (weapon, _) = installed_loadout(&installed, aim)?;
             let reach = crate::projectile::practice::approach_range(&installed, weapon.range)?;
             if aim_line(origin(actor)?, point, reach).is_none() {
                 return self.replan_ranged_approach(core, reach);
@@ -489,8 +509,7 @@ impl MoveAdvanceCursor {
             .aim_target
             .as_ref()
             .is_some_and(|target| sight.seen(&target.id) == Some(true));
-        if let RuntimeRangedTarget::Point { point, .. } = selection {
-            let (weapon, _) = installed_loadout(&installed, aim)?;
+        if matches!(selection, RuntimeRangedTarget::Point { .. }) {
             let mut binding = self.binding;
             binding.serial = core.journal.next_provider_serial()?;
             if let Some(phase) = PointReview::prepare(
@@ -623,7 +642,7 @@ impl MoveAdvanceCursor {
         let aim = action.ranged.as_ref().ok_or(ExecutionError::Invariant)?;
         let state = &core.state;
         let installed = state.installed.clone();
-        let (weapon, ammunition) = installed_loadout(&installed, aim)?;
+        let InstalledLoadout { tool, weapon, ammunition } = installed_loadout(&installed, aim)?;
         let words = installed
             .occurrence_rules
             .value()
@@ -633,7 +652,7 @@ impl MoveAdvanceCursor {
         let combat = installed.body_policy.as_ref();
         let selection = self.selected_shot(aim)?;
         let (subject, point) =
-            geometry_target(core, actor, selection)?.ok_or(ExecutionError::Invariant)?;
+            geometry_target(core, actor, selection, weapon.range)?.ok_or(ExecutionError::Invariant)?;
         let directed = match selection {
             RuntimeRangedTarget::Subject { id, life } => Some((id, life)),
             RuntimeRangedTarget::Point { .. } => None,
@@ -657,12 +676,20 @@ impl MoveAdvanceCursor {
         let assessment = timing.map(|(timing, input)| timing.assess(input)).transpose()?;
         let reviewed_injury = nominal * assessment.as_ref().map_or(1.0, |release| release.injury_factor);
         let sample = timing.map(|(_, input)| input);
-        let outgoing = scar_factor(
-            combat.map(crate::install::VerifiedDefinition::value),
+        let outgoing = crate::contact::projectile_outgoing(
+            &installed,
             actor,
-            ScarEffect::OutgoingInjury,
+            core.state.physical.header.sim_time,
+            tool,
         );
         let requested = self.requested_ranged_release.as_ref();
+        let early_release = action.attack_execution.as_deref().is_some_and(|timing| timing.pending_release.is_some());
+        let held_seconds = if !early_release && requested.is_some_and(|request| request.input != TimedReleaseInput::Ordinary) {
+            aim.ready_at.map_or(0.0, |at| state.physical.header.sim_time - at)
+        } else {
+            0.0
+        };
+        let timing_score = assessment.as_ref().map_or(0.0, |release| release.score());
         let compound = requested.is_some_and(|request| request.target.is_some())
             || matches!(selection, RuntimeRangedTarget::Point { .. });
         let (digest, _review_storage) = if compound {
@@ -695,10 +722,8 @@ impl MoveAdvanceCursor {
                 RuntimeRangedTarget::Point { subject, .. } => subject,
             };
             selected.is_some_and(|(id, life)| id == body.id && body.physical_life() == Some(life))
-                && action.lethal_permission.as_ref().is_some_and(|permission| {
-                    permission.valid_for_source(actor) && permission.names_target(body)
-                })
-                && review::downed_target(&installed, body) && review::approved_target(actor, body)
+                && review::attack_names_approved_target(action, actor, body)
+                && review::downed_target(&installed, body)
         }).map(|body| review::prepare_digest(actor, body, &digest, &self.budget)).transpose()?;
         if !aim.ready && let Some((timing, _)) = timing {
             if timing.pending_release.is_some()
@@ -748,7 +773,7 @@ impl MoveAdvanceCursor {
             .ok_or(ExecutionError::Invariant)?;
         let hold = aim.reservation_id.clone();
         let kind = weapon.ammunition_kind.clone();
-        let (release, accuracy) =
+        let (release, accuracy, spread) =
             match practice::release_handling(state, actor, &aim.tool, weapon.accuracy) {
                 Some((definition, handling)) => (
                     Some(self.prepare_practice_release(
@@ -759,8 +784,14 @@ impl MoveAdvanceCursor {
                         handling,
                     )?),
                     handling.accuracy,
+                    definition.value().practice.as_ref().and_then(|p| p.spread.as_ref()).map(|spread| {
+                        crate::AimSpread::for_rank(spread, handling.rank)
+                            .radius(spread, held_seconds, timing_score)
+                    }),
                 ),
-                None => (None, weapon.accuracy),
+                None => (None, weapon.accuracy, practice::spread_for_tool(state, actor, &aim.tool)
+                    .map(|(spread, rank)| crate::AimSpread::for_rank(spread, rank)
+                        .radius(spread, held_seconds, timing_score))),
             };
         let mut flight = ProjectileFlight::from_action(
             actor,
@@ -782,8 +813,11 @@ impl MoveAdvanceCursor {
             nominal * outgoing,
             accuracy,
         )?;
+        let point_only = directed.is_none() && indicated.is_none();
+        if let Some(radius) = spread {
+            crate::projectile::spread::apply(core, &mut flight, radius);
+        }
         if let Some((evidence, mut storage)) = committed {
-            let point_only = directed.is_none() && indicated.is_none();
             core.journal.activity.install_attack_execution(
                 &mut core.state.activity, &self.actor_id, id, &evidence, point_only,
             ).map_err(ExecutionError::Activity)?;

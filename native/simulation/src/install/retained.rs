@@ -110,6 +110,7 @@ pub(crate) struct RetainedDefinitions {
     pub assembly_families: Option<RetainedMap>,
     pub structures: IndexMap<String, crate::assembly::family::InstalledFamily>,
     pub construction_profile: Option<RetainedOne>,
+    pub camp_blueprints: Option<crate::assembly::build::CampBlueprints>,
     pub contents_exposure_profiles: Option<RetainedMap>,
     pub daily_rain_definitions: Option<RetainedMap>,
     pub daily_rain: Option<crate::weather::DailyRain>,
@@ -842,6 +843,9 @@ pub(crate) fn install_retained(
         "config_construction_profile",
         input.construction_profile,
     )?;
+    let camp_blueprints = crate::assembly::build::CampBlueprints::install(
+        construction_profile.as_ref().map(RetainedOne::payload), &structures, &items, budget,
+    )?;
     let (daily_rain_definitions, daily_rain) = {
         let rows = r.verified_map(
             "dailyRainDefinitions", "config_daily_rain_definitions", input.daily_rain_definitions,
@@ -875,6 +879,7 @@ pub(crate) fn install_retained(
         assembly_families,
         structures,
         construction_profile,
+        camp_blueprints,
         contents_exposure_profiles,
         daily_rain_definitions,
         daily_rain,

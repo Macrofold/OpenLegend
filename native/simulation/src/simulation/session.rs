@@ -677,6 +677,7 @@ impl Session {
                     | crate::commands::NativeCommand::Move { .. }
                     | crate::commands::NativeCommand::PlaceHearth { .. }
                     | crate::commands::NativeCommand::Construction { .. }
+                    | crate::commands::NativeCommand::PlaceAssembly { .. }
                     | crate::commands::NativeCommand::Follow { .. }
             )
         {

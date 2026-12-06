@@ -68,7 +68,7 @@ impl RefugeCandidateBatch {
                         + actor_id.len()
                         + episode.id.len()
                         + proposal.origin.surface_id.len()
-                        + animal.body_profile().id.len(),
+                        + animal.ordinary_body_profile().id.len(),
                 )
             })
             .ok_or(ExecutionError::Capacity)?;
@@ -100,7 +100,7 @@ impl RefugeCandidateBatch {
             origin: proposal.origin.point(),
             angle,
             distances,
-            body: animal.body_profile().into_owned(),
+            body: animal.travel_body_profile().into_owned(),
         });
         Ok(Self {
             actor: physical
@@ -150,7 +150,7 @@ impl RefugeCandidateBatch {
                 .search
                 .as_ref()
                 .is_none_or(|search| search.attempted != self.attempted)
-            || animal.body_profile().as_ref() != &self.queries.standing_columns[0].body
+            || animal.travel_body_profile().as_ref() != &self.queries.standing_columns[0].body
         {
             return Err(ExecutionError::Invariant);
         }

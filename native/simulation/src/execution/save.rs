@@ -423,6 +423,21 @@ fn write_created_entity(
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
     }
+    if let Some(assembly) = &entity.assembly {
+        created(
+            output,
+            "sim_assemblies",
+            &["world", "entities", id, "assembly"],
+            &parent,
+            "assembly",
+            0,
+            assembly,
+            &[],
+            budget,
+        )?;
+        observe(output, "sim_attributes", &parent, false, 0, budget)?;
+        return observe_entity_children(entity, &parent, output, budget);
+    }
     let actor_parent = ["world", "entities", id, "actor"];
     let agency_parent = ["world", "entities", id, "actor", "agency"];
     let actor = entity.actor.as_ref().ok_or_else(error)?;
@@ -859,6 +874,7 @@ impl PhysicalJournal {
                 Undo::StructureEdit(patch) => {
                     selected.entry((patch.root.slot, patch.root.generation)).or_default().assembly = true;
                 }
+                Undo::StructureScene(_) => {}
                 Undo::Gate(patch) => {
                     selected.entry((patch.root.slot, patch.root.generation)).or_default().assembly = true;
                     for handle in patch.attached.iter().flatten() {
@@ -1035,6 +1051,7 @@ impl PhysicalJournal {
                         | Undo::Remains { entity, .. }
                         | Undo::PendingDeath { entity, .. }
                         | Undo::Scar { entity, .. }
+                        | Undo::Injuries { entity, .. }
                         | Undo::Contacts { entity, .. }
                         | Undo::Heading { entity, .. }
                         | Undo::Health { entity, .. }
@@ -1097,6 +1114,7 @@ impl PhysicalJournal {
                         | Undo::FinalBlowApprovals { .. }
                         | Undo::PendingDeath { .. }
                         | Undo::Scar { .. }
+                        | Undo::Injuries { .. }
                         | Undo::Contacts { .. } => rows.actor = true,
                         Undo::BodyLifecycle {
                             fall_velocity,

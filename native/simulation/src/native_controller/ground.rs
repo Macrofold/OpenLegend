@@ -56,7 +56,7 @@ pub(crate) fn proposal_current(
     let Some(position) = animal.supported_position() else {
         return Ok(false);
     };
-    let body = animal.body_profile();
+    let body = animal.travel_body_profile();
     Ok(position.surface_id == proposal.origin.surface_id
         && distance(position.point(), proposal.origin.point()) <= 1e-7
         && proposal.movement_id.as_deref()

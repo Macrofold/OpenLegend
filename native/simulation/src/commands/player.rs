@@ -43,6 +43,7 @@ pub enum RuntimePlayerCommand<'a> {
         equipment_revision: Option<u64>,
         permission: Option<&'a crate::contact::StrikePermission>,
         timed_begin: bool,
+        aim: Option<crate::state::Point>,
     },
     ReleaseStrike {
         action: &'a str,
@@ -65,6 +66,7 @@ pub enum RuntimePlayerCommand<'a> {
         tool: Option<&'a str>,
         mode: Option<GatheringMode>,
     },
+    Harvest { target: &'a str },
     Fish {
         target: &'a str,
         tool: &'a str,
@@ -108,7 +110,9 @@ pub enum RuntimePlayerCommand<'a> {
     ImpactBoundary(&'a crate::assembly::impact::ImpactIntent),
     PlaceHearth { definition: &'a DefinitionPin, site: &'a SurfacePoint, review_digest: Option<&'a str> },
     Construction(&'a crate::assembly::construction::BoundaryPlan),
+    PlaceAssembly(&'a crate::assembly::build::RuntimeAssemblyPlan),
     TreatScar { target: &'a str, scar: &'a str },
+    TreatInjury { method: &'a str, injury: &'a str, revision: u64 },
     Guard {
         item: &'a str,
         facing: RuntimeGuardFacing<'a>,
@@ -181,6 +185,7 @@ impl RuntimePlayerCommand<'_> {
             Self::DismissStrikeReview | Self::Respawn => 0,
             Self::ConfirmFinalBlow(permission) => permission.target_id().len(),
             Self::Gather { target, tool, .. } => target.len() + tool.map_or(0, str::len),
+            Self::Harvest { target } => target.len(),
             Self::Fish { target, tool } => target.len() + tool.len(),
             Self::Pickup { target, item, .. } => target.len() + item.map_or(0, str::len),
             Self::Drop { item, .. } => item.len(),
@@ -200,7 +205,9 @@ impl RuntimePlayerCommand<'_> {
             Self::PlaceHearth { definition, site, review_digest } =>
                 definition.id.len() + definition.digest.len() + site.surface_id.len() + review_digest.map_or(0, str::len),
             Self::Construction(plan) => plan.heap_bytes().unwrap_or(usize::MAX),
+            Self::PlaceAssembly(plan) => plan.definition.id.len() + plan.definition.digest.len() + plan.site.surface_id.len(),
             Self::TreatScar { target, scar } => target.len() + scar.len(),
+            Self::TreatInjury { method, injury, .. } => method.len() + injury.len(),
             Self::Guard { item, facing, .. } => item.len() + facing.text_bytes(),
             Self::RangedStart { target, weapon, ammunition, .. } =>
                 target.selected_text_bytes() + weapon.map_or(0, str::len) + ammunition.map_or(0, str::len),
@@ -270,10 +277,10 @@ impl RuntimePlayerCommand<'_> {
             return bind_directed_speech(id, actor, target, role, text, volume);
         }
         if let Self::Strike {
-            target, definition, weapon, auto_equip, ..
+            target, definition, weapon, auto_equip, aim, ..
         } = self
         {
-            return bind_strike(id, actor, target, definition, weapon, auto_equip);
+            return bind_strike(id, actor, target, definition, weapon, auto_equip, aim);
         }
         if let Self::Follow {
             target,
@@ -316,8 +323,17 @@ impl RuntimePlayerCommand<'_> {
         if let Self::PlaceHearth { definition, site, review_digest } = self {
             return bind_hearth(id, actor, definition, site, review_digest);
         }
+        if let Self::PlaceAssembly(plan) = self {
+            let record = json_record(&serde_json::json!({
+                "id": id, "actorId": actor, "type": "place-assembly", "humanInitiated": true, "plan": plan,
+            }))?;
+            return Ok((serde_json::from_str(&record)?, record));
+        }
         if let Self::TreatScar { target, scar } = self {
             return bind_scar_treatment(id, actor, target, scar);
+        }
+        if let Self::TreatInjury { method, injury, revision } = self {
+            return bind_injury_treatment(id, actor, method, injury, revision);
         }
         match self {
             Self::Guard { item, facing, auto_equip } => {
@@ -485,6 +501,7 @@ impl RuntimePlayerCommand<'_> {
                 ("confirm-final-blow", None, None, Some(permission.target_id()), None, None)
             }
             Self::Gather { target, tool, mode } => ("gather", None, None, Some(target), tool, mode),
+            Self::Harvest { target } => ("harvest", None, None, Some(target), None, None),
             Self::Pickup { target, item, .. } => ("pickup", None, None, Some(target), item, None),
             Self::Drop { item, .. } => ("drop", None, None, None, Some(item), None),
             Self::Fish { target, tool } => ("fish", None, None, Some(target), Some(tool), None),
@@ -492,7 +509,7 @@ impl RuntimePlayerCommand<'_> {
             Self::Say { target, .. } => ("say", None, None, target.map(|(id, _)| id), None, None),
             Self::Cook { .. }
             | Self::Status { .. }
-            | Self::TreatScar { .. }
+            | Self::TreatScar { .. } | Self::TreatInjury { .. }
             | Self::Guard { .. }
             | Self::RangedStart { .. }
             | Self::RangedRelease { .. }
@@ -502,6 +519,7 @@ impl RuntimePlayerCommand<'_> {
             | Self::ImpactBoundary(..)
             | Self::PlaceHearth { .. }
             | Self::Construction(_)
+            | Self::PlaceAssembly(..)
             | Self::LearnRecord(_)
             | Self::Express {..}
             | Self::Coaching { .. }
@@ -564,7 +582,7 @@ impl RuntimePlayerCommand<'_> {
             || item_id.is_some_and(unsafe_id)
             || public_appeal.is_some_and(unsafe_id)
             || directions.is_some_and(|place| text.is_none_or(|text| !place.valid(text.borrowed().trimmed())))
-            || (matches!(self, Self::Gather { .. } | Self::Fish { .. } | Self::Pickup { .. })
+            || (matches!(self, Self::Harvest { .. } | Self::Gather { .. } | Self::Fish { .. } | Self::Pickup { .. })
                 && target_id.is_some_and(unsafe_id))
             || (matches!(self, Self::Pickup { .. }) && quantity.is_some() && item_id.is_none())
             || expected_claim_revision.is_some_and(|revision| revision == 0
@@ -692,6 +710,10 @@ impl RuntimePlayerCommand<'_> {
                     ))
                 })?,
             },
+            Self::Harvest { target } => NativeCommand::Harvest {
+                envelope,
+                target_id: target.into(),
+            },
             Self::Craft { recipe, tools } => NativeCommand::Craft {
                 envelope,
                 recipe_id: recipe.into(),
@@ -729,7 +751,7 @@ impl RuntimePlayerCommand<'_> {
             },
             Self::Cook { .. }
             | Self::Status { .. }
-            | Self::TreatScar { .. }
+            | Self::TreatScar { .. } | Self::TreatInjury { .. }
             | Self::Guard { .. }
             | Self::RangedStart { .. }
             | Self::RangedRelease { .. }
@@ -739,6 +761,7 @@ impl RuntimePlayerCommand<'_> {
             | Self::ImpactBoundary(..)
             | Self::PlaceHearth { .. }
             | Self::Construction(_)
+            | Self::PlaceAssembly(..)
             | Self::LearnRecord(_)
             | Self::Express {..}
             | Self::Coaching { .. }
@@ -1157,11 +1180,14 @@ fn bind_strike(
     definition: &str,
     weapon: Option<&str>,
     auto_equip: bool,
+    aim: Option<crate::state::Point>,
 ) -> Result<(NativeCommand, String), serde_json::Error> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Binding<'a> {
         actor_id: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        aim_point: Option<crate::state::Point>,
         #[serde(skip_serializing_if = "Option::is_none")]
         auto_equip: Option<bool>,
         definition_id: &'a str,
@@ -1180,11 +1206,14 @@ fn bind_strike(
             .all(crate::values::is_safe_record_id)
         || weapon.is_some_and(|id| !crate::values::is_safe_record_id(id))
         || (auto_equip && weapon.is_none())
+        || aim.is_some_and(|point| weapon.is_none() || auto_equip
+            || ![point.x, point.y, point.z].into_iter().all(f64::is_finite))
     {
         return Err(serde::ser::Error::custom("Invalid strike binding."));
     }
     let binding = Binding {
         actor_id: actor,
+        aim_point: aim,
         definition_id: definition,
         human_initiated: true,
         id,
@@ -1197,13 +1226,15 @@ fn bind_strike(
         NativeCommand::Strike {
             envelope: headers.envelope(CommandEncoding::from_ordered(
                 &binding,
-                6 + usize::from(weapon.is_some()) + usize::from(auto_equip),
+                6 + usize::from(weapon.is_some()) + usize::from(auto_equip)
+                    + usize::from(aim.is_some()),
             )?),
             target_id: target.into(),
             target_life: None,
             definition_id: definition.into(),
             weapon_item_id: weapon.map(str::to_owned),
             auto_equip: auto_equip.then_some(true),
+            aim_point: aim,
         },
         json_record(&binding)?,
     ))
@@ -1591,6 +1622,36 @@ fn bind_scar_treatment(
         envelope: headers.envelope(encoding),
         target_id: target.into(),
         scar_id: scar.into(),
+    };
+    Ok((command, json_record(&input)?))
+}
+
+fn bind_injury_treatment(
+    id: &str, actor: &str, method: &str, injury: &str, revision: u64,
+) -> Result<(NativeCommand, String), serde_json::Error> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Input<'a> {
+        actor_id: &'a str,
+        human_initiated: bool,
+        id: &'a str,
+        injury_id: &'a str,
+        injury_revision: u64,
+        method: &'a str,
+        #[serde(rename = "type")]
+        kind: &'static str,
+    }
+    let headers = player_headers(id, actor);
+    if !headers.valid() || !crate::values::is_safe_record_id(method)
+        || !crate::values::is_safe_record_id(injury) || !(1..=crate::identity::MAX_SAFE_INTEGER).contains(&revision)
+    {
+        return Err(serde::de::Error::custom("Invalid injury treatment binding."));
+    }
+    let input = Input { actor_id: actor, human_initiated: true, id, injury_id: injury,
+        injury_revision: revision, method, kind: "treat-injury" };
+    let encoding = CommandEncoding::from_ordered(&input, 7)?;
+    let command = NativeCommand::TreatInjury {
+        envelope: headers.envelope(encoding), method: method.into(), injury_id: injury.into(), injury_revision: revision,
     };
     Ok((command, json_record(&input)?))
 }

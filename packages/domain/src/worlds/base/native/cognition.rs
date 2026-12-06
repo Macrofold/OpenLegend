@@ -111,6 +111,7 @@ pub struct RangedOccurrenceRules {
     pub menu: RangedMenuWords,
     pub contact_hit: crate::text::JsText,
     pub contact_stopped: crate::text::JsText,
+    pub contact_glanced: crate::text::JsText,
     pub contact_source: crate::text::JsText,
     pub terminated: crate::text::JsText,
     pub observed_hit: crate::text::JsText,

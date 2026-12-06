@@ -6,7 +6,7 @@ use super::read::admitted_query;
 use super::{PrefixProjection, Store, StoreError, StoreResult, ordinal, sql_ordinal};
 use openlegend_simulation::assembly::gate::AssetGrant;
 use openlegend_simulation::construction_gather::{
-    CompletedExposure, CompletedHearth, ConstructionEffect, ConstructionScope, GatheredMaterial, MaterialGrant,
+    CompletedAssembly, CompletedExposure, CompletedHearth, ConstructionEffect, ConstructionScope, GatheredMaterial, MaterialGrant,
     MaterialGrants, RetiredExposure, StructuralExposurePolicy, material_origin_limit, structural_exposure_id,
 };
 use openlegend_simulation::encoding::{json_record, sha256_hex};
@@ -386,7 +386,7 @@ impl<P> MaterialGatherProjection<'_, P> {
             exposure_in(tx, self.store, world, true).await?
         } else { None };
         if !self.acquisitions.iter().any(|effect|
-            matches!(effect.as_ref(), ConstructionEffect::Gather(_) | ConstructionEffect::Hearth(_)))
+            matches!(effect.as_ref(), ConstructionEffect::Gather(_) | ConstructionEffect::Hearth(_) | ConstructionEffect::Assembly(_)))
         {
             for effect in self.acquisitions {
                 self.apply_asset_effect(tx, world, effect, exposure.as_ref()).await?;
@@ -423,7 +423,7 @@ impl<P> MaterialGatherProjection<'_, P> {
         let mut actors: Vec<&str> = self
             .acquisitions
             .iter()
-            .filter(|effect| matches!(effect.as_ref(), ConstructionEffect::Gather(_) | ConstructionEffect::Hearth(_)))
+            .filter(|effect| matches!(effect.as_ref(), ConstructionEffect::Gather(_) | ConstructionEffect::Hearth(_) | ConstructionEffect::Assembly(_)))
             .map(|effect| effect.actor_id())
             .collect();
         actors.sort_unstable();
@@ -438,6 +438,10 @@ impl<P> MaterialGatherProjection<'_, P> {
                 ConstructionEffect::Gather(fact) => fact,
                 ConstructionEffect::Hearth(fact) => {
                     self.record_hearth(tx, world, &timeline, fact, &grants).await?;
+                    continue;
+                }
+                ConstructionEffect::Assembly(fact) => {
+                    self.record_assembly(tx, world, &timeline, fact, &grants).await?;
                     continue;
                 }
                 asset => {
@@ -589,6 +593,49 @@ fn fingerprint(store: &Store, permission_id: &str, fact: &GatheredMaterial) -> S
 }
 
 impl<P> MaterialGatherProjection<'_, P> {
+    /// Install the gate's operational permission with the exact same physical
+    /// cut and effect receipt. A conflicting item identity or revoked grant
+    /// aborts the unpublished candidate with no detached gate permission.
+    async fn record_assembly(&self, tx: &Transaction<'_>, world: &str, timeline: &str,
+        fact: &CompletedAssembly, grants: &[MaterialGrant]) -> StoreResult<()> {
+        let grant = grants.iter().find(|grant| fact.permitted(grant)).ok_or(StoreError::StaleCut)?;
+        let receipt_bytes = openlegend_simulation::encoding::json_record_len(fact)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        let receipt_storage = self.store.budget.reserve(receipt_bytes + 128)
+            .map_err(|_| StoreError::Capacity)?;
+        let receipt = json_record(fact).map_err(|_| StoreError::InvalidRecord)?;
+        let fingerprint = sha256_hex(receipt.as_bytes());
+        drop(receipt);
+        drop(receipt_storage);
+        let added = tx.execute(
+            "INSERT INTO auth_construction_effect_receipts \
+            (world_id,timeline_id,permission_id,effect_kind,action_id,fingerprint) \
+            VALUES($1,$2,$3,'assembly-created',$4,$5) ON CONFLICT DO NOTHING",
+            &[&world, &timeline, &fact.grant.id, &fact.action_id, &fingerprint],
+        ).await?;
+        if added != 1 { return Err(StoreError::StaleCut); }
+        if let [gate] = fact.gates.as_slice() {
+            let id = format!("gate-use:{}", gate.item_id);
+            let asset = fact.gate_use(grant, id.clone()).ok_or(StoreError::StaleCut)?;
+            let revision = sql_ordinal(asset.revision)?;
+            if !asset.is_current(world, &id, asset.revision) { return Err(StoreError::InvalidRecord); }
+            let bytes = openlegend_simulation::encoding::json_record_len(&asset)
+                .map_err(|_| StoreError::InvalidRecord)?;
+            let _asset_storage = self.store.budget.reserve(bytes + 128)
+                .map_err(|_| StoreError::Capacity)?;
+            let payload = json_record(&asset).map_err(|_| StoreError::InvalidRecord)?;
+            let added = tx.execute(
+                "INSERT INTO auth_camp_asset_grants(world_id,id,revision,payload) \
+                VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+                &[&world, &id, &revision, &payload],
+            ).await?;
+            if added != 1 { return Err(StoreError::StaleCut); }
+        } else if !fact.gates.is_empty() {
+            return Err(StoreError::InvalidRecord);
+        }
+        Ok(())
+    }
+
     async fn record_hearth(&self, tx: &Transaction<'_>, world: &str, timeline: &str,
         fact: &CompletedHearth, grants: &[MaterialGrant]) -> StoreResult<()> {
         if !grants.iter().any(|grant| fact.permitted(grant)) { return Err(StoreError::StaleCut); }

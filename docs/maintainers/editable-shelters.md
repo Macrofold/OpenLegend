@@ -21,7 +21,7 @@ The October 14 boundary correction moves initial state, homogeneous equivalence 
 
 ## SH02 — One flat bay through ordinary build, use, alter and reclaim
 
-**Stand-alone Rust gap.** The ordinary Build menu has no canopy or wall choices on the Rust integration branch. The host needs the signed catalogue, preview and start commands and the existing phased build, shelter rest, removal and reclaim behavior. This also blocks ordinary wall construction and repair under SH09 and SH11. The installed canopy weather check below used a prebuilt structure.
+**Windowed Rust/Unreal delivery.** Unreal connects the selected flat reed-mat canopy and small gated enclosure to ordinary Build. Windowed Unreal refused an occupied site, built both structures from earned materials, and reopened the same completed camp after a peer's gate change and a Rust restart. Gate operation, closed and open passage, and wall collision passed. The second player's signed view confirmed sight cover. Native Gather and representative recipes passed. Completing the entire bulk material route through packaged controls remains open after repeated remote input stalls. Individual phase editing, repair and reclaim remain SH09–SH11 work. [Camp verification](../verification/editable-shelters.md#windowed-unreal-camp--december-2-2026)
 
 **Owners:** INV-6.4, SW03/04/07/08/10/11/15, PO04/06/07 and BW07. **Dependencies:** SH01. **Sources:** [technical §3–§5](../projects/editable-shelters-tech-design.md#3-pure-evaluation-admission-and-ordinary-work), [world geometry/work](../worlds/base/editable-shelters.md#qualified-geometry-for-px05).
 
@@ -163,6 +163,8 @@ control journey and helper-phase integration remain open. Timed native use now p
 - [x] Supply ordinary inspect/build/stop/resume/remove/reclaim, local previews, keyboard/no-drag placement and readable actual cost/blocker/remaining-work labels. Detach and reinstall to move committed parts; cancel keeps prior completed work and exact used stock.
 - [ ] Exercise shared-corner posts, full ground holes, blocked reachable face, occupied/reclining installation, body variants, finite/input-held shortage, filled reclaim destination, different-root concurrency, stale same-root phase, current-format midpoint restore and duplicate effect receipts.
 
+The current packaged Build offers a flat bay and a rectangular enclosure. The next native alter/reclaim slice needs to register the installed root for its authorized builder in the same installation transaction. Crafting contributed materials also needs to preserve their contribution permission, alongside the source origins already retained. Unreal still needs a moving provisional outline while the site check is pending and same-owner draft recovery after a temporary disconnect.
+
 Native post and ordinary/access-panel phases are connected to the shared timed
 work and compound publisher. Diagnostic native/current PostgreSQL checks pass
 exact materials, work at both panel ends, physical openings, a person entering the
@@ -255,6 +257,8 @@ open/closed endpoints; cold events agree. Ordinary Drop/Pickup now proves that a
 real dropped post blocks the gate and removing it clears the doorway, including
 cold clearance and exact native refusal. Second-gate and wider lifecycle
 combinations remain open. [Connected evidence](../verification/first-playable-world/2026/2026-10-24-gates-and-permissions.md#native-gate-installation).
+
+The windowed Unreal camp separately passed timed opening from the entrance, closing from inside, and reopening after a server restart. Open from the side accepted and ended without moving the leaf, even when the nearest pending handle was tried. The installed route mesh does not include newly built collision. SH10 still needs routes around new solids with exact collision checks for every leg. Compare the same side approach, open passage and closed-wall refusal before and after any change to route preparation. Measure ordinary route queries and gate-changing cost separately on the managed worker. [Camp evidence](../verification/editable-shelters.md#camp-implementation-review--december-2-2026)
 
 **Exit:** the built entrance is physically usable, has a comprehensible inside bar and creates real defensive/exit choices without crushing, teleportation, fake success, owner-only magic or unsupported general rotation.
 
@@ -388,6 +392,8 @@ remain open; see [connected evidence](../verification/first-playable-world/2026/
       continuation and current gate-permission revocation now pass. See the [connected qualification](../verification/first-playable-world/2026/2026-10-24-connected-world-qualification.md#connected-recovery-and-smaller-camp--october-20-2026).
       Isolate the boundary preview shape read by comparing native preview alone and preview with geometry returned on the same selections. Check accepted and obstructed posts, panels and gates for identical verdicts, zero mutation, and measure the additional preparation time and transient bytes before considering shared preparation.
 - [ ] Under FPV observe uncoached players choosing a site, wall/gate-first or roof-first useful partial layout versus full camp, understanding a blocked/barred gate, comparing construction effort with public rest/travel, responding to actual independent contact and recovering after loss. Record enjoyment/effort/return evidence separately from native correctness, model fixtures and engineering opinion. Revise selected tuning explicitly if evidence fails; do not weaken required camp scope.
+
+For the native whole-layout path, include the separate preview rendering preparation, the collision scene rebuild after an edit, and protected completion's world-wide grant read. If measurements justify reusing layout preparation or narrowing the grant read, compare each change separately with the same layouts, current permission revocations, simultaneous builds and committed results.
 
 **Exit:** the whole natural-camp feature and its required downstream behavior are implemented and qualified for the selected scenario, with actual source/evidence and limits. Connected runtime and focused evidence do not close unverified whole-scenario requirements.
 

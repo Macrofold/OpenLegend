@@ -2,7 +2,7 @@
 //! grants collision immunity. Only the exact current encounter is retained.
 use crate::host::retained_size::heap_record;
 use crate::state::EntityStore;
-use crate::values::{deserialize_safe_integer, is_safe_record_id};
+use crate::values::{deserialize_present_option, deserialize_safe_integer, is_safe_record_id};
 use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize, de};
 
@@ -37,7 +37,20 @@ pub(crate) struct ProjectileCrossing {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub(crate) body_life: u64,
     pub(crate) entered_at: f64,
-    pub(crate) pose_occurrence_id: String,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) pose_occurrence_id: Option<String>,
+    /// An early observation happened before the actual course entered the
+    /// ordinary body. Once reached, the existing exit proof owns this row.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) approach_until: Option<f64>,
 }
 
 impl ProjectileCrossing {
@@ -49,7 +62,13 @@ impl ProjectileCrossing {
 
     pub(crate) fn valid(&self, key: &str, launched: f64, now: f64) -> bool {
         is_safe_record_id(&self.body_id)
-            && is_safe_record_id(&self.pose_occurrence_id)
+            && self
+                .pose_occurrence_id
+                .as_deref()
+                .is_none_or(is_safe_record_id)
+            && self
+                .approach_until
+                .is_none_or(|until| until.is_finite() && until >= self.entered_at && until >= now)
             && (launched..=now).contains(&self.entered_at)
             && self.key().is_ok_and(|encoded| key == encoded)
     }
@@ -64,10 +83,12 @@ impl ProjectileCrossing {
 
     pub(crate) fn validates_pose(&self, entities: &EntityStore) -> bool {
         self.still_bound(entities)
-            && entities
-                .get(&self.body_id)
-                .and_then(|body| body.spatial.local_pose.as_ref())
-                .is_some_and(|pose| pose.started_at == self.entered_at)
+            && self.pose_occurrence_id.as_ref().is_none_or(|_| {
+                entities
+                    .get(&self.body_id)
+                    .and_then(|body| body.spatial.local_pose.as_ref())
+                    .is_some_and(|pose| pose.started_at == self.entered_at)
+            })
     }
 }
 

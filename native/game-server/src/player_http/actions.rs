@@ -22,6 +22,7 @@ pub(crate) mod gate;
 mod preparation;
 mod equipped;
 mod fish;
+mod harvest;
 mod pickup;
 mod practice;
 mod resources;
@@ -185,6 +186,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                                                 return Ok(());
                                             }
                                             RuntimeResourceOffer::Pickup(offer) => pickup::choices(&selected, &offer, controls, budget)?,
+                                            RuntimeResourceOffer::Harvest(offer) => harvest::choices(&selected, &offer, controls, budget)?,
                                             RuntimeResourceOffer::Practice(offer) => practice::choices(&selected, &offer, controls, budget)?,
                                             RuntimeResourceOffer::Fish(offer) => fish::choices(&selected, &offer, controls, budget, |queries| {
                                                 spatial.compute(queries, budget).map(|answer| answer.into_parts())
@@ -287,6 +289,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                                 gathering(selected, &offer, &references, controls, budget)
                             }
                             RuntimeResourceOffer::Pickup(offer) => pickup::render(selected, offer, controls, budget),
+                            RuntimeResourceOffer::Harvest(offer) => harvest::render(selected, offer, controls, budget),
                             RuntimeResourceOffer::Practice(offer) => {
                                 practice::render(selected, offer, controls, budget)
                             }

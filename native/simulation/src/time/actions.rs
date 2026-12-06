@@ -25,9 +25,34 @@ pub(crate) struct SliceActions {
     pub working: IndexMap<EntityHandle, CapturedWork>,
     pub approaching: Vec<EntityHandle>,
     pub(in crate::time) aims: Option<Box<super::movement::AimTracks>>,
+    pub(in crate::time) strikes: Option<super::projectiles::melee::StrikeBoundaries>,
     _reservation: ByteReservation,
 }
 impl SliceActions {
+    pub(in crate::time) fn at_strike_boundary(
+        core: &CoreMutation<'_>,
+        strikes: super::projectiles::melee::StrikeBoundaries,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let mut storage = budget.reserve(size_of::<Self>() + map_storage::<EntityHandle, CapturedWork>(strikes.entities().count())
+            .ok_or(ExecutionError::Capacity)?)?;
+        let mut working = IndexMap::with_capacity(strikes.entities().count());
+        for handle in strikes.entities() {
+            if let Some(body) = core.state.physical.entities.resolve(handle)
+                && let Some(action) = body.actor.as_ref()
+                .and_then(|actor| actor.action.as_ref())
+                .filter(|action| action.strike_phase == Some(crate::contact::StrikePhase::Active))
+            {
+                storage.resize(storage.bytes().checked_add(action.id.len()).ok_or(ExecutionError::Capacity)?)?;
+                working.insert(handle, CapturedWork {
+                    id: action.id.clone(),
+                    rate: crate::movement::work_rate::work_rate(core.state, body, &action.kind)?,
+                });
+            }
+        }
+        Ok(Self { working, approaching: Vec::new(), aims: None, strikes: Some(strikes), _reservation: storage })
+    }
+
     pub(crate) fn capture(
         core: &CoreMutation<'_>,
         participants: &NativeParticipants,
@@ -83,7 +108,7 @@ impl SliceActions {
                     || action.kind == "status-effect"
                     || action.is_natural_contact()
                     || action.is_manufacturing()
-                    || action.is_guard() || action.is_coaching() || action.is_visual_monitor())
+                    || action.is_guard() || action.is_coaching() || action.is_visual_monitor() || action.is_treating_injury())
             {
                 reservation.resize(
                     reservation
@@ -108,6 +133,7 @@ impl SliceActions {
             working,
             approaching,
             aims,
+            strikes: None,
             _reservation: reservation,
         })
     }

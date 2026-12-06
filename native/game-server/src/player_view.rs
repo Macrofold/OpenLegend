@@ -504,6 +504,17 @@ pub(crate) async fn prepare_view(
             let item_offers = read.item_offers();
             let journal_reminder = read.journal_reminder.take();
             let journal_revision = read.journal_revision.take();
+            // The ordinary scene has storage before the opt-in sight proof
+            // uses the installed physical geometry for this read.
+            if let Some(queries) = read.stationary_combat_pose_queries()
+                && let Ok(provider) = spatial.current(read.structures.as_ref(), &budget)
+                && let Ok(answer) = provider.compute(queries, &budget)
+            {
+                let (answer, custody) = answer.into_parts();
+                if read.finish_stationary_combat_poses(answer, custody, &budget).is_ok() {
+                    contacts.prepare_stationary_poses(read.stationary_combat_poses(), &scoped);
+                }
+            }
             Ok(PreparedPlayerView {
                 read,
                 owned: ViewOwned {
@@ -669,6 +680,14 @@ fn controls(
 }
 
 impl PreparedPlayerView {
+    pub(crate) fn worn_appearance(&self) -> Option<&str> {
+        self.owned.own.player.worn_appearance.as_deref()
+    }
+
+    pub(crate) fn clear_stationary_combat_poses(&mut self) {
+        self.owned.contacts.clear_stationary_poses(self.read.stationary_combat_poses());
+    }
+
     pub(crate) fn admit_witnessed_motion(&mut self, withdrawn: impl Iterator<Item = usize>) {
         self.owned.contacts.admit_witnessed_motion(withdrawn);
     }

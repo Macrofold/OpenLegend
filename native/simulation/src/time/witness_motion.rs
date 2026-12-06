@@ -762,16 +762,16 @@ impl WitnessSlice {
                 points.push(point);
             }
             let points = &points[points.len().saturating_sub(MAX_POINTS)..];
-            let Some(motion) =
-                WitnessedContactMotion::reserve(points, support, Arc::clone(&watch.scope), budget)
-            else {
-                continue;
-            };
             let Some(hold) = WitnessedContactMotion::reserve(
                 &points[points.len() - 1..],
                 support,
                 Arc::clone(&watch.scope),
                 budget,
+            ) else {
+                continue;
+            };
+            let Some(motion) = WitnessedContactMotion::reserve(
+                points, support, Arc::clone(&watch.scope), budget,
             ) else {
                 continue;
             };

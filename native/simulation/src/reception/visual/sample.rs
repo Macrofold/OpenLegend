@@ -334,14 +334,13 @@ pub(super) fn receive_subject(
         .current
         .get(subject)
         .and_then(|c| c.visual_measurement.as_ref());
-    if !phase.unchecked.contains(subject)
-        && held.zip(measured).is_some_and(|(body, m)| {
-            m.lease_id == body.field.id
-                && m.original == body.original_source as *const _ as usize
-                && m.token == prepared.token
-                && (!detailed || m.detailed)
-        })
-    {
+    let same_measurement = held.zip(measured).is_some_and(|(body, measurement)| {
+        measurement.lease_id == body.field.id
+            && measurement.original == body.original_source as *const _ as usize
+            && measurement.token == prepared.token
+            && (!detailed || measurement.detailed)
+    });
+    if !phase.unchecked.contains(subject) && same_measurement {
         if owner(core, &phase.observer.actor_id)?
             .motion_samples
             .as_ref()

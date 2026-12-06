@@ -12,6 +12,8 @@ Configure the trusted world origin and world ID in the external build staging co
 
 The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Use it with a fresh external destination. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures.
 
+Before running the packaging command, follow the [build reuse rule](../../.agents/rules/verification.md#reuse-the-working-build-and-setup).
+
 ```sh
 python3 apps/unreal/tools/package.py --engine /path/to/UnrealEngine \
   --output /path/to/new/build-directory \
@@ -32,6 +34,8 @@ Unreal follows the acknowledged reply ID in the signed recent jobs. **Check resu
 
 Use [the standalone launcher](tools/play-local-mac.sh) with the packaged Mac app, trusted release directory, Rust server executable and world ID. Set `OPEN_LEGEND_DATABASE_URL`, `OPEN_LEGEND_DATA_DIR` and `PORT` for that local world. To offer **Restart scenario** in the Escape menu, set `OPEN_LEGEND_CREATION_OPENING_SHA256` to the reviewed release's published opening digest. Restart asks for confirmation, then opens the selected start running and keeps the prior world under **Before last load** in Checkpoints.
 
+The packaged game starts in a regular window, including when opened directly with a saved fullscreen preference. The Mac launcher requests 1920 × 1080 pixels when it fits and reduces the dimensions on smaller displays. Set `OPEN_LEGEND_WINDOW_SIZE=960x680` for a deliberate small-window check. See the [Unreal playtest launch rules](../../.agents/rules/verification.md#windowed-unreal-playtests).
+
 The launcher loads `.env` for the configured AI services and defaults to $10 for the current game launch. Closing the app drains the dedicated server and ends that allowance. Switching windows or restarting the scenario keeps the same balance. [Local AI setup](../../docs/live-ai-setup.md)
 
 ## Optional local Mac smoke check
@@ -46,7 +50,13 @@ pnpm exec tsx scripts/unreal-disposable-world.ts /private/tmp/openlegend-ue-worl
   /path/to/language dist/client
 ```
 
-The runner prints the temporary database name and keeps it available. In another terminal, use the same PostgreSQL host, port and user with the printed database name. Start Rust with the local-only environment below.
+The command above opens the small geometry smoke world. For an ordinary Main playtest, add `--main` and set `OPENLEGEND_FIXTURE_ARTWORK_SOURCE_URL` to a local game database with a [synced asset catalog](../../docs/asset-workflow.md#shared-asset-authority). The runner copies the selected release and its access records into the temporary database and binds it before the world is ready to serve. The game package and the server must use the same asset index. The runner defaults to `assets/locks/development.json` and honors `OPEN_LEGEND_ASSET_INDEX` for another exact release.
+
+To replay the grant-bound canopy and gated-enclosure build, use `--restricted-camp` in place of `--main` with the same artwork source. Ordinary Main uses phased construction. [Camp setup and material route](../../docs/projects/editable-shelters-tech-design.md#project-resync)
+
+For the fitted combat trial, package with `--combat-fit-plan apps/unreal/tools/combat-fit-trial.json` and use `--combat-fit-receipt /path/to/build/receipt.json` in place of `--main`. Use the same artwork source database. The runner verifies the artwork release against the receipt and pins the fitted exports from that package. To exercise Ada's fitted punch, append her actor ID `entity-0002` to the disposable world command. [Qualification status](../../docs/maintainers/combat-and-threat-responses.md#physical-combat-contact-delivery)
+
+The runner prints the temporary database name and keeps it available. In another terminal, use the same PostgreSQL host, port and user with the printed database name. The world ID is `ue-preview`. Start Rust with the local-only environment below.
 
 ```sh
 OPEN_LEGEND_AUTH_MODE=local OPEN_LEGEND_HOST=127.0.0.1 PORT=3210 AI_BUDGET_USD=0 \

@@ -8,6 +8,7 @@ use super::passage::{PassageHit, PassageHits};
 use crate::body::{
     BodyAnswer, BodyStep, HealthChangeCursor, ProjectileContact, ScarEffect, scar_factor,
 };
+use crate::combat_pose::{CombatPoseClock, FittedContact, ValidatedFit};
 use crate::events::{
     AudienceSelection, CompletedOccurrence, EmissionText, EventEmissionIntent, EventScope,
 };
@@ -28,6 +29,7 @@ pub(in super::super) enum ProjectileSettleStep {
 pub(in super::super) struct ProjectileSettle {
     horizon: f64,
     seconds: f64,
+    ray_started_at: Option<f64>,
     solids: Vec<Option<MovementRayHit>>,
     preexisting: usize,
     launched_solids: Option<GeometryQueries>,
@@ -35,9 +37,13 @@ pub(in super::super) struct ProjectileSettle {
     next: usize,
     started: bool,
     tracks: Option<PassageTracks>,
+    fitted_motion_starts: Vec<FittedMotionStart>,
     scan: Option<PassageScan>,
     passages: Option<PassageHits>,
     next_passage: usize,
+    approaches: Option<PassageHits>,
+    next_approach: usize,
+    early: Option<EarlyReaction>,
     expected_passage: Option<String>,
     exit: Option<ClearedCrossing>,
     terminal: Option<Terminal>,
@@ -64,7 +70,9 @@ struct Terminal {
     body: Option<String>,
     solid: Option<String>,
     body_life: Option<u64>,
+    fitted: Option<FittedTerminal>,
     hit: bool,
+    glanced: bool,
     seen: bool,
     saw_selected: bool,
     next_practice_witness: usize,
@@ -80,8 +88,56 @@ struct Terminal {
     loss: f64,
     raw_injury: f64,
     prevented_injury: f64,
+    penetration_depth: Option<f64>,
+    wear_entry: Option<(usize, Point, Point)>,
     expected: Option<String>,
     _storage: ByteReservation,
+}
+
+struct FittedTerminal {
+    profile: String,
+    hit: FittedContact,
+    root: JointTransform,
+    height: f64,
+    clock: Option<CombatPoseClock>,
+}
+
+struct EarlyReaction {
+    witness: PassageHit,
+    avoidance: Avoidance,
+}
+
+/// The pre-slice root for a nearby fitted candidate. Settlement checks the
+/// committed position and continuity, never the forecast's destination.
+pub(super) struct FittedMotionStart {
+    pub(super) handle: crate::state::EntityHandle,
+    pub(super) point: Point,
+    pub(super) revision: u64,
+}
+
+fn fit_clock(
+    starts: &[FittedMotionStart],
+    handle: crate::state::EntityHandle,
+    fit: &ValidatedFit,
+    body: &Entity,
+    at: f64,
+) -> Option<CombatPoseClock> {
+    let index = starts
+        .binary_search_by_key(&(handle.slot, handle.generation), |row| {
+            (row.handle.slot, row.handle.generation)
+        })
+        .ok();
+    if let Some(start) = index.and_then(|index| starts.get(index))
+        && let Some(crate::state::Placement::World {
+            position,
+            motion_continuity_revision,
+            ..
+        }) = &body.placement
+        && motion_continuity_revision.unwrap_or(0) == start.revision
+    {
+        return fit.clock_for_motion(body, at, *position != start.point);
+    }
+    fit.clock_for(body, at)
 }
 
 impl ProjectileSettle {
@@ -90,12 +146,15 @@ impl ProjectileSettle {
         seconds: f64,
         solids: Vec<Option<MovementRayHit>>,
         tracks: Option<PassageTracks>,
+        fitted_motion_starts: Vec<FittedMotionStart>,
+        approaches: Option<PassageHits>,
         reservation: ByteReservation,
     ) -> Self {
         let preexisting = solids.len();
         Self {
             horizon,
             seconds,
+            ray_started_at: None,
             solids,
             preexisting,
             launched_solids: None,
@@ -103,9 +162,13 @@ impl ProjectileSettle {
             next: 0,
             started: false,
             tracks,
+            fitted_motion_starts,
             scan: None,
             passages: None,
             next_passage: 0,
+            approaches,
+            next_approach: 0,
+            early: None,
             expected_passage: None,
             exit: None,
             terminal: None,
@@ -113,13 +176,28 @@ impl ProjectileSettle {
         }
     }
 
+    pub(in crate::time) fn with_ray_start(mut self, at: f64) -> Self {
+        self.ray_started_at = Some(at);
+        self
+    }
+
     pub(in crate::time) fn current(budget: &ByteBudget) -> Result<Self, ExecutionError> {
-        Ok(Self::new(0.0, 0.0, Vec::new(), None, budget.reserve(size_of::<Self>())?))
+        Ok(Self::new(
+            0.0,
+            0.0,
+            Vec::new(),
+            None,
+            Vec::new(),
+            None,
+            budget.reserve(size_of::<Self>())?,
+        ))
     }
 
     pub(in super::super) fn question(&self) -> Option<&GeometryQueries> {
         self.launched_solids.as_ref().or_else(|| self.scan.as_ref().and_then(PassageScan::request))
-            .or_else(|| self.exit.as_ref().and_then(ClearedCrossing::question)).or_else(|| {
+            .or_else(|| self.exit.as_ref().and_then(ClearedCrossing::question))
+            .or_else(|| self.early.as_ref().and_then(|reaction| reaction.avoidance.question()))
+            .or_else(|| {
             let terminal = self.terminal.as_ref()?;
             terminal.avoidance.as_ref().and_then(Avoidance::question)
                 .or_else(|| terminal.sight.as_ref().map(SightBatch::queries))
@@ -252,6 +330,7 @@ impl ProjectileSettle {
                 self.terminal = self.advance_flight(core, id, solid, elapsed, horizon, budget)?;
                 self.started = true;
                 self.next_passage = 0;
+                self.next_approach = 0;
             }
             if let Some(hits) = &self.passages {
                 let hits = hits.for_flight(*ordinal);
@@ -267,6 +346,78 @@ impl ProjectileSettle {
                     }
                 }
             }
+            if self.terminal.is_none() {
+                if let Some(reaction) = &mut self.early {
+                    let entity = core.state.physical.entities.resolve(reaction.witness.key.animal)
+                        .ok_or(ExecutionError::Invariant)?;
+                    let _name = budget.reserve(entity.id.len())?;
+                    let target = entity.id.clone();
+                    let answer = geometry.take().ok_or(ExecutionError::UnfinishedOccurrence)?;
+                    let result = reaction.avoidance.step(core, &target, id, binding, answer, budget)?;
+                    if matches!(result, AvoidanceStep::Geometry) {
+                        return Ok(ProjectileSettleStep::Geometry);
+                    }
+                    let reaction = self.early.take().ok_or(ExecutionError::Invariant)?;
+                    let _pose = budget.reserve(match &result {
+                        AvoidanceStep::Duck(staged) => staged.id.len(),
+                        _ => 0,
+                    })?;
+                    let pose = match &result {
+                        AvoidanceStep::Duck(staged) => Some(staged.id.clone()),
+                        _ => None,
+                    };
+                    if !matches!(result, AvoidanceStep::Contact) {
+                        let now = core.state.physical.header.sim_time;
+                        let until = reaction.witness.duck.ok_or(ExecutionError::Invariant)?.until;
+                        core.physical().projectile_crossing(id, CrossingChange::Open(
+                            crate::projectile::ProjectileCrossing {
+                                body_id: target,
+                                body_life: reaction.witness.key.life,
+                                entered_at: now,
+                                pose_occurrence_id: pose,
+                                approach_until: Some(until),
+                            },
+                        ))?;
+                    }
+                    if let AvoidanceStep::Duck(staged) = result {
+                        self._reservation.resize(self._reservation.bytes().checked_add(staged.id.len())
+                            .ok_or(ExecutionError::Capacity)?)?;
+                        self.expected_passage = Some(staged.id.clone());
+                        return Ok(ProjectileSettleStep::Event(staged));
+                    }
+                }
+                if let Some(hits) = &self.approaches {
+                    let hits = hits.for_flight(*ordinal);
+                    while let Some(&witness) = hits.get(self.next_approach) {
+                        self.next_approach += 1;
+                        let Some(duck) = witness.duck.filter(|_| witness.at <= self.seconds) else {
+                            continue;
+                        };
+                        let physical = &core.state.physical;
+                        let flight = &physical.projectiles.flights.get(id).ok_or(ExecutionError::Invariant)?.flight;
+                        let now = physical.header.sim_time;
+                        let epsilon = core.state.installed.spatial.epsilon;
+                        let Some(body) = physical.entities.resolve(witness.key.animal).filter(|body| {
+                            body.physical_life() == Some(witness.key.life)
+                                && !early_duck::already_observed(flight, body)
+                                && body.world_position().is_some_and(|foot| distance(foot, duck.foot) <= epsilon)
+                        }) else {
+                            continue;
+                        };
+                        if duck.until < now || distance(flight.position, witness.origin) > epsilon {
+                            continue;
+                        }
+                        let _name = budget.reserve(body.id.len())?;
+                        let target = body.id.clone();
+                        let point = flight.position;
+                        let Some(avoidance) = Avoidance::prepare(core, &target, point, true, binding, budget)? else {
+                            continue;
+                        };
+                        self.early = Some(EarlyReaction { witness, avoidance });
+                        return Ok(ProjectileSettleStep::Geometry);
+                    }
+                }
+            }
             if let Some(terminal) = &mut self.terminal {
                 if let Some(next) =
                     terminal.step(core, binding, geometry.take(), event.take(), budget)?
@@ -277,7 +428,12 @@ impl ProjectileSettle {
                     let prior = self.terminal.take().ok_or(ExecutionError::Invariant)?;
                     // The projectile has already travelled to this boundary. Reuse
                     // its reached solid candidate and test the actual new bodies.
-                    self.terminal = Terminal::prepare_at(core, id, prior.solid.as_deref(), budget)?;
+                    let starts = if *ordinal < self.preexisting {
+                        self.fitted_motion_starts.as_slice()
+                    } else {
+                        &[]
+                    };
+                    self.terminal = Terminal::prepare_at(core, id, prior.solid.as_deref(), starts, budget)?;
                     continue;
                 }
                 self.terminal = None;
@@ -307,24 +463,54 @@ impl ProjectileSettle {
             .ok_or(ExecutionError::Invariant)?
             .flight;
         let at = state.header.sim_time;
-        let time_epsilon = core.state.installed.time_epsilon;
         let space_epsilon = core.state.installed.spatial.epsilon;
         let (point, travel) = flight.travel(elapsed);
+        let (starts, ray_start) = if elapsed > 0.0 {
+            (
+                self.fitted_motion_starts.as_slice(),
+                self.ray_started_at.ok_or(ExecutionError::Invariant)?,
+            )
+        } else {
+            (&[][..], at)
+        };
         let solid = solid.and_then(|hit| {
-            let hit_at = hit.fraction * horizon.min(flight.remaining_range / flight.speed);
-            (hit_at <= elapsed + time_epsilon)
+            // Compare on the world clock from the original ray, even if a
+            // body or another event shortened the committed interval.
+            let hit_at =
+                ray_start + horizon.min(flight.remaining_range / flight.speed) * hit.fraction;
+            (hit_at <= at)
                 .then(|| hit.collider_ids.iter().min())
                 .flatten()
         });
         let _solid_storage = budget.reserve(solid.map_or(0, String::len))?;
         let solid = solid.cloned();
         let after = flight.remaining_range - travel;
-        let source_exited = flight.source_exited || !state.entities.get(&flight.source_id)
+        let mut source_exited = true;
+        if let Some((source, origin)) = state.entities.get(&flight.source_id)
+            .filter(|source| initial_source(flight, source))
             .and_then(|source| Some((source, source.world_position()?)))
-            .is_some_and(|(source, origin)| {
-                source.physical_life() == Some(flight.source_life)
-                    && moving_point_contact(point, point, origin, origin, source.actual_extent()).is_some()
-            });
+        {
+            let extent = source.actual_extent();
+            source_exited = moving_point_contact(point, point, origin, origin, extent).is_none();
+            if source_exited {
+                let installed = &core.state.installed;
+                let manifest = &installed.manifest;
+                let height = source.ordinary_body_profile().height;
+                if let Some(fit) = active_fit(manifest, source).filter(|fit|
+                    distance(origin, point) <= fit.reach() * (height / fit.reference_height()) + space_epsilon
+                ) {
+                    let root = JointTransform::heading(origin, source.spatial.heading);
+                    let mut scratch = BodyFitScratch::default();
+                    let handle = state.entities.handle(&source.id).ok_or(ExecutionError::Invariant)?;
+                    let (prepared, frame) = scratch.sample(
+                        fit, height, root, fit_clock(starts, handle, fit, source, at), budget,
+                    )?;
+                    source_exited = prepared.with_equipment(fit.fitted_equipment(core.state, source))
+                        .first_contact_at(frame, [point, point], 0.0..=0.0, &mut core.journal.meters)?
+                        .is_none();
+                }
+            }
+        }
         core.physical().set_projectile_progress(
             id,
             crate::projectile::FlightPosition {
@@ -334,7 +520,7 @@ impl ProjectileSettle {
                 source_exited,
             },
         )?;
-        Terminal::prepare_at(core, id, solid.as_deref(), budget)
+        Terminal::prepare_at(core, id, solid.as_deref(), starts, budget)
     }
 }
 
@@ -343,17 +529,23 @@ impl Terminal {
         core: &mut CoreMutation<'_>,
         id: &str,
         solid: Option<&str>,
+        starts: &[FittedMotionStart],
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         let state = &core.state.physical;
         let flight = &state.projectiles.flights.get(id).ok_or(ExecutionError::Invariant)?.flight;
         let point = flight.position;
         let space_epsilon = core.state.installed.spatial.epsilon;
+        let installed = &core.state.installed;
+        let manifest = &installed.manifest;
         let mut body = None;
+        let mut fitted = None;
+        let mut scratch = BodyFitScratch::default();
+        let mut failure = None;
         let mut tested = 0;
         state
             .bodies
-            .any_body(point, state.bodies.maximum_extent() + space_epsilon, |handle| {
+            .any_body(point, manifest.maximum_fit_reach(state.bodies.maximum_extent()) + space_epsilon, |handle| {
                 let Some(candidate) = state.entities.resolve(handle).filter(|entry| {
                     entry.actively_participates()
                         && (entry.actor.is_some() || entry.practice_target.is_some())
@@ -364,8 +556,41 @@ impl Terminal {
                     return false;
                 };
                 let extent = candidate.actual_extent();
-                if launch_overlap(flight, candidate, origin, extent) {
+                let fit = active_fit(manifest, candidate);
+                if launch_overlap(flight, candidate, origin, extent)
+                    || fit.is_some() && initial_source(flight, candidate)
+                {
                     return false;
+                }
+                if solid.is_some_and(|other| candidate.id.as_str() >= other)
+                    || body.is_some_and(|prior: &Entity| candidate.id >= prior.id)
+                {
+                    return false;
+                }
+                if let Some(fit) = fit {
+                    let height = candidate.ordinary_body_profile().height;
+                    if distance(origin, point) > fit.reach() * (height / fit.reference_height()) + space_epsilon {
+                        return false;
+                    }
+                    let root = JointTransform::heading(origin, candidate.spatial.heading);
+                    let clock = fit_clock(starts, handle, fit, candidate, state.header.sim_time);
+                    let hit = scratch.sample(fit, height, root, clock, budget)
+                        .and_then(|(prepared, frame)| {
+                            prepared.with_equipment(fit.fitted_equipment(core.state, candidate))
+                                .first_contact_at(frame, [point, point], 0.0..=0.0, &mut core.journal.meters)
+                        });
+                    return match hit {
+                        Ok(Some(hit)) => {
+                            body = Some(candidate);
+                            fitted = Some((&candidate.ordinary_body_profile().id, hit, root, height, clock));
+                            false
+                        }
+                        Ok(None) => false,
+                        Err(error) => {
+                            failure = Some(error);
+                            true
+                        }
+                    };
                 }
                 let low = Point {
                     y: origin.y - space_epsilon,
@@ -376,21 +601,23 @@ impl Terminal {
                     height: extent.height + space_epsilon * 2.0,
                 };
                 tested += 1;
-                if moving_point_contact(point, point, low, low, expanded).is_some()
-                    && solid.is_none_or(|other| candidate.id.as_str() < other)
-                    && body.is_none_or(|prior: &Entity| candidate.id < prior.id)
-                {
+                if moving_point_contact(point, point, low, low, expanded).is_some() {
                     body = Some(candidate);
+                    fitted = None;
                 }
                 // Stable ties require the whole admitted local candidate set.
                 false
             });
+        if let Some(error) = failure {
+            return Err(error);
+        }
         core.journal.meters.charge(&[(WorkUnit::Tests, tested)])?;
         let terminal = if body.is_some() || solid.is_some() || flight.remaining_range <= space_epsilon {
             let _storage = budget.reserve(
                 size_of::<Terminal>()
                     + 2 * id.len()
                     + body.map_or(0, |entry| entry.id.len())
+                    + fitted.map_or(0, |(profile, ..)| profile.len())
                     + solid.map_or(0, |entry| entry.len()),
             )?;
             Some(Self {
@@ -398,7 +625,11 @@ impl Terminal {
                 body: body.map(|entry| entry.id.clone()),
                 solid: solid.map(str::to_owned),
                 body_life: body.and_then(Entity::physical_life),
+                fitted: fitted.map(|(profile, hit, root, height, clock)| FittedTerminal {
+                    profile: profile.clone(), hit, root, height, clock,
+                }),
                 hit: false,
+                glanced: false,
                 seen: false,
                 saw_selected: false,
                 next_practice_witness: 0,
@@ -414,6 +645,8 @@ impl Terminal {
                 loss: 0.0,
                 raw_injury: 0.0,
                 prevented_injury: 0.0,
+                penetration_depth: None,
+                wear_entry: None,
                 expected: None,
                 _storage,
             })
@@ -447,7 +680,8 @@ impl Terminal {
                     crate::projectile::ProjectileCrossing {
                         body_id: body.into(),
                         body_life: self.body_life.ok_or(ExecutionError::Invariant)?,
-                        pose_occurrence_id: expected,
+                        pose_occurrence_id: Some(expected),
+                        approach_until: None,
                         entered_at,
                     },
                 ))?;
@@ -463,6 +697,7 @@ impl Terminal {
                     match avoidance.step(core, body, &self.shot, binding, answer, budget)? {
                         AvoidanceStep::Geometry => return Ok(Some(ProjectileSettleStep::Geometry)),
                         AvoidanceStep::Contact => {}
+                        AvoidanceStep::SeenWithoutDuck => return Err(ExecutionError::Invariant),
                         AvoidanceStep::Duck(staged) => {
                             self.avoidance = None;
                             self.phase = Phase::DuckSettled;
@@ -475,7 +710,7 @@ impl Terminal {
                 } else {
                     let point = core.state.physical.projectiles.flights.get(&self.shot)
                         .ok_or(ExecutionError::Invariant)?.flight.position;
-                    self.avoidance = Avoidance::prepare(core, body, point, binding, budget)?;
+                    self.avoidance = Avoidance::prepare(core, body, point, false, binding, budget)?;
                     if self.avoidance.is_some() {
                         return Ok(Some(ProjectileSettleStep::Geometry));
                     }
@@ -675,22 +910,147 @@ impl Terminal {
                         .body_policy
                         .as_ref()
                         .map(|body| body.value());
-                    let injury = flight.injury * flight.injury_factor()
-                        * resistance
+                    let impact_effect = flight.injury * flight.injury_factor();
+                    let injury = impact_effect * resistance
                         * scar_factor(policy, entry, ScarEffect::IncomingInjury);
+                    let final_blow = flight.can_finish(entry);
+                    if crate::contact::review::protects_downed_from_harm(
+                        &core.state.installed, entry, final_blow,
+                    ) {
+                        self.raw_injury = injury;
+                        self.prevented_injury = injury;
+                        self.before = Some(before);
+                        self.after = before;
+                        self.phase = Phase::Physical;
+                        continue;
+                    }
                     let storage = budget.reserve(entry.id.len() + self.shot.len())?;
                     let id = entry.id.clone();
-                    let final_blow = flight.can_finish(entry);
-                    let direction = Point { x: -flight.direction.x, y: -flight.direction.y, z: -flight.direction.z };
-                    let defense = crate::contact::guard::apply_contact(core, &id, direction, injury)?;
+                    let travel = flight.direction;
+                    let direction = Point { x: -travel.x, y: -travel.y, z: -travel.z };
+                    let installed = core.state.installed.clone();
+                    let mut incoming = injury;
+                    let anatomy = if let Some(fitted) = &self.fitted {
+                        let fit = installed.manifest.fit_for(&fitted.profile)
+                            .ok_or(ExecutionError::Invariant)?;
+                        let outer = fit.shapes().get(fitted.hit.surface)
+                            .ok_or(ExecutionError::Invariant)?;
+                        if outer.guard {
+                            let stopped = crate::contact::guard::apply_fitted_contact(
+                                core, &id, direction, fitted.hit.geometry.normal, injury,
+                            )?;
+                            self.raw_injury = injury;
+                            if let Some(defense) = stopped {
+                                self.prevented_injury = defense.prevented;
+                                self.glanced = defense.glanced;
+                            }
+                            self.before = Some(before);
+                            self.after = before;
+                            self.phase = Phase::Physical;
+                            drop(storage);
+                            continue;
+                        }
+                        let worn_hit = fit.is_worn_surface(fitted.hit.surface);
+                        let ammunition = installed.retained.items.get(&flight.ammunition.id)
+                            .filter(|definition| definition.pin == flight.ammunition)
+                            .and_then(|definition| definition.ammunition.as_ref())
+                            .ok_or(ExecutionError::Invariant)?;
+                        let rules = crate::contact::regional::policy(
+                            installed.body_policy.as_ref().map(|rule| rule.value()),
+                        );
+                        let mut tissue = fitted.hit;
+                        let mut penetration = None;
+                        if worn_hit || ammunition.penetration_per_harm.zip(rules).is_some() {
+                            let length = flight.remaining_range.min(2.0 * fit.reach() *
+                                (fitted.height / fit.reference_height()));
+                            let mut scratch = BodyFitScratch::default();
+                            let (pose, frame) = scratch.sample(fit, fitted.height, fitted.root, fitted.clock, budget)?;
+                            let effect = ammunition.penetration_per_harm.map_or(0.0, |factor| impact_effect * factor);
+                            let mut traversed_wear = 0.0;
+                            let residual = if worn_hit {
+                                use crate::contact::material::{self, WearContact};
+                                let selected = material::active_wear(core.state, entry)
+                                    .ok_or(ExecutionError::Invariant)?;
+                                match material::worn_contact(
+                                    selected.material, &pose, frame, fitted.hit, travel,
+                                    length, effect, &mut core.journal.meters,
+                                )? {
+                                    WearContact::Stopped { glanced } => {
+                                        self.raw_injury = injury;
+                                        self.prevented_injury = injury;
+                                        self.glanced = glanced;
+                                        self.before = Some(before);
+                                        self.after = before;
+                                        self.phase = Phase::Physical;
+                                        drop(storage);
+                                        continue;
+                                    }
+                                    WearContact::Tissue { entry, travelled, effect: remaining } => {
+                                        tissue = entry;
+                                        self.wear_entry = Some((tissue.surface, tissue.geometry.point, tissue.local_point));
+                                        traversed_wear = travelled;
+                                        incoming *= remaining / effect;
+                                        remaining
+                                    }
+                                }
+                            } else {
+                                effect
+                            };
+                            if let Some(rules) = rules.filter(|_| ammunition.penetration_per_harm.is_some()) {
+                                let depth = crate::contact::material::penetration_depth(
+                                    &pose, frame, tissue, travel,
+                                    length - traversed_wear,
+                                    residual, rules, budget, &mut core.journal.meters,
+                                )?;
+                                self.penetration_depth = Some(depth);
+                                penetration = Some(crate::contact::regional::Penetration {
+                                    depth, entry_diameter: 2.0 * tissue.frame.radius,
+                                });
+                            }
+                        }
+                        let tissue_surface = fit.shapes().get(tissue.surface)
+                            .ok_or(ExecutionError::Invariant)?;
+                        Some((&tissue_surface.region, tissue.local_point, penetration))
+                    } else {
+                        None
+                    };
+                    let defense = if anatomy.is_none() {
+                        crate::contact::guard::apply_contact(core, &id, direction, incoming)?
+                    } else {
+                        crate::contact::guard::Defense { prevented: 0.0, injury: incoming }
+                    };
+                    let delivered = if let Some((region, point, penetration)) = anatomy {
+                        crate::contact::regional::resolve(
+                            core, &id, &self.shot,
+                            crate::contact::regional::RegionalImpact {
+                                region,
+                                point,
+                                harm: defense.injury,
+                                form: if penetration.is_some() {
+                                    crate::contact::regional::ImpactForm::Penetrating
+                                } else {
+                                    crate::contact::regional::ImpactForm::Blunt
+                                },
+                                penetration,
+                            },
+                            budget,
+                        )?
+                    } else {
+                        defense.injury
+                    };
                     self.raw_injury = injury;
-                    self.prevented_injury = defense.prevented;
-                    self.injury = Some(HealthChangeCursor::combat(
-                        core, &id, defense.injury, &self.shot, final_blow, budget,
-                    )?);
-                    drop(storage);
+                    self.prevented_injury = (injury - delivered).max(0.0);
                     self.before = Some(before);
-                    self.hit = true;
+                    self.after = before;
+                    self.hit = delivered > 0.0;
+                    if self.hit {
+                        self.injury = Some(HealthChangeCursor::combat(
+                            core, &id, delivered, &self.shot, final_blow, budget,
+                        )?);
+                    } else {
+                        self.phase = Phase::Physical;
+                    }
+                    drop(storage);
                     continue;
                 }
                 self.hit = flight.practice
@@ -714,10 +1074,23 @@ impl Terminal {
             let direction = flight.direction;
             let result = if self.hit {
                 "hit"
+            } else if self.glanced {
+                "glanced"
             } else if self.body.is_some() || self.solid.is_some() {
                 "stopped"
             } else {
                 "missed"
+            };
+            let fitted = if let (Phase::System, Some(fitted)) = (self.phase, &self.fitted) {
+                let fit = installed.manifest.fit_for(&fitted.profile)
+                    .ok_or(ExecutionError::Invariant)?;
+                let surface = fit.shapes().get(fitted.hit.surface)
+                    .ok_or(ExecutionError::Invariant)?;
+                let digest = installed.manifest.fit_digest(&fitted.profile)
+                    .ok_or(ExecutionError::Invariant)?;
+                Some((fit, surface, digest, fitted.hit))
+            } else {
+                None
             };
             let _work = budget.reserve(
                 4096 + 6
@@ -725,7 +1098,8 @@ impl Terminal {
                         + flight.action_id.len()
                         + flight.source_id.len()
                         + self.body.as_ref().map_or(0, String::len)
-                        + self.solid.as_ref().map_or(0, String::len)),
+                        + self.solid.as_ref().map_or(0, String::len)
+                        + fitted.map_or(0, |(_, surface, digest, _)| surface.key.len() + surface.region.len() + digest.len())),
             )?;
             let data = |fields: &[(&str, EventScalar)]| -> IndexMap<String, EventScalar> {
                 fields
@@ -782,6 +1156,8 @@ impl Terminal {
                     }
                     let clause = if self.hit {
                         &words.contact_hit
+                    } else if self.glanced {
+                        &words.contact_glanced
                     } else {
                         &words.contact_stopped
                     };
@@ -845,6 +1221,43 @@ impl Terminal {
                     }
                     if let Some(life) = self.body_life {
                         fields.insert("contactLife".into(), number(life as f64));
+                    }
+                    if let Some((fit, surface, digest, hit)) = fitted {
+                        let local = hit.local_point;
+                        let contact = hit.geometry;
+                        fields.extend(data(&[
+                            ("combatFit", string(digest)),
+                            ("contactSurface", string(&surface.key)),
+                            ("contactRegion", string(&surface.region)),
+                            ("contactX", number(contact.point.x)),
+                            ("contactY", number(contact.point.y)),
+                            ("contactZ", number(contact.point.z)),
+                            ("contactLocalX", number(local.x)),
+                            ("contactLocalY", number(local.y)),
+                            ("contactLocalZ", number(local.z)),
+                            ("contactNormalX", number(contact.normal.x)),
+                            ("contactNormalY", number(contact.normal.y)),
+                            ("contactNormalZ", number(contact.normal.z)),
+                        ]));
+                        if let Some(depth) = self.penetration_depth {
+                            fields.insert("penetrationDepth".into(), number(depth));
+                        }
+                        if fit.is_worn_surface(hit.surface) {
+                            fields.insert("wearableContact".into(), EventScalar::Boolean(true));
+                            if let Some((region_index, point, local)) = self.wear_entry {
+                                let body_surface = fit.shapes().get(region_index).ok_or(ExecutionError::Invariant)?;
+                                fields.extend(data(&[
+                                    ("bodyEntrySurface", string(&body_surface.key)),
+                                    ("bodyEntryRegion", string(&body_surface.region)),
+                                    ("bodyEntryX", number(point.x)),
+                                    ("bodyEntryY", number(point.y)),
+                                    ("bodyEntryZ", number(point.z)),
+                                    ("bodyEntryLocalX", number(local.x)),
+                                    ("bodyEntryLocalY", number(local.y)),
+                                    ("bodyEntryLocalZ", number(local.z)),
+                                ]));
+                            }
+                        }
                     }
                     if let Some(before) = self.before {
                         fields.insert("healthBefore".into(), number(before));
@@ -965,7 +1378,7 @@ impl Terminal {
                     {
                         let profile = installed.attributes.get(&watch.attribute.id)
                             .filter(|entry| entry.pin() == &watch.attribute)
-                            .and_then(|entry| entry.value().practice.as_ref())
+                            .and_then(|entry| entry.value().coaching())
                             .ok_or(ExecutionError::Invariant)?;
                         Some(EventEmissionIntent {
                             event_type: "coaching-observed".into(),

@@ -188,6 +188,9 @@ impl PhysicalMutation<'_> {
             self.close_body_crossings(id, life)?;
             self.set_local_pose(id, None, None)?;
         }
+        if !incapacitate && self.regional_injuries(id)?.is_some() {
+            self.replace_regional_injuries(id, None)?;
+        }
         let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
         let fall = match &entity.placement {
             Some(Placement::World { support_surface_id: None, .. }) => {
@@ -404,6 +407,52 @@ impl PhysicalMutation<'_> {
         self.state.bodies.refresh(&self.state.entities, id)?;
         Ok(())
     }
+    pub(crate) fn record_regional_injury(
+        &mut self, id: &str, injury: crate::contact::regional::Injury, pulse_at: Option<f64>,
+    ) -> Result<(), ExecutionError> {
+        use crate::contact::regional::Injuries;
+        if self.regional_injuries(id)?.is_some_and(|book| book.active.iter().any(|entry| entry.cause == injury.cause)) {
+            return Ok(());
+        }
+        self.journal.reserve(injury.heap_bytes().ok_or(ExecutionError::Capacity)? + size_of_val(&injury))?;
+        let mut next = self.copy_regional_injuries(id)?.unwrap_or(Injuries {
+            active: Vec::new(), pulse_at: None, suspended_at: None,
+        });
+        next.pulse_at = next.pulse_at.or(pulse_at);
+        next.active.try_reserve(1).map_err(|_| ExecutionError::Capacity)?;
+        next.active.push(injury);
+        self.replace_regional_injuries(id, Some(next))
+    }
+
+    fn regional_injuries(&self, id: &str) -> Result<Option<&crate::contact::regional::Injuries>, ExecutionError> {
+        Ok(self.state.entities.get(id).and_then(|entity| entity.actor.as_ref())
+            .ok_or(ExecutionError::MissingActor)?.injuries.as_ref())
+    }
+
+    pub(crate) fn copy_regional_injuries(&mut self, id: &str) -> Result<Option<crate::contact::regional::Injuries>, ExecutionError> {
+        let bytes = self.regional_injuries(id)?.map_or(Some(0), HeapBytes::heap_bytes)
+            .ok_or(ExecutionError::Capacity)?;
+        self.journal.reserve(bytes)?;
+        Ok(self.regional_injuries(id)?.cloned())
+    }
+
+    pub(crate) fn replace_regional_injuries(
+        &mut self, id: &str, next: Option<crate::contact::regional::Injuries>,
+    ) -> Result<(), ExecutionError> {
+        let handle = self.state.entities.handle(id).ok_or(ExecutionError::MissingEntity)?;
+        self.journal.reserve(2 * size_of::<Undo>() + 2 * size_of::<PhysicalChange>() + id.len())?;
+        let key = UndoKey::Injuries(handle.slot, handle.generation);
+        let first = self.journal.first(&key)?;
+        let stored = &mut self.state.entities.resolve_mut(handle)
+            .and_then(|entry| entry.actor.as_mut()).ok_or(ExecutionError::Invariant)?
+            .injuries;
+        let before = std::mem::replace(stored, next);
+        if first { self.journal.retain(key, Undo::Injuries { entity: handle, before })?; }
+        self.state.entities.settle_operational_memory(handle, &mut self.journal.reservation, false)?;
+        self.journal.change(PhysicalChange::Contribution { entity_id: id.to_owned() })?;
+        Ok(())
+    }
+
     pub(crate) fn add_death_scar(&mut self, id: &str, scar: &str) -> Result<(), ExecutionError> {
         let handle = self
             .state

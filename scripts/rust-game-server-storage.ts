@@ -7,7 +7,7 @@ import {
 import { STOCK_TRANSFER_LIMITS } from '../packages/domain/src/stock-transfer.js';
 import type { AssetIndex } from '@open-legend/assets';
 import { createHash } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -43,6 +43,8 @@ import { receivedCurrentOwnerTables } from '../apps/server/src/received-record-r
 import { receivedOwnershipAuditSql } from '../apps/server/src/received-value-ownership.js';
 import { retainedEvidenceRowSql } from '../apps/server/src/retained-evidence-selection.js';
 import { readAssetConfiguration, readAssetIndex } from '../apps/server/src/asset-configuration.js';
+import { createAssetResolver } from '../apps/server/src/asset-runtime.js';
+import type { CombatFitReference } from '../packages/domain/src/world-modules.js';
 import { RESTORED_HISTORY_POSITION_TABLES } from '../apps/server/src/history-residency.js';
 import {
   AUTOSAVE_DEFAULTS,
@@ -295,6 +297,7 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
       if (!selected) throw new Error('The selected opening is empty.');
       const world = selected.state.world;
       return {
+        combatFitReferences: world.moduleManifest.combatFits ?? [],
         navigation: includeNavigation
           ? {
               map: spatialMap(world),
@@ -321,6 +324,51 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
   }
 }
 
+async function prepareCombatFits(
+  references: readonly CombatFitReference[],
+  index: AssetIndex,
+  localFitDirectory?: string,
+) {
+  if (references.length === 0) return [];
+  const decode = (bytes: Uint8Array) =>
+    new TextDecoder('utf-8', {
+      fatal: true,
+      ignoreBOM: true,
+    }).decode(bytes);
+  if (localFitDirectory) {
+    return Promise.all(
+      references.map(async (fit) => {
+        // A disposable package can carry its own immutable exports. Derive the
+        // file name from the pin and use the same exact-byte check as a release.
+        if (!/^[a-f0-9]{64}$/.test(fit.sha256)) throw new Error('Invalid combat fit digest.');
+        const bytes = await readFile(join(localFitDirectory, `${fit.sha256}.json`));
+        if (createHash('sha256').update(bytes).digest('hex') !== fit.sha256)
+          throw new Error(`Packaged combat fit differs for ${fit.bodyProfile}.`);
+        return { sha256: fit.sha256, source: decode(bytes) };
+      }),
+    );
+  }
+  const resolver = await createAssetResolver({ index, publicOnly: true });
+  const combatFits: { sha256: string; source: string }[] = [];
+  try {
+    for (const fit of references) {
+      const reference = resolver.reference(fit.assetPath);
+      if (reference.boundary !== 'runtime' || reference.sha256 !== fit.sha256)
+        throw new Error(`Missing selected combat fit for ${fit.bodyProfile}: ${fit.assetPath}`);
+      const asset = await resolver(fit.assetPath);
+      try {
+        const source = decode(await readFile(asset.path));
+        combatFits.push({ sha256: fit.sha256, source });
+      } finally {
+        await asset.release();
+      }
+    }
+  } finally {
+    await resolver.close();
+  }
+  return combatFits;
+}
+
 /** Export the exact current schema, or a complete release from one prepared read-only cut.
  * With no opening URL, write schema only and make no database connection. */
 export async function writeRustGameServerStorage(
@@ -328,6 +376,7 @@ export async function writeRustGameServerStorage(
   openingUrl?: string,
   browserAssetIndex?: string | AssetIndex,
   includeNavigation = false,
+  localFitDirectory?: string,
 ) {
   const storage = JSON.stringify(await storageSchema());
   if (openingUrl) {
@@ -336,7 +385,15 @@ export async function writeRustGameServerStorage(
       typeof browserAssetIndex === 'object' ? browserAssetIndex : readAssetIndex(browserAssetIndex),
       readAssetConfiguration(),
     ]);
-    const definitions = JSON.stringify(artifacts.definitions);
+    const combatFits = await prepareCombatFits(
+      artifacts.combatFitReferences,
+      assetIndex,
+      localFitDirectory,
+    );
+    const definitions = JSON.stringify({
+      ...artifacts.definitions,
+      definitions: { ...artifacts.definitions.definitions, combatFits },
+    });
     const view = JSON.stringify(artifacts.view);
     const cognition = JSON.stringify(artifacts.cognition);
     const assets = JSON.stringify(assetIndex);

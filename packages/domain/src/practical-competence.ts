@@ -23,21 +23,25 @@ import type {
 /** Trusted finite-release consumer; authored names/numbers live in the installed definition.
  * docs/projects/authored-stats-tech-design.md#owners-and-data-flow */
 export interface PracticeProfile {
-  coachingEligibility: { communication: 'spoken'; manualWork: boolean };
+  coaching?: PracticeCoaching;
   presentation: PracticePresentation;
   family: DefinitionPin;
   independentReleases: number;
-  coachedReleases: number;
-  missReduction: number;
+  missReduction?: number;
+  spread?: PracticeSpread;
   windupSeconds: number;
-  feedbackSeconds: number;
-  communicationRange: number;
   laneMargin: number;
   practiceLabel: string;
-  coachingLabel: string;
   scope: string;
   guidance: string;
   improvedText: string;
+}
+export interface PracticeSpread {
+  quickRadiusDegrees: [number, number];
+  settledRadiusDegrees: [number, number];
+  settlingSeconds: number;
+  excellentFactor: number;
+  poorFactor: number;
 }
 export interface PracticePresentation {
   ranks: [string, string];
@@ -53,10 +57,20 @@ export interface PracticePresentation {
   laneUnsafe: string;
   practiceDescription: string;
   practiceActivityLabel: string;
-  coachingActivityLabel: string;
   selectedTool: string;
   missingTool: string;
-  targetChance: string;
+  targetChance?: string;
+}
+export interface PracticeCoaching {
+  eligibility: { communication: 'spoken'; manualWork: boolean };
+  coachedReleases: number;
+  feedbackSeconds: number;
+  communicationRange: number;
+  label: string;
+  presentation: CoachingPresentation;
+}
+export interface CoachingPresentation {
+  coachingActivityLabel: string;
   receiveLabel: string;
   giveLabel: string;
   feedbackDescription: string;
@@ -77,7 +91,21 @@ export function practiceText(
   key: Exclude<keyof PracticePresentation, 'ranks'>,
   values: Readonly<Record<string, string | number>> = {},
 ): string {
-  return profile.presentation[key].replace(/\{([a-zA-Z]+)\}/g, (match, name: string) =>
+  return renderPracticeText(profile.presentation[key] ?? '', values);
+}
+
+export function coachingText(
+  profile: PracticeCoaching,
+  key: keyof CoachingPresentation,
+  values: Readonly<Record<string, string | number>> = {},
+): string {
+  return renderPracticeText(profile.presentation[key], values);
+}
+function renderPracticeText(
+  template: string,
+  values: Readonly<Record<string, string | number>>,
+): string {
+  return template.replace(/\{([a-zA-Z]+)\}/g, (match, name: string) =>
     Object.hasOwn(values, name) ? String(values[name]) : match,
   );
 }
@@ -131,8 +159,8 @@ export interface PracticeView {
   starting: boolean;
   releases: number;
   independentRequired: number;
-  coachedRequired: number;
-  coached: boolean;
+  coachedRequired?: number;
+  coached?: boolean;
   scope: string;
   effect: string;
   rankLabel: string;
@@ -159,7 +187,9 @@ export function practiceValue(
 export function hasEarnedPractice(progress: PracticeProgress, profile: PracticeProfile): boolean {
   return (
     progress.releases.length >= profile.independentReleases ||
-    (!!progress.coaching && progress.releases.length >= profile.coachedReleases)
+    (!!profile.coaching &&
+      !!progress.coaching &&
+      progress.releases.length >= profile.coaching.coachedReleases)
   );
 }
 export function initializePractice(
@@ -221,7 +251,9 @@ export function handlingAccuracy(
   const accuracy = tool.rangedWeapon!.accuracy;
   return {
     accuracy:
-      competence === 1 ? accuracy + definition!.practice!.missReduction * (1 - accuracy) : accuracy,
+      competence === 1
+        ? accuracy + (definition?.practice?.missReduction ?? 0) * (1 - accuracy)
+        : accuracy,
     ...(competence === undefined ? {} : { competence }),
     ...(definition ? { definition } : {}),
   };
@@ -250,11 +282,12 @@ export function practiceStatusFrom(
             starting: p.starting === 1,
             releases: p.releases.length,
             independentRequired: profile.independentReleases,
-            coachedRequired: profile.coachedReleases,
-            coached: !!p.coaching,
+            ...(profile.coaching
+              ? { coachedRequired: profile.coaching.coachedReleases, coached: !!p.coaching }
+              : {}),
             scope: profile.scope,
             effect: practiceText(profile, 'effect', {
-              missReductionPercent: profile.missReduction * 100,
+              missReductionPercent: (profile.missReduction ?? 0) * 100,
             }),
             rankLabel: practiceRank(profile, value),
             progressText: practiceText(profile, 'progress', {
@@ -340,7 +373,7 @@ export function creditCoaching(
   events: WorldEvent[],
 ): void {
   const progress = learner.actor?.practice?.[definition.id];
-  if (!progress || progress.coaching) return;
+  if (!definition.practice?.coaching || !progress || progress.coaching) return;
   const before = competenceValue(learner.actor!, definition);
   progress.coaching = support;
   changed(world, learner, progress);
@@ -407,21 +440,33 @@ export function practiceLaneProblem(
   range: number,
   profile: PracticeProfile,
 ): Outcome | null {
-  const margin = profile.laneMargin;
   const eye = interactionAnchor(world, actor),
     aim = baseRangedTargetPoint(world, target);
-  if (distance(eye, aim) > range)
-    return outcome(false, 'out-of-reach', profile.presentation.laneOutOfReach);
-  const from = worldPosition(actor),
-    to = worldPosition(target),
-    length = distance(from, to);
+  const length = distance(eye, aim);
+  if (length > range) return outcome(false, 'out-of-reach', profile.presentation.laneOutOfReach);
+  const spread = profile.spread
+    ? length *
+      Math.tan((profile.spread.quickRadiusDegrees[0] * profile.spread.poorFactor * Math.PI) / 180)
+    : 0;
+  const margin = profile.laneMargin + spread;
+  const from = worldPosition(actor);
+  const groundLength = distance(from, worldPosition(target));
   if (!hasLineOfSight(world, eye, aim))
     return outcome(false, 'blocked-lane', profile.presentation.laneBlocked);
-  for (const entity of nearbyBodyEntities(world, from, length + margin, true)) {
+  for (const entity of nearbyBodyEntities(world, from, groundLength + margin, true)) {
     chargeWork({ tests: 1 });
     if (entity.id === actor.id || !entity.actor?.alive) continue;
     const body = bodyProfile(entity);
-    if (crossesBody(eye, aim, worldPosition(entity), body.radius + margin, body.height))
+    const foot = worldPosition(entity);
+    if (
+      crossesBody(
+        eye,
+        aim,
+        { ...foot, y: foot.y - spread },
+        body.radius + margin,
+        body.height + 2 * spread,
+      )
+    )
       return outcome(false, 'blocked-lane', profile.presentation.laneUnsafe);
   }
   return null;
@@ -464,31 +509,31 @@ function crossesBody(
   }
   return enter <= exit;
 }
-export function validatePracticeProfile(definition: AttributeDefinition): void {
-  const p = definition.practice;
-  if (
-    !p ||
-    !hasRecordFields(p.coachingEligibility, ['communication', 'manualWork']) ||
-    p.coachingEligibility.communication !== 'spoken' ||
-    typeof p.coachingEligibility.manualWork !== 'boolean' ||
-    !hasRecordFields(p.presentation, [
-      'ranks',
-      'unavailableRank',
-      'effect',
-      'progress',
-      'authoredStarting',
-      'evidenceHeading',
-      'evidenceItem',
-      'evidenceFallback',
-      'laneOutOfReach',
-      'laneBlocked',
-      'laneUnsafe',
-      'practiceDescription',
-      'practiceActivityLabel',
+const practiceLabelText = (s: unknown): s is string =>
+  typeof s === 'string' && s.trim().length > 0 && s.length <= 1000;
+function validCoaching(coaching: PracticeCoaching | undefined, independentReleases: number) {
+  return (
+    !!coaching &&
+    hasRecordFields(coaching, [
+      'eligibility',
+      'coachedReleases',
+      'feedbackSeconds',
+      'communicationRange',
+      'label',
+      'presentation',
+    ]) &&
+    hasRecordFields(coaching.eligibility, ['communication', 'manualWork']) &&
+    coaching.eligibility.communication === 'spoken' &&
+    typeof coaching.eligibility.manualWork === 'boolean' &&
+    Number.isSafeInteger(coaching.coachedReleases) &&
+    coaching.coachedReleases > 0 &&
+    coaching.coachedReleases <= independentReleases &&
+    [coaching.feedbackSeconds, coaching.communicationRange].every(
+      (n) => Number.isFinite(n) && n > 0,
+    ) &&
+    practiceLabelText(coaching.label) &&
+    hasRecordFields(coaching.presentation, [
       'coachingActivityLabel',
-      'selectedTool',
-      'missingTool',
-      'targetChance',
       'receiveLabel',
       'giveLabel',
       'feedbackDescription',
@@ -502,7 +547,86 @@ export function validatePracticeProfile(definition: AttributeDefinition): void {
       'coachCompleteResult',
       'cancelResult',
       'endedEvent',
-    ]) ||
+    ]) &&
+    Object.values(coaching.presentation).every(
+      (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 1600,
+    )
+  );
+}
+
+function validSpread(spread: PracticeSpread | undefined): boolean {
+  return (
+    !!spread &&
+    hasRecordFields(spread, [
+      'quickRadiusDegrees',
+      'settledRadiusDegrees',
+      'settlingSeconds',
+      'excellentFactor',
+      'poorFactor',
+    ]) &&
+    Array.isArray(spread.quickRadiusDegrees) &&
+    Array.isArray(spread.settledRadiusDegrees) &&
+    spread.quickRadiusDegrees.length === 2 &&
+    spread.settledRadiusDegrees.length === 2 &&
+    Number.isFinite(spread.settlingSeconds) &&
+    spread.settlingSeconds > 0 &&
+    Number.isFinite(spread.excellentFactor) &&
+    spread.excellentFactor > 0 &&
+    spread.excellentFactor <= 1 &&
+    Number.isFinite(spread.poorFactor) &&
+    spread.poorFactor >= 1 &&
+    spread.quickRadiusDegrees.every(
+      (quick, rank) =>
+        Number.isFinite(quick) &&
+        quick * spread.poorFactor < 90 &&
+        Number.isFinite(spread.settledRadiusDegrees[rank]) &&
+        spread.settledRadiusDegrees[rank]! > 0 &&
+        spread.settledRadiusDegrees[rank]! < quick,
+    ) &&
+    spread.quickRadiusDegrees[1] < spread.quickRadiusDegrees[0] &&
+    spread.settledRadiusDegrees[1] < spread.settledRadiusDegrees[0]
+  );
+}
+export function validatePracticeProfile(definition: AttributeDefinition): void {
+  const p = definition.practice;
+  if (
+    !p ||
+    !hasRecordFields(
+      p,
+      [
+        'presentation',
+        'family',
+        'independentReleases',
+        'windupSeconds',
+        'laneMargin',
+        'practiceLabel',
+        'scope',
+        'guidance',
+        'improvedText',
+      ],
+      ['coaching', 'missReduction', 'spread'],
+    ) ||
+    !hasRecordFields(
+      p.presentation,
+      [
+        'ranks',
+        'unavailableRank',
+        'effect',
+        'progress',
+        'authoredStarting',
+        'evidenceHeading',
+        'evidenceItem',
+        'evidenceFallback',
+        'laneOutOfReach',
+        'laneBlocked',
+        'laneUnsafe',
+        'practiceDescription',
+        'practiceActivityLabel',
+        'selectedTool',
+        'missingTool',
+      ],
+      ['targetChance'],
+    ) ||
     !Array.isArray(p.presentation.ranks) ||
     p.presentation.ranks.length !== 2 ||
     !Object.values(p.presentation)
@@ -518,17 +642,14 @@ export function validatePracticeProfile(definition: AttributeDefinition): void {
     !Number.isSafeInteger(p.family.version) ||
     p.family.version < 1 ||
     typeof p.family.digest !== 'string' ||
-    ![p.independentReleases, p.coachedReleases].every((n) => Number.isSafeInteger(n) && n > 0) ||
-    p.coachedReleases > p.independentReleases ||
-    !Number.isFinite(p.missReduction) ||
-    p.missReduction < 0 ||
-    p.missReduction >= 1 ||
-    ![p.windupSeconds, p.feedbackSeconds, p.communicationRange, p.laneMargin].every(
-      (n) => Number.isFinite(n) && n > 0,
-    ) ||
-    ![p.practiceLabel, p.coachingLabel, p.scope, p.guidance, p.improvedText].every(
-      (s) => typeof s === 'string' && s.trim().length > 0 && s.length <= 1000,
-    )
+    !Number.isSafeInteger(p.independentReleases) ||
+    p.independentReleases <= 0 ||
+    ![p.windupSeconds, p.laneMargin].every((n) => Number.isFinite(n) && n > 0) ||
+    ![p.practiceLabel, p.scope, p.guidance, p.improvedText].every(practiceLabelText) ||
+    (Object.hasOwn(p, 'missReduction') &&
+      (!Number.isFinite(p.missReduction) || p.missReduction! < 0 || p.missReduction! >= 1)) ||
+    (Object.hasOwn(p, 'coaching') && !validCoaching(p.coaching, p.independentReleases)) ||
+    (Object.hasOwn(p, 'spread') && (p.missReduction !== undefined || !validSpread(p.spread)))
   )
     throw new Error('Invalid finite practice consumer.');
   requireWork(
@@ -571,15 +692,16 @@ export function validatePractice(world: WorldState): void {
           (s) => !validReleaseSupport(world, entity.id, definition.practice!.family, s),
         ) ||
         (progress.coaching &&
-          ![
-            progress.coaching.eventId,
-            progress.coaching.coachId,
-            progress.coaching.observationEventId,
-            progress.coaching.coachEvidenceId,
-            progress.coaching.learnerEvidenceId,
-            progress.coaching.observed.eventId,
-            progress.coaching.observed.occurrenceId,
-          ].every(isSafeRecordId)) ||
+          (!definition.practice!.coaching ||
+            ![
+              progress.coaching.eventId,
+              progress.coaching.coachId,
+              progress.coaching.observationEventId,
+              progress.coaching.coachEvidenceId,
+              progress.coaching.learnerEvidenceId,
+              progress.coaching.observed.eventId,
+              progress.coaching.observed.occurrenceId,
+            ].every(isSafeRecordId))) ||
         entity.actor?.attributes?.[id]
       )
         throw new Error('Invalid current competence support.');

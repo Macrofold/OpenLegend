@@ -2,6 +2,7 @@
 //! Placement owns each attachment's position. The structure records its use.
 mod boundary;
 pub mod construction;
+pub(crate) mod build;
 pub(crate) mod family;
 pub mod gate;
 pub mod impact;

@@ -277,7 +277,8 @@ pub(crate) fn approach_to(
             from: actor
                 .supported_position()
                 .ok_or(ExecutionError::InvalidPosition)?,
-            body: (*profile).clone(),
+            body: actor.travel_body_profile().into_owned(),
+            source_interaction_height: profile.interaction_height,
             target_position,
             target_support: target.supported_position(),
             reach,

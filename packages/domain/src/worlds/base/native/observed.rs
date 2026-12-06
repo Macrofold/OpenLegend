@@ -253,6 +253,7 @@ pub enum AnimationKind {
 #[serde(rename_all = "kebab-case")]
 pub enum AnimationPhase {
     Windup,
+    Active,
     Recovery,
 }
 

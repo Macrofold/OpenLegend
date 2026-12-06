@@ -345,7 +345,7 @@ impl NativeWorldSession {
         queries.routes = vec![RouteQuery::Surface {
             from: proposal.origin.clone(),
             to: candidate.point.clone(),
-            body: entity.body_profile().into_owned(),
+            body: entity.travel_body_profile().into_owned(),
         }];
         let scope =
             binding(&state.physical, actor, key.generation, &self.budget).map_err(failure)?;
@@ -439,14 +439,13 @@ impl NativeWorldSession {
             NavigationPhase::Direct { scope, queries, .. } => {
                 queries.validate_answers(&answer).map_err(failure)?;
                 if !current
-                    || binding(
+                    || !scope.is_current(
                         &state.physical,
                         &read.actor,
                         self.session.operational_generation(),
                         &self.budget,
                     )
                     .map_err(failure)?
-                    .key != scope.key
                 {
                     read.phase = NavigationPhase::Done;
                     return Ok(false);

@@ -181,36 +181,40 @@ void AOpenLegendPlayer::ResetWorldHover()
     HoverText=FText::GetEmpty(); bHoverShortcut=false;
 }
 
+bool AOpenLegendPlayer::IsPointerOverWorld() const
+{
+    const auto* Client = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+    // On opening or returning to a window Slate can have a cursor position before it has a hovered widget.
+    const auto& CursorPath = FSlateApplication::Get().GetCursorUser()->GetLastWidgetsUnderCursor();
+    return Client && CursorPath.IsValid() && CursorPath.GetLastWidget().Pin() == Client->GetGameViewportWidget();
+}
+
 void AOpenLegendPlayer::UpdateWorldHover()
 {
     FVector2D Cursor,Screen;
-    if (!Hud || !CanUseWorldControls() || !Steering.CanControl() || OrbitCursor || ContextPopup.IsValid() || !ReadPickCursor(Cursor,Screen))
+    if (!Hud || !CanUseWorldControls() || !Steering.CanControl() || OrbitCursor || ContextPopup.IsValid()
+        || !IsPointerOverWorld() || !ReadPickCursor(Cursor,Screen))
     { ResetWorldHover(); return; }
-    const auto* Client = GetWorld()->GetGameViewport();
-    // On opening or returning to a window Slate can have a cursor position before it has a hovered widget.
-    const auto& CursorPath = FSlateApplication::Get().GetCursorUser()->GetLastWidgetsUnderCursor();
-    if (!Client || !CursorPath.IsValid() || CursorPath.GetLastWidget().Pin() != Client->GetGameViewportWidget())
-    {
-        ResetWorldHover();
-        return;
-    }
     const bool bShowAim = Attack && Attack->ShowsControls();
     const bool bMovedAim = bShowAim && (!LastWorldAimCursor || *LastWorldAimCursor != Cursor);
+    const bool bCacheBody = bShowAim && !Attack->HasShotSpread();
+    const bool bReadAimBody = bMovedAim && bCacheBody;
+    if (bMovedAim) LastWorldAimCursor = Cursor;
+    else if (!bShowAim) LastWorldAimCursor.Reset();
+    if (!bCacheBody) LastWorldAim.Reset();
     TOptional<FSelectionHit> AimHit;
-    if (bMovedAim)
+    if (bReadAimBody)
     {
-        LastWorldAimCursor = Cursor;
-        AimHit = TraceSelection(Cursor);
-        const auto Aim = AimHit ? AimFromHit(*AimHit) : TOptional<FOpenLegendAim>{};
+        FVector RayStart, RayDirection;
+        const bool bFitted = Attack->HasPreparedPointStrike() && Scene && Scene->HasFittedCombat()
+            && DeprojectScreenPositionToWorld(Cursor.X, Cursor.Y, RayStart, RayDirection);
+        AimHit = bFitted ? TraceFittedSelection(Cursor, RayStart, RayDirection) : TraceSelection(Cursor);
+        const auto Aim = AimHit ? AimFromHit(*AimHit, Cursor) : TOptional<FOpenLegendAim>{};
+        if (Aim) Attack->RememberPreparedPoint(*Aim);
         // Crossing open ground on the way to a button keeps the selected body.
         // A deliberate viewport attack can still aim at a point.
         if (!LastWorldAim || !LastWorldAim->bLiving || (Aim && Aim->bLiving))
             LastWorldAim = Aim;
-    }
-    else if (!bShowAim && LastWorldAimCursor)
-    {
-        LastWorldAimCursor.Reset();
-        LastWorldAim.Reset();
     }
     WorldPointer=HoverCanvas->GetCachedGeometry().AbsoluteToLocal(Screen);
     bWorldPointer=true;
@@ -226,7 +230,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
     if (Now<NextHover && Shortcut==bLastHoverModifier) return;
     bLastHoverModifier=Shortcut;
     NextHover=Now+.08;
-    const auto Hit=bMovedAim ? MoveTemp(AimHit) : TraceSelection(Cursor);
+    const auto Hit=bReadAimBody ? MoveTemp(AimHit) : TraceSelection(Cursor);
     const auto Body=Hit && !Hit->Contact.IsEmpty() ? Scene->CurrentContact(Hit->Contact) : nullptr;
     if (!Body) {ResetWorldHover();return;}
     const FString Meaning=Shortcut ? PrimaryMeaning(Body) : FString();

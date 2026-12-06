@@ -167,10 +167,20 @@ pub struct PracticePresentation {
     pub lane_unsafe: String,
     pub practice_description: String,
     pub practice_activity_label: String,
-    pub coaching_activity_label: String,
     pub selected_tool: String,
     pub missing_tool: String,
-    pub target_chance: String,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub target_chance: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CoachingPresentation {
+    pub coaching_activity_label: String,
     pub receive_label: String,
     pub give_label: String,
     pub feedback_description: String,
@@ -189,23 +199,106 @@ pub struct PracticePresentation {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PracticeProfile {
-    pub coaching_eligibility: CoachingEligibility,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub coaching: Option<PracticeCoaching>,
     pub presentation: PracticePresentation,
     pub family: DefinitionPin,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub independent_releases: u64,
-    #[serde(deserialize_with = "deserialize_safe_integer")]
-    pub coached_releases: u64,
-    pub miss_reduction: f64,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub miss_reduction: Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub spread: Option<PracticeSpread>,
     pub windup_seconds: f64,
-    pub feedback_seconds: f64,
-    pub communication_range: f64,
     pub lane_margin: f64,
     pub practice_label: String,
-    pub coaching_label: String,
     pub scope: String,
     pub guidance: String,
     pub improved_text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PracticeCoaching {
+    pub eligibility: CoachingEligibility,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub coached_releases: u64,
+    pub feedback_seconds: f64,
+    pub communication_range: f64,
+    pub label: String,
+    pub presentation: CoachingPresentation,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PracticeSpread {
+    pub quick_radius_degrees: [f64; 2],
+    pub settled_radius_degrees: [f64; 2],
+    pub settling_seconds: f64,
+    pub excellent_factor: f64,
+    pub poor_factor: f64,
+}
+
+impl PracticeSpread {
+    pub(crate) fn valid(&self) -> bool {
+        let [quick, practiced_quick] = self.quick_radius_degrees;
+        let [settled, practiced_settled] = self.settled_radius_degrees;
+        settled.is_finite()
+            && practiced_settled > 0.0
+            && practiced_settled < settled
+            && settled < quick
+            && practiced_settled < practiced_quick
+            && practiced_quick < quick
+            && self.maximum_degrees() < 90.0
+            && self.settling_seconds.is_finite()
+            && self.settling_seconds > 0.0
+            && self.excellent_factor > 0.0
+            && self.excellent_factor <= 1.0
+            && self.poor_factor >= 1.0
+    }
+
+    /// Largest authored cone across ranks, settle time and timing outcomes.
+    pub(crate) fn maximum_degrees(&self) -> f64 {
+        self.quick_radius_degrees[0] * self.poor_factor
+    }
+}
+
+impl PracticeProfile {
+    pub(crate) fn valid(&self) -> bool {
+        self.independent_releases > 0
+            && self.windup_seconds.is_finite()
+            && self.windup_seconds > 0.0
+            && self.lane_margin.is_finite()
+            && self.lane_margin > 0.0
+            && self
+                .miss_reduction
+                .is_none_or(|reduction| (0.0..1.0).contains(&reduction))
+            && self
+                .spread
+                .as_ref()
+                .is_none_or(|spread| self.miss_reduction.is_none() && spread.valid())
+            && self.coaching.as_ref().is_none_or(|coaching| {
+                coaching.coached_releases > 0
+                    && coaching.coached_releases <= self.independent_releases
+                    && coaching.feedback_seconds.is_finite()
+                    && coaching.feedback_seconds > 0.0
+                    && coaching.communication_range.is_finite()
+                    && coaching.communication_range > 0.0
+                    && coaching.eligibility.communication == "spoken"
+            })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -267,6 +360,12 @@ pub struct AttributeDefinition {
         skip_serializing_if = "Option::is_none"
     )]
     pub reservoir: Option<Reservoir>,
+}
+
+impl AttributeDefinition {
+    pub(crate) fn coaching(&self) -> Option<&PracticeCoaching> {
+        self.practice.as_ref()?.coaching.as_ref()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

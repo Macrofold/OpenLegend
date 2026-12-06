@@ -55,7 +55,7 @@ impl MoveAdvanceCursor {
                     self.phase = Phase::Done;
                     return Ok(Progress::Complete);
                 }
-                let distance = core.state.installed.movement_speed(actor)? * self.seconds;
+                let distance = core.state.installed.movement_speed_at(actor, core.state.physical.header.sim_time - self.seconds)? * self.seconds;
                 self.start_motion(core, distance, Phase::PositiveMotion)?;
                 return self.drive(core, None);
             }
@@ -207,6 +207,7 @@ impl MoveAdvanceCursor {
                 &output.definition_id,
                 output.quantity,
                 false,
+                None,
             )?;
             outputs.push(ActivityOutput {
                 port: output.definition_id.clone(),

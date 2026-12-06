@@ -337,8 +337,10 @@ pub(crate) enum ActionHoldKey {
     HearthInput(usize),
     BoundaryInput(usize),
     StructuralTool(usize),
+    AssemblyInput(usize),
     ManufactureTool(usize),
     Projectile(usize),
+    Treatment(usize),
 }
 
 impl ActionHoldKey {
@@ -354,8 +356,14 @@ impl ActionHoldKey {
         if action.is_structural_impact() {
             return Some((1, Self::StructuralTool));
         }
+        if let Some(work) = action.assembly_work.as_ref() {
+            return Some((work.lots.len(), Self::AssemblyInput));
+        }
         if let Some(tools) = action.manufacture_tools.as_ref().filter(|tools| !tools.is_empty()) {
             return Some((tools.len(), Self::ManufactureTool));
+        }
+        if action.injury_treatment.as_ref().is_some_and(|work| work.stock.is_some()) {
+            return Some((1, Self::Treatment));
         }
         action.is_projectile_action().then_some((1, Self::Projectile))
     }
@@ -366,8 +374,10 @@ impl ActionHoldKey {
             Self::HearthInput(index) => hearth_hold_id(action, *index),
             Self::BoundaryInput(index) => format!("{action}:boundary-input:{index}"),
             Self::StructuralTool(_) => format!("{action}:structural-tool"),
+            Self::AssemblyInput(index) => format!("{action}:assembly-input:{index}"),
             Self::ManufactureTool(index) => manufacture_hold_id(action, *index),
             Self::Projectile(_) => crate::projectile::hold_id(action),
+            Self::Treatment(index) => format!("{action}:treatment:{index}"),
         }
     }
 }
@@ -534,6 +544,11 @@ pub(crate) fn install(
         } else if let Some(work) = action.boundary_impact.as_deref() {
             work.intent.tool_id == *item_id && work.tool == *definition && value.amount == 1.0
                 && value.id == ActionHoldKey::StructuralTool(0).id(&action.id)
+        } else if let Some(work) = action.assembly_work.as_ref() {
+            work.lots.iter().enumerate().any(|(index, lot)| {
+                lot.item_id == *item_id && lot.definition == *definition && lot.quantity as f64 == value.amount
+                    && value.id == ActionHoldKey::AssemblyInput(index).id(&action.id)
+            })
         } else if let Some(tools) = action
             .manufacture_tools
             .as_ref()
@@ -549,6 +564,9 @@ pub(crate) fn install(
             action.ammo_item_id.as_deref() == Some(item_id.as_str())
                 && aim.ammunition == *definition && value.amount == 1.0
                 && value.id == aim.reservation_id && value.id == crate::projectile::hold_id(&action.id)
+        } else if let Some(stock) = action.injury_treatment.as_ref().and_then(|work| work.stock.as_ref()) {
+            stock.item == *item_id && stock.definition == *definition && value.amount == 1.0
+                && value.id == ActionHoldKey::Treatment(0).id(&action.id)
         } else {
             return Err(InstallError::UnsupportedFamily(
                 "active resource reservation",

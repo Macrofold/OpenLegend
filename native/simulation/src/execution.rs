@@ -124,6 +124,21 @@ enum OccurrencePhase {
 struct PendingOccurrence {
     token: OccurrenceToken,
     phase: OccurrencePhase,
+    strike_interceptor: Option<StrikeInterceptor>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct StrikeInterceptor {
+    pub body: EntityHandle,
+    pub life: u64,
+}
+
+impl PendingOccurrence {
+    fn owns(&self, event: &crate::events::WorldEvent) -> bool {
+        self.token.id == event.id
+            && Some(self.token.order) == event.order
+            && self.token.sequence == event.sequence
+    }
 }
 
 pub(crate) struct StagedOccurrence {
@@ -824,6 +839,7 @@ impl CoreMutation<'_> {
                 + action_id.len()
                 + result.heap_bytes().ok_or(ExecutionError::Capacity)?,
         )?;
+        self.end_active_contact(actor_id, action_id)?;
         self.physical().finish_semantic_work(actor_id, action_id)?;
         crate::combat_encounters::end_owned(self, actor_id, action_id)?;
         // Source finishPlanAction publishes this behavior change even when an
@@ -1002,11 +1018,30 @@ impl CoreMutation<'_> {
         self.journal.sensory_cursor = through;
         Ok(())
     }
-    /// Allocate in source order before any receiver can allocate its own source
-    /// IDs. Only an already acquired parent's native reactions may nest events.
     pub(crate) fn stage_event(
         &mut self,
         intent: EventEmissionIntent,
+    ) -> Result<StagedOccurrence, ExecutionError> {
+        self.stage_occurrence(intent, None)
+    }
+
+    /// Bind the actual recipient of an intercepted strike to this occurrence.
+    /// The live action still owns its intended target. The pending journal
+    /// releases this proof with the occurrence and never exposes it as event data.
+    pub(crate) fn stage_intercepted_strike(
+        &mut self,
+        intent: EventEmissionIntent,
+        actual: StrikeInterceptor,
+    ) -> Result<StagedOccurrence, ExecutionError> {
+        self.stage_occurrence(intent, Some(actual))
+    }
+
+    /// Allocate in source order before any receiver can allocate its own source
+    /// IDs. Only an already acquired parent's native reactions may nest events.
+    fn stage_occurrence(
+        &mut self,
+        intent: EventEmissionIntent,
+        strike_interceptor: Option<StrikeInterceptor>,
     ) -> Result<StagedOccurrence, ExecutionError> {
         if self
             .journal
@@ -1057,6 +1092,7 @@ impl CoreMutation<'_> {
         self.journal.pending.push(PendingOccurrence {
             token: token.clone(),
             phase: OccurrencePhase::Acquiring,
+            strike_interceptor,
         });
         self.journal.next_occurrence = next;
         Ok(StagedOccurrence {
@@ -1072,11 +1108,18 @@ impl CoreMutation<'_> {
     /// original when historical outcomes are cold; a past event is no negative
     /// lookup proof merely because its active scope is complete.
     pub(crate) fn owns_pending_occurrence(&self, event: &crate::events::WorldEvent) -> bool {
-        self.journal.pending.iter().any(|pending| {
-            pending.token.id == event.id
-                && Some(pending.token.order) == event.order
-                && pending.token.sequence == event.sequence
-        })
+        self.journal.pending.iter().any(|pending| pending.owns(event))
+    }
+
+    /// The event currently staging or acquiring its personal evidence owns
+    /// this proof. A nested event cannot reuse its parent's recipient.
+    pub(crate) fn strike_interceptor_life(&self, event: &crate::events::WorldEvent) -> Option<u64> {
+        let pending = self.journal.pending.last()?;
+        let actual = pending.strike_interceptor.filter(|_| pending.owns(event))?;
+        let body = self.state.physical.entities.resolve(actual.body)?;
+        (event.target_id.as_deref() == Some(body.id.as_str())
+            && body.physical_life() == Some(actual.life))
+        .then_some(actual.life)
     }
     pub(crate) fn acquired_occurrence(
         &mut self,
@@ -1246,6 +1289,7 @@ enum UndoKey {
     Remains(usize, u64),
     PendingDeath(usize, u64),
     Scar(usize, u64, String),
+    Injuries(usize, u64),
     Contacts(usize, u64),
     Placement(usize, u64),
     Flight(usize, u64),
@@ -1355,6 +1399,7 @@ enum Undo {
     Gate(Box<structures::GateUndo>),
     StructureEdit(structures::EditUndo),
     StructureTopology(structures::TopologyUndo),
+    StructureScene(Option<Arc<crate::assembly::scene::StructureScene>>),
     Gift(crate::handover::GiftUndo),
     ProjectileLaunch {
         id: String,
@@ -1526,6 +1571,10 @@ enum Undo {
         before: Option<(usize, f64)>,
         root_present: bool,
     },
+    Injuries {
+        entity: EntityHandle,
+        before: Option<crate::contact::regional::Injuries>,
+    },
     Contacts {
         entity: EntityHandle,
         before: IndexMap<String, crate::reception::ContactEpisode>,
@@ -1550,6 +1599,7 @@ enum Undo {
         action_id: String,
         before: f64,
         ready: Option<bool>,
+        ready_at: Option<f64>,
     },
     CombatReady {
         entity: EntityHandle,
@@ -2075,6 +2125,7 @@ impl PhysicalJournal {
                 }
                 Undo::StructureEdit(patch) => patch.restore(state, &mut self.reservation)?,
                 Undo::StructureTopology(patch) => patch.restore(state, &mut self.reservation)?,
+                Undo::StructureScene(before) => state.structures = before,
                 Undo::CoachingEpisode {id,before,present} => {
                     let removed=crate::install::CoachingState::row_bytes(&id,state.coaching.records.get(&id)).ok_or(ExecutionError::Capacity)?;
                     let added=crate::install::CoachingState::row_bytes(&id,before.as_ref().map(|(_,e)|e)).ok_or(ExecutionError::Capacity)?;
@@ -2294,6 +2345,12 @@ impl PhysicalJournal {
                     state.entities.settle_operational_memory(handle, &mut self.reservation, true)?;
                     state.bodies.refresh(&state.entities, &id)?;
                 }
+                Undo::Injuries { entity, before } => {
+                    state.entities.resolve_mut(entity)
+                        .and_then(|entry| entry.actor.as_mut())
+                        .ok_or(ExecutionError::Invariant)?.injuries = before;
+                    state.entities.settle_operational_memory(entity, &mut self.reservation, true)?;
+                }
                 Undo::Scar {
                     entity,
                     key,
@@ -2456,6 +2513,7 @@ impl PhysicalJournal {
                     action_id,
                     before,
                     ready,
+                    ready_at,
                 } => {
                     let action = state
                         .entities
@@ -2466,7 +2524,9 @@ impl PhysicalJournal {
                         .ok_or(ExecutionError::Invariant)?;
                     action.remaining_seconds = before;
                     if let Some(ready) = ready {
-                        action.ranged.as_mut().ok_or(ExecutionError::Invariant)?.ready = ready;
+                        let aim = action.ranged.as_mut().ok_or(ExecutionError::Invariant)?;
+                        aim.ready = ready;
+                        aim.ready_at = ready_at;
                     }
                 }
                 Undo::CombatReady { entity, before } => {
@@ -3551,15 +3611,9 @@ impl PhysicalMutation<'_> {
         else {
             return Err(ExecutionError::InvalidPosition);
         };
-        let dx = point.x - before.x;
-        let dz = point.z - before.z;
-        let heading = movement.and_then(|m| m.heading).unwrap_or_else(|| {
-            if dx.hypot(dz) > 1e-8 {
-                crate::spatial::atan2(dx, dz)
-            } else {
-                entity.spatial.heading
-            }
-        });
+        let heading = movement
+            .and_then(|m| m.heading)
+            .unwrap_or_else(|| crate::movement::travel_heading(*before, point, entity.spatial.heading));
         let steps = movement.map_or(1, |m| m.steps);
         let next_revision = revision
             .checked_add(steps)

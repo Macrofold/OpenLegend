@@ -173,6 +173,7 @@ impl VisibilityBatch {
                 &receiver.actor_id,
                 core.state.installed.event_disclosure.value(),
                 receiver.native_contact,
+                receiver.require_target_sight,
             )?;
             let batch = SightBatch::prepare(
                 &core.state.physical,
@@ -538,6 +539,7 @@ impl EventCursor {
         )?;
         let event = &self.begun.as_ref().ok_or_else(invalid)?.event;
         let rules = core.state.installed.occurrence_rules.value();
+        let intercepted = core.strike_interceptor_life(event).is_some();
         self.receivers
             .try_reserve_exact(count)
             .map_err(|_| ExecutionError::Capacity)?;
@@ -606,6 +608,9 @@ impl EventCursor {
                 actor_id: id.clone(),
                 modality,
                 native_contact,
+                // Owning the strike does not authorize knowing a different
+                // body that crossed its path outside the attacker's sight.
+                require_target_sight: intercepted && event.actor_id.as_deref() == Some(id),
             });
         }
         self.begun.as_mut().ok_or_else(invalid)?.event.audience = self

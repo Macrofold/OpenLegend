@@ -3,6 +3,7 @@
 
 use crate::{
     activity::{ActivityDetail, ActivityFact, ActivityScalar, ActivityView},
+    narration::display_number,
     spatial::distance,
     state::Point,
     text::JsText,
@@ -64,6 +65,7 @@ struct StatusWords<'a> {
 struct StrikeWords<'a> {
     name: &'a str,
     attack_name: &'a str,
+    fitted_attack: &'a str,
     approach_name: &'a str,
     approach_prefix: &'a str,
     approach_suffix: &'a str,
@@ -126,6 +128,9 @@ pub struct StrikeRead {
     pub(crate) work_seconds: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) recovery_seconds: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) swing_seconds: Option<f64>,
+    // Ordinary strikes keep their effective chance, including the default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) accuracy: Option<f64>,
 }
@@ -356,15 +361,24 @@ pub(crate) fn shared_name(
     )
 }
 
-impl From<crate::contact::ContactRead<'_>> for StrikeRead {
-    fn from(strike: crate::contact::ContactRead<'_>) -> Self {
+impl StrikeRead {
+    pub(crate) fn for_actor(
+        strike: crate::contact::ContactRead<'_>,
+        state: &crate::simulation::SimulationState,
+        actor: &crate::state::Entity,
+    ) -> Self {
+        let fitted = state.installed.manifest.fit_for_body(actor)
+            .and_then(|fit| fit.strike(strike.id))
+            .map(|(_, fit)| fit)
+            .filter(|fit| fit.matches(strike.kind));
         Self {
-            damage: strike.damage,
+            damage: strike.preview_damage(&state.installed, actor, state.physical.header.sim_time),
             range: strike.range,
             approach_range: strike.approach_range,
             work_seconds: strike.work_seconds,
             recovery_seconds: strike.recovery_seconds,
-            accuracy: strike.accuracy,
+            swing_seconds: fitted.map(|fit| fit.seconds),
+            accuracy: fitted.is_none().then_some(strike.accuracy.unwrap_or(1.0)),
         }
     }
 }
@@ -478,16 +492,18 @@ pub fn format(
         OrdinaryAction::Strike(strike) => {
             let display = &words.strike;
             if let Some(strike) = strike {
-                facts.push(fact(display.attack_name, contact_attack_description(strike)?.into()));
-                let approach = number(strike.approach_range.unwrap_or(strike.range))?;
-                facts.push(fact(
-                    display.approach_name,
-                    format!(
-                        "{}{approach}{}",
-                        display.approach_prefix, display.approach_suffix
-                    )
-                    .into(),
-                ));
+                facts.push(fact(display.attack_name, contact_attack_description(strike)?));
+                if strike.swing_seconds.is_none() {
+                    let approach = number(strike.approach_range.unwrap_or(strike.range))?;
+                    facts.push(fact(
+                        display.approach_name,
+                        format!(
+                            "{}{approach}{}",
+                            display.approach_prefix, display.approach_suffix
+                        )
+                        .into(),
+                    ));
+                }
             }
             purpose.unwrap_or_else(|| display.name.into())
         }
@@ -570,7 +586,7 @@ fn number(value: f64) -> Option<String> {
 }
 
 /// Format a checked single weapon offer with the same installed names,
-/// hunting labels and nominal attack facts as the ordinary strike view.
+/// hunting labels and attack facts as the ordinary strike view.
 pub(crate) fn equipped_strike_offer(
     equipment: &JsText,
     weapon: &crate::state::Named,
@@ -595,7 +611,7 @@ pub(crate) fn equipped_strike_offer(
         offer.push_text(description);
     }
     offer.push_str(" ");
-    offer.push_str(&contact_attack_description(strike)?);
+    offer.push_text(&contact_attack_description(strike)?);
     Some(offer)
 }
 
@@ -683,7 +699,7 @@ pub(crate) fn ranged_offer(
     display.push_text(&substitute_fields(
         ranged.shot,
         &[
-            ("damage", TextRef::Unicode(&number(facts.damage)?)),
+            ("damage", TextRef::Unicode(&display_number(facts.damage, false).ok()?)),
             ("range", TextRef::Unicode(&number(facts.range)?)),
             ("steadiness", TextRef::Unicode(&number((facts.steadiness * 100.0).round())?)),
             ("speed", TextRef::Unicode(&number(facts.flight_speed)?)),
@@ -693,16 +709,31 @@ pub(crate) fn ranged_offer(
     Some(display)
 }
 
-fn contact_attack_description(strike: StrikeRead) -> Option<String> {
+fn contact_attack_description(strike: StrikeRead) -> Option<JsText> {
+    use crate::text::{TextRef, substitute_fields};
+
+    let damage = display_number(strike.damage, false).ok()?;
+    let recovery = strike.recovery_seconds.unwrap_or_default();
+    if let Some(swing) = strike.swing_seconds {
+        return Some(substitute_fields(
+            words()?.strike.fitted_attack,
+            &[
+                ("damage", TextRef::Unicode(&damage)),
+                ("prepare", TextRef::Unicode(&number(strike.work_seconds)?)),
+                ("swing", TextRef::Unicode(&number(swing)?)),
+                ("recovery", TextRef::Unicode(&number(recovery)?)),
+            ],
+        ));
+    }
+    let accuracy = strike.accuracy?;
     let attack = attack_words()?;
-    let damage = number(strike.damage)?;
-    let time = number(strike.work_seconds + strike.recovery_seconds.unwrap_or_default())?;
+    let time = number(strike.work_seconds + recovery)?;
     let range = number(strike.range)?;
-    let chance = number((strike.accuracy.unwrap_or(1.0) * 100.0 + 0.5).floor())?;
+    let chance = number((accuracy * 100.0 + 0.5).floor())?;
     Some(format!(
         "{damage}{}{time}{}{range}{}{chance}{}",
         attack.injury, attack.time, attack.reach, attack.chance
-    ))
+    ).into())
 }
 
 fn attack_words() -> Option<&'static AttackWords<'static>> {

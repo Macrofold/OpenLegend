@@ -95,7 +95,8 @@ impl NpcCandidateCursor {
         });
         let route = RouteQuery::Approach {
             from,
-            body: (*profile).clone(),
+            body: entity.travel_body_profile().into_owned(),
+            source_interaction_height: profile.interaction_height,
             target_position: position,
             target_support: support,
             reach: core

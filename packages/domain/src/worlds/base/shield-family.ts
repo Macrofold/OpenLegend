@@ -5,6 +5,7 @@ import { BASE_BINDING_MATERIAL } from './items.js';
 import { BASE_SHIELD_EQUIPMENT } from './equipment.js';
 import { BASE_GUARD_PROFILE, guardDescription } from './shield-defense.js';
 import { installRecipe } from '../../declarations.js';
+import type { FittedGuardBinding } from '../../world-modules.js';
 
 const rules = {
   woodQuantity: arms.shieldCandidate.inputs.find((input) => input.role === 'body')!.quantity,
@@ -153,4 +154,11 @@ export function installKnownShieldMethod(world: WorldState) {
     source: 'authored-world',
     profile: { id: world.profile.id, version: world.profile.version },
   }).recipe;
+}
+
+/** The first fitted wooden shield absorbs the modeled contact without
+ * transmitting harm. Ordinary shield variants keep their existing guard. */
+export function baseFittedShieldBinding(world: WorldState): FittedGuardBinding {
+  const shield = installKnownShieldMethod(world).outputs[0]!.definition;
+  return { item: { ...shield }, material: { glanceBelowCosine: 0.22 } };
 }

@@ -3,12 +3,13 @@
 
 use super::PublicArt;
 use super::SceneError;
-use crate::player_references::PlayerReferences;
+use crate::player_references::{CombatPoseStamp, PlayerReferences, PRIVATE_CURSOR_BYTES};
 use indexmap::IndexMap;
 use openlegend_simulation::{
     capture::{PlayerObservedBody, PlayerPerception, WitnessedContactMotion},
     host::{ByteBudget, ByteReservation},
     reception::{AttributeView, CarriedItem, FacetRole, ObservedPileItem, SensoryFacet},
+    runtime::{StationaryCombatPose, StationaryCombatSphere},
     state::{Named, Point},
     text::JsText,
     values::AttributeValue,
@@ -49,7 +50,96 @@ struct PreparedMotion {
 }
 
 impl PreparedContacts {
-    /// Fund only the optional overlays once the ordinary view has its budget.
+    /// Project only the bounded probes that passed all sight checks in the
+    /// captured world. The caller retains that cut until the final permit.
+    pub(crate) fn prepare_stationary_poses(
+        &mut self,
+        samples: &[StationaryCombatPose],
+        references: &PlayerReferences<'_>,
+    ) {
+        for sample in samples {
+            let Some(contact) = self.entities.get_mut(sample.contact_index) else {
+                continue;
+            };
+            let knot = sample.knot;
+            if contact.position != knot.origin
+                || contact.heading != knot.heading
+                || contact.observed_moving
+                || self
+                    .motion
+                    .binary_search_by_key(&sample.contact_index, |prepared| prepared.contact)
+                    .is_ok()
+            {
+                continue;
+            }
+            let before = self.custody.bytes();
+            let Some(bytes) = sample
+                .shapes
+                .len()
+                .checked_mul(size_of::<StationaryCombatSphere>())
+                .and_then(|bytes| bytes.checked_add(PRIVATE_CURSOR_BYTES))
+                .and_then(|bytes| bytes.checked_add(sample.fit_sha256.len()))
+                .and_then(|bytes| bytes.checked_add(sample.clip.len()))
+                .and_then(|bytes| {
+                    bytes.checked_add(sample.worn_appearance.as_ref().map_or(0, String::len))
+                })
+                .and_then(|bytes| bytes.checked_add(before))
+            else {
+                continue;
+            };
+            if self.custody.resize(bytes).is_err() {
+                continue;
+            }
+            let Some(reference) = references.seal_combat_pose(&CombatPoseStamp {
+                contact: &contact.id,
+                fit: &sample.fit_sha256,
+                clip: &sample.clip,
+                from: knot,
+                until: knot,
+                body_height: sample.body_height,
+                guard: false,
+            }) else {
+                let _ = self.custody.resize(before);
+                continue;
+            };
+            let mut shapes = Vec::new();
+            if shapes.try_reserve_exact(sample.shapes.len()).is_err() {
+                let _ = self.custody.resize(before);
+                continue;
+            }
+            shapes.extend_from_slice(&sample.shapes);
+            contact.combat_pose = Some(StationaryPoseView {
+                reference,
+                from: knot.at,
+                until: knot.at,
+                from_root: knot.origin,
+                until_root: knot.origin,
+                fit_sha256: sample.fit_sha256.clone(),
+                body_height: sample.body_height,
+                guard: false,
+                animation: StationaryPoseAnimation {
+                    clip: sample.clip.clone(),
+                    from_phase: knot.phase,
+                    until_phase: knot.phase,
+                    from_heading: knot.heading,
+                    until_heading: knot.heading,
+                },
+                shapes,
+            });
+            contact.worn_appearance = sample.worn_appearance.clone();
+        }
+    }
+
+    pub(crate) fn clear_stationary_poses(&mut self, samples: &[StationaryCombatPose]) {
+        for sample in samples {
+            if let Some(contact) = self.entities.get_mut(sample.contact_index) {
+                contact.combat_pose = None;
+                contact.worn_appearance = None;
+            }
+        }
+    }
+
+    /// Fund witnessed motion after the ordinary view has its budget.
     pub(crate) fn prepare_witnessed_motion(
         &mut self,
         read: &PlayerPerception<'_>,
@@ -175,6 +265,43 @@ struct StorageHint {
     revision: Option<u64>,
 }
 
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StationaryPoseAnimation {
+    clip: String,
+    from_phase: f64,
+    until_phase: f64,
+    from_heading: f64,
+    until_heading: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StationaryPoseView {
+    reference: String,
+    from: f64,
+    until: f64,
+    from_root: Point,
+    until_root: Point,
+    fit_sha256: String,
+    body_height: f64,
+    guard: bool,
+    animation: StationaryPoseAnimation,
+    shapes: Vec<StationaryCombatSphere>,
+}
+
+impl PartialEq for StationaryPoseView {
+    fn eq(&self, other: &Self) -> bool {
+        // An equivalent snapshot may carry a newly sealed nonce.
+        self.from == other.from
+            && self.from_root == other.from_root
+            && self.fit_sha256 == other.fit_sha256
+            && self.body_height == other.body_height
+            && self.animation == other.animation
+            && self.shapes == other.shapes
+    }
+}
+
 /// The exact ordinary `EntityView` fields backed by permitted capture families.
 #[derive(PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -209,6 +336,8 @@ pub struct ObservedEntity {
     observed_moving: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     witnessed_motion: Option<Arc<WitnessedContactMotion>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    combat_pose: Option<StationaryPoseView>,
     position: Point,
     #[serde(skip_serializing_if = "Option::is_none")]
     position_measured_at: Option<f64>,
@@ -217,6 +346,8 @@ pub struct ObservedEntity {
     #[serde(skip_serializing_if = "Option::is_none")]
     assembly: Option<ObservedAssembly>,
     appearance: JsText,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    worn_appearance: Option<String>,
     radius: f64,
     body_size: BodySize,
     action_animation: Option<ObservedActionAnimation>,
@@ -479,6 +610,7 @@ fn project_contact(
         health,
         observed_moving,
         witnessed_motion: None,
+        combat_pose: None,
         position: body.position,
         position_measured_at: (row.ground_playback_target || kind.as_ref() == "animal")
             .then(|| received.pose_support.as_ref().map(|support| support.pose_measured_through))
@@ -487,6 +619,7 @@ fn project_contact(
         heading: body.heading,
         assembly,
         appearance: body.appearance.clone(),
+        worn_appearance: None,
         radius: body.radius,
         body_size: BodySize {
             width: body.radius * 2.0,
@@ -581,7 +714,8 @@ impl EntityFields<'_> {
             "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
             "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
             "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-            "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
+            "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
+            "wornAppearance"=>worn_appearance,"assembly"=>assembly,
             "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
             "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
             "communicationReference"=>communication_reference,"trade"=>trade,
@@ -605,7 +739,8 @@ impl Serialize for EntityFields<'_> {
           "identity"=>identity,"attentionPreference"=>attention_preference,"bodyPlan"=>body_plan,
           "icon"=>icon,"art"=>art,"storage"=>storage,"portrait"=>portrait,"attributes"=>attributes,"health"=>health,
           "description"=>description,"quantity"=>quantity,"heat"=>heat,"bodyState"=>body_state,
-          "witnessedMotion"=>witnessed_motion,"positionMeasuredAt"=>position_measured_at,
+          "witnessedMotion"=>witnessed_motion,"combatPose"=>combat_pose,"positionMeasuredAt"=>position_measured_at,
+          "wornAppearance"=>worn_appearance,"assembly"=>assembly,
           "contents"=>contents,"observedCarried"=>observed_carried,"canTalk"=>can_talk,
           "talkRequiresAi"=>talk_requires_ai,"talkUnavailableReason"=>talk_unavailable_reason,
           "communicationReference"=>communication_reference,"trade"=>trade,

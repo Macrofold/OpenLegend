@@ -1,6 +1,7 @@
+import { assetRevisionKey, type AssetRevisionReference } from '@open-legend/assets';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ASSET_TABLES } from './asset-repository.js';
+import { ASSET_TABLES, AssetRepository } from './asset-repository.js';
 import type { AssetConfiguration } from './asset-configuration.js';
 import { PostgresDatabase } from './postgres.js';
 import { signAssetAuthorityToken } from './asset-storage.js';
@@ -53,6 +54,78 @@ export async function openAssetAuthority(
 
 const INSERT_ROWS = 200;
 
+async function insertAssetRows(
+  game: SqlDatabase,
+  table: (typeof ASSET_TABLES)[number],
+  rows: Record<string, unknown>[],
+) {
+  const first = rows[0];
+  if (!first) return;
+  const columns = Object.keys(first);
+  const tuple = `(${columns.map(() => '?').join(',')})`;
+  for (let start = 0; start < rows.length; start += INSERT_ROWS) {
+    const batch = rows.slice(start, start + INSERT_ROWS);
+    await game
+      .prepare(
+        `INSERT INTO ${table} (${columns.join(',')}) VALUES ${batch.map(() => tuple).join(',')}`,
+      )
+      .run(...batch.flatMap((row) => columns.map((column) => row[column])));
+  }
+}
+
+/** Copy one permitted release into a fresh preview database. Its saved world
+ * binds the release separately. Reuse the authority's current restriction and
+ * withdrawal records, without importing its publication history or other art. */
+export async function copyPreviewArtwork(
+  source: PostgresDatabase,
+  preview: SqlDatabase,
+  reference: AssetRevisionReference,
+  accountId: string,
+): Promise<void> {
+  const snapshot = await source.readTransaction(async () => {
+    const { record, dependencies } = await new AssetRepository(source).permittedRevisionClosure(
+      reference,
+      { accountId },
+    );
+    const keys = [record, ...dependencies].map((asset) => assetRevisionKey(asset.reference));
+    const domains = `EXISTS (SELECT 1 FROM asset_revisions r WHERE r.revision_key=ANY(?::text[])
+      AND r.boundary=t.boundary AND r.access_domain=t.access_domain)`;
+    const rows = new Map<(typeof ASSET_TABLES)[number], Record<string, unknown>[]>();
+    rows.set(
+      'asset_domains',
+      await source.prepare(`SELECT t.* FROM asset_domains t WHERE ${domains}`).all(keys),
+    );
+    rows.set(
+      'asset_grants',
+      await source
+        .prepare(`SELECT t.* FROM asset_grants t WHERE ${domains} AND t.account_id=?`)
+        .all(keys, accountId),
+    );
+    for (const table of ['asset_revisions', 'asset_rights', 'asset_revision_files'] as const)
+      rows.set(
+        table,
+        await source.prepare(`SELECT * FROM ${table} WHERE revision_key=ANY(?::text[])`).all(keys),
+      );
+    rows.set(
+      'asset_dependencies',
+      await source
+        .prepare('SELECT * FROM asset_dependencies WHERE parent_key=ANY(?::text[])')
+        .all(keys),
+    );
+    for (const table of [
+      'asset_authority',
+      'asset_restrictions',
+      'asset_delivery_removals',
+    ] as const)
+      rows.set(table, await source.prepare(`SELECT * FROM ${table}`).all());
+    return rows;
+  });
+  await preview.transaction(async () => {
+    await preview.prepare('DELETE FROM asset_authority').run();
+    for (const [table, rows] of snapshot) await insertAssetRows(preview, table, rows);
+  });
+}
+
 /** Replaces the game's copy of the shared asset records with the authority's
  * current snapshot, leaving world save records in place. Refuses when a local save
  * pins a revision the authority no longer records, which would break its restore. */
@@ -88,17 +161,7 @@ export async function syncAssetAuthority(
       const rows = snapshot.get(table)!;
       await game.prepare(`DELETE FROM ${table}`).run();
       counts[table] = rows.length;
-      if (!rows.length) continue;
-      const columns = Object.keys(rows[0]!);
-      const tuple = `(${columns.map(() => '?').join(',')})`;
-      for (let start = 0; start < rows.length; start += INSERT_ROWS) {
-        const batch = rows.slice(start, start + INSERT_ROWS);
-        await game
-          .prepare(
-            `INSERT INTO ${table} (${columns.join(',')}) VALUES ${batch.map(() => tuple).join(',')}`,
-          )
-          .run(...batch.flatMap((row) => columns.map((column) => row[column])));
-      }
+      await insertAssetRows(game, table, rows);
     }
   });
   return counts;

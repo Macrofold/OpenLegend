@@ -1,5 +1,5 @@
-//! Current-time response to a confirmed projectile contact. The same clearance
-//! query proves contraction and the later return to the ordinary body.
+//! Response to a body contact or a personally seen approach. The same
+//! clearance query proves contraction and the later return to the ordinary body.
 use super::*;
 use crate::events::{AudienceSelection, EmissionText, EventEmissionIntent, EventScope};
 use crate::execution::StagedOccurrence;
@@ -110,13 +110,51 @@ impl Clearance {
 pub(super) enum AvoidanceStep {
     Geometry,
     Contact,
+    SeenWithoutDuck,
     Duck(StagedOccurrence),
 }
 
 pub(super) struct Avoidance {
     height: f64,
+    lowering: Option<f64>,
     sight: Option<SightBatch>,
     clearance: Option<Clearance>,
+}
+
+/// Preserve the current action, life, support and capability checks between
+/// prospective sight and the actual posture writer.
+pub(super) fn duck_height(
+    installed: &crate::simulation::InstalledWorld,
+    body: &Entity,
+    now: f64,
+) -> Result<Option<f64>, ExecutionError> {
+    let Some(actor) = body.actor.as_ref() else { return Ok(None); };
+    if !actor.alive
+        || actor.incapacitated
+        || !body.actively_participates()
+        || body.world_support().is_none()
+        || body.spatial.local_pose.is_some()
+        || body.spatial.flight.is_some()
+        || body.spatial.fall_velocity.is_some()
+        || body.spatial.soft_footprint.is_some()
+        || body.spatial.local_avoidance_ready_at.is_some_and(|at| at > now)
+        || actor.combat_ready_at.is_some_and(|at| at > now)
+        || actor.action.as_ref().is_some_and(|action| {
+            !matches!(action.kind.as_str(), "move" | "follow" | "evade")
+        })
+    {
+        return Ok(None);
+    }
+    let height = installed.manifest.ranged_policy.as_ref()
+        .and_then(|policy| policy.local_avoidance.as_ref())
+        .and_then(|rules| rules.contracted_height(body.ordinary_body_profile(), installed.spatial.epsilon));
+    if height.is_none() { return Ok(None); }
+    for capability in ["actions", "locomotion", "perception"] {
+        if installed.capabilities.capability_blocked(Some(body), capability)? {
+            return Ok(None);
+        }
+    }
+    Ok(height)
 }
 
 impl Avoidance {
@@ -124,73 +162,36 @@ impl Avoidance {
         core: &mut CoreMutation<'_>,
         id: &str,
         point: Point,
+        early: bool,
         mut binding: GeometryBinding,
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         let world = &core.state.physical;
         let installed = &core.state.installed;
-        let Some(rules) = installed
-            .manifest
-            .ranged_policy
-            .as_ref()
-            .and_then(|policy| policy.local_avoidance.as_ref())
-        else {
-            return Ok(None);
-        };
         let body = world
             .entities
             .get(id)
             .ok_or(ExecutionError::MissingEntity)?;
-        let now = world.header.sim_time;
-        let Some(actor) = body.actor.as_ref() else {
-            return Ok(None);
-        };
+        let Some(height) = duck_height(installed, body, world.header.sim_time)? else { return Ok(None); };
         let Some((foot, _)) = body.world_support() else {
             return Ok(None);
         };
-        if !actor.alive
-            || actor.incapacitated
-            || !body.actively_participates()
-            || body.spatial.local_pose.is_some()
-            || body.spatial.flight.is_some()
-            || body.spatial.fall_velocity.is_some()
-            || body.spatial.soft_footprint.is_some()
-            || body
-                .spatial
-                .local_avoidance_ready_at
-                .is_some_and(|at| at > now)
-            || actor.combat_ready_at.is_some_and(|at| at > now)
-            || actor
-                .action
-                .as_ref()
-                .is_some_and(|action| !matches!(action.kind.as_str(), "move" | "follow" | "evade"))
-        {
+        let lowering = installed.manifest.fit_for_body(body)
+            .and_then(crate::combat_pose::ValidatedFit::duck_seconds);
+        if early != lowering.is_some() {
             return Ok(None);
         }
-        for capability in ["actions", "locomotion", "perception"] {
-            if installed
-                .capabilities
-                .capability_blocked(Some(body), capability)?
-            {
+        if !early {
+            let epsilon = installed.spatial.epsilon;
+            let lower = Point { y: foot.y - epsilon, ..foot };
+            let contracted = Extent {
+                radius: body.ordinary_body_profile().radius + epsilon,
+                height: height + 2.0 * epsilon,
+            };
+            core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
+            if moving_point_contact(point, point, lower, lower, contracted).is_some() {
                 return Ok(None);
             }
-        }
-        let ordinary = body.ordinary_body_profile();
-        let epsilon = installed.spatial.epsilon;
-        let Some(height) = rules.contracted_height(ordinary, epsilon) else {
-            return Ok(None);
-        };
-        let lower = Point {
-            y: foot.y - epsilon,
-            ..foot
-        };
-        let contracted = Extent {
-            radius: ordinary.radius + epsilon,
-            height: height + 2.0 * epsilon,
-        };
-        core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
-        if moving_point_contact(point, point, lower, lower, contracted).is_some() {
-            return Ok(None);
         }
         binding.serial = core.journal.next_provider_serial()?;
         let sight =
@@ -198,6 +199,7 @@ impl Avoidance {
                 .map_err(crate::native_controller::sensor_error)?;
         Ok(Some(Self {
             height,
+            lowering,
             sight: Some(sight),
             clearance: None,
         }))
@@ -233,12 +235,12 @@ impl Avoidance {
             return Ok(if self.clearance.is_some() {
                 AvoidanceStep::Geometry
             } else {
-                AvoidanceStep::Contact
+                self.blocked_result()
             });
         }
         let clearance = self.clearance.take().ok_or(ExecutionError::Invariant)?;
         if !clearance.finish(core, answer)? {
-            return Ok(AvoidanceStep::Contact);
+            return Ok(self.blocked_result());
         }
         let installed = core.state.installed.clone();
         let world = &core.state.physical;
@@ -266,14 +268,15 @@ impl Avoidance {
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
         let cooldown = at + rules.cooldown_seconds;
-        let probability = (flight.handling
-            * flight.contact_factor()
-            * policy.target_condition_factor(body)
-            * rules.context_factor)
-            .clamp(0.0, 1.0);
+        let probability = self.lowering.is_none().then(|| {
+            (flight.handling * flight.contact_factor() * policy.target_condition_factor(body)
+                * rules.context_factor).clamp(0.0, 1.0)
+        });
         let _pose_storage = budget.reserve(pin.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         let mut physical = core.physical();
-        if probability >= 1.0 || (probability > 0.0 && physical.draw() < probability) {
+        if probability.is_some_and(|probability| {
+            probability >= 1.0 || (probability > 0.0 && physical.draw() < probability)
+        }) {
             physical.set_local_pose(target, None, Some(cooldown))?;
             return Ok(AvoidanceStep::Contact);
         }
@@ -284,7 +287,7 @@ impl Avoidance {
                 profile: pin.clone(),
                 physical_life: life,
                 started_at: at,
-                restore_at: at + rules.hold_seconds,
+                restore_at: (at + self.lowering.unwrap_or(0.0)) + rules.hold_seconds,
                 phase: LocalPosePhase::Holding,
                 contracted_height: self.height,
             }),
@@ -299,6 +302,14 @@ impl Avoidance {
             budget,
         )
         .map(AvoidanceStep::Duck)
+    }
+
+    fn blocked_result(&self) -> AvoidanceStep {
+        if self.lowering.is_some() {
+            AvoidanceStep::SeenWithoutDuck
+        } else {
+            AvoidanceStep::Contact
+        }
     }
 }
 

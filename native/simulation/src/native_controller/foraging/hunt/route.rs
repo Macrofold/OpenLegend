@@ -159,7 +159,7 @@ impl HuntRoutes {
             .iter()
             .filter(|point| point.is_some())
             .count();
-        let ordinary_body = animal.body_profile();
+        let travel_body = animal.travel_body_profile();
         let bytes = answers
             .support
             .iter()
@@ -167,7 +167,7 @@ impl HuntRoutes {
             .try_fold(0usize, |bytes, point| {
                 bytes.checked_add(
                     2 * point.surface_id.len()
-                        + ordinary_body.id.len()
+                        + travel_body.id.len()
                         + size_of::<RouteOption>()
                         + size_of::<StandingQuery>()
                         + size_of::<SightRay>(),
@@ -210,7 +210,7 @@ impl HuntRoutes {
             });
             questions.standing.push(StandingQuery {
                 point: point.clone(),
-                body: ordinary_body.as_ref().clone(),
+                body: travel_body.as_ref().clone(),
             });
             self.options.push(RouteOption {
                 point,
@@ -240,7 +240,7 @@ impl HuntRoutes {
         else {
             return Err(ExecutionError::InvalidPosition);
         };
-        let body = animal.body_profile();
+        let body = animal.travel_body_profile();
         let mut index = 0;
         self.options.retain(|_| {
             let visible = answers.sight[index] && answers.standing[index];

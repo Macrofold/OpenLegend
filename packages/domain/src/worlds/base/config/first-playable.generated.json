@@ -499,6 +499,12 @@
       { "categoryId": "camp", "kind": "transform", "id": "base:weave-roof-mat" },
       { "categoryId": "camp", "kind": "transform", "id": "base:clean-fibers" },
       { "categoryId": "camp", "kind": "transform", "id": "base:twist-cord" },
+      { "categoryId": "camp", "kind": "transform", "id": "base:trim-camp-post" },
+      { "categoryId": "camp", "kind": "transform", "id": "base:trim-camp-gate-post" },
+      { "categoryId": "camp", "kind": "transform", "id": "base:weave-wattle-panel" },
+      { "categoryId": "camp", "kind": "transform", "id": "base:dress-gate-rail" },
+      { "categoryId": "camp", "kind": "transform", "id": "base:weave-sliding-gate" },
+      { "categoryId": "camp", "kind": "transform", "id": "base:weave-gate-access-panel" },
       { "categoryId": "tools", "kind": "transform", "id": "base:knap-cutting-stone" },
       { "categoryId": "tools", "kind": "transform", "id": "base:trim-club" },
       { "categoryId": "food-fire", "kind": "family", "id": "base:fishing-line" },
@@ -1313,6 +1319,67 @@
     }
   ],
   "defaultCover": { "id": "base:weather-cloth-cover", "version": 1, "digest": "1lixs6m" },
+  "campDraft": {
+    "id": "base:natural-camp",
+    "version": 1,
+    "name": "Small wattle enclosure",
+    "description": "A two-by-four-metre enclosure with a sliding gate.",
+    "icon": "ui-build",
+    "messages": {
+      "unavailable": {
+        "code": "construction-unavailable",
+        "message": "Building is unavailable here."
+      },
+      "notVisible": { "code": "not-visible", "message": "Choose a building site you can see." },
+      "unsupported": {
+        "code": "invalid-support",
+        "message": "Choose one flat patch of ground that supports the whole layout."
+      },
+      "blocked": {
+        "code": "invalid-placement",
+        "message": "An obstacle blocks part of this layout. Choose another site."
+      },
+      "occupied": {
+        "code": "occupied-placement",
+        "message": "Something is in the way. Wait for the site to clear or choose another spot."
+      },
+      "outOfReach": {
+        "code": "out-of-reach",
+        "message": "You cannot reach this site. Move closer or choose another spot."
+      },
+      "missingGrant": {
+        "code": "construction-permission",
+        "message": "You do not have permission to build here with these materials."
+      },
+      "materials": {
+        "code": "construction-materials",
+        "message": "Gather or make the remaining parts and the required tool."
+      },
+      "changed": {
+        "code": "construction-changed",
+        "message": "The site or materials changed. Review the layout again."
+      },
+      "finished": { "code": "construction-complete", "message": "The structure is built." }
+    },
+    "roof": {
+      "arrangementId": "flat",
+      "post": "canopy_post",
+      "covering": "reed_mat",
+      "binding": "cord"
+    },
+    "boundary": {
+      "actionLabel": "Build the enclosure",
+      "outline": [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [2, 1],
+        [1, 1],
+        [0, 1]
+      ],
+      "gateStart": 0
+    }
+  },
   "boundary": {
     "family": {
       "id": "base:light-camp-boundary",

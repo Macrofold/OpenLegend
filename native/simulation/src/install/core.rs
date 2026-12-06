@@ -155,6 +155,7 @@ fn assemble_selected_core(
     let host_settings = crate::administration::read_host_settings(&mut import, budget)?;
     let NativeDefinitionInputs {
         manifest,
+        combat_fits,
         retained,
         attributes,
         mut person_creation,
@@ -221,6 +222,7 @@ fn assemble_selected_core(
         profiles_present,
         PhysicalDefinitionInputs {
             manifest,
+            combat_fits,
             attributes,
             senses,
             acoustics,
@@ -321,6 +323,7 @@ fn assemble_selected_core(
             attributes: &meanings.attributes,
             status_policy: &meanings.status_policy,
             body_policy: meanings.body_policy.as_ref().map(VerifiedDefinition::value),
+            manifest: &meanings.manifest,
             ranged_installed: meanings.manifest.ranged_policy.is_some() && occurrence_rules.value().ranged.is_some(),
             local_avoidance: meanings.manifest.ranged_policy_pin.as_ref().zip(
                 meanings.manifest.ranged_policy.as_ref().and_then(|policy| policy.local_avoidance.as_ref())
@@ -348,6 +351,11 @@ fn assemble_selected_core(
         &meanings.manifest.recipe_families, &meanings.attributes, spatial.max_extent,
         meanings.status_policy.clock_offset_hours, finite_rain_input.as_ref(), budget,
     )?;
+    meanings.manifest.validate_fitted_equipment(&retained.items)?;
+    if crate::contact::regional::care(meanings.body_policy.as_ref().map(VerifiedDefinition::value))
+        .is_some_and(|rules| !retained.items.get(&rules.material).is_some_and(|item| item.portable)) {
+        return Err(InstallError::DefinitionBody.into());
+    }
     drop((_finite_rain_preparation, finite_rain_input, finite_rain_row));
     if !speech_action.value().valid(&retained) {
         return Err(InstallError::DefinitionBody.into());

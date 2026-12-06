@@ -21,7 +21,17 @@ pub(super) fn render(
     controlling: bool,
     budget: &ByteBudget,
 ) -> Result<Bytes, RuntimeError> {
-    choices(target, &offer, controlling, budget)?.render(offer.sequence, budget)
+    let batch = choices(target, &offer, controlling, budget)?;
+    if let Some(harvest) = &offer.harvest {
+        resource_menu_categories(
+            offer.sequence,
+            &batch.choices,
+            &[offer.label, harvest.label],
+            budget,
+        )
+    } else {
+        batch.render(offer.sequence, budget)
+    }
 }
 
 pub(super) fn choices(
@@ -54,10 +64,17 @@ pub(super) fn choices(
     } else {
         0
     };
+    let harvest_bytes = offer
+        .harvest
+        .as_ref()
+        .map(|offer| harvest::bytes(target, offer, controlling))
+        .transpose()?
+        .unwrap_or(0);
+    let fixed_bytes = all_bytes.checked_add(harvest_bytes).ok_or(CapacityError)?;
     let bytes = offer
         .items
         .iter()
-        .try_fold(all_bytes, |sum, item| {
+        .try_fold(fixed_bytes, |sum, item| {
             sum.checked_add(common)?
                 .checked_add(item.id.len().checked_mul(3)?)?
                 .checked_add(item.name.storage_bytes().checked_mul(13)?)?
@@ -70,6 +87,7 @@ pub(super) fn choices(
         .items
         .len()
         .checked_add(usize::from(all))
+        .and_then(|n| n.checked_add(usize::from(offer.harvest.is_some())))
         .ok_or(CapacityError)?;
     let mut batch = Batch::prepare(offer.label, count, bytes, budget)?;
     let choice = |id, label, description, item_id: Option<&str>, pickup_limit, claim_revision: Option<u64>| Choice {
@@ -117,6 +135,9 @@ pub(super) fn choices(
             item.partial_limit,
             item.claim_revision,
         ));
+    }
+    if let Some(offer) = &offer.harvest {
+        batch.choices.push(harvest::row(target, offer, controlling));
     }
     Ok(batch)
 }

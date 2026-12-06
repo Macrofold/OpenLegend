@@ -13,8 +13,14 @@ struct Stock {
     _text: ByteReservation,
 }
 
+struct Tool {
+    handle: EntityHandle,
+    outgoing: f64,
+    equipment_preview: Option<(JsText, ByteReservation)>,
+}
+
 pub(super) struct RangedChoices {
-    tools: Vec<EntityHandle>,
+    tools: Vec<Tool>,
     stock: Vec<Stock>,
     _tools: ByteReservation,
     _stock: ByteReservation,
@@ -48,7 +54,22 @@ impl RangedChoices {
             {
                 continue;
             }
-            push(&mut choices.tools, &mut choices._tools, handle, budget)?;
+            let outgoing = crate::contact::projectile_outgoing(
+                &state.installed,
+                source,
+                state.physical.header.sim_time,
+                definition,
+            );
+            push(
+                &mut choices.tools,
+                &mut choices._tools,
+                Tool {
+                    handle,
+                    outgoing,
+                    equipment_preview: None,
+                },
+                budget,
+            )?;
         }
         if choices.tools.is_empty() {
             return Ok(choices);
@@ -171,10 +192,10 @@ impl NpcCandidateCursor {
             .ranged_choices
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
-        let Some(&handle) = choices.tools.get(tool_index) else {
+        let Some(selection) = choices.tools.get(tool_index) else {
             return Ok(());
         };
-        let tool = entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
+        let tool = entities.resolve(selection.handle).ok_or(ExecutionError::Invariant)?;
         let weapon = tool
             .item
             .as_ref()
@@ -248,7 +269,7 @@ impl NpcCandidateCursor {
         self.start(
             core,
             id,
-            NpcOfferMeaning::Ranged { body: target.body },
+            NpcOfferMeaning::Ranged { body: target.body, tool: tool_index },
             command,
             storage,
             WorkTransitionMode::Replace,
@@ -256,11 +277,11 @@ impl NpcCandidateCursor {
     }
 
     pub(super) fn describe_ranged(
-        &self,
+        &mut self,
         core: &CoreMutation<'_>,
         offer: &mut PreparedNpcOffer,
     ) -> Result<(), ExecutionError> {
-        let NpcOfferMeaning::Ranged { body } = offer.meaning else {
+        let NpcOfferMeaning::Ranged { body, tool } = offer.meaning else {
             return Ok(());
         };
         let Some(NativeCommand::Ranged {
@@ -268,7 +289,6 @@ impl NpcCandidateCursor {
             intent:
                 RangedIntent::Start {
                     ammunition: Some(stock),
-                    weapon: Some(tool),
                     ..
                 },
         }) = offer.command.command()
@@ -281,7 +301,12 @@ impl NpcCandidateCursor {
         let source = entities
             .get(&self.actor)
             .ok_or(ExecutionError::MissingActor)?;
-        let tool = entities.get(tool).ok_or(ExecutionError::Invariant)?;
+        let selection = self
+            .ranged_choices
+            .as_mut()
+            .and_then(|choices| choices.tools.get_mut(tool))
+            .ok_or(ExecutionError::Invariant)?;
+        let tool = entities.resolve(selection.handle).ok_or(ExecutionError::Invariant)?;
         let stock = entities.get(stock).ok_or(ExecutionError::Invariant)?;
         let stock_lot = stock.item.as_ref().ok_or(ExecutionError::Invariant)?;
         let stock_definition = installed
@@ -318,16 +343,24 @@ impl NpcCandidateCursor {
             .as_ref()
             .and_then(|read| read.named_body(body))
             .ok_or(ExecutionError::Invariant)?;
-        let (equipment, _equipment_storage) =
-            if matches!(&tool.placement, Some(Placement::Attached { .. })) {
-                (JsText::default(), self.budget.reserve(0)?)
-            } else {
-                crate::commands::equipment_preview(state, source, tool, &self.budget)?
+        // A capture reads one world state. Attaching this tool changes the same
+        // slots for every admitted target and ammunition lot.
+        let empty = JsText::default();
+        let equipment: &JsText = if matches!(&tool.placement, Some(Placement::Attached { .. })) {
+            &empty
+        } else {
+            let preview = match &mut selection.equipment_preview {
+                Some(preview) => preview,
+                missing @ None => missing.insert(crate::commands::equipment_preview(
+                    state, source, tool, &self.budget,
+                )?),
             };
+            &preview.0
+        };
         let mut storage = self.budget.reserve(
             super::casting::text_bound(
                 [
-                    &equipment,
+                    equipment,
                     &target.name,
                     &weapon_definition.named.name,
                     &stock_definition.named.name,
@@ -339,7 +372,7 @@ impl NpcCandidateCursor {
             .ok_or(ExecutionError::Capacity)?,
         )?;
         let description = crate::worlds::activity_display::ranged_offer(
-            &equipment,
+            equipment,
             target,
             weapon_definition,
             stock_definition,
@@ -349,7 +382,7 @@ impl NpcCandidateCursor {
                 .is_some()
                 .then_some(&occurrences.response.offers.hunting),
             crate::worlds::activity_display::RangedOfferFacts {
-                damage: (weapon.damage + ammunition.damage_bonus).max(0.0),
+                damage: (weapon.damage + ammunition.damage_bonus).max(0.0) * selection.outgoing,
                 range: weapon.range,
                 approach: policy.approach_range(weapon.range),
                 flight_speed: weapon.flight_speed,

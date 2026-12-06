@@ -7,7 +7,12 @@ import {
 import { validateDailyRainShape, type DailyRainShape } from '../../rain.js';
 import { definitionPin, type DefinitionPin } from '../../world-modules.js';
 import { validateAssemblyCoverProfiles } from '../../assembly-cover.js';
-import type { AssemblyCoverProfile, ConstructionPermission } from '../../assembly-types.js';
+import type {
+  AssemblyCoverProfile,
+  ConstructionCampDraft,
+  ConstructionPermission,
+} from '../../assembly-types.js';
+import { isConstructionCampDraft } from '../../construction-scene.js';
 import { CONSTRUCTION_OPERATIONS } from '../../construction-permissions.js';
 import type { BaseBoundaryConfiguration } from './camp-boundaries.js';
 import { validateCraftCatalogue, type CraftCataloguePolicy } from '../../craft-catalogue.js';
@@ -95,6 +100,7 @@ export interface PreparedBaseMaterialWorld {
   coverProfiles: AssemblyCoverProfile[];
   defaultCover: DefinitionPin;
   boundary: BaseBoundaryConfiguration;
+  campDraft?: ConstructionCampDraft<string>;
   workBatches: WorkBatchPolicy;
   workRequests: import('../../work-batches.js').WorkRequestPresentation;
   catalogue: CraftCataloguePolicy;
@@ -129,19 +135,23 @@ export function compileBaseConstructionConfiguration(value: unknown): {
   coverProfiles: AssemblyCoverProfile[];
   defaultCover: DefinitionPin;
   boundary: BaseBoundaryConfiguration;
+  campDraft?: ConstructionCampDraft<string>;
   structuralItems: PreparedBaseMaterialWorld['items'];
 } {
   if (
     !hasRecordFields(
       value,
       ['hearths', 'coverProfiles', 'defaultCover', 'boundary'],
-      ['dailyRain', 'contentsExposureProfiles', 'materialContributions'],
+      ['dailyRain', 'contentsExposureProfiles', 'materialContributions', 'campDraft'],
     ) ||
     !Array.isArray(value.hearths) ||
     !hasRecordFields(value.boundary, ['family', 'attributes', 'materials']) ||
     !Array.isArray(value.boundary.attributes)
   )
     throw new Error('Invalid authored construction configuration.');
+  const campDraft = value.campDraft;
+  if (campDraft !== undefined && !isConstructionCampDraft(campDraft, isSafeRecordId))
+    throw new Error('Invalid authored camp draft.');
   if (value.materialContributions !== undefined)
     validateMaterialContributionPolicy(value.materialContributions);
   if (value.contentsExposureProfiles !== undefined) {
@@ -209,6 +219,7 @@ export function compileBaseConstructionConfiguration(value: unknown): {
       : {}),
     coverProfiles: structuredClone(value.coverProfiles),
     defaultCover: definitionPin(defaultCover),
+    ...(campDraft ? { campDraft: structuredClone(campDraft) } : {}),
     // The shared initializer resolves these authored references and runs the
     // complete family/attribute validators before the generator writes output.
     boundary: structuredClone({

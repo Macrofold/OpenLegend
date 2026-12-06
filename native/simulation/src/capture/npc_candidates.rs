@@ -113,6 +113,7 @@ pub(crate) struct NpcCandidateCursor {
     queries: Option<GeometryQueries>,
     _query_storage: Option<ByteReservation>,
     sight: Option<crate::reception::SightBatch>,
+    sight_checked: bool,
     child: Option<CommandChoiceCursor>,
     plan_display: Option<ActivityDisplayCursor>,
     plan_display_slot: Option<(bool, usize)>,
@@ -322,6 +323,7 @@ impl NpcCandidateCursor {
             queries: None,
             _query_storage: None,
             sight: None,
+            sight_checked: false,
             child: None,
             plan_display: None,
             plan_display_slot: None,
@@ -476,6 +478,7 @@ impl NpcCandidateCursor {
                     definition_id: definition()?,
                     weapon_item_id: None,
                     auto_equip: None,
+                    aim_point: None,
                 },
                 _ => return Err(ExecutionError::UnsupportedFamily),
             })
@@ -665,6 +668,7 @@ impl NpcCandidateCursor {
                         .ok_or(ExecutionError::Invariant)?
                         .finish(answer)
                         .map_err(sensor_error)?;
+                    self.sight_checked = true;
                     for target in &mut self.targets {
                         target.visible = sight.seen(&target.id) == Some(true);
                     }
@@ -858,6 +862,7 @@ impl NpcCandidateCursor {
                     pending_trade_counters: std::mem::take(&mut self.pending_trade_counters),
                     trade: None,
                     work_context: self.work_context.take().ok_or(ExecutionError::Invariant)?,
+                    sight_checked: self.sight_checked,
                     visible_body_ordinals,
                     activity: self.activity_done.take().ok_or(ExecutionError::Invariant)?,
                     selection: self.selection.take().ok_or(ExecutionError::Invariant)?,

@@ -983,7 +983,7 @@ fn project(
                 });
             }
             let observed = body.observed.ok_or(CallFailure::Invalid)?;
-            let (line, body) = received_body(clock, self_facts, observed, &name, &key);
+            let (line, body) = received_body(clock, self_facts, observed, &name, &key, read.body_sight(ordinal));
             surroundings.push(line);
             scene.push(body);
         }
@@ -1208,8 +1208,9 @@ fn project(
                 .source_body
                 .as_ref()
                 .and_then(|source| read.current_source_body_ordinal(source));
-            facts["sourceCurrentlyVisible"] = json!(current_body.is_some());
-            if decision
+            let sight = current_body.and_then(|ordinal| read.body_sight(ordinal));
+            facts["sourceCurrentlyVisible"] = json!(sight);
+            if decision && sight == Some(true)
                 && let Some(ordinal) = current_body.filter(|ordinal| selected_bodies.contains(ordinal))
             {
                 facts["speakerBodyReference"] = json!(alias(&reference_key, "body", ordinal));
@@ -2074,10 +2075,12 @@ fn received_body(
     facet: RuntimeNpcObservedBody<'_>,
     name: &str,
     alias: &str,
+    sight: Option<bool>,
 ) -> (String, Value) {
     let body = facet.body;
     let relative = relative_body(own.position(), own.heading, body.position);
-    let mut line = format!("I can see {name} (ID:{alias}).");
+    let opening = if sight == Some(true) { "I can see" } else { "Last observed" };
+    let mut line = format!("{opening} {name} (ID:{alias}).");
     if let Some(detail) = &body.description {
         line.push_str(" Observed description: ");
         line.push_str(&prompt_text(detail));
@@ -2088,7 +2091,7 @@ fn received_body(
     }
     (
         line,
-        json!({"reference": alias, "label": name, "relative": relative,
+        json!({"reference": alias, "label": name, "relative": relative, "currentlyVisible": sight,
             "valueMeasuredFrom":clock.value(facet.value_measured_from),"valueMeasuredThrough":clock.value(facet.value_measured_through),
             "valueAcquiredAt":clock.value(facet.value_acquired_at),"confirmedThrough":clock.value(facet.confirmed_through),
         }),

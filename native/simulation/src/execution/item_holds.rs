@@ -4,6 +4,21 @@ use super::*;
 use crate::item_holds::{ActionHoldKey, ClaimState, HeldRecord, prepare_hold};
 
 impl CoreMutation<'_> {
+    pub(crate) fn reserve_treatment_stock(&mut self, actor: &str) -> Result<(), ExecutionError> {
+        let physical = &self.state.physical;
+        let action = physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
+            .and_then(|body| body.action.as_ref()).ok_or(ExecutionError::MissingActor)?;
+        let Some(stock) = action.injury_treatment.as_ref().and_then(|work| work.stock.as_ref()) else { return Ok(()) };
+        let lot = physical.entities.get(&stock.item).and_then(|entity| entity.item.as_ref())
+            .filter(|lot| lot.definition_pin == stock.definition && lot.quantity > physical.holds.quantity(&stock.item))
+            .ok_or(ExecutionError::Invariant)?;
+        use crate::work::WorkUnit;
+        self.journal.meters.charge(&[(WorkUnit::Claims, 1), (WorkUnit::Effects, 1)])?;
+        let (id, record) = prepare_hold(actor, &action.id, ActionHoldKey::Treatment(0), (&stock.item, 1),
+            &stock.definition, lot.revision, physical.holds.coverage.next_ordinal, &self.journal.physical.budget)?;
+        self.physical().install_item_hold(id, record)
+    }
+
     pub(crate) fn reserve_projectile(&mut self, actor: &str) -> Result<(), ExecutionError> {
         let physical = &self.state.physical;
         let action = physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
@@ -30,7 +45,7 @@ impl CoreMutation<'_> {
 
     /// Reserve the complete staged group before installing any claim. The
     /// action is already native and journalled, so refusal rolls that back too.
-    pub(crate) fn reserve_hearth_holds(&mut self, actor_id: &str) -> Result<(), ExecutionError> {
+    pub(crate) fn reserve_construction_holds(&mut self, actor_id: &str) -> Result<(), ExecutionError> {
         let physical = &self.state.physical;
         let action = physical
             .entities
@@ -38,36 +53,39 @@ impl CoreMutation<'_> {
             .and_then(|entity| entity.actor.as_ref())
             .and_then(|actor| actor.action.as_ref())
             .ok_or(ExecutionError::MissingActor)?;
-        let work = action
-            .hearth_work
-            .as_ref()
-            .ok_or(ExecutionError::Invariant)?;
-        let definition = self
-            .state
-            .installed
-            .retained
-            .hearths
-            .get(&work.definition.id)
-            .filter(|value| value.pin == work.definition)
-            .ok_or(ExecutionError::Invariant)?;
+        let (count, hearth) = if let Some(work) = action.hearth_work.as_ref() {
+            let definition = self.state.installed.retained.hearths.get(&work.definition.id)
+                .filter(|value| value.pin == work.definition)
+                .ok_or(ExecutionError::Invariant)?;
+            (work.stones.len(), Some((work, &definition.definition.input.definition)))
+        } else {
+            (action.assembly_work.as_ref().ok_or(ExecutionError::Invariant)?.lots.len(), None)
+        };
         let budget = &self.journal.physical.budget;
         let _buffer = budget
-            .reserve(work.stones.len() * size_of::<(String, crate::item_holds::HeldRecord)>())?;
-        let mut prepared = Vec::with_capacity(work.stones.len());
-        for (index, stone) in work.stones.iter().enumerate() {
+            .reserve(count * size_of::<(String, crate::item_holds::HeldRecord)>())?;
+        let mut prepared = Vec::with_capacity(count);
+        for index in 0..count {
+            let (item, quantity, definition, key) = if let Some((work, definition)) = hearth {
+                let part = &work.stones[index];
+                (&part.item_id, part.quantity, definition, ActionHoldKey::HearthInput(index))
+            } else {
+                let part = &action.assembly_work.as_ref().ok_or(ExecutionError::Invariant)?.lots[index];
+                (&part.item_id, part.quantity, &part.definition, ActionHoldKey::AssemblyInput(index))
+            };
             use crate::work::WorkUnit;
             self.journal
                 .meters
                 .charge(&[(WorkUnit::Claims, 1), (WorkUnit::Effects, 1)])?;
             let lot = physical
                 .entities
-                .get(&stone.item_id)
+                .get(item)
                 .and_then(|entity| entity.item.as_ref())
                 .ok_or(ExecutionError::Invariant)?;
             if lot
                 .quantity
-                .saturating_sub(physical.holds.quantity(&stone.item_id))
-                < stone.quantity
+                .saturating_sub(physical.holds.quantity(item))
+                < quantity
             {
                 return Err(ExecutionError::Invariant);
             }
@@ -81,9 +99,9 @@ impl CoreMutation<'_> {
             prepared.push(prepare_hold(
                 actor_id,
                 &action.id,
-                ActionHoldKey::HearthInput(index),
-                (&stone.item_id, stone.quantity),
-                &definition.definition.input.definition,
+                key,
+                (item, quantity),
+                definition,
                 lot.revision,
                 ordinal,
                 budget,

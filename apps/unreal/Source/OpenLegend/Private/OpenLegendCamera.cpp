@@ -147,20 +147,6 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildCameraTools()
         + SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda([this]{return bExtraCamera ? EVisibility::Visible : EVisibility::Collapsed;})[Tools]];
 }
 
-void AOpenLegendPlayer::RestoreMenuFocus(EOpenLegendMenuPage Previous,EOpenLegendMenuPage Current)
-{
-    auto& Slate=FSlateApplication::Get();
-    if (Previous==EOpenLegendMenuPage::Closed && Current!=Previous) MenuOpener=Slate.GetKeyboardFocusedWidget();
-    if (Current!=EOpenLegendMenuPage::Controls) bExtraCamera=false;
-    if (Current == EOpenLegendMenuPage::Game && GameReturnButton)
-        Slate.SetKeyboardFocus(GameReturnButton, EFocusCause::Navigation);
-    if (Current!=EOpenLegendMenuPage::Closed) return;
-    const auto Opener=MenuOpener.Pin();
-    MenuOpener.Reset();
-    if (!Opener || !Opener->SupportsKeyboardFocus() || !Slate.SetKeyboardFocus(Opener))
-        Slate.SetAllUserFocusToGameViewport();
-}
-
 void AOpenLegendPlayer::QueueCameraSave()
 {
     if (!bLookReady || !GetWorld()) return;

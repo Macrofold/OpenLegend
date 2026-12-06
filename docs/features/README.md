@@ -6,6 +6,7 @@ These established documents own supported behavior and explicitly labeled remain
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | Installed Unreal desktop play, landscape and art       | [Unreal player experience](unreal-player/README.md)                                                             |
 | Actions, offered choices and execution                 | [Actions](../action-capabilities.md), [agency](../agent-agency.md)                                              |
+| Physical combat contact and injuries             | [Aiming, posed hit regions, armor and injury](physical-combat/README.md) (design target)                       |
 | Goals, promises, cooperation and the Journal           | [Goals, intentions and making plans together](goals-and-intentions/README.md) (desired behavior)                |
 | Noticing, reacting and remembering                     | [Witness decisions, personal reactions and memories](noticing-and-remembering/README.md)                        |
 | NPC choices across ordinary and exceptional situations | [NPC behavior and five-person comparisons](npc-behavior/README.md)                                              |

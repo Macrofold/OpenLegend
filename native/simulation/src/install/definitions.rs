@@ -74,6 +74,8 @@ struct Manifest {
     ranged_policy: Option<crate::projectile::RangedPolicy>,
     #[serde(deserialize_with = "deserialize_nullable")]
     ranged_policy_pin: Option<DefinitionPin>,
+    #[serde(default)]
+    combat_fits: Vec<combat_fits::CombatFitReference>,
     activity_hosts: Vec<DefinitionPin>,
     recipe_families: Vec<DefinitionPin>,
 }
@@ -88,9 +90,77 @@ pub(crate) struct AuthoredManifest {
     pub expressions:Vec<ExpressionDefinition>,
     pub ranged_policy: Option<crate::projectile::RangedPolicy>,
     pub ranged_policy_pin: Option<DefinitionPin>,
+    combat_fits: combat_fits::CombatFits,
     pub activity_hosts: Vec<DefinitionPin>,
     pub recipe_families: Vec<DefinitionPin>,
     _storage: ResidentReservation,
+}
+
+impl AuthoredManifest {
+    pub(crate) fn fit_for(&self, body_profile: &str) -> Option<&crate::combat_pose::ValidatedFit> {
+        self.combat_fits.fit_for(body_profile)
+    }
+
+    pub(crate) fn has_combat_fits(&self) -> bool {
+        !self.combat_fits.is_empty()
+    }
+
+    pub(crate) fn fit_digest(&self, body_profile: &str) -> Option<&str> {
+        self.combat_fits.fit_digest(body_profile)
+    }
+
+    pub(crate) fn fit_for_body(&self, body: &crate::state::Entity) -> Option<&crate::combat_pose::ValidatedFit> {
+        self.combat_fits.fit_for_body(
+            &body.ordinary_body_profile().id,
+            body.appearance.as_ref().and_then(crate::text::JsText::as_unicode),
+        )
+    }
+
+    pub(crate) fn fitted_guard_for_body(&self, body: &crate::state::Entity) -> Option<&crate::contact::guard::FittedGuardBinding> {
+        self.combat_fits.guard_for_body(
+            &body.ordinary_body_profile().id,
+            body.appearance.as_ref().and_then(crate::text::JsText::as_unicode),
+        )
+    }
+
+    pub(crate) fn fitted_worn_for_body(&self, body: &crate::state::Entity) -> Option<&crate::contact::material::FittedWear> {
+        self.combat_fits.worn_for_body(
+            &body.ordinary_body_profile().id,
+            body.appearance.as_ref().and_then(crate::text::JsText::as_unicode),
+        )
+    }
+
+    pub(crate) fn has_fitted_worn_items(&self) -> bool {
+        self.combat_fits.has_worn()
+    }
+
+    pub(crate) fn fitted_strike_aim(&self, body: &crate::state::Entity, strike: &str) -> Option<&crate::contact::FittedStrikeAim> {
+        self.combat_fits.strike_aim_for_body(
+            &body.ordinary_body_profile().id,
+            body.appearance.as_ref().and_then(crate::text::JsText::as_unicode),
+            strike,
+        )
+    }
+
+    pub(super) fn validate_fitted_equipment(&self, items: &IndexMap<String, ItemDefinitionRead>) -> Result<(), InstallError> {
+        self.combat_fits.validate_equipment(items)
+    }
+
+    pub(crate) fn maximum_fit_reach(&self, coarse_maximum: f64) -> f64 {
+        coarse_maximum * self.combat_fits.maximum_reach_ratio()
+    }
+
+    pub(crate) fn longest_duck(&self) -> f64 {
+        if self.ranged_policy.as_ref().and_then(|policy| policy.local_avoidance.as_ref()).is_some() {
+            self.combat_fits.longest_duck()
+        } else {
+            0.0
+        }
+    }
+
+    pub(crate) fn has_strikes(&self) -> bool {
+        self.combat_fits.has_strikes()
+    }
 }
 
 pub(crate) struct PhysicalMeanings {
@@ -119,6 +189,7 @@ pub(crate) struct PhysicalDefinitionInputs {
     pub response_profiles: Vec<DefinitionInput>,
     pub status_policy: CanonicalInput,
     pub work_policy: CanonicalInput,
+    pub combat_fits: Vec<combat_fits::CombatFitInput>,
 }
 
 pub(crate) fn install_physical_meanings(
@@ -168,6 +239,7 @@ pub(crate) fn install_physical_meanings(
         size_of::<AttributeDefinition>(),
         size_of::<SenseDefinition>(),
         size_of::<DefinitionPin>(),
+        size_of::<combat_fits::CombatFitReference>(),
         <crate::body::BodyPolicy as DefinitionAllocation>::array_item_bytes(),
         size_of::<Value>(),
     ]
@@ -201,6 +273,7 @@ pub(crate) fn install_physical_meanings(
     {
         return Err(InstallError::DefinitionBody);
     }
+    let combat_fits = combat_fits::CombatFits::new(manifest.combat_fits, input.combat_fits, budget)?;
     let map_keys = input
         .attributes
         .iter()
@@ -248,6 +321,11 @@ pub(crate) fn install_physical_meanings(
         if input.pin != pin {
             return Err(InstallError::DefinitionPin);
         }
+        if let Some(profile) = &definition.practice
+            && !profile.valid()
+        {
+            return Err(InstallError::DefinitionBody);
+        }
         let definition = input.verify(definition, &mut construction, budget)?;
         if attributes
             .insert(definition.pin().id.clone(), definition)
@@ -290,6 +368,14 @@ pub(crate) fn install_physical_meanings(
         (Some(value), Some(pin), Some(input)) if input.pin == pin => {
             if value.evasion.as_ref().is_some_and(|profile| !profile.valid())
                 || value.lethal_attack_review.as_ref().is_some_and(|review| !review.valid())
+                || crate::contact::regional::care(Some(&value)).is_some_and(|care| {
+                    crate::contact::regional::policy(Some(&value)).is_none() || !care.valid()
+                })
+                || crate::contact::regional::policy(Some(&value)).is_some_and(|regions| {
+                    regions.is_empty() || regions.iter().any(|(key, rule)| {
+                        !crate::values::is_safe_record_id(key) || !rule.valid()
+                    })
+                })
             {
                 return Err(InstallError::DefinitionBody);
             }
@@ -448,6 +534,7 @@ pub(crate) fn install_physical_meanings(
             experiment_guides:manifest.experiment_guides, expressions:manifest.expressions,
             ranged_policy: manifest.ranged_policy,
             ranged_policy_pin: manifest.ranged_policy_pin,
+            combat_fits,
             activity_hosts: manifest.activity_hosts,
             recipe_families: manifest.recipe_families,
         },

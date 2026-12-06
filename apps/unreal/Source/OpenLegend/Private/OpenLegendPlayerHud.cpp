@@ -24,6 +24,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformTime.h"
+#include "Layout/WidgetPath.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Styling/CoreStyle.h"
 #include "Types/NavigationMetaData.h"
@@ -143,7 +144,7 @@ namespace
         return SNew(SMenuCrestButton).Text(Name).AccessibleText(Name).OnClicked(Click);
     }
 
-    TSharedRef<SWidget> CloseButton(FOnClicked Click)
+    TSharedRef<SWidget> CloseButton(FOnClicked Click, TSharedPtr<SWidget>* FocusButton = nullptr)
     {
         const auto& Style = FMenuStyle::Get();
         const auto Name = FText::FromString(TEXT("Close"));
@@ -151,9 +152,10 @@ namespace
         const auto Content = Icon->DrawAs == ESlateBrushDrawType::NoDrawType
             ? StaticCastSharedRef<SWidget>(SNew(STextBlock).TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("×"))))
             : StaticCastSharedRef<SWidget>(SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Icon)]);
-        return SNew(SBox).WidthOverride(28).HeightOverride(28)[
-            SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).HAlign(HAlign_Center).VAlign(VAlign_Center)
-                .ContentPadding(0).AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).OnClicked(Click)[Content]];
+        auto Button = SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                .ContentPadding(0).AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).OnClicked(Click)[Content];
+        if (FocusButton) *FocusButton = Button;
+        return SNew(SBox).WidthOverride(28).HeightOverride(28)[Button];
     }
 
 
@@ -170,13 +172,20 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
         && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, true, Page == EMenu::Restart)) return false;
     if (Page != EMenu::Closed && bComposerOpen) CloseWorldComposer();
     SetOpenLegendCraftingOpen(*CraftingPanel, Page == EMenu::Crafting);
+    const bool bReviewBuild = Page == EMenu::Building && bPickingBuildSite && BuildDraft && BuildDraft->Site;
     ReleaseInput();
     const EMenu PreviousPage=MenuPage;
     MenuPage = Page;
-    bPickingBuildSite = false;
+    if (bReviewBuild)
+    {
+        bPickingBuildSite = false;
+        Outcome.Reset();
+    }
+    else ResetBuildDraft();
     if (PreviousPage == EMenu::Building) ClearBoundaryBuildPresentation();
     if (Page == EMenu::Allowance) ReadAllowance();
-    if (Page == EMenu::Building) ReadBuildChoices();
+    if (bReviewBuild) ShowBuildReview();
+    else if (Page == EMenu::Building) ReadBuildChoices();
     else ++BuildRequest;
     if (SettingsPanel && (Page==EMenu::Settings || Page==EMenu::Controls))
         SetOpenLegendSettingsPage(*SettingsPanel,Page==EMenu::Controls);
@@ -184,8 +193,36 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
     if (WorkspaceTabScroll)
         if (const auto* Tab = WorkspaceTabs.Find(RecordTabFor(Page)))
             WorkspaceTabScroll->ScrollDescendantIntoView(*Tab, false, EDescendantScrollDestination::IntoView, 8);
-    if (Page == EMenu::Crafting) FocusOpenLegendCraftingSearch(*CraftingPanel);
     return true;
+}
+
+void AOpenLegendPlayer::RestoreMenuFocus(EOpenLegendMenuPage Previous, EOpenLegendMenuPage Current)
+{
+    auto& Slate = FSlateApplication::Get();
+    if (Previous == EMenu::Closed && Current != Previous) MenuOpener = Slate.GetKeyboardFocusedWidget();
+    if (Current != EMenu::Controls) bExtraCamera = false;
+    if (Current == EMenu::Closed)
+    {
+        const auto Opener = MenuOpener.Pin();
+        MenuOpener.Reset();
+        if (!Opener || !Opener->SupportsKeyboardFocus() || !Slate.SetKeyboardFocus(Opener))
+            Slate.SetAllUserFocusToGameViewport();
+        return;
+    }
+    if (Current == EMenu::Game)
+    {
+        if (GameReturnButton) Slate.SetKeyboardFocus(GameReturnButton, EFocusCause::Navigation);
+        return;
+    }
+    if (!TaskPane || !TaskClose) return;
+    if (Current == EMenu::Crafting) FocusOpenLegendCraftingSearch(*CraftingPanel);
+
+    // A page switch can leave the old child in Slate's focus path even after it is hidden.
+    const auto Focused = Slate.GetKeyboardFocusedWidget();
+    FWidgetPath Path;
+    if (Focused && Focused->IsEnabled() && TaskPane->HasFocusedDescendants()
+        && Slate.GeneratePathToWidgetUnchecked(Focused.ToSharedRef(), Path) && Path.ContainsWidget(TaskPane.Get())) return;
+    Slate.SetKeyboardFocus(TaskClose, EFocusCause::Navigation);
 }
 
 void AOpenLegendPlayer::UpdateAllowanceScope(const FObject& View)
@@ -412,17 +449,39 @@ void AOpenLegendPlayer::BuildHud()
                 Player->bAttackPointerHeld = false;
                 Player->ReleaseSteering();
                 Player->EndOrbit();
+                Player->Outcome.Reset();
             }
         });
     AttackRenewed = [WeakAttack = TWeakPtr<FOpenLegendAttack>(Attack)](const FObject& Sent, const FObject& Result)
     {
         if (const auto Owner = WeakAttack.Pin()) Owner->AcceptRenewal(Sent, Result);
     };
-    const auto AttackPanel = MakeOpenLegendAttackPanel(Attack.ToSharedRef(), [Weak]
+    const auto AttackPanel = MakeOpenLegendAttackPanel(Attack.ToSharedRef(), [Weak](EOpenLegendAimInput Input)
     {
         auto* Player = Weak.Get();
-        return Player ? Player->SampleAttackAim(true) : TOptional<FOpenLegendAim>{};
-    }, AttackReviewPanel, AttackReviewCancel);
+        return Player ? Player->SampleAttackAim(Input, true) : TOptional<FOpenLegendAim>{};
+    });
+    const auto CheckOriginalResult = [this, &Style]
+    {
+        return SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+            .Visibility_Lambda([this] { return Receipt ? EVisibility::Visible : EVisibility::Collapsed; })
+            .IsEnabled_Lambda([this] { return CanCheckResult(); })
+            .Text(FText::FromString(TEXT("Check original result")))
+            .OnClicked_Lambda([this] { ShowConversationReceipt(); return FReply::Handled(); });
+    };
+    AttackReviewRecovery = CheckOriginalResult();
+    AttackReviewPanel = SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()[MakeOpenLegendAttackReview(Attack.ToSharedRef(), AttackReviewCancel)]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[
+            SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+            .Visibility_Lambda([this] {
+                return Receipt && (HasVisibleOutcome() || ShowsPendingNotice())
+                    ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+            })
+            .Text_Lambda([this] {
+                return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…"));
+            })]
+        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[AttackReviewRecovery.ToSharedRef()];
     FString SealPath;
     if (GConfig->GetString(TEXT("OpenLegend.Art"), TEXT("MenuSeal"), SealPath, GGameIni))
     {
@@ -506,7 +565,8 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([this] {
                 return Target.IsEmpty() || IsTradeOpen() ? EVisibility::Collapsed : EVisibility::Visible;
             })[NicknamePanel.ToSharedRef()]]
-        + SVerticalBox::Slot().AutoHeight()[TradePanel.ToSharedRef()];
+        + SVerticalBox::Slot().AutoHeight()[TradePanel.ToSharedRef()]
+        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[CheckOriginalResult()];
 
     const auto Go = [this](EMenu Page)
     {
@@ -1108,7 +1168,7 @@ void AOpenLegendPlayer::BuildHud()
                 return FOptionalSize(FMath::Clamp(WorkspaceSize().X - (NarrowHotbar() ? 32. : 80.), 1., 360.)); })
             .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(WorkspaceSize().Y * .55); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage == EMenu::Closed && !bComposerOpen
-                && DeathMessage.IsEmpty() && Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[
+                && !bPickingBuildSite && DeathMessage.IsEmpty() && Attack && Attack->ShowsControls() ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(12)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
                     + SScrollBox::Slot()[AttackPanel]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(TAttribute<FMargin>::CreateLambda(
@@ -1145,7 +1205,7 @@ void AOpenLegendPlayer::BuildHud()
                 const auto Size = WorkspaceSize();
                 return FOptionalSize(FMath::Max(1., Size.Y - TaskMargins(Size).GetTotalSpaceAlong<Orient_Vertical>())); })
             .Visibility_Lambda([this, AtEntry] { return !AtEntry() && MenuPage != EMenu::Closed && MenuPage != EMenu::Game ? EVisibility::Visible : EVisibility::Collapsed; })[
-                SNew(SJadePane).Padding(FMargin(16)).AddMetaData(TaskNavigation)[
+                SAssignNew(TaskPane, SJadePane).Padding(FMargin(16)).AddMetaData(TaskNavigation)[
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)[
                         SNew(SHorizontalBox)
@@ -1154,13 +1214,16 @@ void AOpenLegendPlayer::BuildHud()
                                 .Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Collapsed : EVisibility::Visible; })
                                 .Text_Lambda(PageTitle)]
                             + SOverlay::Slot()[SNew(SBox).Visibility_Lambda([this] { return IsRecord(MenuPage) ? EVisibility::Visible : EVisibility::Collapsed; })[WorkspaceNavigation]]]
-                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[CloseButton(Go(EMenu::Closed))]]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[CloseButton(Go(EMenu::Closed), &TaskClose)]]
                     + SVerticalBox::Slot().FillHeight(1).Padding(TAttribute<FMargin>::CreateLambda([this] {
                         if (MenuPage == EMenu::Map) return FMargin(10, 14, 10, 23);
                         return IsRecord(MenuPage) ? FMargin(8, 12, 8, 0) : FMargin(0);
                     }))[SNew(SOverlay)
-                        + SOverlay::Slot()[SNew(SBox).Visibility_Lambda([this]
-                            { return IsRecord(MenuPage) && MenuPage != EMenu::Crafting ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[ReadingPanel.ToSharedRef()]]
+                        + SOverlay::Slot()[SNew(SVerticalBox).Visibility_Lambda([this]
+                            { return IsRecord(MenuPage) && MenuPage != EMenu::Crafting ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+                            + SVerticalBox::Slot().FillHeight(1)[ReadingPanel.ToSharedRef()]
+                            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SBox)
+                                .Visibility(VisibleWhen(EMenu::Character))[CheckOriginalResult()]]]
                         + SOverlay::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Crafting))
                             + SVerticalBox::Slot().FillHeight(1)[CraftingPanel.ToSharedRef()]
                             + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
@@ -1179,7 +1242,9 @@ void AOpenLegendPlayer::BuildHud()
                             return MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart
                                 ? EVisibility::Visible : EVisibility::Collapsed;
                         })[CheckpointsPanel.ToSharedRef()]]
-                        + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Building))[BuildConstructionPanel()]]
+                        + SScrollBox::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Building))
+                            + SVerticalBox::Slot().AutoHeight()[BuildConstructionPanel()]
+                            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[CheckOriginalResult()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Allowance))[SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SNew(STextBlock)
                                 .Font(Style.Title(15)).ColorAndOpacity(Style.Ink)
@@ -1206,7 +1271,24 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)
             .Padding(TAttribute<FMargin>::CreateLambda([HotbarInset] { return FMargin(0, 0, 0, HotbarInset()); }))[
             SNew(SBox)
-            .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })[Hotbar]];
+            .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })[Hotbar]]
+        + SOverlay::Slot()[
+            // Actions and world input share the review. Keep its opener alive underneath it.
+            SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16)
+            .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(FLinearColor(0, 0, 0, .48f))
+            .OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+            .Visibility_Lambda([this, AtEntry] {
+                return !AtEntry() && DeathMessage.IsEmpty() && Attack && Attack->BlocksSteering()
+                    ? EVisibility::Visible : EVisibility::Collapsed;
+            })[
+                SNew(SBox).AddMetaData(TaskNavigation)
+                .WidthOverride_Lambda([WorkspaceSize] { return FOptionalSize(FMath::Clamp(WorkspaceSize().X - 32., 1., 400.)); })
+                .MaxDesiredHeight_Lambda([WorkspaceSize] { return FOptionalSize(FMath::Max(1., WorkspaceSize().Y - 32.)); })[
+                    SNew(SJadePane).Padding(16)[
+                        SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                        .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll)
+                        + SScrollBox::Slot()[AttackReviewPanel.ToSharedRef()]]]]];
     if (auto* Viewport = GetWorld()->GetGameViewport())
     {
         Hud = SNew(SDPIScaler).Visibility(EVisibility::SelfHitTestInvisible).DPIScale_Lambda([Weak]

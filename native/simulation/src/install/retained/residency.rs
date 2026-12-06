@@ -48,6 +48,7 @@ heap_record!(RetainedDefinitions {
     assembly_families,
     structures,
     construction_profile,
+    camp_blueprints,
     contents_exposure_profiles,
     daily_rain_definitions,
     participation_policy,

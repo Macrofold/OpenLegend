@@ -102,7 +102,9 @@ pub(crate) fn begin_ground_proposal(
         .checked_add(1)
         .filter(|value| *value <= crate::identity::MAX_SAFE_INTEGER)
         .ok_or(ExecutionError::Identity)?;
-    let body = animal.body_profile();
+    // The escape proposal and its route use the same clearance as travel.
+    // A temporary duck changes contact and sight, but cannot open a corridor.
+    let body = animal.travel_body_profile();
     let navigation_body = NavigationBody {
         radius: body.radius,
         height: body.height,

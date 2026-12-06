@@ -4,6 +4,7 @@
 
 use std::mem::size_of;
 
+use crate::combat_pose::{BodyFitScratch, JointTransform, active_fit};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, SightRay};
 use crate::host::{ByteBudget, ByteReservation};
@@ -57,11 +58,7 @@ impl PointShotReview {
         if !actor.actively_participates() || !actor.actor.as_ref().is_some_and(|body| body.alive) {
             return Err(ExecutionError::MissingActor);
         }
-        let mut from = actor
-            .world_position()
-            .ok_or(ExecutionError::InvalidPosition)?;
-        // Review and release must start at the exact same launch anchor.
-        from.y += actor.ordinary_body_profile().interaction_height;
+        let from = super::launch_origin(actor).ok_or(ExecutionError::InvalidPosition)?;
         let length = distance(from, point);
         if !length.is_finite()
             || !weapon_range.is_finite()
@@ -152,7 +149,9 @@ impl PointShotReview {
             interpolate(ray.from, ray.to, fraction)
         });
         let midpoint = interpolate(ray.from, through, 0.5);
-        let radius = distance(ray.from, through) / 2.0 + physical.bodies.maximum_extent();
+        let manifest = &core.state.installed.manifest;
+        let radius = distance(ray.from, through) / 2.0
+            + manifest.maximum_fit_reach(physical.bodies.maximum_extent());
         if !finite(midpoint) || !radius.is_finite() {
             return Err(ExecutionError::InvalidPosition);
         }
@@ -174,6 +173,7 @@ impl PointShotReview {
             budget.reserve(size_of::<PointShotSight>() - size_of::<SightBatch>())?;
         let mut ids = Vec::new();
         let mut intersections = Vec::new();
+        let mut fitted_scratch = BodyFitScratch::default();
         for (id, handle) in indexed {
             if handle == self.source {
                 continue;
@@ -190,18 +190,32 @@ impl PointShotReview {
             let position = body
                 .world_position()
                 .ok_or(ExecutionError::InvalidPosition)?;
-            let body_profile = crate::status::effective_body_profile(body, budget)?;
-            core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
-            let Some(contact) = moving_point_contact(
-                ray.from,
-                ray.to,
-                position,
-                position,
-                (&*body_profile).into(),
-            ) else {
+            let fraction = if let Some(fit) = active_fit(manifest, body) {
+                let height = body.ordinary_body_profile().height;
+                let ray_points = [ray.from, ray.to];
+                let interval = 0.0..=solid.map_or(1.0, |(at, _)| at);
+                core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
+                if !fit.may_contact(height, [position, position], ray_points, interval.clone(),
+                    core.state.installed.spatial.epsilon) {
+                    continue;
+                }
+                let root = JointTransform::heading(position, body.spatial.heading);
+                let clock = fit.clock_for(body, physical.header.sim_time);
+                let (prepared, frame) = fitted_scratch.sample(fit, height, root, clock, budget)?;
+                prepared.with_equipment(fit.fitted_equipment(core.state, body))
+                    .first_contact_at(
+                        frame, ray_points, interval, &mut core.journal.meters,
+                    )?
+                    .map(|contact| contact.geometry.enter)
+            } else {
+                let body_profile = crate::status::effective_body_profile(body, budget)?;
+                core.journal.meters.charge(&[(WorkUnit::Tests, 1)])?;
+                moving_point_contact(ray.from, ray.to, position, position, (&*body_profile).into())
+                    .map(|contact| contact.enter)
+            };
+            let Some(fraction) = fraction else {
                 continue;
             };
-            let fraction = contact.enter;
             if solid.is_some_and(|(at, other)| fraction > at || fraction == at && id >= other) {
                 continue;
             }

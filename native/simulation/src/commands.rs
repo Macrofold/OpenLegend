@@ -239,6 +239,10 @@ pub(crate) enum NativeCommand {
         site: crate::state::SurfacePoint,
         review_digest: Option<String>,
     },
+    PlaceAssembly {
+        envelope: CommandEnvelope,
+        plan: crate::assembly::build::RuntimeAssemblyPlan,
+    },
     OperateGate {
         envelope: CommandEnvelope,
         intent: crate::assembly::gate::GateIntent,
@@ -259,6 +263,7 @@ pub(crate) enum NativeCommand {
         item_id: Option<String>,
     },
     TreatScar { envelope: CommandEnvelope, target_id: String, scar_id: String },
+    TreatInjury { envelope: CommandEnvelope, method: String, injury_id: String, injury_revision: u64 },
     Pickup {
         envelope: CommandEnvelope,
         target_id: String,
@@ -331,6 +336,7 @@ pub(crate) enum NativeCommand {
         definition_id: String,
         weapon_item_id: Option<String>,
         auto_equip: Option<bool>,
+        aim_point: Option<crate::state::Point>,
     },
     ReleaseStrike {
         envelope: CommandEnvelope,
@@ -394,7 +400,7 @@ macro_rules! optional {
         }
     }
 }
-optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
+optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,aim_point:crate::state::Point,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -660,6 +666,33 @@ pub(crate) fn monitor_category<'a>(
     world.observation_rules.value().monitor.as_ref()?.categories.get(id)
 }
 
+fn injury_treatment_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        method: String,
+        injury_id: String,
+        #[serde(deserialize_with = "crate::values::deserialize_safe_integer")]
+        injury_revision: u64,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !is_safe_record_id(&input.injury_id)
+        || !is_safe_record_id(&input.method) || input.injury_revision == 0
+    {
+        return Err(serde::de::Error::custom("Invalid injury treatment binding."));
+    }
+    Ok(NativeCommand::TreatInjury {
+        envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
+        method: input.method,
+        injury_id: input.injury_id,
+        injury_revision: input.injury_revision,
+    })
+}
+
 fn monitor_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -781,6 +814,23 @@ fn hearth_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     })
 }
 
+fn assembly_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        plan: crate::assembly::build::RuntimeAssemblyPlan,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !input.plan.valid() {
+        return Err(serde::de::Error::custom("Invalid structure placement."));
+    }
+    Ok(NativeCommand::PlaceAssembly { envelope: input.headers.envelope(CommandEncoding::decode(raw)?), plan: input.plan })
+}
+
 fn gift_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -863,6 +913,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
         if tag.kind == "impact-boundary" {
             return impact_input(raw.get()).map_err(serde::de::Error::custom);
         }
+        if tag.kind == "place-assembly" {
+            return assembly_input(raw.get()).map_err(serde::de::Error::custom);
+        }
         if tag.kind == "follow" {
             return follow_input(raw.get()).map_err(serde::de::Error::custom);
         }
@@ -887,6 +940,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
         }
         if tag.kind == "treat-scar" {
             return scar_treatment_input(raw.get()).map_err(serde::de::Error::custom);
+        }
+        if tag.kind == "treat-injury" {
+            return injury_treatment_input(raw.get()).map_err(serde::de::Error::custom);
         }
         if tag.kind == "learn-record" {
             return record_learning_input(raw.get()).map_err(serde::de::Error::custom);
@@ -920,8 +976,13 @@ impl<'de> Deserialize<'de> for NativeCommand {
         if !headers.valid() {
             return Err(D::Error::custom("Invalid selected native command binding."));
         }
+        // Personal action history keeps the selected point but drops the
+        // human flag. Live contact admission still checks player authority.
         if (input.target_life.is_some() && (input.kind != "strike"
                 || headers.human_initiated.is_some() || input.weapon_item_id.is_none()))
+            || input.aim_point.is_some_and(|_| input.kind != "strike"
+                || input.weapon_item_id.is_none() || input.auto_equip == Some(true)
+                || input.target_life.is_some())
             || (input.kind != "gather" && input.gathering_mode.is_some())
             || input
                 .public_appeal
@@ -1185,6 +1246,7 @@ impl<'de> Deserialize<'de> for NativeCommand {
                     })?,
                     weapon_item_id: input.weapon_item_id,
                     auto_equip: input.auto_equip,
+                    aim_point: input.aim_point,
                 })
             }
             "pickup" if input.destination.is_none()
@@ -1328,11 +1390,12 @@ impl NativeCommand {
             | Self::Pickup { envelope, .. }
             | Self::Drop { envelope, .. }
             | Self::TendFire { envelope, .. }
-            | Self::TreatScar { envelope, .. }
+            | Self::TreatScar { envelope, .. } | Self::TreatInjury { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
             | Self::Construction { envelope, .. }
             | Self::OperateGate { envelope, .. }
             | Self::ImpactBoundary { envelope, .. }
+            | Self::PlaceAssembly { envelope, .. }
             | Self::Cook { envelope, .. }
             | Self::Craft { envelope, .. }
             | Self::Eat { envelope, .. }
@@ -1380,11 +1443,12 @@ impl NativeCommand {
             | Self::Pickup { envelope, .. }
             | Self::Drop { envelope, .. }
             | Self::TendFire { envelope, .. }
-            | Self::TreatScar { envelope, .. }
+            | Self::TreatScar { envelope, .. } | Self::TreatInjury { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
             | Self::Construction { envelope, .. }
             | Self::OperateGate { envelope, .. }
             | Self::ImpactBoundary { envelope, .. }
+            | Self::PlaceAssembly { envelope, .. }
             | Self::Cook { envelope, .. }
             | Self::Craft { envelope, .. }
             | Self::Eat { envelope, .. }
@@ -1427,10 +1491,12 @@ impl NativeCommand {
             Self::Drop { .. } => "drop",
             Self::TendFire { .. } => "tend-fire",
             Self::TreatScar { .. } => "treat-scar",
+            Self::TreatInjury { .. } => "treat-injury",
             Self::PlaceHearth { .. } => "place-hearth",
             Self::Construction { .. } => "construction",
             Self::OperateGate { .. } => "operate-gate",
             Self::ImpactBoundary { .. } => "impact-boundary",
+            Self::PlaceAssembly { .. } => "place-assembly",
             Self::Cook { .. } => "cook",
             Self::Craft { .. } => "craft",
             Self::Eat { .. } => "eat",

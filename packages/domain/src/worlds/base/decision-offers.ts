@@ -145,8 +145,8 @@ export function decisionOfferDescription(
     case 'approach': {
       const target = input.targetDescription;
       return {
-        firstActionDescription: `Move once near ${target}'s observed position`,
-        description: `Move near the currently observed position of ${target}, currently ${input.distance} m away. Stop at the selected reachable place within ${input.reach} m of that observed position; route length is not known. This moves to that location once; it does not follow later movement.`,
+        firstActionDescription: `Move once near ${target}'s last observed position`,
+        description: `Move near the last observed position of ${target}. That spot is ${input.distance} m away. Stop at the selected reachable place within ${input.reach} m of that position; route length is not known. This moves to that location once; it does not follow later movement.`,
       };
     }
   }

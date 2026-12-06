@@ -1,5 +1,5 @@
 use super::*;
-use crate::contact::{ContactKind, ContactRead, StrikeMotion, StrikeRoute, StrikeRouteStep, may_target, profile, reach};
+use crate::contact::{ContactKind, ContactRead, StrikeMotion, StrikeRoute, StrikeRouteStep, StrikeStance, may_target, profile, reach};
 
 impl CommandCursor {
     pub(super) fn prepare_contact_route(
@@ -37,7 +37,7 @@ impl CommandCursor {
         self.binding.serial = core.journal.next_provider_serial()?;
         self.contact_route = Some(StrikeRoute::prepare(
             installed,
-            definition,
+            StrikeStance::Moving(definition.stand_off_range),
             actor,
             target,
             &[],
@@ -147,10 +147,7 @@ impl CommandCursor {
             return Ok(false);
         };
         let current = source.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
-        if current
-            .combat_ready_at
-            .is_some_and(|at| at > physical.header.sim_time)
-        {
+        if !crate::contact::can_start_combat(current, physical.header.sim_time) {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);
         }
@@ -192,11 +189,12 @@ impl CommandCursor {
     pub(super) fn install_chosen_contact(
         &mut self,
         core: &CoreMutation<'_>,
-        route: Option<RoutePlan>,
+        route: Option<crate::geometry::GuardedRoutePlan>,
     ) -> Result<(), ExecutionError> {
         let NativeCommand::Strike {
             envelope,
             target_id,
+            aim_point,
             ..
         } = &self.command
         else {
@@ -243,6 +241,30 @@ impl CommandCursor {
                 return self.discovery_refuse(&installed.occurrence_rules.value().response.offers.availability.unsupported_strike);
             };
             Some((timing, &definition.pin))
+        } else {
+            None
+        };
+        let heading = if let Some(point) = *aim_point {
+            let rules = &installed.occurrence_rules.value().response.offers.availability;
+            let Some((aim, gap)) = definition.point_aim(installed, source)
+                .zip(definition.fitted_equipment_gap)
+                .filter(|_| player && timing.is_none())
+            else {
+                return self.discovery_refuse(&rules.unsupported_strike);
+            };
+            let from = source.world_position().ok_or(ExecutionError::InvalidPosition)?;
+            let to = target.world_position().ok_or(ExecutionError::InvalidPosition)?;
+            let range = source.actual_extent().radius + gap + target.actual_extent().radius
+                + installed.spatial.epsilon;
+            let Some(heading) = aim.heading(from, to, point, range) else {
+                return self.discovery_refuse(&rules.strike_range);
+            };
+            if !crate::contact::sweep::active_stance(installed, source)?
+                || definition.approach_ray(installed, source, target, from, &self.budget)?.is_none()
+            {
+                return self.discovery_refuse(&rules.strike_range);
+            }
+            Some(heading)
         } else {
             None
         };
@@ -314,6 +336,7 @@ impl CommandCursor {
                 + weapon_bytes,
         )?;
         let mut action = Action::contact(envelope.id.clone(), target_id.clone(), life, definition);
+        action.strike_heading = heading;
         action.requires_lethal_review = player.then_some(true);
         action.lethal_permission = permission.map(|permit| Box::new(permit.clone()));
         if let Some((timing, tool)) = timing {
@@ -323,9 +346,7 @@ impl CommandCursor {
             action.attack_execution = Some(execution);
             storage.merge(capacity)?;
         }
-        if let Some(route) = route {
-            let crate::geometry::GuardedRoutePlan(plan, guard) =
-                crate::geometry::route_plan(route, &self.budget)?;
+        if let Some(crate::geometry::GuardedRoutePlan(plan, guard)) = route {
             storage.merge(guard)?;
             action.stage = "approaching".into();
             action.replans = Some(0);

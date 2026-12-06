@@ -8,9 +8,9 @@ use crate::geometry::{
     GeometryAnswers, GeometryBinding, GeometryQueries, SightRay, SightSweepQuery,
 };
 use crate::host::{ByteBudget, ByteReservation};
-use crate::movement::MotionTrack;
+use crate::movement::{MotionTrack, travel_heading};
 use crate::reception::{VisionParameters, horizontal_cone, moving_point_sight_cuts};
-use crate::spatial::{atan2, distance, interpolate};
+use crate::spatial::{distance, interpolate};
 use crate::state::Point;
 use crate::work::{WorkMeters, WorkUnit};
 use std::mem::size_of;
@@ -208,11 +208,7 @@ impl AimMotionSweep {
             let target_cut = target_cuts.peek().copied().unwrap_or(input.seconds);
             let ends = own_cut.min(target_cut);
             let to = input.receiver.at(ends, &mut observer_index);
-            let dx = to.x - from.x;
-            let dz = to.z - from.z;
-            if dx.hypot(dz) > 1e-8 {
-                heading = atan2(dx, dz);
-            }
+            heading = travel_heading(from, to, heading);
             if starts >= target_start {
                 meters.charge(&[(WorkUnit::Tests, 1)])?;
                 request.sight_sweeps.push(SightSweepQuery {

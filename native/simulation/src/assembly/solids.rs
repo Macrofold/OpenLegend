@@ -8,6 +8,7 @@ use super::{
 use crate::geometry::{FinitePanel, SpatialBlocker};
 use crate::install::{InstallError, RetainedDefinitions};
 use crate::state::{Bounds, Entity, EntityStore, Point};
+use crate::values::DefinitionPin;
 
 fn extent(points: impl IntoIterator<Item = Point>) -> Option<Bounds> {
     let mut points = points.into_iter();
@@ -196,15 +197,28 @@ impl Assembly {
             return Ok(());
         }
         let bad = || InstallError::CurrentFormat;
-        let installed = definitions
-            .structures
-            .get(&self.family().id)
-            .ok_or_else(bad)?;
         let room = Axes::room(root.world_position().ok_or_else(bad)?, root.spatial.heading)
             .ok_or_else(bad)?;
-        let part = |id: &str| self.installed_part(entities, &root.id, id).ok_or_else(bad);
+        self.append_layout_solids(room, definitions, |id| {
+            let (entity, local) = self.installed_part(entities, &root.id, id)?;
+            Some((local, &entity.item.as_ref()?.definition_pin))
+        }, output, covers)
+    }
+
+    /// A queued layout or an installed assembly uses identical solids.
+    /// The caller supplies exact local attachments and their definition pins.
+    pub(super) fn append_layout_solids<'a>(
+        &self,
+        room: Axes,
+        definitions: &RetainedDefinitions,
+        part: impl Fn(&str) -> Option<(Point, &'a DefinitionPin)>,
+        output: &mut Vec<SpatialBlocker>,
+        covers: &mut Vec<crate::geometry::rain::Cover>,
+    ) -> Result<(), InstallError> {
+        let bad = || InstallError::CurrentFormat;
+        let installed = definitions.structures.get(&self.family().id).ok_or_else(bad)?;
         let position = |id: &str| {
-            let (_, local) = part(id)?;
+            let (local, _) = part(id).ok_or_else(bad)?;
             Ok::<_, InstallError>(room.point(local.x, local.z, local.y))
         };
         match (self, &installed.rules) {
@@ -226,11 +240,11 @@ impl Assembly {
                     if attached.role == ShelterRole::Binding {
                         continue;
                     }
-                    let (entity, _) = part(id)?;
-                    let lot = entity.item.as_ref().ok_or_else(bad)?;
+                    let (_, pin) = part(id).ok_or_else(bad)?;
                     let material = definitions
                         .items
-                        .get(&lot.definition_pin.id)
+                        .get(&pin.id)
+                        .filter(|item| &item.pin == pin)
                         .and_then(|v| v.assembly_material.as_ref())
                         .ok_or_else(bad)?;
                     let (bounds, panel, material_name) = match attached.role {
@@ -303,11 +317,12 @@ impl Assembly {
                 for section in sections.values() {
                     let (_, from, to) = section.identity();
                     let axis = Axes::section(
-                        position(from)?,
-                        position(to)?,
+                        part(from).ok_or_else(bad)?.0,
+                        part(to).ok_or_else(bad)?.0,
                         rules.geometry.section.spacing,
                     )
-                    .ok_or_else(bad)?;
+                    .ok_or_else(bad)?
+                    .in_room(room);
                     let mut add = |shape, id: &str| -> Result<(), InstallError> {
                         output.push(boundary_solid(rules, shape, axis.at(position(id)?), id));
                         Ok(())

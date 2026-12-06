@@ -250,6 +250,14 @@ pub struct NativeStrikeRead {
         skip_serializing_if = "Option::is_none"
     )]
     pub accuracy: Option<f64>,
+    /// An empty list is an authored strike with no ports. An absent list
+    /// leaves its ports unspecified.
+    #[serde(
+        default,
+        deserialize_with = "crate::values::deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub exertion_ports: Option<Vec<String>>,
     #[serde(
         default,
         deserialize_with = "crate::values::deserialize_present_option",
@@ -288,6 +296,13 @@ impl NativeStrikeRead {
                 .required_body_plan
                 .as_deref()
                 .is_none_or(|plan| matches!(plan, "biped" | "quadruped" | "avian"))
+            && self.exertion_ports.as_ref().is_none_or(|ports| {
+                ports.iter().enumerate().all(|(index, port)| {
+                    crate::values::is_safe_record_id(port)
+                        && port != "assembly"
+                        && !ports[..index].contains(port)
+                })
+            })
             && matches!(self.animation.as_str(), "punch" | "melee")
             && [&self.label, &self.past_tense]
                 .into_iter()
@@ -310,6 +325,7 @@ heap_record!(NativeStrikeRead {
     animation,
     required_body_plan,
     weapon_item_id,
+    exertion_ports,
     preparation_motion
 });
 heap_record!(StrikePreparationRead {

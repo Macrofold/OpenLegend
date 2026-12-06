@@ -8,6 +8,12 @@ use crate::state::{Action, Entity};
 
 pub(crate) type Choice<'a> = (OwnedItem<'a>, &'a ItemDefinitionRead);
 
+pub(crate) struct InstalledLoadout<'a> {
+    pub tool: &'a ItemDefinitionRead,
+    pub weapon: &'a super::RangedWeapon,
+    pub ammunition: &'a super::Ammunition,
+}
+
 /// Exact carried selection defers equipment port and hold checks to the
 /// ordinary equipment owner, which knows which work will be replaced.
 pub(crate) fn weapon<'a>(
@@ -165,6 +171,7 @@ pub(crate) fn valid_saved(
                 && action.target_id.as_deref() == Some(body.id.as_str())
                 && action.target_life == Some(body.life)
                 && aim.aim_point_subject.is_none()
+                && !aim.open_space
         }
         (None, Some(point)) => {
             policy.point_fire
@@ -174,6 +181,7 @@ pub(crate) fn valid_saved(
                 && action.target_life.is_none()
                 && [point.x, point.y, point.z].into_iter().all(f64::is_finite)
                 && aim.aim_point_subject.as_ref().is_none_or(valid_body)
+                && (!aim.open_space || aim.aim_point_subject.is_none())
         }
         _ => false,
     };
@@ -184,6 +192,8 @@ pub(crate) fn valid_saved(
         })
         && aim.manual == (action.kind == "aim")
         && aim.ready == (aim.manual && action.remaining_seconds == 0.0)
+        && aim.ready == aim.ready_at.is_some()
+        && aim.ready_at.is_none_or(|at| (0.0..=state.header.sim_time).contains(&at))
         && (!aim.ready || action.stage == "working")
         && matches!(action.stage.as_str(), "approaching" | "working")
         && action.destination.is_none()
@@ -200,10 +210,9 @@ pub(crate) fn valid_saved(
         && installed_loadout(installed, aim).is_ok()
         && action.lethal_permission.as_ref().is_none_or(|permission| {
             action.requires_lethal_review == Some(true)
-                && target.map_or_else(
-                    || permission.valid_for_source(actor),
-                    |target| permission.valid_for_action(actor, &target.id, target.life),
-                )
+                && target.or(aim.aim_point_subject.as_ref()).is_some_and(|target| {
+                    permission.valid_for_action(actor, &target.id, target.life)
+                })
         })
         && state.holds.matches_item(
             &actor.id,
@@ -218,24 +227,18 @@ pub(crate) fn valid_saved(
 pub(crate) fn installed_loadout<'a>(
     installed: &'a crate::simulation::InstalledWorld,
     aim: &crate::projectile::RangedAim,
-) -> Result<
-    (
-        &'a crate::projectile::RangedWeapon,
-        &'a crate::projectile::Ammunition,
-    ),
-    crate::execution::ExecutionError,
-> {
+) -> Result<InstalledLoadout<'a>, ExecutionError> {
     let items = &installed.retained.items;
-    let weapon = items
+    let tool = items
         .get(&aim.tool.id)
         .filter(|tool| tool.pin == aim.tool)
-        .and_then(|tool| tool.ranged_weapon.as_ref())
-        .ok_or(crate::execution::ExecutionError::InvalidCheckpoint)?;
+        .ok_or(ExecutionError::InvalidCheckpoint)?;
+    let weapon = tool.ranged_weapon.as_ref().ok_or(ExecutionError::InvalidCheckpoint)?;
     let ammunition = items
         .get(&aim.ammunition.id)
         .filter(|stock| stock.pin == aim.ammunition)
         .and_then(|stock| stock.ammunition.as_ref())
         .filter(|stock| stock.kind == weapon.ammunition_kind)
-        .ok_or(crate::execution::ExecutionError::InvalidCheckpoint)?;
-    Ok((weapon, ammunition))
+        .ok_or(ExecutionError::InvalidCheckpoint)?;
+    Ok(InstalledLoadout { tool, weapon, ammunition })
 }

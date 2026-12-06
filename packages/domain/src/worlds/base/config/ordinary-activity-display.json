@@ -39,6 +39,7 @@
   "strike": {
     "name": "Attack once",
     "attackName": "attack",
+    "fittedAttack": "{damage} injury before protection on a clean hit. The strike must connect during the swing. Preparation takes {prepare} game seconds, the swing up to {swing}, and recovery {recovery}. Travel can take additional time.",
     "approachName": "approach",
     "approachPrefix": "Move to within ",
     "approachSuffix": " m; route length is not known",

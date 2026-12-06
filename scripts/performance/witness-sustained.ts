@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createReadStream, readFileSync } from 'node:fs';
 import { mkdir, realpath, symlink, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,6 +16,7 @@ import { PostgresDatabase } from '../../apps/server/src/postgres.js';
 import { initializeCollisionRuntime } from '../../packages/spatial/src/rapier.js';
 import type { GameView } from '@open-legend/protocol';
 import { createDisposableDatabase } from '../disposable-postgres.mjs';
+import { externalDirectory } from '../model-files.js';
 import { writeRustGameServerStorage } from '../rust-game-server-storage.js';
 import { writeOpeningRecords } from '../rust-opening-records.js';
 import {
@@ -31,7 +32,13 @@ import {
   readVerifiedWorkerPostgres,
   readVerifiedWorkerSource,
 } from './rust-profile/managed-postgres.js';
+import { object, sha256, standardWorker } from './rust-profile/contract.js';
 import { summarizeClock, type HealthProbe } from './witness-sustained-clock.js';
+import {
+  combatWindowSeconds,
+  prepareSustainedCombat,
+  savedCombatTerminals,
+} from './witness-sustained-combat.js';
 import { actorActivity, observeSaves } from './witness-sustained-saves.js';
 import { stageSustainedDriver } from './witness-sustained-driver.js';
 import { createSustainedHttp, type SustainedHttpWrite } from './witness-sustained-http.js';
@@ -47,13 +54,18 @@ const [
   language,
   browser,
   archive,
-  layout = 'dense',
+  variant,
+  fitReceipt,
+  fitReceiptSha256,
   ...extra
 ] = process.argv.slice(2);
 const playerCount = Number(count);
 const seconds = Number(duration);
+const layout = variant === 'districts' ? variant : 'dense';
+const combatArm =
+  scenario === 'combat' && (variant === 'coarse' || variant === 'fitted') ? variant : undefined;
 if (
-  (scenario !== 'normal' && scenario !== 'crowd') ||
+  (scenario !== 'normal' && scenario !== 'crowd' && scenario !== 'combat') ||
   (playerCount !== 1 && playerCount !== 25) ||
   !Number.isSafeInteger(seconds) ||
   seconds < 8 ||
@@ -63,12 +75,21 @@ if (
   !language ||
   !browser ||
   !archive ||
-  (layout !== 'dense' && layout !== 'districts') ||
-  (layout === 'districts' && scenario !== 'crowd') ||
+  (scenario === 'combat'
+    ? !combatArm ||
+      seconds !== combatWindowSeconds ||
+      !fitReceipt ||
+      !fitReceiptSha256 ||
+      !sha256.test(fitReceiptSha256)
+    : (variant !== undefined &&
+        variant !== 'dense' &&
+        (variant !== 'districts' || scenario !== 'crowd')) ||
+      fitReceipt !== undefined ||
+      fitReceiptSha256 !== undefined) ||
   extra.length
 )
   throw new Error(
-    'Usage: witness-sustained.ts normal|crowd 1|25 SECONDS NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR BROWSER_DIR DRIVER_TAR_GZ [dense|districts]',
+    'Usage: witness-sustained.ts normal|crowd 1|25 SECONDS NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR BROWSER_DIR DRIVER_TAR_GZ [dense|districts], or combat 1|25 8 NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR BROWSER_DIR DRIVER_TAR_GZ coarse|fitted FIT_RECEIPT FIT_RECEIPT_SHA256',
   );
 const admin =
   process.env['OPENLEGEND_BUILD_DATABASE_ADMIN_URL'] ??
@@ -77,7 +98,35 @@ assert(admin, 'Supply the explicit loopback PostgreSQL administrative URL.');
 const pgWitness = process.env['OPENLEGEND_JOB_POSTGRES_OWNERSHIP'];
 const executionManifest = process.env['OPENLEGEND_VERIFICATION_MANIFEST'];
 const managed = executionManifest ? await readVerifiedWorkerSource(executionManifest) : undefined;
-const directory = resolve(output);
+let combatPostgres: Awaited<ReturnType<typeof readVerifiedWorkerPostgres>> | undefined;
+if (combatArm) {
+  assert(managed && pgWitness, 'Combat timing requires the managed worker and its owned database.');
+  const hardware = object(managed.execution.hardware);
+  const machine = object(managed.execution.machine);
+  assert(
+    hardware.instanceType === standardWorker.instanceType &&
+      hardware.vcpus === standardWorker.vcpus &&
+      machine.memoryMiB === standardWorker.memoryMiB &&
+      process.platform === 'linux' &&
+      process.arch === 'x64',
+    'Combat timing requires the standard worker.',
+  );
+  assertWorkerPostgresDatabase(new URL(admin));
+  combatPostgres = await readVerifiedWorkerPostgres(pgWitness, managed.execution);
+}
+const requestedDirectory = resolve(output);
+const directory = combatArm
+  ? externalDirectory(
+      join(await realpath(dirname(requestedDirectory)), basename(requestedDirectory)),
+    )
+  : requestedDirectory;
+if (combatArm) {
+  const fromSource = relative(await realpath(process.cwd()), directory);
+  assert(
+    isAbsolute(fromSource) || fromSource === '..' || fromSource.startsWith('..' + sep),
+    'Combat results and fit exports belong outside the supervised source.',
+  );
+}
 const driverDirectory = join(directory, 'driver');
 await mkdir(directory, { mode: 0o700 });
 await mkdir(driverDirectory);
@@ -119,11 +168,14 @@ const accounts = Array.from({ length: playerCount }, (_, i) =>
 );
 await initializeCollisionRuntime();
 const opening =
-  scenario === 'normal'
-    ? createSustainedNormalOpening(playerCount, accounts)
-    : { ...createSustainedCrowdOpening(playerCount, accounts, layout), constructionSeeds: [] };
+  scenario === 'crowd'
+    ? { ...createSustainedCrowdOpening(playerCount, accounts, layout), constructionSeeds: [] }
+    : createSustainedNormalOpening(playerCount, accounts);
 
 const { world, playerIds, npcIds, animalIds, routes, rootObjectCount } = opening;
+const combat = combatArm
+  ? await prepareSustainedCombat(world, combatArm, fitReceipt!, fitReceiptSha256!)
+  : undefined;
 assert.equal(playerIds.length, playerCount);
 const clockRatio = world.timePolicy?.normalGameSecondsPerSecond;
 assert.equal(clockRatio, 60);
@@ -133,7 +185,9 @@ const talkAt =
 const warmupMs = warmupSeconds * 1000;
 const measuredMs = seconds * 1000;
 function scheduledMovesBefore(index: number, relativeMs: number) {
-  return Math.max(0, Math.ceil((relativeMs - movementOffsetMs(index)) / movementIntervalMs));
+  return combat
+    ? 0
+    : Math.max(0, Math.ceil((relativeMs - movementOffsetMs(index)) / movementIntervalMs));
 }
 const expectedWarm = playerIds.map((_, index) => scheduledMovesBefore(index, warmupMs));
 const expectedMeasured = expectedWarm.map(
@@ -159,12 +213,25 @@ const report: Record<string, unknown> = {
     npcCount: npcIds.length,
     animalCount: animalIds.length,
     rootObjectCount,
+    ...(combat
+      ? {
+          combat: {
+            arm: combat.arm,
+            targetId: combat.targetId,
+            attackerId: playerIds[0],
+            stationaryObservers: playerCount - 1,
+            fitSha256: combat.selectedFitSha256,
+            receiptSha256: combat.receiptSha256,
+            ...combat.workload,
+          },
+        }
+      : {}),
     expectedWarmMoves: expectedWarm.reduce((sum, count) => sum + count, 0),
     expectedMeasuredMoves: expectedMeasured.reduce((sum, count) => sum + count, 0),
     playerIds,
     npcIds,
     animalIds,
-    routes,
+    routes: combat ? [] : routes,
   },
 };
 const reportFile = join(directory, 'result.json');
@@ -250,7 +317,7 @@ try {
     await seed.close();
   }
   const release = join(directory, 'release');
-  await writeRustGameServerStorage(release, database.href, undefined, true);
+  await writeRustGameServerStorage(release, database.href, undefined, true, combat?.fitDirectory);
   await symlink(await realpath(language), join(release, 'language'));
   await symlink(await realpath(browser), join(release, 'browser'));
   const providerSettings: { macrofoldUrl?: string; macrofoldKey?: string } = {};
@@ -326,14 +393,15 @@ try {
     assert(status >= 200 && status < 300, path + ' ' + status + ' ' + JSON.stringify(result));
     return result;
   }
-  const resourceSamples: object[] = [];
+  const resourceSamples: Array<{ scheduledAt: number; at: number } & Record<string, unknown>> = [];
   const resourceErrors: { scheduledAt: number; error: string }[] = [];
   let resources: { ticksPerSecond: number; sample(scheduledAt: number): void } | undefined;
   let resourceUnavailable: string | undefined = 'No verified managed PostgreSQL ownership receipt.';
   if (pgWitness && managed) {
     try {
       assertWorkerPostgresDatabase(database);
-      const { cgroup } = await readVerifiedWorkerPostgres(pgWitness, managed.execution);
+      const { cgroup } =
+        combatPostgres ?? (await readVerifiedWorkerPostgres(pgWitness, managed.execution));
       const pgRoot = '/sys/fs/cgroup' + cgroup;
       const accounting = await import(
         pathToFileURL(join(driverDirectory, 'linux-process-accounting.mjs')).href
@@ -387,13 +455,14 @@ try {
     samples: resourceSamples,
     errors: resourceErrors,
   };
+  if (combat) assert(resources, resourceUnavailable ?? 'Combat accounting is unavailable.');
 
   const players: SustainedPlayer[] = bindings.map((binding, index) => ({
     accountId: binding.accountId,
     actorId: binding.actorId,
     cookie: 'ol_session=' + tokens[index],
     clientId: 'sustained-tab-' + index,
-    destinations: routes[index]!,
+    destinations: combat ? [] : routes[index]!,
   }));
   const booted = deferred<void>();
   const ready = deferred<string[]>();
@@ -447,6 +516,7 @@ try {
     base,
     players,
     measuring: Boolean(resources),
+    ...(combat ? { combat: combat.workload } : {}),
   };
   client.send(clientSettings);
   const commandEpochs = await guarded(
@@ -616,9 +686,14 @@ try {
       digest(commandId);
     keysById.set(key, commandId);
   }
-  for (const [index, player] of result.pockets.entries())
+  for (const [index, player] of result.pockets.entries()) {
     for (const command of player.commands)
       if (command.sent) selectReceipt(index, command.commandId);
+    for (const shot of player.shots ?? []) {
+      if (shot.aim?.sent) selectReceipt(index, shot.aim.commandId);
+      if (shot.release?.sent) selectReceipt(index, shot.release.commandId);
+    }
+  }
   for (const attempt of speech) if (attempt.commandId) selectReceipt(0, attempt.commandId);
 
   // The read observes one committed prefix after the client drains. The
@@ -646,6 +721,59 @@ try {
 
   const cutoff = observedEnd.offeredAtUnixMs;
   const progress = summarizeClock(result.clock, health, start, end, cutoff, clockRatio);
+  const shots = result.pockets[0]?.shots ?? [];
+  let allMeasuredShotsResolved: boolean | undefined;
+  if (combat) {
+    const aimIds = shots.flatMap((shot) => (shot.aim?.actionId ? [shot.aim.actionId] : []));
+    const terminals = await savedCombatTerminals(observer, world.id, playerIds[0]!, aimIds);
+    const finalStreamGameTime = progress.samples.at(-1)?.gameSeconds;
+    const allShotSlotsRecorded = shots.length === combat.workload.offsetsMs.length;
+    const allMeasuredShotCommandsAcceptedAndSaved =
+      allShotSlotsRecorded &&
+      shots.every(
+        ({ aim, release }) =>
+          aim?.ok &&
+          release?.ok &&
+          aim.at >= start &&
+          release.completedAt < cutoff &&
+          persisted?.get(aim.commandId) === true &&
+          persisted?.get(release.commandId) === true,
+      );
+    const allMeasuredShotsSavedAsHits =
+      allShotSlotsRecorded &&
+      terminals.length === shots.length &&
+      new Set(terminals.map((row) => row['aimId'])).size === shots.length &&
+      terminals.every(
+        (row) =>
+          row['result'] === 'hit' &&
+          row['interceptor'] === combat.targetId &&
+          Number(row['damage']) > 0 &&
+          row['fitSha256'] === (combat.arm === 'fitted' ? combat.selectedFitSha256 : null),
+      );
+    // The signed clock establishes progress past the saved events only. The
+    // terminal event is a database observation, never a client delivery receipt.
+    const signedClockReachedSavedTerminals =
+      terminals.length > 0 &&
+      finalStreamGameTime !== undefined &&
+      terminals.every((row) => Number(row['gameAt']) <= finalStreamGameTime);
+    allMeasuredShotsResolved =
+      allMeasuredShotCommandsAcceptedAndSaved &&
+      allMeasuredShotsSavedAsHits &&
+      signedClockReachedSavedTerminals;
+    report['combat'] = {
+      shots: shots.map((shot) => ({
+        ...shot,
+        durableAim: savedEvidence(shot.aim?.commandId),
+        durableRelease: savedEvidence(shot.release?.commandId),
+      })),
+      terminals,
+      finalStreamGameTime,
+      allMeasuredShotCommandsAcceptedAndSaved,
+      allMeasuredShotsSavedAsHits,
+      signedClockReachedSavedTerminals,
+      allMeasuredShotsResolved,
+    };
+  }
   report['progress'] = progress;
 
   const npcActivity = final && actorActivity(npcIds, initialSave.roster, final.roster);
@@ -742,28 +870,38 @@ try {
       health.every(
         (sample) => sample.configuredSpeed === undefined || sample.configuredSpeed === 1,
       ),
-    allMeasuredMovesSent:
-      allPlayers &&
-      playerReports.every(
-        (player, index) =>
-          player.measured.sent === expectedMeasured[index] &&
-          player.measured.warmupDispatches === 0,
-      ),
-    allMeasuredMovesAccepted:
-      allPlayers &&
-      playerReports.every(
-        (player, index) =>
-          player.measured.accepted === expectedMeasured[index] &&
-          player.measured.warmupDispatches === 0,
-      ),
-    everyPlayerObservedInMotion:
-      allPlayers && playerReports.every((player) => player.measured.streamedMotion > 0),
-    everyStreamShowedPositionChange:
-      allPlayers && playerReports.every((player) => player.streamObservedPositionChange),
+    allMeasuredMovesSent: combat
+      ? undefined
+      : allPlayers &&
+        playerReports.every(
+          (player, index) =>
+            player.measured.sent === expectedMeasured[index] &&
+            player.measured.warmupDispatches === 0,
+        ),
+    allMeasuredMovesAccepted: combat
+      ? undefined
+      : allPlayers &&
+        playerReports.every(
+          (player, index) =>
+            player.measured.accepted === expectedMeasured[index] &&
+            player.measured.warmupDispatches === 0,
+        ),
+    everyPlayerObservedInMotion: combat
+      ? undefined
+      : allPlayers && playerReports.every((player) => player.measured.streamedMotion > 0),
+    everyStreamShowedPositionChange: combat
+      ? undefined
+      : allPlayers && playerReports.every((player) => player.streamObservedPositionChange),
     everyStreamDeliveredMeasuredPatches:
       allPlayers && playerReports.every((player) => player.measuredPatchFrames > 0),
     everyStreamClosedNormally:
       allPlayers && playerReports.every((player) => player.stream.close.reason === 'disconnect'),
+    allMeasuredShotsResolved,
+    combatResourceCutsObserved: combat
+      ? [start, end].every((scheduledAt) =>
+          resourceSamples.some((cut) => cut.scheduledAt === scheduledAt),
+        )
+      : undefined,
     crowdWorkDurationQualified: scenario === 'crowd' ? false : undefined,
   };
   report['coverage'] = coverage;
@@ -777,26 +915,39 @@ try {
     coverage.everyStreamDeliveredMeasuredPatches && coverage.everyStreamClosedNormally,
     'At least one player did not receive measured update patches or its stream closed early.',
   );
-  assert(
-    playerReports.every((player) => player.measured.accepted > 0),
-    'At least one player did not receive acceptance for a movement sent in the measured window.',
-  );
-  assert(
-    coverage.everyPlayerObservedInMotion,
-    'At least one player lacked an action-correlated movement update in the measured window.',
-  );
-  if (seconds === 300)
+  if (combat) {
     assert(
-      coverage.allMeasuredMovesSent && coverage.allMeasuredMovesAccepted,
-      'At least one movement slot was missed or refused in the five-minute case.',
+      allMeasuredShotsResolved && coverage.combatResourceCutsObserved,
+      'A scheduled shot or a measurement boundary was missing.',
     );
-  assert(
-    final &&
-      final.save.revision > initialSave.save.revision &&
-      final.save.gameSeconds > initialSave.save.gameSeconds &&
-      playerReports.some((player) => (player.measured.saved ?? 0) > 0),
-    'Ordinary saves did not show both game progress and acceptance of a measured move.',
-  );
+    assert(
+      final &&
+        final.save.revision > initialSave.save.revision &&
+        final.save.gameSeconds > initialSave.save.gameSeconds,
+      'The combat case did not observe durable game progress.',
+    );
+  } else {
+    assert(
+      playerReports.every((player) => player.measured.accepted > 0),
+      'At least one player did not receive acceptance for a movement sent in the measured window.',
+    );
+    assert(
+      coverage.everyPlayerObservedInMotion,
+      'At least one player lacked an action-correlated movement update in the measured window.',
+    );
+    if (seconds === 300)
+      assert(
+        coverage.allMeasuredMovesSent && coverage.allMeasuredMovesAccepted,
+        'At least one movement slot was missed or refused in the five-minute case.',
+      );
+    assert(
+      final &&
+        final.save.revision > initialSave.save.revision &&
+        final.save.gameSeconds > initialSave.save.gameSeconds &&
+        playerReports.some((player) => (player.measured.saved ?? 0) > 0),
+      'Ordinary saves did not show both game progress and acceptance of a measured move.',
+    );
+  }
   if (scenario === 'crowd')
     assert(npcActivity?.placementAdvanced.length, 'No independent NPC movement became durable.');
   assert(

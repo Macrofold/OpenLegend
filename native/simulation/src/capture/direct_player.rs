@@ -58,6 +58,8 @@ pub struct PlayerActionFacts<'a> {
     pub guard_label: Option<&'a str>,
     #[serde(skip)]
     pub execution: Option<crate::attack_execution::AttackExecutionView<'a>>,
+    #[serde(skip)]
+    pub spread: Option<crate::AimSpread>,
 }
 
 /// Self-only facts loaned inside the accepted-read lane. Detached application
@@ -69,8 +71,10 @@ pub struct PlayerRangedSource<'a> {
     pub ammunition: Option<&'a str>,
     pub label: &'a JsText,
     pub point_fire: bool,
+    pub free_aim_range: Option<f64>,
     pub target_rule: &'static str,
     pub profile: Option<&'a crate::attack_execution::TimedReleaseProfile>,
+    pub spread: Option<crate::AimSpread>,
 }
 
 #[derive(Clone, Copy)]
@@ -78,6 +82,7 @@ pub struct PlayerMeleeSource<'a> {
     pub item: &'a str,
     pub definition: &'a str,
     pub label: &'a JsText,
+    pub point_strike: bool,
     pub profile: Option<&'a crate::attack_execution::TimedReleaseProfile>,
 }
 
@@ -133,6 +138,8 @@ pub struct PlayerSelfFacts<'a> {
     pub attack_mode_notice: Option<&'a crate::state::AttackModeNotice>,
     pub natural_strike_ids: Option<&'a [String]>,
     pub action_animation: Option<&'a ObservedActionAnimation>,
+    pub combat_animation: Option<crate::runtime::CombatAnimationCue<&'a str>>,
+    pub worn_appearance: Option<&'a str>,
     pub senses_enabled: bool,
     pub perception_blocked: bool,
     pub vision_radius: f64,
@@ -197,7 +204,63 @@ pub struct PlayerActivity<'a> {
     pub reason: Option<&'a JsText>,
 }
 
+pub struct RegionalCondition<'a> {
+    pub id: &'a str,
+    pub revision: u64,
+    pub region: &'a str,
+    pub label: &'a str,
+    pub explanation: &'a str,
+    pub stage: &'static str,
+    pub bleeding: bool,
+    pub choices: [Option<RegionalTreatmentChoice<'a>>; 2],
+}
+
+pub struct RegionalTreatmentChoice<'a> {
+    pub method: &'a str,
+    pub label: &'a str,
+    pub reason: Option<&'a str>,
+}
+
 impl<'a> PlayerSelfFacts<'a> {
+    /// Regional harm is an own-body read. The status presentation can show
+    /// recovery without disclosing any attacker's identity or wound geometry.
+    pub fn regional_conditions(&self) -> impl Iterator<Item = RegionalCondition<'_>> {
+        use crate::contact::regional::{self, InjuryStage};
+        let (world, actor) = self.movement;
+        let body = world.body_policy.as_ref().map(|policy| policy.value());
+        let rules = regional::policy(body);
+        let care = regional::care(body);
+        regional::active(actor, self.at).filter_map(move |injury| {
+            let rule = rules?.get(&injury.region)?;
+            let bleeding = injury.stage == InjuryStage::Fresh;
+            let stage = match injury.stage {
+                InjuryStage::Recovering => "recovering", InjuryStage::Fresh => "fresh",
+                InjuryStage::Stable => "stable", InjuryStage::Dressed => "dressed", InjuryStage::Resolved => return None,
+            };
+            let choices = care.map_or([None, None], |care| {
+                let blocked = !actor.actively_participates() || actor.world_support().is_none()
+                    || actor.spatial.local_pose.is_some() || self.actions_blocked || self.incapacitated;
+                [(&care.pressure, false), (&care.dressing, true)].map(|(method, dressing)| {
+                    if actor.actor.as_ref().and_then(|actor| actor.action.as_ref())
+                        .and_then(|action| action.injury_treatment.as_ref()).is_some_and(|binding|
+                            binding.injury == injury.id && binding.method == method.id) {
+                        return None;
+                    }
+                    injury.can_treat(care, dressing, self.at, method.seconds).then_some(RegionalTreatmentChoice {
+                        method: &method.id, label: &method.label,
+                        reason: if blocked { Some(care.unavailable.as_str()) }
+                        else if dressing && !self.own.treatment_stock { Some(care.missing_material.as_str()) }
+                        else { None },
+                    })
+                })
+            });
+            let explanation = care.filter(|_| bleeding)
+                .map_or(rule.description.as_str(), |care| care.bleeding_label.as_str());
+            Some(RegionalCondition { id: &injury.id, revision: injury.revision, region: &injury.region,
+                label: &rule.name, explanation, stage, bleeding, choices })
+        })
+    }
+
     /// Effective speed for the grounded steering preview. The host may read
     /// this for its current controller without exposing the underlying rules.
     pub fn steering_speed(&self) -> Option<f64> {
@@ -206,7 +269,7 @@ impl<'a> PlayerSelfFacts<'a> {
         }
         let (world, actor) = self.movement;
         world
-            .movement_speed(actor)
+            .movement_speed_at(actor, self.at)
             .ok()
             .filter(|speed| speed.is_finite() && *speed > 0.0)
     }
@@ -252,7 +315,22 @@ impl<'a> PlayerSelfFacts<'a> {
             .name
             .heap_bytes()?
             .checked_add(self.identity.appearance.map_or(0, JsText::storage_bytes))?;
-        let mut bytes = 4096_usize.checked_add(names)?;
+        let mut bytes = 4096_usize
+            .checked_add(names)?
+            .checked_add(self.worn_appearance.map_or(0, str::len))?;
+        if let Some(animation) = self.combat_animation {
+            bytes = bytes.checked_add(animation.fit_sha256.len())?
+                .checked_add(animation.clip.len())?
+                .checked_add(animation.strike_attachment.map_or(0, str::len))?;
+        }
+        for injury in self.regional_conditions() {
+            bytes = bytes.checked_add(256 + injury.id.len() + injury.region.len()
+                + injury.label.len() + injury.explanation.len())?;
+            for choice in injury.choices.into_iter().flatten() {
+                bytes = bytes.checked_add(196 + injury.id.len() + choice.method.len() + choice.label.len()
+                    + choice.reason.map_or(0, str::len))?;
+            }
+        }
         if let Some(source) = self.ranged_source {
             bytes = bytes
                 .checked_add(source.label.storage_bytes())?
@@ -444,6 +522,8 @@ impl OwnActorProduct<'_> {
             attack_mode_notice: player.attack_mode_notice,
             natural_strike_ids: player.natural_strike_ids,
             action_animation: player.action_animation.as_ref(),
+            combat_animation: player.combat_animation,
+            worn_appearance: player.worn_appearance,
             senses_enabled: player.senses.enabled,
             perception_blocked: player.senses.perception_blocked,
             vision_radius: player.senses.radius,
@@ -495,6 +575,11 @@ impl<'a> PlayerObservedBody<'a> {
     /// A playable sequence and a held pose carry the same disclosure scope.
     pub fn witnessed_motion(&self) -> Option<Arc<super::WitnessedContactMotion>> {
         self.witnessed_motion.cloned()
+    }
+
+    /// A retained endpoint counts even when there is no travel to play.
+    pub(crate) fn has_witnessed_motion(&self) -> bool {
+        self.witnessed_motion.is_some()
     }
 
     /// Upper bound for the independently retained public body and selected

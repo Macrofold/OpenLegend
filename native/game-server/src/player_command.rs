@@ -115,6 +115,12 @@ struct CommandInput {
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     scar_id: Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    method: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    injury_id: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    injury_revision: Option<u64>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     distance: Option<f64>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     follow_until: Option<f64>,
@@ -170,6 +176,8 @@ struct CommandInput {
     fire_operation: Option<FireOperation>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     hearth_plan: Option<crate::player_http::hearth::HearthPlan>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    assembly_plan: Option<openlegend_simulation::runtime::RuntimeAssemblyPlan>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     construction_plan: Option<openlegend_simulation::assembly::construction::BoundaryPlan>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
@@ -410,14 +418,19 @@ enum CommandKind {
     #[serde(rename = "encounter-preference")]
     EncounterPreference,
     Gather,
+    Harvest,
     Fish,
     #[serde(rename = "tend-fire")]
     TendFire,
     #[serde(rename = "treat-scar")]
     TreatScar,
+    #[serde(rename = "treat-injury")]
+    TreatInjury,
     #[serde(rename = "place-hearth")]
     PlaceHearth,
     Construction,
+    #[serde(rename = "place-assembly")]
+    PlaceAssembly,
     #[serde(rename = "operate-gate")]
     OperateGate,
     #[serde(rename = "impact-boundary")]
@@ -796,7 +809,7 @@ impl PlayerCommands {
                         Some(authority) => Some(authority),
                         None => Some(self.game.store.gate_authority(world_id, &gate.intent.assembly_id).await?),
                     }
-                } else if matches!(facts.request.command.kind, CommandKind::Gather | CommandKind::PlaceHearth | CommandKind::Construction) {
+                } else if matches!(facts.request.command.kind, CommandKind::Gather | CommandKind::PlaceHearth | CommandKind::Construction | CommandKind::PlaceAssembly) {
                     Some(self.game.construction_materials(&scope.scope.actor_id).await?)
                 } else {
                     None
@@ -1187,22 +1200,28 @@ impl PlayerCommands {
                                 (Some(_), _) => return Err(StoreError::InvalidRecord.into()),
                                 (None, None) => None,
                                 (None, Some(contact)) => {
+                                    let body = raw.aim_basis.as_ref()
+                                        .and_then(|basis| basis.body_reference.as_deref())
+                                        .or(raw.body_reference.as_deref());
                                     let selected = if matches!(raw.kind, CommandKind::Pickup) {
                                         begin_references.resolve_ground_pickup(
                                             world, &begin_scope.scope, contact, raw.item_id.as_deref(), &begin_budget,
                                         )?
+                                    } else if let (CommandKind::Strike, Some(point), Some(body)) =
+                                        (raw.kind, raw.aim_point, body)
+                                        && raw.aim_basis.as_ref().is_some_and(|basis| basis.pose_reference.is_none())
+                                    {
+                                        begin_references.resolve_coarse_strike_point(
+                                            world, &begin_scope.scope, contact, body, point, &begin_budget,
+                                        )?
                                     } else {
                                         begin_references.resolve_contact_body(
-                                            world,
-                                            &begin_scope.scope,
-                                            contact,
-                                            raw.aim_basis.as_ref().and_then(|basis| basis.body_reference.as_deref())
-                                                .or(raw.body_reference.as_deref()),
-                                            &begin_budget,
+                                            world, &begin_scope.scope, contact, body, &begin_budget,
                                         )?
                                     };
                                     let Some(target) = selected.filter(|contact| {
-                                        raw.aim_point.is_some() || !raw.kind.binds_target_life() || contact.life.is_some()
+                                        contact.life.is_some() || !raw.kind.binds_target_life()
+                                            || (raw.kind != CommandKind::Strike && raw.aim_point.is_some())
                                     }) else {
                                         return Ok(ApplicationStart::Existing(
                                             ResultOwner::Refused(
@@ -1290,8 +1309,44 @@ impl PlayerCommands {
                                 .as_ref()
                                 .and_then(|contact| Some((contact.id.as_str(), contact.life?)))
                                 .or_else(||remedy.as_ref().map(|(id,life,_)|(id.as_str(),*life)));
+                            if let Some((point, basis)) = raw.aim_point.zip(raw.aim_basis.as_ref())
+                                && let Some(reference) = basis.pose_reference.as_deref()
+                            {
+                                let _pose_storage = begin_budget.reserve(reference.len() * 3)
+                                    .map_err(|_| StoreError::Capacity)?;
+                                let pose = begin_references.open_combat_pose(reference);
+                                let verified = if let Some((pose, (id, life))) = pose.zip(indicated_life)
+                                    && Some(pose.contact.as_str()) == raw.target_id.as_deref()
+                                    && let Some(displayed_at) = basis.displayed_at
+                                    && pose.until.at <= world.accepted_progress()?.at
+                                {
+                                    world.matches_stamped_combat_point(openlegend_simulation::runtime::StampedCombatPoint {
+                                        body_id: id,
+                                        physical_life: life,
+                                        fit_id: &pose.fit,
+                                        clip: &pose.clip,
+                                        from: pose.from,
+                                        until: pose.until,
+                                        displayed_at,
+                                        body_height: pose.body_height,
+                                        guard: pose.guard,
+                                        point,
+                                    })?
+                                } else {
+                                    false
+                                };
+                                if !verified {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "aim-point", "That displayed shape changed. Choose a new point.",
+                                    )));
+                                }
+                            }
                             let ranged_target = match (raw.aim_point, indicated_life) {
-                                (Some(point), subject) => Some(RuntimeRangedTarget::Point { point, subject }),
+                                (Some(point), subject) => Some(RuntimeRangedTarget::Point {
+                                    point,
+                                    subject,
+                                    open_space: raw.aim_basis.as_ref().is_some_and(|basis| basis.empty_space),
+                                }),
                                 (None, Some((id, life))) => Some(RuntimeRangedTarget::Subject { id, life }),
                                 (None, None) => None,
                             };
@@ -1484,12 +1539,18 @@ impl PlayerCommands {
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct AimBasis {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    empty_space: bool,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
     body_reference: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pose_reference: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    displayed_at: Option<f64>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -1542,15 +1603,22 @@ impl CommandRequest {
         let command = &self.command;
         let point_binding_valid = match (command.aim_point, command.aim_basis.as_ref()) {
             (None, None) => true,
-            (Some(_), Some(basis)) if matches!(command.kind, CommandKind::Aim | CommandKind::ShootOnce | CommandKind::ReleaseShot)
-                && command.body_reference.is_none() =>
+            (Some(_), Some(basis)) if command.body_reference.is_none()
+                && (matches!(command.kind, CommandKind::Aim | CommandKind::ShootOnce | CommandKind::ReleaseShot)
+                    || (command.kind == CommandKind::Strike && command.item_id.is_some()
+                        && command.execution.is_none() && command.auto_equip != Some(true))) =>
             {
-                match (&basis.body_reference, &basis.surface_id, &basis.shape_id) {
-                    (Some(body), None, None) => valid_body_reference(body)
-                        && command.target_id.as_deref().is_some_and(id),
-                    (None, Some(static_id), None) | (None, None, Some(static_id)) => {
-                        id(static_id) && command.target_id.is_none()
+                let stamped = basis.pose_reference.is_some() || basis.displayed_at.is_some();
+                match (&basis.body_reference, &basis.surface_id, &basis.shape_id, basis.empty_space) {
+                    (Some(body), None, None, false) => valid_body_reference(body)
+                        && command.target_id.as_deref().is_some_and(id)
+                        && (!stamped || basis.pose_reference.as_ref().is_some_and(|token| {
+                            !token.is_empty() && token.len() <= crate::player_references::PRIVATE_CURSOR_BYTES
+                        }) && basis.displayed_at.is_some_and(|at| at.is_finite() && at >= 0.0)),
+                    (None, Some(static_id), None, false) | (None, None, Some(static_id), false) => {
+                        command.kind != CommandKind::Strike && !stamped && id(static_id) && command.target_id.is_none()
                     }
+                    (None, None, None, true) => command.kind != CommandKind::Strike && !stamped && command.target_id.is_none(),
                     _ => false,
                 }
             }
@@ -1650,10 +1718,13 @@ impl CommandRequest {
             })
             || (!matches!(command.kind, CommandKind::TendFire) && command.fire_operation.is_some())
             || (!matches!(command.kind, CommandKind::TreatScar) && command.scar_id.is_some())
+            || (!matches!(command.kind, CommandKind::TreatInjury)
+                && (command.method.is_some() || command.injury_id.is_some() || command.injury_revision.is_some()))
             || (matches!(command.kind, CommandKind::OperateGate) != command.gate_choice.is_some())
             || (matches!(command.kind, CommandKind::ImpactBoundary) != command.impact_choice.is_some())
             || (!matches!(command.kind, CommandKind::PlaceHearth) && command.hearth_plan.is_some())
             || (matches!(command.kind, CommandKind::Construction) != command.construction_plan.is_some())
+            || (!matches!(command.kind, CommandKind::PlaceAssembly) && command.assembly_plan.is_some())
             || (!matches!(command.kind, CommandKind::Follow)
                 && (command.distance.is_some() || command.follow_until.is_some() || command.complete_follow.is_some()))
             || (!matches!(command.kind, CommandKind::Say)
@@ -1858,6 +1929,13 @@ impl CommandRequest {
                     Err(AccessError::Forbidden.into())
                 }
             }
+            CommandKind::Harvest
+                if command.position.is_none()
+                    && command.known_place.is_none()
+                    && command.expected_action_id.is_none()
+                    && command.target_id.as_deref().is_some_and(id)
+                    && command.item_id.is_none()
+                    && command.gathering_mode.is_none() => Ok(()),
             CommandKind::Fish | CommandKind::Pickup
                 if command.position.is_none()
                     && command.known_place.is_none()
@@ -1957,6 +2035,11 @@ impl CommandRequest {
                     && command.expected_action_id.is_none() && command.gathering_mode.is_none()
                     && command.target_id.is_none() && command.item_id.is_none()
                     && command.hearth_plan.as_ref().is_some_and(|plan| plan.valid()) => Ok(()),
+            CommandKind::PlaceAssembly
+                if command.position.is_none() && command.known_place.is_none()
+                    && command.expected_action_id.is_none() && command.gathering_mode.is_none()
+                    && command.target_id.is_none() && command.item_id.is_none()
+                    && command.assembly_plan.as_ref().is_some_and(|plan| plan.valid()) => Ok(()),
             CommandKind::TreatScar
                 if command.position.is_none()
                     && command.known_place.is_none()
@@ -1966,6 +2049,13 @@ impl CommandRequest {
                     && command.target_id.as_deref().is_some_and(id)
                     && command.scar_id.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
                 => Ok(()),
+            CommandKind::TreatInjury
+                if command.position.is_none() && command.known_place.is_none() && command.expected_action_id.is_none()
+                    && command.gathering_mode.is_none() && command.item_id.is_none() && command.target_id.is_none()
+                    && command.method.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
+                    && command.injury_id.as_deref().is_some_and(openlegend_simulation::values::is_safe_record_id)
+                    && command.injury_revision.is_some_and(|revision|
+                        (1..=openlegend_simulation::identity::MAX_SAFE_INTEGER).contains(&revision)) => Ok(()),
             CommandKind::TendFire
                 if command.position.is_none() && command.known_place.is_none()
                     && command.expected_action_id.is_none() && command.gathering_mode.is_none()
@@ -2199,6 +2289,7 @@ impl PreparedRequest {
             }),
             CommandKind::Strike => Ok(RuntimePlayerCommand::Strike {
                 target: target.ok_or(StoreError::InvalidRecord)?,
+                aim: input.aim_point,
                 definition: input
                     .definition_id
                     .as_deref()
@@ -2243,7 +2334,11 @@ impl PreparedRequest {
                 action: input.aim_id.as_deref().ok_or(StoreError::InvalidRecord)?,
                 target: ranged_target,
                 permission: strike_permission,
-                input: sample,
+                input: if timing.is_none() && input.aim_point.is_some() {
+                    TimedReleaseInput::Deliberate
+                } else {
+                    sample
+                },
                 may_wait,
             }),
             CommandKind::PracticeShot => Ok(RuntimePlayerCommand::PracticeShot {
@@ -2272,6 +2367,9 @@ impl PreparedRequest {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 tool: input.item_id.as_deref(),
                 mode: input.gathering_mode,
+            }),
+            CommandKind::Harvest => Ok(RuntimePlayerCommand::Harvest {
+                target: target.ok_or(StoreError::InvalidRecord)?,
             }),
             CommandKind::Pickup => Ok(RuntimePlayerCommand::Pickup {
                 target: target.ok_or(StoreError::InvalidRecord)?,
@@ -2311,9 +2409,17 @@ impl PreparedRequest {
                     definition: &plan.definition, site: &plan.site, review_digest: plan.review_digest.as_deref(),
                 })
             }
+            CommandKind::PlaceAssembly => Ok(RuntimePlayerCommand::PlaceAssembly(
+                input.assembly_plan.as_ref().ok_or(StoreError::InvalidRecord)?,
+            )),
             CommandKind::TreatScar => Ok(RuntimePlayerCommand::TreatScar {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 scar: input.scar_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+            }),
+            CommandKind::TreatInjury => Ok(RuntimePlayerCommand::TreatInjury {
+                method: input.method.as_deref().ok_or(StoreError::InvalidRecord)?,
+                injury: input.injury_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+                revision: input.injury_revision.ok_or(StoreError::InvalidRecord)?,
             }),
             CommandKind::TendFire => Ok(RuntimePlayerCommand::TendFire {
                 target: target.ok_or(StoreError::InvalidRecord)?,

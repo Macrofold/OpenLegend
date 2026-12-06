@@ -10,7 +10,7 @@ use crate::simulation::{PhysicalState, SimulationState};
 use crate::state::{Action, Entity, Yield};
 use crate::text::JsText;
 use crate::values::{DefinitionPin, deserialize_safe_integer, is_safe_record_id};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use std::mem::size_of;
@@ -280,7 +280,7 @@ impl Definition<'_> {
             || origin.kind != "family"
             || !origin.family_pin.is_some_and(|family| family_pins.contains(&family))
             || provenance.source != "authored-world"
-            || !self.dependencies_match(items, policy_pin, None)
+            || !self.dependencies_match(items, policy_pin)
             || self.outputs.iter().any(|output| {
                 !items.get(&output.definition.id).is_some_and(|item| item.pin == output.definition)
             })
@@ -294,10 +294,8 @@ impl Definition<'_> {
         &self,
         items: &IndexMap<String, ItemDefinitionRead>,
         policy_pin: &DefinitionPin,
-        material_family: Option<&DefinitionPin>,
     ) -> bool {
         let mut policy = false;
-        let mut family_matched = material_family.is_none();
         for reference in &self.dependency_references {
             match reference.kind.as_str() {
                 "item-definition"
@@ -305,14 +303,10 @@ impl Definition<'_> {
                         .get(&reference.pin.id)
                         .is_some_and(|item| item.pin == reference.pin) => {}
                 "item-handling-policy" if !policy && reference.pin == *policy_pin => policy = true,
-                "assembly-family" if !family_matched && Some(&reference.pin) == material_family => {
-                    family_matched = true;
-                }
                 _ => return false,
             }
         }
         policy
-            && family_matched
             && self.inputs.iter().all(|input| {
                 items.get(&input.definition_id).is_some_and(|item| {
                     self.dependency_references
@@ -355,7 +349,6 @@ impl Definition<'_> {
                     origin.implementation_pin,
                     items,
                     policy_pin,
-                    item_rows,
                     assembly,
                     budget,
                 )
@@ -434,7 +427,7 @@ impl Definition<'_> {
         {
             return Err(InstallError::DefinitionBody);
         }
-        if !self.dependencies_match(items, policy_pin, None) {
+        if !self.dependencies_match(items, policy_pin) {
             return Err(InstallError::DefinitionPin);
         }
         self.into_method(canonical, Some(family)).map(Some)
@@ -448,73 +441,20 @@ impl Definition<'_> {
         implementation: Option<DefinitionPin>,
         items: &IndexMap<String, ItemDefinitionRead>,
         handling: &DefinitionPin,
-        item_rows: &RetainedMap,
         assembly: Option<&IndexMap<String, &RawValue>>,
         budget: &ByteBudget,
     ) -> Result<InstalledMethod, InstallError> {
         let provenance: Provenance<'_> = serde_json::from_str(self.provenance.get())
             .map_err(|_| InstallError::DefinitionBody)?;
         let expected = fixed_implementation_pin()?;
-        let [output] = self.outputs.as_slice() else {
-            return Err(InstallError::DefinitionBody);
-        };
-        let [authored_output] = exact.outputs.as_slice() else {
-            return Err(InstallError::DefinitionBody);
-        };
-        let item_pin = |pin: &DefinitionPin| {
-            items.get(&pin.id).is_some_and(|item| &item.pin == pin)
-                && self.dependency_references.iter().any(|dependency| {
-                    dependency.kind == "item-definition" && &dependency.pin == pin
-                })
-        };
-        // A carried material can use a structural material definition even
-        // when this build offers no corresponding construction commands.
-        let (material_family, _custody) = if items
-            .get(&output.definition.id)
-            .is_some_and(|item| item.material.is_some())
-        {
-            #[derive(Deserialize)]
-            #[serde(rename_all = "camelCase")]
-            struct Item {
-                assembly_material: Material,
-            }
-            #[derive(Deserialize)]
-            #[serde(rename_all = "camelCase")]
-            struct Material {
-                family_id: String,
-            }
-            #[derive(Deserialize)]
-            struct Family<'a> {
-                id: &'a str,
-                #[serde(deserialize_with = "deserialize_safe_integer")]
-                version: u64,
-            }
-            let body = item_rows
-                .get(&output.definition.id)
-                .ok_or(InstallError::DefinitionBody)?;
-            let funding = budget
-                .reserve(body.len().checked_add(128).ok_or(InstallError::Capacity)?)
-                .map_err(|_| InstallError::Capacity)?;
-            let item: Item =
-                serde_json::from_str(body).map_err(|_| InstallError::DefinitionBody)?;
-            let id = item.assembly_material.family_id;
-            let family = assembly
-                .and_then(|rows| rows.get(&id))
-                .ok_or(InstallError::DefinitionPin)?;
-            let rule: Family<'_> =
-                serde_json::from_str(family.get()).map_err(|_| InstallError::DefinitionBody)?;
-            if rule.id != id || rule.version == 0 {
-                return Err(InstallError::DefinitionPin);
-            }
-            let pin = DefinitionPin {
-                id,
-                version: rule.version,
-                digest: crate::encoding::content_label(family.get()),
-            };
-            (Some(pin), Some(funding))
-        } else {
-            (None, None)
-        };
+        let item_pin = |pin: &DefinitionPin| items.get(&pin.id).is_some_and(|item| &item.pin == pin);
+        let outputs_match = self.outputs.len() == exact.outputs.len()
+            && self.outputs.iter().zip(&exact.outputs).all(|(output, authored)| {
+                output.port == authored.port
+                    && output.quantity == authored.quantity
+                    && output.definition.id == authored.definition_id
+                    && item_pin(&output.definition)
+            });
         // Ordinary manufacture currently holds at most one retained tool.
         // Keep the selected role absent for material-only work.
         let tools_match = match (
@@ -534,10 +474,6 @@ impl Definition<'_> {
             }
             _ => false,
         };
-        let tool_dependencies = self
-            .retained_tools
-            .first()
-            .map_or(0, |tool| tool.allowed_definitions.len());
         if self.id != key
             || !is_safe_record_id(key)
             || self.version != 1
@@ -550,21 +486,85 @@ impl Definition<'_> {
             || self.inputs != exact.inputs
             || self.work_seconds != exact.work_seconds
             || !self.facts.is_empty()
-            || output.port != authored_output.port
-            || output.quantity != authored_output.quantity
-            || output.definition.id != authored_output.definition_id
-            || !item_pin(&output.definition)
+            || !outputs_match
             || !tools_match
-            || !self.dependencies_match(items, handling, material_family.as_ref())
-            || self.dependency_references.len()
-                != self.inputs.len()
-                    + tool_dependencies
-                    + 2
-                    + usize::from(material_family.is_some())
+            || !self.fixed_dependencies_match(items, handling, assembly, budget)?
         {
             return Err(InstallError::DefinitionBody);
         }
         self.into_method(canonical, None)
+    }
+
+    /// Reconstruct the compiler's unique dependency set from the already
+    /// matched inputs, kept tools and outputs. A definition may serve several
+    /// roles or ports, and structural outputs can share a material family.
+    fn fixed_dependencies_match(
+        &self,
+        items: &IndexMap<String, ItemDefinitionRead>,
+        handling: &DefinitionPin,
+        assembly: Option<&IndexMap<String, &RawValue>>,
+        budget: &ByteBudget,
+    ) -> Result<bool, InstallError> {
+        let tools = self
+            .retained_tools
+            .first()
+            .map_or(&[][..], |tool| tool.allowed_definitions.as_slice());
+        let item_capacity = self.inputs.len() + tools.len() + self.outputs.len();
+        let _custody = budget
+            .reserve(
+                map_storage::<&str, ()>(item_capacity).ok_or(InstallError::Capacity)?
+                    + map_storage::<&str, ()>(self.outputs.len()).ok_or(InstallError::Capacity)?,
+            )
+            .map_err(|_| InstallError::Capacity)?;
+        let mut item_ids = IndexSet::with_capacity(item_capacity);
+        item_ids.extend(self.inputs.iter().map(|input| input.definition_id.as_str()));
+        item_ids.extend(tools.iter().map(|pin| pin.id.as_str()));
+        item_ids.extend(
+            self.outputs.iter().map(|output| output.definition.id.as_str()),
+        );
+        let mut family_ids = IndexSet::with_capacity(self.outputs.len());
+        family_ids.extend(self.outputs.iter().filter_map(|output| {
+            items[&output.definition.id]
+                .assembly_material
+                .as_ref()
+                .map(|role| role.family_id.as_str())
+        }));
+        let mut handling_missing = true;
+        for dependency in &self.dependency_references {
+            let pin = &dependency.pin;
+            let matched = match dependency.kind.as_str() {
+                "item-definition" => {
+                    item_ids.swap_remove(pin.id.as_str())
+                        && items.get(&pin.id).is_some_and(|item| &item.pin == pin)
+                }
+                "item-handling-policy" if handling_missing => {
+                    handling_missing = false;
+                    pin == handling
+                }
+                "assembly-family" if family_ids.swap_remove(pin.id.as_str()) => {
+                    #[derive(Deserialize)]
+                    struct Family<'a> {
+                        id: &'a str,
+                        #[serde(deserialize_with = "deserialize_safe_integer")]
+                        version: u64,
+                    }
+                    let Some(family) = assembly.and_then(|rows| rows.get(&pin.id)) else {
+                        return Ok(false);
+                    };
+                    let source: Family<'_> = serde_json::from_str(family.get())
+                        .map_err(|_| InstallError::DefinitionBody)?;
+                    source.id == pin.id
+                        && source.version == pin.version
+                        && source.version > 0
+                        && crate::encoding::content_label(family.get()) == pin.digest
+                }
+                _ => false,
+            };
+            if !matched {
+                return Ok(false);
+            }
+        }
+        Ok(item_ids.is_empty() && family_ids.is_empty() && !handling_missing)
     }
 
     fn into_method(self, canonical: &str, family: Option<DefinitionPin>) -> Result<InstalledMethod, InstallError> {
@@ -716,6 +716,52 @@ pub(crate) struct Stock {
     _storage: ByteReservation,
     pub amounts: IndexMap<String, u64>,
     pub tool: Option<ToolBinding>,
+}
+
+fn tracks_output_origins(
+    definitions: &crate::install::RetainedDefinitions,
+    method: &InstalledMethod,
+) -> bool {
+    method.outputs.iter().any(|output| {
+        definitions.items[&output.definition.id].tracks_material_origins
+    })
+}
+
+impl Stock {
+    /// Collect original material identities before the exact input lots are
+    /// consumed. Only traced outputs carry this set through the work timer.
+    pub(crate) fn output_origins(
+        &self,
+        world: &SimulationState,
+        method: &InstalledMethod,
+        budget: &ByteBudget,
+    ) -> Result<Option<(Vec<String>, ByteReservation)>, ExecutionError> {
+        if !tracks_output_origins(&world.installed.retained, method) {
+            return Ok(None);
+        }
+        let mut unique = IndexSet::new();
+        let mut storage = budget.reserve(0)?;
+        let limit = crate::construction_gather::material_origin_limit();
+        for item in self.amounts.keys() {
+            let lot = world.physical.entities.get(item).and_then(|entity| entity.item.as_ref())
+                .ok_or(ExecutionError::Invariant)?;
+            let sources = lot.material_origin_ids.as_deref().unwrap_or(std::slice::from_ref(item));
+            for source in sources {
+                if unique.contains(source.as_str()) { continue; }
+                if unique.len() == limit { return Err(ExecutionError::Capacity); }
+                let bytes = storage.bytes().checked_add(8 * size_of::<usize>() + source.len())
+                    .ok_or(ExecutionError::Capacity)?;
+                storage.resize(bytes)?;
+                unique.try_reserve(1).map_err(|_| ExecutionError::Capacity)?;
+                unique.insert(source.as_str());
+            }
+        }
+        if unique.is_empty() { return Err(ExecutionError::Invariant); }
+        let mut origins: Vec<String> = unique.into_iter().map(str::to_owned).collect();
+        origins.sort_unstable();
+        storage.resize(origins.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+        Ok(Some((origins, storage)))
+    }
 }
 
 pub(crate) enum MaterialChoice<'a> {
@@ -926,6 +972,13 @@ pub(crate) fn valid_saved(
             && action.navigation.is_none()
             && action.path.is_empty()
             && action.consumed == method.totals
+            && match &action.material_origin_ids {
+                Some(ids) => tracks_output_origins(definitions, method)
+                    && (1..=crate::construction_gather::material_origin_limit()).contains(&ids.len())
+                    && ids.iter().all(|id| is_safe_record_id(id))
+                    && ids.windows(2).all(|pair| pair[0] < pair[1]),
+                None => !tracks_output_origins(definitions, method),
+            }
             && action.total_seconds == method.work_seconds
             && action.remaining_seconds > 0.0
             && action.remaining_seconds <= action.total_seconds

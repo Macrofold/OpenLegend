@@ -14,6 +14,7 @@ export interface ConstructionProfile {
   suggestionPlaceIds?: string[];
   family: DefinitionPin;
   boundary?: DefinitionPin;
+  campDraft?: ConstructionCampDraft;
   dailyRain?: DefinitionPin;
   materialContributions?: {
     maximumSeconds: number;
@@ -35,6 +36,37 @@ export interface ConstructionProfile {
     endedText: string;
   };
 }
+
+/** A selected opening's suggested layout. Actual geometry uses the two installed families. */
+export interface ConstructionCampDraft<Material = DefinitionPin> {
+  id: string;
+  version: number;
+  name: string;
+  description: string;
+  icon: string;
+  messages: Record<(typeof CONSTRUCTION_CAMP_MESSAGES)[number], { code: string; message: string }>;
+  roof: { arrangementId: string; post: Material; covering: Material; binding: Material };
+  boundary: {
+    actionLabel: string;
+    /** Directed closed outline in local section spacings. The last point joins the first. */
+    outline: Array<[number, number]>;
+    /** Edge index. The next edge continues in the same direction and parks the gate. */
+    gateStart: number;
+  };
+}
+
+export const CONSTRUCTION_CAMP_MESSAGES = [
+  'unavailable',
+  'notVisible',
+  'unsupported',
+  'blocked',
+  'occupied',
+  'outOfReach',
+  'missingGrant',
+  'materials',
+  'changed',
+  'finished',
+] as const;
 
 /** Trusted finite computation family; the installed world supplies materials and policy. */
 export type AssemblyFamily = FlexibleBayFamily | GroundedPanelFamily;

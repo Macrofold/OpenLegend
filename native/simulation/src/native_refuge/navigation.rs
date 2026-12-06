@@ -1,27 +1,44 @@
 //! Navigation can finish after unrelated actors advance. Its authority is the
 //! exact saved proposal/body/geometry and runtime generation, never a whole-world
 //! cut. A provider answer remains preparation until current route scoring.
-use crate::encoding::{json_record, json_record_len};
+use crate::encoding::{json_record, json_record_eq, json_record_len};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{
     GeometryAnswers, GeometryBinding, GeometryQueries, NavigationAnswer, NavigationResult,
 };
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
-use crate::native_response::NavigationWait;
-use crate::state::NavigationRequest;
+use crate::native_response::{NativeRefugeProposal, NavigationWait};
+use crate::simulation::PhysicalState;
+use crate::state::{BodyProfile, NavigationRequest};
+use crate::values::DefinitionPin;
 use std::mem::size_of;
 
 pub(crate) struct ProposalBinding {
-    pub(crate) key: String,
+    key: String,
     _reservation: ByteReservation,
 }
-pub(crate) fn binding(
-    physical: &crate::simulation::PhysicalState,
+
+type ProposalScope<'a> = (
+    u64,
+    &'a str,
+    &'a str,
+    u64,
+    &'a str,
+    &'a DefinitionPin,
+    &'a str,
+    &'a BodyProfile,
+    &'a NativeRefugeProposal,
+);
+
+/// Borrow the same proposal fields for encoding and checking the route fence.
+fn with_scope<T>(
+    physical: &PhysicalState,
     actor: &str,
     generation: u64,
     budget: &ByteBudget,
-) -> Result<ProposalBinding, ExecutionError> {
+    use_scope: impl FnOnce(ProposalScope<'_>) -> Result<T, ExecutionError>,
+) -> Result<T, ExecutionError> {
     let entity = physical
         .entities
         .get(actor)
@@ -35,8 +52,8 @@ pub(crate) fn binding(
     let _body = budget.reserve(
         size_of::<crate::state::BodyProfile>() + entity.ordinary_body_profile().id.len(),
     )?;
-    let body = entity.body_profile();
-    let scope = (
+    let body = entity.travel_body_profile();
+    use_scope((
         generation,
         &physical.header.id,
         &entity.id,
@@ -46,19 +63,45 @@ pub(crate) fn binding(
         &episode.locomotion,
         body.as_ref(),
         proposal,
-    );
-    let bytes = json_record_len(&scope).map_err(|_| ExecutionError::Invariant)?;
-    let reservation = budget.reserve(
-        bytes
-            .checked_mul(2)
-            .and_then(|bytes| bytes.checked_add(size_of::<ProposalBinding>()))
-            .ok_or(ExecutionError::Capacity)?,
-    )?;
-    let key = json_record(&scope).map_err(|_| ExecutionError::Invariant)?;
-    Ok(ProposalBinding {
-        key,
-        _reservation: reservation,
+    ))
+}
+
+pub(crate) fn binding(
+    physical: &PhysicalState,
+    actor: &str,
+    generation: u64,
+    budget: &ByteBudget,
+) -> Result<ProposalBinding, ExecutionError> {
+    with_scope(physical, actor, generation, budget, |scope| {
+        let bytes = json_record_len(&scope).map_err(|_| ExecutionError::Invariant)?;
+        let reservation = budget.reserve(
+            bytes
+                .checked_mul(2)
+                .and_then(|bytes| bytes.checked_add(size_of::<ProposalBinding>()))
+                .ok_or(ExecutionError::Capacity)?,
+        )?;
+        let key = json_record(&scope).map_err(|_| ExecutionError::Invariant)?;
+        Ok(ProposalBinding {
+            key,
+            _reservation: reservation,
+        })
     })
+}
+
+impl ProposalBinding {
+    /// Stream the live proposal, including its route, against the retained key.
+    /// No second key is retained or allocated.
+    pub(crate) fn is_current(
+        &self,
+        physical: &PhysicalState,
+        actor: &str,
+        generation: u64,
+        budget: &ByteBudget,
+    ) -> Result<bool, ExecutionError> {
+        with_scope(physical, actor, generation, budget, |scope| {
+            json_record_eq(&scope, &self.key).map_err(|_| ExecutionError::Invariant)
+        })
+    }
 }
 pub(crate) struct PendingRefugeNavigation {
     binding: ProposalBinding,
@@ -143,7 +186,7 @@ impl PendingRefugeNavigation {
         generation: u64,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
-        Ok(binding(physical, actor, generation, budget)?.key == self.binding.key)
+        self.binding.is_current(physical, actor, generation, budget)
     }
     /// The host keeps this exact finite request across admission/dispatch. Only
     /// its actual bound provider product can become a prepared answer.
@@ -211,7 +254,7 @@ impl PreparedRefugeNavigation {
         generation: u64,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
-        Ok(binding(physical, actor, generation, budget)?.key == self.binding.key)
+        self.binding.is_current(physical, actor, generation, budget)
     }
     pub(crate) fn matches(
         &self,
@@ -228,16 +271,18 @@ impl PreparedRefugeNavigation {
         )? {
             return Ok(false);
         }
-        let current = binding(&core.state.physical, actor, generation, budget)?;
         // Source overlays the saved wait mode on the direct route request.
         // The proposal binding already checks that mode; compare every other
         // request field so equal proposals cannot bless a different corridor.
-        Ok(current.key == self.binding.key
-            && request.from == self.request.from
-            && request.destinations == self.request.destinations
-            && request.outside_bounds == self.request.outside_bounds
-            && request.body == self.request.body
-            && request.geometry_revision == self.request.geometry_revision)
+        if request.geometry_revision != self.request.geometry_revision
+            || request.from != self.request.from
+            || request.body != self.request.body
+            || request.outside_bounds != self.request.outside_bounds
+            || request.destinations != self.request.destinations
+        {
+            return Ok(false);
+        }
+        self.is_current(&core.state.physical, actor, generation, budget)
     }
     pub(crate) fn into_current_answer(
         self,

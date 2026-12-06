@@ -27,6 +27,7 @@ mod casting;
 mod preparing_food;
 mod fire;
 mod scar_treatment;
+mod injury_treatment;
 mod practice;
 mod ranged;
 mod attack_timing;
@@ -38,6 +39,7 @@ mod respawn;
 mod follow;
 mod hearth;
 mod construction;
+mod assembly;
 mod gate;
 mod impact;
 pub(crate) use gate::handle_ray as gate_handle_ray;
@@ -130,6 +132,7 @@ enum Phase {
     FireSight,
     HearthGeometry,
     BoundaryGeometry,
+    AssemblyGeometry,
     GateSight,
     GateRoute,
     ImpactSight,
@@ -239,6 +242,7 @@ pub(crate) struct CommandCursor {
     evasion_path: Option<Box<crate::movement::MotionOperation>>,
     hearth: Option<hearth::PreparedHearth>,
     closing_feedback: Option<String>,
+    assembly: Option<assembly::PreparedAssembly>,
     gate_storage: Option<ByteReservation>,
     impact_routes: Option<(Vec<crate::geometry::PlacementStance>, ByteReservation)>,
     boundary: Option<construction::PendingBoundary>,
@@ -455,6 +459,7 @@ impl CommandCursor {
             evasion_path: None,
             hearth: None,
             closing_feedback: None,
+            assembly: None,
             gate_storage: None,
             impact_routes: None,
             boundary: None,
@@ -645,12 +650,20 @@ impl CommandCursor {
             self.prepare_boundary_view(core)?;
             return Ok(false);
         }
+        if matches!(self.command, NativeCommand::PlaceAssembly { .. }) {
+            self.prepare_assembly_view(core)?;
+            return Ok(false);
+        }
         if matches!(self.command, NativeCommand::TendFire { .. }) {
             self.prepare_fire_view(core)?;
             return Ok(false);
         }
         if matches!(self.command, NativeCommand::TreatScar { .. }) {
             self.prepare_scar_view(core)?;
+            return Ok(false);
+        }
+        if matches!(self.command, NativeCommand::TreatInjury { .. }) {
+            self.prepare_injury_view(core)?;
             return Ok(false);
         }
         if matches!(self.command, NativeCommand::Evade { .. }) {
@@ -1231,6 +1244,7 @@ impl CommandCursor {
                             Phase::CoachingReach => return self.coaching_reach(core,answer.sight.pop().ok_or(ExecutionError::Invariant)?),
                             Phase::HearthGeometry => return self.hearth_geometry(core, answer),
                             Phase::BoundaryGeometry => return self.boundary_geometry(core, answer),
+                            Phase::AssemblyGeometry => return self.assembly_geometry(core, answer),
                             Phase::GateRoute => return self.gate_route(core, answer),
                             Phase::ImpactSight => return self.impact_sight(core, answer),
                             Phase::ImpactRoute => return self.impact_route(core, answer),
@@ -1742,12 +1756,16 @@ impl CommandCursor {
                         NativeCommand::PlaceHearth { .. } => {
                             if self.prepare_hearth(core)? { return Ok(Progress::Geometry); }
                         }
+                        NativeCommand::PlaceAssembly { .. } => {
+                            if self.prepare_assembly(core)? { return Ok(Progress::Geometry); }
+                        }
                         NativeCommand::Respawn { .. } => return Err(ExecutionError::Invariant),
                         NativeCommand::TreatScar { .. } => {
                             if self.prepare_scar_treatment(core)? {
                                 return Ok(Progress::Geometry);
                             }
                         }
+                        NativeCommand::TreatInjury { .. } => self.prepare_injury_treatment(core)?,
                         NativeCommand::TendFire { .. } => {
                             if self.prepare_fire(core)? { return Ok(Progress::Geometry); }
                         }
@@ -1841,7 +1859,7 @@ impl CommandCursor {
                         .entities
                         .get(&actor_id)
                         .ok_or(ExecutionError::MissingActor)?
-                        .body_profile()
+                        .travel_body_profile()
                         .into_owned();
                     let point = self
                         .resolved
@@ -1925,7 +1943,7 @@ impl CommandCursor {
                         self.phase = Phase::Prepared;
                         continue;
                     }
-                    let body = actor.body_profile().into_owned();
+                    let body = actor.travel_body_profile().into_owned();
                     let to = self
                         .resolved
                         .as_ref()
@@ -1985,6 +2003,11 @@ impl CommandCursor {
                     }
                     if self.options.preview && matches!(self.command, NativeCommand::PlaceHearth { .. }) {
                         self.outcome = Some(crate::hearth::messages().available.outcome(true));
+                        self.phase = Phase::Done;
+                        continue;
+                    }
+                    if self.options.preview && matches!(self.command, NativeCommand::PlaceAssembly { .. }) {
+                        self.outcome = Some(self.assembly_ready(core)?);
                         self.phase = Phase::Done;
                         continue;
                     }
@@ -2234,6 +2257,7 @@ impl CommandCursor {
                         .and_then(|a| a.action.as_ref())
                         .map(|a| a.id.clone());
                     if let Some(old) = old {
+                        core.end_active_contact(&actor_id, &old)?;
                         crate::combat_encounters::end_owned(core, &actor_id, &old)?;
                         if !cancelling {
                             core.physical().release_work(&old)?;
@@ -2277,12 +2301,13 @@ impl CommandCursor {
                 Phase::Install => {
                     let action = self.action.take().ok_or(ExecutionError::Invariant)?;
                     let action_id = action.id.clone();
-                    let place_hearth = action.is_placing_hearth();
+                    let construction = action.is_placing_hearth() || action.is_placing_assembly();
                     let operate_gate = action.is_operating_gate();
                     let structural_impact = action.is_structural_impact();
                     let building_boundary = action.is_constructing();
                     let projectile = action.is_projectile_action();
                     let manufacturing = action.is_manufacturing();
+                    let treating = action.is_treating_injury();
                     let guard_heading = action.guard.as_ref().map(|guard| guard.facing);
                     let evasion_repeat = action.evasion.as_ref().map(|evasion| evasion.repeat_at);
                     let monitor = action.is_visual_monitor();
@@ -2309,12 +2334,13 @@ impl CommandCursor {
                     if guard_heading.is_some() && !self.equip_guard(core)? {
                         continue;
                     }
-                    if place_hearth { core.reserve_hearth_holds(&actor_id)?; }
+                    if construction { core.reserve_construction_holds(&actor_id)?; }
                     if building_boundary { core.reserve_boundary_holds(&actor_id)?; }
                     if structural_impact { core.reserve_impact_tool(&actor_id)?; }
                     if operate_gate || building_boundary || structural_impact {
                         core.physical().claim_structure_edit(&actor_id)?;
                     }
+                    if treating { core.reserve_treatment_stock(&actor_id)?; }
                     if projectile {
                         self.equip_ranged(core)?;
                         core.reserve_projectile(&actor_id)?;
@@ -2418,11 +2444,15 @@ impl CommandCursor {
                         if matches!(self.command, NativeCommand::TreatScar { .. }) {
                             return self.scar_treatment_started(core, &actor_id);
                         }
+                        if matches!(self.command, NativeCommand::TreatInjury { .. }) {
+                            self.phase = Phase::AfterDeparture;
+                            continue;
+                        }
                         if matches!(self.command, NativeCommand::PracticeShot { .. }) {
                             return self.practice_started(core, &actor_id);
                         }
                         if matches!(self.command, NativeCommand::Guard { .. } | NativeCommand::OperateGate { .. }
-                            | NativeCommand::Construction { .. } | NativeCommand::ImpactBoundary { .. }
+                            | NativeCommand::PlaceAssembly { .. } | NativeCommand::Construction { .. } | NativeCommand::ImpactBoundary { .. }
                             | NativeCommand::Coaching { .. } | NativeCommand::Monitor { .. })
                         {
                             // These actions disclose actual effects through their own owners.
@@ -3101,6 +3131,7 @@ impl CommandCursor {
                 | Phase::ImpactRoute
                 | Phase::HearthGeometry
                 | Phase::BoundaryGeometry
+                | Phase::AssemblyGeometry
                 | Phase::DropStanding
                 | Phase::HearthRoutes
                 | Phase::HearthNavigation
@@ -3139,16 +3170,14 @@ fn actor_problem(
     if matches!(command, NativeCommand::Feed { .. }) && !native {
         return Ok(Some(ordinary.unsupported_controller.outcome(false)));
     }
-    if entity.spatial.local_pose.is_some()
-        && matches!(command, NativeCommand::Harvest{..} | NativeCommand::Feed { .. } | NativeCommand::Gather { .. }
+    if matches!(command, NativeCommand::Harvest{..} | NativeCommand::Feed { .. } | NativeCommand::Gather { .. }
             | NativeCommand::Fish { .. } | NativeCommand::TendFire { .. }
-            | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Cook { .. }
+            | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::PlaceAssembly { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Cook { .. }
             | NativeCommand::Craft { .. } | NativeCommand::Equipment { .. } | NativeCommand::Strike { .. }
             | NativeCommand::Guard { .. } | NativeCommand::Ranged { .. } | NativeCommand::PracticeShot { .. })
+        && let Some(reason) = crate::projectile::held_posture_refusal(&core.state.installed, entity)?
     {
-        let rules = core.state.installed.manifest.ranged_policy.as_ref()
-            .and_then(|policy| policy.local_avoidance.as_ref()).ok_or(ExecutionError::Invariant)?;
-        return Ok(Some(outcome(false, "posture-held", &rules.posture_held_text)));
+        return Ok(Some(outcome(false, "posture-held", reason)));
     }
     for plan in [actor.agency.plan.as_ref(), actor.agency.suspended_plan()]
         .into_iter()

@@ -26,7 +26,8 @@ pub(crate) struct HealthChangeCursor {
 }
 impl HealthChangeCursor {
     /// Settle an actual attack hit through the ordinary body owner. The
-    /// selected world's collapse rule applies only to combat injury.
+    /// selected world's collapse rule applies only to combat injury. A new
+    /// hit can interrupt care. Periodic blood loss uses the passive path.
     pub(crate) fn combat(
         core: &mut CoreMutation<'_>,
         actor: &str,
@@ -40,11 +41,16 @@ impl HealthChangeCursor {
         let installed = &core.state.installed;
         let finish = final_blow && injury > 0.0 && review::downed_target(installed, target);
         let protected = review::protected_target(installed, target);
+        let outcome = protected.then_some(if finish {
+            ZeroHealthOutcome::Die
+        } else {
+            ZeroHealthOutcome::Incapacitate
+        });
         let mut cursor = Self::new(core, actor, -injury, cause, None, None, budget)?;
-        if protected {
-            let outcome = if finish { ZeroHealthOutcome::Die } else { ZeroHealthOutcome::Incapacitate };
-            cursor.reconcile = cursor.reconcile.take().map(|reconcile| reconcile.with_zero_health_outcome(outcome));
-        }
+        cursor.reconcile = cursor
+            .reconcile
+            .take()
+            .map(|reconcile| reconcile.with_combat_impact(outcome));
         Ok(cursor)
     }
 

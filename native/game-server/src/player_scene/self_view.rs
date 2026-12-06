@@ -172,6 +172,8 @@ pub struct PlayerBodyView {
     heading: f64,
     appearance: JsText,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) worn_appearance: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     portrait: Option<PublicArt>,
     pub knowledge_revision: u64,
     pub goals_revision: String,
@@ -179,6 +181,7 @@ pub struct PlayerBodyView {
     attributes: Vec<AttributeView>,
     practice: Vec<PracticeView>,
     status_effects: Vec<StatusEffectProjection>,
+    injuries: Vec<InjuryView>,
     pub alive: bool,
     pub has_work: bool,
     life: u64,
@@ -201,6 +204,8 @@ pub struct PlayerBodyView {
     pub action: Option<OwnAction>,
     action_animation: Option<ObservedActionAnimation>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    combat_animation: Option<openlegend_simulation::runtime::CombatAnimationCue<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     traits: Option<Vec<CharacterTrait>>,
     inventory: Vec<ItemBinding>,
     inventory_revision: u64,
@@ -211,6 +216,38 @@ pub struct PlayerBodyView {
     #[serde(skip_serializing_if = "Option::is_none")]
     activity: Option<ActivityStatus>,
     action_wording: PublicArt,
+}
+
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InjuryView {
+    id: String,
+    revision: u64,
+    region: String,
+    label: String,
+    explanation: String,
+    stage: &'static str,
+    bleeding: bool,
+    actions: Vec<InjuryAction>,
+}
+
+#[derive(PartialEq, Serialize)]
+struct InjuryAction {
+    label: String,
+    enabled: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
+    command: InjuryCommand,
+}
+
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InjuryCommand {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    method: String,
+    injury_id: String,
+    injury_revision: u64,
 }
 
 #[derive(PartialEq, Serialize)]
@@ -276,6 +313,8 @@ enum AttackSource {
         label: JsText,
         #[serde(skip_serializing_if = "Option::is_none")]
         profile: Option<TimedReleaseProfile>,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        point_strike: bool,
         enabled: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<Arc<str>>,
@@ -289,7 +328,11 @@ enum AttackSource {
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<Arc<str>>,
         point_fire: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        free_aim_range: Option<f64>,
         target_rule: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        spread: Option<openlegend_simulation::AimSpread>,
         command: RangedPointerCommand,
     },
 }
@@ -338,6 +381,8 @@ pub struct OwnAction {
     detail: Option<Arc<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     execution: Option<OwnAttackExecution>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spread: Option<openlegend_simulation::AimSpread>,
     #[serde(skip_serializing_if = "Option::is_none")]
     controls: Option<[AimControl; 2]>,
 }
@@ -755,6 +800,7 @@ pub fn prepare_self(
                 && execution.as_ref().is_none_or(|execution| !execution.ready),
             detail,
             execution,
+            spread: action.spread,
             controls,
         })
     }).transpose()?;
@@ -783,7 +829,9 @@ pub fn prepare_self(
             enabled: reason.is_none(),
             reason,
             point_fire: source.point_fire,
+            free_aim_range: source.free_aim_range.filter(|_| source.spread.is_some()),
             target_rule: source.target_rule,
+            spread: source.spread,
             command: RangedPointerCommand {
                 kind: if source.profile.is_some() { "aim" } else { "shoot-once" },
                 item_id: source.weapon.to_owned(),
@@ -806,6 +854,7 @@ pub fn prepare_self(
         Some(AttackSource::Melee {
             label: source.label.clone(),
             profile: copy_profile(source.profile, &mut custody)?,
+            point_strike: source.point_strike && source.profile.is_none(),
             enabled: reason.is_none(),
             reason,
             command: StrikeCommand {
@@ -837,6 +886,7 @@ pub fn prepare_self(
             Some(AttackSource::Melee {
                 label: definition.label.as_ref().into(),
                 profile: None,
+                point_strike: false,
                 enabled: reason.is_none(),
                 reason,
                 command: StrikeCommand {
@@ -878,6 +928,7 @@ pub fn prepare_self(
             appearance: appearance
                 .cloned()
                 .unwrap_or_else(|| policy.default_appearance.clone()),
+            worn_appearance: facts.worn_appearance.map(str::to_owned),
             portrait,
             knowledge_revision: facts.knowledge_revision,
             goals_revision: references.personal_source(&(
@@ -897,6 +948,16 @@ pub fn prepare_self(
                 .collect(),
             practice,
             status_effects: facts.status_effects.to_vec(),
+            injuries: facts.regional_conditions().map(|wound| InjuryView {
+                id: wound.id.into(), revision: wound.revision, region: wound.region.into(), label: wound.label.into(),
+                explanation: wound.explanation.into(), stage: wound.stage, bleeding: wound.bleeding,
+                actions: wound.choices.into_iter().flatten().map(|choice| {
+                    let reason = choice.reason.or(paused.then_some("Resume the world to treat this wound."));
+                    InjuryAction { label: choice.label.into(), enabled: reason.is_none(), reason: reason.map(str::to_owned),
+                        command: InjuryCommand { kind: "treat-injury", method: choice.method.into(),
+                            injury_id: wound.id.into(), injury_revision: wound.revision } }
+                }).collect(),
+            }).collect(),
             alive: facts.alive,
             has_work: facts.has_work(),
             life: facts.physical_life.unwrap_or(0),
@@ -928,6 +989,7 @@ pub fn prepare_self(
             attack_mode_notice: facts.attack_mode_notice.cloned(),
             action: display,
             action_animation: facts.action_animation.cloned(),
+            combat_animation: facts.combat_animation.map(|animation| animation.into_owned()),
             traits: facts.identity.traits.map(<[_]>::to_vec),
             inventory,
             inventory_revision: facts.inventory_revision,
@@ -1013,9 +1075,10 @@ impl BodyFields<'_> {
         let Self { before, after } = self;
         removed!(before,after;
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
+          "wornAppearance"=>worn_appearance,
           "departureNotice"=>departure_notice,"bodyState"=>body_state,"downed"=>downed,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
-          "equippedTargetItem"=>equipped_target_item,
+          "equippedTargetItem"=>equipped_target_item,"combatAnimation"=>combat_animation,
         )
     }
     pub(crate) fn entries<S: serde::ser::SerializeMap>(&self, map: &mut S) -> Result<(), S::Error> {
@@ -1024,16 +1087,17 @@ impl BodyFields<'_> {
         fields!(map,before,after; required {
           "id"=>id,"name"=>name.name,"position"=>position,"supportSurfaceId"=>support_surface_id,
           "heading"=>heading,"appearance"=>appearance,"knowledgeRevision"=>knowledge_revision,"goalsRevision"=>goals_revision,
-          "bodySize"=>body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,
+          "bodySize"=>body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,"injuries"=>injuries,
           "alive"=>alive,"hasWork"=>has_work,"life"=>life,"participation"=>participation,
           "death"=>death,"scars"=>scars,"action"=>action,"actionAnimation"=>action_animation,
           "inventory"=>inventory,"inventoryRevision"=>inventory_revision,"equipmentPorts"=>equipment_ports,
           "actionAttempts"=>action_attempts,"actionWording"=>action_wording,
         } optional {
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
+          "wornAppearance"=>worn_appearance,
           "departureNotice"=>departure_notice,"bodyState"=>body_state,"downed"=>downed,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
-          "equippedTargetItem"=>equipped_target_item,
+          "equippedTargetItem"=>equipped_target_item,"combatAnimation"=>combat_animation,
         });
         Ok(())
     }

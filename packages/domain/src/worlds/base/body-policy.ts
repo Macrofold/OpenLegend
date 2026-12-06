@@ -3,6 +3,7 @@ import { ADULT_NOURISHMENT } from './nourishment.js';
 import type { StatusCondition } from '../../status-effects.js';
 import { BASE_REINCARNATION_POLICY } from './death.js';
 import { TERRITORIAL_STAG_ID } from './landscape.js';
+import { BASE_REGIONAL_CARE, BASE_REGIONAL_INJURIES } from './regional-injuries.js';
 import {
   BASE_EVASION_TEXT,
   BASE_RANGED_TEXT,
@@ -66,6 +67,8 @@ export const BASE_BODY_POLICY: BodyPolicy = {
     },
     humanIssuedTargets: ['player', 'npc', 'native'],
     projectileContact: 'injure-vulnerable-body',
+    regionalInjuries: BASE_REGIONAL_INJURIES,
+    regionalCare: BASE_REGIONAL_CARE,
     encounters: {
       recentSeconds: 600,
       visiblePreparation: true,

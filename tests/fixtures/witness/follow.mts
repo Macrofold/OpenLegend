@@ -158,8 +158,8 @@ try {
   // Match the two offered actions by their distinct distances in this scene.
   // The prompt may describe both people without a known name.
   const isApproach = (description: string) =>
-    description.startsWith('Move near the currently observed position of ') &&
-    description.includes(`currently ${approachDistance} m away.`);
+    description.startsWith('Move near the last observed position of ') &&
+    description.includes(`That spot is ${approachDistance} m away.`);
   const isFollow = (description: string) =>
     description.startsWith('Follow ') &&
     description.includes(' while visible;') &&

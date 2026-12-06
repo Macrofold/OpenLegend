@@ -176,6 +176,8 @@ public:
         SLATE_ARGUMENT(bool, AwaitRows)
         SLATE_ARGUMENT(bool, ShowAllRows)
         SLATE_EVENT(FSimpleDelegate, CloseSubmenu)
+        SLATE_ARGUMENT(FText, InitialQuery)
+        SLATE_ARGUMENT(TFunction<bool()>, ReadCurrent)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& Args)
@@ -189,7 +191,7 @@ public:
         if (bOwnSearchField) Content->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[
             SNew(SBox).MinDesiredHeight(32)[SNew(SOverlay)
                 + SOverlay::Slot()[SAssignNew(SearchField, SEditableTextBox).Style(&FMenuStyle::Get().Field).Padding(FMargin(36, 4, 8, 4))
-                    .HintText(Words(TEXT("Search known actions"))).AccessibleText(Words(TEXT("Search known actions")))
+                    .Text(Args._InitialQuery).HintText(Words(TEXT("Search known actions"))).AccessibleText(Words(TEXT("Search known actions")))
                     .OnTextChanged_Lambda([this](const FText& Query) { SetFilter(Query.ToString().TrimStartAndEnd()); })]
                 + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(12, 0)[MenuGlyph(TEXT("ui-search"))]]];
         const auto List = SNew(SBox).MaxDesiredHeight(bShowAllRows ? 384 : 300)[
@@ -208,10 +210,13 @@ public:
                     })]];
         if (Args._AwaitRows)
             Content->AddSlot().AutoHeight()[SAssignNew(ReadRegion, SMenuReadRegion)
-                .WaitingSince_Lambda([this] { return WaitingSince; })[List]];
+                .WaitingSince_Lambda([this, ReadCurrent = Args._ReadCurrent]
+                { return WaitingSince && (!ReadCurrent || ReadCurrent()) ? WaitingSince : 0.0; })[List]];
         else Content->AddSlot().AutoHeight()[List];
         ChildSlot[Content];
-        if ((bOwnSearchField || bShowAllRows) && !WaitingSince) AddPage();
+        const auto InitialFilter = Args._InitialQuery.ToString().TrimStartAndEnd();
+        if (!InitialFilter.IsEmpty()) SetFilter(InitialFilter);
+        else if ((bOwnSearchField || bShowAllRows) && !WaitingSince) AddPage();
     }
 
     void SetFilter(const FString& Query)
@@ -236,6 +241,8 @@ public:
     }
 
     TWeakPtr<SButton> FirstFocusable() const { return FirstRow; }
+
+    FText Query() const { return SearchField ? SearchField->GetText() : FText::GetEmpty(); }
 
     void FocusSearch() const
     {
@@ -374,16 +381,22 @@ struct FOpenLegendQuickActionSearch
 };
 
 TSharedRef<SWidget> MakeOpenLegendActionList(TArray<FObject> Choices, TFunction<bool()> Current,
-    TFunction<void(FObject)> Execute, bool bAwaitRows)
+    TFunction<void(FObject)> Execute, bool bAwaitRows, const FText& InitialQuery, TFunction<bool()> ReadCurrent)
 {
     Choices.RemoveAll([](const FObject& Row){return !Displays(Row);});
-    return SNew(SActionList).Rows(MoveTemp(Choices)).Current(MoveTemp(Current)).Execute(MoveTemp(Execute)).AwaitRows(bAwaitRows);
+    return SNew(SActionList).Rows(MoveTemp(Choices)).Current(MoveTemp(Current)).Execute(MoveTemp(Execute))
+        .AwaitRows(bAwaitRows).InitialQuery(InitialQuery).ReadCurrent(MoveTemp(ReadCurrent));
 }
 
 void SetOpenLegendActionListResult(SWidget& Widget, TArray<FObject> Choices, FString Error)
 {
     Choices.RemoveAll([](const FObject& Row){return !Displays(Row);});
     static_cast<SActionList&>(Widget).SetResult(MoveTemp(Choices), MoveTemp(Error));
+}
+
+FText OpenLegendActionListQuery(const SWidget& Widget)
+{
+    return static_cast<const SActionList&>(Widget).Query();
 }
 
 void FocusOpenLegendActionSearch(SWidget& Widget)
@@ -394,17 +407,23 @@ void FocusOpenLegendActionSearch(SWidget& Widget)
 bool AOpenLegendPlayer::PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const
 {
     if (!Scene) return false;
-    const auto WorldHit = TraceSelection(Cursor);
     FVector Start, Ray;
-    bSelf = DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Start,Ray)
+    const bool bHasRay = DeprojectScreenPositionToWorld(Cursor.X,Cursor.Y,Start,Ray);
+    auto WorldHit = bHasRay ? TraceFittedSelection(Cursor, Start, Ray) : TraceSelection(Cursor);
+    bSelf = bHasRay
         && Scene->HitsOwnBody(Start,WorldHit ? ToScene(WorldHit->Position) : Start+Ray*HitResultTraceDistance);
     if (!bSelf && (!WorldHit || (WorldHit->Contact.IsEmpty() && WorldHit->Surface.IsEmpty()))) return false;
-    Hit = bSelf ? FSelectionHit{} : *WorldHit;
+    Hit = bSelf ? FSelectionHit{} : MoveTemp(*WorldHit);
     return true;
 }
 
 void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& At)
 {
+    if (bPickingBuildSite)
+    {
+        CancelBuildPlacement();
+        return;
+    }
     if (!Session() || !Steering.CanControl() || !Hud || !Scene) return;
     FSelectionHit Hit;
     bool bSelf = false;
@@ -741,9 +760,16 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     if (!Query->Filter.IsEmpty()) Results->SetFilter(Query->Filter);
     const auto Footer = SNew(SVerticalBox);
     AddMenuDivider(*Footer);
-    AddQuickUtility(*Footer, Valid, TEXT("Browse all actions"), TEXT("ui-search"), [Weak, All, Valid, CanAct] {
+    AddQuickUtility(*Footer, Valid, TEXT("Browse all actions"), TEXT("ui-search"), [Weak, All, Valid, CanAct, Query] {
         auto* Self = Weak.Get();
-        if (!Self || !Valid() || !Self->ShowMenu(EOpenLegendMenuPage::Actions)) return;
+        if (!Self || !Valid()) return;
+        if (!Self->Target.IsEmpty())
+        {
+            const FString Contact = Self->Target;
+            Self->OpenOffers(Contact, true, FText::FromString(Query->Filter), All);
+            return;
+        }
+        if (!Self->ShowMenu(EOpenLegendMenuPage::Actions)) return;
         Self->Choices->ClearChildren();
         Self->Choices->AddSlot().AutoHeight()[MakeOpenLegendActionList(All, CanAct, [Weak](FObject Row) {
             if (auto* Owner = Weak.Get()) Owner->RunWorldChoice(Row);

@@ -1,5 +1,6 @@
 import {
   indexedAsset,
+  type AssetIndex,
   type ArtifactReference,
   type AssetRevisionReference,
 } from '@open-legend/assets';
@@ -28,6 +29,8 @@ export interface AssetResolver {
 export async function createAssetResolver(
   options: {
     indexPath?: string;
+    /** Already selected and validated by release preparation. */
+    index?: AssetIndex;
     configPath?: string;
     cacheRoot?: string;
     purpose?: AssetStoragePurpose;
@@ -36,7 +39,7 @@ export async function createAssetResolver(
   } = {},
 ): Promise<AssetResolver> {
   const configuration = await readAssetConfiguration(options.configPath);
-  const index = await readAssetIndex(options.indexPath);
+  const index = options.index ?? (await readAssetIndex(options.indexPath));
   const stores = new Map<AssetStoragePurpose, S3AssetStorage>();
   const storageFor = (reference: ArtifactReference): S3AssetStorage => {
     const purpose =

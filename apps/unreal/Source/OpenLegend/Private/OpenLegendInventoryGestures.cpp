@@ -1,4 +1,5 @@
 #include "OpenLegendInventoryGestures.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendMenuStyle.h"
 #include "InputCoreTypes.h"
@@ -59,15 +60,18 @@ public:
         Container = MoveTemp(SourceContainer);
         Current = MoveTemp(IsCurrent);
         Select = MoveTemp(OnSelect);
-        ChildSlot[SAssignNew(Rows, SVerticalBox)];
-        ShowButton(TEXT("Find matching stacks"), [this] { Read({}); });
+        FindButton = MakeButton(TEXT("Find matching stacks"), [this] { Read({}); });
+        ChildSlot[SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()[FindButton.ToSharedRef()]
+            + SVerticalBox::Slot().AutoHeight()[SAssignNew(Rows, SVerticalBox)]];
     }
 private:
-    void ShowButton(const FString& Label, TFunction<void()> Click)
+    TSharedRef<SButton> MakeButton(const FString& Label, TFunction<void()> Click)
     {
-        Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-            .Text(FText::FromString(Label)).IsEnabled_Lambda([this] { return !bPending && Current(); })
-            .OnClicked_Lambda([this, Click] { if (!bPending && Current()) Click(); return FReply::Handled(); })];
+        const FText Text = FText::FromString(Label);
+        return SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).Text(Text).AccessibleText(Text)
+            .IsEnabled_Lambda([this] { return !bPending && Current(); })
+            .OnClicked_Lambda([this, Click = MoveTemp(Click)] { if (!bPending && Current()) Click(); return FReply::Handled(); });
     }
     void Read(const FString& Cursor)
     {
@@ -83,27 +87,37 @@ private:
                 if (!Self) return;
                 Self->bPending = false;
                 if (!Self->Current()) return;
-                Self->Rows->ClearChildren();
+                auto& Results = *Self->Rows;
+                // The initiating button survives result updates. If this was a page
+                // change, recover focus only when it was on a row being removed.
+                const bool bRestoreFocus = Results.HasFocusedDescendants();
+                Results.ClearChildren();
+                if (bRestoreFocus)
+                    FSlateApplication::Get().SetKeyboardFocus(Self->FindButton, EFocusCause::Navigation);
                 if (Code != 200 || !Bool(Page, TEXT("ok")))
                 {
-                    Self->ShowButton(TEXT("Retry matching stacks"), [Weak] { if (auto W = Weak.Pin()) W->Read({}); });
+                    Results.AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                        .Text(FText::FromString(TEXT("Could not check for matching stacks.")))];
                     return;
                 }
                 const auto& Items = Array(Page, TEXT("items"));
-                if (Items.IsEmpty()) Self->Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                if (Items.IsEmpty()) Results.AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
                     .Text(FText::FromString(TEXT("No matching stacks on this page.")))];
                 for (const auto& Value : Items)
                 {
                     const auto Target = Record(Value);
                     if (!Target) continue;
-                    Self->ShowButton(TEXT("Merge into ") + String(Target, TEXT("name")) + FString::Printf(TEXT(" × %.0f"),
-                        NumberOr(Target, TEXT("quantity"), 0)), [Weak, Target] { if (auto W = Weak.Pin()) W->Select(Target); });
+                    const FString Label = TEXT("Merge into ") + String(Target, TEXT("name"))
+                        + FString::Printf(TEXT(" × %.0f"), NumberOr(Target, TEXT("quantity"), 0));
+                    Results.AddSlot().AutoHeight()[Self->MakeButton(Label, [Weak, Target] { if (auto W = Weak.Pin()) W->Select(Target); })];
                 }
                 const auto Next = String(Page, TEXT("next"));
-                if (!Next.IsEmpty()) Self->ShowButton(TEXT("More matching stacks"), [Weak, Next] { if (auto W = Weak.Pin()) W->Read(Next); });
+                if (!Next.IsEmpty()) Results.AddSlot().AutoHeight()[Self->MakeButton(TEXT("More matching stacks"),
+                    [Weak, Next] { if (auto W = Weak.Pin()) W->Read(Next); })];
             });
     }
     TWeakObjectPtr<UOpenLegendSession> Session;
+    TSharedPtr<SButton> FindButton;
     TSharedPtr<SVerticalBox> Rows;
     FObject Item;
     FString Container;

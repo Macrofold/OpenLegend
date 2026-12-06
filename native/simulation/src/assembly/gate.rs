@@ -14,6 +14,7 @@ pub enum GateOperation {
     Bar,
     Unbar,
 }
+heap_record!(GateOperation {});
 impl GateOperation {
     pub(crate) fn key(self) -> &'static str {
         match self {
@@ -115,6 +116,29 @@ heap_record!(AssetGrant {
 });
 
 impl AssetGrant {
+    pub(crate) fn installed_gate(
+        id: String, world: &str, assembly: &str, family: &DefinitionPin,
+        site: &ConstructionSite, operations: &[GateOperation],
+        gates: &[crate::construction_gather::CompletedAssemblyGate],
+    ) -> Self {
+        Self {
+            kind: AssetUse::GateUse,
+            id,
+            revision: 1,
+            revoked: false,
+            world_id: world.to_owned(),
+            assembly_id: assembly.to_owned(),
+            family: family.clone(),
+            site: site.clone(),
+            operations: operations.iter().map(|operation| operation.key().to_owned()).collect(),
+            assets: gates.iter().map(|gate| GrantedAsset {
+                item_id: gate.item_id.clone(),
+                definition: gate.definition.clone(),
+                origin_ids: gate.origin_ids.clone(),
+            }).collect(),
+        }
+    }
+
     pub fn is_current(&self, world: &str, id: &str, revision: u64) -> bool {
         self.world_id == world
             && self.id == id
@@ -274,12 +298,8 @@ impl GateIntent {
                 .map(|(_, local)| local)
         };
         let (a, b) = (post(0)?, post(1)?);
-        let frame = Axes::section(
-            room.point(a.x, a.z, a.y),
-            room.point(b.x, b.z, b.y),
-            rules.geometry.section.spacing,
-        )?;
         let local_frame = Axes::section(a, b, rules.geometry.section.spacing)?;
+        let frame = local_frame.in_room(room);
         Some(GateRead {
             gate,
             family: rules,

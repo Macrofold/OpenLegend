@@ -69,7 +69,11 @@ impl SpatialProvider {
                 length: 0.0,
             });
         }
-        let mesh = host.mesh(body)?;
+        let Some(mesh) = host.mesh(body)? else {
+            // A missing body profile refuses this route without invalidating
+            // the installed navigation engine or the other ground actors.
+            return Ok(unavailable());
+        };
         let Some(start) = host.nearest(mesh, here.point())? else {
             return Ok(if exterior.is_some() {
                 unsafe_route()
@@ -151,12 +155,7 @@ impl SpatialProvider {
         let refs = match host.around(mesh, start, radius)? {
             Search::Found(refs) => refs,
             Search::Budget => return Ok(ExitSearch::Failed(budget_exceeded())),
-            Search::Missing => {
-                return Ok(ExitSearch::Failed(NavigationResult::Unavailable {
-                    path: [],
-                    reason: None,
-                }));
-            }
+            Search::Missing => return Ok(ExitSearch::Failed(unavailable())),
         };
         let mut found = Exits {
             destinations: vec![],
@@ -408,6 +407,12 @@ enum ExitSearch {
 }
 fn no_route() -> NavigationResult {
     NavigationResult::NoRoute {
+        path: [],
+        reason: None,
+    }
+}
+fn unavailable() -> NavigationResult {
+    NavigationResult::Unavailable {
         path: [],
         reason: None,
     }

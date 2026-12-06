@@ -19,8 +19,8 @@ import {
   creditCoaching,
   practiceDefinition,
   validReleaseSupport,
-  practiceText,
-  type PracticeProfile,
+  coachingText,
+  type PracticeCoaching,
   type ReleaseSupport,
 } from './practical-competence.js';
 import type { AttributeDefinition, DefinitionPin } from './world-modules.js';
@@ -51,14 +51,14 @@ const allocation = { live: 1, retainedBytes: 2048, subscriptions: 2 };
 const available = (
   world: WorldState,
   entity: Entity | undefined,
-  profile: PracticeProfile,
+  profile: PracticeCoaching,
 ): entity is Entity =>
   !!entity?.actor?.alive &&
   !entity.actor.incapacitated &&
   !entity.retirement &&
   activelyParticipates(entity) &&
-  (!profile.coachingEligibility.manualWork || supportsManualWork(entity)) &&
-  (profile.coachingEligibility.communication !== 'spoken' || canSpeak(entity)) &&
+  (!profile.eligibility.manualWork || supportsManualWork(entity)) &&
+  (profile.eligibility.communication !== 'spoken' || canSpeak(entity)) &&
   worldSupport(entity) !== null &&
   !capabilityBlocked(world, entity, 'actions') &&
   !capabilityBlocked(world, entity, 'speech');
@@ -105,7 +105,7 @@ function episodeValid(world: WorldState, episode: CoachingEpisode): boolean {
   const [learner, coach] = parties(world, episode);
   const definition = practiceDefinition(world, episode.pin.id);
   if (
-    !definition ||
+    !definition?.practice?.coaching ||
     !sameDefinitionPin(definitionPin(definition), episode.pin) ||
     !learner?.actor?.alive ||
     !coach?.actor?.alive ||
@@ -115,7 +115,7 @@ function episodeValid(world: WorldState, episode: CoachingEpisode): boolean {
     life(coach) !== episode.coachLife
   )
     return false;
-  const profile = definition.practice!;
+  const profile = definition.practice!.coaching!;
   const together = episode.startedAt !== undefined;
   for (const participant of [learner, coach]) {
     if (!together && participant.id !== episode.initiatorId) continue;
@@ -240,7 +240,7 @@ export function coachingProblem(
   command: CoachingCommand,
 ): Outcome | null {
   const definition = practiceDefinition(world, command.attributeId);
-  const profile = definition?.practice;
+  const profile = definition?.practice?.coaching;
   const reject = () =>
     outcome(
       false,
@@ -259,7 +259,7 @@ export function coachingProblem(
       : reject();
   }
   if (
-    !definition ||
+    !definition?.practice?.coaching ||
     !profile ||
     !available(world, actor, profile) ||
     !available(world, other, profile) ||
@@ -279,7 +279,7 @@ export function coachingProblem(
   return null;
 }
 export function coachingChoiceOutcome(definition: AttributeDefinition): Outcome {
-  return outcome(true, 'coaching-ended', definition.practice!.presentation.endResult);
+  return outcome(true, 'coaching-ended', definition.practice!.coaching!.presentation.endResult);
 }
 export function applyCoaching(
   world: WorldState,
@@ -374,7 +374,11 @@ export function recordPracticeObservation(
 ): void {
   const watch = flight.practiceWatch;
   const definition = watch && practiceDefinition(world, watch.attribute.id);
-  if (!watch || !definition || !sameDefinitionPin(definitionPin(definition), watch.attribute))
+  if (
+    !watch ||
+    !definition?.practice?.coaching ||
+    !sameDefinitionPin(definitionPin(definition), watch.attribute)
+  )
     return;
   const witnesses = watch.witnesses.flatMap((witness) => {
     chargeWork({ tests: 1 });
@@ -393,7 +397,7 @@ export function recordPracticeObservation(
       world,
       events,
       'coaching-observed',
-      definition.practice!.presentation.observedEvent,
+      definition.practice!.coaching!.presentation.observedEvent,
       witnesses,
       learner,
       undefined,
@@ -431,7 +435,8 @@ export function completeFeedback(
     return;
   }
   const definition = practiceDefinition(world, episode.pin.id)!;
-  if (world.simTime - episode.startedAt + 1e-7 < definition.practice!.feedbackSeconds) return;
+  if (world.simTime - episode.startedAt + 1e-7 < definition.practice!.coaching!.feedbackSeconds)
+    return;
   const [learner, coach] = parties(world, episode);
   const learnerOccurrence = occurrenceFor(world, learner!.id, episode.actions[learner!.id]!);
   const coachOccurrence = occurrenceFor(world, coach!.id, episode.actions[coach!.id]!);
@@ -471,14 +476,14 @@ export function completeFeedback(
     },
     events,
   );
-  const profile = definition.practice!;
+  const profile = definition.practice!.coaching!;
   for (const participant of [learner!, coach!]) {
     const own = participant.actor!.action;
     if (own?.coachingEpisodeId === episode.id) {
       const message =
         participant.id === episode.learnerId
-          ? practiceText(profile, 'completeResult', {
-              guidance: profile.guidance,
+          ? coachingText(profile, 'completeResult', {
+              guidance: definition.practice!.guidance,
               remaining: Math.max(
                 0,
                 profile.coachedReleases -
@@ -508,7 +513,7 @@ export function closeCoaching(
   reason: string,
   source?: Entity,
 ): void {
-  const profile = practiceDefinition(world, episode.pin.id)?.practice;
+  const profile = practiceDefinition(world, episode.pin.id)?.practice?.coaching;
   for (const id of [episode.learnerId, episode.coachId]) {
     const participant = entityGet(world.entities, id),
       action = participant?.actor?.action;
@@ -532,7 +537,7 @@ export function closeCoaching(
       world,
       events,
       'coaching-ended',
-      profile ? practiceText(profile, 'endedEvent', { reason }) : 'The selected activity ended.',
+      profile ? coachingText(profile, 'endedEvent', { reason }) : 'The selected activity ended.',
       acting,
       undefined,
       { episodeId: episode.id },
@@ -576,7 +581,7 @@ export function validateCoaching(world: WorldState): void {
       id !== episode.id ||
       ![episode.id, episode.learnerId, episode.coachId].every(isSafeRecordId) ||
       episode.learnerId === episode.coachId ||
-      !definition ||
+      !definition?.practice?.coaching ||
       !sameDefinitionPin(definitionPin(definition), episode.pin) ||
       ![episode.learnerId, episode.coachId].includes(episode.initiatorId) ||
       ![episode.learnerLife, episode.coachLife].every(

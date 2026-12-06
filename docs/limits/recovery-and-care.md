@@ -44,7 +44,7 @@ Group care has a fixed quoted duration per method and per-useful-injury material
 
 ## CARE-L07 — Unselected illness and anatomical precision
 
-**Selected exclusion · Restrictiveness: Very safe.** No random infection, disease, blood/pain reserve, wound reopening, consumable medicine economy, surgery, unconsciousness, amputation, rescue transport or compulsory diagnostic uncertainty is installed by this design. Precise organ/side/posed hit geometry and deliberately aimed headshots remain a later stage. A new family requires a useful exposure/cause, effects, knowledge/uncertainty, response and resolution loop before selection.
+**Selected exclusion · Restrictiveness: Very safe.** No random infection, disease, blood/pain reserve, wound reopening, consumable medicine economy, surgery, unconsciousness, amputation, rescue transport or compulsory diagnostic uncertainty is installed by this design. The [physical combat specification](../features/physical-combat/injuries.md) owns the separately selected precision stage, including its later organ criteria. A new family requires a useful exposure/cause, effects, knowledge/uncertainty, response and resolution loop before selection.
 
 **Reason / tradeoff:** Deliver meaningful consequences and care before physiological completeness. The independent condition model is compatible with finer causes but does not pretend to provide them. CARE04 retains one future distinct illness; DG21/ND05 close only the selected design slice. [Future capabilities](../projects/recovery-and-care-feature-spec.md#9-future-capabilities-and-explicit-decisions).
 
@@ -62,7 +62,7 @@ Use exact/scoped entity and inventory queries, shared bounded admission, stable 
 
 ## CARE-L10 — Initial selection envelope
 
-**Selected · Restrictiveness: Safe.** Initial selection uses compatible explicit damage forms, coarse body-relative contact regions and damage bands/chances, producing at most one new injury for one victim/contact. The [selection tables](../worlds/base/recovery-and-care.md#causal-selection) own exact bands, weights and regions. Effective potency precedes remaining-health clamping; no recursive wounds from bleeding/needs/health edits. Default center aiming remains unchanged, and the first classifier has no side/organ hit geometry.
+**Selected · Restrictiveness: Safe.** Initial selection uses compatible explicit damage forms, coarse body-relative contact regions and damage bands/chances, producing at most one new injury for one victim/contact. The [selection tables](../worlds/base/recovery-and-care.md#causal-selection) own exact bands, weights and regions. Effective potency precedes remaining-health clamping; no recursive wounds from bleeding/needs/health edits. The coarse classifier supplies height bands. Measured combat contacts follow the [physical combat evidence rules](../features/physical-combat/injuries.md).
 
 **Reason / tradeoff:** Distinct plausible consequences from real evidence without a full tissue solver or random punishment on every scrape. One-per-contact is deliberately narrower than future penetrating multi-tissue trauma; it does not restrict total wounds. Source uncertainty is retained. CARE07/CARE05 qualify actual callers and saved randomness.
 

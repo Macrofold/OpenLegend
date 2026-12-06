@@ -21,7 +21,7 @@ export function weaponStrikeWording(weapon: Named | string, target?: Named | str
 export const NATIVE_STRIKES: Readonly<Record<string, StrikeDefinition>> = Object.freeze({
   punch: Object.freeze({
     id: 'punch',
-    version: 1,
+    version: 2,
     label: 'Punch',
     pastTense: 'punched',
     range: 1.3,
@@ -30,5 +30,6 @@ export const NATIVE_STRIKES: Readonly<Record<string, StrikeDefinition>> = Object
     damage: 5,
     animation: 'punch',
     requiredBodyPlan: 'biped',
+    exertionPorts: Object.freeze(['main-hand']),
   }),
 });

@@ -239,8 +239,7 @@ impl HeapBytes for AnimationKind {
 impl HeapBytes for AnimationPhase {
     fn heap_bytes(&self) -> Option<usize> {
         match self {
-            Self::Windup => Some(0),
-            Self::Recovery => Some(0),
+            Self::Windup | Self::Active | Self::Recovery => Some(0),
         }
     }
 }

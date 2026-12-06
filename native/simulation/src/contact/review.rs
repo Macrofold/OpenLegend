@@ -54,20 +54,51 @@ pub(crate) fn protected_target(installed: &InstalledWorld, target: &Entity) -> b
 }
 
 pub(crate) fn downed_target(installed: &InstalledWorld, target: &Entity) -> bool {
-    protected_target(installed, target)
-        && target.actively_participates()
-        && target.actor.as_ref().is_some_and(|actor| {
-            actor.alive && actor.incapacitated && actor.health == 0.0
-        })
+    collapsed(target) && protected_target(installed, target) && can_finish_on_support(target)
+}
+
+fn collapsed(target: &Entity) -> bool {
+    target.actor.as_ref().is_some_and(|actor| {
+        actor.alive && actor.incapacitated && actor.health == 0.0
+    })
+}
+
+fn can_finish_on_support(target: &Entity) -> bool {
+    target.actively_participates()
         && target.world_support().is_some()
         && target.spatial.fall_velocity.is_none()
         && target.spatial.flight.is_none()
+}
+
+/// A physical contact with a protected downed body still stops the attack.
+/// Effects such as wounds require a bound final blow and current support.
+pub(crate) fn protects_downed_from_harm(
+    installed: &InstalledWorld,
+    target: &Entity,
+    final_blow: bool,
+) -> bool {
+    collapsed(target) && protected_target(installed, target)
+        && !(final_blow && can_finish_on_support(target))
 }
 
 pub(crate) fn approved_target(source: &Entity, target: &Entity) -> bool {
     source.physical_life().is_some_and(|life| {
         target.actor.as_ref().and_then(|actor| actor.final_blow_approvals.as_ref())
             .and_then(|entries| entries.get(&source.id)) == Some(&life)
+    })
+}
+
+/// The attack acquired this binding when its selected body was already down.
+/// Renewing aim or colliding with another body cannot transfer it.
+pub(crate) fn attack_names_approved_target(
+    action: &crate::state::Action,
+    source: &Entity,
+    target: &Entity,
+) -> bool {
+    action.lethal_permission.as_ref().is_some_and(|permission| {
+        permission.names_target(target)
+            && permission.valid_for_source(source)
+            && approved_target(source, target)
     })
 }
 
@@ -215,6 +246,11 @@ pub(crate) fn check_damage(
     if maximum == 0.0 || !downed_target(installed, target) || approved_target(source, target) {
         return Ok(Review::Allowed);
     }
+    require_public_target_condition(installed)?;
+    Ok(Review::Required)
+}
+
+pub(crate) fn require_public_target_condition(installed: &InstalledWorld) -> Result<(), ExecutionError> {
     // A conditional dialog would disclose private target health. The current
     // player danger contract selects this control only for public body health.
     if !installed.attributes.values().any(|definition| {
@@ -223,7 +259,7 @@ pub(crate) fn check_damage(
     }) {
         return Err(ExecutionError::UnsupportedFamily);
     }
-    Ok(Review::Required)
+    Ok(())
 }
 
 /// A qualified, scoped player-facing offer. It remains owned by the completed

@@ -183,6 +183,7 @@ pub(crate) fn visit(
                 let Some(profile) = state.installed.attributes.get(attribute)
                     .and_then(|definition| definition.value().practice.as_ref())
                 else { continue; };
+                if profile.coaching.is_none() { continue; }
                 for (index, release) in crate::execution::own_releases(state, entity, attribute) {
                     let number = (index + 1).to_string();
                     let text = crate::text::substitute_fields(&profile.presentation.evidence_item, &[
@@ -198,6 +199,7 @@ pub(crate) fn visit(
                 let Some(profile) = state.installed.attributes.get(observed.attribute_id)
                     .and_then(|definition| definition.value().practice.as_ref())
                 else { continue; };
+                let Some(coaching) = profile.coaching.as_ref() else { continue; };
                 let Some(learner) = state.physical.entities.get(observed.learner_id) else { continue; };
                 if learner.physical_life().map(|life| life as f64) != Some(observed.learner_life)
                     || !practice.get(observed.attribute_id).is_some_and(|p| p.rank(profile) == 1)
@@ -216,7 +218,7 @@ pub(crate) fn visit(
                 let number = count.to_string();
                 let text = crate::text::substitute_fields(&profile.presentation.evidence_item, &[
                     ("number", crate::text::TextRef::from(number.as_str())),
-                    ("description", crate::text::TextRef::from(profile.presentation.observed_event.as_str())),
+                    ("description", crate::text::TextRef::from(coaching.presentation.observed_event.as_str())),
                 ]);
                 emit(observed.release_id, &text, Some(("targetId", observed.learner_id)))?;
             }
@@ -228,7 +230,7 @@ pub(crate) fn visit(
                         .installed
                         .attributes
                         .get(id)
-                        .filter(|attr| attr.value().practice.is_some())
+                        .filter(|attr| attr.value().practice.as_ref().is_some_and(|profile| profile.coaching.is_some()))
                     {
                         emit(id, &attr.value().name.as_str().into(), None)?;
                     }

@@ -52,12 +52,20 @@ enum ContactCue {
     Attempt,
 }
 
+struct DirectedContact<'a> {
+    cue: ContactCue,
+    source: &'a Entity,
+    action: &'a Action,
+    recipient_life: Option<u64>,
+}
+
 /// The public event alone grants no reaction. Confirm that it is this exact
-/// action's real working windup or result, against its bound target.
+/// action's real working windup or result. An intercepted result has its own
+/// recipient proof while the recovering action still holds the intended target.
 fn contact_cue<'a>(
     core: &'a CoreMutation<'_>,
     event: &WorldEvent,
-) -> Option<(ContactCue, &'a Entity, &'a Action)> {
+) -> Option<DirectedContact<'a>> {
     if event.scope != Some(EventScope::External) {
         return None;
     }
@@ -89,14 +97,28 @@ fn contact_cue<'a>(
         EventScalar::Text(value) => value.as_unicode()?,
         _ => return None,
     };
-    (source.actively_participates()
-        && action.is_natural_contact()
-        && action.stage == "working"
-        && action.strike_phase == Some(expected)
-        && action.target_id.is_some()
-        && action.target_id == event.target_id
-        && action.id == cause)
-        .then_some((cue, source, action))
+    if !source.actively_participates()
+        || !action.is_natural_contact()
+        || action.stage != "working"
+        || action.strike_phase != Some(expected)
+        || action.target_id.is_none()
+        || action.id != cause
+    {
+        return None;
+    }
+    let recipient_life = if action.target_id == event.target_id {
+        action.target_life
+    } else if cue == ContactCue::Attempt {
+        Some(core.strike_interceptor_life(event)?)
+    } else {
+        return None;
+    };
+    Some(DirectedContact {
+        cue,
+        source,
+        action,
+        recipient_life,
+    })
 }
 
 /// Share the proved strike completion with personal reception. Incidental
@@ -105,8 +127,7 @@ pub(crate) fn contact_result_action<'a>(
     core: &CoreMutation<'_>,
     event: &'a WorldEvent,
 ) -> Option<&'a str> {
-    let (cue, _, _) = contact_cue(core, event)?;
-    (cue == ContactCue::Attempt)
+    (contact_cue(core, event)?.cue == ContactCue::Attempt)
         .then(|| crate::combat_encounters::field_id(event, "actionId"))
         .flatten()
 }
@@ -197,7 +218,7 @@ pub(crate) fn require_supported_event(
         .and_then(|id| core.state.physical.entities.get(id))
         .and_then(|entity| entity.actor.as_ref())
         .and_then(|actor| actor.action.as_ref());
-    let contact = contact_cue(core, event).map(|(cue, _, _)| cue);
+    let contact = contact_cue(core, event).map(|contact| contact.cue);
     if installed
         .occurrence_rules
         .value()
@@ -461,10 +482,16 @@ fn directed_evidence<'a>(
         });
     }
 
-    let Some((cue, source, action)) = contact_cue(core, event) else {
+    let Some(DirectedContact {
+        cue,
+        source,
+        action,
+        recipient_life,
+    }) = contact_cue(core, event)
+    else {
         return Ok(None);
     };
-    if animal.physical_life() != action.target_life {
+    if animal.physical_life() != recipient_life {
         return Ok(None);
     }
     let seen = received.source_id.as_deref() == Some(source.id.as_str());

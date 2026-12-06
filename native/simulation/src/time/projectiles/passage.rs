@@ -33,6 +33,7 @@ struct ClosePiece {
     vision: VisionParameters,
     starts: f64,
     seconds: f64,
+    approach_until: Option<f64>,
 }
 
 pub(super) struct PassageSight {
@@ -52,6 +53,13 @@ pub(super) struct PassageHit {
     pub key: PassageKey,
     pub at: f64,
     pub origin: Point,
+    pub duck: Option<EarlyDuckPoint>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct EarlyDuckPoint {
+    pub foot: Point,
+    pub until: f64,
 }
 
 pub(super) struct PassageHits {
@@ -111,13 +119,37 @@ impl PassageSight {
         ) else {
             return Ok(());
         };
-        if near.exit <= near.enter {
+        self.add_window(segment, [near.enter, near.exit], None)
+    }
+
+    /// Sample only the part of the actual interval inside a previously
+    /// selected approach window. The same range, cone and occlusion tests
+    /// used for witnessed passage determine the first sight.
+    pub(super) fn add_approach(
+        &mut self,
+        segment: PassageSegment,
+        begins: f64,
+        ends: f64,
+    ) -> Result<(), ExecutionError> {
+        if segment.vision.radius <= 0.0 || segment.seconds <= 0.0 {
             return Ok(());
         }
-        let feet =
-            [near.enter, near.exit].map(|at| interpolate(segment.feet[0], segment.feet[1], at));
-        let shot =
-            [near.enter, near.exit].map(|at| interpolate(segment.shot[0], segment.shot[1], at));
+        let range = [(begins / segment.seconds).max(0.0), 1.0];
+        self.add_window(segment, range, Some(ends))
+    }
+
+    fn add_window(
+        &mut self,
+        segment: PassageSegment,
+        interval: [f64; 2],
+        approach_until: Option<f64>,
+    ) -> Result<(), ExecutionError> {
+        let [enter, exit] = interval;
+        if exit <= enter {
+            return Ok(());
+        }
+        let feet = interval.map(|at| interpolate(segment.feet[0], segment.feet[1], at));
+        let shot = interval.map(|at| interpolate(segment.shot[0], segment.shot[1], at));
         if self.pieces.len() == self.pieces.capacity()
             || self.queries.sight_sweeps.len() == self.queries.sight_sweeps.capacity()
         {
@@ -152,8 +184,9 @@ impl PassageSight {
             feet,
             heading: segment.observer_heading,
             vision: segment.vision,
-            starts: segment.starts + near.enter * segment.seconds,
-            seconds: (near.exit - near.enter) * segment.seconds,
+            starts: segment.starts + enter * segment.seconds,
+            seconds: (exit - enter) * segment.seconds,
+            approach_until,
         });
         Ok(())
     }
@@ -224,6 +257,10 @@ impl PassageSight {
                     key: piece.key,
                     at: piece.starts + seen * piece.seconds,
                     origin: interpolate(query.point_from, query.point_to, seen),
+                    duck: piece.approach_until.map(|until| EarlyDuckPoint {
+                        foot: interpolate(piece.feet[0], piece.feet[1], seen),
+                        until,
+                    }),
                 });
                 queries.sight.push(SightRay {
                     from: interpolate(query.eye_from, query.eye_to, middle),
@@ -257,7 +294,9 @@ impl PassageRays {
                 continue;
             }
             let sample = self.samples[index];
-            if retained > 0 && self.samples[retained - 1].key == sample.key {
+            if retained > 0 && self.samples[retained - 1].key == sample.key
+                && self.samples[retained - 1].duck.is_some() == sample.duck.is_some()
+            {
                 if sample.at < self.samples[retained - 1].at {
                     self.samples[retained - 1] = sample;
                 }
@@ -413,13 +452,7 @@ impl PassageSight {
         epsilon: f64,
         meters: &mut WorkMeters,
     ) -> Result<(), ExecutionError> {
-        let dx = to.x - observer.feet.x;
-        let dz = to.z - observer.feet.z;
-        let heading = if dx.hypot(dz) > 1e-8 {
-            crate::spatial::atan2(dx, dz)
-        } else {
-            observer.heading
-        };
+        let heading = crate::movement::travel_heading(observer.feet, to, observer.heading);
         self.add(
             PassageSegment {
                 key,
@@ -451,11 +484,7 @@ impl PassageSight {
     ) -> Result<(), ExecutionError> {
         let mut heading = observer.heading;
         let mut piece = |from: Point, to: Point, starts: f64, ends: f64| {
-            let dx = to.x - from.x;
-            let dz = to.z - from.z;
-            if dx.hypot(dz) > 1e-8 {
-                heading = crate::spatial::atan2(dx, dz);
-            }
+            heading = crate::movement::travel_heading(from, to, heading);
             self.add(
                 PassageSegment {
                     key,

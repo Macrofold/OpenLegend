@@ -99,6 +99,15 @@ impl Axes {
             ..*self
         }
     }
+    /// Compose cardinal frames after validating the exact local span. A
+    /// fractional world origin must not change an authored section length.
+    pub(crate) fn in_room(self, room: Self) -> Self {
+        Self {
+            origin: room.point(self.origin.x, self.origin.z, self.origin.y),
+            x: room.x * self.x - room.z * self.z,
+            z: room.z * self.x + room.x * self.z,
+        }
+    }
     pub(super) fn bounds(&self, a: (f64, f64), y: (f64, f64), b: (f64, f64)) -> Bounds {
         let min = self.point(a.0, b.0, y.0);
         let max = self.point(a.1, b.1, y.1);

@@ -62,8 +62,9 @@ pub(crate) fn event_visibility_targets<'a>(
     observer_id: &str,
     policy: &InstalledEventDisclosure,
     felt_impact: bool,
+    require_target_sight: bool,
 ) -> Result<Vec<&'a str>, SensorError> {
-    if owned(event, observer_id) {
+    if owned(event, observer_id) && !require_target_sight {
         return Ok(Vec::new());
     }
     let felt = felt_impact || policy.felt_target(event) == Some(observer_id);
@@ -124,6 +125,7 @@ pub(crate) fn prepare_event_observation<'a>(
     observer_id: &str,
     policy: &'a InstalledEventDisclosure,
     felt_impact: bool,
+    require_target_sight: bool,
     sight: Option<&SightResults>,
 ) -> Result<EventObservationSelection<'a>, SensorError> {
     let observer_entity = entities
@@ -154,7 +156,7 @@ pub(crate) fn prepare_event_observation<'a>(
         }
         references
     };
-    if owned(event, observer_id) {
+    if owned(event, observer_id) && !require_target_sight {
         return Ok(EventObservationSelection {
             observer,
             event,

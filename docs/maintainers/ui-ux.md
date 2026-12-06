@@ -367,6 +367,8 @@ The **2026-10-17 02:45 UTC** [second compact-HUD review](../verification/player-
 
 The reported warning's source and rendered context remain unverified. The two unchecked items track existing-copy implementation and acceptance; publishing the standard does not close them. Native development-agent loading remains separately open in [CG05](agent-guidance.md#cg05--read-only-routing-cases).
 
+A signed Camp hammer hit rendered “A person struck with the camp hammer me.” The equipped strike's authored phrase puts the weapon before the recipient supplied by the native narration. Use participant slots in the shared narration so the clause reads naturally for the attacker, recipient and permitted witnesses.
+
 ## UIUX21 — Gildmoss interface integration
 
 **In progress: functional integration, row-Q fidelity corrections and named corrected-build checks are delivered; ordinary runtime is restored and live World Agent reply/proposal presentation remains the accepted verification blocker.** Mike authorized stage 6 of the [interface overhaul](../projects/interface-art-direction-overhaul-plan.md) on October 27, 2026, then requested exact documented fidelity on October 28. The accepted [Gildmoss specification](../../apps/client/src/design-system/gildmoss/README.md), [surface map](../ui-ux/interface-coverage.md) and [verification matrix](../ui-ux/verification.md) own the visual and behavior requirements.

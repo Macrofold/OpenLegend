@@ -51,6 +51,22 @@ node --import tsx scripts/performance/witness-sustained.ts crowd 25 8 "$RUN_ROOT
   "$RUST_SERVER" "$LANGUAGE_DIR" "$BROWSER_BUILD" "$DRIVER_ARCHIVE" districts
 ```
 
+## Initial fitted-combat comparison
+
+Use a standard managed worker. In one fresh Main opening per arm, the first signed player begins aiming at Ada one and four seconds into the eight-second measurement and releases each deliberate point shot when the visible control is ready. The other connected players receive updates from their own stationary bodies and initiate no actions. The same executable, opening, art, input schedule and total signed players apply to both arms. The fitted arm installs Ada's exported fit and the coarse arm uses the ordinary body collider. Paid inference stays off. The short case checks the first connected combat workload. Broader crowd, material, melee and sustained acceptance still use the [combat qualification plan](../../docs/projects/physical-combat-contact-tech-design.md#cost-delivery-and-acceptance).
+
+Use a new output directory below the managed case results directory, such as `{results}/trial`, and select an exact packaged receipt through the existing asset approval rules. Mount only that receipt and Ada's digest-named JSON under its adjacent `combat-fits/` directory. The script verifies the pinned receipt and fit bytes in both arms. Both inputs belong outside Git. The existing [managed worker procedure](../../.agents/rules/verification-workers.md#run-lifecycle) owns admission, resource limits and collection.
+
+```sh
+node --import tsx scripts/performance/witness-sustained.ts combat "$PLAYERS" 8 "$NEW_OUTPUT" \
+  "$RUST_SERVER" "$LANGUAGE_DIR" "$BROWSER_BUILD" "$DRIVER_ARCHIVE" \
+  "$ARM" "$FIT_RECEIPT" "$FIT_RECEIPT_SHA256"
+```
+
+Freeze the build and receipt hashes and use `PLAYERS=1` and `PLAYERS=25` in separate comparisons. Use `ARM=coarse` or `ARM=fitted`, three alternating pairs per population and one standard worker per comparison. Verify the first connected pair before spending on the remainder. Each result includes request outcomes, committed receipts, actual hits and damage, fit evidence, game time delivered, CPU sample cuts, memory, and connection-level stream bytes. Compare only runs with equivalent gameplay and completed game time. A difference in harm, reactions or completed work can make a cost comparison inconclusive and belongs in the evidence. Retain failed or unfinished arms. [Measurement rules](../../docs/performance/measurement.md#planning-comparisons)
+
+The combat report separates accepted and saved commands, saved hits, and the signed clock reaching those hit times. Clock progress alone does not show whether the client received an impact. If readiness does not arrive before the shot deadline, use the last signed receipt and any observed action or readiness change to distinguish late updates from a visible loss. The saved incoming direction can help compare rays. A later ready frame can change earned steadiness, so identical inputs and release schedules alone do not establish a matched collision workload.
+
 ## Connected rehearsal on the base Rust build
 
 The original November 25 local rehearsal used Rust source `4c0aa405c0c2c744f81f3a38a4ccdd6bc98282b7`, executable SHA-256 `811ab75e872ae7145d655f428db868bdb4adf32f8c509df440b841cede3ece1e`, and disposable PostgreSQL 14.17 databases. The normal cases used 16 measured seconds and the crowd cases used 12. These are activity checks. The integrated performance runs belong on the standard worker.

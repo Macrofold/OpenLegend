@@ -23,6 +23,7 @@ use imported::{install_entities, take_window, take_work};
 /// Borrowed immutable meanings needed by physical admission, before root
 /// content and geometry join the final InstalledWorld allocation.
 pub(crate) struct PhysicalDefinitions<'a> {
+    pub manifest: &'a super::definitions::AuthoredManifest,
     pub prepared_response_pin: Option<&'a crate::values::DefinitionPin>,
     pub fire_out: Option<&'a crate::worlds::base_cognition::FireOutRule>,
     pub senses: &'a IndexMap<String, super::VerifiedDefinition<crate::reception::SenseDefinition>>,
@@ -81,6 +82,8 @@ impl CanonicalInput {
 pub(crate) struct NativeDefinitionInputs {
     pub person_creation: Option<Box<crate::runtime::PersonCreationTemplate>>,
     pub manifest: CanonicalInput,
+    #[serde(default)]
+    pub combat_fits: Vec<super::combat_fits::CombatFitInput>,
     pub retained: super::RetainedDefinitionInputs,
     pub attributes: Vec<DefinitionInput>,
     pub senses: Vec<DefinitionInput>,
@@ -828,6 +831,21 @@ fn validate_entity(
         return Err(InstallError::CurrentFormat);
     }
     if let Some(actor) = &entity.actor {
+        if actor.practice.as_ref().is_some_and(|progress| {
+            progress.iter().any(|(id, support)| {
+                installed
+                    .attributes
+                    .get(id)
+                    .and_then(|definition| definition.value().practice.as_ref())
+                    .is_none_or(|profile| {
+                        support.starting > 1
+                            || support.releases.len() as u64 > profile.independent_releases
+                            || (support.coaching.is_some() && profile.coaching.is_none())
+                    })
+            })
+        }) {
+            return Err(InstallError::CurrentFormat);
+        }
         if actor.evasion_ready_at.is_some_and(|at| !at.is_finite() || at < 0.0) {
             return Err(InstallError::CurrentFormat);
         }
@@ -946,6 +964,25 @@ fn validate_entity(
                 return Err(InstallError::CurrentFormat);
             }
         }
+        if let Some(injuries) = &actor.injuries {
+            let rules = crate::contact::regional::policy(installed.body_policy)
+                .ok_or(InstallError::CurrentFormat)?;
+            let mut causes = std::collections::BTreeSet::new();
+            let care = crate::contact::regional::care(installed.body_policy);
+            if injuries.active.is_empty() || injuries.active.iter().any(|injury| {
+                !injury.valid(rules, now) || !actor.alive || injury.life != actor.physical_life.unwrap_or(0)
+                    || !causes.insert(&injury.cause)
+                    || (injury.severity.is_some() && care.is_none())
+                    || injury.stage == crate::contact::regional::InjuryStage::Resolved
+            }) || injuries.pulse_at.is_some_and(|at| !at.is_finite() || at < 0.0)
+                || injuries.suspended_at.is_some_and(|at| !(0.0..=now).contains(&at))
+                || injuries.suspended_at.is_some() != actor.participation.as_ref().is_some_and(|p| p.phase == "inactive")
+                || injuries.pulse_at.is_some() != injuries.active.iter().any(|injury|
+                    injury.stage == crate::contact::regional::InjuryStage::Fresh)
+            {
+                return Err(InstallError::CurrentFormat);
+            }
+        }
         if let Some(scars) = &actor.scars {
             let policy = installed
                 .body_policy
@@ -1021,6 +1058,11 @@ fn validate_local_pose(
         .contracted_height(&entity.spatial.body, installed.epsilon)
         .ok_or(InstallError::CurrentFormat)?;
     let cooldown = pose.started_at + rules.cooldown_seconds;
+    let lowering = installed
+        .manifest
+        .fit_for_body(entity)
+        .and_then(crate::combat_pose::ValidatedFit::duck_seconds)
+        .unwrap_or(0.0);
     if &pose.profile != pin
         || !entity.actively_participates()
         || !entity.actor.as_ref().is_some_and(|actor| actor.alive)
@@ -1033,7 +1075,7 @@ fn validate_local_pose(
         || pose.started_at < 0.0
         || pose.started_at > now
         || !pose.restore_at.is_finite()
-        || pose.restore_at != pose.started_at + rules.hold_seconds
+        || pose.restore_at != (pose.started_at + lowering) + rules.hold_seconds
         || !cooldown.is_finite()
         || entity.spatial.local_avoidance_ready_at != Some(cooldown)
         || match pose.phase {
@@ -1232,6 +1274,7 @@ pub(super) fn validate_physical_item_references(
             action.attack_execution.is_some()
                 && !crate::attack_execution::valid_saved(state, installed, entity, action)
                 || action.is_placing_hearth() && !crate::hearth::valid_saved(state, installed, entity, action)
+                || action.is_placing_assembly() && !crate::assembly::build::valid_saved(state, installed, entity, action)
                 || action.is_cooking() && !crate::food_preparation::valid_saved(action, state, retained)
                 || action.is_operating_gate() && !crate::assembly::gate::valid_saved(state, installed, entity, action)
                 || action.is_structural_impact() && !crate::assembly::impact::valid_saved(state, installed, entity, action)
@@ -1239,6 +1282,7 @@ pub(super) fn validate_physical_item_references(
                 || action.is_treating_scar() && !crate::body::scar_treatment::valid_saved(
                     entity, action, installed.body_policy.as_ref().map(super::VerifiedDefinition::value),
                 )
+                || action.is_treating_injury() && !crate::contact::regional::valid_saved(state, installed, entity, action)
                 || action.is_practice_shot() && !crate::projectile::practice::valid_saved(state, installed, entity, action)
                 || action.is_ranged_attack() && !crate::projectile::loadout::valid_saved(state, installed, entity, action)
                 || action.is_evading() && !crate::movement::evasion::valid_saved(state, installed, entity, action)

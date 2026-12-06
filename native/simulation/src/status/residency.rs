@@ -47,10 +47,11 @@ heap_record!(PracticePresentation {
     lane_unsafe,
     practice_description,
     practice_activity_label,
-    coaching_activity_label,
     selected_tool,
     missing_tool,
-    target_chance,
+    target_chance
+});
+heap_record!(CoachingPresentation { coaching_activity_label,
     receive_label,
     give_label,
     feedback_description,
@@ -65,12 +66,12 @@ heap_record!(PracticePresentation {
     cancel_result,
     ended_event
 });
+heap_record!(PracticeCoaching { eligibility, label, presentation });
 heap_record!(PracticeProfile {
-    coaching_eligibility,
+    coaching,
     presentation,
     family,
     practice_label,
-    coaching_label,
     scope,
     guidance,
     improved_text

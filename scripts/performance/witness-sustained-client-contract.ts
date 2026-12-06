@@ -18,6 +18,14 @@ export interface SustainedClientSettings {
   base: string;
   players: SustainedPlayer[];
   measuring: boolean;
+  combat?: SustainedCombat;
+}
+
+export interface SustainedCombat {
+  appearance: string;
+  position: WorldPoint;
+  point: WorldPoint;
+  offsetsMs: readonly number[];
 }
 
 export interface SustainedStart {
@@ -49,6 +57,19 @@ export interface SustainedMove extends SustainedAttempt {
   firstStreamMovementMatchedBy?: 'action-id' | 'destination';
 }
 
+export interface SustainedShot {
+  scheduledAt: number;
+  aim?: SustainedAttempt & { commandId: string; actionId?: string };
+  aimView?: {
+    lastReceiptAt?: number;
+    aimSeenAt?: number;
+    readySeenAt?: number;
+    aimLostAt?: number;
+  };
+  release?: SustainedAttempt & { commandId: string };
+  problem?: string;
+}
+
 export interface ScheduleObservation {
   kind: 'presence' | 'movement';
   slot: number;
@@ -77,6 +98,7 @@ export interface SustainedStreamStats {
 export interface SustainedPlayerResult {
   actorId: string;
   commands: SustainedMove[];
+  shots?: SustainedShot[];
   presence: SustainedAttempt[];
   lateness: ScheduleObservation[];
   streamObservedPositionChange: boolean;

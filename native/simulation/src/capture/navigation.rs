@@ -115,7 +115,7 @@ pub(super) fn prepare(
                 queries.routes.push(RouteQuery::Surface {
                     from: proposal.origin.clone(),
                     to: candidate.point.clone(),
-                    body: entity.body_profile().into_owned(),
+                    body: entity.travel_body_profile().into_owned(),
                 });
             }
         }

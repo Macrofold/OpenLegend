@@ -73,7 +73,7 @@ impl CommandCursor {
                 }, ..
             } => {
                 let aim = self.action.as_ref().and_then(|action| action.ranged.as_ref()).ok_or(ExecutionError::Invariant)?;
-                let (tool, _) = crate::projectile::loadout::installed_loadout(installed, aim)?;
+                let tool = crate::projectile::loadout::installed_loadout(installed, aim)?.weapon;
                 let policy = installed.manifest.ranged_policy.as_ref().ok_or(ExecutionError::Invariant)?;
                 (id, policy.approach_range(tool.range))
             }

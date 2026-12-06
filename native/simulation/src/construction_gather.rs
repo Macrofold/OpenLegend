@@ -84,7 +84,17 @@ pub struct MaterialGrant {
     contribution: Option<ContributionScope>,
     #[serde(default, deserialize_with = "deserialize_present_option")]
     acquisition: Option<MaterialAcquisitionRules>,
+    #[serde(default, deserialize_with = "deserialize_present_option")]
+    public_gate_use: Option<PublicGateUse>,
 }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PublicGateUse {
+    family: DefinitionPin,
+    operations: Vec<crate::assembly::gate::GateOperation>,
+}
+heap_record!(PublicGateUse { family, operations });
 
 /// Bounds on the grant's exact named support. Receipt bounds use this same
 /// record shape. A site and its material must be covered by one grant.
@@ -143,7 +153,8 @@ heap_record!(MaterialGrant {
     site,
     operations,
     contribution,
-    acquisition
+    acquisition,
+    public_gate_use
 });
 heap_record!(ConstructionSite { surface_id });
 heap_record!(ContributionScope { foreign_origin_ids, prior_contribution_ids });
@@ -163,6 +174,12 @@ impl MaterialGrant {
             && is_safe_record_id(&self.actor_id)
             && self.site.valid()
             && self.operations.iter().all(|operation| is_safe_record_id(operation))
+            && self.public_gate_use.as_ref().is_none_or(|scope| {
+                scope.family.is_valid() && !scope.operations.is_empty()
+                    && scope.operations.iter().enumerate().all(|(index, operation)| {
+                        !scope.operations[..index].contains(operation)
+                    })
+            })
             && self.contribution.as_ref().is_none_or(|scope| {
                 scope.expires_at.is_finite()
                     && scope.foreign_origin_ids.iter().all(|id| is_safe_record_id(id))
@@ -182,11 +199,37 @@ impl MaterialGrant {
     }
 
     pub(crate) fn permits_hearth(&self, actor: &str, at: f64, site: &ConstructionSite) -> bool {
-        !self.revoked
-            && self.actor_id == actor
-            && self.operations.iter().any(|operation| operation == "place-hearth")
+        self.permits_work(actor, at, site, &["place-hearth"])
+    }
+
+    pub(crate) fn permits_work(
+        &self, actor: &str, at: f64, site: &ConstructionSite, operations: &[&str],
+    ) -> bool {
+        !self.revoked && self.actor_id == actor
+            && operations.iter().all(|operation| self.operations.iter().any(|allowed| allowed == operation))
             && self.site.covers(site)
             && self.contribution.as_ref().is_none_or(|scope| at < scope.expires_at)
+    }
+
+    pub(crate) fn permits_assembly(
+        &self,
+        actor: &str,
+        at: f64,
+        site: &ConstructionSite,
+        operations: &[&str],
+        gate: Option<&DefinitionPin>,
+    ) -> bool {
+        self.permits_work(actor, at, site, operations)
+            && gate.is_none_or(|family| self.opens_gate_family(family))
+    }
+
+    fn opens_gate_family(&self, family: &DefinitionPin) -> bool {
+        use crate::assembly::gate::GateOperation::{Close, Open};
+        self.public_gate_use.as_ref().is_some_and(|selected| {
+            &selected.family == family
+                && selected.operations.contains(&Open)
+                && selected.operations.contains(&Close)
+        })
     }
 
     pub(crate) fn permits_origins(&self, origins: &[String], contribution_ids: &[String]) -> bool {
@@ -256,6 +299,20 @@ impl MaterialGrants {
         self.scope == ConstructionScope::Ordinary
     }
 
+    /// Borrow applicable grants for a catalogue that has no selected site.
+    /// Starting the work still requires the whole footprint under one grant.
+    pub(crate) fn assembly_work<'a>(
+        &'a self,
+        actor: &'a str,
+        at: f64,
+        operations: &'a [&'a str],
+        gate: Option<&'a DefinitionPin>,
+    ) -> impl Iterator<Item = &'a MaterialGrant> + 'a {
+        self.grants.iter().filter(move |grant| {
+            grant.permits_assembly(actor, at, &grant.site, operations, gate)
+        })
+    }
+
     pub(crate) fn hearth_available(&self, actor: &str, at: f64) -> bool {
         self.ordinary() || self.grants.iter().any(|grant| grant.actor_id == actor
             && grant.permits_hearth(actor, at, &grant.site))
@@ -322,6 +379,7 @@ pub enum ConstructionEffect {
     Gate(CompletedGate),
     Expose(CompletedExposure),
     RetireExposure(RetiredExposure),
+    Assembly(CompletedAssembly),
 }
 
 impl ConstructionEffect {
@@ -332,6 +390,7 @@ impl ConstructionEffect {
             Self::Gate(fact) => &fact.actor_id,
             Self::Expose(fact) => &fact.actor_id,
             Self::RetireExposure(fact) => &fact.actor_id,
+            Self::Assembly(fact) => &fact.actor_id,
         }
     }
 }
@@ -372,6 +431,61 @@ pub struct CompletedHearth {
     pub site: ConstructionSite,
     pub origin_ids: Vec<String>,
     _custody: ByteReservation,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompletedAssemblyGate {
+    pub item_id: String,
+    pub definition: DefinitionPin,
+    pub origin_ids: Vec<String>,
+}
+heap_record!(CompletedAssemblyGate { item_id, definition, origin_ids });
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompletedAssembly {
+    pub action_id: String,
+    pub actor_id: String,
+    pub physical_life: u64,
+    pub at: f64,
+    pub assembly_id: String,
+    pub family: DefinitionPin,
+    pub grant: MaterialGrantFence,
+    pub site: ConstructionSite,
+    pub origin_ids: Vec<String>,
+    pub gates: Vec<CompletedAssemblyGate>,
+    #[serde(skip)]
+    operations: &'static [&'static str],
+    #[serde(skip)]
+    _custody: ByteReservation,
+}
+
+impl CompletedAssembly {
+    /// Physical preparation checks access and each lot's contribution. The
+    /// protected store locks this same grant again before installing results.
+    pub fn permitted(&self, grant: &MaterialGrant) -> bool {
+        grant.id == self.grant.id && grant.revision == self.grant.revision
+            && grant.permits_assembly(
+                &self.actor_id, self.at, &self.site, self.operations,
+                (!self.gates.is_empty()).then_some(&self.family),
+            )
+            && self.origin_ids.iter().all(|origin| grant.material_ids.contains(origin))
+    }
+
+    /// Only an exact current public-use delegation may publish a gate grant.
+    /// Construction custody alone conveys no authority over its future use.
+    pub fn gate_use(&self, grant: &MaterialGrant, id: String) -> Option<crate::assembly::gate::AssetGrant> {
+        let selected = grant.public_gate_use.as_ref()?;
+        let [gate] = self.gates.as_slice() else { return None; };
+        if !self.permitted(grant) || id.strip_prefix("gate-use:") != Some(gate.item_id.as_str()) {
+            return None;
+        }
+        Some(crate::assembly::gate::AssetGrant::installed_gate(
+            id, &grant.world_id, &self.assembly_id, &self.family, &self.site,
+            &selected.operations, &self.gates,
+        ))
+    }
 }
 
 impl CompletedHearth {
@@ -637,12 +751,23 @@ impl ConstructionGather {
         }))
     }
 
+    pub(crate) fn current_assembly_grant(
+        &self, fence: &MaterialGrantFence, actor: &str, at: f64, site: &ConstructionSite,
+        operations: &[&str], gate: Option<&DefinitionPin>,
+    ) -> Result<Option<&MaterialGrant>, ExecutionError> {
+        if self.input.is_none() { return Err(ExecutionError::ConstructionGatherNeedsAuthority); }
+        Ok(self.hearth_grants().find(|grant| {
+            grant.id == fence.id && grant.permits_assembly(actor, at, site, operations, gate)
+                && grant.revision.checked_add(self.used(grant) as u64) == Some(fence.revision)
+        }))
+    }
+
     fn used(&self, grant: &MaterialGrant) -> usize {
         self.effects
             .iter()
             .filter_map(|effect| match effect.as_ref() {
                 ConstructionEffect::Gather(fact) => Some(fact),
-                ConstructionEffect::Hearth(_) | ConstructionEffect::Gate(_)
+                ConstructionEffect::Hearth(_) | ConstructionEffect::Gate(_) | ConstructionEffect::Assembly(_)
                     | ConstructionEffect::Expose(_) | ConstructionEffect::RetireExposure(_) => None,
             })
             .filter(|effect| {
@@ -823,6 +948,39 @@ impl ConstructionGather {
         })));
         Ok(())
     }
+
+    /// Stage the completion for the host's protected write. Its exact
+    /// asset grants and the assembly's physical rows settle together.
+    pub(crate) fn record_assembly(
+        &mut self, actor: &str, at: f64, action: &crate::state::Action,
+        assembly_id: &str, operations: &'static [&'static str],
+        gates: Vec<CompletedAssemblyGate>, budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        if !self.protected { return Err(ExecutionError::ConstructionGatherNeedsAuthority); }
+        let work = action.assembly_work.as_ref().ok_or(ExecutionError::Invariant)?;
+        let grant = action.construction_grant.as_ref().ok_or(ExecutionError::Invariant)?;
+        let usage = work.lots.iter().try_fold(0usize, |sum, lot| {
+            sum.checked_add(lot.origin_ids.heap_bytes()?)
+        }).ok_or(ExecutionError::Capacity)?;
+        let custody = budget.reserve(heap_sum([
+            size_of::<ConstructionEffect>() + 2 * size_of::<usize>(),
+            actor.len(), action.id.len(), assembly_id.len(), usage,
+            work.bounds.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            work.plan.definition.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            grant.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            gates.heap_bytes().ok_or(ExecutionError::Capacity)?,
+        ]).ok_or(ExecutionError::Capacity)?)?;
+        let mut origin_ids = work.lots.iter().flat_map(|lot| &lot.origin_ids).cloned().collect::<Vec<_>>();
+        origin_ids.sort_unstable();
+        origin_ids.dedup();
+        self.reserve_effect_slot(budget)?;
+        self.effects.push(Arc::new(ConstructionEffect::Assembly(CompletedAssembly {
+            action_id: action.id.clone(), actor_id: actor.into(), physical_life: work.physical_life, at,
+            assembly_id: assembly_id.into(), family: work.plan.definition.clone(),
+            grant: (**grant).clone(), site: work.bounds.clone(), origin_ids, operations, gates, _custody: custody,
+        })));
+        Ok(())
+    }
 }
 
 fn structural_part<'a>(
@@ -861,7 +1019,7 @@ pub(crate) fn has_bound_work(state: &crate::simulation::SimulationState) -> bool
                 .as_ref()
                 .and_then(|actor| actor.action.as_ref())
                 .is_some_and(|action| action.material_permission.is_some() || action.is_placing_hearth()
-                    || action.is_structural_impact()
+                    || action.is_placing_assembly() || action.is_structural_impact()
                     || action.gate_work.as_deref().is_some_and(|gate| gate.scope == ConstructionScope::Restricted))
         })
 }
@@ -893,6 +1051,9 @@ pub(crate) fn reconcile(
             };
             crate::hearth::current_problem(core.state, &core.journal.material_gather, owner, action,
                 &meaning.definition, core.state.physical.header.sim_time, budget)?.map(Refusal::Hearth)
+        } else if action.is_placing_assembly() {
+            crate::assembly::build::current_problem(core.state, &core.journal.material_gather, owner, action)?
+                .map(|_| Refusal::Changed)
         } else if let Some(work) = action.boundary_impact.as_deref() {
             let ready = crate::assembly::impact::ready(core.state, &owner.id, &work.intent,
                 Some((&action.id, work)), budget)?;

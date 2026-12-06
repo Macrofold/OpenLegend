@@ -1,20 +1,34 @@
 //! Finite natural contact uses installed strike definitions and the common body
 //! and occurrence owners. Selecting an intention does not grant an impact.
 use crate::simulation::InstalledWorld;
-use crate::state::{Action, Entity, EntityStore};
+use crate::state::{Action, ActorState, Entity, EntityStore};
 use crate::worlds::base_decision_offers::NativeStrikeRead;
 use serde::{Deserialize, Serialize};
 pub(crate) mod guard;
+pub(crate) mod material;
 mod impact;
 mod injury;
 mod motion;
 mod read;
+pub(crate) mod sweep;
 pub(crate) mod review;
+pub(crate) mod regional;
 pub(crate) use impact::{ContactAnswer, ContactStep, ImpactCursor};
-pub(crate) use injury::ContactInjury;
-pub(crate) use motion::{StrikeMotion, StrikeRoute, StrikeRouteStep, reach};
+pub(crate) use injury::{ContactInjury, projectile_outgoing};
+pub(crate) use motion::{FittedStrikeAim, StrikeMotion, StrikeRoute, StrikeRouteStep, StrikeStance, reach};
+pub use motion::StrikeFit;
 pub(crate) use read::{ContactKind, ContactRead};
 pub use review::{StrikePermission, StrikeReviewOffer};
+
+/// A committed swing may be interrupted by movement and other work. A new
+/// attack or guard must wait for that swing and its subsequent recovery.
+pub(crate) fn can_start_combat(actor: &ActorState, now: f64) -> bool {
+    actor.combat_ready_at.is_none_or(|at| at <= now)
+        && actor
+            .action
+            .as_ref()
+            .is_none_or(|action| action.strike_phase != Some(StrikePhase::Active))
+}
 
 pub(crate) fn stage_preparation(
     core: &mut crate::execution::CoreMutation<'_>,
@@ -133,6 +147,7 @@ pub(crate) fn stage_preparation(
 #[serde(rename_all = "lowercase")]
 pub(crate) enum StrikePhase {
     Windup,
+    Active,
     Recovery,
 }
 
@@ -259,6 +274,12 @@ pub(crate) fn valid_action(
         .as_ref()
         .is_some_and(|actor| actor.controller == "player");
     if action.requires_lethal_review != player.then_some(true)
+        || action.strike_heading.is_some_and(|heading| {
+            !player || action.attack_execution.is_some() || action.stage != "working"
+                || !(-std::f64::consts::PI..std::f64::consts::PI).contains(&heading)
+                || (action.strike_phase == Some(Active) && source.spatial.heading != heading)
+                || definition.point_aim(installed, source).is_none()
+        })
         || action.lethal_permission.as_ref().is_some_and(|permission| {
             !player
                 || !action
@@ -319,6 +340,15 @@ pub(crate) fn valid_action(
                     }
                     _ => false,
                 }
+        }
+        Some(Active) => {
+            sweep::installed(installed, source, action)
+                .is_some_and(|(_, _, strike)| action.total_seconds == strike.seconds && strike.matches(definition.kind))
+                && action.stage == "working"
+                && action.strike_outcome.is_none()
+                && action.strike_motion.is_none()
+                && action.path.is_empty()
+                && action.navigation.is_none()
         }
         Some(Recovery) => {
             let deadline = source

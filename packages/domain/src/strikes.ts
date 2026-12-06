@@ -39,6 +39,8 @@ export interface StrikeDefinition {
   approachRange?: number;
   recoverySeconds?: number;
   accuracy?: number;
+  /** Natural strikes may name the authored ports they use. Empty means no ports. Omission leaves them unspecified. */
+  exertionPorts?: readonly string[];
   readonly id: string;
   readonly version: number;
   readonly label: string;
@@ -181,6 +183,12 @@ export function validateNativeStrikes(world: WorldState): void {
         (!Number.isFinite(strike.accuracy) || strike.accuracy < 0 || strike.accuracy > 1)) ||
       (strike.requiredBodyPlan !== undefined &&
         !['biped', 'quadruped', 'avian'].includes(strike.requiredBodyPlan)) ||
+      (strike.exertionPorts !== undefined &&
+        (!Array.isArray(strike.exertionPorts) ||
+          Array.from(strike.exertionPorts).some(
+            (port) => !isSafeRecordId(port) || port === 'assembly',
+          ) ||
+          new Set(strike.exertionPorts).size !== strike.exertionPorts.length)) ||
       (strike.preparationMotion !== undefined &&
         (strike.preparationMotion.kind !== 'pursue-observed-target' ||
           ![strike.preparationMotion.startRange, strike.preparationMotion.standOffRange].every(

@@ -30,6 +30,8 @@ public:
     {
         for (const auto& Option : Args._Options) Choices.Add(MakeShared<FMenuChoice>(Option));
         const auto& Style = FMenuStyle::Get();
+        const FString Value = Args._Current();
+        const auto* Selected = Choices.FindByPredicate([&Value](const auto& Choice) { return Choice->Id == Value; });
         const bool bIcon = !Args._Icon.IsEmpty();
         TSharedRef<SWidget> Trigger = bIcon ? StaticCastSharedRef<SWidget>(
             SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(Style.Icon(*Args._Icon))])
@@ -42,6 +44,7 @@ public:
                 }));
         ChildSlot[SAssignNew(Combo, SComboBox<TSharedPtr<FMenuChoice>>).ComboBoxStyle(&FMenuStyle::Get().Combo)
             .ItemStyle(&FMenuStyle::Get().ChoiceRow).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
+            .InitiallySelectedItem(Selected ? *Selected : nullptr)
             .HasDownArrow(!bIcon).ContentPadding(bIcon ? FMargin(1) : FMargin(8, 5)).OptionsSource(&Choices)
             .AccessibleText(FText::FromString(Args._Name)).ToolTip(MakeJadeToolTip(FText::FromString(Args._Name)))
             .OnGenerateWidget_Lambda([](TSharedPtr<FMenuChoice> Choice) { return SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Choice->Label)); })
@@ -54,6 +57,16 @@ public:
     TSharedPtr<SWidget> FocusControl() const { return Combo; }
 
 private:
+    FReply OnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Key) override
+    {
+        if (!Combo->IsOpen() || Key.GetKey() != EKeys::Escape)
+            return SCompoundWidget::OnPreviewKeyDown(Geometry, Key);
+
+        // Slate's menu-stack Escape reply clears focus after the combo has restored it.
+        Combo->SetIsOpen(false);
+        return FReply::Handled().SetUserFocus(Combo.ToSharedRef(), EFocusCause::Navigation);
+    }
+
     TArray<TSharedPtr<FMenuChoice>> Choices;
     TSharedPtr<SComboBox<TSharedPtr<FMenuChoice>>> Combo;
 };

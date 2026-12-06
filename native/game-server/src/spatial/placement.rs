@@ -3,21 +3,63 @@
 use super::walking::SUPPORT;
 use super::*;
 use openlegend_simulation::geometry::{
-    PlacementClearance, PlacementStance, PlacementStances, PlacementVolume,
+    AssemblySite, PlacementClearance, PlacementStance, PlacementStances, PlacementVolume,
 };
 
 impl SpatialProvider {
     pub(super) fn solid_space(&self, query: &openlegend_simulation::geometry::SolidSpace) -> bool {
-        self.scene.named(&query.support).is_some() && query.pieces.iter().all(|piece| {
+        self.scene.named(&query.support).is_some()
+            && self.clear_solid_pieces(&query.support, &query.moving, &query.pieces)
+    }
+
+    fn clear_solid_pieces(&self, support: &str, moving: &[String], pieces: &[Bounds]) -> bool {
+        pieces.iter().all(|piece| {
             volume(piece) && self.scene.shape_index.as_ref().is_none_or(|index| {
                 !index.visit(&|bounds| overlaps(bounds, piece, EPS), &mut |id| {
                     let shape = &self.scene.shapes[id];
-                    shape.id != query.support
-                        && !query.moving.contains(&shape.id)
+                    shape.id != support
+                        && !moving.contains(&shape.id)
                         && shape.solid.as_ref().is_some_and(|solid| solid.intersects_box(piece))
                 })
             })
         })
+    }
+
+    /// The selected layout needs a continuous flat floor. Use the terrain's
+    /// existing cell mask and the same indexed solid check as gate movement.
+    pub(super) fn assembly_site(&self, query: &AssemblySite) -> PlacementClearance {
+        use PlacementClearance::*;
+        let site = &query.site;
+        let footprint = &query.footprint;
+        let Some(support) = self.scene.named(&site.surface_id) else {
+            return Unsupported;
+        };
+        if !support.terrain
+            || !finite(site.point()) || !finite(footprint.min) || !finite(footprint.max)
+            || footprint.min.x >= footprint.max.x || footprint.min.z >= footprint.max.z
+            || footprint.min.x < support.min_x.max(0.0)
+            || footprint.min.z < support.min_z.max(0.0)
+            || footprint.max.x > support.max_x.min((self.width - 1) as f64)
+            || footprint.max.z > support.max_z.min((self.height - 1) as f64)
+            || support.slope_x.abs() > EPS || support.slope_z.abs() > EPS
+            || (support.y_at(site.x, site.z) - site.y).abs() > SUPPORT
+        {
+            return Unsupported;
+        }
+        let low_x = (footprint.min.x + 0.5).floor() as i64;
+        let high_x = (footprint.max.x + 0.5).ceil() as i64;
+        let low_z = (footprint.min.z + 0.5).floor() as i64;
+        let high_z = (footprint.max.z + 0.5).ceil() as i64;
+        if (low_z..high_z).any(|z| (low_x..high_x).any(|x| !self.terrain_at(x, z))) {
+            return Unsupported;
+        }
+        if !self.clear_solid_pieces(&site.surface_id, &[], &query.pieces) {
+            return Blocked;
+        }
+        if query.occupied {
+            return Occupied;
+        }
+        Clear
     }
 
     pub(super) fn placement_clearance(&self, query: &PlacementVolume) -> PlacementClearance {

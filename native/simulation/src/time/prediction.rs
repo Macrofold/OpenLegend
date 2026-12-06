@@ -332,6 +332,9 @@ impl MechanicalForecast {
             if !actor.alive || actor.incapacitated {
                 continue;
             }
+            if let Some(deadline) = crate::contact::regional::next_deadline(entity) {
+                bound.at(deadline);
+            }
             if entity.has_memory() {
                 if actor.controller == "npc"
                     && let Some(at) = physical.entities.goal_reader(&entity.id)
@@ -434,7 +437,7 @@ impl MechanicalForecast {
                             .as_ref()
                             .ok_or(ExecutionError::Invariant)?
                             .stand_off_range;
-                        let speed = installed.movement_speed(entity)?;
+                        let speed = installed.movement_speed_at(entity, now)?;
                         bound.limit(
                             (family.range - stopping_distance).min(travel.get(*handle)) / speed,
                         );
@@ -474,7 +477,7 @@ impl MechanicalForecast {
             if let Some(plan) = &actor.agency.plan {
                 crate::plans::require_supported_activity(plan)?;
             }
-            if installed
+            if !action.is_treating_injury() && installed
                 .capabilities
                 .capability_blocked(Some(entity), "locomotion")?
             {
@@ -487,7 +490,7 @@ impl MechanicalForecast {
             if action.stage != "approaching" || action.path.is_empty() {
                 continue;
             }
-            let speed = installed.movement_speed(entity)?;
+            let speed = installed.movement_speed_at(entity, now)?;
             if action.keeps_motion_sample()
                 && action.navigation.is_none()
                 && !referenced.contains(&entity.id)

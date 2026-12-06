@@ -517,7 +517,7 @@ impl ActivityDisplayCursor {
             | NativeCommand::Respawn { .. }
             | NativeCommand::ConfirmFinalBlow { .. }
             | NativeCommand::TendFire { .. }
-            | NativeCommand::TreatScar { .. }
+            | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. } | NativeCommand::PlaceAssembly { .. }
             | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. }
             | NativeCommand::PlaceHearth { .. }
             | NativeCommand::Construction { .. }
@@ -563,7 +563,7 @@ impl ActivityDisplayCursor {
             },
             target,
             effect,
-            strike: strike.map(authored::StrikeRead::from),
+            strike: strike.map(|strike| authored::StrikeRead::for_actor(strike, state, actor)),
             equipment,
         };
         let profile = Profile {

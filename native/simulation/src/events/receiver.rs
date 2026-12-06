@@ -21,6 +21,7 @@ pub(super) struct Receiver {
     pub actor_id: String,
     pub modality: ExperienceModality,
     pub native_contact: bool,
+    pub require_target_sight: bool,
 }
 pub(super) struct PreparedEventAwareness {
     pub awareness: Awareness,
@@ -103,6 +104,7 @@ pub(super) fn prepare_receiver_awareness(
         &receiver.actor_id,
         installed.event_disclosure.value(),
         receiver.native_contact,
+        receiver.require_target_sight,
         sight,
     )
     .map_err(|_| ExecutionError::Invariant)?;

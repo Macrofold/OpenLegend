@@ -24,6 +24,7 @@ class SWidget;
 class UInputAction;
 class UInputMappingContext;
 class ULineBatchComponent;
+struct FCollisionQueryParams;
 struct FInputActionInstance;
 namespace OpenLegend { class SMenuReadRegion; }
 
@@ -52,6 +53,8 @@ private:
     TObjectPtr<AOpenLegendScene> Scene;
     UPROPERTY(Transient)
     TObjectPtr<ULineBatchComponent> WalkMarker;
+    UPROPERTY(Transient)
+    TObjectPtr<ULineBatchComponent> AimGuide;
     UPROPERTY()
     TObjectPtr<UInputMappingContext> Mapping;
     UPROPERTY()
@@ -98,16 +101,32 @@ private:
     bool bComposerOpen = false;
     FString SpeechVolume = TEXT("normal"), ComposerReason, SpeechDraftOwner, SpeechDraftTimeline;
     TMap<FString, FText> ComposerDrafts;
-    TSharedPtr<SVerticalBox> BuildChoices;
-    OpenLegend::FObject BuildDefinition;
-    FString BuildAction, BuildScope, BuildTimeline;
+    TSharedPtr<SVerticalBox> BuildChoices, CampBuildChoices;
+    struct FBuildSite
+    {
+        FVector Position;
+        FString Support;
+        bool operator==(const FBuildSite&) const = default;
+    };
+    struct FBuildDraft
+    {
+        OpenLegend::FObject Definition, Preview, SubmittedCommand;
+        FString Action, Status;
+        FVector2D Cursor = FVector2D::ZeroVector;
+        TOptional<FVector2D> LastPointer;
+        TOptional<FBuildSite> Site;
+        uint64 Revision = 0, Checked = 0;
+        double CheckAt = 0;
+        int32 Orientation = 0;
+        bool bAssembly = false, bChecking = false;
+    };
+    TOptional<FBuildDraft> BuildDraft;
+    FString BuildScope, BuildTimeline;
     uint64 BuildRequest = 0;
     bool bPickingBuildSite = false;
     TSharedRef<SWidget> BuildConstructionPanel();
     void ReadBuildChoices();
     bool BuildOwnsCurrentView() const;
-    bool BuildReadIsCurrent(uint64 Request) const;
-    void ReviewBuildSite(const FVector& Position, const FString& Support);
     struct FBoundaryBuildDraft
     {
         FString Owner, Root, Operation, Status, FocusChoice;
@@ -132,7 +151,6 @@ private:
     bool ReviewBoundaryBuildSite(const FVector& Position, const FString& Support);
     void ReviewBoundaryBuild(TSharedPtr<FJsonObject> Plan);
     void ShowBoundaryBuildOutline(const OpenLegend::FObject& Result, bool bAccepted);
-    TSharedPtr<SVerticalBox> Choices;
     bool bChoosingContact = false;
     struct FVisibleContact
     {
@@ -145,6 +163,23 @@ private:
     TSharedPtr<SListView<FVisibleContactRow>> VisibleContacts;
     void ClearContactList();
     TWeakPtr<FJsonValue> ListedEntityRows;
+    bool BuildRequestIsCurrent(uint64 Request) const;
+    void BeginBuildPlacement(const OpenLegend::FObject& Choice, const OpenLegend::FObject& Suggested, bool bAssembly);
+    void UpdateBuildPlacement();
+    void PickBuildSite(const FVector2D& Cursor);
+    void ReviewBuildSite();
+    void ShowBuildReview();
+    void ResetBuildDraft();
+    void CancelBuildPlacement();
+    bool BuildPlacementKey(const FKey& Key, bool bRepeat);
+    void RotateBuildPlan(int32 QuarterTurns);
+    void QueueBuildPreview(double Delay);
+    TSharedPtr<FJsonObject> MakeBuildPlan() const;
+    bool CanStartBuild() const;
+    void FinishBuildRequest(const OpenLegend::FObject& Original, bool bAccepted, const FString& Message);
+    TSharedPtr<SVerticalBox> Choices, ContactDetails;
+    TArray<TSharedPtr<FJsonValue>, TInlineAllocator<4>> ContactDetailFields;
+
     struct FCatalogueKey
     {
         double Life, Knowledge, Inventory;
@@ -152,16 +187,19 @@ private:
         bool operator==(const FCatalogueKey&) const = default;
     };
     TOptional<FCatalogueKey> CatalogueKey, SpeechAvailabilityKey;
+    bool bCatalogueNeedsRefresh = false;
     bool bSpeechControl = false;
     OpenLegend::TWireStringMap<FString> CatalogueContacts;
     TWeakPtr<const FJsonObject> CheckedCatalogueView;
+    bool bCatalogueCurrentForCheckedView = false;
     TWeakPtr<FJsonValue> CatalogueEntityRows;
     FOpenLegendSteering Steering;
     TSharedPtr<FOpenLegendAttack> Attack;
     TSharedPtr<SWidget> AttackReviewPanel;
-    TSharedPtr<SButton> AttackReviewCancel;
+    TSharedPtr<SButton> AttackReviewCancel, AttackReviewRecovery;
     FOpenLegendSteering::FReleaseRenewed AttackRenewed;
     bool bAttackPointerHeld = false, bAttackReviewFocused = false;
+    TWeakPtr<SWidget> AttackReviewPreviousFocus;
     FDelegateHandle ViewListener, StatusListener, ActivationListener;
 
     ECamera ViewAngle = ECamera::Follow;
@@ -173,6 +211,7 @@ private:
     TSharedPtr<SButton> GameReturnButton;
     TSharedPtr<SScrollBox> WorkspaceTabScroll;
     TMap<EOpenLegendMenuPage, TSharedRef<SWidget>> WorkspaceTabs;
+    TSharedPtr<SWidget> TaskPane, TaskClose;
     TSharedPtr<SButton> CameraDisclosure;
     bool bExtraCamera = false, bCameraPreferencesDirty = false;
     FTimerHandle CameraSaveTimer;
@@ -212,6 +251,14 @@ private:
     FVector2D WorldPointer = FVector2D::ZeroVector;
     TOptional<FVector2D> LastWorldAimCursor;
     TOptional<FOpenLegendAim> LastWorldAim;
+    TOptional<FVector2D> LastHeldAimCursor;
+    struct FAimGuideCircle
+    {
+        FVector Center, Forward;
+        double Radius;
+        bool operator==(const FAimGuideCircle&) const = default;
+    };
+    TOptional<FAimGuideCircle> AimCircle;
     bool bWorldPointer = false, bPreviewPainted = false;
     double HoverSince = 0, NextHover = 0;
     bool bHoverShortcut = false, bLastHoverModifier = false, bShortcutPressed = false, bContextViaPrimary = false;
@@ -246,6 +293,7 @@ private:
     bool bSending = false, bRetainingReceipt = false;
     double PendingNoticeAt = 0;
     bool ShowsPendingNotice() const;
+    bool CanCheckResult() const { return Receipt && !bSending && !bRetainingReceipt; }
     bool bCheckedReceipt = false;
     struct FCommandReceipt
     {
@@ -291,6 +339,7 @@ private:
     void SelectCamera(ECamera Angle);
     void Escape();
     bool CanPick() const;
+    bool IsPointerOverWorld() const;
     bool ReadPickCursor(FVector2D& Cursor, FVector2D& ScreenPosition, bool bCameraDrag = false) const;
     bool UpdatePick(FVector2D& Cursor);
     void BeginPick();
@@ -302,12 +351,19 @@ private:
         FVector Position;
         FString Contact, Surface, Blocker;
         FVector Normal = FVector::UpVector;
+        FString PoseReference;
+        double DisplayedAt = 0;
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
-    TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen) const;
-    TOptional<FOpenLegendAim> SampleAttackAim(bool bUseLastWorldCursor = false);
-    TOptional<FOpenLegendAim> AimAt(const FVector2D& Screen) const;
-    TOptional<FOpenLegendAim> AimFromHit(const FSelectionHit& Hit) const;
+    TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen,
+        FCollisionQueryParams* Cover = nullptr) const;
+    TOptional<FSelectionHit> TraceFittedSelection(const FVector2D& Screen,
+        const FVector& Start, const FVector& RayDirection) const;
+    TOptional<FOpenLegendAim> SampleAttackAim(EOpenLegendAimInput Input, bool bUseLastWorldCursor);
+    TOptional<FOpenLegendAim> AimFromHit(FSelectionHit Hit, const FVector2D& Cursor) const;
+    void ResetPreparedPointCursor();
+    void CheckHeldAimCursor(const FVector2D& Cursor);
+    void UpdateAttackGuide();
     bool PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const;
     void OpenContextAtCursor(const FVector2D& Cursor, const FVector2D& ScreenPosition);
     void OpenContextForHit(const FSelectionHit& Hit, bool bSelf, const FVector2D& Cursor,
@@ -342,11 +398,14 @@ private:
     bool CatalogueIsCurrent(const OpenLegend::FObject& View);
     void InvalidateOfferCatalogue();
     bool OffersAreCurrent(uint64 Generation);
-    void OpenOffers(const FString& Contact, bool bFocusSearch = false);
+    void RefreshContactDetails(const OpenLegend::FObject& Body);
+    void OpenOffers(const FString& Contact, bool bFocusSearch = false, TOptional<FText> PreviousQuery = {},
+        TOptional<TArray<OpenLegend::FObject>> ReadyRows = {});
     void OpenTrade(const FString& Contact, OpenLegend::FObject InventorySource = {});
     bool IsTradeOpen() const;
-    /** Requests and displays the scoped options for the current selection. The caller owns the selection lifetime. */
-    void RequestOffers(TSharedPtr<FJsonObject> Context, bool bFocusSearch = false);
+    /** Displays scoped options for the selection, requesting them if the caller has no fresh rows. */
+    void RequestOffers(TSharedPtr<FJsonObject> Context, bool bFocusSearch = false, TOptional<FText> PreviousQuery = {},
+        TOptional<TArray<OpenLegend::FObject>> ReadyRows = {});
     void ShowOfferMessage(const FString& Message);
     bool CanSubmitCommand() const;
     bool SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId = {});
@@ -390,11 +449,11 @@ private:
     void FinishReceiptCommand(EOpenLegendReceiptGroup Group, int32 Status, const OpenLegend::FObject& Result, bool bLookup);
     OpenLegend::FObject StopChoice() const;
     bool ExpireReceipt();
-    void FinishReceipt();
+    void FinishReceipt(bool bAbandonCommand = false);
     void FinishRequest(int32 Status, const OpenLegend::FObject& Result);
     void ShowConversationReceipt();
     void CancelConversation();
-    void ClearSelection(bool bKeepUnaddressedDraft = false);
+    void ClearSelection(bool bKeepUnaddressedDraft = false, const FString& NextContact = {});
     bool WouldUseKeyboard() const;
     bool SelectionIsCurrent(uint64 Generation) const;
     FText HudLine() const;

@@ -1,7 +1,7 @@
 //! The practice release owns its final shot checks, one debit and one flight.
 //! Contact has a separate clock boundary and an independent saved owner.
 use super::*;
-use crate::body::{ProjectileContact, ScarEffect, scar_factor};
+use crate::body::ProjectileContact;
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::projectile::{AimedLife, ContactPolicy, ProjectileFlight, RangedAim, practice};
 use crate::projectile::practice::PracticeHandling;
@@ -239,12 +239,8 @@ impl MoveAdvanceCursor {
             .ok_or(ExecutionError::Invariant)?;
         let body_policy = installed.body_policy.as_ref();
         let ray = crate::projectile::firing_line(actor, target).ok_or(ExecutionError::Invariant)?;
-        let outgoing = scar_factor(
-            body_policy.map(crate::install::VerifiedDefinition::value),
-            actor,
-            ScarEffect::OutgoingInjury,
-        );
         let at = core.state.physical.header.sim_time;
+        let outgoing = crate::contact::projectile_outgoing(&installed, actor, at, tool_type);
         let recovery = at + weapon.recovery_seconds;
         let text = &words.released;
         let _scratch = self.budget.reserve(
@@ -319,7 +315,10 @@ impl MoveAdvanceCursor {
         let injury = (weapon.damage + ammunition.damage_bonus) * outgoing;
         // Keep the prepared launch inputs immutable while the original action
         // and its claim settle. All writes share the same candidate inverse.
-        let flight = ProjectileFlight::from_action(
+        let spread = offer.profile.spread.as_ref().map(|spread| {
+            crate::AimSpread::for_rank(spread, handling.rank).radius(spread, 0.0, 0.0)
+        });
+        let mut flight = ProjectileFlight::from_action(
             actor,
             action,
             None,
@@ -332,6 +331,9 @@ impl MoveAdvanceCursor {
             injury,
             handling.accuracy,
         )?;
+        if let Some(radius) = spread {
+            crate::projectile::spread::apply(core, &mut flight, radius);
+        }
         let projectile =
             self.commit_projectile(core, &hold, ammo_id, recovery, flight, flight_storage)?;
         let event = crate::native_controller::feeding::stage(

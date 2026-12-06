@@ -37,7 +37,11 @@ The suite pause applies to broad and focused test commands. When Mike authorizes
 
 Exercise changed behavior, including review fixes, through the real caller in a representative scenario and a meaningful failure case where feasible. Group focused checks around the affected part of the player journey once it and its callers are implemented. When a project requires a final integrated release check, run its broad journeys, such as reconnect, restart and operator recovery, at that gate. Keep required stage checks and verify affected parts sooner. Check assumptions early if they could harm real resources or invalidate substantial dependent work. Changes involving permissions, private knowledge, saves and committed effects get the same timing decision. UI work needs actual interaction and visual inspection when available. Findings-only reviews and design-only work do not automatically require running the game.
 
-A shared build can serve several checks even when each needs its own session, database or process. Share a running game when each step leaves the next in its required starting state and each outcome can be observed separately. Preserve the conditions that expose the behavior, such as a cold start, independent player sessions or a request still waiting during revocation. After a change or failure, keep earlier results only for claims their caller, setup and dependencies still support. If repeating a cheap check is simpler than establishing that its evidence still applies, repeat it.
+### Reuse the working build and setup
+
+Reuse the last working build and launch settings that support the check, even when checks need separate sessions, databases or processes. For a Rust-only change, rebuild and restart the affected server and reconnect the same packaged Unreal client. If connection or sign-in fails, check the server, relay (if used) and configured ports first. Before packaging Unreal again, identify the changed input the client must include (code, bundled assets, build settings or a shared message format), the required package you lack, or the packaging behavior under test. A new commit alone is no reason to rebuild.
+
+Share a running game when each step leaves the next in its required starting state and each outcome can be observed separately. Preserve the conditions that expose the behavior, such as a cold start, independent player sessions or a request still waiting during revocation. After a change or failure, keep earlier results only for claims their caller, setup and dependencies still support. If repeating a cheap check is simpler than establishing that its evidence still applies, repeat it.
 
 ### Prepare a representative scenario
 
@@ -55,7 +59,7 @@ PostgreSQL is the only database for game state. For database-dependent checks, g
 
 ### Run and report the selected checks
 
-Always start Unreal client tests in windowed mode (`-windowed`). As of November 30, 2026, Computer Use fails to attach to the full-screen Unreal client on macOS.
+Follow [Windowed Unreal playtests](#windowed-unreal-playtests) for native client checks.
 
 Use pinned Prettier on the changed files it supports. Select other checks by impact.
 
@@ -89,6 +93,14 @@ Retain the means to replay a run only for a specific need, such as a still-compa
 Use stress for an explicit requirement or a concrete growth, concurrency, latency, or retention risk. State its workload, question, pass/reporting obligation, and stop condition before an expensive run; use the existing plan or a short update, not a new form. Verify actual activity and completed work before interpreting timing. Repetition may measure variance, reproduce a defect, or evaluate a changed implementation. For optional diagnostics use ordinary or plausible near-term activity and the smallest workload that resolves the identified risk; expand only when needed. A diagnostic's maximum population does not automatically become a product gate.
 
 Record specific missing coverage, reproduction and expected behavior in its focused tracker, using [TODO](../../docs/maintainers/TODO.md) only without a focused owner. Consolidate related gaps; deferred verification is not acceptance. Distinguish helper, service, HTTP and rendered-interaction costs. Exclude runs that did not exercise the intended caller from valid performance comparisons; retain their outcomes, evidence and spending. Never claim a full pass from a narrower check.
+
+### Windowed Unreal playtests
+
+Always launch the Unreal game client windowed. Start the exact intended executable with `-windowed` and explicit test dimensions, or use a launcher that forwards those flags on every path that can start the client. Confirm the executable path and running PID with a read-only check. Confirm that process owns a regular window before sending input.
+
+For ordinary playtests and visual review, use 1920 × 1080 at 100% render scale when it fits. On a smaller display, use the largest window that fits up to those dimensions. Use a smaller size for a deliberate layout check or to match a reference. The [local Mac launcher](../../apps/unreal/README.md#local-mac-launcher) fits the window automatically.
+
+Use desktop controls only through an attach-only method that targets the existing process or window and fails if it disappears. On macOS, Computer Use's `cua.getApp` can launch an application on lookup, including when given its full path. Selecting `OpenLegend` by name launched a second installed copy without the test flags. Use read-only app inventory to check what is running. If the available input tool can launch an app during lookup, keep that control check open and continue independent work. If an unexpected copy launches, stop input, verify its identity and close only the extra process you started.
 
 ## Rebase verification
 

@@ -90,6 +90,7 @@ impl<'a> RuntimeActionCatalogue<'a> {
         let follow = follow_availability(state, source, self.actor.can_act)?;
         let mut gather_preparation = None;
         let mut fish_tools = None;
+        let mut has_cutting_point = None;
         let mut workspace = self.budget.reserve(0)?;
         let mut error = None;
         self.simulation
@@ -112,10 +113,17 @@ impl<'a> RuntimeActionCatalogue<'a> {
                         )?;
                     }
                     if pickup::observed_source(state, observed) {
+                        if let Some(target) = harvest::observed_remains(state, &body, observed) {
+                            let offer = harvest::offer(state, source, target, &mut has_cutting_point)?;
+                            add(
+                                &body,
+                                RuntimeCatalogueOffer::Resource(RuntimeResourceOffer::Harvest(offer)),
+                            )?;
+                        }
                         if let Some(read) =
                             pickup::PickupRead::current(state, self.actor.id, &body, self.budget)?
                         {
-                            read.render(self.budget, |offer| {
+                            read.render(self.budget, None, |offer| {
                                 add(&body, RuntimeCatalogueOffer::Resource(offer))
                             })?;
                         }

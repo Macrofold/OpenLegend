@@ -460,16 +460,16 @@ impl FollowCursor {
             return self.check_reach(core);
         };
         let (source, _) = self.resources(core)?;
-        let body = crate::status::effective_body_profile(source, &self.budget)?;
+        let body_id_bytes = source.ordinary_body_profile().id.len();
         let payload = heap_sum([
             size_of::<StandingQuery>(),
-            body.id.len(),
+            body_id_bytes,
             slot.surface_id.len(),
         ])
         .ok_or(ExecutionError::Capacity)?;
         self.reserve(slot.surface_id.len())?;
-        let _body_copy = self.budget.reserve(body.id.len())?;
-        let body = (*body).clone();
+        let _body_copy = self.budget.reserve(body_id_bytes)?;
+        let body = source.travel_body_profile().into_owned();
         self.question(core, Phase::Standing, payload)?
             .standing
             .push(StandingQuery {
@@ -607,13 +607,12 @@ impl FollowCursor {
         }
         // This branch never reads the lost target's live position or support.
         let budget = self.budget.clone();
-        let body = crate::status::effective_body_profile(source, &budget)?;
         let (from, support) = source
             .world_support()
             .ok_or(ExecutionError::InvalidPosition)?;
         let bytes = heap_sum([
             size_of::<RouteQuery>(),
-            body.id.len(),
+            source.ordinary_body_profile().id.len(),
             support.len(),
             seen.point.surface_id.len(),
         ])
@@ -621,7 +620,7 @@ impl FollowCursor {
         let _parts = budget.reserve(bytes)?;
         let from = surface_point(from, support);
         let to = seen.point.clone();
-        let body = (*body).clone();
+        let body = source.travel_body_profile().into_owned();
         self.state
             .as_mut()
             .ok_or(ExecutionError::Invariant)?
@@ -687,7 +686,6 @@ impl FollowCursor {
         }
 
         let budget = self.budget.clone();
-        let body = crate::status::effective_body_profile(source, &budget)?;
         let (from, source_support) = source
             .world_support()
             .ok_or(ExecutionError::InvalidPosition)?;
@@ -695,7 +693,7 @@ impl FollowCursor {
         let support = target.world_support();
         let bytes = heap_sum([
             size_of::<RouteQuery>(),
-            body.id.len(),
+            source.ordinary_body_profile().id.len(),
             source_support.len(),
             self.slot
                 .as_ref()
@@ -706,11 +704,12 @@ impl FollowCursor {
         .ok_or(ExecutionError::Capacity)?;
         let _parts = budget.reserve(bytes)?;
         let from = surface_point(from, source_support);
+        let body = source.travel_body_profile().into_owned();
         let route = if let Some(slot) = self.slot.take() {
             RouteQuery::Surface {
                 from,
                 to: slot,
-                body: (*body).clone(),
+                body,
             }
         } else {
             let target_profile = crate::status::effective_body_profile(target, &budget)?;
@@ -718,7 +717,9 @@ impl FollowCursor {
             goal.y += target_profile.interaction_height;
             RouteQuery::Approach {
                 from,
-                body: (*body).clone(),
+                body,
+                source_interaction_height: crate::status::effective_body_profile(source, &budget)?
+                    .interaction_height,
                 target_position: position,
                 target_support: support.map(|(point, surface)| surface_point(point, surface)),
                 reach,

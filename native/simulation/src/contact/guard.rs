@@ -9,6 +9,33 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct FittedGuardBinding {
+    pub item: DefinitionPin,
+    pub material: FittedGuardMaterial,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct FittedGuardMaterial {
+    glance_below_cosine: f64,
+}
+
+impl FittedGuardMaterial {
+    pub(crate) fn valid(self) -> bool {
+        (0.0..=1.0).contains(&self.glance_below_cosine)
+    }
+
+    fn glances(self, toward_source: Point, normal: Point) -> bool {
+        let length = toward_source.x.hypot(toward_source.y).hypot(toward_source.z);
+        let inward = toward_source.x * normal.x + toward_source.y * normal.y + toward_source.z * normal.z;
+        length > 0.0 && (inward / length).clamp(0.0, 1.0) < self.glance_below_cosine
+    }
+}
+
+heap_record!(FittedGuardBinding { item });
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct DefenseProfile {
     pub reduction: f64,
     pub(crate) coverage_degrees: f64,
@@ -102,6 +129,11 @@ pub(crate) struct Defense {
     pub injury: f64,
 }
 
+pub(crate) struct FittedDefense {
+    pub prevented: f64,
+    pub glanced: bool,
+}
+
 pub(crate) fn current_profile<'a>(
     physical: &PhysicalState,
     installed: &'a InstalledWorld,
@@ -127,6 +159,20 @@ pub(crate) fn current_profile<'a>(
             lot.equipped && definition.pin == guard.profile && definition.can_guard()
         })
         .and_then(|definition| definition.contact_defense.as_ref())
+}
+
+/// A fitted surface belongs to the exact attached shield named by this guard
+/// action. Material contact may occur before or after the ready window.
+pub(crate) fn fitted_binding<'a>(
+    physical: &PhysicalState,
+    installed: &'a InstalledWorld,
+    defender: &Entity,
+) -> Option<&'a FittedGuardBinding> {
+    let binding = installed.manifest.fitted_guard_for_body(defender)?;
+    let action = defender.actor.as_ref()?.action.as_ref()?;
+    let guard = action.guard.as_ref()?;
+    (guard.profile == binding.item && current_profile(physical, installed, defender, action).is_some())
+        .then_some(binding)
 }
 
 pub(crate) fn apply_contact(
@@ -186,6 +232,31 @@ pub(crate) fn apply_contact(
     )?;
         crate::combat_encounters::recovery::arm(core,defender,false)?;
     Ok(after)
+}
+
+/// Resolve a real fitted equipment interception independently of readiness.
+/// The absorbing trial surface leaves no body contact or transmitted injury.
+/// A qualifying ready guard still spends its one interception through the
+/// same fictional timing and direction law used for ordinary body shapes.
+pub(crate) fn apply_fitted_contact(
+    core: &mut CoreMutation<'_>,
+    defender: &str,
+    toward_source: Point,
+    normal: Point,
+    raw_injury: f64,
+) -> Result<Option<FittedDefense>, ExecutionError> {
+    let physical = &core.state.physical;
+    let Some(material) = physical.entities.get(defender)
+        .and_then(|body| fitted_binding(physical, &core.state.installed, body))
+        .map(|attachment| attachment.material)
+    else { return Ok(None); };
+    // The installed fitted shield is a fully stopping layer. An edge contact
+    // can glance away instead. Neither route delivers harm through this layer.
+    apply_contact(core, defender, toward_source, 0.0)?;
+    Ok(Some(FittedDefense {
+        prevented: raw_injury,
+        glanced: material.glances(toward_source, normal),
+    }))
 }
 
 heap_record!(DefenseProfile {

@@ -11,6 +11,7 @@ pub(crate) mod observed_motion;
 pub(crate) mod leading;
 mod policy;
 pub(crate) mod practice;
+pub(crate) mod spread;
 mod state;
 pub(crate) use aim::{AimedLife, ObservedMotion, RangedAim, RangedTarget};
 pub use aim::{RuntimeRangedMode, RuntimeRangedTarget};
@@ -21,6 +22,24 @@ pub(crate) use state::{
     ContactPolicy, FlightPosition, FundedProjectile, ProjectileFlight, ProjectileState,
     PracticeWatch, PracticeWitness, SourceController,
 };
+
+/// Return the installed refusal for an action that requires the ordinary
+/// posture. The caller chooses which actions have that requirement.
+pub(crate) fn held_posture_refusal<'a>(
+    installed: &'a crate::simulation::InstalledWorld,
+    entity: &crate::state::Entity,
+) -> Result<Option<&'a str>, crate::execution::ExecutionError> {
+    if entity.spatial.local_pose.is_none() {
+        return Ok(None);
+    }
+    let rules = installed
+        .manifest
+        .ranged_policy
+        .as_ref()
+        .and_then(|policy| policy.local_avoidance.as_ref())
+        .ok_or(crate::execution::ExecutionError::Invariant)?;
+    Ok(Some(&rules.posture_held_text))
+}
 
 /// The hold uses the exact canonical action identity in both hosts.
 pub(crate) fn hold_id(action_id: &str) -> String {
@@ -38,12 +57,31 @@ pub(crate) fn firing_line(
     actor: &crate::state::Entity,
     target: &crate::state::Entity,
 ) -> Option<crate::geometry::SightRay> {
-    let mut from = actor.world_position()?;
-    from.y += actor.ordinary_body_profile().interaction_height;
     Some(crate::geometry::SightRay {
-        from,
+        from: launch_origin(actor)?,
         to: target_point(target)?,
     })
+}
+
+pub(crate) fn launch_origin(actor: &crate::state::Entity) -> Option<crate::state::Point> {
+    let mut point = actor.world_position()?;
+    point.y += actor.ordinary_body_profile().interaction_height;
+    Some(point)
+}
+
+/// Resolve a frozen free-space direction from the current legal launch anchor.
+/// Move the review endpoint just inside the finite range to avoid roundoff at admission.
+pub(crate) fn range_reference(
+    actor: &crate::state::Entity,
+    point: crate::state::Point,
+    range: f64,
+) -> Option<crate::state::Point> {
+    let from = launch_origin(actor)?;
+    let distance = crate::spatial::distance(from, point);
+    if !distance.is_finite() || distance <= f64::EPSILON {
+        return None;
+    }
+    Some(crate::spatial::interpolate(from, point, range * (1.0 - 8.0 * f64::EPSILON) / distance))
 }
 
 pub(crate) fn approach_to_shot(

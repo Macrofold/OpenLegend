@@ -181,6 +181,7 @@ fn operational_bytes(entity: &Entity) -> Result<usize, ExecutionError> {
                 .checked_add(actor.final_blow_approvals.heap_bytes()?)?
                 .checked_add(actor.attack_mode_notice.heap_bytes()?)?
                 .checked_add(actor.encounters.heap_bytes()?)
+                .and_then(|bytes| bytes.checked_add(actor.injuries.heap_bytes()?))
         })
         .and_then(|actor| {
             actor.checked_add(

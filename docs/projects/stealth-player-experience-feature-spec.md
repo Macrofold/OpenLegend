@@ -153,7 +153,7 @@ A sound direction is anchored to where the listener was when they heard it. Turn
 
 Critical admitted cues have text and visual equivalents independent of audio, tiny sprites and camera framing. They appear beside the existing sensory/current-work surfaces, remain reviewable in permitted history, and are not discarded beneath routine chatter. Presenting a cue does not promise that the world provided enough time to avoid every attack.
 
-Lethal-action review uses the maximum harm authorized by the combat preview, including a possible surprise result. Its confirmation must not change solely because a target's hidden preparedness changed. An already released projectile never pauses for a new impact-time confirmation.
+The bundled world's [final-blow prompt](../worlds/base/player-danger.md#final-blow-confirmation) depends on the publicly observed downed condition. Hidden preparedness and surprise effects do not change the prompt. An already released projectile never pauses for confirmation.
 
 ### Darkness, periphery, cover and art
 

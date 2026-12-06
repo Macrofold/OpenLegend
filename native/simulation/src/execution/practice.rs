@@ -31,7 +31,9 @@ impl PracticeProgress {
             self.starting == 1
                 || self.releases.len() as u64 >= profile.independent_releases
                 || (self.coaching.is_some()
-                    && self.releases.len() as u64 >= profile.coached_releases),
+                    && profile.coaching.as_ref().is_some_and(|coaching| {
+                        self.releases.len() as u64 >= coaching.coached_releases
+                    })),
         )
     }
 }
@@ -67,7 +69,7 @@ impl CoreMutation<'_> {
         else {
             return Ok(false);
         };
-        if let Some(target)=facts.aim{
+        if let Some(target)=facts.aim && profile.coaching.is_some(){
             self.capture_practice_watch(actor,action,&target.id,&facts.definition.id,&occurrence,emitted)?;
         }
         self.physical()
@@ -267,7 +269,7 @@ impl PhysicalMutation<'_> {
     pub(crate) fn credit_coaching(&mut self, actor: &str, attribute: &str, support: crate::state::CoachingSupport, profile: &PracticeProfile) -> Result<bool, ExecutionError> {
         let handle=self.state.entities.handle(actor).ok_or(ExecutionError::MissingActor)?;
         let (index,key,before)=self.state.entities.resolve(handle).and_then(|e|e.actor.as_ref()?.practice.as_ref()?.get_full(attribute)).ok_or(ExecutionError::Invariant)?;
-        if before.coaching.is_some() { return Ok(false); }
+        if profile.coaching.is_none() || before.coaching.is_some() { return Ok(false); }
         let prior_rank=before.rank(profile);
         let revision=Self::practice_before(self.journal,handle,actor,key,before,support.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         let progress=self.practice_member_mut(handle,index)?;

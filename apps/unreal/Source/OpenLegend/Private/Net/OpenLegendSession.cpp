@@ -30,6 +30,26 @@ constexpr int32 WorldBuffer = 32 * 1024 * 1024;
 constexpr int32 RouteBuffer = 2 * 1024 * 1024;
 constexpr int32 BootstrapBuffer = 4096;
 
+enum class ERequestKind { Read, OptionalPostRead, Command };
+
+// These player routes use a POST body to select a permitted read. Mixed
+// read/write routes and receipt recovery keep their existing command slots.
+bool IsOptionalPostRead(const FString& Route)
+{
+    static constexpr const TCHAR* Routes[] = {
+        TEXT("/api/actions"), TEXT("/api/activity-history"), TEXT("/api/commitments"),
+        TEXT("/api/inventory"), TEXT("/api/inventory/bindings"), TEXT("/api/inventory/destinations"),
+        TEXT("/api/inventory/history"), TEXT("/api/known-places"), TEXT("/api/memories"),
+        TEXT("/api/mind"), TEXT("/api/mind/subjects"), TEXT("/api/saves/list"),
+        TEXT("/api/trade"), TEXT("/api/trade/disclosures"), TEXT("/api/world-events/sources")
+    };
+    for (const TCHAR* Path : Routes)
+    {
+        if (Route.Equals(Path, ESearchCase::CaseSensitive)) return true;
+    }
+    return false;
+}
+
 UE::Tasks::FTask& LatestReceiptWrite()
 {
     static UE::Tasks::FTask Last;
@@ -197,7 +217,7 @@ struct UOpenLegendSession::FRequest
     uint64 ConnectionGeneration = 0;
     uint64 ViewGeneration = 0;
     bool bExpiresWithScope = false;
-    bool bWrite = false;
+    ERequestKind Kind = ERequestKind::Read;
 };
 
 UOpenLegendSession::UOpenLegendSession() = default;
@@ -424,13 +444,21 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
     {
         return false;
     }
-    const bool bWrite = Body.IsValid();
+    const bool bPost = Body.IsValid();
+    ERequestKind Kind = ERequestKind::Read;
+    if (bPost) Kind = IsOptionalPostRead(Route) ? ERequestKind::OptionalPostRead : ERequestKind::Command;
+    const bool bCommand = Kind == ERequestKind::Command;
     int32 Used = 0;
+    int32 OptionalReads = 0;
     for (const auto& Entry : Requests)
     {
-        Used += Entry->bWrite == bWrite;
+        Used += (Entry->Kind == ERequestKind::Command) == bCommand;
+        OptionalReads += Entry->Kind == ERequestKind::OptionalPostRead;
     }
-    if (Used >= (bWrite ? WriteSlots : ReadSlots))
+    // A run of abandoned lookups must leave room for both commands and state
+    // reads. Keep the original ceiling on concurrent optional POST requests.
+    if (Used >= (bCommand ? WriteSlots : ReadSlots) ||
+        (Kind == ERequestKind::OptionalPostRead && OptionalReads >= WriteSlots))
     {
         return false;
     }
@@ -439,14 +467,14 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
         Route == TEXT("/api/desktop/bootstrap") ? BootstrapBuffer : RouteBuffer;
     Entry->Call = MakeShared<FOpenLegendHttpCall, ESPMode::ThreadSafe>(
         Origin + Route, Origin, ConnectionId, bAuthenticated ? Cookie : FString(), MoveTemp(RequestScope),
-        Body ? OpenLegendWire::WriteObject(*Body) : FString(), bWrite, false, Timeout, Limit);
+        Body ? OpenLegendWire::WriteObject(*Body) : FString(), bPost, false, Timeout, Limit);
     Entry->Done = MoveTemp(Completion);
     Entry->ConnectionGeneration = Generation;
     Entry->ViewGeneration = ScopeGeneration;
     // A fresh state read establishes a scope and sends no old scope header.
     // Its result still belongs to the acquisition attempt that started it.
     Entry->bExpiresWithScope = bScoped || Route == TEXT("/api/state");
-    Entry->bWrite = bWrite;
+    Entry->Kind = Kind;
     Transport->Start(Entry->Call.ToSharedRef());
     Requests.Add(MoveTemp(Entry));
     return true;

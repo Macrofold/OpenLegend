@@ -115,7 +115,7 @@ Correction removes dependent future support without undoing committed harm or sh
 | Wary animal              | Actual sensing/native alertness can prevent surprise without memory or a model call; a failed hunt can become flight and a decision to stop pursuit.     |
 | Rest/new life            | Waking injury uses the pre-wake state. A replacement life receives no predecessor's preparation or receipts.                                             |
 | Pause/speed/save         | Identical simulated chronology has the same result at 1×/3×/8× and across pause/current-format reload.                                                   |
-| Fair shared play         | Private readiness never appears in previews. Permission/lethal review accounts for possible amplified harm without revealing hidden awareness.           |
+| Fair shared play         | Private readiness never appears in previews or affects approval of a publicly observed downed target.                                                    |
 
 [Technical acceptance](preparedness-and-surprise-tech-design.md#acceptance-scenarios) covers positive, negative and adversarial boundaries. These are qualification requirements, not reported passes; existing scenarios can cover multiple assertions.
 

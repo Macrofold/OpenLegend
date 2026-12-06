@@ -22,6 +22,14 @@ impl PhysicalMutation<'_> {
         if storage.bytes() < next.heap_bytes().ok_or(ExecutionError::Capacity)? {
             return Err(ExecutionError::Capacity);
         }
+        let freeze = next.phase == "inactive";
+        let changed = actor.participation.as_ref().is_some_and(|before| before.phase == "inactive") != freeze;
+        if changed && let Some(mut wounds) = self.copy_regional_injuries(id)? {
+            wounds.set_participation(self.state.header.sim_time, freeze);
+            self.replace_regional_injuries(id, Some(wounds))?;
+        }
+        let actor = self.state.entities.resolve(handle).and_then(|entry| entry.actor.as_ref())
+            .ok_or(ExecutionError::MissingActor)?;
         let first = self
             .journal
             .first(&UndoKey::Participation(handle.slot, handle.generation))?;

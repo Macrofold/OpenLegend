@@ -25,8 +25,40 @@ export OPEN_LEGEND_MCP_EXPIRES_AT= OPEN_LEGEND_MCP_HOSTS=
 : "${PORT:?Set the local game port}"
 origin="http://127.0.0.1:$PORT"
 
+window_size=${OPEN_LEGEND_WINDOW_SIZE:-}
+if [ -n "$window_size" ]; then
+    if ! /bin/expr "x$window_size" : 'x[1-9][0-9]*x[1-9][0-9]*$' >/dev/null; then
+        printf '%s\n' 'Set OPEN_LEGEND_WINDOW_SIZE to WIDTHxHEIGHT, for example 960x680.' >&2
+        exit 2
+    fi
+else
+    # Unreal takes backing pixels. Leave room for macOS window chrome.
+    window_size=$(/usr/bin/osascript -l JavaScript 2>/dev/null <<'JS'
+ObjC.import("AppKit");
+
+function run() {
+    const screen = $.NSScreen.screens.firstObject;
+    if (screen.isNil()) return "";
+
+    const content = $.NSWindow.contentRectForFrameRectStyleMask(
+        screen.visibleFrame, $.NSWindowStyleMaskTitled
+    );
+    const scale = screen.backingScaleFactor;
+    const width = Math.min(1920, Math.floor(content.size.width * scale));
+    const height = Math.min(1080, Math.floor(content.size.height * scale));
+    return width > 0 && height > 0 ? `${width}x${height}` : "";
+}
+JS
+    ) || window_size=
+    # If no display size could be read, let Unreal fit the requested size.
+    window_size=${window_size:-1920x1080}
+fi
+
+set -- -windowed "-ResX=${window_size%x*}" "-ResY=${window_size#*x}" \
+    "-OpenLegendOrigin=$origin" "-OpenLegendWorld=$world"
 if /bin/ps -axo comm= | /usr/bin/grep -Fqx "$app/Contents/MacOS/OpenLegend"; then
-    exec /usr/bin/open -a "$app"
+    # Keep the launch settings if the existing instance closes before open runs.
+    exec /usr/bin/open -a "$app" --args "$@"
 fi
 
 session_status() {
@@ -60,4 +92,4 @@ until [ "$(session_status)" = 401 ]; do
     sleep 0.25
 done
 
-/usr/bin/open -W -n -a "$app" --args -windowed -ResX=1280 -ResY=800 "-OpenLegendOrigin=$origin" "-OpenLegendWorld=$world"
+/usr/bin/open -W -n -a "$app" --args "$@"

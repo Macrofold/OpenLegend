@@ -1580,7 +1580,7 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
                   command={(action) => send(action, selection.side, currentTrade.scope)}
                   initialQuantity={amountDraft.value}
                   ownItemId={amountDraft.item.id}
-                  selected={draftStale ? undefined : tradeLotFromInventory(amountDraft.item)}
+                  selected={tradeLotFromInventory(amountDraft.item)}
                   onClose={() => closeDetail()}
                   onChooseRecipient={() =>
                     setAmountDraft({ ...amountDraft, recipientId: undefined })

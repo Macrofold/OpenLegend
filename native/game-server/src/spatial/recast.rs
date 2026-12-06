@@ -370,14 +370,11 @@ impl Recast {
             runtime,
         })
     }
-    pub(super) fn mesh(&self, body: &BodyProfile) -> Result<Mesh, SpatialError> {
+    pub(super) fn mesh(&self, body: &BodyProfile) -> Result<Option<Mesh>, SpatialError> {
         if self.runtime.poisoned {
             return Err(SpatialError::NavigationUnavailable);
         }
-        self.meshes
-            .get(&body.into())
-            .copied()
-            .ok_or(SpatialError::NavigationUnavailable)
+        Ok(self.meshes.get(&body.into()).copied())
     }
     pub(super) fn nearest(
         &mut self,

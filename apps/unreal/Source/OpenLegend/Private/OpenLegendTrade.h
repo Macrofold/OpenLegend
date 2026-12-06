@@ -25,3 +25,6 @@ void OpenOpenLegendTrade(SWidget& Widget, OpenLegend::FObject InventorySource = 
 
 /** Whether Trade owns the inspector body for the current contact. */
 bool IsOpenLegendTradeOpen(const SWidget& Widget);
+
+/** Lets Trade drop stale contact reads when the inspector selects another person. */
+void SetOpenLegendTradeContact(SWidget& Widget, const FString& Contact);

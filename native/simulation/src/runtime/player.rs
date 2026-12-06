@@ -1,5 +1,6 @@
 //! One selected player capture and its final scoped disclosure fence. No native
 //! read borrow survives a provider/SQL await; the immutable evidence owner does.
+use super::combat_pose::StationaryCombatRead;
 use super::*;
 mod inventory;
 mod object_history;
@@ -24,6 +25,7 @@ pub use coaching::RuntimeCoachingOffer;
 use catalogue::{EatingRead, current_actor_target, follow_availability};
 pub use catalogue::{RuntimeActionCatalogue, RuntimeCatalogueOffer};
 mod hearth;
+mod assembly;
 mod status_menu;
 mod teaching;
 use crate::capture::{
@@ -32,11 +34,13 @@ use crate::capture::{
 };
 pub use crate::commands::invocation::CoordinateRefusal;
 pub use crate::commands::player::RuntimePlayerCommand;
+use crate::execution::ExecutionError;
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, RoutePlan};
 use crate::host::{CapacityError, PublicationLease};
 use crate::simulation::AcceptedActorRead;
 pub use crate::simulation::{InteractionMode, PlayerInteractionFacts};
 pub use hearth::{RuntimeHearthCatalogue, RuntimeHearthShape};
+pub use assembly::{RuntimeAssemblyCatalogue, RuntimeAssemblyShape};
 use indexmap::IndexMap;
 use serde_json::value::RawValue;
 pub use status_menu::{RuntimeStatusChoice, RuntimeStatusMenu};
@@ -201,9 +205,10 @@ impl<'a> RuntimeContactMenu<'a> {
                 display::weapon_strike_name(&definition.named, None)
             }
         };
+        let strike = display::StrikeRead::for_actor(choice.0, self.state, self.source);
         display::format(
             self.profile(),
-            display::OrdinaryAction::Strike(Some(display::StrikeRead::from(choice.0))),
+            display::OrdinaryAction::Strike(Some(strike)),
             purpose,
             None,
             Some(display::ObservedActor {
@@ -218,17 +223,19 @@ impl<'a> RuntimeContactMenu<'a> {
         )
     }
 
-    /// Prepare the existing interaction-anchor sight query, only when the
-    /// selected strike can already reach its target without walking.
+    /// Prepare the selected strike's reach ray, using the same stance as admission.
     pub fn reach_line(
         &self,
         choice: RuntimeStrikeChoice<'a>,
         budget: &ByteBudget,
     ) -> Result<Option<crate::geometry::SightRay>, RuntimeError> {
-        crate::geometry::interaction_reach(
+        choice.0.approach_ray(
+            &self.state.installed,
             self.source,
             self.target,
-            choice.0.approach_range.unwrap_or(choice.0.range),
+            self.source
+                .world_position()
+                .ok_or_else(|| failure(ExecutionError::InvalidPosition))?,
             budget,
         )
         .map_err(failure)
@@ -367,6 +374,7 @@ pub struct RuntimePlayerRead {
     events: crate::experience::CapturedPlayerEvents,
     preparation: Option<PlayerControlPreparation>,
     controls: Option<CapturedPlayerControls>,
+    stationary_combat: Option<StationaryCombatRead>,
     clock: RuntimeClock,
     view_source: Option<RuntimePlayerViewSource>,
     narrator: Option<RuntimeNarratorFence>,
@@ -415,6 +423,7 @@ impl RuntimePlayerViewSource {
 pub use crate::simulation::PlayerInputState as RuntimePlayerInputState;
 pub struct RuntimePlayerPublication {
     can_use_inventory: bool,
+    stationary_combat_current: bool,
     withheld_motion: Vec<usize>,
     withhold_all_motions: usize,
     _withheld_motion_reservation: Option<ByteReservation>,
@@ -545,7 +554,9 @@ pub struct RuntimeFoodMenu<'a> {
 }
 
 mod equipped;
+mod harvest;
 mod practice;
+pub use harvest::RuntimeHarvestOffer;
 pub use practice::RuntimePracticeOffer;
 mod ranged;
 pub use ranged::RuntimeRangedChoice;
@@ -553,6 +564,7 @@ pub use ranged::RuntimeRangedChoice;
 pub enum RuntimeResourceOffer<'a> {
     Gather(RuntimeGatherOffer<'a>),
     Fish(RuntimeFishOffer<'a>),
+    Harvest(RuntimeHarvestOffer<'a>),
     Pickup(RuntimePickupOffer<'a>),
     Practice(RuntimePracticeOffer<'a>),
 }
@@ -564,6 +576,7 @@ pub struct RuntimePickupOffer<'a> {
     pub all_available: bool,
     pub reason: Option<&'a str>,
     pub items: &'a [RuntimePickupLot<'a>],
+    pub harvest: Option<RuntimeHarvestOffer<'a>>,
     pub sequence: u64,
 }
 
@@ -720,6 +733,13 @@ impl RuntimePlayerPublication {
     pub fn can_use_inventory(&self) -> bool {
         self.can_use_inventory
     }
+
+    /// The accepted cut protected by this publication lease still owns the
+    /// exact sight proof. Ordinary contacts can outlive that proof.
+    pub fn stationary_combat_current(&self) -> bool {
+        self.stationary_combat_current
+    }
+
     /// The prepared contact indices whose optional positions cannot be disclosed.
     pub fn withdrawn_witnessed_motions(&self) -> impl Iterator<Item = usize> + '_ {
         self.withheld_motion.iter().copied().chain(0..self.withhold_all_motions)
@@ -1313,12 +1333,32 @@ impl NativeWorldSession {
                     if !matches(&body) {
                         return false;
                     }
+                    let harvest = (|| {
+                        let Some(target) = harvest::observed_remains(state, &body, observed) else {
+                            return Ok(None);
+                        };
+                        let actor = state.physical.entities.get(actor)
+                            .ok_or_else(|| failure("harvest actor unavailable"))?;
+                        harvest::offer(state, actor, target, &mut None).map(Some)
+                    })();
+                    let harvest = match harvest {
+                        Ok(offer) => offer,
+                        Err(error) => {
+                            result = Some(Err(error));
+                            return true;
+                        }
+                    };
                     match pickup::PickupRead::current(state, actor, &body, &self.budget) {
                         Ok(Some(read)) => {
                             let encode = encode.take().expect("one selected source");
-                            result = Some(read.render(&self.budget, encode));
+                            result = Some(read.render(&self.budget, harvest, encode));
                         }
-                        Ok(None) => {}
+                        Ok(None) => {
+                            if let Some(offer) = harvest {
+                                let encode = encode.take().expect("one selected source");
+                                result = Some(encode(RuntimeResourceOffer::Harvest(offer)));
+                            }
+                        }
                         Err(error) => result = Some(Err(error)),
                     }
                     return true;
@@ -1900,6 +1940,15 @@ impl NativeWorldSession {
             (None, None, false), |(revision, due, more)| (Some(revision), due, more),
         );
 
+        let stationary_combat = if app_view && state.installed.manifest.has_combat_fits() {
+            PlayerPerception::new(&read.perception)
+                .ok()
+                .and_then(|perception| {
+                    StationaryCombatRead::prepare(state, &perception, binding, &self.budget)
+                })
+        } else {
+            None
+        };
         let custody = self
             .budget
             .reserve(
@@ -1932,6 +1981,7 @@ impl NativeWorldSession {
                 events,
                 preparation,
                 controls,
+                stationary_combat,
                 clock,
                 view_source,
                 narrator: None,
@@ -1949,6 +1999,7 @@ impl NativeWorldSession {
         &self,
         read: &RuntimePlayerRead,
         selected_event_ids: &[String],
+        own_worn_appearance: Option<&str>,
         paused: bool,
         controlling: bool,
     ) -> Result<Option<RuntimePlayerPublication>, RuntimeError> {
@@ -1957,6 +2008,21 @@ impl NativeWorldSession {
             return Err(failure("player control preparation is unfinished"));
         }
         let state = &simulation.state;
+        if state.accepted_cut != read.read.accepted_cut
+            && (own_worn_appearance.is_some() || state.installed.manifest.has_fitted_worn_items())
+        {
+            // The wearer may move between capture and publication. Keep the
+            // plate only if the accepted equipment still matches this read.
+            let current = state
+                .physical
+                .entities
+                .get(&read.actor)
+                .filter(|body| body.actor.as_ref().is_some_and(|actor| actor.alive))
+                .and_then(|body| crate::contact::material::fitted_worn_appearance(state, body));
+            if current != own_worn_appearance {
+                return Ok(None);
+            }
+        }
         let privacy = state
             .experience
             .actor(&read.actor)
@@ -2047,6 +2113,7 @@ impl NativeWorldSession {
         let lease = self.session.fence().begin_publication().map_err(failure)?;
         Ok(Some(RuntimePlayerPublication {
             can_use_inventory,
+            stationary_combat_current: state.accepted_cut == read.read.accepted_cut,
             withheld_motion,
             withhold_all_motions,
             _withheld_motion_reservation: withheld_reservation,
@@ -2155,6 +2222,42 @@ impl RuntimePlayerRead {
         self.preparation
             .as_ref()
             .map(PlayerControlPreparation::queries)
+    }
+
+    /// Optional fitted sight work at this exact cut. Answer it with this
+    /// read's structure scene. An absent or incomplete answer withholds the
+    /// fitted overlay without affecting the ordinary contact.
+    pub fn stationary_combat_pose_queries(&self) -> Option<&GeometryQueries> {
+        self.stationary_combat.as_ref()?.queries()
+    }
+
+    pub fn finish_stationary_combat_poses(
+        &mut self,
+        answers: GeometryAnswers,
+        custody: ByteReservation,
+        budget: &ByteBudget,
+    ) -> Result<(), RuntimeError> {
+        let mut prepared = self
+            .stationary_combat
+            .take()
+            .ok_or_else(|| failure("fitted sight was not requested"))?;
+        if !budget.owns(&custody) || !custody.shares_owner(&self._custody) {
+            return Err(failure(
+                "fitted sight answer belongs to another native budget",
+            ));
+        }
+        prepared.finish(answers)?;
+        drop(custody);
+        self.stationary_combat = Some(prepared);
+        Ok(())
+    }
+
+    /// Shapes are available only after positive proof. The publication owner
+    /// must still check the captured cut before disclosing them.
+    pub fn stationary_combat_poses(&self) -> &[super::StationaryCombatPose] {
+        self.stationary_combat
+            .as_ref()
+            .map_or(&[], StationaryCombatRead::admitted)
     }
 
     /// Reuse the control validator with a typed physical answer instead of

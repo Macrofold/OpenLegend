@@ -65,20 +65,27 @@ impl CommandCursor {
                 return self.refuse_craft("missing-material", reason);
             }
         };
-        self.action_storage = Some(self.budget.reserve(
+        let provenance = claims.output_origins(core.state, method, &self.budget)?;
+        let mut storage = self.budget.reserve(
             512 + envelope.id.len()
                 + recipe_id.len()
                 + method.pin.heap_bytes().ok_or(ExecutionError::Capacity)?
                 + method.totals.heap_bytes().ok_or(ExecutionError::Capacity)?
                 + claims.tool.heap_bytes().ok_or(ExecutionError::Capacity)?,
-        )?);
-        self.action = Some(Action::craft(
+        )?;
+        let mut action = Action::craft(
             envelope.id.clone(),
             method.pin.clone(),
             method.work_seconds,
             method.totals.clone(),
             claims.tool.take(),
-        ));
+        );
+        if let Some((origins, custody)) = provenance {
+            action.material_origin_ids = Some(origins);
+            storage.merge(custody)?;
+        }
+        self.action_storage = Some(storage);
+        self.action = Some(action);
         self.craft_stock = Some(claims);
         self.phase = Phase::Prepared;
         Ok(())

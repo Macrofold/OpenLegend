@@ -190,6 +190,15 @@
   color: var(--ink);
 }
 
+.ol-trade-slot-unavailable.ol-btn {
+  filter: grayscale(1);
+  color: var(--ink-muted);
+}
+.ol-trade-slot-unavailable.ol-btn img,
+.ol-trade-slot-unavailable.ol-btn svg {
+  opacity: 0.55;
+}
+
 .ol-trade-slot.ol-btn > span:first-child {
   display: grid;
   place-items: center;

@@ -70,16 +70,15 @@ cooperation:
   families:
     - guide
     - help
-    - hunt
     - alliance
     - ceasefire
 ```
 
-The referenced pending-offer definition is **7,200 game seconds**. With the selected 60 game seconds per real second this is two real minutes at normal speed, replacing the current 1,800-game-second/30-real-second default for the first-playable profile. Four real minutes is the default maximum purposeful help/guide/hunt episode; a ceasefire lasts two real minutes at normal speed. These are first-pass tuning selections, not measured patience or balance. Faster simulation shortens real opportunity; show the current exact game-time deadline and its current-speed estimate. Offer creation/acceptance does not secretly pause the world. Renegotiation or a new invitation is required to extend an episode, and stopping is always available under its authority rules.
+The referenced pending-offer definition is **7,200 game seconds**. With the selected 60 game seconds per real second this is two real minutes at normal speed, replacing the current 1,800-game-second/30-real-second default for the first-playable profile. Four real minutes is the default purposeful help/guide duration. A ceasefire lasts two real minutes at normal speed. These are first-pass tuning selections, not measured patience or balance. Faster simulation shortens real opportunity; show the current exact game-time deadline and its current-speed estimate. Offer creation/acceptance does not secretly pause the world. Renegotiation or a new invitation is required to extend an episode, and stopping is always available under its authority rules.
 
 The current outgoing limit of three is retained; six incoming pending invitations prevents many senders creating unbounded decision preparation for one person. Count pending native offers at the shared social-offer admission owner across the participating families, rather than giving every new family another allowance. An inbox refusal says the person cannot receive another offer now; it does not disclose their other partners, private work or counts. No queued invitation or silent replacement follows refusal.
 
-One actor has at most one accepted purposeful physical cooperation episode, retaining the existing bounded pairing model. Alliance and ceasefire are independent of this physical slot. Different pairs can hunt the same animal without a party controller; a third independent hunter may also choose to act under ordinary rules. A group roster, collective commands and generalized joint lifting are outside this selected slice. This limit does not cap the world's population or the number of meaningful acquaintances.
+One actor can participate in one structured physical outing at a time. [Meetings arranged in conversation](../../features/making-plans-together.md) use ordinary speech and occupy no slot. Alliance and ceasefire are independent of this physical slot. Different pairs can hunt the same animal without a party controller; a third independent hunter may also choose to act under ordinary rules. A group roster, collective commands and generalized joint lifting are outside this selected slice. This limit does not cap the world's population or the number of meaningful acquaintances.
 
 The `helpActions` reference list is compiled from the selected elementary survival recipe set and supported camp contribution action definitions. It does not infer capability from displayed labels. Known-method availability, body/geometry, free inputs, current permissions and chosen work still govern each offered contribution.
 
@@ -93,8 +92,6 @@ These template meanings belong in world data; interpolate only permitted labels 
 | `guide.terms`                   | “Show me the way to {place}. We each choose our own movements and may stop. Ends {deadline}.”                                                                                                                            |
 | `help.label`                    | “Ask for practical help”                                                                                                                                                                                                 |
 | `help.terms`                    | “Help with {task}. Materials and permission are checked for each action. You choose how to help and may stop. Ends {deadline}.”                                                                                          |
-| `hunt.label`                    | “Invite to hunt”                                                                                                                                                                                                         |
-| `hunt.terms`                    | “Hunt {quarry} together, meeting at {place}. You may be injured or killed. We choose our own actions and may stop. Division is decided from the actual yield afterward. Ends {deadline}.”                                |
 | `alliance.label`                | “Propose an alliance”                                                                                                                                                                                                    |
 | `alliance.terms`                | “Recognize one another as allies. Either may end this agreement. Help, belongings, building, access and fighting still require their own choices and permissions.”                                                       |
 | `ceasefire.label`               | “Offer a ceasefire”                                                                                                                                                                                                      |
@@ -110,7 +107,7 @@ These template meanings belong in world data; interpolate only permitted labels 
 | `separateWork`                  | “This begins separate work and ends my current help.”                                                                                                                                                                    |
 | `ceasedAttack`                  | “Begin this attack and end my ceasefire with {person}.”                                                                                                                                                                  |
 
-The hunt label must not promise success or an assigned role. The help label must expand `{task}` into an actual quantity/result, target and destination. A label reading only “help” is insufficient for assent. Deadline presentation uses the existing clock and numeric display policies; canonical event records keep full precision.
+The help label must expand `{task}` into an actual quantity/result, target and destination. A label reading only “help” is insufficient for assent. Deadline presentation uses the existing clock and numeric display policies; canonical event records keep full precision.
 
 ## Relationship and after-conflict boundaries
 

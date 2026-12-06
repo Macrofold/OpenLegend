@@ -51,12 +51,6 @@ static SLING: LazyLock<AuthoredSling> = LazyLock::new(|| {
 
 const GATHERING_FAMILY: &str = "base:gathering-tool";
 const WOVEN_FAMILY: &str = "base:woven-container";
-const RETAINED_FIXED_TRANSFORMS: [&str; 4] = [
-    "base:clean-fibers",
-    "base:knap-cutting-stone",
-    "base:trim-club",
-    "base:twist-cord",
-];
 
 struct AuthoredMethods {
     fixed: Vec<FixedTransform>,
@@ -91,9 +85,7 @@ static AUTHORED: LazyLock<AuthoredMethods> = LazyLock::new(|| {
         },
     )];
     for row in source.methods {
-        if let Some(recipe) = row.definition
-            && RETAINED_FIXED_TRANSFORMS.contains(&recipe.id.as_str())
-        {
+        if let Some(recipe) = row.definition {
             fixed.push(recipe);
         }
         if let Some(candidate) = row.candidate {
@@ -108,11 +100,6 @@ static AUTHORED: LazyLock<AuthoredMethods> = LazyLock::new(|| {
             }
         }
     }
-    assert_eq!(
-        fixed.len(),
-        RETAINED_FIXED_TRANSFORMS.len(),
-        "missing retained Base transform"
-    );
     AuthoredMethods {
         fixed,
         gathering,
@@ -348,22 +335,22 @@ impl LineRules {
     }
 }
 
-/// The retained Base transforms use their ordinary authored recipe
-/// records. Construction transforms keep their separate support boundary.
+/// Only an exact transform in this selected world's authored catalogue can
+/// reach the native fixed transform installer.
 pub(crate) fn supports_fixed(
     profile: (&str, u64),
     candidate: &FixedTransform,
 ) -> Result<bool, InstallError> {
-    if profile != ("grounded-wilderness", 1)
-        || !RETAINED_FIXED_TRANSFORMS.contains(&candidate.id.as_str())
-    {
+    if profile != ("grounded-wilderness", 1) {
         return Ok(false);
     }
-    let authored = AUTHORED
+    let Some(authored) = AUTHORED
         .fixed
         .iter()
         .find(|recipe| recipe.id == candidate.id)
-        .expect("Base catalogue contains its retained transforms");
+    else {
+        return Ok(false);
+    };
     if authored != candidate {
         return Err(InstallError::DefinitionBody);
     }

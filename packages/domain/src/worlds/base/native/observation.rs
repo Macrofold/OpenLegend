@@ -256,6 +256,7 @@ impl ObservationRules {
         };
         let phase = match action.strike_phase {
             Some(StrikePhase::Windup) => AnimationPhase::Windup,
+            Some(StrikePhase::Active) => AnimationPhase::Active,
             Some(StrikePhase::Recovery) => AnimationPhase::Recovery,
             None => return Err(ProjectionError::UnsupportedFamily),
         };
@@ -296,6 +297,7 @@ impl ObservationRules {
         }
         let phase = match action.strike_phase {
             Some(crate::contact::StrikePhase::Windup) => "windup",
+            Some(crate::contact::StrikePhase::Active) => "active",
             Some(crate::contact::StrikePhase::Recovery) => "recovery",
             None => self.outward_activity.preparing_phase.as_str(),
         };

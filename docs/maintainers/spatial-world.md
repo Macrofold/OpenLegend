@@ -140,6 +140,14 @@ PX03 adds [knowledge-bound destination selection](../spatial-world.md#static-nam
 - [x] **SW06.4** Make technical preparation independent of simulated need/action duration. Preserve simulation debt and show a technical preparation state at a required blocked boundary; never manufacture in-world waiting based on worker speed or drop elapsed simulation work silently.
 - [x] **SW06.5** Connect route start/completion/block/interruption to existing action receipts and agency continuation. Native following and valid next steps purchase zero inference; do not use the AI director's thought cadence for navigation.
 
+Grounded Move and Follow use the same travel profile for clearance during a combat duck. Ground approach uses the live reach point separately. Signed play confirmed refusal of a low roof, a clear walk and Follow into reach from the position where it used to stall. [Matched route evidence](../verification/combat-and-threat-responses.md#clearance-during-a-combat-duck)
+
+Approach queries use the current pose for reach independently of travel clearance. Native wander and hunt use the travel profile for their clearance queries as well.
+
+**Deferred Follow check.** Hold an approach result until either participant's duck ends. Compare the returned endpoint and recovery with an immediate route. Sweeps still require travel clearance, and the next Follow step checks live reach. Direct Follow during a duck has passed.
+
+Deferred refuge routing compares the current saved proposal with the original route request's binding using the shared streaming encoder. It checks the same body, life, episode and runtime generation and leaves exact geometry and request validation in place.
+
 **Exit:** fast/slow cache preparation yields the same native result for identical accepted inputs, without double effects. Pausing, cancellation, new commands, and load races invalidate only appropriate pending work. Movement at every existing speed setting respects geometry.
 
 ## SW07 — Dynamic obstacles, conflicts, and support loss

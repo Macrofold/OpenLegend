@@ -216,6 +216,23 @@ pub struct MovementRayHit {
     pub collider_ids: Vec<String>,
 }
 
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SolidSphereSweep {
+    pub from: Point,
+    pub to: Point,
+    pub radius: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SolidSphereHit {
+    pub fraction: f64,
+    pub collider_id: String,
+    pub point: Point,
+    pub normal: Point,
+}
+
 /// Return the interaction-anchor line to check once both bodies are within
 /// reach. This prepares a ray only. The caller still owns permission and the
 /// meaning of a clear or obstructed answer.
@@ -464,6 +481,8 @@ pub enum RouteQuery {
     Approach {
         from: SurfacePoint,
         body: BodyProfile,
+        // Route clearance uses the travel body. Reach uses the actual pose.
+        source_interaction_height: f64,
         target_position: Point,
         target_support: Option<SurfacePoint>,
         reach: f64,
@@ -552,6 +571,8 @@ pub struct GeometryQueries {
     pub flight: Vec<FlightSegment>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub movement_rays: Vec<SightRay>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub solid_sphere_sweeps: Vec<SolidSphereSweep>,
     pub support: Vec<SupportQuery>,
     pub standing: Vec<StandingQuery>,
     pub surface_lines: Vec<SurfaceLineQuery>,
@@ -570,6 +591,8 @@ pub struct GeometryQueries {
     pub placement_stances: Vec<PlacementStances>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub solid_spaces: Vec<SolidSpace>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub assembly_sites: Vec<AssemblySite>,
 }
 
 /// A finite upright footprint and its independent dynamic body boxes. Static
@@ -592,6 +615,18 @@ pub struct SolidSpace {
     pub pieces: Vec<Bounds>,
     pub moving: Vec<String>,
     pub support: String,
+}
+
+/// One selected flat footprint and its exact installed solid pieces. The
+/// provider checks static support and clearance before revealing a conflict
+/// with live bodies already checked by the simulation.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssemblySite {
+    pub site: SurfacePoint,
+    pub footprint: Bounds,
+    pub pieces: Vec<Bounds>,
+    pub occupied: bool,
 }
 
 /// A bounded choice of physically reachable work positions around a footprint.
@@ -632,6 +667,8 @@ pub struct GeometryAnswers {
     pub flight: Vec<bool>,
     #[serde(default)]
     pub movement_rays: Vec<Option<MovementRayHit>>,
+    #[serde(default)]
+    pub solid_sphere_sweeps: Vec<Option<SolidSphereHit>>,
     pub support: Vec<Option<SurfacePoint>>,
     pub standing: Vec<bool>,
     pub surface_lines: Vec<Option<SurfaceLineAnswer>>,
@@ -650,6 +687,8 @@ pub struct GeometryAnswers {
     pub placement_stances: Vec<Vec<PlacementStance>>,
     #[serde(default)]
     pub solid_spaces: Vec<bool>,
+    #[serde(default)]
+    pub assembly_sites: Vec<PlacementClearance>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -742,6 +781,7 @@ mod query_custody {
 
     heap_record!(SightRay {});
     heap_record!(MovementRayHit { collider_ids });
+    heap_record!(SolidSphereSweep {});
     heap_record!(WalkingSegment { from, to, body });
     heap_record!(RelativeSupport {});
     heap_record!(SupportQuery {
@@ -786,6 +826,7 @@ mod query_custody {
         walking,
         flight,
         movement_rays,
+        solid_sphere_sweeps,
         support,
         standing,
         surface_lines,
@@ -800,9 +841,11 @@ mod query_custody {
         standing_columns,
         placement_volumes,
         placement_stances,
-        solid_spaces
+        solid_spaces,
+        assembly_sites
     });
     heap_record!(SolidSpace { pieces, moving, support });
+    heap_record!(AssemblySite { site, pieces });
     heap_record!(PlacementVolume { site, bodies });
     heap_record!(PlacementStances { site, from, body, bodies, exact });
     heap_record!(PlacementStance { stance });
@@ -814,6 +857,7 @@ impl GeometryQueries {
             && self.walking.is_empty()
             && self.flight.is_empty()
             && self.movement_rays.is_empty()
+            && self.solid_sphere_sweeps.is_empty()
             && self.support.is_empty()
             && self.standing.is_empty()
             && self.surface_lines.is_empty()
@@ -829,6 +873,7 @@ impl GeometryQueries {
             && self.placement_volumes.is_empty()
             && self.placement_stances.is_empty()
             && self.solid_spaces.is_empty()
+            && self.assembly_sites.is_empty()
     }
     pub fn new(binding: GeometryBinding) -> Self {
         Self {
@@ -837,6 +882,7 @@ impl GeometryQueries {
             walking: Vec::new(),
             flight: Vec::new(),
             movement_rays: Vec::new(),
+            solid_sphere_sweeps: Vec::new(),
             support: Vec::new(),
             standing: Vec::new(),
             surface_lines: Vec::new(),
@@ -852,6 +898,7 @@ impl GeometryQueries {
             placement_volumes: Vec::new(),
             placement_stances: Vec::new(),
             solid_spaces: Vec::new(),
+            assembly_sites: Vec::new(),
         }
     }
 
@@ -866,6 +913,7 @@ impl GeometryQueries {
             || self.walking.len() != answer.walking.len()
             || self.flight.len() != answer.flight.len()
             || self.movement_rays.len() != answer.movement_rays.len()
+            || self.solid_sphere_sweeps.len() != answer.solid_sphere_sweeps.len()
             || self.support.len() != answer.support.len()
             || self.standing.len() != answer.standing.len()
             || self.surface_lines.len() != answer.surface_lines.len()
@@ -881,6 +929,7 @@ impl GeometryQueries {
             || self.placement_volumes.len() != answer.placement_volumes.len()
             || self.placement_stances.len() != answer.placement_stances.len()
             || self.solid_spaces.len() != answer.solid_spaces.len()
+            || self.assembly_sites.len() != answer.assembly_sites.len()
         {
             return Err(GeometryAnswerError::Incomplete);
         }
@@ -890,6 +939,14 @@ impl GeometryQueries {
                 && point.z.is_finite()
                 && !point.surface_id.is_empty()
         };
+        if answer.solid_sphere_sweeps.iter().flatten().any(|hit| {
+            !(0.0..=1.0).contains(&hit.fraction)
+                || !crate::values::is_safe_record_id(&hit.collider_id)
+                || [hit.point.x, hit.point.y, hit.point.z, hit.normal.x, hit.normal.y, hit.normal.z]
+                    .into_iter().any(|value| !value.is_finite())
+        }) {
+            return Err(GeometryAnswerError::Invalid);
+        }
         if answer.movement_rays.iter().flatten().any(|hit| {
             !(0.0..=1.0).contains(&hit.fraction)
                 || hit.collider_ids.is_empty()

@@ -27,11 +27,13 @@ mod casting;
 mod preparing_food;
 mod fire;
 mod scar_treatment;
+mod injury_treatment;
 mod practice;
 mod coaching;
 mod ranged;
 mod follow;
 mod hearth;
+mod assembly;
 mod gate;
 mod impact;
 mod construction;
@@ -80,6 +82,7 @@ enum Phase {
     CastLine,
     CookReach,
     HearthWork,
+    AssemblyWork,
     GateWork,
     ImpactWork,
     ImpactDetail,
@@ -114,6 +117,7 @@ pub(crate) struct MoveAdvanceCursor {
     record_motion: Option<MotionRecording>,
     observed_track: Option<super::MotionForecast>,
     contact: Option<Box<ImpactCursor>>,
+    strike_interception: Option<crate::contact::sweep::StrikeInterception>,
     timed_contact_review: Option<Box<(crate::contact::StrikePermission, ByteReservation)>>,
     follow: Option<Box<super::follow::FollowCursor>>,
     meal_sight: Option<crate::reception::SightBatch>,
@@ -138,7 +142,11 @@ fn bound<'a>(
     action: &str,
     life: u64,
 ) -> Result<(&'a Entity, &'a Action), ExecutionError> {
-    bound_state(core.state, actor, action, life)
+    let pair = bound_state(core.state, actor, action, life)?;
+    if !pair.1.owns_ground_route() && !pair.1.is_manufacturing() {
+        return Err(ExecutionError::Invariant);
+    }
+    Ok(pair)
 }
 
 fn bound_state<'a>(
@@ -155,7 +163,7 @@ fn bound_state<'a>(
         .actor
         .as_ref()
         .and_then(|actor| actor.action.as_ref())
-        .filter(|value| value.id == action && (value.owns_ground_route() || value.is_manufacturing()))
+        .filter(|value| value.id == action)
         .ok_or(ExecutionError::Invariant)?;
     Ok((entity, action))
 }
@@ -216,6 +224,7 @@ impl MoveAdvanceCursor {
             record_motion: None,
             observed_track: None,
             contact: None,
+            strike_interception: None,
             timed_contact_review: None,
             follow: None,
             meal_sight: None,
@@ -315,6 +324,11 @@ impl MoveAdvanceCursor {
         self.phase = Phase::Finish;
         Ok(())
     }
+    pub(crate) fn with_strike_interception(mut self, hit: Option<crate::contact::sweep::StrikeInterception>) -> Self {
+        self.strike_interception = hit;
+        self
+    }
+
     fn start_motion(
         &mut self,
         core: &CoreMutation<'_>,
@@ -516,6 +530,7 @@ impl MoveAdvanceCursor {
                 if self.phase == Phase::ImpactWork { return self.finish_impact_geometry(core, answer); }
                 if self.phase == Phase::HearthWork { return self.finish_hearth_geometry(core, answer); }
                 if self.phase == Phase::BoundaryWork { return self.finish_boundary_geometry(core, answer); }
+                if self.phase == Phase::AssemblyWork { return self.finish_assembly_geometry(core, answer); }
                 if self.phase == Phase::ScarReach {
                     return self.finish_scar_treatment(core, answer.sight.pop() == Some(true));
                 }
@@ -582,12 +597,13 @@ impl MoveAdvanceCursor {
                         )?;
                         self.start_motion(
                             core,
-                            installed.movement_speed(
+                            installed.movement_speed_at(
                                 core.state
                                     .physical
                                     .entities
                                     .get(&self.actor_id)
                                     .ok_or(ExecutionError::MissingEntity)?,
+                                core.state.physical.header.sim_time - self.seconds,
                             )? * self.seconds,
                             Phase::PositiveMotion,
                         )?;
@@ -751,7 +767,7 @@ impl MoveAdvanceCursor {
                     });
                     self.start_motion(
                         core,
-                        installed.movement_speed(entity)? * elapsed,
+                        installed.movement_speed_at(entity, core.state.physical.header.sim_time - self.seconds)? * elapsed,
                         Phase::ContactMotion,
                     )?;
                 }
@@ -823,7 +839,7 @@ impl MoveAdvanceCursor {
                     if action.follow.is_some() {
                         if self.seconds > 0.0 {
                             if action.stage == "approaching" && action.navigation.is_none() && !action.path.is_empty() {
-                                self.start_motion(core, installed.movement_speed(entity)? * self.seconds, Phase::PositiveMotion)?;
+                                self.start_motion(core, installed.movement_speed_at(entity, core.state.physical.header.sim_time - self.seconds)? * self.seconds, Phase::PositiveMotion)?;
                             } else {
                                 self.phase = Phase::Done;
                             }
@@ -839,7 +855,7 @@ impl MoveAdvanceCursor {
                             self.seconds,
                             self.binding,
                             &self.budget,
-                        )?));
+                        )?.with_interception(self.strike_interception.take())));
                         return self.drive(core, None);
                     }
                     if action.is_picking_up() && !installed.retained.item_handling_read
@@ -888,6 +904,16 @@ impl MoveAdvanceCursor {
                         }
                         return self.check_hearth(core);
                     }
+                    if action.is_placing_assembly() {
+                        if action.remaining_seconds > self.seconds + installed.time_epsilon {
+                            core.physical().advance_timed_work(&self.actor_id,
+                                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                                self.seconds, installed.time_epsilon)?;
+                            self.phase = Phase::Done;
+                            continue;
+                        }
+                        return self.check_assembly(core);
+                    }
                     if action.is_coaching(){if let Some(event)=self.coaching_progress(core)?{return Ok(Progress::Occurrence(event));}continue;}
                     if action.is_guard() {
                         match crate::contact::guard::advance(core, &self.actor_id)? {
@@ -932,6 +958,19 @@ impl MoveAdvanceCursor {
                             continue;
                         }
                         return self.check_scar_treatment(core);
+                    }
+                    if action.is_treating_injury() {
+                        if entity.world_support().is_none() || installed.capabilities.capability_blocked(Some(entity), "actions")? {
+                            self.fail(&rules.not_applicable.message)?;
+                        } else if action.remaining_seconds > self.seconds + installed.time_epsilon {
+                            core.physical().advance_timed_work(&self.actor_id,
+                                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                                self.seconds, installed.time_epsilon)?;
+                            self.phase = Phase::Done;
+                        } else {
+                            self.finish_injury_treatment(core)?;
+                        }
+                        continue;
                     }
                     if (action.is_picking_up() || action.is_tending_fire()) && action.stage == "working" {
                         if action.remaining_seconds > self.seconds + installed.time_epsilon {
@@ -1057,7 +1096,7 @@ impl MoveAdvanceCursor {
                     if useful {
                         self.start_motion(
                             core,
-                            installed.movement_speed(entity)? * self.seconds,
+                            installed.movement_speed_at(entity, core.state.physical.header.sim_time - self.seconds)? * self.seconds,
                             Phase::PositiveMotion,
                         )?;
                         continue;
@@ -1341,6 +1380,7 @@ impl MoveAdvanceCursor {
                 | Phase::FeedReach
                 | Phase::FeedSight
                 | Phase::HearthWork
+                | Phase::AssemblyWork
                 | Phase::GateWork
                 | Phase::ImpactWork
                 | Phase::BoundaryWork

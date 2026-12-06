@@ -34,7 +34,7 @@ pub(crate) mod actions;
 mod activity_history;
 pub(crate) mod assets;
 mod checkpoint;
-pub(crate) mod construction;
+mod camp;
 pub(crate) mod diagnostics;
 mod dialogue;
 mod event_history;
@@ -42,6 +42,7 @@ mod evidence;
 mod expression;
 mod history;
 pub(crate) mod hearth;
+pub(crate) mod construction;
 mod inventory;
 mod offer_recipients;
 mod object_history;
@@ -150,6 +151,8 @@ pub(crate) fn router(
         .route("/api/construction/boundary-preview", post(construction::preview))
         .route("/api/construction/hearths", axum::routing::get(hearth::catalogue))
         .route("/api/construction/hearth-preview", post(hearth::preview))
+        .route("/api/construction/assemblies", axum::routing::get(camp::catalogue))
+        .route("/api/construction/assembly-preview", post(camp::preview))
         .route("/api/command", post(command))
         .route("/api/command/receipt", post(command))
         .route("/api/expression", post(expression::submit))

@@ -8,6 +8,7 @@ use crate::worlds::activity_display::{StrikeRead, equipped_strike_offer};
 
 struct Weapon {
     handle: EntityHandle,
+    strike: StrikeRead,
     equipment: JsText,
     _storage: ByteReservation,
 }
@@ -29,9 +30,9 @@ impl MeleeChoices {
         let mut storage = budget.reserve(0)?;
         for &handle in state.inventory.direct_items(&source.id) {
             let item = entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
-            if ContactRead::carried(state, source, item, budget)?.is_none() {
+            let Some(strike) = ContactRead::carried(state, source, item, budget)? else {
                 continue;
-            }
+            };
             let (equipment, _storage) =
                 if matches!(&item.placement, Some(Placement::Attached { .. })) {
                     (JsText::default(), budget.reserve(0)?)
@@ -55,6 +56,7 @@ impl MeleeChoices {
             }
             weapons.push(Weapon {
                 handle,
+                strike: StrikeRead::for_actor(strike, state, source),
                 equipment,
                 _storage,
             });
@@ -158,6 +160,7 @@ impl NpcCandidateCursor {
                     definition_id: definition_id.clone(),
                     weapon_item_id: Some(item.id.clone()),
                     auto_equip: Some(true),
+                    aim_point: None,
                 })
             },
         )?;
@@ -204,9 +207,6 @@ impl NpcCandidateCursor {
             .items
             .get(definition_id)
             .ok_or(ExecutionError::Invariant)?;
-        let profile = definition
-            .melee_profile()
-            .ok_or(ExecutionError::Invariant)?;
         let name = self
             .description_context
             .as_ref()
@@ -233,14 +233,7 @@ impl NpcCandidateCursor {
             &definition.named,
             definition.description.as_ref(),
             name,
-            StrikeRead {
-                damage: profile.damage,
-                range: profile.range,
-                approach_range: Some(profile.approach_range),
-                work_seconds: profile.windup_seconds,
-                recovery_seconds: Some(profile.recovery_seconds),
-                accuracy: Some(profile.accuracy),
-            },
+            weapon.strike,
             envelope.purpose.is_some().then_some(hunting),
         )
         .ok_or(ExecutionError::Invariant)?;

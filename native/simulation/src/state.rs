@@ -673,6 +673,12 @@ pub struct Action {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
+    pub(crate) assembly_work: Option<Box<crate::assembly::build::Work>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub assembly_corner: Option<UnconvertedField>,
     #[serde(
         default,
@@ -691,7 +697,7 @@ pub struct Action {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub material_origin_ids: Option<UnconvertedField>,
+    pub(crate) material_origin_ids: Option<Vec<String>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -716,6 +722,8 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub scar_id: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) injury_treatment: Option<Box<crate::contact::regional::Treatment>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -746,6 +754,12 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strike_phase: Option<crate::contact::StrikePhase>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) strike_heading: Option<f64>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -932,6 +946,7 @@ impl Action {
             || self.is_guard()
             || self.is_coaching()
             || self.is_visual_monitor()
+            || self.is_treating_injury()
             || self.kind == "status-effect"
     }
 
@@ -950,6 +965,7 @@ impl Action {
             || self.is_following()
             || self.is_placing_hearth()
             || self.is_operating_gate()
+            || self.is_placing_assembly()
             || self.is_constructing()
             || self.is_structural_impact()
     }
@@ -1069,6 +1085,22 @@ impl Action {
         self.kind == "place-hearth" && self.hearth_work.is_some()
     }
 
+    pub(crate) fn is_placing_assembly(&self) -> bool {
+        self.kind == "place-assembly" && self.assembly_work.is_some() && self.construction_grant.is_some()
+    }
+
+    pub(crate) fn place_assembly(
+        id: String, work: crate::assembly::build::Work,
+        grant: crate::construction_gather::MaterialGrantFence, seconds: f64,
+    ) -> Self {
+        let mut action = Self::native_action(id, "place-assembly", "working");
+        action.assembly_work = Some(Box::new(work));
+        action.construction_grant = Some(Box::new(grant));
+        action.remaining_seconds = seconds;
+        action.total_seconds = seconds;
+        action
+    }
+
     pub(crate) fn place_hearth(
         id: String, destination: SurfacePoint, binding: crate::hearth::Binding,
         grant: Option<crate::construction_gather::MaterialGrantFence>, seconds: f64,
@@ -1185,6 +1217,18 @@ impl Action {
         action
     }
 
+    pub(crate) fn treat_injury(id: String, binding: crate::contact::regional::Treatment, seconds: f64) -> Self {
+        let mut action = Self::native_action(id, "treat-injury", "working");
+        action.injury_treatment = Some(Box::new(binding));
+        action.remaining_seconds = seconds;
+        action.total_seconds = seconds;
+        action
+    }
+
+    pub(crate) fn is_treating_injury(&self) -> bool {
+        self.kind == "treat-injury" && self.stage == "working" && self.injury_treatment.is_some()
+    }
+
     pub(crate) fn is_picking_up(&self) -> bool {
         self.kind == "pickup"
             && self.target_id.is_some()
@@ -1202,7 +1246,8 @@ impl Action {
     pub(crate) fn has_unconverted_fields(&self) -> bool {
         (self.feeding.is_some() != (self.kind == "feed"))
             || (!self.is_natural_contact()
-                && (self.strike_phase.is_some() || self.strike_outcome.is_some()))
+                && (self.strike_phase.is_some() || self.strike_outcome.is_some()
+                    || self.strike_heading.is_some()))
             || self.gathering.is_some() != (self.kind == "gather")
             // An observed aim uses the same original occurrence custody as
             // contact windup. Only a directed ranged action can have this cue.
@@ -1227,18 +1272,21 @@ impl Action {
             || (self.gate_work.is_some() || self.kind == "operate-gate") && !self.is_operating_gate()
             || (self.boundary_impact.is_some() || self.kind == "impact-boundary") && !self.is_structural_impact()
             || self.hearth_work.is_some() != self.is_placing_hearth()
-            || (self.construction_grant.is_some() && !self.is_placing_hearth())
+            || (self.construction_grant.is_some() && !self.is_placing_hearth() && !self.is_placing_assembly())
             || ((self.kind == "place-hearth") != self.is_placing_hearth())
+            || self.assembly_work.is_some() != self.is_placing_assembly()
+            || ((self.kind == "place-assembly") != self.is_placing_assembly())
             || self.assembly_corner.is_some()
             || (self.material_permission.is_some() && !self.is_gathering())
             || self.expected_claim_revision.is_some_and(|revision| {
                 revision == 0 || !self.is_picking_up() || self.item_id.is_none()
             })
-            || self.material_origin_ids.is_some()
+            || (self.material_origin_ids.is_some() && !self.is_manufacturing())
             || self.material_contribution_ids.is_some()
             || (!self.is_natural_contact() && !self.is_ranged_attack()
                 && (self.requires_lethal_review.is_some() || self.lethal_permission.is_some()))
             || (self.kind == "treat-scar" || self.scar_id.is_some()) && !self.is_treating_scar()
+            || (self.kind == "treat-injury" || self.injury_treatment.is_some()) && !self.is_treating_injury()
             || self.recipe_pin.is_some() != self.is_manufacturing()
             || self.manufacture_tools.is_some() != self.is_manufacturing()
             || self
@@ -1282,6 +1330,7 @@ impl Action {
             gate_work: None,
             boundary_impact: None,
             hearth_work: None,
+            assembly_work: None,
             assembly_corner: None,
             construction_grant: None,
             material_permission: None,
@@ -1290,11 +1339,13 @@ impl Action {
             requires_lethal_review: None,
             lethal_permission: None,
             scar_id: None,
+            injury_treatment: None,
             recipe_pin: None,
             manufacture_tools: None,
             food_preparation: None,
             fishing: None,
             strike_phase: None,
+            strike_heading: None,
             strike_motion: None,
             strike_outcome: None,
             guard: None,
@@ -1634,6 +1685,8 @@ pub struct ActorState {
         skip_serializing_if = "Option::is_none"
     )]
     pub scars: Option<IndexMap<String, f64>>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) injuries: Option<crate::contact::regional::Injuries>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",

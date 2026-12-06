@@ -229,7 +229,7 @@ impl GroundResponseCursor {
                             let query = RouteQuery::Surface {
                                 from: proposal.origin.clone(),
                                 to: to.clone(),
-                                body: entity.body_profile().into_owned(),
+                                body: entity.travel_body_profile().into_owned(),
                             };
                             let binding = GeometryBinding::new(
                                 self.candidate,

@@ -6,6 +6,7 @@ use crate::commands::ranged_input::launch_digest;
 use crate::contact::review::{ChosenContact, Review};
 use crate::host::retained_size::heap_sum;
 use crate::projectile::point_review::{PointReview, PointReviewStep};
+use crate::projectile::loadout::InstalledLoadout;
 use crate::projectile::{AimedLife, RangedAim, RangedTarget, RuntimeRangedMode, RuntimeRangedTarget, hold_id, loadout};
 use crate::reception::SightBatch;
 
@@ -61,9 +62,7 @@ impl CommandCursor {
             .retained
             .item_handling_read
             .can_handle(&source.spatial.body.id)
-            || body
-                .combat_ready_at
-                .is_some_and(|ready| ready > state.physical.header.sim_time)
+            || !crate::contact::can_start_combat(body, state.physical.header.sim_time)
         {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);
@@ -85,6 +84,7 @@ impl CommandCursor {
             RangedTarget::Point {
                 point: selected,
                 subject,
+                ..
             } => {
                 if !policy.point_fire || *mode == RuntimeRangedMode::Hunt {
                     self.discovery_result(false, "invalid-target", &policy.invalid_target_text)?;
@@ -122,6 +122,13 @@ impl CommandCursor {
             .ranged_weapon
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
+        if matches!(target, RangedTarget::Point { open_space: true, .. }) {
+            point = point.and_then(|chosen| crate::projectile::range_reference(source, chosen, weapon.range));
+            if point.is_none() {
+                self.refuse(&ordinary.out_of_reach);
+                return Ok(false);
+            }
+        }
         let Some((stock, stock_type)) = loadout::ammunition(
             state,
             source,
@@ -169,8 +176,10 @@ impl CommandCursor {
             reservation_id: hold_id(&envelope.id),
             manual: *mode == RuntimeRangedMode::Aim,
             ready: false,
+            ready_at: None,
             aim_target: None,
             aim_point: None,
+            open_space: false,
             aim_point_subject: None,
             observed_motion: None,
         };
@@ -181,8 +190,9 @@ impl CommandCursor {
                     life: *life,
                 })
             }
-            RangedTarget::Point { point, subject } => {
+            RangedTarget::Point { point, subject, open_space } => {
                 aim.aim_point = Some(*point);
+                aim.open_space = *open_space;
                 aim.aim_point_subject = subject.clone();
             }
         }
@@ -272,7 +282,7 @@ impl CommandCursor {
         answer: GeometryAnswers,
     ) -> Result<(), ExecutionError> {
         let NativeCommand::Ranged {
-            intent: RangedIntent::Start { mode, target, .. },
+            intent: RangedIntent::Start { target, .. },
             ..
         } = &self.command
         else {
@@ -295,7 +305,7 @@ impl CommandCursor {
         };
         let permitted = match target {
             RangedTarget::Subject { id, .. } => observed.seen(id) == Some(true),
-            RangedTarget::Point { point, subject } => {
+            RangedTarget::Point { point, subject, .. } => {
                 observed.point_seen() == Some(true)
                     || match subject
                         .as_ref()
@@ -310,13 +320,9 @@ impl CommandCursor {
             }
         };
         if !permitted {
-            if matches!(target, RangedTarget::Subject { .. }) {
-                return self.discovery_refuse(
-                    &installed.occurrence_rules.value().response.offers.availability.unperceived,
-                );
-            }
-            self.refuse(&ordinary.not_applicable);
-            return Ok(());
+            return self.discovery_refuse(
+                &installed.occurrence_rules.value().response.offers.availability.unperceived,
+            );
         }
         let source = state
             .physical
@@ -325,19 +331,20 @@ impl CommandCursor {
             .ok_or(ExecutionError::MissingActor)?;
         let action = self.action.as_ref().ok_or(ExecutionError::Invariant)?;
         let aim = action.ranged.as_ref().ok_or(ExecutionError::Invariant)?;
-        let (weapon, ammunition) = crate::projectile::loadout::installed_loadout(installed, aim)?;
+        let InstalledLoadout { weapon, ammunition, .. } = loadout::installed_loadout(installed, aim)?;
         let policy = installed
             .manifest
             .ranged_policy
             .as_ref()
             .ok_or(ExecutionError::Invariant)?;
         let looked_at = selected.and_then(|id| state.physical.entities.get(id));
-        let mut origin = source
-            .world_position()
-            .ok_or(ExecutionError::InvalidPosition)?;
-        origin.y += source.ordinary_body_profile().interaction_height;
+        let origin = crate::projectile::launch_origin(source).ok_or(ExecutionError::InvalidPosition)?;
         let destination = if let Some(point) = aim.aim_point {
-            point
+            if aim.open_space {
+                crate::projectile::range_reference(source, point, weapon.range).ok_or(ExecutionError::InvalidPosition)?
+            } else {
+                point
+            }
         } else {
             crate::projectile::firing_line(source, looked_at.ok_or(ExecutionError::Invariant)?)
                 .ok_or(ExecutionError::InvalidPosition)?
@@ -356,7 +363,7 @@ impl CommandCursor {
         } else {
             Phase::Prepared
         };
-        let aim_point = aim.aim_point;
+        let aim_point = aim.aim_point.map(|_| destination);
         if let Some((subject, target)) = looked_at.zip(aim.aim_target.as_ref()) {
             if let Some(ChosenContact::Player(value)) = &self.chosen_contact
             {
@@ -423,14 +430,17 @@ impl CommandCursor {
                     let (permission, custody) = crate::contact::review::prepare_digest(
                         source, subject, &digest, &self.budget,
                     )?;
-                    self.action.as_mut().ok_or(ExecutionError::Invariant)?
-                        .lethal_permission = Some(Box::new(permission));
+                    let action = self.action.as_mut().ok_or(ExecutionError::Invariant)?;
+                    action.requires_lethal_review = Some(true);
+                    action.lethal_permission = Some(Box::new(permission));
                     self.action_storage.as_mut().ok_or(ExecutionError::Invariant)?.merge(custody)?;
                 }
             }
         }
-        if *mode == RuntimeRangedMode::ShootOnce || self.timed_begin() {
-            if let Some(point) = aim_point {
+        if let Some(point) = aim_point {
+            if self.action.as_ref().and_then(|action| action.ranged.as_ref())
+                .is_some_and(|aim| aim.aim_point_subject.is_some())
+            {
                 let mut binding = self.binding;
                 binding.serial = core.journal.next_provider_serial()?;
                 if let Some(review) = PointReview::prepare(
@@ -519,15 +529,29 @@ impl CommandCursor {
             self.phase = Phase::Prepared;
             return Ok(());
         };
-        let (weapon, ammunition) = loadout::installed_loadout(&installed, aim)?;
+        let Some(ChosenContact::Player(_)) = self.chosen_contact.as_ref() else {
+            self.phase = Phase::Prepared;
+            return Ok(());
+        };
+        let InstalledLoadout { weapon, ammunition, .. } = loadout::installed_loadout(&installed, aim)?;
+        let nominal = (weapon.damage + ammunition.damage_bonus).max(0.0);
+        if nominal == 0.0 {
+            self.phase = Phase::Prepared;
+            return Ok(());
+        }
+        if !review::approved_target(source, subject) {
+            // Use the same observation and disclosure rule as directed shots.
+            review::require_public_target_condition(&installed)?;
+        }
         let (digest, _workspace) = launch_digest(
             &installed, source, action, None, selection, [None, Some(subject)],
-            (weapon.damage + ammunition.damage_bonus).max(0.0), None, &self.budget,
+            nominal, None, &self.budget,
         )?;
         let (permit, mut custody) = review::prepare_digest(source, subject, &digest, &self.budget)?;
         if review::approved_target(source, subject) {
-            self.action.as_mut().ok_or(ExecutionError::Invariant)?
-                .lethal_permission = Some(Box::new(permit));
+            let action = self.action.as_mut().ok_or(ExecutionError::Invariant)?;
+            action.requires_lethal_review = Some(true);
+            action.lethal_permission = Some(Box::new(permit));
             self.action_storage.as_mut().ok_or(ExecutionError::Invariant)?.merge(custody)?;
             self.phase = Phase::Prepared;
         } else {
@@ -574,7 +598,7 @@ impl CommandCursor {
                     && action.stage=="working"
                     && action.ranged.as_ref().is_some_and(|aim| aim.manual)
                     && action.attack_execution.as_ref().is_some_and(|execution| execution.pending_release.is_none()))
-                && (input == crate::attack_execution::TimedReleaseInput::Ordinary
+                && (!matches!(input, crate::attack_execution::TimedReleaseInput::TimedRelease { .. })
                     || action.attack_execution.is_some()))
         else {
             self.refuse(&ordinary.not_applicable);

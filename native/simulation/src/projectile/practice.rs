@@ -6,7 +6,7 @@ use crate::execution::ExecutionError;
 use crate::install::{ItemDefinitionRead, OwnedItem, VerifiedDefinition, owned_by};
 use crate::simulation::{InstalledWorld, SimulationState};
 use crate::state::{Action, Entity, PracticeProgress};
-use crate::status::{AttributeDefinition, PracticeProfile};
+use crate::status::{AttributeDefinition, PracticeProfile, PracticeSpread};
 use crate::values::DefinitionPin;
 
 #[derive(Clone, Copy)]
@@ -45,11 +45,23 @@ fn handling(
     PracticeHandling {
         rank,
         accuracy: if rank == 1 {
-            base_accuracy + profile.miss_reduction * (1.0 - base_accuracy)
+            base_accuracy + profile.miss_reduction.unwrap_or(0.0) * (1.0 - base_accuracy)
         } else {
             base_accuracy
         },
     }
+}
+
+fn tool_profile<'a>(
+    state: &'a SimulationState,
+    tool: &DefinitionPin,
+) -> Option<(&'a VerifiedDefinition<AttributeDefinition>, &'a PracticeProfile)> {
+    let item = state.installed.retained.items.get(&tool.id)?;
+    let family = tool_family(&state.installed, item)?;
+    state.installed.attributes.values().find_map(|definition| {
+        let profile = definition.value().practice.as_ref()?;
+        (&profile.family == family).then_some((definition, profile))
+    })
 }
 
 /// At ordinary launch, resolve the exact tool family against installed
@@ -62,14 +74,27 @@ pub(crate) fn release_handling<'a>(
     base_accuracy: f64,
 ) -> Option<(&'a VerifiedDefinition<AttributeDefinition>, PracticeHandling)> {
     let progress = actor.actor.as_ref()?.practice.as_ref()?;
-    let item = state.installed.retained.items.get(&tool.id)?;
-    let family = tool_family(&state.installed, item)?;
-    let (definition, profile) = state.installed.attributes.values().find_map(|definition| {
-        let profile = definition.value().practice.as_ref()?;
-        (&profile.family == family).then_some((definition, profile))
-    })?;
+    let (definition, profile) = tool_profile(state, tool)?;
     let progress = progress.get(&definition.value().id)?;
     Some((definition, handling(progress, profile, base_accuracy)))
+}
+
+/// Resolve a weapon's installed spread law even if the current body cannot
+/// earn ranks. The private actor progress is used only for the effective rank.
+pub(crate) fn spread_for_tool<'a>(
+    state: &'a SimulationState,
+    actor: &Entity,
+    tool: &DefinitionPin,
+) -> Option<(&'a PracticeSpread, u64)> {
+    let (definition, profile) = tool_profile(state, tool)?;
+    let spread = profile.spread.as_ref()?;
+    let rank = actor
+        .actor
+        .as_ref()
+        .and_then(|actor| actor.practice.as_ref())
+        .and_then(|progress| progress.get(&definition.value().id))
+        .map_or(0, |progress| progress.rank(profile));
+    Some((spread, rank))
 }
 
 fn profile<'a>(
@@ -146,9 +171,7 @@ pub(crate) fn practice_choice<'a>(
         || actor.actor.as_ref().is_none_or(|body| {
             !body.alive
                 || body.incapacitated
-                || body
-                    .combat_ready_at
-                    .is_some_and(|ready| ready > physical.header.sim_time)
+                || !crate::contact::can_start_combat(body, physical.header.sim_time)
         })
         || installed
             .capabilities
@@ -204,11 +227,15 @@ pub(crate) fn body_in_firing_line(
 ) -> Result<bool, ExecutionError> {
     let ray = super::firing_line(actor, target).ok_or(ExecutionError::InvalidPosition)?;
     let physical = &state.physical;
-    let margin = profile.lane_margin;
+    let length = crate::spatial::distance(ray.from, ray.to);
+    // A uniform dilation reaching the mark's widest angular deviation
+    // conservatively encloses the lane without drawing the actual shot.
+    let spread = profile.spread.as_ref().map_or(0.0, |spread| {
+        length * spread.maximum_degrees().to_radians().tan()
+    });
+    let margin = profile.lane_margin + spread;
     let midpoint = crate::spatial::interpolate(ray.from, ray.to, 0.5);
-    let radius = crate::spatial::distance(ray.from, ray.to) / 2.0
-        + physical.bodies.maximum_extent()
-        + margin;
+    let radius = length / 2.0 + physical.bodies.maximum_extent() + margin;
     Ok(physical.bodies.any_body(midpoint, radius, |handle| {
         let Some(body) = physical.entities.resolve(handle).filter(|body| {
             body.id != actor.id
@@ -217,11 +244,18 @@ pub(crate) fn body_in_firing_line(
         }) else {
             return false;
         };
-        let Some(point) = body.world_position() else {
+        let Some(mut point) = body.world_position() else {
             return false;
         };
+        point.y -= spread;
         let shape = body.ordinary_body_profile();
-        crosses_cylinder(ray.from, ray.to, point, shape.radius + margin, shape.height)
+        crosses_cylinder(
+            ray.from,
+            ray.to,
+            point,
+            shape.radius + margin,
+            shape.height + 2.0 * spread,
+        )
     }))
 }
 

@@ -1022,11 +1022,19 @@ impl HostedWorld {
             } else {
                 false
             };
-            let Some(permit) =
-                session.player_publication(read, view.event_ids(), clock.paused, controlling)?
+            let Some(permit) = session.player_publication(
+                read,
+                view.event_ids(),
+                view.worn_appearance(),
+                clock.paused,
+                controlling,
+            )?
             else {
                 return Ok(PlayerDisclosure::Changed);
             };
+            if !permit.stationary_combat_current() {
+                view.clear_stationary_combat_poses();
+            }
             view.admit_witnessed_motion(permit.withdrawn_witnessed_motions());
             let result = publish(view, permit.can_use_inventory(), review_allowed, self.host.budget())?;
             drop(permit);

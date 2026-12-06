@@ -2,6 +2,7 @@
 //! exact current method produces funded items and a single recorded result.
 use super::*;
 use crate::{commands::ActivityOutput, manufacturing, reception::EventScalar, text::JsText};
+use crate::host::retained_size::HeapBytes;
 use indexmap::IndexMap;
 
 impl MoveAdvanceCursor {
@@ -41,13 +42,10 @@ impl MoveAdvanceCursor {
             self.fail("the tool is no longer available.")?;
             return self.drive(core, None);
         }
-        if !manufacturing::finish_fits(core, method, &self.actor_id, id, &self.budget)? {
-            self.fail("the completed work does not fit in the action record.")?;
-            return self.drive(core, None);
-        }
         let guard = self.budget.reserve(
             1024 + 3 * self.actor_id.len()
                 + id.len()
+                + action.material_origin_ids.heap_bytes().ok_or(ExecutionError::Capacity)?
                 + method.pin.id.len()
                 + 2 * method.name.storage_bytes()
                 + method
@@ -63,6 +61,11 @@ impl MoveAdvanceCursor {
                     })
                     .sum::<usize>(),
         )?;
+        let origin_ids = action.material_origin_ids.clone();
+        if !manufacturing::finish_fits(core, method, &self.actor_id, id, &self.budget)? {
+            self.fail("the completed work does not fit in the action record.")?;
+            return self.drive(core, None);
+        }
         if !core
             .physical()
             .advance_timed_work(&self.actor_id, id, self.seconds, epsilon)?
@@ -77,6 +80,7 @@ impl MoveAdvanceCursor {
                 &output.definition.id,
                 output.quantity,
                 false,
+                origin_ids.as_deref(),
             )?;
             if !outputs.is_empty() {
                 narration.push_str(", ");

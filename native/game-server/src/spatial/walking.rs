@@ -396,6 +396,7 @@ impl SpatialProvider {
             RouteQuery::Approach {
                 from,
                 body,
+                source_interaction_height,
                 target_position,
                 target_support,
                 reach,
@@ -403,6 +404,7 @@ impl SpatialProvider {
             } => self.approach_route(
                 from,
                 body,
+                *source_interaction_height,
                 *target_position,
                 target_support.as_ref(),
                 *reach,
@@ -538,13 +540,14 @@ impl SpatialProvider {
         &self,
         from: &SurfacePoint,
         body: &BodyProfile,
+        source_interaction_height: f64,
         target: Point,
         support: Option<&SurfacePoint>,
         reach: f64,
         goal: Point,
     ) -> RoutePlan {
         let anchor = |p: Point| Point {
-            y: p.y + body.interaction_height,
+            y: p.y + source_interaction_height,
             ..p
         };
         let reaches = |p: Point| {
@@ -556,7 +559,7 @@ impl SpatialProvider {
             candidates.push(p.clone());
         }
         let radius = reach.clamp(1.0, 12.0);
-        let y = goal.y - body.interaction_height;
+        let y = goal.y - source_interaction_height;
         let bounds = Bounds {
             min: Point {
                 x: target.x - radius,
