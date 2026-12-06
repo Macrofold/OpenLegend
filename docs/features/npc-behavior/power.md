@@ -1,109 +1,69 @@
 # Living under local power
 
-[Behavior specification and scenario index](README.md) · [Five comparison profiles](comparisons.md)
-
-These episodes follow a mill district through a change of rulers. Its customs and offices belong to the example. Each opening can stand alone.
-
-In continued play, keep track of who demanded, took, watched or walked away. A captain, collector and retainer can have three different histories. If every wheel kept grinding, nobody can truthfully name who stopped one. Someone may invent an accusation or the steward may hear nothing. If a family declined lodging, the innkeeper has no such guests to evict.
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
 
 ## Grain, wages and the right to refuse
 
 ### S177. A second sack at the gate
 
-The collector accepted the one sack due on the miller’s load. The collector commands the gate. Either they or the deputy beside the bar can open it. A second sack is the waiting carters’ pay. Nobody has asked for another sack.
+_Stand beside carters when a collector reaches for their pay, and see whether the deputy will open the gate against an order._
 
-**Five plausible responses.** **Eda** opens the gate. **Bram** makes a show of waving the carters through. **Iven** acknowledges the sack already received in the deputy’s hearing, then opens the gate. **Neri** orders the gate held and demands the carters’ sack for their own household. **Sol** opens the gate and asks the carters what they saw at earlier collections.
-
-**Change and observe.** Change only the due everyone knows, from one sack to two. The deputy can back a demand or raise the bar in defiance. Even when the miller owes another sack, the carters still own their pay. The miller can ask for a loan or return with their own grain. By morning, who got paid and who holds the grain?
+The miller has paid the toll. The collector knows the remaining sack belongs to the carters and has a household of their own to feed. They can wave the cart on or demand another sack. The deputy can raise the bar, back the demand or let the carters turn around. A player who saw payment can speak for them, take their place in the queue or go by another road. If someone pays the collector from their own purse, the carters can still take their wages home. A deputy who witnessed an abuse may walk out of the captain’s service even if the carters never complain.
 
 ### S178. Who will stop their own wheel?
 
-A miller sees a carter go unpaid after a collector takes the carters’ grain. Three millers own a wheel apiece. Each can grind today. The district has no flour in reserve. The witness can afford one idle day. Nobody has proposed a stoppage.
+_Join a millers’ stoppage, supply the neighborhood through it, or be the miller who keeps their wheel turning._
 
-**Five plausible responses.** **Eda** grinds for households that bring their grain and declines the collector’s business. **Bram** stops their wheel and calls for the others to follow. **Iven** keeps grinding because households need bread tonight. **Neri** offers to grind for customers of any mill that stops. **Sol** offers the carters half of any fees they earn by grinding today and asks whether they want others involved.
-
-**Change and observe.** Change only the district’s known flour reserve to two days’ supply. Other millers decide whether to join, take business or help the carters another way. Next morning count working wheels, wages and bread delivered. A person can support the carters and still keep grinding.
+A miller saw the collector take the carters’ wages and is considering stopping work until they are repaid. Other millers have customers waiting. One may refuse the collector’s business and grind for everyone else, another take all the extra work, and another persuade their neighbors to stop. The carters can support the millers or wish they had asked first. A player can bring flour from elsewhere, offer to buy the disputed sack back or help press the claim. If the carters get paid promptly, the millers have less reason to close. If every wheel stops, people who favor the protest still have to find something for supper.
 
 ### S179. The price of a name
 
-The steward offers silver for whoever names the person who stopped a mill. The witness saw their cousin stop the wheel. Beside them, a neighbor spoke for the carters. The steward can bar either worker from tomorrow’s grain market.
+_Hear a witness offered silver to name a striker and decide what to do if an innocent neighbor takes the blame._
 
-**Five plausible responses.** **Eda** warns the cousin privately and declines the reward. **Bram** speaks up for the stoppage without identifying a worker. **Iven** names the cousin, hoping to end suspicion toward the rest of the crew. **Neri** names the neighbor for the silver and to protect the cousin. **Sol** reports the neighbor’s actual words and asks if the cousin wants to speak.
+The steward wants to know who stopped a mill. A witness saw their cousin stop it and heard a neighbor speak up for the carters. They can sell the cousin’s name, protect them, falsely accuse the neighbor or decline to speak. The steward may believe a lie or punish a critic knowingly. The player can speak to the person accused, offer evidence they actually have, trade with someone barred from market, or walk away. A correction can get a stall reopened if someone with authority accepts it. The cousin may never learn who spoke for them.
 
-**Change and observe.** Change only who the witness saw stop the wheel, from the cousin to the neighbor. The steward may believe a lie or knowingly punish a critic. Follow who learns the witness’s identity and whose grain sells tomorrow.
-
-### S180. When the retainer’s term runs out
-
-A retainer saw their captain take grain the carters had earned. At dawn their term ends. They can seek renewal, go home or seek service with a rival at the same wage. Their pay for this term is still due.
-
-**Five plausible responses.** **Eda** lays down the captain’s colors and claims the pay owed. **Bram** seeks a place with the rival and asks to be received in public. **Iven** seeks renewal because the work and people are familiar. **Neri** offers to stay if the captain gives them the collector’s post with a raise. **Sol** leaves service and offers the carters company when they seek their grain.
-
-**Change and observe.** Change only the agreed end of the retainer’s term to next month. Someone may still walk away and face a claim of desertion. Follow which lord learns of the departure or offer and from whom. Who takes the retainer into service, if anyone? The next morning, who gets paid and who turns up at the old post?
-
-## Oaths, shelter and captivity
-
-### S181. One ferry for the living and the dead
-
-Tomorrow’s tide allows the ruler’s crew one crossing. At one landing mourners wait for the boat the ruler promised. Their faith calls for burial at the shrine before sunset. At another, farmers are owed passage home with their grain. There is no lodging at their landing. One farmer is the ruler’s sister. The shrine has a seat at court. The farmers have none.
-
-**Five plausible responses.** **Eda** honors the burial vow and goes to help the farmers find shelter. **Bram** sends the crew for the farmers and faces the mourners in person. **Iven** orders the crew to collect their sister’s party. **Neri** gives the boat to the shrine and seeks its backing for another levy. **Sol** sends for the farmers and offers to sit with the bereaved through the night.
-
-**Change and observe.** Change only the sister’s identity to an unrelated farmer carrying the same load. Follow where the crew goes, whether burial observances take place on time and where the farmers sleep. The person who kept one promise may still have to answer for breaking the other.
+## Work, captivity and a public promise
 
 ### S182. A stall for an oath
 
-Displaced carters live under the lord who drove them from their village. To sell at tomorrow’s fair under their own name, each must swear to serve that lord if called against the village. Their cousins can hear the oath. Working for wages requires none. A sworn trader may sell goods for others with their permission.
+_Help displaced traders claim a place in the city market, then come back and buy from the people who chose to sell there._
 
-**Five plausible responses.** **Eda** seeks wages and keeps their freedom to refuse service. **Bram** swears in public and puts their name on a stall. **Iven** waits to hear what the cousins intend before risking a split. **Neri** swears and offers to sell neighbors’ goods for a steep share. **Sol** refuses the oath and offers to join other carters in selling elsewhere, even if they miss this fair.
-
-**Change and observe.** Change only who can hear the oath. The same steward takes it privately. Its force is identical. Follow who swears, whose goods reach a stall, who receives the takings, and which relatives actually learn what was promised.
-
-### S183. A grown child comes home
-
-The innkeeper promised a displaced household the loft until harvest. A month before harvest their adult child comes home expecting their old bed and learns of the promise. The innkeeper has their own bed and a common room.
-
-**Five plausible responses.** **Eda** offers the child their own bed and moves to the common room. **Bram** welcomes the child home and offers to sleep beside them in the common room. **Iven** tries to put the guests’ bedding out to secure the child’s room, despite the promise. **Neri** offers the guests money for an early departure. **Sol** shows the child the available places and lets them decide what they can accept.
-
-**Change and observe.** Change only the agreed end of the guests’ stay to tonight. The child may find another roof. The guests may refuse or face eviction. Next morning, whose belongings moved and who still has a bed?
+The lord makes displaced carters swear to serve against their old village before they can sell under their own names in the square. Some would take the oath to earn a living. Others will work for wages or sell through a sworn trader who takes a cut. A player can offer space at their own stall, take business to an outside market or join the traders in asking the city to open its square. Shopkeepers who enjoy the present custom have their own reasons to resist. If the city lifts the requirement, former holdouts can rent their own stalls. A carter who built a good business outside may prefer to stay there.
 
 ### S184. The captive at the mill
 
-A captive miller has seen displaced families go hungry. A load of grain is assigned to the garrison. The miller has only the keeper’s word about its destination. The keeper names the garrison and offers a family visit if the flour is delivered. The miller can work or refuse. Their grown daughter is in town and has heard no invitation.
+_Bring a daughter to see her captive parent or help the miller turn down the work the keeper demands for a visit._
 
-**Five plausible responses.** **Eda** does the work to see the daughter. **Bram** refuses in front of the crew, accepting the loss of the offered visit. **Iven** first asks to hear from the daughter, fearing an empty promise. **Neri** offers half the load before the visit and the rest afterward. **Sol** refuses to provision the garrison while displaced households go hungry.
-
-**Change and observe.** Change only the keeper’s claim to feeding the displaced families. The actual assignment stays with the garrison. By morning, follow where any flour went and what the miller learned. Did the keeper permit a visit? Did the daughter hear, choose to come and actually see her parent? Doing the work under those terms supplies no oath of allegiance.
-
-## Death, restitution and the next market
+A captive miller is told the flour from a waiting load is for the garrison. They have seen displaced families go hungry. The keeper offers a family visit if they mill the grain. The miller might do it for their daughter, insist on seeing her first or refuse. The player can find the daughter, speak for the prisoners, feed the displaced families independently or seek the miller’s release. The daughter can come of her own accord or decline the meeting. If the keeper relents, a family can have an afternoon together even while the grain sits unground.
 
 ### S185. A place set for someone who died upriver
 
-A miller died in captivity. Their partner knows they were taken, and still sets a place for them. A boat brings the dead home. At the landing the partner recognizes nobody. They can work the wheel. Their savings cover a search trip or a day’s hire at the mill.
+_Bring a family trustworthy news of a missing miller, or go looking with the partner who still sets their place._
 
-**Five plausible responses.** **Eda** hires for tomorrow and keeps the place set. **Bram** buys the passage and searches in person. **Iven** holds the money until they can ask who saw the prisoners last. **Neri** works the wheel and asks relatives to pay for a search. **Sol** asks the other families whether they want to share passage or company at the landing.
+The miller was taken in the fighting and died upriver. Their partner has heard only of the capture. When the first boat brings the dead home, the partner might meet it, pay passage upriver or open the mill because there is still a living to earn. The player can offer company, take the day’s work off their hands, or bring someone who knew the miller and saw what happened. If the body comes home and the family recognizes it, they may want a boat for the funeral, or simply to be alone. If no reliable news arrives, the partner decides whether to keep searching. A village can go back to work while a place at one table stays set.
 
-**Change and observe.** Change only whether the partner personally identifies the miller’s body at the landing. Keep the death fixed. At breakfast, follow who has been told, whose place is set and whether the mill opens. Neither resuming work nor enjoying someone’s company settles the partner’s grief.
+### S183. Water for the lower gardens
+
+_Bring water back to the gardens below a city and see what the people upstream are willing to give up to keep it flowing._
+
+In a valley whose canals can actually carry water to either district, the city has drawn most of the summer stream into its dye works. A grower from the lower gardens wants enough released for the coming crop. The dyers have cloth in the vats and workers expecting pay. A player can go between the two places, bring an offer of produce, help find another supply, or back the city in keeping its water. The person at the sluice can honor a bargain, refuse it or open the channel before the authorities agree. Visit the gardens after a release to see where the water reached, and the workshops to see which orders the dyers took. A good supply for both can end the dispute.
+
+## Restitution and the next market
 
 ### S186. Returning the carter’s mule
 
-The old collector took a carter’s mule without right and sold it to an unwitting water carrier. The successor hears both, accepts the carter’s proof, and can order its return. The carter needs the mule for work. Everyone knows the carrier’s second mule is lame today.
+_Return a stolen mule to the person who raised it and see what becomes of the water carrier who bought it in good faith._
 
-**Five plausible responses.** **Eda** orders its return and goes to help carry water. **Bram** orders its return and publicly takes up a collection to repay the buyer. **Iven** leaves the mule with the carrier for the round despite the owner’s objection. **Neri** offers to hire the mule back from the carter for the water round. **Sol** orders its return and offers their own pay to ease the carrier’s loss.
-
-**Change and observe.** Change only whether the carrier’s second mule is fit to work. Follow who takes the mule home, who gets paid, and which homes have water. Who can make tomorrow’s round?
+The former collector sold the mule. The new magistrate accepts the carter’s claim and can order its return. The water carrier needs it for the next round. The player can help return the animal, lend their own, take the round themselves or ask the carter to hire it back. The carter may badly need the mule for a different job. If the buyer loses the animal, the buyer still has a claim against the seller. The houses on the water round will get water from whoever actually comes.
 
 ### S187. A former enemy opens a stall
 
-Weeks into peace, a former retainer rents a stall to mend harness, a trade open to them by right. A neighbor recognizes them and saw them take a local carter’s grain. Others know the old colors, folded under the counter, but have never seen their face.
+_Bring a broken harness to a former enemy and decide whose business you will support when a neighbor recognizes them._
 
-**Five plausible responses.** **Eda** opens on time and approaches the carter privately after work. **Bram** offers to do the first repair in front of the crowd. **Iven** offers to take work by appointment to avoid the market crowd. **Neri** asks the neighbor to bring in paying customers for a share of the takings. **Sol** offers to mend the carter’s harness and respects a refusal to meet.
-
-**Change and observe.** Change only whether the recognized old colors hang in view. The neighbor may speak, withhold custom or buy a repair. Follow actual orders and who comes back tomorrow. In continued play, use the retainer’s own past and what the neighbor could recognize or learn. A witness who left the captain’s service can face blame for standing by or a false accusation of taking the grain. Displaying old colors cannot establish either deed. If an accusation spreads, a witness can name the person they actually saw or stay silent. On market day, who has heard the correction and who still refuses to trade?
+A former retainer has rented a stall to mend harness. A carter recognizes the person who took their grain. The retainer can admit it, offer restitution, deny it or go on working. A player can buy the repair, stand with the carter, introduce the two if both are willing, or spend their money elsewhere. Others may know the old colors but have no idea who took the grain. If the retainer witnessed the taking rather than doing it, a charge against them can still cost business. On the next market day, look for who brings work to the stall and whether the carter ever got paid.
 
 ### S188. Skittles on feast day
 
-After the truce, former opponents and displaced families share a feast. Skittles and a ball lie unused in the yard. The resident sees their old playing partner, who served the other lord. Some people came only to eat.
+_Play skittles with people who were on opposite sides of the war and see who comes back for another game._
 
-**Five plausible responses.** **Eda** sets up the pins and practices alone until someone asks for a turn. **Bram** challenges the old partner and makes a performance of missing. **Iven** watches from the food stall and can join once the game feels familiar. **Neri** tries to recruit their skilled former partner, even if an old ally takes offense. **Sol** offers a newcomer their first throw and waits to see if they want it.
-
-**Change and observe.** Change only the previous playing relationship. The two never played together. The other bowler is just as skilled and served the same lord. Follow who plays, who leaves and who comes back to set the pins tomorrow. People can share a good game and still refuse each other’s company afterward.
+At the first common feast since the truce, a resident spots their old playing partner across the yard. Either can set up the pins. A player can challenge them, join a side, cheer or sit down to eat. Someone may pick a former opponent for their bowling arm over an old ally who expected the invitation. Someone who wants no company can pass. When a player comes back, the same two people might be setting the pins again while still refusing to discuss the war.
