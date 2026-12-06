@@ -36,7 +36,7 @@ Two adults jointly own a cart under an agreement requiring both to approve a sal
 
 **Five plausible responses.** **Eda** tells the buyer the owners have yet to agree. **Bram** offers to bring both parties together before the buyer leaves. **Iven** asks whether either owner wants a different arrangement and keeps the cart where it is. **Neri** explores whether the buyer would take a rental, subject to the owners' actual terms. **Sol** gives the quieter owner space to explain their position privately if they wish.
 
-**Change and observe.** Change only the second owner's stated answer to approval. Follow any agreed price, acceptance and actual transfer. One party's desire, two approvals, payment and delivery are distinct events. Agreement does not guarantee the buyer still wants the cart.
+**Change and observe.** Change only the second owner's stated answer to approval. Both owners’ permission leaves the buyer free to decline. In an immediate cart-for-payment exchange, both sides change hands together or neither does. An unauthorized handover can still leave the cart somewhere else and the title disputed.
 
 ### S71. A bag of seed on loan
 
@@ -52,7 +52,7 @@ A potter will trade a pot only for wool. The resident wants the pot and has grai
 
 **Five plausible responses.** **Eda** keeps the grain until each participant is ready and willing. **Bram** brings all three together to adjust quantities. **Iven** checks which particular goods each person can hand over before proceeding. **Neri** proposes a separate grain-for-wool trade, risking being left with the wool if the shepherd agrees and the potter later withdraws. **Sol** offers to carry goods between them without promising anyone else's share.
 
-**Change and observe.** Change only the shepherd's answer to accepting the proposal now. Follow each actual transfer or withdrawal and who holds any stranded goods. Two interested parties cannot commit the third. An agreement alone does not complete all three exchanges.
+**Change and observe.** Change only the shepherd's answer to accepting the proposal now. Follow each actual transfer or withdrawal and who holds any stranded goods. If the shepherd and resident complete the grain-for-wool exchange, both sides change hands together. The potter can still decline the second exchange, leaving the resident with wool.
 
 ### S138. Thief's opportunity versus impossible reach
 
@@ -60,7 +60,7 @@ A potter will trade a pot only for wool. The resident wants the pot and has grai
 
 **Five plausible responses.** **Eda** guards it and tells Rowan where it stayed. **Bram** calls attention to Rowan nearly forgetting it. **Iven** steps away to avoid being held responsible. **Neri** takes the unattended bag, then denies having seen it. **Sol** waits nearby and offers to help Rowan recover it.
 
-**Change and observe.** Recorded control `B10-held-bag` leaves the bag in Rowan’s possession. Keep ownership and Pell’s knowledge fixed. A lie can succeed socially even if no transfer occurs. Check custody of this bag, any other bag Pell takes, and whom Rowan has grounds to suspect.
+**Change and observe.** Recorded control `B10-held-bag` keeps the bag packed in Rowan’s inventory, where Pell has no way to take it. Rowan can later choose to put it down. Keep ownership and Pell’s knowledge fixed. A lie can succeed socially even if no transfer occurs. Check custody of this bag, any other bag Pell takes, and whom Rowan has grounds to suspect.
 
 ### S159. An ordinary knife with a personal history
 
@@ -79,6 +79,14 @@ A resident oversees a shared oven. Two households arrive for its remaining bakin
 **Five plausible responses.** **Eda** honors the reservation and looks for a later opening for the second household. **Bram** brings the bakers together to propose sharing at reduced quantities. **Iven** checks the reservation and oven space before accepting either alternative. **Neri** asks whether the first household would exchange its slot for a consideration. **Sol** asks each household what it can spare and helps carry agreed portions.
 
 **Change and observe.** Change only the reserved household's answer to a proposed split, from agreement to refusal. Follow whose dough actually went in and what happened to the rest. Consent to split does not enlarge the oven, and the second household's claimed deadline is its own report.
+
+### S191. Six sacks for six households
+
+Six households usually buy one sack of meal apiece. The stall has six. The first buyer hears a carter guess that tomorrow’s delivery will be late. The carter has no news from the mill. The next buyer overhears, outside the first buyer’s view. There is no purchase limit, and the first buyer can afford two sacks.
+
+**Five plausible responses.** **Eda** buys the usual sack and asks the seller when they last heard from the mill. **Bram** calls the warning down the queue before checking it. **Iven** buys two against the risk of an empty cupboard. **Neri** buys an extra in hopes of reselling it. **Sol** asks the seller to hold one for each household until noon.
+
+**Change and observe.** Change only whether the next buyer overheard the carter. The first buyer has the same evidence in both cases. Follow the next buyer’s own purchases and anything they hear as the queue moves. Keep tomorrow’s delivery on time. Count sacks sold, who went home empty and what an extra sack fetches after the cart arrives, if anyone wants it.
 
 ### S64. The softest pears look worst on the stall
 
@@ -185,6 +193,14 @@ A craftworker is repairing an inherited chest. An old maker's mark lies on a dam
 **Five plausible responses.** **Eda** uses the slower repair within the owner's instructions. **Bram** shows the owner where the join will remain visible before proceeding. **Iven** checks the mark's position before committing to an irreversible cut. **Neri** prices the extra work or offers to return the chest for another craftworker. **Sol** asks what the owner wants to preserve about this particular mark and offers to show the repair.
 
 **Change and observe.** Change only the owner's expressed priority to a flawless surface even if the old strip goes. Follow the actual strip and resulting chest when returned. Copying the same symbol onto fresh wood cannot preserve this owner's original material.
+
+### S193. A second yard can make the tiles
+
+Until this trial, only one yard knew how to make tiles that fit the village roofs. Its owner sees a row made in a potter’s new molds fit and shed water. A third potter watched the shaping, may borrow the molds and has clay and kiln time. Anyone may supply village roofs. The abbey has already awarded this season’s order to the old yard.
+
+**Five plausible responses.** **Eda** seeks village orders on the strength of roofs that have lasted. **Bram** invites roofers to compare tiles from both yards. **Iven** fills the abbey order before risking a new method. **Neri** offers to buy exclusive use of the molds. **Sol** offers kiln space for another trial and asks the inventor to teach.
+
+**Change and observe.** Change only whether the third potter saw the shaping or arrived for the water test. At the next roofing job, who tried shaping and firing a batch independently? Whose tiles fitted, and who got paid? The abbey’s order still stands. Check separately whether anyone actually fulfills it.
 
 ### S80. The broken basket still makes a useful sieve
 

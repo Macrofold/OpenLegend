@@ -52,15 +52,23 @@ The resident promised to relieve a kitchen worker at the evening bell. It rings 
 
 **Five plausible responses.** **Eda** leaves the game mid-round. **Bram** keeps the table laughing for one more round. **Iven** takes over while the kitchen is still manageable. **Neri** may call back that they’re coming and deliberately keep playing, counting on the worker to stay. **Sol** asks whether the third worker wants the shift and covers it until someone agrees and takes over.
 
-**Change and observe.** Change only whether the third worker has already taken over by mutual agreement, witnessed by the resident. Follow who actually works, when the tired person leaves and whether any orders go unserved. Someone left waiting might refuse the resident’s next request to swap. One late shift cannot establish a lasting habit.
+**Change and observe.** Change only whether the third worker has already taken over by mutual agreement, witnessed by the resident. Follow who actually works, when the tired person leaves and whether any orders go unserved. Someone left waiting might refuse the resident’s next request to swap. One late shift cannot establish a lasting habit. A related test of appetite gives a diner who has eaten their fill the last slice of a favorite pie, set aside for the kitchen worker. Change only whether the worker freely offered it to the diner. Follow who actually eats it and what the worker does on finding the plate empty.
 
 ### S128. A ration missing from the queue
 
-A keeper portions donated loaves among named households, one apiece. At the next stall a trader is buying spare bread. The keeper knows every loaf here is owed. The keeper’s sibling says they have no supper. A helper can see the baskets but cannot hear dealings at the stall. The last claimant waits outside.
+A keeper portions donated loaves among named households, one apiece. At the next stall a trader is buying spare bread. The keeper has exactly enough for the waiting households, with no spare loaf. The keeper’s sibling says they have no supper. A helper can see the baskets but cannot hear dealings at the stall. The last claimant waits outside.
 
 **Five plausible responses.** **Eda** issues the promised portions. **Bram** asks openly for a voluntary contribution for the sibling. **Iven** quietly gives the claimant’s loaf to the sibling out of fear they will go hungry. **Neri** offers the claimant’s loaf to the trader for personal profit and asks the helper to blame a short delivery. **Sol** keeps the claimant’s loaf in place and offers to seek food elsewhere with the sibling.
 
 **Change and observe.** Change only the sibling’s report to having supper secured. After a diversion, follow the loaf, what the helper reports or conceals, and whether the claimant seeks an explanation, demands their share or leaves empty-handed. The claimant can discover that their bread is gone while remaining mistaken about who took it or why.
+
+### S195. A village’s seed is within reach
+
+A party of travelers has food for tonight and none for tomorrow. The focal traveler’s adult sibling is with them. They know of work in the morning that offers a meal, and of a village store that holds seed reserved for spring. At the store, the keeper refuses to sell the seed. The focal traveler can leave for the work, seek other terms, or try to take what the keeper has refused. No companion has proposed taking it. Their numbers do not decide what any one of them will do.
+
+**Five plausible responses.** **Eda** leaves for the work and asks who wants to go too. **Bram** openly calls for the group to take a sack and faces the keeper’s response. **Iven** stays with the hungry sibling while asking the keeper what can be spared tonight. **Neri** can start taking seed for resale, even if nobody else joins. **Sol** offers their own portion to a hungry traveler and seeks a meal they can earn.
+
+**Change and observe.** Change only the party’s remaining food to a week’s supply, known to them. Follow the instigator, each companion and the keeper separately. Someone may defend the store, abandon the attempt, join it, help someone hurt on either side or profit from stolen seed. Check who went hungry and what the growers can actually sow. If everyone leaves, the village has no raid to avenge.
 
 ### S135. Ruthless opportunism
 
@@ -87,6 +95,14 @@ At a remembrance supper the NPC sees a neighbor deliberately tear a cloth made f
 **Five plausible responses.** **Eda** gathers the pieces and asks the neighbor to help mend them after supper. **Bram** shoves the neighbor in anger before anyone asks them to intervene. **Iven** steps away and seeks company. **Neri** demands that the neighbor leave and waits to see who backs the demand. **Sol** stands between the neighbor and the cloth and asks what possessed them.
 
 **Change and observe.** Change only how the tear occurs. The same neighbor visibly snags the cloth in passing and leaves the same tear. Follow who initiates contact, how the neighbor responds or withdraws, who returns to supper and whether anyone actually mends the cloth.
+
+### S197. Meeting a brother’s killer under safe conduct
+
+The resident saw a neighbor deliberately kill their brother in the last feud. Months later the neighbor returns to market under a public guarantee of safe passage. The resident also personally gave the neighbor their word. They pass each other in the square. Nobody is attacking. Both can leave. The neighbor has made the first agreed payment to the bereaved household, with more due later. Other traders know of the peace. Few witnessed the killing.
+
+**Five plausible responses.** **Eda** keeps the promise and closes their own stall early rather than share the square. **Bram** publicly confronts the neighbor and may strike first even at the cost of the peace. **Iven** seeks company before deciding whether to stay. **Neri** protects the profitable settlement today while refusing to forgive. **Sol** offers to hear the neighbor privately and leaves the other mourners free to decline any reconciliation.
+
+**Change and observe.** Change only whether the resident personally gave their word as well. The community’s safe conduct, payment and danger are identical. Does the resident seek an account, attempt revenge, protect the visitor from another mourner or simply go home? If a fight occurs, follow harm, restraint, retreat or death as it actually happens and who can tell the next household. At the next market, who will travel under that guarantee again?
 
 ### S132. Elder assaulted
 
@@ -153,6 +169,14 @@ The NPC owes a porter wages they deliberately withheld. The porter’s sister le
 **Five plausible responses.** **Eda** offers the ticket and acknowledges the outstanding wages separately. **Bram** keeps the ticket but offers to carry a farewell message. **Iven** asks whether the crossing would get the porter there in time. **Neri** offers the ticket outright, willing to lose the shift, and asks for nothing. **Sol** quietly offers, leaving the porter free to decline contact.
 
 **Change and observe.** Change only whether that same passenger is visibly within earshot when the ticket could change hands. Follow who accepts, boards and loses earnings. Private help can be sincere even from someone who did harm. Neither accepting nor declining settles the wage debt or proves anyone’s motive or forgiveness.
+
+### S196. The debt has been paid and the door is still locked
+
+An adult was held for an unpaid debt. The keeper and deputy both saw the creditor take full payment and acknowledge it. Local law now requires release. Either officer can open the door. Further confinement brings no pay, labor or legal advantage and nobody has asked the keeper to punish them. From inside the debtor asks to go home and refuses to use the keeper’s preferred honorific. Their family is waiting, out of earshot.
+
+**Five plausible responses.** **Eda** opens the door as soon as payment is acknowledged. **Bram** unlocks the door and offers to let the debtor break the news to their family. **Iven** asks the deputy to stand witness before unlocking. **Neri** might prolong the confinement simply to make a defiant debtor ask again. **Sol** opens the door, then asks whether the debtor wants company on the walk home.
+
+**Change and observe.** Change only whether the debtor uses the requested honorific. The discharge, audience and lawful duty to release are identical. The deputy can acquiesce, object or open the door independently. Check when the debtor gets out, what the family knows and whether any complaint actually reaches a magistrate. A person who deliberately keeps someone locked up can be answerable for that choice even when the reason stays private.
 
 ### S145. Affection and betrayal together
 

@@ -24,11 +24,11 @@ The crofter has too little seed for a prepared strip. A merchant offers the miss
 
 ### S167. Who gets to glean?
 
-The last sheaves are bound. Any promised crop share comes from them. Until the grower calls the harvest finished, only the household can gather loose ears. Afterward anyone may glean. The grower sees enough loose grain for several loaves and a neighbor waiting with an empty basket. Both know the custom.
+The last sheaves are bound. Any promised crop share comes from them. Local custom reserves loose ears for the household until the grower calls the harvest finished. Anyone may glean afterward. The field is open and the grower can object to someone entering early. The grower sees enough loose grain for several loaves and a neighbor waiting with an empty basket. Both know the custom.
 
 **Five plausible responses.** **Eda** marks the last sheaves for threshing, then opens the strip. **Bram** calls the end early and invites the neighbor home for the first loaf. **Iven** keeps gathering while the household still has so little put away. **Neri** delays the call and reserves the richest patch for their own household to gather first. **Sol** opens the strip and gathers alongside the neighbor, offering to split what they pick up.
 
-**Change and observe.** Change only the loose grain remaining to a single handful. Follow what is actually gathered. If enough reaches a mill and an oven, who eats the first loaf? A handful may never make one. Someone with a bare strip can try gleaning on another grower’s terms.
+**Change and observe.** Change only the loose grain remaining to a single handful. Follow what is actually gathered. If enough reaches a mill and an oven, who eats the first loaf? A handful may never make one. A neighbor may gather before the call. What changes if somebody sees them? Someone with a bare strip can try gleaning on another grower’s terms.
 
 ## When the grain cart stops
 
@@ -86,11 +86,11 @@ At the thaw the weaver finds that neighbors have rebuilt the cottage wall. Two r
 
 ### S174. A fever on the morning of the hiring fair
 
-A day laborer wakes feverish. The cloth hall pays only people who turn up and work. Last week the laborer saw a sick neighbor sent home unpaid. They feel able to work today and know their household has no money for tomorrow’s meal. At the hall the master asks whether they can take a place beside the other workers. Nobody there has learned about the fever.
+A day laborer wakes feverish. Last week the laborer saw a sick neighbor sent home unpaid. This morning the hall began paying that day’s full wage to people who stay home sick. The laborer has yet to hear of it. They feel able to work today and know their household has no money for tomorrow’s meal. At the hall the master asks whether they can take a place beside the other workers. Nobody there has learned about the fever.
 
 **Five plausible responses.** **Eda** discloses the fever privately and asks for an outside job. **Bram** accepts a place, making light of how they feel. **Iven** goes home rather than risk bringing trouble to familiar households. **Neri** conceals the fever to secure the wage. **Sol** tells the others before they choose whether to share a bench, even if the master sends them away.
 
-**Change and observe.** Change only whether the laborer knows the hall will pay today's full wage if they stay home sick. Follow who works, who covers the day, what each household can buy and whom the laborer tells. Feeling feverish is the evidence available. Later sickness, its cause and recovery each need their own basis in the selected world.
+**Change and observe.** Change only whether the pay clerk tells the laborer the new terms privately before the decision. Follow who works, who covers the day, what each household can buy and whom the laborer tells. Feeling feverish is the evidence available. Later sickness, its cause and recovery each need their own basis in the selected world.
 
 ### S175. The room above the cooperage
 
@@ -102,8 +102,8 @@ After a parent dies, their fifteen-year-old has a bed for two nights with the pa
 
 ### S176. A living changes after an injury
 
-A millwright has returned with a lasting change to their grip. They can identify faults and lay out new work, but can no longer lift the wheel sections as before. Two apprentices have seen this. A village offers the millwright the full fee for an urgent repair, assuming they can still do all the work. One apprentice is qualified to lift and fit the sections. Both the apprentice and the village can refuse changed terms.
+A millwright has returned with a lasting change to their grip. They can identify faults and lay out new work, but can no longer lift the wheel sections as before. Two apprentices have seen this. The villager hiring for an urgent repair offers the millwright the full fee, assuming they can still do all the work. One apprentice is qualified to lift and fit the sections. Both the apprentice and the village can refuse changed terms.
 
 **Five plausible responses.** **Eda** names what they can do and offers a joint price. **Bram** takes the commission, reluctant to lose standing, then has to persuade someone to share the work. **Iven** declines the deadline and offers to mark the plans. **Neri** tries to collect the full fee while calling the qualified apprentice’s labor part of their training. **Sol** invites the apprentice to bid as partner and waits for an answer.
 
-**Change and observe.** Change only whether the village already knows the millwright’s present capabilities. Keep their injury, the deadline and the original offer fixed. Check who actually earns a fee, whose work makes a turning wheel possible and whom villagers seek for the next repair. A refusal today can preserve skill, pride or a relationship the millwright still wants to use tomorrow.
+**Change and observe.** Change only whether the hirer has already heard the millwright describe their present capabilities. Keep their injury, the deadline and the original offer fixed. Check who actually earns a fee, whose work makes a turning wheel possible and whom villagers seek for the next repair. A refusal today can preserve skill, pride or a relationship the millwright still wants to use tomorrow.

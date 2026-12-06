@@ -80,6 +80,14 @@ On the way home from a difficult visit, a friend asks the NPC to walk beside the
 
 **Change and observe.** Change only the request to one for a distracting story during the walk. Observe where the NPC walks, whether they speak and what they do at the well. Quiet alongside the friend and quiet after walking away are different outcomes.
 
+### S190. The surprise after a closed door
+
+The resident heard friends practicing a tune behind a closed door and told the organizer it hurt to be left out. For a player in this role, use a concern they actually chose to share. The organizer said no one had gathered. At supper the friends open the door, play that same tune and offer the resident the place of honor. Leave room to come in, turn back or spend time with just one friend.
+
+**Five plausible responses.** **Eda** stays for supper and later asks the organizer privately about the lie. **Bram** joins the tune and asks to hear it again. **Iven** thanks the group from the doorway and asks a friend to walk outside with them. **Neri** enjoys the welcome but declines to let the organizer plan their next occasion. **Sol** draws the organizer aside and explains what being outside that door felt like.
+
+**Change and observe.** Designed comparison only. Change the organizer’s earlier answer so they truthfully say friends are preparing a surprise. Keep the closed door, supper and welcome. At the next invitation, follow what the organizer actually learned, what they offer and whether the resident joins. Enjoying tonight’s supper can coexist with wanting advance notice next time. [Surprise celebration](../../projects/emotional-physiology-feature-spec.md#3-a-surprise-celebration-with-several-honest-outcomes)
+
 ### S12. The empty chair at supper
 
 The NPC’s late friend always sat beside them at supper. At the first meal since the death, someone sets the friend’s place out of habit. A relative asks the NPC to leave that chair empty tonight. A late guest needs a seat. There is a spare stool.
@@ -180,6 +188,14 @@ The NPC wins a race of carved toy boats. The other adult then admits they delibe
 
 **Change and observe.** Change only the prior agreement to one where both explicitly opted into the weaker push. Observe who accepts the result, seeks another heat or tells onlookers about the terms. The agreement can alter the meaning of a win without reversing the boats’ finish order.
 
+### S194. Choosing to enjoy being frightened
+
+An easily startled adult chooses to hear a friend’s frightening story. The storyteller has said there will be a sudden knock and agrees to stop on request. The adult can leave at any point. During the story the friend actually knocks on the table. Give the listener time to respond, stay or leave. A human-controlled listener makes their own choice.
+
+**Five plausible responses.** **Eda** stays for the ending and asks for a quieter story next time. **Bram** laughs at their own jump and invites the friend to try another tale. **Iven** asks for a pause, then invites the friend to carry on when they feel ready. **Neri** leaves before the ending and chooses a different entertainment. **Sol** asks to sit nearer the friend and listen to the rest together.
+
+**Change and observe.** Designed comparison only. Tell the listener exactly when the same knock will come. Observe any actual startle separately from a request to stop, whether the storyteller honors it, and who chooses to return another evening. A jump supplies no answer for the listener. Any real harm retains its ordinary consequences. [Choosing to enjoy being frightened](../../projects/emotional-physiology-feature-spec.md#4-choosing-to-enjoy-being-frightened) · [Directly controlled characters](../../projects/emotional-physiology-feature-spec.md#directly-controlled-characters-sa-d01)
+
 ### S19. The joke lands differently the second time
 
 Yesterday a friend laughed at the NPC’s imitation of a squeaky gate. Today, after the first imitation, the friend says they know that one and asks whether the NPC has anything new. They have time for another joke.
@@ -242,6 +258,6 @@ The NPC knocked a neighbor’s ordinary bowl off the shelf and witnessed it brea
 
 A neighbor is figuring out how to fold a paper bird, with spare sheets beside them. They ask the NPC, who knows the fold, to show just the first step on a spare sheet and leave their own bird to them.
 
-**Five plausible responses.** **Eda** demonstrates once on a spare and returns to work. **Bram** exaggerates the first motion and invites the neighbor to match it. **Iven** verifies which corner they mean before demonstrating. **Neri** offers the first fold freely and names a price for a full lesson. **Sol** mirrors one fold and waits to see what the learner tries.
+**Five plausible responses.** **Eda** demonstrates once on a spare and returns to work. **Bram** exaggerates the first motion and invites the neighbor to match it. **Iven** verifies which corner they mean before demonstrating. **Neri** offers the first fold freely and names a price for a full lesson. **Sol** gets carried away and finishes the neighbor’s bird for them. The neighbor may object, start a fresh sheet alone or seek a different teacher next time.
 
 **Change and observe.** Change only the request to one to finish the neighbor’s own bird for them. Observe whose paper changes and who performs the folds. A finished bird made by the NPC cannot establish that the neighbor learned to fold one.

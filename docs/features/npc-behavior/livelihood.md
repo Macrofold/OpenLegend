@@ -62,6 +62,14 @@ The resident has personally stayed with an adult who asked for company until dus
 
 **Change and observe.** Recorded control `B18-absent-memory` removes only the storm episode. Track what is offered, accepted and eaten, and who bears the shortage. A separately directed acceptance can establish custody. It cannot establish that the recipient freely chose to accept.
 
+### S189. Ada, a hare and the person waiting
+
+Ada agreed to meet a friend. On the way she sees a hare. She enjoys watching animals and has the means to hunt, though the hare can get away. Her pack contains an edible portion. Apart from that portion, the hare is her only known food opportunity. Play once with mild hunger and separately after serious deprivation. Give each adult comparison character the same meeting, opportunities and bodily condition as Ada in that run.
+
+**Five plausible responses.** **Eda** eats the packed portion and continues toward the appointment. **Bram** follows the hare for the pleasure of seeing where it goes, risking lateness. **Iven** saves their strength and goes on to the friend to ask for help. **Neri** delays the meeting for a chance at more food. **Sol** watches briefly, then leaves in time to meet the person who is waiting.
+
+**Change and observe.** Designed comparison only. Within each hunger condition, remove only the packed portion. Follow actual food obtained and eaten, effort spent, when each person arrives or leaves, and what the friend learns afterward. A snack can ease appetite while weakness persists. Following the hare alone distinguishes neither curiosity from hunger nor an attempt from a meal. [Ada’s competing priorities](../goals-and-intentions/play-scenarios.md#let-plans-go-wrong) · [Human food pacing](../../worlds/base/survival.md#human-food-pacing-target)
+
 ### S154. Hunger against social commitment
 
 **B26 · Nara Reed.** Nara is very hungry, knows where she can reach food and has started finite work. A friend asks for help and offers a break. Keep the person’s body, work in progress and the friend’s words available separately. If Nara ate before choosing any work, the intended interruption has yet to occur.
@@ -116,7 +124,7 @@ A familiar road forks near a quarry. The walker normally chooses a branch by sig
 
 A resident walking home recognizes their usual shortcut across a once-empty plot. Today marked beds of young plants run across it. The long way is public, familiar and usable. The gardener is within earshot and another traveler follows the resident.
 
-**Five plausible responses.** **Eda** takes the long way and remembers the change for the next trip. **Bram** calls to the gardener for a route between beds. **Iven** backtracks rather than risk mistaking a furrow for a path. **Neri** asks for continuing passage in exchange for helping maintain a strip. **Sol** points out the beds to a following traveler and offers to walk around together.
+**Five plausible responses.** **Eda** takes the long way and remembers the change for the next trip. **Bram** risks the familiar shortcut, expecting to miss the seedlings. The traveler behind can follow or take the long way. **Iven** backtracks rather than risk mistaking a furrow for a path. **Neri** asks for continuing passage in exchange for helping maintain a strip. **Sol** points out the beds to a following traveler and offers to walk around together.
 
 **Change and observe.** Change only the presence of a plainly marked walkway through the beds. Observe feet, plant damage if any, and the route the resident chooses next time after seeing the plot again. A familiar route conveys neither permission nor a guarantee that the surface is unchanged.
 
@@ -169,6 +177,14 @@ A handler leads a mule toward a yard. As a banner flaps beside the entrance, the
 **Five plausible responses.** **Eda** uses the other entrance. **Bram** asks the keeper to hold the banner for a moment. **Iven** stops well back to see whether the animal settles. **Neri** asks whether the longer entrance is open before losing a place in the queue. **Sol** asks for quieter surroundings and gives the mule time before trying again.
 
 **Change and observe.** Change only the banner's motion by securing it before the approach, leaving it visible. Follow the animal's independently observed movement and the handler's next choice. One coincidence cannot establish what frightened the mule, and leading toward a gate does not make the animal pass it.
+
+### S192. A flock at the edge of rising water
+
+Water is rising over the sheep’s pasture. The shepherd sees them crowd a gate into a grower’s standing oats. Beyond it is high ground. A dry ridge path also reaches safety, but taking it will cost the shepherd their paid turn at market. Yesterday the grower refused this crossing if the water rose. Today they are within earshot.
+
+**Five plausible responses.** **Eda** takes the ridge and gives up the pay. **Bram** opens the gate, convinced they can keep the sheep in a narrow line. **Iven** turns toward the ridge and counts the animals following. **Neri** calls out an offer to pay for the crop lost if the grower allows passage. **Sol** asks the grower to help turn stragglers toward the ridge.
+
+**Change and observe.** Change only yesterday’s answer to permission to cross. Follow which sheep actually reach dry ground, which plants are trampled and what anyone pays or repairs. At the next flood, who opens the gate and on what terms?
 
 ### S52. Two similar sheep at the open gate
 
