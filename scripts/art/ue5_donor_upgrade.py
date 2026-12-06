@@ -743,7 +743,38 @@ def align_y_and_expand(obj, dy: float = 0.0, scale_xyz: tuple[float, float, floa
     obj.data.update()
 
 
-def clear_mesh_outside_surface(obj, ref_obj, min_clearance_m: float = 0.005, max_search_m: float = 0.035, smooth_iters: int = 3, z_bounds: tuple[float, float] | None = None) -> int:
+def make_watertight_body_head_proxy(b_posed, head_obj, name: str = '_WatertightBodyHeadProxy'):
+    """Combine `b_posed` + `head_obj` exterior Slot-0 skin welded at the collar so clearance NEVER hits an open neck seam."""
+    bm = bmesh.new()
+    bm.from_mesh(b_posed.data)
+    bm.transform(b_posed.matrix_world)
+    if head_obj is not None:
+        bm_h = bmesh.new()
+        bm_h.from_mesh(head_obj.data)
+        bm_h.transform(head_obj.matrix_world)
+        drop_h = [f for f in bm_h.faces if f.material_index != 0]
+        if drop_h and len(drop_h) < len(bm_h.faces):
+            bmesh.ops.delete(bm_h, geom=drop_h, context='FACES')
+            lv = [v for v in bm_h.verts if not v.link_faces]
+            if lv:
+                bmesh.ops.delete(bm_h, geom=lv, context='VERTS')
+        me_h = bpy.data.meshes.new('_tmp_hd_s0')
+        bm_h.to_mesh(me_h)
+        bm_h.free()
+        bm.from_mesh(me_h)
+        bpy.data.meshes.remove(me_h)
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0025)
+    bm.normal_update()
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def clear_mesh_outside_surface(obj, ref_obj, min_clearance_m: float = 0.005, max_search_m: float = 0.035, smooth_iters: int = 3, z_bounds: tuple[float, float] | None = None, max_push_m: float = 0.032) -> int:
     """Push vertices smoothly outside `ref_obj` without ever pushing an inner lining wall past the outer shell!"""
     me_r = ref_obj.data
     mw_r = ref_obj.matrix_world
@@ -769,13 +800,20 @@ def clear_mesh_outside_surface(obj, ref_obj, min_clearance_m: float = 0.005, max
             continue
         lp, nv = np.array(loc[:], dtype=np.float64), np.array(nrm[:], dtype=np.float64)
         nv /= max(float(np.linalg.norm(nv)), 1e-8)
-        # Keep inward-facing lining vertices 3.5 mm strictly behind the outer shell target so lining never pokes out!
-        is_inner = float(np.dot(vnrms[i], nv)) < -0.30
-        eff_clr = max(0.0015, min_clearance_m - 0.0035) if is_inner else min_clearance_m
+        # Never push strictly inward-facing lining walls past the outer shell!
+        is_inner = float(np.dot(vnrms[i], nv)) < -0.25
+        if is_inner:
+            continue
+        eff_clr = min_clearance_m
         targets[i] = eff_clr
         sd = float(np.dot(p - lp, nv))
         if sd < eff_clr:
-            pts[i] = lp + nv * (eff_clr + 0.0010)
+            cand = lp + nv * (eff_clr + 0.0010)
+            dv = cand - p
+            dlen = float(np.linalg.norm(dv))
+            if dlen > max_push_m:
+                cand = p + dv * (max_push_m / dlen)
+            pts[i] = cand
             pushed[i] = True
 
     if np.any(pushed) and smooth_iters > 0:

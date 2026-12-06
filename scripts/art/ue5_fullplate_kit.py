@@ -149,9 +149,6 @@ def _apply_plate_f100_drape_and_gorget_clamp(torso, jpos: dict[str, Vector]) -> 
                     pts[vi, 1] += ((pts[vi, 1] - pel[1]) / rc) * (r_min - rc) * wh
                 if n_pts[vi, 1] < pel[1] and pts[vi, 1] > n_pts[vi, 1] + dy_b[b]:
                     pts[vi, 1] += ((n_pts[vi, 1] + dy_b[b]) - pts[vi, 1]) * (0.88 * wh)
-                # Drop front/side fauld rim `-4.5 cm` on F100 so steel overlaps mail skirt cleanly (`0` dark waist crescent gap!)
-                if n_pts[vi, 1] < pel[1] + 0.06 and abs(n_pts[vi, 0] - pel[0]) < 0.25:
-                    pts[vi, 2] -= 0.045 * wh
         for i in range(len(pts)):
             kb.data[i].co = Vector(pts[i].tolist())
 
@@ -174,9 +171,11 @@ def _tone_p01_legs_rear_mail_hose(legs, maps_l: dict, jpos: dict[str, Vector]) -
     mask = np.zeros((h, w), dtype=bool)
     for poly in legs.data.polygons:
         c = poly.center
-        # Keep rear thigh cuisses forged steel; tone ONLY upper rear-glute junction (`z > th_z - 0.095`) dark gunmetal + knee-backs matte hose!
-        is_pelvis_mail = (float(c.z) > th_z + 0.005) or (float(c.z) > th_z - 0.095 and float(c.y) > pel_y + 0.010)
-        is_rear_knee = (ca_z - 0.055 <= float(c.z) <= ca_z + 0.085) and float(c.y) > ca_y + 0.015
+        # Restrict rear-knee hose toning strictly to the BEHIND-KNEE hollow (`y > ca_y + 0.028` and narrow inner X),
+        # NEVER smearing dark chainmail/matte paint across the sculpted lateral steel knee poleyn wings or shins!
+        c_kn_x = float(jpos['calf_l'].x) if float(c.x) >= float(jpos['pelvis'].x) else float(jpos['calf_r'].x)
+        is_pelvis_mail = (float(c.z) > th_z + 0.005) or (float(c.z) > th_z - 0.085 and float(c.y) > pel_y + 0.015)
+        is_rear_knee = (ca_z - 0.045 <= float(c.z) <= ca_z + 0.065) and float(c.y) > ca_y + 0.028 and abs(float(c.x) - c_kn_x) < 0.048
         if not (is_pelvis_mail or is_rear_knee):
             continue
         us = [float(uvd[li].uv.x) for li in poly.loop_indices]
@@ -184,20 +183,20 @@ def _tone_p01_legs_rear_mail_hose(legs, maps_l: dict, jpos: dict[str, Vector]) -
         x0 = max(0, int(math.floor(min(us) * (w - 1)))); x1 = min(w - 1, int(math.ceil(max(us) * (w - 1))))
         y0 = max(0, int(math.floor(min(vs) * (h - 1)))); y1 = min(h - 1, int(math.ceil(max(vs) * (h - 1))))
         mask[y0 : y1 + 1, x0 : x1 + 1] = True
-    # Preserve warm brown leather rear knee straps (R > B) & subtle woven fabric luminance grain (0 flat primer-grey underpants!)
+    # Preserve warm brown leather rear knee straps & crisp chainmail normal detail behind knees (0 blurry primer-grey patch!)
     not_strap = (bc[:, :, 0] - bc[:, :, 2]) < 0.045
     sel = mask & not_strap
     lum_l = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
     med_l = float(np.median(lum_l[sel])) if np.any(sel) else 0.20
     grain = 0.72 + 0.56 * np.clip(lum_l[sel] / max(med_l, 0.05), 0.35, 1.45)
-    # Lift rear knee-back & upper glute hose to cohesive Set-A dark charcoal-steel cloth (`0.25..0.28` -> 0 harsh black blocks!)
-    bc[sel, 0] = np.clip(0.245 * grain, 0.14, 0.34)
-    bc[sel, 1] = np.clip(0.252 * grain, 0.14, 0.35)
-    bc[sel, 2] = np.clip(0.268 * grain, 0.15, 0.37)
-    orm[sel, 1] = 0.88
-    orm[sel, 2] = 0.02
-    ndx[sel, 0] = 0.5 + 0.32 * (ndx[sel, 0] - 0.5); ndx[sel, 1] = 0.5 + 0.32 * (ndx[sel, 1] - 0.5); ndx[sel, 2] = 1.0
-    ngl[sel, 0] = 0.5 + 0.32 * (ngl[sel, 0] - 0.5); ngl[sel, 1] = 0.5 + 0.32 * (ngl[sel, 1] - 0.5); ngl[sel, 2] = 1.0
+    # Gently blend ONLY overly bright glute/knee-back speculars toward dark gunmetal-mail while keeping 85% normal crispness!
+    bc[sel, 0] = bc[sel, 0] * 0.55 + np.clip(0.22 * grain, 0.10, 0.32) * 0.45
+    bc[sel, 1] = bc[sel, 1] * 0.55 + np.clip(0.225 * grain, 0.10, 0.33) * 0.45
+    bc[sel, 2] = bc[sel, 2] * 0.55 + np.clip(0.24 * grain, 0.11, 0.35) * 0.45
+    orm[sel, 1] = np.clip(orm[sel, 1], 0.62, 0.86)
+    orm[sel, 2] = np.minimum(orm[sel, 2], 0.35)
+    ndx[sel, 0] = 0.5 + 0.85 * (ndx[sel, 0] - 0.5); ndx[sel, 1] = 0.5 + 0.85 * (ndx[sel, 1] - 0.5); ndx[sel, 2] = 1.0
+    ngl[sel, 0] = 0.5 + 0.85 * (ngl[sel, 0] - 0.5); ngl[sel, 1] = 0.5 + 0.85 * (ngl[sel, 1] - 0.5); ngl[sel, 2] = 1.0
     am._save_rgba_raw(bc, bc_p)
     am._save_rgba_raw(orm, orm_p)
     am._save_rgba_raw(ndx, ndx_p)
@@ -263,8 +262,12 @@ def bake_chainmail_pom_textures(tex_dir: Path, res: int = 1024) -> dict:
     gy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 3.8
     nz = np.ones_like(gx); inv = 1.0 / np.sqrt(gx * gx + gy * gy + nz * nz)
     nrm_dx = np.stack([-gx * inv * 0.5 + 0.5, gy * inv * 0.5 + 0.5, nz * inv * 0.5 + 0.5], axis=-1)
-    bc = np.where(ring_m[..., None] > 0.5, np.clip(raw * 1.48, 0.24, 0.92), np.full_like(raw, 0.09))
-    orm = np.stack([ring_ao, np.where(ring_m > 0.5, np.clip(0.40 - 0.10 * height, 0.26, 0.46), 0.90), np.where(ring_m > 0.5, 0.92, 0.0)], axis=-1)
+    # Gleaming riveted gunmetal steel chainmail rings (`0.42..0.78`, cool iron tint) over dark-steel ring interstices
+    # (`0.10`), matching `SK_p01_LegPlateSabatons`'s sculpted silver chainmail 1:1 (ZERO flat black apron!).
+    ring_gray = np.clip(lum * 0.95 + 0.14, 0.42, 0.78)[..., None]
+    iron_tint = np.array([0.95, 0.97, 1.03], dtype=np.float32)[None, None, :]
+    bc = np.where(ring_m[..., None] > 0.5, ring_gray * iron_tint, np.full_like(raw, 0.10))
+    orm = np.stack([ring_ao, np.where(ring_m > 0.5, np.clip(0.40 - 0.10 * height, 0.26, 0.44), 0.85), np.where(ring_m > 0.5, 0.88, 0.15)], axis=-1)
     return {
         'baseColor': _save_png(bc, tex_dir / 'T_p01_Chainmail_BaseColor.png', 'sRGB'),
         'normalDX': _save_png(nrm_dx, tex_dir / 'T_p01_Chainmail_Normal_DX.png', 'Non-Color'),
@@ -274,48 +277,89 @@ def bake_chainmail_pom_textures(tex_dir: Path, res: int = 1024) -> dict:
     }
 
 
-def _build_chainmail_skirt_pair(b_posed, rig, b_master, jpos: dict[str, Vector], out_dir: Path) -> dict:
-    """Build straight-hanging conical mail haubergeon skirt (0 gluteal cleft / butt-cheek indentation!)."""
+def _build_chainmail_skirt_pair(b_posed, rig, b_master, jpos: dict[str, Vector], out_dir: Path, gate1_dir: Path = GATE1_9MODEL_P01_DIR) -> dict:
+    """Build hip-conforming curved chainmail fauld tucked strictly BEHIND `TorsoPlate` waist/tassets (0 flat front card!)."""
+    from mathutils.bvhtree import BVHTree as _BVH_M
     pel, neck = jpos['pelvis'], jpos['neck_01']; torso_len = float(neck.z - pel.z); bvh_t = pk._bvh_from_mesh(b_posed)
-    z_top, z_bot = float(pel.z) + torso_len * 0.03, float(pel.z) - torso_len * 0.25
+    # Keep Basis/F000 chainmail skirt neatly tucked behind `LegPlateSabatons` (`z_bot = pel.z - torso_len * 0.245`)
+    # so it NEVER hangs below the sculpted silver groin mail as a floating horizontal bar!
+    z_top, z_bot = float(pel.z) - 0.012, float(pel.z) - torso_len * 0.245
+    # Load `p01_torso_gate1` AND `p01_legs_gate1` outer walls as radial ceilings so `SK_p01_MailSkirtRender` NEVER pokes
+    # in front of either the steel fauld/tassets OR `SK_p01_LegPlateSabatons`'s sculpted silver chainmail groin!
+    tp_ceil, _ = _load_gate1_p01('p01_torso', '_p01_mail_ceil_ref', gate1_dir)
+    lg_ceil, _ = _load_gate1_p01('p01_legs', '_p01_mail_legs_ref', gate1_dir)
+    tp_ceil.data.calc_loop_triangles(); lg_ceil.data.calc_loop_triangles()
+    tp_out_tris = [
+        [lt.vertices[0], lt.vertices[1], lt.vertices[2]]
+        for lt in tp_ceil.data.loop_triangles
+        if ((float(tp_ceil.data.polygons[lt.polygon_index].center.x) - float(pel.x)) * float(tp_ceil.data.polygons[lt.polygon_index].normal.x)
+            + (float(tp_ceil.data.polygons[lt.polygon_index].center.y) - float(pel.y)) * float(tp_ceil.data.polygons[lt.polygon_index].normal.y)) > 0.015
+    ]
+    lg_out_tris = [
+        [lt.vertices[0], lt.vertices[1], lt.vertices[2]]
+        for lt in lg_ceil.data.loop_triangles
+        if ((float(lg_ceil.data.polygons[lt.polygon_index].center.x) - float(pel.x)) * float(lg_ceil.data.polygons[lt.polygon_index].normal.x)
+            + (float(lg_ceil.data.polygons[lt.polygon_index].center.y) - float(pel.y)) * float(lg_ceil.data.polygons[lt.polygon_index].normal.y)) > 0.015
+    ]
+    bvh_tp_c = _BVH_M.FromPolygons([v.co[:] for v in tp_ceil.data.vertices], tp_out_tris, all_triangles=True) if tp_out_tris else None
+    bvh_lg_c = _BVH_M.FromPolygons([v.co[:] for v in lg_ceil.data.vertices], lg_out_tris, all_triangles=True) if lg_out_tris else None
 
     def _make_skirt(name: str, nu: int, nv: int, paint_pin: bool):
         bm = bmesh.new(); uv_l = bm.loops.layers.uv.new('UVMap'); rings = []
         ctr_top = Vector((*gp.spine_center(z_top, jpos), z_top))
-        # Sample smooth convex/monotonic hip perimeter at `z_top` & `pel.z - 0.04` so skirt hangs STRAIGHT under gravity!
         r_hip = []
         for c in range(nu):
             ang = 2.0 * math.pi * c / float(nu)
-            p_hi = pk._sample_cyl(bvh_t, ctr_top, ang, 0.008, 0.12, 0.34)
-            p_mid = pk._sample_cyl(bvh_t, Vector((ctr_top.x, ctr_top.y, float(pel.z) - 0.04)), ang, 0.010, 0.13, 0.36)
-            r_hip.append(max(math.hypot(p_hi.x - ctr_top.x, p_hi.y - ctr_top.y), math.hypot(p_mid.x - ctr_top.x, p_mid.y - ctr_top.y)))
+            p_hi = pk._sample_cyl(bvh_t, ctr_top, ang, 0.0038, 0.10, 0.34)
+            p_mid = pk._sample_cyl(bvh_t, Vector((ctr_top.x, ctr_top.y, float(pel.z) - 0.08)), ang, 0.0040, 0.10, 0.34)
+            r_hip.append(0.5 * (math.hypot(p_hi.x - ctr_top.x, p_hi.y - ctr_top.y) + math.hypot(p_mid.x - ctr_top.x, p_mid.y - ctr_top.y)))
         for _ in range(6):
             r_hip = [0.5 * r_hip[k] + 0.25 * r_hip[(k - 1) % nu] + 0.25 * r_hip[(k + 1) % nu] for k in range(nu)]
-        for r in range(nv + 1):
+        # Iterate TOP-DOWN (`nv -> 0`) with monotonic inward radial clamping (`rr <= prev_rr[c] - 0.0012`) so when
+        # `bvh_lg_c` misses below `LegPlateSabatons`, the bottom hem NEVER pops forward into a horizontal floating bar!
+        rows_rev = []
+        prev_rr = [99.0] * nu
+        for r in range(nv, -1, -1):
             tv = r / float(nv)  # 0 at bottom, 1 at top
             row = []
-            # Compute flat anterior tangent Y at anterior hip crests (`ang ~ -0.30*pi` & `-0.70*pi`) so front groin apron hangs flat!
-            y_ant_flat = min(
-                ctr_top.y + (r_hip[int(round(nu * 0.68)) % nu] + 0.008 * (1.0 - tv)) * math.sin(-0.64 * math.pi),
-                ctr_top.y + (r_hip[int(round(nu * 0.82)) % nu] + 0.008 * (1.0 - tv)) * math.sin(-0.36 * math.pi),
-            )
             for c in range(nu):
                 ang = 2.0 * math.pi * c / float(nu)
-                z_b_ang = z_bot + max(0.0, math.sin(ang)) * (torso_len * 0.14)
+                front_arch = max(0.0, -math.sin(ang)) ** 1.3
+                z_b_ang = z_bot + max(0.0, math.sin(ang)) * (torso_len * 0.14) - front_arch * 0.016
                 z = z_b_ang + (z_top - z_b_ang) * tv
-                rr = r_hip[c] + 0.008 * (1.0 - tv) - max(0.0, math.sin(ang)) * 0.006 * (1.0 - tv)
-                px_m, py_m = ctr_top.x + rr * math.cos(ang), ctr_top.y + rr * math.sin(ang)
-                if math.sin(ang) < -0.55:
-                    w_fl = min(max((-math.sin(ang) - 0.55) / 0.42, 0.0), 1.0) * (0.35 + 0.65 * (1.0 - tv))
-                    py_m = py_m * (1.0 - w_fl) + max(py_m, y_ant_flat + 0.004) * w_fl
-                row.append(bm.verts.new(Vector((px_m, py_m, z))))
-            rings.append(row)
+                rdir = Vector((math.cos(ang), math.sin(ang), 0.0))
+                c_z = Vector((ctr_top.x, ctr_top.y, z))
+                p_bz = pk._sample_cyl(bvh_t, c_z, ang, 0.0035, 0.08, 0.34)
+                r_bz = math.hypot(p_bz.x - ctr_top.x, p_bz.y - ctr_top.y)
+                rr = (min(r_hip[c], r_bz + 0.0035) - 0.006 * (1.0 - tv)) if math.sin(ang) < -0.10 else (r_hip[c] - 0.005 * (1.0 - tv) - 0.0035 * tv)
+                # Clamp strictly BEHIND both `TorsoPlate` fauld/tassets AND `LegPlateSabatons`'s sculpted silver groin mail!
+                for bvh_cl, clr_cl in ((bvh_tp_c, 0.0075), (bvh_lg_c, 0.0065)):
+                    if bvh_cl is not None:
+                        h_cl = bvh_cl.ray_cast(c_z + rdir * 0.42, -rdir, 0.40)[0]
+                        if h_cl is not None:
+                            r_ceil = float((h_cl - c_z).dot(rdir)) - clr_cl
+                            if rr > r_ceil and r_ceil > 0.060:
+                                rr = r_ceil
+                if r < nv:
+                    rr = min(rr, max(0.055, prev_rr[c] - 0.0012))
+                prev_rr[c] = rr
+                p_cand = c_z + rdir * rr
+                row.append(bm.verts.new(p_cand))
+            rows_rev.append(row)
+        rings = list(reversed(rows_rev))
         for r in range(nv):
             for c in range(nu):
                 c1 = (c + 1) % nu; f = bm.faces.new((rings[r][c], rings[r][c1], rings[r + 1][c1], rings[r + 1][c])); f.smooth = True
-                for lp, uvc in zip(f.loops, ((c / nu * 4.5, r / nv), ((c + 1) / nu * 4.5, r / nv), ((c + 1) / nu * 4.5, (r + 1) / nv), (c / nu * 4.5, (r + 1) / nv))):
+                for lp, uvc in zip(f.loops, ((c / nu * 2.4, r / nv * 0.9), ((c + 1) / nu * 2.4, r / nv * 0.9), ((c + 1) / nu * 2.4, (r + 1) / nv * 0.9), (c / nu * 2.4, (r + 1) / nv * 0.9))):
                     lp[uv_l].uv = uvc
-        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.update()
+        # Explicitly orient open-cylinder normals radially OUTWARD (never `recalc_face_normals` on an open tube!)
+        bm.normal_update()
+        for f_o in bm.faces:
+            fc_o = f_o.calc_center_median()
+            rad_o = Vector((float(fc_o.x) - float(ctr_top.x), float(fc_o.y) - float(ctr_top.y), 0.0))
+            if rad_o.length > 1e-4 and float(f_o.normal.dot(rad_o)) < 0.0:
+                f_o.normal_flip()
+        bm.normal_update(); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.update()
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); o.data.materials.append(_fresh_mat('MI_p01_Chainmail'))
         if paint_pin:
             ca = o.data.color_attributes.new(name='MaxDistance', type='BYTE_COLOR', domain='CORNER')
@@ -324,10 +368,22 @@ def _build_chainmail_skirt_pair(b_posed, rig, b_master, jpos: dict[str, Vector],
                     md = min(max((z_top - 0.03 - float(o.data.vertices[o.data.loops[li].vertex_index].co.z)) / max(z_top - z_bot - 0.03, 1e-4), 0.0), 1.0)
                     ca.data[li].color = (md, md, md, 1.0)
         wc.skin_ue5_garment(o, b_posed, rig, jpos, mode='legs_pair', smooth_iters=12)
-        wc.transfer_multibuild_morphs_from_body(o, b_master, rigid_mode=True, clearance_m=0.010)
+        wc.transfer_multibuild_morphs_from_body(o, b_master, rigid_mode=True, clearance_m=0.0040)
+        # Drop center front arch cleanly lower on F100 builds so the inner-thigh crotch gap is 100% sealed with bright steel mail!
+        if o.data.shape_keys is not None:
+            b_mk = o.data.shape_keys.key_blocks['Basis']
+            for bn_m in ('M000_F100', 'M050_F100', 'M100_F100'):
+                if (kb_m := o.data.shape_keys.key_blocks.get(bn_m)) is not None:
+                    for iv_m, pt_mb in enumerate(b_mk.data):
+                        if float(pt_mb.co.y) < float(pel.y) - 0.02 and abs(float(pt_mb.co.x) - float(pel.x)) < 0.14:
+                            w_bot = min(max((z_top - float(pt_mb.co.z)) / max(z_top - z_bot, 0.05), 0.0), 1.0)
+                            kb_m.data[iv_m].co.z -= 0.042 * (w_bot ** 1.1)
+                            # Keep F100 mail skirt snug behind `LegPlateSabatons` (never jutting out in front!)
+                            kb_m.data[iv_m].co.y += 0.015 * (1.0 - 0.35 * w_bot)
         return o
 
     sim_m, ren_m = _make_skirt('SK_p01_MailSkirtSim', 30, 10, True), _make_skirt('SK_p01_MailSkirtRender', 48, 16, False)
+    bpy.data.objects.remove(tp_ceil, do_unlink=True); bpy.data.objects.remove(lg_ceil, do_unlink=True)
     wc.export_ue5_skeletal_fbx([sim_m], rig, out_dir / 'SK_p01_MailSkirtSim.fbx', body_obj=b_master)
     wc.export_ue5_skeletal_fbx([ren_m], rig, out_dir / 'SK_p01_MailSkirtRender.fbx', body_obj=b_master)
     out = {'simTris': _tri_count(sim_m), 'renderTris': _tri_count(ren_m), 'simFbx': (out_dir / 'SK_p01_MailSkirtSim.fbx').as_posix(), 'renderFbx': (out_dir / 'SK_p01_MailSkirtRender.fbx').as_posix()}
@@ -343,11 +399,11 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
         compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0},
     )
     neck, pel = jpos['neck_01'], jpos['pelvis']; torso_len = float(neck.z - pel.z)
-    mail_cloth_rec = _build_chainmail_skirt_pair(b_posed, rig, b_master, jpos, out_dir)
+    mail_cloth_rec = _build_chainmail_skirt_pair(b_posed, rig, b_master, jpos, out_dir, gate1_dir=gate1_dir)
     skip_k = ('head', 'hand_', 'wrist_', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal')
-    # Stop arming doublet/hose cleanly at mid-upper-thigh (`thigh_l.z - 0.14`, inside steel cuisses/tassets)
-    # since `SK_p01_LegPlateSabatons` encloses 100% of thighs, back-of-knees, shins & feet -> ZERO pale-grey instep poke!
-    z_min_d = max(0.002, float(jpos['thigh_l'].z) - 0.14)
+    # Stop arming doublet cleanly ABOVE the waist fauld/tassets (`pel.z + 0.04`) so it NEVER pokes through the tassets,
+    # waist fauld, or crotch (`SK_p01_TorsoPlate` + `SK_p01_LegPlateSabatons` sculpted groin mail + `MailSkirtRender` seal waist/groin!)
+    z_min_d = max(0.002, float(pel.z) + 0.04)
     doublet = ak._make_exact_preskinned_body_liner(
         b_posed, rig, name='SK_p01_ArmingDoubletMail',
         bone_filter=lambda bn: not any(k in bn.lower() for k in skip_k),
@@ -377,24 +433,12 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
     # rising cleanly up into rear helm nape (`neck.z+5.0 cm`) & front chin bevor (`neck.z+4.4 cm`) -> 0 nape/throat skin!
     nk_v0 = len(doublet.data.vertices)
     if head_obj_d is not None:
-        # Cover 100% of `SK_HumanMale_Head_LOD0` trapezius/acromion (`|x|<=26cm`, charcoal cloth outer + crisp tight chainmail throat!) -> ZERO shoulder skin & ZERO silver chest rags!
+        # Full 360° riveted chainmail neck aventail/standard rising cleanly into chin bevor (`neck.z + 0.058`) and
+        # draping cleanly over clavicles beneath the steel gorget (`|x| <= 11.2 cm`) -> ZERO bare throat or clavicle skin!
         o_nk = am.build_head_trapezius_collar(
-            head_obj_d, rig, jpos, list(doublet.data.materials), name='_p01_nape_collar', slot_idx=0,
-            uv_center=(0.5, 0.5), uv_span=0.38, z_rear_max=float(neck.z) + 0.055, z_front_max=float(neck.z) + 0.028, offset_m=0.0095, max_abs_x=0.260,
+            head_obj_d, rig, jpos, list(doublet.data.materials), name='_p01_nape_collar', slot_idx=1,
+            uv_center=(0.5, 0.5), uv_span=0.38, z_rear_max=float(neck.z) + 0.056, z_front_max=float(neck.z) + 0.058, offset_m=0.0085, max_abs_x=0.112,
         )
-        bm_nk = bmesh.new(); bm_nk.from_mesh(o_nk.data); bm_nk.normal_update()
-        # Overlap lower/outer collar boundary +2.0 cm past Head/Body seam onto shoulders -> 0 seam slit in OpenVisor/SplitLunge/DeepSquat!
-        for vn_p in bm_nk.verts:
-            if float(vn_p.co.y) > float(neck.y) + 0.005:
-                vn_p.co += vn_p.normal * 0.0065
-            if vn_p.is_boundary and float(vn_p.co.z) < float(neck.z) - 0.015:
-                od = Vector((float(vn_p.co.x) - float(pel.x), float(vn_p.co.y) - float(pel.y), -0.09))
-                if od.length > 1e-4:
-                    vn_p.co += od.normalized() * 0.022 + vn_p.normal * 0.004
-        bm_nk.normal_update(); bm_nk.to_mesh(o_nk.data); bm_nk.free(); o_nk.data.update()
-        for fp_n in o_nk.data.polygons:
-            if abs(fp_n.center.x - float(pel.x)) < 0.092 and fp_n.center.z > float(neck.z) - 0.068:
-                fp_n.material_index = 1
         ak._join_preserving_weights(doublet, o_nk)
     ua_l, ua_r, la_l, la_r, ca_l, ca_r = jpos['upperarm_l'], jpos['upperarm_r'], jpos['lowerarm_l'], jpos['lowerarm_r'], jpos['calf_l'], jpos['calf_r']
     voider = ak._make_exact_preskinned_body_liner(
@@ -407,8 +451,7 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
     keep_v = {
         f for f in bm_v.faces
         if (
-            ((neck.z - 0.070) <= f.calc_center_median().z <= (neck.z - 0.015) and abs(f.calc_center_median().x - pel.x) < 0.088)
-            or ((pel.z - torso_len * 0.28) <= f.calc_center_median().z <= (pel.z + 0.06) and abs(f.calc_center_median().x - pel.x) < 0.21)
+            ((neck.z - 0.080) <= f.calc_center_median().z <= (neck.z - 0.015) and abs(f.calc_center_median().x - pel.x) < 0.125)
             or (min((f.calc_center_median() - ua_l).length, (f.calc_center_median() - ua_r).length) < 0.105 and (float(ua_l.z) - 0.135) < f.calc_center_median().z < (float(ua_l.z) + 0.025) and abs(f.calc_center_median().x - pel.x) < abs(float(ua_l.x) - pel.x) + 0.035)
             or (min((f.calc_center_median() - la_l).length, (f.calc_center_median() - la_r).length) < 0.055 and f.calc_center_median().y < float(la_l.y) - 0.010)
         )
@@ -422,9 +465,20 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
     # Tuck `SK_p01_ArmingDoubletMail` strictly `-5 mm` INSIDE `p01_torso` & `p01_legs` ONLY where steel plates exist,
     # keeping exposed throat standard AND armpit mail voiders cleanly seated outside the torso armhole!
     from mathutils.bvhtree import BVHTree
+    sc_v10_d = 2.0762 / 2.0319
     tp_ref, _ = _load_gate1_p01('p01_torso', '_p01_torso_tuck_ref', gate1_dir)
-    du.clear_mesh_outside_surface(tp_ref, b_posed, min_clearance_m=0.0032, max_search_m=0.040, smooth_iters=2)
+    for vt_d in tp_ref.data.vertices:
+        p = vt_d.co * sc_v10_d; p.y += 0.008; p.z -= 0.006; vt_d.co = p
+    tp_ref.data.update()
     lg_ref, _ = _load_gate1_p01('p01_legs', '_p01_legs_tuck_ref', gate1_dir)
+    for vl_d in lg_ref.data.vertices:
+        p = vl_d.co * sc_v10_d
+        w_st = min(max((float(pel.z) - 0.18 - float(p.z)) / max(float(pel.z) - 0.30, 0.40), 0.0), 1.0)
+        if abs(float(p.x) - float(pel.x)) > 0.02:
+            p.x += (0.012 if float(p.x) >= float(pel.x) else -0.012) * w_st
+        p.y += 0.008
+        vl_d.co = p
+    lg_ref.data.update()
     for ref_p in (tp_ref, lg_ref):
         ref_p.data.calc_loop_triangles()
         p_out_tris = [
@@ -441,38 +495,72 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
                 if min((vd.co - ua_l).length, (vd.co - ua_r).length) < 0.095 and (float(ua_l.z) - 0.125) < float(vd.co.z) < (float(ua_l.z) + 0.015):
                     continue
                 loc_p, nrm_p, _, d_p = bvh_p.find_nearest(vd.co[:])
-                if loc_p is not None and nrm_p is not None and d_p < 0.036:
-                    sd_p = float((vd.co - loc_p).dot(nrm_p))
-                    if sd_p > -0.0050:
-                        vd.co -= nrm_p * (sd_p + 0.0052)
+                if loc_p is not None and nrm_p is not None and d_p < 0.032:
+                    # Tuck STRICTLY INWARD (rad_d . nrm_p > 0.20, max 18 mm!) so an open plate rim NEVER launches a doublet vertex outward into a horizontal needle spike!
+                    rad_d = Vector((float(vd.co.x) - float(pel.x), float(vd.co.y) - float(pel.y), 0.0))
+                    if rad_d.length > 1e-4 and float(nrm_p.dot(rad_d.normalized())) > 0.20:
+                        sd_p = float((vd.co - loc_p).dot(nrm_p))
+                        if sd_p > -0.0050:
+                            shift_d = min(sd_p + 0.0052, 0.018)
+                            vd.co -= nrm_p * shift_d
                 if ref_p is tp_ref and float(pel.z) + 0.25 < float(vd.co.z) < float(neck.z) - 0.055 and float(vd.co.y) > float(pel.y) + 0.015:
                     hit_bk = bvh_p.ray_cast(Vector((vd.co.x, float(pel.y), vd.co.z)), Vector((0.0, 1.0, 0.0)), 0.35)[0]
                     if hit_bk is not None and float(vd.co.y) > float(hit_bk.y) - 0.0048:
                         vd.co.y = float(hit_bk.y) - 0.0048
         bpy.data.objects.remove(ref_p, do_unlink=True)
-    # Re-enforce `>= 8.5 mm` uncompressed shoulder/deltoid & `>= 8.2 mm` head clearance AFTER tucking -> 0 peach shoulder skin in OpenVisor/SplitLunge/DeepSquat!
-    du.clear_mesh_outside_surface(doublet, b_posed, min_clearance_m=0.0058, max_search_m=0.065, smooth_iters=2)
-    du.clear_mesh_outside_surface(doublet, b_master, min_clearance_m=0.0085, max_search_m=0.075, smooth_iters=2, z_bounds=(float(ua_l.z) - 0.09, float(neck.z) + 0.04))
-    if head_obj_d is not None:
-        du.clear_mesh_outside_surface(doublet, head_obj_d, min_clearance_m=0.0082, max_search_m=0.065, smooth_iters=2, z_bounds=(float(neck.z) - 0.16, float(jpos['head'].z) + 0.04))
+    # Clear doublet + chainmail neck collar seamlessly outside watertight `body+head` (both compressed AND uncompressed
+    # `b_master` around the upper trapezius/clavicle) -> 0 bare clavicle triangles even without compression!
+    bh_dbl = du.make_watertight_body_head_proxy(b_posed, head_obj_d, name='_p01_dbl_bh')
+    du.clear_mesh_outside_surface(doublet, bh_dbl, min_clearance_m=0.0072, max_search_m=0.055, smooth_iters=2)
+    bpy.data.objects.remove(bh_dbl, do_unlink=True)
+    bh_dbl_raw = du.make_watertight_body_head_proxy(b_master, head_obj_d, name='_p01_dbl_bh_raw')
+    du.clear_mesh_outside_surface(doublet, bh_dbl_raw, min_clearance_m=0.0095, max_search_m=0.035, smooth_iters=1, z_bounds=(float(neck.z) - 0.085, float(neck.z) + 0.08))
+    bpy.data.objects.remove(bh_dbl_raw, do_unlink=True)
     doublet.data.update()
     slot_cnt = {i: sum(1 for p in doublet.data.polygons if p.material_index == i) for i in range(len(doublet.data.materials))}
     uv_audit = ah.pack_clean_non_overlapping_uvs(doublet, max_islands=48)
     twill_macro = Path(r'C:\dev\Art\OpenLegend-art\2026-11-25-garment-authoring-proof\archive-v4\refs\g03-setB\g03-setB-macro.png')
-    doublet_maps = wc.bake_pbr_set_from_swatch(doublet, tex_dir, 'p01_ArmingDoublet', base_srgb=(0.27, 0.275, 0.29), roughness=0.86, macro_path=twill_macro, macro_crop=(0.05, 0.08, 0.68), normal_gain=2.4, ao_floor=0.66, res=1024)
+    # Deep charcoal quilted gambeson/coif liner (`(0.11, 0.115, 0.125)`) so `SK_p01_HelmOpen` face-opening rim & under-armor
+    # read rich dark charcoal cloth/leather instead of bright pale-grey/white!
+    doublet_maps = wc.bake_pbr_set_from_swatch(doublet, tex_dir, 'p01_ArmingDoublet', base_srgb=(0.11, 0.115, 0.125), roughness=0.88, macro_path=twill_macro, macro_crop=(0.05, 0.08, 0.68), normal_gain=2.4, ao_floor=0.62, res=1024)
     mail_maps = bake_chainmail_pom_textures(tex_dir, res=1024)
     rh.fold_unposed_helper_weights(doublet, rig, mid_x=float(pel.x))
-    morphs = wc.transfer_multibuild_morphs_from_body(doublet, b_master, clearance_m=0.0055, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0})
+    morphs = wc.transfer_multibuild_morphs_from_body(doublet, b_master, clearance_m=0.0065, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0})
     rh.regularize_morph_deltas(doublet, iters=10)
-    ah.enforce_all_build_body_clearance(doublet, b_master, min_clearance_m=0.0065, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0}, include_basis=True)
-    am.enforce_all_build_head_clearance(doublet, head_obj_d, min_clearance_m=0.0085, z_min=float(neck.z) - 0.16)
-    # Clamp inner-cheek `+Z` ONLY on `M100_F000` (`|x| < 0.088`) so `M100_F100` chainmail neck standard stays outside trapezius!
+    ah.enforce_all_build_body_clearance(doublet, b_master, min_clearance_m=0.0078, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0}, include_basis=True, head_obj=head_obj_d)
     b_dk = doublet.data.shape_keys.key_blocks['Basis']
-    if (kb_d := doublet.data.shape_keys.key_blocks.get('M100_F000')) is not None:
-        for id_v, pt_db in enumerate(b_dk.data):
-            if float(pt_db.co.z) > float(neck.z) - 0.095 and abs(float(pt_db.co.x) - float(pel.x)) < 0.088 and float(kb_d.data[id_v].co.z) > float(pt_db.co.z) + 0.007:
-                kb_d.data[id_v].co.z = float(pt_db.co.z) + 0.007
-    # Tuck F100 doublet inner calves & upper pectoral breastplate strictly beneath steel plates -> ZERO F100 chest/calf poke!
+    # Tuck `SK_p01_ArmingDoubletMail` bottom waist rim (`z < z_min_d + 0.08`, strictly clamped inside steel cuirass!)
+    # AND arms (`|x| > 0.235, z > pel.z + 0.16`) cleanly INSIDE `TorsoPlate` across Basis & ALL morphs -> ZERO hip whiskers!
+    for bn_f in ('Basis', 'M000_F000', 'M100_F000', 'M000_F100', 'M050_F100', 'M100_F100'):
+        if (kb_f := doublet.data.shape_keys.key_blocks.get(bn_f)) is not None:
+            r_cap_w = 0.195 if 'F100' in bn_f else 0.132
+            for id_v, pt_db in enumerate(b_dk.data):
+                p_cur = kb_f.data[id_v].co
+                # First check bottom waist rim (`z < z_min_d + 0.08`, BEFORE arm check -> kills ±0.245 / y=-0.218 waist whisker!)
+                if float(pt_db.co.z) < z_min_d + 0.085 and abs(float(pt_db.co.x) - float(pel.x)) < 0.30:
+                    rad_w = Vector((float(p_cur.x) - float(pel.x), float(p_cur.y) - float(pel.y), 0.0))
+                    if rad_w.length > r_cap_w:
+                        kb_f.data[id_v].co.x = float(pel.x) + rad_w.normalized().x * r_cap_w
+                        kb_f.data[id_v].co.y = float(pel.y) + rad_w.normalized().y * r_cap_w
+                # Tuck sleeves radially inward toward upper/lower arm bone axis (keeps elbow crooks seated cleanly inside steel!)
+                elif abs(float(pt_db.co.x) - float(pel.x)) > 0.235:
+                    sd_da = 'l' if float(pt_db.co.x) >= float(pel.x) else 'r'
+                    ua_da, la_da, ha_da = jpos[f'upperarm_{sd_da}'], jpos[f'lowerarm_{sd_da}'], jpos[f'hand_{sd_da}']
+                    s1 = la_da - ua_da; t1 = min(max(float((p_cur - ua_da).dot(s1) / max(s1.length_squared, 1e-6)), 0.0), 1.0); c1 = ua_da + s1 * t1
+                    s2 = ha_da - la_da; t2 = min(max(float((p_cur - la_da).dot(s2) / max(s2.length_squared, 1e-6)), 0.0), 1.0); c2 = la_da + s2 * t2
+                    ca = c1 if (p_cur - c1).length <= (p_cur - c2).length else c2
+                    rv_a = p_cur - ca
+                    if rv_a.length > 0.025:
+                        kb_f.data[id_v].co = ca + rv_a.normalized() * max(0.022, rv_a.length - (0.014 if 'F100' in bn_f else 0.008))
+                elif 'F100' in bn_f and float(pt_db.co.z) < float(pel.z) + 0.18:
+                    rad_w = Vector((float(p_cur.x) - float(pel.x), float(p_cur.y) - float(pel.y), 0.0))
+                    if rad_w.length > 0.05:
+                        kb_f.data[id_v].co.x -= rad_w.normalized().x * 0.014
+                        kb_f.data[id_v].co.y -= rad_w.normalized().y * 0.014
+                if bn_f == 'Basis':
+                    doublet.data.vertices[id_v].co = kb_f.data[id_v].co.copy()
+    # Tuck F100 doublet inner calves & mid-pectoral chest strictly beneath steel plates — NEVER push the throat/collar
+    # (`z >= neck.z - 0.055`) backward into the neck skin (fixes bare pink throat skin on `5b_plt_M050-F100`/`M100-F100`!)
     for bn_f in ('M050_F100', 'M100_F100'):
         if (kb_f := doublet.data.shape_keys.key_blocks.get(bn_f)) is not None:
             for id_v, pt_db in enumerate(b_dk.data):
@@ -482,8 +570,52 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
                     c_leg = jpos[f'calf_{sd_c}'].lerp(jpos[f'foot_{sd_c}'], min(max((float(ca_l.z) - float(pt_db.co.z)) / max(float(ca_l.z - jpos[f'foot_{sd_c}'].z), 0.1), 0.0), 1.0))
                     rv = Vector((pf.x - c_leg.x, pf.y - c_leg.y, 0.0))
                     if rv.length > 0.025: pf.x -= (rv.x / rv.length) * 0.008; pf.y -= (rv.y / rv.length) * 0.008
-                elif float(pel.z) + 0.14 < float(pt_db.co.z) < float(neck.z) - 0.010 and float(pt_db.co.y) < float(pel.y) + 0.02 and abs(float(pt_db.co.x) - float(pel.x)) < 0.23:
-                    pf.y += 0.032
+                elif float(pel.z) + 0.02 < float(pt_db.co.z) < float(neck.z) - 0.065 and float(pt_db.co.y) < float(pel.y) + 0.02 and abs(float(pt_db.co.x) - float(pel.x)) < 0.25:
+                    pf.y += 0.058
+    # Final post-body-clearance tuck of `SK_p01_ArmingDoubletMail` front pectoral chest (`z in [pel.z + 0.14, neck.z - 0.055]`)
+    # AND inner sleeves strictly `-10 mm` inside `tp_ref` on `Basis` & ALL morphs (kills the two Basis front chest mail
+    # patches AND upper-forearm mail spill while keeping the neck aventail & armpit voiders 100% intact!)
+    tp_chk, _ = _load_gate1_p01('p01_torso', '_p01_tp_post_chk', gate1_dir)
+    for vt_c in tp_chk.data.vertices:
+        p = vt_c.co * sc_v10_d; p.y += 0.008; p.z -= 0.006; vt_c.co = p
+    tp_chk.data.update()
+    tp_chk.data.calc_loop_triangles()
+    tp_chk_tris = [
+        [lt.vertices[0], lt.vertices[1], lt.vertices[2]]
+        for lt in tp_chk.data.loop_triangles
+        if (Vector((tp_chk.data.polygons[lt.polygon_index].center.x - float(pel.x), tp_chk.data.polygons[lt.polygon_index].center.y - float(pel.y), 0.0)).dot(tp_chk.data.polygons[lt.polygon_index].normal) > 0.04)
+        or (abs(float(tp_chk.data.polygons[lt.polygon_index].center.x) - float(pel.x)) > 0.22)
+    ]
+    if tp_chk_tris:
+        bvh_tpc = BVHTree.FromPolygons([v.co[:] for v in tp_chk.data.vertices], tp_chk_tris, all_triangles=True)
+        for id_v, pt_db in enumerate(b_dk.data):
+            zb_d = float(pt_db.co.z)
+            # Keep throat/clavicle standard (`z > neck.z - 0.055`) & armpit voiders (`min_d < 0.092`) untouched!
+            if zb_d > float(neck.z) - 0.055 and abs(float(pt_db.co.x) - float(pel.x)) < 0.115:
+                continue
+            if min((pt_db.co - ua_l).length, (pt_db.co - ua_r).length) < 0.092 and (float(ua_l.z) - 0.120) < zb_d < (float(ua_l.z) + 0.015):
+                continue
+            # Front/side chest tuck via Y-raycast + radial tuck on sleeves
+            if (float(pel.z) + 0.10) < zb_d < (float(neck.z) - 0.050) and float(pt_db.co.y) < float(pel.y) + 0.02 and abs(float(pt_db.co.x) - float(pel.x)) < 0.22:
+                hf_t = bvh_tpc.ray_cast(Vector((pt_db.co.x, -0.55, zb_d)), Vector((0.0, 1.0, 0.0)), 0.65)[0]
+                if hf_t is not None and float(pt_db.co.y) < float(hf_t.y) + 0.012:
+                    dy_in = (float(hf_t.y) + 0.012) - float(pt_db.co.y)
+                    for kb_d in doublet.data.shape_keys.key_blocks:
+                        kb_d.data[id_v].co.y += dy_in
+                    doublet.data.vertices[id_v].co.y += dy_in
+            elif abs(float(pt_db.co.x) - float(pel.x)) > 0.225:
+                sd_ds = 'l' if float(pt_db.co.x) >= float(pel.x) else 'r'
+                ua_ds, la_ds, ha_ds = jpos[f'upperarm_{sd_ds}'], jpos[f'lowerarm_{sd_ds}'], jpos[f'hand_{sd_ds}']
+                s1 = la_ds - ua_ds; t1 = min(max(float((pt_db.co - ua_ds).dot(s1) / max(s1.length_squared, 1e-6)), 0.0), 1.0); c1 = ua_ds + s1 * t1
+                s2 = ha_ds - la_ds; t2 = min(max(float((pt_db.co - la_ds).dot(s2) / max(s2.length_squared, 1e-6)), 0.0), 1.0); c2 = la_ds + s2 * t2
+                ca = c1 if (pt_db.co - c1).length <= (pt_db.co - c2).length else c2
+                rv_s = pt_db.co - ca
+                if rv_s.length > 0.024:
+                    pull_s = rv_s.normalized() * 0.011
+                    for kb_d in doublet.data.shape_keys.key_blocks:
+                        kb_d.data[id_v].co -= pull_s
+                    doublet.data.vertices[id_v].co -= pull_s
+    bpy.data.objects.remove(tp_chk, do_unlink=True)
     wc.export_ue5_static_fbx(cp, out_dir / 'SM_p01_Doublet_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([doublet], rig, out_dir / 'SK_p01_ArmingDoubletMail.fbx', body_obj=b_master)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'p01_arming_doublet_mail.blend'))
     return {'tris': _tri_count(doublet), 'materialSlots': [m.name for m in doublet.data.materials], 'slotPolyCounts': slot_cnt, 'chainmailVoiders': ['throat', 'armpits', 'inner_elbows', 'groin_and_back_knee'], 'morphs': morphs, 'uvAudit': uv_audit, 'maps': {'doublet': doublet_maps, 'chainmail': mail_maps}, 'mailCloth': mail_cloth_rec, 'fbx': (out_dir / 'SK_p01_ArmingDoubletMail.fbx').as_posix(), 'clipProxy': (out_dir / 'SM_p01_Doublet_ClipProxy.fbx').as_posix()}
@@ -508,25 +640,33 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     phat_path = out_dir / 'plate_phat_spec.json'; phat_path.write_text(json.dumps(phat_spec, indent=2) + '\n', encoding='utf-8')
 
     torso, _ = _load_gate1_p01('p01_torso', 'SK_p01_TorsoPlate', gate1_dir)
-    _remove_tiny_fragments(torso, min_faces=2)
-    # Planar-bisect gorget top cleanly (`z <= neck.z - 0.028`, ZERO folded sawtooth teeth!), fair collar, & Taubin-fair forged steel!
+    _remove_tiny_fragments(torso, min_faces=18)
+    # Rigidly register crisp `p01_torso_gate1` from V7 (203.19 cm) to V10 (207.62 cm) — preserving 100% razor-sharp
+    # Gothic pauldrons, flared elbow couters, stepped waist faulds, crisp backplate X-straps & intact steel gorget!
+    sc_v10_p = 2.0762 / 2.0319
+    for vt_r in torso.data.vertices:
+        p = vt_r.co * sc_v10_p
+        p.y += 0.008
+        p.z -= 0.006
+        vt_r.co = p
+    torso.data.update()
+    # Keep `p01_torso_gate1`'s intact gorget up to `neck.z - 0.004` (ZERO open clavicle gap beneath Open Helm!)
     bm_gt = bmesh.new(); bm_gt.from_mesh(torso.data)
-    bmesh.ops.bisect_plane(bm_gt, geom=list(bm_gt.verts) + list(bm_gt.edges) + list(bm_gt.faces), dist=1e-5, plane_co=Vector((float(pel.x), float(pel.y), float(neck.z) - 0.028)), plane_no=Vector((0.0, 0.0, 1.0)), clear_outer=True)
-    for vt_p in bm_gt.verts:
-        if float(vt_p.co.y) > float(pel.y) + 0.025 and float(vt_p.co.z) < float(pel.z) + 0.045 and abs(float(vt_p.co.x) - float(pel.x)) < 0.21:
-            wc_b = min(max((float(pel.z) + 0.045 - float(vt_p.co.z)) / 0.12, 0.0), 1.0)
-            vt_p.co.z -= 0.032 * wc_b
+    bmesh.ops.bisect_plane(bm_gt, geom=list(bm_gt.verts) + list(bm_gt.edges) + list(bm_gt.faces), dist=1e-5, plane_co=Vector((float(pel.x), float(pel.y), float(neck.z) - 0.004)), plane_no=Vector((0.0, 0.0, 1.0)), clear_outer=True)
     bm_gt.normal_update(); bm_gt.to_mesh(torso.data); bm_gt.free(); torso.data.update()
-    import ue5_wayfarer_maps as _wm_p
-    _wm_p.fair_collar_rim(torso, float(neck.z) - 0.065, iters=24)
-    ah.taubin_fair_surface(torso, iters=32, lam=0.50, mu=-0.52)
-    du.clear_mesh_outside_surface(torso, b_posed, min_clearance_m=0.0110, max_search_m=0.080, smooth_iters=2)
-    du.clear_mesh_outside_surface(torso, b_posed, min_clearance_m=0.0145, max_search_m=0.085, smooth_iters=2, z_bounds=(float(ua_l.z) - 0.08, float(neck.z) + 0.02))
-    if head_obj_t is not None:
-        du.clear_mesh_outside_surface(torso, head_obj_t, min_clearance_m=0.0145, max_search_m=0.065, smooth_iters=2, z_bounds=(float(ua_l.z) - 0.08, float(neck.z) + 0.02))
+    # Clear ONLY the ~2% strictly penetrating Basis vertices (`smooth_iters=0`, NO `taubin_fair_surface`!):
+    # Check BOTH compressed `b_posed` AND uncompressed `b_master` over front chest/clavicle so ZERO peach pectoral/clavicle
+    # speck shows on `M050-F000` even without Mutable body-clip proxy, while keeping 100% crisp steel geometry!
+    bh_tp = du.make_watertight_body_head_proxy(b_posed, head_obj_t, name='_p01_torso_bh')
+    du.clear_mesh_outside_surface(torso, bh_tp, min_clearance_m=0.0020, max_search_m=0.032, smooth_iters=0, max_push_m=0.014)
+    du.clear_mesh_outside_surface(torso, bh_tp, min_clearance_m=0.0052, max_search_m=0.022, smooth_iters=0, z_bounds=(float(pel.z) + 0.25, float(neck.z) + 0.02), max_push_m=0.010)
+    bpy.data.objects.remove(bh_tp, do_unlink=True)
+    bh_tp_raw = du.make_watertight_body_head_proxy(b_master, head_obj_t, name='_p01_torso_bh_raw')
+    du.clear_mesh_outside_surface(torso, bh_tp_raw, min_clearance_m=0.0052, max_search_m=0.022, smooth_iters=0, z_bounds=(float(pel.z) + 0.25, float(neck.z) + 0.02), max_push_m=0.012)
+    bpy.data.objects.remove(bh_tp_raw, do_unlink=True)
     maps_t = am.export_gate1_direct_maps('p01', 'p01_torso', tex_dir, 'p01_Torso', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(torso, 'MI_p01_TorsoSteel', maps_t)
-    _crisp_plate_normals_and_flutes(torso, maps=maps_t, disp_m=0.0, sharp_deg=64.0)
+    _crisp_plate_normals_and_flutes(torso, maps=maps_t, disp_m=0.0, sharp_deg=42.0)
     uv_t = garment_bake.check_contiguous_uv_charts(torso, max_islands=48, min_fill=0.45)
     armor_rig.skin_armor_piece(torso, b_posed, rig, jpos, 'decoupled_torso_sleeves_plate')
     torso.matrix_parent_inverse = rig.matrix_world.inverted()
@@ -550,44 +690,59 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                 vg_th_s.add([vt_w.index], 1.0 - w_p_tgt, 'REPLACE')
     morphs_t = wc.transfer_multibuild_morphs_from_body(torso, b_master, rigid_mode=False, clearance_m=0.0100, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0})
     _apply_plate_f100_drape_and_gorget_clamp(torso, jpos)
-    rh.regularize_morph_deltas(torso, iters=48, strain_threshold=1.18)
+    rh.regularize_morph_deltas(torso, iters=64, strain_threshold=1.15)
+    # Protect `Basis` 100% from doublet blowout & smoothing (`include_basis=False, smooth_iters=0`!) so hard-surface
+    # Gothic pauldrons, elbow couters, stepped waist faulds, and backplate X-straps NEVER melt into clay tubes!
+    arm_v_ids = [i for i, pt in enumerate(torso.data.shape_keys.key_blocks['Basis'].data) if abs(float(pt.co.x) - float(pel.x)) > 0.235]
+    def _clear_torso_only_outside_doublet(host_d, min_clr_d: float, z_b_d: tuple[float, float], sm_d: int):
+        saved_arms = {kb.name: {i: kb.data[i].co.copy() for i in arm_v_ids} for kb in torso.data.shape_keys.key_blocks}
+        ah.clear_morphs_outside_host(torso, host_d, min_clr=min_clr_d, z_bounds=z_b_d, include_basis=False, smooth_iters=0)
+        for kb in torso.data.shape_keys.key_blocks:
+            if kb.name == 'Basis':
+                continue
+            for i, co_a in saved_arms[kb.name].items():
+                kb.data[i].co = co_a
+
     host_dbl_t = _load_host_blend(out_dir / 'p01_arming_doublet_mail.blend', 'SK_p01_ArmingDoubletMail')
     if host_dbl_t is not None:
-        ah.clear_morphs_outside_host(torso, host_dbl_t, min_clr=0.0072, z_bounds=(float(pel.z) - 0.16, float(neck.z) - 0.048), include_basis=True, smooth_iters=3)
+        _clear_torso_only_outside_doublet(host_dbl_t, 0.0055, (float(pel.z) - 0.16, float(neck.z) - 0.048), 0)
         bpy.data.objects.remove(host_dbl_t, do_unlink=True)
-    ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0135, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0}, smooth_iters=4)
-    # Outward-only convex steel fairing on F100 dome (`44` passes -> rigid domed Gothic cuirass, 0 horizontal belly-fat crease!)
-    ah.fair_outward_convex_morphs(torso, (float(pel.x), float(pel.y)), ('M000_F100', 'M050_F100', 'M100_F100'), (float(pel.z) - 0.16, float(neck.z) - 0.05), max_abs_x=sh_span * 0.50, iters=44)
-    # Re-clear upper cuirass & gorget over `SK_p01_ArmingDoubletMail` AFTER F100 fairing (`z <= neck.z + 0.01`, `13.5 mm`) -> ZERO gorget/F100 mail bleed!
+    ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0085, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0}, include_basis=False, smooth_iters=0, head_obj=head_obj_t)
+    # Smooth low-frequency convex forged-steel dome fairing on F100 cuirass ONLY (`Basis` stays 100% crisp!)
+    ah.fair_outward_convex_morphs(torso, (float(pel.x), float(pel.y)), ('M000_F100', 'M050_F100', 'M100_F100'), (float(pel.z) - 0.04, float(neck.z) - 0.04), max_abs_x=sh_span * 0.50, iters=32)
     host_dbl_t2 = _load_host_blend(out_dir / 'p01_arming_doublet_mail.blend', 'SK_p01_ArmingDoubletMail')
     if host_dbl_t2 is not None:
-        ah.clear_morphs_outside_host(torso, host_dbl_t2, min_clr=0.0135, z_bounds=(float(pel.z) - 0.16, float(neck.z) + 0.01), include_basis=True, smooth_iters=3)
+        _clear_torso_only_outside_doublet(host_dbl_t2, 0.0085, (float(pel.z) - 0.16, float(neck.z) - 0.025), 0)
         bpy.data.objects.remove(host_dbl_t2, do_unlink=True)
-    # Clear head/trapezius across ALL builds -> ZERO bare trapezius skin on `PLATE M100-F100`!
-    am.enforce_all_build_head_clearance(torso, head_obj_t, min_clearance_m=0.0115, z_min=float(neck.z) - 0.14)
     base_tp = torso.data.shape_keys.key_blocks['Basis']
-    if (kb_m1 := torso.data.shape_keys.key_blocks.get('M100_F000')) is not None:
-        for iv_g, pt_b in enumerate(base_tp.data):
-            if float(pt_b.co.z) > float(neck.z) - 0.095 and abs(float(pt_b.co.x) - float(pel.x)) < 0.165 and float(kb_m1.data[iv_g].co.z) > float(pt_b.co.z):
-                kb_m1.data[iv_g].co.z = float(pt_b.co.z)
-    # Non-destructive all-build inner-wall BVH clamp + F100 outward-only upper-chest crater pop + symmetric hip tassets!
-    # Preserves 100% of `94461524`'s crisp `Basis` outer breastplate sculpt while eliminating ALL `M100_F100` chest
-    # craters (`117` inverted chest polys at `x=-0.16, z=1.53`), asymmetric `+X` tasset tuck (`-144` vs `-268`), and
-    # stretched tasset-rim spikes (`7.7 cm` edges caused by pulling thin tasset inner walls `16 mm` inward)!
+    # Non-destructive all-build inner-wall BVH clamp (using local arm-bone axis on sleeves/elbows so medial outer arm
+    # steel stays 100% intact while strictly interior double-wall arm/elbow shards tuck `-5.2 mm` behind outer couters!)
     from mathutils.bvhtree import BVHTree as _BVH_T
+    ua_rt, la_lt, la_rt, ha_lt, ha_rt = jpos['upperarm_r'], jpos['lowerarm_l'], jpos['lowerarm_r'], jpos['hand_l'], jpos['hand_r']
+    def _plate_outward_dot(c_pt: Vector, n_pt: Vector) -> float:
+        if abs(float(c_pt.x) - float(pel.x)) > 0.225 and float(c_pt.z) > float(pel.z) + 0.14:
+            is_l = float(c_pt.x) >= float(pel.x)
+            ua_a, la_a, ha_a = (ua_l, la_lt, ha_lt) if is_l else (ua_rt, la_rt, ha_rt)
+            s1 = la_a - ua_a; t1 = min(max(float((c_pt - ua_a).dot(s1) / max(s1.length_squared, 1e-6)), 0.0), 1.0); c1 = ua_a + s1 * t1
+            s2 = ha_a - la_a; t2 = min(max(float((c_pt - la_a).dot(s2) / max(s2.length_squared, 1e-6)), 0.0), 1.0); c2 = la_a + s2 * t2
+            ca = c1 if (c_pt - c1).length <= (c_pt - c2).length else c2
+            rad_a = c_pt - ca
+            return float(rad_a.normalized().dot(n_pt)) if rad_a.length > 1e-4 else 1.0
+        return (float(c_pt.x) - float(pel.x)) * float(n_pt.x) + (float(c_pt.y) - float(pel.y)) * float(n_pt.y)
+
     torso.data.calc_loop_triangles()
     v_has_out: set[int] = set()
     v_has_in: set[int] = set()
     t_out_tris: list[list[int]] = []
     for p_t in torso.data.polygons:
-        rd_t = (float(p_t.center.x) - float(pel.x)) * float(p_t.normal.x) + (float(p_t.center.y) - float(pel.y)) * float(p_t.normal.y)
+        rd_t = _plate_outward_dot(p_t.center, p_t.normal)
         if rd_t >= -0.005:
             v_has_out.update(p_t.vertices)
         else:
             v_has_in.update(p_t.vertices)
     for lt_t in torso.data.loop_triangles:
         p_t = torso.data.polygons[lt_t.polygon_index]
-        rd_t = (float(p_t.center.x) - float(pel.x)) * float(p_t.normal.x) + (float(p_t.center.y) - float(pel.y)) * float(p_t.normal.y)
+        rd_t = _plate_outward_dot(p_t.center, p_t.normal)
         if rd_t > 0.015:
             t_out_tris.append([lt_t.vertices[0], lt_t.vertices[1], lt_t.vertices[2]])
     # Build vertex adjacency on `torso` for outward-only convex fairing on `F100` front chest craters (`x=-0.16, z=1.53`)
@@ -660,47 +815,69 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                             p_tv.x = float(pel.x) + (p_tv.x - float(pel.x)) * sc_r
                             p_tv.y = float(pel.y) + (p_tv.y - float(pel.y)) * sc_r
     inner_wall_vs = sorted(v_has_in - v_has_out)
+    # Identify bottom-rim boundary vertices on hanging tassets so thin tasset inner walls tuck cleanly `-4.5 mm` behind
+    # outer tassets (ZERO dark inner-wall blotches on `M050-F100`/`M100-F100` tassets!) without distorting bottom edges!
+    tas_rim_vs: set[int] = set()
+    edge_cnt_t: dict[tuple[int, int], int] = {}
+    for p_et in torso.data.polygons:
+        vs_et = list(p_et.vertices)
+        for k_et in range(len(vs_et)):
+            a_et, b_et = int(vs_et[k_et]), int(vs_et[(k_et + 1) % len(vs_et)])
+            ek_et = (a_et, b_et) if a_et < b_et else (b_et, a_et)
+            edge_cnt_t[ek_et] = edge_cnt_t.get(ek_et, 0) + 1
+    for (a_et, b_et), cnt_et in edge_cnt_t.items():
+        if cnt_et <= 1:
+            tas_rim_vs.add(a_et); tas_rim_vs.add(b_et)
     if t_out_tris and inner_wall_vs:
         for kb_iw in torso.data.shape_keys.key_blocks:
+            if kb_iw.name == 'Basis':
+                continue
             bvh_iw = _BVH_T.FromPolygons([pt.co[:] for pt in kb_iw.data], t_out_tris, all_triangles=True)
             for vi_iw in inner_wall_vs:
-                p_b = base_tp.data[vi_iw].co
-                # Keep enclosed torso inner wall `>= 14 mm` behind outer shell; keep thin hanging tassets (`z < pel.z + 0.04`)
-                # at crisp `3.5 mm` steel plate thickness so ZERO 7.7 cm rim spikes ever stretch across the tasset bottom edge!
-                if abs(float(p_b.x) - float(pel.x)) > 0.235 and float(p_b.z) > float(pel.z) + 0.30:
+                if vi_iw in tas_rim_vs:
                     continue
-                clr_iw = 0.014 if float(p_b.z) >= float(pel.z) + 0.045 else 0.0065
+                clr_iw = 0.0052
                 p_iw = kb_iw.data[vi_iw].co
                 loc_iw, nrm_iw, _, d_iw = bvh_iw.find_nearest(p_iw[:])
-                if loc_iw is not None and nrm_iw is not None and d_iw < 0.06:
+                if loc_iw is not None and nrm_iw is not None and d_iw < 0.036:
                     sd_iw = float((p_iw - loc_iw).dot(nrm_iw))
                     if sd_iw > -clr_iw:
                         kb_iw.data[vi_iw].co = loc_iw - nrm_iw * clr_iw
-        for vi_iw in inner_wall_vs:
-            torso.data.vertices[vi_iw].co = base_tp.data[vi_iw].co.copy()
-    # Fair ONLY the top 2.5 cm front gorget rim (`z > neck.z - 0.062`) to remove the open-visor gorget fold crease & collar shard!
-    bm_gr = bmesh.new(); bm_gr.from_mesh(torso.data); bm_gr.verts.ensure_lookup_table()
-    gor_vs = [v for v in bm_gr.verts if float(v.co.z) > float(neck.z) - 0.062 and float(v.co.y) < float(pel.y) and not v.is_boundary]
-    gor_b_vs = [v for v in bm_gr.verts if float(v.co.z) > float(neck.z) - 0.062 and v.is_boundary]
-    for _ in range(14):
-        bmesh.ops.smooth_vert(bm_gr, verts=gor_vs, factor=0.38, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-        for bv_g in gor_b_vs:
-            nbs_gb = [e.other_vert(bv_g).co for e in bv_g.link_edges if e.is_boundary]
-            if len(nbs_gb) == 2:
-                bv_g.co = bv_g.co.lerp(0.5 * (nbs_gb[0] + nbs_gb[1]), 0.45)
-    bm_gr.normal_update()
-    for v_g in (*gor_vs, *gor_b_vs):
-        d_gr = v_g.co - base_tp.data[v_g.index].co
-        for kb_g in torso.data.shape_keys.key_blocks:
-            kb_g.data[v_g.index].co += d_gr
-        torso.data.vertices[v_g.index].co = base_tp.data[v_g.index].co.copy()
-    bm_gr.free(); torso.data.update()
+    # Smooth heavy-build (`M000_F100`, `M050_F100`, `M100_F100`) waist/fauld/tasset deltas ONLY (`Basis` stays 100% razor-sharp!)
+    # post-smoothing clearance over `SK_p01_ArmingDoubletMail` so rigid steel faulds/rerebraces NEVER get pierced on `F100`!
+    fauld_vs_t = [vi for vi in range(len(torso.data.vertices)) if float(base_tp.data[vi].co.z) < float(neck.z) - 0.055 and abs(float(base_tp.data[vi].co.x) - float(pel.x)) < 0.30 and adj_t[vi]]
+    for bn_ff in ('M000_F100', 'M050_F100', 'M100_F100'):
+        if (kb_ff := torso.data.shape_keys.key_blocks.get(bn_ff)) is not None:
+            for _ in range(18):
+                nxt_ff = {}
+                for vi_f in fauld_vs_t:
+                    d_cur = kb_ff.data[vi_f].co - base_tp.data[vi_f].co
+                    d_avg = sum(((kb_ff.data[nb].co - base_tp.data[nb].co) for nb in adj_t[vi_f]), Vector()) / float(len(adj_t[vi_f]))
+                    nxt_ff[vi_f] = base_tp.data[vi_f].co + d_cur.lerp(d_avg, 0.36)
+                for vi_f, p_ff in nxt_ff.items():
+                    kb_ff.data[vi_f].co = p_ff
+    # Smooth `M000_F000` upper chest & gorget morph deltas (`20` passes) so slim cuirass stays rigid steel (ZERO vertical chest slit or gorget crumple!)
+    if (kb_m0t := torso.data.shape_keys.key_blocks.get('M000_F000')) is not None:
+        m0_chest_vs = [vi for vi in range(len(torso.data.vertices)) if float(base_tp.data[vi].co.z) > float(pel.z) + 0.15 and abs(float(base_tp.data[vi].co.x) - float(pel.x)) < 0.25 and adj_t[vi]]
+        for _ in range(20):
+            nxt_m0 = {vi: base_tp.data[vi].co + (kb_m0t.data[vi].co - base_tp.data[vi].co).lerp(sum(((kb_m0t.data[nb].co - base_tp.data[nb].co) for nb in adj_t[vi]), Vector()) / float(len(adj_t[vi])), 0.42) for vi in m0_chest_vs}
+            for vi, pm0 in nxt_m0.items():
+                kb_m0t.data[vi].co = pm0
+    host_dbl_t3 = _load_host_blend(out_dir / 'p01_arming_doublet_mail.blend', 'SK_p01_ArmingDoubletMail')
+    if host_dbl_t3 is not None:
+        _clear_torso_only_outside_doublet(host_dbl_t3, 0.0100, (float(pel.z) - 0.16, float(neck.z) - 0.025), 0)
+        bpy.data.objects.remove(host_dbl_t3, do_unlink=True)
+    # Smooth ONLY the non-Basis morph deltas (`regularize_morph_deltas` NEVER touches `Basis`!) so ZERO single-vertex
+    # vambrace/forearm spikes ever pop out on `M100-F000`, `M050-F100`, or `M100-F100`!
+    rh.regularize_morph_deltas(torso, iters=18)
+    torso.data.update()
     cp_t = garment_body.build_mutable_clip_proxy(torso, b_posed, rim_inset_m=0.022, name='SM_p01_Torso_ClipProxy')
     wc.export_ue5_static_fbx(cp_t, out_dir / 'SM_p01_Torso_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([torso], rig, out_dir / 'SK_p01_TorsoPlate.fbx', body_obj=b_master)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'p01_torso_plate.blend'))
     res['torsoPlate'] = {'tris': _tri_count(torso), 'materialSlots': [m.name for m in torso.data.materials], 'slotPolyCounts': {0: len(torso.data.polygons)}, 'morphs': morphs_t, 'uvAudit': uv_t, 'maps': maps_t, 'fbx': (out_dir / 'SK_p01_TorsoPlate.fbx').as_posix(), 'clipProxy': (out_dir / 'SM_p01_Torso_ClipProxy.fbx').as_posix()}
 
-    # Piece 3: SK_p01_LegPlateSabatons (intact Set-A greaves + sabatons + continuous dark inner shin hose liner -> 0 gluteal crush!)
+    # Piece 3: SK_p01_LegPlateSabatons — preserve 100% of `p01_legs_gate1` & `p01_sabatons_gate1`'s razor-sharp Gothic
+    # knee poleyn wings, solid inner shin greaves, intact closed steel heel cups, and full articulated sabaton collars!
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig, b_master, b_posed_l, jpos, _ = garment_body.load_ue5_master_body(
         body_fbx, head_fbx=head_fbx,
@@ -708,56 +885,61 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     )
     th_l, ca_l, fo_l, pel_l = jpos['thigh_l'], jpos['calf_l'], jpos['foot_l'], jpos['pelvis']
     z_ft_p = float(fo_l.z)
-    z_kn_lo, z_kn_hi = float(ca_l.z) - 0.20, float(ca_l.z) + 0.16
+    sc_v10_lg = 2.0762 / 2.0319
     legs, _ = _load_gate1_p01('p01_legs', 'SK_p01_LegPlateSabatons', gate1_dir)
     _remove_tiny_fragments(legs, min_faces=18)
     for vl in legs.data.vertices:
-        if z_kn_lo < vl.co.z < z_kn_hi:
-            ax_k = abs(vl.co.x - float(pel_l.x))
-            if ax_k > 0.170:
-                wk_k = math.sin(math.pi * min(max((vl.co.z - z_kn_lo) / (z_kn_hi - z_kn_lo), 0.0), 1.0))
-                ax_tgt = 0.170 + 0.14 * (ax_k - 0.170)
-                vl.co.x = float(pel_l.x) + math.copysign(ax_k * (1.0 - wk_k) + ax_tgt * wk_k, vl.co.x - float(pel_l.x))
-        # Extend lower greave rim -2.4 cm down over sabaton ankle collar (closes exposed dark ankle band in stand & Deep Squat!)
-        if vl.co.z < z_ft_p + 0.095:
-            wa_g = min(max((z_ft_p + 0.095 - float(vl.co.z)) / 0.070, 0.0), 1.0)
-            vl.co.z = max(0.030, float(vl.co.z) - 0.024 * wa_g)
+        p = vl.co * sc_v10_lg
+        # Smooth lateral stance alignment (`0 mm` at pelvis -> `+12 mm` at ankles) + `+8 mm` Y match to V10 legs
+        w_st = min(max((float(pel_l.z) - 0.18 - float(p.z)) / max(float(pel_l.z) - 0.30, 0.40), 0.0), 1.0)
+        if abs(float(p.x) - float(pel_l.x)) > 0.02:
+            p.x += (0.012 if float(p.x) >= float(pel_l.x) else -0.012) * w_st
+        p.y += 0.008
+        vl.co = p
     legs.data.update()
-    ah.taubin_fair_surface(legs, iters=14, lam=0.50, mu=-0.52)
-    du.clear_mesh_outside_surface(legs, b_posed_l, min_clearance_m=0.0090, max_search_m=0.075, smooth_iters=2)
+    # Clear ONLY strictly penetrating Basis verts (`sd < 0.0018, smooth_iters=0`) — NEVER crush knee wings or smooth greaves!
+    du.clear_mesh_outside_surface(legs, b_posed_l, min_clearance_m=0.0020, max_search_m=0.032, smooth_iters=0, max_push_m=0.014)
     maps_l = am.export_gate1_direct_maps('p01', 'p01_legs', tex_dir, 'p01_Legs', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     _tone_p01_legs_rear_mail_hose(legs, maps_l, jpos)
     am.assign_unified_pbr_slot(legs, 'MI_p01_LegsSteel', maps_l)
-    _crisp_plate_normals_and_flutes(legs, maps=maps_l, disp_m=0.0, sharp_deg=60.0)
+    _crisp_plate_normals_and_flutes(legs, maps=maps_l, disp_m=0.0, sharp_deg=42.0)
     armor_rig.skin_armor_piece(legs, b_posed_l, rig, jpos, 'decoupled_legs_plate')
     legs.matrix_parent_inverse = rig.matrix_world.inverted()
 
+    # Keep `p01_sabatons_gate1`'s intact closed steel heel cup, flat sole, and full ankle collar (ZERO procedural heel
+    # egg cylinder, ZERO aggressive chop at `z_ft_p + 0.068`, ZERO Taubin melting!)
     sabs, _ = _load_gate1_p01('p01_sabatons', '_p01_sabatons_src', gate1_dir)
-    _remove_tiny_fragments(sabs, min_faces=45)
-    min_zs = min(v.co.z for v in sabs.data.vertices)
     mid_xs = float(pel_l.x)
-    # Preserve `p01_sabatons_gate1.blend`'s 100% symmetric, smooth rounded Gothic toe shell (NEVER per-vertex shrink-push
-    # into bare human toe gaps — that carved the 2.6 cm right toe cleft!). Apply uniform smooth boot-shell ease instead!
+    for vs in sabs.data.vertices:
+        p = vs.co * sc_v10_lg
+        p.x += 0.016 if float(p.x) >= mid_xs else -0.016
+        p.y += 0.014
+        vs.co = p
+    min_zs = min(v.co.z for v in sabs.data.vertices)
     for vs in sabs.data.vertices:
         vs.co.z = max(0.0, vs.co.z - min_zs)
-        if vs.co.z > z_ft_p + 0.012: vs.co.z += 0.018 * min(max((vs.co.z - (z_ft_p + 0.012)) / 0.055, 0.0), 1.0)
-        sd_e = 'l' if float(vs.co.x) >= mid_xs else 'r'
-        ft_c = jpos[f'foot_{sd_e}']
-        w_sh = min(max((z_ft_p + 0.12 - float(vs.co.z)) / 0.06, 0.0), 1.0)
-        vs.co.x = float(ft_c.x) + (float(vs.co.x) - float(ft_c.x)) * (1.0 + 0.045 * w_sh)
-        if float(vs.co.y) < float(ft_c.y):
-            vs.co.y = float(ft_c.y) + (float(vs.co.y) - float(ft_c.y)) * (1.0 + 0.030 * w_sh)
-    sabs.data.update(); ah.taubin_fair_surface(sabs, iters=12, lam=0.45, mu=-0.47)
-    bm_sb = bmesh.new(); bm_sb.from_mesh(sabs.data); sole_vs = [v for v in bm_sb.verts if float(v.co.z) < 0.055]
-    for _ in range(10): bmesh.ops.smooth_vert(bm_sb, verts=sole_vs, factor=0.38, use_axis_x=True, use_axis_y=True, use_axis_z=False)
-    bm_sb.normal_update(); bm_sb.to_mesh(sabs.data); bm_sb.free(); sabs.data.update()
-    # Clear ONLY upper ankle cuff against body (`z >= z_ft_p + 0.040`), keeping toe caps 100% smooth (`ClipProxy` clips feet!)
-    du.clear_mesh_outside_surface(sabs, b_posed_l, min_clearance_m=0.0125, max_search_m=0.075, smooth_iters=3, z_bounds=(z_ft_p + 0.040, z_ft_p + 0.15))
+    sabs.data.update()
+    # Trim ONLY the tall upper sabaton boot tube above `z_ft_p + 0.088` (keeping 100% of the intact closed steel heel
+    # cup, articulated toe lames, instep strap, AND 7.2 cm ankle overlap) and taper its top 3.6 cm cleanly INSIDE the
+    # lower greave bore (`0.82x`) so the crisp Gothic greave sits cleanly OVER the sabaton (ZERO chunky outer cuff!)
+    bm_st = bmesh.new(); bm_st.from_mesh(sabs.data)
+    bmesh.ops.bisect_plane(
+        bm_st, geom=list(bm_st.verts) + list(bm_st.edges) + list(bm_st.faces), dist=1e-5,
+        plane_co=Vector((float(pel_l.x), float(pel_l.y), z_ft_p + 0.088)), plane_no=Vector((0.0, 0.0, 1.0)), clear_outer=True,
+    )
+    bm_st.normal_update(); bm_st.to_mesh(sabs.data); bm_st.free(); sabs.data.update()
+    _remove_tiny_fragments(sabs, min_faces=40)
     for vs in sabs.data.vertices:
-        if vs.co.z < 0.0: vs.co.z = 0.0
+        if float(vs.co.z) > z_ft_p + 0.048:
+            sd_e = 'l' if float(vs.co.x) >= mid_xs else 'r'
+            c_sb = pk._leg_axis_point(float(vs.co.z), jpos, sd_e)
+            ts = min(max((float(vs.co.z) - (z_ft_p + 0.048)) / 0.040, 0.0), 1.0)
+            ws = ts * ts * (3.0 - 2.0 * ts)
+            vs.co.x = float(c_sb.x) + (float(vs.co.x) - float(c_sb.x)) * (1.0 - 0.22 * ws)
+            vs.co.y = float(c_sb.y) + (float(vs.co.y) - float(c_sb.y)) * (1.0 - 0.22 * ws)
     sabs.data.update()
     maps_s = am.export_gate1_direct_maps('p01', 'p01_sabatons', tex_dir, 'p01_Sabatons', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
-    am.assign_unified_pbr_slot(sabs, 'MI_p01_SabatonsSteel', maps_s); _crisp_plate_normals_and_flutes(sabs, maps=maps_s, disp_m=0.0, sharp_deg=36.0)
+    am.assign_unified_pbr_slot(sabs, 'MI_p01_SabatonsSteel', maps_s); _crisp_plate_normals_and_flutes(sabs, maps=maps_s, disp_m=0.0, sharp_deg=38.0)
     # Articulated Gothic steel sabaton skinning: 100% `foot_*` behind ball, smoothstep `0 -> 0.58` `ball_*` across a
     # broader lame zone (`[ball.y + 0.035, ball.y - 0.055]`) so planted leading run foot stays ground-flush AND lifted
     # trailing run foot flexes smoothly as articulated steel lames instead of crumpling (`18`)!
@@ -783,15 +965,44 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     sabs.parent = rig; sabs.matrix_parent_inverse = rig.matrix_world.inverted()
     ak._join_preserving_weights(legs, sabs); _crisp_plate_normals_and_flutes(legs, disp_m=0.0, sharp_deg=36.0)
     rh.fold_unposed_helper_weights(legs, rig, strict_lr_x=True, mid_x=float(pel_l.x))
-    uv_l = garment_bake.check_contiguous_uv_charts(legs, per_material_slot=True, max_islands_by_slot={0: 48, 1: 84}, min_fill_by_slot={0: 0.40, 1: 0.45}, mirrored_slots={1})
+    # `sabs` (`Slot 1`) is the ankle-trimmed subset sharing `p01_sabatons_gate1`'s untouched 2K atlas (0 repack!)
+    uv_l = garment_bake.check_contiguous_uv_charts(legs, per_material_slot=True, max_islands_by_slot={0: 48, 1: 84}, min_fill_by_slot={0: 0.40, 1: 0.34}, mirrored_slots={1})
     slot_cnt_l = {i: sum(1 for p in legs.data.polygons if p.material_index == i) for i in range(len(legs.data.materials))}
     morphs_l = wc.transfer_multibuild_morphs_from_body(legs, b_master, rigid_mode=False, clearance_m=0.0095, compression_weights={'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0}, ground_sole_zero=True)
     rh.regularize_morph_deltas(legs, iters=36)
     host_dbl_l = _load_host_blend(out_dir / 'p01_arming_doublet_mail.blend', 'SK_p01_ArmingDoubletMail')
     if host_dbl_l is not None:
-        ah.clear_morphs_outside_host(legs, host_dbl_l, min_clr=0.0125, z_bounds=(float(pel_l.z) - 0.30, float(pel_l.z) + 0.12), smooth_iters=3); bpy.data.objects.remove(host_dbl_l, do_unlink=True)
-    skip_sab_toe = {v.index for v in legs.data.vertices if float(v.co.z) < z_ft_p + 0.045}
-    ah.enforce_all_build_body_clearance(legs, b_master, min_clearance_m=0.0145, compression_weights={'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0}, ground_sole_zero=True, smooth_iters=4, skip_verts=skip_sab_toe)
+        ah.clear_morphs_outside_host(legs, host_dbl_l, min_clr=0.0085, z_bounds=(float(pel_l.z) - 0.30, float(pel_l.z) + 0.12), include_basis=False, smooth_iters=0); bpy.data.objects.remove(host_dbl_l, do_unlink=True)
+    # Lock ALL sabaton vertices (`slot 1`, `z <= z_ft_p + 0.058`) out of per-vertex body blowout -> 0 ankle flares/spikes!
+    skip_sab_toe = {vi for p in legs.data.polygons if p.material_index == 1 for vi in p.vertices} | {v.index for v in legs.data.vertices if float(v.co.z) < z_ft_p + 0.058}
+    ah.enforce_all_build_body_clearance(legs, b_master, min_clearance_m=0.0095, compression_weights={'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0}, ground_sole_zero=True, include_basis=False, smooth_iters=0, skip_verts=skip_sab_toe)
+    # Lock rigid steel sabaton shoes (`z < z_ft_p + 0.048`) to pure rigid per-foot translation across ALL `(M, F)` morphs
+    # (preventing calf-fat morphs from warping/squashing rigid Gothic steel shoes or creating ankle spikes on `F100`!)
+    b_lk_sab = legs.data.shape_keys.key_blocks['Basis']
+    for bn_sb in (*wc.CORNER_BUILDS, 'M050_F100'):
+        kb_sb = legs.data.shape_keys.key_blocks.get(bn_sb)
+        if kb_sb is None:
+            continue
+        for sd_f in ('l', 'r'):
+            is_lf = sd_f == 'l'
+            foot_vs = [vi for vi in skip_sab_toe if (float(b_lk_sab.data[vi].co.x) >= float(pel_l.x)) == is_lf]
+            if not foot_vs:
+                continue
+            deltas_f = np.array([(kb_sb.data[vi].co - b_lk_sab.data[vi].co)[:] for vi in foot_vs], dtype=np.float64)
+            d_rig = Vector((float(np.median(deltas_f[:, 0])), float(np.median(deltas_f[:, 1])), 0.0))
+            for vi in foot_vs:
+                p_r = b_lk_sab.data[vi].co + d_rig
+                p_r.z = max(0.0, float(b_lk_sab.data[vi].co.z))
+                kb_sb.data[vi].co = p_r
+            # Smoothly feather the ankle transition zone (`z_ft_p + 0.058 .. z_ft_p + 0.285`) so thick F100 calves
+            # taper gracefully into the rigid steel sabaton collar with ZERO abrupt step or joint crack!
+            for vi in range(len(legs.data.vertices)):
+                zb_f = float(b_lk_sab.data[vi].co.z)
+                if (float(b_lk_sab.data[vi].co.x) >= float(pel_l.x)) == is_lf and (z_ft_p + 0.058) <= zb_f < (z_ft_p + 0.285):
+                    tf = (zb_f - (z_ft_p + 0.058)) / 0.227
+                    wf = tf * tf * (3.0 - 2.0 * tf)
+                    p_rig = b_lk_sab.data[vi].co + d_rig
+                    kb_sb.data[vi].co = p_rig.lerp(kb_sb.data[vi].co, wf)
     # Tuck F100 upper-hip leg armor (`z > pel.z - 0.14`) strictly `>= 16 mm` inside `SK_p01_TorsoPlate` outer shell
     # (preserving TorsoPlate's shape keys — `_load_host_blend` strips shape keys!) so heavy `M100_F100` thigh cuisses
     # NEVER bury or poke asymmetrically through the steel hip tassets (`22`, `23`)!
@@ -841,23 +1052,40 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
                     c_l = jpos[f'calf_{sd_l}'].lerp(jpos[f'foot_{sd_l}'], min(max((float(ca_l.z) - float(pt_lb.co.z)) / max(float(ca_l.z - jpos[f'foot_{sd_l}'].z), 0.1), 0.0), 1.0))
                     rv_l = Vector((kb_fl.data[il_v].co.x - c_l.x, kb_fl.data[il_v].co.y - c_l.y, 0.0))
                     if rv_l.length > 0.025: kb_fl.data[il_v].co.x += (rv_l.x / rv_l.length) * 0.006; kb_fl.data[il_v].co.y += (rv_l.y / rv_l.length) * 0.006
+    # Smooth heavy-build (`M050_F100`, `M100_F100`) steel cuisse/greave deltas (`24` passes) so rigid leg armor stays smooth instead of bumpy!
+    adj_lgf: list[list[int]] = [[] for _ in range(len(legs.data.vertices))]
+    for e_lf in legs.data.edges:
+        adj_lgf[e_lf.vertices[0]].append(e_lf.vertices[1]); adj_lgf[e_lf.vertices[1]].append(e_lf.vertices[0])
+    leg_sm_ids = [i for i in range(len(legs.data.vertices)) if float(b_lk.data[i].co.z) > z_ft_p + 0.075 and adj_lgf[i]]
+    for bn_fl in ('M000_F100', 'M050_F100', 'M100_F100'):
+        if (kb_fl := legs.data.shape_keys.key_blocks.get(bn_fl)) is not None:
+            for _ in range(24):
+                nxt_lf = {}
+                for vi_lf in leg_sm_ids:
+                    d_c = kb_fl.data[vi_lf].co - b_lk.data[vi_lf].co
+                    d_a = sum(((kb_fl.data[nb].co - b_lk.data[nb].co) for nb in adj_lgf[vi_lf]), Vector()) / float(len(adj_lgf[vi_lf]))
+                    nxt_lf[vi_lf] = b_lk.data[vi_lf].co + d_c.lerp(d_a, 0.42)
+                for vi_lf, p_lf in nxt_lf.items():
+                    kb_fl.data[vi_lf].co = p_lf
     cp_l = garment_body.build_mutable_clip_proxy(legs, b_posed_l, rim_inset_m=0.028, name='SM_p01_Legs_ClipProxy')
     wc.export_ue5_static_fbx(cp_l, out_dir / 'SM_p01_Legs_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([legs], rig, out_dir / 'SK_p01_LegPlateSabatons.fbx', body_obj=b_master)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'p01_legs_sabatons.blend'))
     res['legPlate'] = {'tris': _tri_count(legs), 'materialSlots': [m.name for m in legs.data.materials], 'slotPolyCounts': slot_cnt_l, 'morphs': morphs_l, 'uvAudit': uv_l, 'maps': {'legs': maps_l, 'sabatons': maps_s}, 'fbx': (out_dir / 'SK_p01_LegPlateSabatons.fbx').as_posix(), 'clipProxy': (out_dir / 'SM_p01_Legs_ClipProxy.fbx').as_posix()}
 
-    # Piece 4: SK_p01_Gauntlets30 (clean intact donor gauntlets + 30/30 isolated finger bones + folded forearm twist -> 0 thumb fin, 0 palm dot, 0 wrist pinch!)
+    # Piece 4: SK_p01_Gauntlets30 (preserve crisp hard-surface donor knuckle/finger plates — NO bloated lumpy claw distortion!)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig, b_master, b_posed_g, jpos, _ = garment_body.load_ue5_master_body(body_fbx, compression_weights={'compress_cuff_wrist': 1.0})
     gaunt, _ = _load_gate1_p01('p01_gauntlets', 'SK_p01_Gauntlets30', gate1_dir); ah.keep_top_n_components(gaunt, n_keep=2)
-    garment_body.smooth_outward_clearance(gaunt, [b_posed_g], ease_m=0.0085, diff_iters=16)
+    garment_body.smooth_outward_clearance(gaunt, [b_posed_g], ease_m=0.0018, diff_iters=3)
     maps_g = am.export_gate1_direct_maps('p01', 'p01_gauntlets', tex_dir, 'p01_Gauntlets', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(gaunt, 'MI_p01_GauntletsSteel', maps_g); _crisp_plate_normals_and_flutes(gaunt, maps=maps_g, disp_m=0.0, sharp_deg=38.0)
     uv_g = garment_bake.check_contiguous_uv_charts(gaunt, max_islands=84, min_fill=0.45, mirrored_uv=True)
     import ue5_hand_collar_ops as hco_p
     sp_xgp = float(jpos['pelvis'].x)
+    # Align donor gauntlet hand length 1:1 to V10 body fingers BEFORE fitting so crisp articulated steel fingers never curl/crumple!
+    hco_p.align_donor_hand_scale_to_body(gaunt, b_posed_g, jpos)
     wc.skin_ue5_garment(gaunt, b_posed_g, rig, jpos, mode='gloves_30bone', max_influences=8); rh.fold_unposed_helper_weights(gaunt, rig, isolate_fingers=False, strict_lr_x=True, mid_x=sp_xgp)
-    n_fingers = hco_p.fit_donor_30bone_hand_over_body(gaunt, b_posed_g, jpos, min_clr=0.0052)
+    n_fingers = hco_p.fit_donor_30bone_hand_over_body(gaunt, b_posed_g, jpos, min_clr=0.0018, preserve_hard_surface=True)
     wc.skin_ue5_garment(gaunt, b_posed_g, rig, jpos, mode='gloves_30bone', max_influences=8); rh.fold_unposed_helper_weights(gaunt, rig, isolate_fingers=False, strict_lr_x=True, mid_x=sp_xgp); rh.smooth_30bone_hand_weights(gaunt, jpos, iters=4, protect_distal=False)
     for vg3 in [g for g in gaunt.vertex_groups if '_03_' in g.name and not g.name.startswith('thumb_')]:
         if (vg2 := gaunt.vertex_groups.get(vg3.name.replace('_03_', '_02_'))) is not None:
@@ -888,8 +1116,8 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
         v.index for v in gaunt.data.vertices
         if float((v.co - jpos['lowerarm_' + ('l' if v.co.x >= sp_xgp else 'r')]).dot(jpos['hand_' + ('l' if v.co.x >= sp_xgp else 'r')] - jpos['lowerarm_' + ('l' if v.co.x >= sp_xgp else 'r')]) / max(float((jpos['hand_' + ('l' if v.co.x >= sp_xgp else 'r')] - jpos['lowerarm_' + ('l' if v.co.x >= sp_xgp else 'r')]).length_squared), 1e-6)) >= 0.88
     }
-    ah.enforce_all_build_body_clearance(gaunt, b_master, min_clearance_m=0.0085, compression_weights={'compress_cuff_wrist': 1.0}, include_basis=True, skip_verts=skip_hand_p)
-    hco_p.clear_hand_morphs_all_builds(gaunt, b_master, jpos, min_clr=0.0052)
+    ah.enforce_all_build_body_clearance(gaunt, b_master, min_clearance_m=0.0042, compression_weights={'compress_cuff_wrist': 1.0}, include_basis=True, skip_verts=skip_hand_p)
+    hco_p.clear_hand_morphs_all_builds(gaunt, b_master, jpos, min_clr=0.0018)
     cp_g = rh.build_enclosed_hand_clip_proxy(gaunt, b_posed_g, jpos, wrist_inset_m=0.024, name='SM_p01_Gauntlets_ClipProxy')
     wc.export_ue5_static_fbx(cp_g, out_dir / 'SM_p01_Gauntlets_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([gaunt], rig, out_dir / 'SK_p01_Gauntlets30.fbx', body_obj=b_master)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'p01_gauntlets_30bone.blend'))
@@ -903,140 +1131,56 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
     h_pts = np.array([(head_obj.matrix_world @ v.co)[:] for v in head_obj.data.vertices], dtype=np.float64) if head_obj else np.array([[0.0, 0.0, float(jpos['head'].z)]])
     z_hmin, z_hmax = float(jpos['head'].z) - 0.06, float(h_pts[:, 2].max())
     hf_pts = h_pts[h_pts[:, 2] >= z_hmin]; h_ctr = Vector((float(hf_pts[:, 0].mean()), float(hf_pts[:, 1].mean()), 0.5 * (z_hmin + z_hmax)))
-    for vh_g in h_closed.data.vertices:
-        if float(vh_g.co.z) < float(jpos['neck_01'].z) + 0.025:
-            wt_hg = min(max((float(jpos['neck_01'].z) + 0.025 - float(vh_g.co.z)) / 0.070, 0.0), 1.0)
-            vh_g.co.z -= 0.006 * wt_hg
-    h_closed.data.update()
+    # Rigidly register + uniformly scale intact `p01_helm_gate1` onto V10 cranium (ZERO temple inflation, ZERO brow
+    # melting, ZERO destructive x=0 bisect -> preserves crisp `BEFORE (NOV 29)` sculpted visor, ocular slit, breath holes & crest!)
     if head_obj is not None:
-        du.clear_mesh_outside_surface(h_closed, head_obj, min_clearance_m=0.0175, max_search_m=0.065, smooth_iters=3)
-        # Extra rear-cranium & nape clearance (`+6.5 mm`, `z < head.z + 0.135`) -> 0 occipital skull speck in Split Lunge/Deep Squat!
-        for vh_r in h_closed.data.vertices:
-            if float(vh_r.co.y) > float(jpos['neck_01'].y) + 0.01 and float(vh_r.co.z) < float(jpos['head'].z) + 0.135:
-                vh_r.co.y += 0.0065
-        h_closed.data.update()
+        z_hd_reg = float(jpos['head'].z)
+        hb_pts = h_pts[h_pts[:, 2] >= z_hd_reg - 0.02]
+        hc_raw = np.array([v.co[:] for v in h_closed.data.vertices], dtype=np.float64)
+        hm_pts = hc_raw[hc_raw[:, 2] >= z_hd_reg - 0.02]
+        if len(hb_pts) and len(hm_pts):
+            hy_mid = 0.5 * (float(hb_pts[:, 1].min()) + float(hb_pts[:, 1].max()))
+            my_mid = 0.5 * (float(hm_pts[:, 1].min()) + float(hm_pts[:, 1].max()))
+            dy_reg = max(hy_mid - my_mid, (float(hb_pts[:, 1].max()) + 0.016) - float(hm_pts[:, 1].max()))
+            dy_reg = float(np.clip(dy_reg, -0.06, 0.075))
+            dz_reg = float(np.clip((float(hb_pts[:, 2].max()) + 0.015) - float(hm_pts[:, 2].max()), -0.01, 0.025))
+            piv_h = Vector((h_ctr.x, my_mid + dy_reg, z_hd_reg + 0.04))
+            for vh_reg in h_closed.data.vertices:
+                p_r = Vector((vh_reg.co.x, vh_reg.co.y + dy_reg, vh_reg.co.z + dz_reg))
+                # Rigid uniform cranium scale (`1.068x XY, 1.045x Z`) so 100% of V10 skull clears cleanly WITHOUT ANY
+                # per-vertex brow denting, visor distortion, or comb-crest spike (`0` `clear_mesh_outside_surface` on head!)
+                vh_reg.co = Vector((
+                    piv_h.x + (p_r.x - piv_h.x) * 1.068,
+                    piv_h.y + (p_r.y - piv_h.y) * 1.068,
+                    piv_h.z + (p_r.z - piv_h.z) * 1.045,
+                ))
+            print(f'  Rigidly registered+scaled p01 helm onto V10 cranium: dy={dy_reg*100:+.2f}cm dz={dz_reg*100:+.2f}cm', flush=True)
+    h_closed.data.update()
     host_tp = _load_host_blend(out_dir / 'p01_torso_plate.blend', 'SK_p01_TorsoPlate')
     if host_tp is not None:
-        du.clear_mesh_outside_surface(h_closed, host_tp, min_clearance_m=0.0085, max_search_m=0.048, smooth_iters=4, z_bounds=(float(jpos['neck_01'].z) - 0.14, float(jpos['neck_01'].z) + 0.10))
+        du.clear_mesh_outside_surface(h_closed, host_tp, min_clearance_m=0.0085, max_search_m=0.040, smooth_iters=0, z_bounds=(float(jpos['neck_01'].z) - 0.14, float(jpos['neck_01'].z) - 0.005), max_push_m=0.018)
         bpy.data.objects.remove(host_tp, do_unlink=True)
     maps_h = am.export_gate1_direct_maps('p01', 'p01_helm', tex_dir, 'p01_Helm', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(h_closed, 'MI_p01_HelmSteel', maps_h)
     while len(h_closed.data.materials) > 1:
         h_closed.data.materials.pop(index=len(h_closed.data.materials) - 1)
     h_closed.data.materials.append(bpy.data.materials.get('MI_p01_ArmingDoublet') or _fresh_mat('MI_p01_ArmingDoublet'))
-    # Smooth forged steel shading (`26` Taubin passes + post-Taubin cranium clearance -> zero foil faceting & zero rear skull speck!)
-    ah.taubin_fair_surface(h_closed, iters=26, lam=0.50, mu=-0.52)
-    if head_obj is not None:
-        du.clear_mesh_outside_surface(h_closed, head_obj, min_clearance_m=0.0155, max_search_m=0.065, smooth_iters=2)
-    # Fill the donor's deep concave temple hinge socket (`|x| > 0.056, z >= head.z + 0.042` AND brow `z >= head.z + 0.055`,
-    # measured radially from the TRUE skull midpoint `y_skull` rather than anterior `h_ctr.y`!) flush with the smooth dome!
-    z_hd_c = float(jpos['head'].z)
-    h_pts_c = np.array([v.co[:] for v in h_closed.data.vertices], dtype=np.float64)
-    y_skull = 0.5 * (float(h_pts_c[:, 1].min()) + float(h_pts_c[:, 1].max()))
-    z_bands = np.linspace(z_hd_c + 0.036, float(h_pts_c[:, 2].max()) - 0.005, 18)
-    rx_env = np.zeros(len(z_bands), dtype=np.float64)
-    ry_env = np.zeros(len(z_bands), dtype=np.float64)
-    for bi_h, zb in enumerate(z_bands):
-        mb = np.abs(h_pts_c[:, 2] - zb) < 0.012
-        if np.any(mb):
-            rx_env[bi_h] = max(0.085, float(np.percentile(np.abs(h_pts_c[mb, 0] - h_ctr.x), 96)))
-            ry_env[bi_h] = max(0.110, float(np.percentile(y_skull - h_pts_c[mb, 1], 96)))
-    for _ in range(3):
-        rx_env[1:-1] = 0.5 * rx_env[1:-1] + 0.25 * rx_env[:-2] + 0.25 * rx_env[2:]
-        ry_env[1:-1] = 0.5 * ry_env[1:-1] + 0.25 * ry_env[:-2] + 0.25 * ry_env[2:]
-    bm_hf = bmesh.new(); bm_hf.from_mesh(h_closed.data); bm_hf.normal_update()
-    temple_vs = []
-    for vh_f in bm_hf.verts:
-        zf = float(vh_f.co.z)
-        dx_f = float(vh_f.co.x) - h_ctr.x
-        dy_f = float(vh_f.co.y) - y_skull
-        in_temple = (abs(dx_f) > 0.054 and zf >= z_hd_c + 0.038) or (abs(dx_f) > 0.024 and zf >= z_hd_c + 0.056)
-        if in_temple and dy_f < 0.015:
-            rx_t = float(np.interp(zf, z_bands, rx_env))
-            ry_t = float(np.interp(zf, z_bands, ry_env))
-            # Elliptical normalized radius relative to true helmet dome `(rx_t, ry_t)`
-            er = math.hypot(dx_f / max(rx_t, 1e-4), dy_f / max(ry_t, 1e-4))
-            rf = math.hypot(dx_f, dy_f)
-            rdot_f = (dx_f * float(vh_f.normal.x) + dy_f * float(vh_f.normal.y)) / max(rf, 1e-4)
-            if 0.35 < er < 0.965 and rdot_f > -0.55:
-                sc_e = 0.985 / er
-                wt_t = min(max((zf - (z_hd_c + 0.038)) / 0.016, 0.0), 1.0)
-                if zf < z_hd_c + 0.056:
-                    wt_t *= min(max((abs(dx_f) - 0.054) / 0.014, 0.0), 1.0)
-                else:
-                    wt_t *= min(max((abs(dx_f) - 0.024) / 0.016, 0.0), 1.0)
-                vh_f.co.x = h_ctr.x + dx_f * (1.0 + (sc_e - 1.0) * wt_t)
-                vh_f.co.y = y_skull + dy_f * (1.0 + (sc_e - 1.0) * wt_t)
-                temple_vs.append(vh_f)
-    tm_ring = set(temple_vs)
-    for vt_r in list(temple_vs):
-        for et_r in vt_r.link_edges:
-            nb_r = et_r.other_vert(vt_r)
-            if (float(nb_r.co.z) >= z_hd_c + 0.054 or abs(float(nb_r.co.x) - h_ctr.x) > 0.056) and not nb_r.is_boundary:
-                tm_ring.add(nb_r)
-    tm_list = [v for v in tm_ring if not v.is_boundary]
-    for _ in range(26):
-        bmesh.ops.smooth_vert(bm_hf, verts=tm_list, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    bmesh.ops.recalc_face_normals(bm_hf, faces=list(bm_hf.faces))
-    bm_hf.normal_update(); bm_hf.to_mesh(h_closed.data); bm_hf.free(); h_closed.data.update()
-    # Bit-for-bit mirror the smooth `+X` half of `h_closed` onto `-X` across `x = h_ctr.x`!
-    bm_hm = bmesh.new(); bm_hm.from_mesh(h_closed.data)
-    uv_hm = bm_hm.loops.layers.uv.active or bm_hm.loops.layers.uv.new('UVMap')
-    bmesh.ops.bisect_plane(
-        bm_hm, geom=list(bm_hm.verts) + list(bm_hm.edges) + list(bm_hm.faces), dist=1e-5,
-        plane_co=Vector((h_ctr.x, h_ctr.y, float(jpos['head'].z))), plane_no=Vector((-1.0, 0.0, 0.0)), clear_outer=True,
-    )
-    bm_hm.verts.index_update(); bm_hm.verts.ensure_lookup_table(); bm_hm.faces.ensure_lookup_table()
-    orig_hv, orig_hf = list(bm_hm.verts), list(bm_hm.faces)
-    v_mir_h = {}
-    for vh_o in orig_hv:
-        if abs(float(vh_o.co.x) - h_ctr.x) < 0.0005:
-            vh_o.co.x = h_ctr.x
-            v_mir_h[vh_o.index] = vh_o
-        else:
-            v_mir_h[vh_o.index] = bm_hm.verts.new(Vector((2.0 * h_ctr.x - vh_o.co.x, vh_o.co.y, vh_o.co.z)))
-    for fh_o in orig_hf:
-        mvs_h = [v_mir_h[v.index] for v in reversed(fh_o.verts)]
-        try:
-            fm_h = bm_hm.faces.new(tuple(mvs_h))
-            fm_h.smooth = True
-            fm_h.material_index = fh_o.material_index
-            for lm_h, lo_h in zip(fm_h.loops, reversed(list(fh_o.loops))):
-                lm_h[uv_hm].uv = lo_h[uv_hm].uv.copy()
-        except ValueError:
-            pass
-    bmesh.ops.remove_doubles(bm_hm, verts=list(bm_hm.verts), dist=0.0008)
-    bmesh.ops.recalc_face_normals(bm_hm, faces=list(bm_hm.faces))
-    bm_hm.normal_update(); bm_hm.to_mesh(h_closed.data); bm_hm.free(); h_closed.data.update()
-    # Clamp any strictly interior double-wall vertices of `h_closed` >= 14 mm inside outer shell BVH
     from mathutils.bvhtree import BVHTree as _BVH_H
-    h_closed.data.calc_loop_triangles()
-    hv_out, hv_in = set(), set()
-    h_out_tris = []
-    for ph in h_closed.data.polygons:
-        rd_h = (float(ph.center.x) - h_ctr.x) * float(ph.normal.x) + (float(ph.center.y) - h_ctr.y) * float(ph.normal.y)
-        if rd_h >= -0.005:
-            hv_out.update(ph.vertices)
-        else:
-            hv_in.update(ph.vertices)
-    for lth in h_closed.data.loop_triangles:
-        ph = h_closed.data.polygons[lth.polygon_index]
-        if (float(ph.center.x) - h_ctr.x) * float(ph.normal.x) + (float(ph.center.y) - h_ctr.y) * float(ph.normal.y) > 0.015:
-            h_out_tris.append([lth.vertices[0], lth.vertices[1], lth.vertices[2]])
-    if h_out_tris and (hv_in - hv_out):
-        bvh_ho = _BVH_H.FromPolygons([v.co[:] for v in h_closed.data.vertices], h_out_tris, all_triangles=True)
-        for vih in sorted(hv_in - hv_out):
-            vh_c = h_closed.data.vertices[vih]
-            loc_h, nrm_h, _, d_h = bvh_ho.find_nearest(vh_c.co[:])
-            if loc_h is not None and nrm_h is not None and d_h < 0.05:
-                sd_h = float((vh_c.co - loc_h).dot(nrm_h))
-                if sd_h > -0.014:
-                    vh_c.co = loc_h - nrm_h * 0.014
-        h_closed.data.update()
-    _crisp_plate_normals_and_flutes(h_closed, maps=maps_h, disp_m=0.0, sharp_deg=64.0)
+    _crisp_plate_normals_and_flutes(h_closed, maps=maps_h, disp_m=0.0, sharp_deg=44.0)
     armor_rig.skin_armor_piece(h_closed, b_uncomp, rig, jpos, 'rigid_helm_gorget')
     h_closed.matrix_parent_inverse = rig.matrix_world.inverted()
     h_open = ah.derive_sculpted_open_visor_helm(h_closed, head_obj, h_ctr, jpos, name='SK_p01_HelmOpen')
+    # Tuck `h_open` strictly-interior Slot-1 lining (`mat1_only`, crown `z > jpos['head'].z + 0.12` OR rear `y > h_ctr.y`)
+    # `-7 mm` radially inside outer steel (ZERO forehead/crown dark specks while keeping crisp `-3 mm` face-window rim!)
+    m0_ho = {vi for p in h_open.data.polygons if p.material_index == 0 for vi in p.vertices}
+    m1_ho = {vi for p in h_open.data.polygons if p.material_index == 1 for vi in p.vertices}
+    for vi_in in sorted(m1_ho - m0_ho):
+        pv_in = h_open.data.vertices[vi_in].co
+        if float(pv_in.y) > float(h_ctr.y) or float(pv_in.z) > float(jpos['head'].z) + 0.12:
+            dv_in = pv_in - h_ctr
+            if dv_in.length > 0.04:
+                h_open.data.vertices[vi_in].co -= dv_in.normalized() * 0.0070
+    h_open.data.update()
     # Place dark ocular shadow baffle strictly behind the narrow horizontal eye slit (`>= 18 mm` inside outer steel!)
     h_closed.data.calc_loop_triangles()
     bvh_hc = _BVH_H.FromPolygons([v.co[:] for v in h_closed.data.vertices], [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in h_closed.data.loop_triangles], all_triangles=True)
@@ -1080,7 +1224,7 @@ def build_p01_sculpted_armor(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_
             kb = ho.shape_key_add(name=bn_h, from_mix=False)
             sc_xy = 1.115 if 'F100' in bn_h else (0.985 if bn_h == 'M000_F000' else 1.055 if 'M100' in bn_h else 1.0)
             sc_z = 1.05 if bn_h == 'stature_scale' else 1.0
-            dz_f = 0.016 if 'F100' in bn_h else 0.0
+            dz_f = 0.003 if 'F100' in bn_h else 0.0
             for iv_h, vh_p in enumerate(ho.data.vertices):
                 d = vh_p.co - h_ctr
                 kb.data[iv_h].co = Vector((h_ctr.x + d.x * sc_xy, h_ctr.y + d.y * sc_xy, h_ctr.z + d.z * sc_z + dz_f))

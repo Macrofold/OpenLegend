@@ -240,14 +240,14 @@ def export_v2_native_maps(
             return (cx[:, 2 * rad + 1 :] - cx[:, : -(2 * rad + 1)]) / float(2 * rad + 1)
 
         lin = garment_bake.srgb_to_linear(col[:, :, :3]).astype(np.float64)
-        env = _box_mean(lin, rad=5)
+        env = _box_mean(lin, rad=22)
         uu = np.linspace(0.0, 1.0, w, dtype=np.float64)[None, :, None]
         vv = np.linspace(0.0, 1.0, h, dtype=np.float64)[:, None, None]
         w_norm = np.clip((0.805 - uu) / 0.020, 0.0, 1.0)
-        # Rich clean Set-A dark saddle/espresso brown leather (rad=5 high-pass kills 100% of macro zebra waves while preserving fine grain & stitch holes!)
-        tgt_lin = np.array([0.032, 0.019, 0.013], dtype=np.float64)[None, None, :]
-        rel_tex = np.clip(lin / np.maximum(env, 0.0020), 0.72, 1.28)
-        dewave = np.clip(tgt_lin * rel_tex, 0.006, 0.14)
+        # Rich clean Set-A dark espresso/chestnut brown leather (`rad=22` kills 70px zebra waves while preserving stitched panel shading & burnished toe highlights!)
+        tgt_lin = np.array([0.036, 0.021, 0.014], dtype=np.float64)[None, None, :]
+        rel_tex = np.clip(lin / np.maximum(env, 0.0020), 0.68, 1.34)
+        dewave = np.clip(tgt_lin * rel_tex, 0.006, 0.16)
         lin_out = lin * (1.0 - w_norm) + dewave * w_norm
         col[:, :, :3] = garment_bake.linear_to_srgb(lin_out.astype(np.float32))
 
@@ -269,7 +269,7 @@ def export_v2_native_maps(
         lum_g5 = (0.2126 * lin_g5[:, :, 0] + 0.7152 * lin_g5[:, :, 1] + 0.0722 * lin_g5[:, :, 2])[:, :, None]
         sage_g5 = (lin_g5 * 0.48 + lum_g5 * 0.52) * np.array([0.84, 0.86, 0.78], dtype=np.float64)[None, None, :]
         col[:, :, :3] = garment_bake.linear_to_srgb(np.clip(sage_g5, 0.005, 0.34).astype(np.float32))
-        nxy5 = (n_gl[:, :, :2].astype(np.float64) - 0.5) * 2.0 * 0.24
+        nxy5 = (n_gl[:, :, :2].astype(np.float64) - 0.5) * 2.0 * 0.58
         nz5 = np.sqrt(np.clip(1.0 - nxy5[:, :, 0] ** 2 - nxy5[:, :, 1] ** 2, 0.04, 1.0))
         n_gl[:, :, 0] = (nxy5[:, :, 0] * 0.5 + 0.5).astype(np.float32)
         n_gl[:, :, 1] = (nxy5[:, :, 1] * 0.5 + 0.5).astype(np.float32)
@@ -622,28 +622,27 @@ def apply_g01_f100_gravity_belly_drape(g01, jpos: dict[str, Vector]) -> None:
 
 
 def shape_g01_collar_and_drape(g01, b_posed, jpos: dict[str, Vector], head_obj=None) -> None:
-    """Seat `g01` front collar inside `g02`, seal rear trapezius against `head_obj`, and flare front skirt for Walk Stride."""
+    """Preserve `g01`'s intact Nov-25 crew neck & shoulders clear of seamless watertight `body+head`, plus Walk Stride ease."""
     sp_x, sp_y, nk_z, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['neck_01'].z), float(jpos['pelvis'].z)
-    from mathutils.bvhtree import BVHTree
-    bvh_b = BVHTree.FromPolygons([v.co[:] for v in b_posed.data.vertices], [list(p.vertices) for p in b_posed.data.polygons])
     for v in g01.data.vertices:
-        if float(v.co.z) > nk_z - 0.130 and abs(float(v.co.x) - sp_x) < 0.185:
-            wz_c = min(max((float(v.co.z) - (nk_z - 0.130)) / 0.080, 0.0), 1.0)
-            loc_c, nrm_c, _, _ = bvh_b.find_nearest(v.co[:])
-            if loc_c is not None and nrm_c is not None:
-                dz_c = 0.010 if float(v.co.y) < sp_y + 0.005 else 0.014
-                tgt_c = loc_c + nrm_c * 0.0062 + Vector((0.0, 0.0, dz_c))
-                v.co = v.co.lerp(tgt_c, 0.72 * wz_c)
-            if abs(float(v.co.x) - sp_x) < 0.135 and float(v.co.z) > nk_z - 0.080:
-                v.co.x = sp_x + (float(v.co.x) - sp_x) * (1.0 - 0.22 * wz_c)
-        elif float(v.co.z) < pel_z + 0.05 and float(v.co.y) < sp_y + 0.03:
+        if float(v.co.z) < pel_z + 0.05 and float(v.co.y) < sp_y + 0.03:
             # +30 mm forward skirt ease so advancing Walk Stride thigh trousers NEVER cut through tunic hem!
             ws_f = min(max((pel_z + 0.05 - float(v.co.z)) / 0.15, 0.0), 1.0)
             v.co.y -= 0.030 * ws_f
     g01.data.update()
-    if head_obj is not None:
-        du.clear_mesh_outside_surface(g01, head_obj, min_clearance_m=0.0065, max_search_m=0.055, smooth_iters=2, z_bounds=(nk_z - 0.11, nk_z + 0.05))
-    fair_collar_rim(g01, nk_z - 0.060, iters=12)
+    bh_proxy = du.make_watertight_body_head_proxy(b_posed, head_obj, name='_g01_watertight_bh')
+    du.clear_mesh_outside_surface(g01, bh_proxy, min_clearance_m=0.0072, max_search_m=0.038, smooth_iters=4, z_bounds=(nk_z - 0.18, nk_z + 0.06), max_push_m=0.025)
+    bm_g1c = bmesh.new(); bm_g1c.from_mesh(g01.data)
+    rear_col_vs = [
+        v for v in bm_g1c.verts
+        if float(v.co.z) > nk_z - 0.14 and not (abs(float(v.co.x) - sp_x) < 0.048 and float(v.co.y) < sp_y)
+    ]
+    for _ in range(5):
+        bmesh.ops.smooth_vert(bm_g1c, verts=[v for v in rear_col_vs if not v.is_boundary], factor=0.30, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm_g1c.normal_update(); bm_g1c.to_mesh(g01.data); bm_g1c.free(); g01.data.update()
+    du.clear_mesh_outside_surface(g01, bh_proxy, min_clearance_m=0.0070, max_search_m=0.038, smooth_iters=3, z_bounds=(nk_z - 0.18, nk_z + 0.06), max_push_m=0.022)
+    bpy.data.objects.remove(bh_proxy, do_unlink=True)
+    fair_collar_rim(g01, nk_z - 0.045, iters=4)
 
 
 def sculpt_g04_boot_cuff_and_buckle(g04, hw_4, jpos: dict[str, Vector]) -> None:
@@ -747,23 +746,24 @@ def fair_g05_cloak_shoulders(ck_o, g01_out, g02_out, sp_x: float, sp_y: float, p
                 vc.co.z = min(float(vc.co.z), neck_z - 0.014)
             continue
         ax = abs(float(vc.co.x) - sp_x)
-        # Broaden native `g05` upper-back shoulder cap (`+4.6 cm`) so 0 white `g01` upper-arm slivers peek from behind!
+        # Sleek enveloping upper-back shoulder cap (`+2.8 cm` X / `+2.4 cm` Y -> 0 right-shoulder `g01` sleeve pokes!)
         if vc.co.z > pel_z + 0.16:
             wz = min(max((vc.co.z - (pel_z + 0.16)) / 0.22, 0.0), 1.0)
             wz = wz * wz * (3.0 - 2.0 * wz)
             if vc.co.y > sp_y - 0.03:
-                wx = min(max((ax - 0.07) / 0.11, 0.0), 1.0)
-                vc.co.y += 0.032 * wz * wx
-                vc.co.x += math.copysign(0.046 * wz * wx, vc.co.x - sp_x)
-        # Match Set-A mid-calf cloak length (`-7.2 cm`, right above boot cuff top!) + `+4.5 cm` rear leg clearance for Walk Stride!
+                wx = min(max((ax - 0.075) / 0.115, 0.0), 1.0)
+                vc.co.y += 0.024 * wz * wx
+                vc.co.x += math.copysign(0.028 * wz * wx, vc.co.x - sp_x)
+        # Match Set-A mid-calf cloak length with continuous smooth curve from waist down (`0` mid-calf angular rear kink!)
         if vc.co.z < pel_z + 0.34:
             wd = min(max((pel_z + 0.34 - vc.co.z) / 0.34, 0.0), 1.0)
             wd_sm = wd * wd * (3.0 - 2.0 * wd)
-            hem_f = min(max((pel_z + 0.08 - vc.co.z) / 0.55, 0.0), 1.0)
-            vc.co.z -= 0.028 * (hem_f ** 1.15)
+            hem_f = min(max((pel_z + 0.30 - vc.co.z) / 0.78, 0.0), 1.0)
+            hem_sm = hem_f * hem_f * (3.0 - 2.0 * hem_f)
+            vc.co.z -= 0.028 * hem_sm
             if vc.co.y > sp_y + 0.02:
-                vc.co.y += 0.045 * (hem_f ** 1.1)
-            x_cap = 0.325 + 0.075 * hem_f
+                vc.co.y += 0.042 * hem_sm
+            x_cap = 0.325 + 0.075 * hem_sm
             if ax > x_cap:
                 vc.co.x = sp_x + math.copysign(ax * (1.0 - wd_sm) + (x_cap + 0.30 * (ax - x_cap)) * wd_sm, vc.co.x - sp_x)
             if ax > 0.175 and vc.co.y < sp_y + 0.175:
@@ -794,7 +794,7 @@ def fair_g05_cloak_shoulders(ck_o, g01_out, g02_out, sp_x: float, sp_y: float, p
         for vi, co_s in nxt.items():
             bm.verts[vi].co = co_s
     bm.normal_update(); bm.to_mesh(ck_o.data); bm.free(); ck_o.data.update()
-    du.clear_mesh_outside_surface(ck_o, g02_out, min_clearance_m=0.021, max_search_m=0.090, smooth_iters=4)
-    du.clear_mesh_outside_surface(ck_o, g01_out, min_clearance_m=0.013, max_search_m=0.080, smooth_iters=4)
+    du.clear_mesh_outside_surface(ck_o, g02_out, min_clearance_m=0.012, max_search_m=0.075, smooth_iters=4)
+    du.clear_mesh_outside_surface(ck_o, g01_out, min_clearance_m=0.010, max_search_m=0.070, smooth_iters=4)
     return hood_set
 

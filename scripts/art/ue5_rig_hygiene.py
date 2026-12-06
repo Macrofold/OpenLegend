@@ -651,8 +651,8 @@ def build_cloak_over_plate_morph(ren_o, p01_bl, rig, jpos: dict[str, Vector], cl
     for h in hosts: bpy.data.objects.remove(h, do_unlink=True)
 
 
-def seal_g01_wrist_cuffs_and_m000_collar(g01, b_master, jpos: dict[str, Vector]) -> None:
-    """Seal open inner `lip_return` cuff inside forearm skin (0 hollow gap/clip!) & fit `M000_F000` collar snugly."""
+def seal_g01_wrist_cuffs_and_m000_collar(g01, b_master, jpos: dict[str, Vector], head_obj=None) -> None:
+    """Seal open inner `lip_return` cuff inside forearm skin (0 hollow gap/clip!) & keep `M000_F000` collar clear of skin."""
     import bmesh
     if g01.data.shape_keys is None or b_master.data.shape_keys is None: return
     sp_x, nk_z = float(jpos['pelvis'].x), float(jpos['neck_01'].z)
@@ -704,13 +704,27 @@ def seal_g01_wrist_cuffs_and_m000_collar(g01, b_master, jpos: dict[str, Vector])
                     new_p = cp + rdir * r_tgt; gkb.data[vi].co = new_p
                     if bname == 'Basis': g01.data.vertices[vi].co = new_p
         if bname == 'M000_F000':
+            # Keep `M000_F000` collar cleanly outside BOTH body AND head clavicle skin (NEVER suck below skin!)
+            bvh_m0_chk = bvh_b
+            if head_obj is not None:
+                head_obj.data.calc_loop_triangles()
+                h_mw_m0 = head_obj.matrix_world
+                h_kb_m0 = head_obj.data.shape_keys.key_blocks.get('M000_F000') if head_obj.data.shape_keys else None
+                h_pts_m0 = [(h_mw_m0 @ (h_kb_m0.data[j].co if h_kb_m0 is not None else head_obj.data.vertices[j].co))[:] for j in range(len(head_obj.data.vertices))]
+                h_off_m0 = len(b_pts)
+                h_tris_m0 = [[lt.vertices[0] + h_off_m0, lt.vertices[1] + h_off_m0, lt.vertices[2] + h_off_m0] for lt in head_obj.data.loop_triangles if head_obj.data.polygons[lt.polygon_index].material_index == 0]
+                bvh_m0_chk = BVHTree.FromPolygons(b_pts + h_pts_m0, b_tris + h_tris_m0, all_triangles=True)
             for vi, pt_b in enumerate(g_kbs['Basis'].data):
                 ax_m0 = abs(float(pt_b.co.x) - sp_x)
-                if float(pt_b.co.z) > nk_z - 0.110 and ax_m0 < 0.165:
-                    pm = gkb.data[vi].co; lb, nb, _, db = bvh_b.find_nearest(pm[:])
-                    if lb is not None and nb is not None and db < 0.065 and float((pm - lb).dot(nb)) > 0.006:
-                        tgt_m0 = lb + nb * (0.0040 if ax_m0 > 0.042 else 0.0050)
-                        gkb.data[vi].co = pm.lerp(tgt_m0, 0.85 * min(max((float(pt_b.co.z) - (nk_z - 0.110)) / 0.050, 0.0), 1.0))
+                if float(pt_b.co.z) > nk_z - 0.140 and ax_m0 < 0.185:
+                    pm = gkb.data[vi].co; lb, nb, _, db = bvh_m0_chk.find_nearest(pm[:])
+                    if lb is not None and nb is not None and db < 0.045:
+                        sd_m0 = float((pm - lb).dot(nb))
+                        if sd_m0 < 0.0082:
+                            gkb.data[vi].co = lb + nb * 0.0085
+                        elif sd_m0 > 0.022:
+                            tgt_m0 = lb + nb * 0.0110
+                            gkb.data[vi].co = pm.lerp(tgt_m0, 0.55 * min(max((float(pt_b.co.z) - (nk_z - 0.140)) / 0.060, 0.0), 1.0))
     g01.data.update()
 
 

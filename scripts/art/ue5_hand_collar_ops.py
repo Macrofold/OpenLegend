@@ -21,6 +21,46 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
+def align_donor_hand_scale_to_body(outer_obj, b_posed, jpos: dict) -> None:
+    """Rigidly scale each donor hand (`u >= 0.85` past `hand_l/r`) to match `b_posed`'s exact fingertip reach.
+
+    Prevents longer `gate1_9model` donor gloves/gauntlets (`x_max=0.63 m` vs V10 body `0.592 m`) from getting pulled
+    backward/sideways into curled mitten-clubs during per-finger clearance.
+    """
+    sp_x = float(jpos['pelvis'].x)
+    b_mw = b_posed.matrix_world
+    b_pts = np.array([(b_mw @ v.co)[:] for v in b_posed.data.vertices], dtype=np.float64)
+    g_pts = np.array([v.co[:] for v in outer_obj.data.vertices], dtype=np.float64)
+    for sd in ('l', 'r'):
+        is_l = sd == 'l'
+        la = np.array(jpos[f'lowerarm_{sd}'][:], dtype=np.float64)
+        ha = np.array(jpos[f'hand_{sd}'][:], dtype=np.float64)
+        ax = ha - la; ax_l = max(float(np.linalg.norm(ax)), 1e-4); ax_u = ax / ax_l
+        b_mask = ((b_pts[:, 0] >= sp_x) == is_l) & (np.abs(b_pts[:, 0] - sp_x) > 0.36) & (((b_pts - ha[None, :]) @ ax_u) > 0.005)
+        g_mask = ((g_pts[:, 0] >= sp_x) == is_l) & (np.abs(g_pts[:, 0] - sp_x) > 0.36) & (((g_pts - ha[None, :]) @ ax_u) > 0.005)
+        if not np.any(b_mask) or not np.any(g_mask):
+            continue
+        b_len = float(np.percentile((b_pts[b_mask] - ha[None, :]) @ ax_u, 99.5))
+        g_len = float(np.percentile((g_pts[g_mask] - ha[None, :]) @ ax_u, 99.5))
+        if g_len < 0.06 or b_len < 0.06:
+            continue
+        sc = float(np.clip((b_len + 0.006) / g_len, 0.80, 1.06))
+        if abs(sc - 1.0) < 0.015:
+            continue
+        for vi in np.flatnonzero(((g_pts[:, 0] >= sp_x) == is_l) & (np.abs(g_pts[:, 0] - sp_x) > 0.36)):
+            u_fa = float(np.dot(g_pts[vi] - la, ax) / (ax_l * ax_l))
+            if u_fa > 0.85:
+                w = min(max((u_fa - 0.85) / 0.22, 0.0), 1.0)
+                w = w * w * (3.0 - 2.0 * w)
+                # Scale smoothly along the hand axis around `hand_*` wrist pivot (keeps crisp separated fingers!)
+                rel = g_pts[vi] - ha
+                p_sc = ha + rel * (1.0 + (sc - 1.0) * w)
+                g_pts[vi] = p_sc
+    for i, v in enumerate(outer_obj.data.vertices):
+        v.co = Vector(g_pts[i].tolist())
+    outer_obj.data.update()
+
+
 def _subdivide_coarse_hand_edges(outer_obj, jpos: dict, *, max_edge_m: float = 0.011, u_min: float = 0.86) -> int:
     """Subdivide sparse >11 mm palm/thumb donor triangles in-place (preserves 100% UVs, islands & weights)."""
     sp_x, added = float(jpos['pelvis'].x), 0
@@ -114,13 +154,15 @@ def fit_donor_30bone_hand_over_body(
     jpos: dict,
     *,
     min_clr: float = 0.0038,
+    preserve_hard_surface: bool = False,
 ) -> int:
     """Concentrically align and radially clear each 4K sculpted donor finger & palm around its exact 30-bone skeleton.
 
-    Zero duplicate 4k-10k inner palm liner meshes: keeps 100% of intact sculpted donor gloves/gauntlets & UVs while
-    subdividing coarse >11 mm palm triangles and guaranteeing concentric joint alignment + 0 exposed palm/thumb/finger skin.
+    When `preserve_hard_surface=True` (for rigid articulated steel gauntlets `p01`), caps lateral finger shift and palm
+    inflation so crisp sculpted knuckle/finger steel plates stay intact instead of crumpling into bumpy claws.
     """
-    _subdivide_coarse_hand_edges(outer_obj, jpos, max_edge_m=0.011, u_min=0.86)
+    if not preserve_hard_surface:
+        _subdivide_coarse_hand_edges(outer_obj, jpos, max_edge_m=0.011, u_min=0.86)
     sp_x = float(jpos['pelvis'].x)
     fams = ('thumb', 'index', 'middle', 'ring', 'pinky')
     g_vg = {vg.index: vg.name.lower() for vg in outer_obj.vertex_groups}
@@ -179,7 +221,7 @@ def fit_donor_30bone_hand_over_body(
             g_proj = (g_pts[gv_ids] - p_base[None, :]) @ ax_u
             g_tip_u = float(np.percentile(g_proj, 99.0))
 
-            fm_clr = min_clr + (0.0038 if fm == 'thumb' else 0.0010)
+            fm_clr = min_clr + ((0.0014 if fm == 'thumb' else 0.0005) if preserve_hard_surface else (0.0038 if fm == 'thumb' else 0.0010))
             # Step 1: Smoothly center the donor finger laterally onto the skeleton bone axis (0 knuckle crease kink!)
             distal_b = b_pts[bv_ids][b_proj > 0.20 * b_tip_u]
             distal_g = g_pts[gv_ids][g_proj > 0.20 * b_tip_u]
@@ -187,7 +229,7 @@ def fit_donor_30bone_hand_over_body(
                 d_mean = distal_b.mean(axis=0) - distal_g.mean(axis=0)
                 d_perp = d_mean - ax_u * float(np.dot(d_mean, ax_u))
                 d_norm = float(np.linalg.norm(d_perp))
-                max_shift = 0.032 if fm == 'thumb' else 0.022
+                max_shift = (0.010 if fm == 'thumb' else 0.007) if preserve_hard_surface else (0.032 if fm == 'thumb' else 0.022)
                 if d_norm > max_shift:
                     d_perp = d_perp * (max_shift / d_norm)
                 gv_set0 = set(gv_ids)
@@ -286,8 +328,8 @@ def fit_donor_30bone_hand_over_body(
             ]
             if palm_btris and palm_gv:
                 bvh_p = BVHTree.FromPolygons(b_pts.tolist(), palm_btris, all_triangles=True)
-                palm_clr = min_clr + 0.0055
-                for _ in range(3):
+                palm_clr = min_clr + (0.0012 if preserve_hard_surface else 0.0055)
+                for _ in range(1 if preserve_hard_surface else 3):
                     for vi in palm_gv:
                         pt = g_pts[vi]
                         rv = pt - p_ctr
@@ -307,7 +349,7 @@ def fit_donor_30bone_hand_over_body(
                                 g_pts[vi] = lp + nv * palm_clr
 
     # Step 5: Direct reverse skin-enclosure guarantee across EVERY distal body hand vertex (`0` exposed peach skin!)
-    _reverse_enclose_hand_skin(g_pts, g_all_tris, g_fam, b_pts, b_nrms, b_fam, jpos, adj, min_clr=min_clr, passes=4)
+    _reverse_enclose_hand_skin(g_pts, g_all_tris, g_fam, b_pts, b_nrms, b_fam, jpos, adj, min_clr=min_clr, passes=1 if preserve_hard_surface else 4)
 
     for i, v in enumerate(outer_obj.data.vertices):
         v.co = Vector(g_pts[i].tolist())
@@ -406,22 +448,27 @@ def build_archer_olive_undertunic_and_collar(
     bm_u.from_mesh(under.data)
     drop_u = []
     sp_y_u = float(pel.y)
+    # Keep front open throat below `nk.z - 0.028` while keeping rear nape/trapezius covered up to
+    # `nk.z + 0.010` so ZERO pink trapezius skin triangles poke out on the upper back collar!
     for f in bm_u.faces:
         c = f.calc_center_median()
         ax_d = abs(c.x - sp_x)
-        # Keep continuous upper-back yoke (`c.y >= sp_y - 0.015`, `z >= nk.z - 0.165`) & axilla gussets,
-        # while trimming redundant mid-chest front faces strictly covered by solid cuirass breastplate (`0` olive chest dots!).
-        if c.z < float(nk.z) - 0.165 and ax_d < ua_x - 0.035:
+        z_top_u = (float(nk.z) + 0.010) if c.y > sp_y_u + 0.005 else (float(nk.z) - 0.028)
+        if c.z > z_top_u:
             drop_u.append(f)
             continue
-        if c.y < sp_y_u - 0.015 and c.z < float(nk.z) - 0.062 and ax_d < ua_x - 0.045:
+        if c.z < float(nk.z) - 0.165 and ax_d < ua_x - 0.068:
             drop_u.append(f)
             continue
-        if ax_d > ua_x + 0.02:
+        if c.y < sp_y_u - 0.015 and c.z < float(nk.z) - 0.062 and ax_d < ua_x - 0.068:
+            drop_u.append(f)
+            continue
+        if ax_d > ua_x + 0.015:
             sd = 'l' if c.x >= sp_x else 'r'
             ua, la = jpos[f'upperarm_{sd}'], jpos[f'lowerarm_{sd}']
             ax = la - ua
-            if float((c - ua).dot(ax) / max(float(ax.length_squared), 1e-6)) > 0.55:
+            # Stop olive undertunic sleeves right under the pauldron (`u <= 0.18`) -> ZERO torn rectangular flap poking out rear elbow!
+            if float((c - ua).dot(ax) / max(float(ax.length_squared), 1e-6)) > 0.18:
                 drop_u.append(f)
     if drop_u and len(drop_u) < len(bm_u.faces) - 20:
         bmesh.ops.delete(bm_u, geom=drop_u, context='FACES')
@@ -447,33 +494,33 @@ def build_archer_olive_undertunic_and_collar(
             )
     bmesh.ops.remove_doubles(bm_u, verts=list(bm_u.verts), dist=0.0015)
     bm_u.normal_update()
-    # Thicken rear upper-back olive yoke (`+7.0 mm`) & overlap top rear boundary `+3.5 cm` solidly behind `_a01_olive_neck_ring` (0 peach T-crack!)
+    # Ease ONLY exposed rear nape (`z > nk.z - 0.014`, strictly ABOVE leather backplate!) AND the front armhole bridge
+    # (`ua_x - 0.056 < |x| < ua_x + 0.036`) -> closes ALL front armhole voids without ever poking through front chest leather!
     for vu in bm_u.verts:
-        if float(vu.co.y) > float(pel.y) + 0.005 and float(vu.co.z) > float(nk.z) - 0.180:
-            vu.co += vu.normal * 0.0070
-        if vu.is_boundary and float(vu.co.z) > float(nk.z) - 0.095 and float(vu.co.y) > float(pel.y) + 0.02:
-            vu.co.z += 0.035; vu.co.y += 0.005
+        if float(vu.co.y) > float(pel.y) + 0.005 and float(vu.co.z) > float(nk.z) - 0.014:
+            vu.co += vu.normal * 0.0075
+        elif float(vu.co.y) < float(pel.y) - 0.005 and float(ua_l.z) - 0.175 < float(vu.co.z) < float(ua_l.z) + 0.045 and (ua_x - 0.056) < abs(float(vu.co.x) - sp_x) < (ua_x + 0.036):
+            vu.co += vu.normal * 0.0095
     bm_u.to_mesh(under.data); bm_u.free(); under.data.update()
+    # Cover `head_obj`'s lower posterior trapezius cleanly up to `nk.z + 0.018` (`offset_m=11.0 mm`) & tuck the top rear
+    # boundary cleanly inward into the nape hairline so ZERO 4-px rear neck skin dot peeks above the collar!
     if head_obj is not None:
-        # Smooth fitted Set-A olive standing collar (`offset=9.5 mm` + welded center seam + `+4.8 mm` rear nape + lower `-2.5 cm` overlap!)
-        col = am.build_head_trapezius_collar(
-            head_obj, rig, jpos, mat_slots, name='_a01_olive_neck_ring', slot_idx=0, uv_center=(ov_u, ov_v),
-            z_rear_max=float(nk.z) + 0.038, z_front_max=float(nk.z) + 0.010, offset_m=0.0095, max_abs_x=0.172,
+        o_trap = am.build_head_trapezius_collar(
+            head_obj, rig, jpos, mat_slots, name='_a01_head_trapezius_liner', slot_idx=0,
+            uv_center=(ov_u, ov_v), uv_span=0.014,
+            z_rear_max=float(nk.z) + 0.024, z_front_max=float(nk.z) - 0.052,
+            offset_m=0.0115, max_abs_x=0.195,
         )
-        bm_c = bmesh.new(); bm_c.from_mesh(col.data); bm_c.normal_update()
-        col_in = [v for v in bm_c.verts if not v.is_boundary]
-        for _ in range(10):
-            bmesh.ops.smooth_vert(bm_c, verts=col_in, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-        bm_c.normal_update()
-        for vc_n in bm_c.verts:
-            if float(vc_n.co.y) > float(pel.y) + 0.005 and float(vc_n.co.z) > float(nk.z) - 0.115:
-                vc_n.co += vc_n.normal * 0.0048
-            if vc_n.is_boundary and float(vc_n.co.y) > float(pel.y) + 0.01 and float(vc_n.co.z) < float(nk.z) - 0.035:
-                vc_n.co.z -= 0.025; vc_n.co.y += 0.003
-        bm_c.normal_update(); bm_c.to_mesh(col.data); bm_c.free(); col.data.update()
-        ak._join_preserving_weights(under, col)
+        bm_tr = bmesh.new(); bm_tr.from_mesh(o_trap.data); bm_tr.normal_update()
+        # Ease ONLY the exposed rear nape edge strictly ABOVE the leather cuirass collar (`z > nk.z - 0.002`) so the
+        # tiny rear nape skin dot is covered with ZERO olive poking through the upper back leather cuirass!
+        for vt_r in bm_tr.verts:
+            if float(vt_r.co.z) > float(nk.z) - 0.002 and float(vt_r.co.y) > float(pel.y) and abs(float(vt_r.co.x) - sp_x) < 0.072:
+                vt_r.co.y += 0.0055
+        bm_tr.normal_update(); bm_tr.to_mesh(o_trap.data); bm_tr.free(); o_trap.data.update()
+        ak._join_preserving_weights(under, o_trap)
     import ue5_armor_helpers as ah_u
-    ah_u.keep_top_n_components(under, n_keep=6)
+    ah_u.keep_top_n_components(under, n_keep=4)
     return under
 
 
@@ -490,11 +537,14 @@ def clamp_undertunic_inside_outer_all_builds(
     nk_z = float(jpos['neck_01'].z)
     sp_x, sp_y = float(jpos['pelvis'].x), float(jpos['spine_03'].y)
     torso_obj.data.calc_loop_triangles()
-    out_tris = [
-        [lt.vertices[0], lt.vertices[1], lt.vertices[2]]
-        for lt in torso_obj.data.loop_triangles
-        if lt.vertices[0] < under_v_start and lt.vertices[1] < under_v_start and lt.vertices[2] < under_v_start
-    ]
+    # Filter `out_tris` to radially outward-facing cuirass triangles only so inner cuirass walls never block clamping!
+    out_tris = []
+    for lt in torso_obj.data.loop_triangles:
+        if lt.vertices[0] < under_v_start and lt.vertices[1] < under_v_start and lt.vertices[2] < under_v_start:
+            p_o = torso_obj.data.polygons[lt.polygon_index]
+            rd_o = (float(p_o.center.x) - sp_x) * float(p_o.normal.x) + (float(p_o.center.y) - sp_y) * float(p_o.normal.y)
+            if rd_o > -0.01:
+                out_tris.append([lt.vertices[0], lt.vertices[1], lt.vertices[2]])
     if not out_tris:
         return
     b_tris = None
@@ -504,16 +554,20 @@ def clamp_undertunic_inside_outer_all_builds(
     h_polys = [list(p.vertices) for p in head_obj.data.polygons if p.material_index == 0] if head_obj is not None else None
     kbs = torso_obj.data.shape_keys.key_blocks
     base_kb = kbs['Basis']
-    # Never clamp the exposed standing olive collar / upper back opening (`z > cuirass neckline`)!
+    # Never clamp the exposed standing olive collar, rear nape, OR front axilla armhole bridge (closes M000-F000 dark armhole slivers!)
+    ua_x_c = abs(float(jpos['upperarm_l'].x) - sp_x)
+    ua_z_c = float(jpos['upperarm_l'].z)
     cand_vi = []
     for i in range(under_v_start, len(torso_obj.data.vertices)):
         p0 = base_kb.data[i].co
-        # Skip ONLY the tight standing mandarin neck cylinder above the leather neckline -> tuck ALL shoulder/chest/back cloth strictly inside leather!
+        # Skip ONLY the tight standing mandarin neck cylinder strictly ABOVE the leather neckline (front AND back!) ->
+        # ZERO gray-green bleed on the upper-back brown leather backplate!
         in_throat_v = float(p0.y) < sp_y - 0.01 and abs(float(p0.x) - sp_x) < 0.036 and float(p0.z) > nk_z - 0.052
+        in_belt_backing = float(p0.z) < float(jpos['pelvis'].z) + 0.155 and float(p0.y) > sp_y + 0.025
         is_front = float(p0.y) < sp_y + 0.01
-        z_stand = (nk_z - 0.018) if is_front else (nk_z - 0.020)
-        x_stand = 0.068 if is_front else 0.080
-        if in_throat_v or (float(p0.z) > z_stand and abs(float(p0.x) - sp_x) < x_stand):
+        z_stand = (nk_z - 0.018) if is_front else (nk_z - 0.016)
+        x_stand = 0.068 if is_front else 0.088
+        if in_throat_v or in_belt_backing or (float(p0.z) > z_stand and abs(float(p0.x) - sp_x) < x_stand):
             continue
         cand_vi.append(i)
     for bname in ('Basis', 'M000_F000', 'M100_F000', 'M000_F100', 'M050_F100', 'M100_F100'):
@@ -542,6 +596,33 @@ def clamp_undertunic_inside_outer_all_builds(
             bvh_h = BVHTree.FromPolygons(h_pts, h_polys)
         for vi in cand_vi:
             pt = kb.data[vi].co
+            p0_v = base_kb.data[vi].co
+            # Front armhole gap check: keep olive cloth seated close (`-2.2 mm` behind leather rim where covered, or
+            # proud `+9.5 mm` outside `b_master` wherever an armhole cutout opens!) so ZERO black vertical crescent void
+            # ever opens between the breastplate rim and olive sleeve on `M000-F000`, `M050-F100`, or `M100-F100`!
+            in_armhole_band = (
+                float(p0_v.y) < sp_y - 0.005
+                and (ua_z_c - 0.185) < float(p0_v.z) < (ua_z_c + 0.045)
+                and (ua_x_c - 0.082) < abs(float(p0_v.x) - sp_x) < (ua_x_c + 0.045)
+            )
+            if in_armhole_band:
+                hf_a = bvh_o.ray_cast(Vector((pt.x, -0.55, pt.z)), Vector((0.0, 1.0, 0.0)), 0.65)[0]
+                if hf_a is None or float(hf_a.y) > float(pt.y) + 0.012:
+                    if bvh_b is not None:
+                        lb_a, nb_a, _, db_a = bvh_b.find_nearest(pt[:])
+                        if lb_a is not None and nb_a is not None and db_a < 0.045 and float((pt - lb_a).dot(nb_a)) < 0.0095:
+                            kb.data[vi].co = lb_a + nb_a * 0.0095
+                            if bname == 'Basis':
+                                torso_obj.data.vertices[vi].co = kb.data[vi].co.copy()
+                    continue
+                else:
+                    # Covered right inside armhole rim: pull gently forward to `-2.4 mm` behind cuirass (0 deep black shadow pocket!)
+                    tgt_y_a = float(hf_a.y) + 0.0024
+                    if float(pt.y) > tgt_y_a + 0.002:
+                        kb.data[vi].co.y = tgt_y_a
+                        if bname == 'Basis':
+                            torso_obj.data.vertices[vi].co.y = tgt_y_a
+                    continue
             rad = Vector((float(pt.x) - sp_x, float(pt.y) - sp_y, 0.75 * max(float(pt.z) - (nk_z - 0.15), 0.0)))
             if rad.length < 0.025:
                 continue
@@ -558,10 +639,13 @@ def clamp_undertunic_inside_outer_all_builds(
             if loc is None or nrm is None or float(nrm.dot(rdir)) < 0.12:
                 continue
             sd = float((pt - loc).dot(nrm))
-            if sd > -0.0052:
-                new_pt = loc - nrm * 0.0058
-                # Protect BOTH front AND back collarbones/nape against sinking inside skin (`>= 5.8 mm` outside body & head!) -> 0 M100-F100/Back skin!
-                if bvh_b is not None:
+            clr_in = 0.0140 if 'F100' in bname else 0.0085
+            if sd > -clr_in + 0.0006:
+                new_pt = loc - nrm * clr_in
+                # Protect neck/collarbones against sinking inside skin — NEVER let hidden front chest (`z < nk_z - 0.050,
+                # y < sp_y - 0.01, |x| < 0.15`) override `loc - nrm * clr_in` and poke olive cloth through brown leather!
+                is_covered_chest = float(p0_v.y) < sp_y - 0.01 and abs(float(p0_v.x) - sp_x) < 0.155 and float(p0_v.z) < nk_z - 0.048
+                if bvh_b is not None and not is_covered_chest:
                     lb, nb, _, db = bvh_b.find_nearest(new_pt[:])
                     if lb is not None and nb is not None and db < 0.028 and float((new_pt - lb).dot(nb)) < 0.0055:
                         cand_p = lb + nb * 0.0055
