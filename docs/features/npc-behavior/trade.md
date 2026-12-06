@@ -8,7 +8,7 @@
 
 _You can open a stall after the city market closes and eat with the people who work while the rest of the city sleeps._
 
-Fishers coming off the water want hot food. A cook usually sells in the morning but would like to try selling supper instead. You can offer a hearth, bring a pot of your own, buy the first bowl or take a seat beside the crews. The cook can try a night and give it up if the takings are poor. If customers return, another seller might come down after the day market, or a neighbor woken by the company might offer a quieter place on the next quay. On a late return to port you can find out who kept the fire going.
+Fishers coming off the water want hot food. A cook usually sells in the morning but would like to try selling supper instead. You can offer a hearth, bring a pot of your own, buy the first bowl or take a seat beside the crews. The cook can try a night and give it up if the takings are poor. If customers return, another seller might come down after the day market, or a neighbor woken by the company might offer a quieter place on the next quay. Introduce two shift workers who both play tables and they might bring a board the next night. Weeks later they could be the ones saving you a seat in a game they now arrange themselves. On a late return to port you can find out who kept the fire going.
 
 ### S65. The cider from picking day
 

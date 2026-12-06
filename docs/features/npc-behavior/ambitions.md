@@ -20,7 +20,7 @@ The collector has a list of singers they have long meant to visit and an afterno
 
 _Leave town with a friend who finally gets to join the troupe they grew up watching, or see who they become by the time the show comes back._
 
-A traveling troupe offers the would-be performer a season on the road. They can try one leg of the journey if the troupe agrees, talk to the musicians about their days or take the offer straightaway. Bram might be delighted to help put up the show for a chance at one song onstage. Someone else may discover they prefer playing at home. A player can attend the next performance in either place. A performer who went away can come back with a new act, with regrets or simply pleased to see a familiar face in the audience.
+A traveling troupe has a place for the would-be performer. They may get the offer directly. If the musicians ask a sibling to pass it on, the sibling can tell them at once, admit wanting them to stay, or let the troupe leave without a word. A player who heard the offer can deliver it while the place is still open. Once they know of the opening, the performer can try one leg of the journey if the troupe agrees, talk to the musicians about their days or take the offer straightaway. Bram might be delighted to help put up the show for a chance at one song onstage. Someone else may discover they prefer playing at home. A player can attend the next performance in either place. A performer who went away can come back with a new act, with regrets or simply pleased to see a familiar face in the audience.
 
 ### S88. The hour kept for pleasure
 

@@ -28,7 +28,7 @@ The steward wants to know who stopped a mill. A witness saw their cousin stop it
 
 _Help someone win the harbor keys, then bring your own boat in to see whether they keep their word._
 
-In this port the crews choose a warden who assigns berths at the inner quay. A fishing pilot is standing for warden so the small boats can unload there at dawn. A warehouse keeper running against them wants the same tide for the trading ships that pay shore hands to unload them. You can speak for either, cast your crew’s vote if they chose you to do it, or stay out of the contest. The winner can keep a promise, split the morning between boats, or give the best berth to a friend. When the first boats come in, fishers might have a short walk to market or be carrying baskets from the outer beach. A new landing can give everybody room. A crew turned away can decide whom to back when the keys next change hands. [An election about something](../../repertoires/institutions-politics.md#an-election-about-something)
+In this port the crews choose a warden from among the harbor workers to assign berths at the inner quay. A fishing pilot is standing for warden so the small boats can unload there at dawn. A warehouse keeper running against them wants the same tide for the trading ships that pay shore hands to unload them. If you work the harbor, you can stand yourself. You can also speak for either, cast your crew’s vote if they chose you to do it, or stay out of the contest. The winner can keep a promise, split the morning between boats, or give the best berth to a friend. When the first boats come in, fishers might have a short walk to market or be carrying baskets from the outer beach. A new landing can give everybody room. A crew turned away can decide whom to back when the keys next change hands. [An election about something](../../repertoires/institutions-politics.md#an-election-about-something)
 
 ### S182. A stall for an oath
 
@@ -72,7 +72,7 @@ The former collector sold the mule. The new magistrate accepts the carter’s cl
 
 _Bring a broken harness to a former enemy and decide whose business you will support when a neighbor recognizes them._
 
-A former retainer has rented a stall to mend harness. A carter recognizes the person who took their grain. The retainer can admit it, offer restitution, deny it or go on working. A player can buy the repair, stand with the carter, introduce the two if both are willing, or spend their money elsewhere. Others may know the old colors but have no idea who took the grain. If the retainer witnessed the taking rather than doing it, a charge against them can still cost business. On the next market day, look for who brings work to the stall and whether the carter ever got paid.
+A former retainer has rented a stall to mend harness. A carter recognizes the person who took their grain. The retainer can admit it, offer restitution, deny it or go on working. A player can buy the repair, stand with the carter, introduce the two if both are willing, or spend their money elsewhere. Others may know the old colors but have no idea who took the grain. If the retainer witnessed the taking rather than doing it, a charge against them can still cost business. A retainer who promised repayment can spend the fee from your repair on replacing the grain. The carter can accept it and still take their next harness elsewhere.
 
 ### S188. Skittles on feast day
 

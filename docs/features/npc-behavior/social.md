@@ -14,7 +14,7 @@ The first plums have ripened on a tree the player and a gardener planted togethe
 
 _Build a home with your traveling companions and find out who will still be there to welcome you after the next expedition._
 
-Two companions are tired of lodging separately between journeys. One has enough coin to rent a house, the other would love a yard to grow things in. You can offer a place you built, take a room with them or just come for supper. Those who move in decide what each can use. When a new party sets out in spring, the gardener might stay for the peas they sowed while a housemate goes for a share of the expedition’s earnings. Come home early and you might be put to work shelling peas at your own kitchen table. A companion who wants a home across the lane can keep a place at supper too. [Households and chosen family](../../repertoires/relationships.md#households-and-chosen-family)
+Two companions are tired of lodging separately between journeys. One has enough coin to rent a house, the other would love a yard to grow things in. You can offer a place you built, take a room with them or just come for supper. Those who move in decide what each can use. When a new party sets out in spring, the gardener might stay for the peas they sowed while a housemate goes for a share of the expedition’s earnings. Come home early and you might sit together shelling the first peas at your own kitchen table. A companion who wants a home across the lane can keep a place at supper too. [Households and chosen family](../../repertoires/relationships.md#households-and-chosen-family)
 
 ### S04. Company without conversation
 
@@ -73,6 +73,12 @@ _Play a final round with a friend who might stake their fare home for the pleasu
 The last ferry is still at the landing. Bram might risk the fare on one more throw. Another player at the table can suggest a game without stakes, offer a ride or keep the wager. The friend is free to refuse any of those offers. Winning can make a good story. If Bram loses, the player can stay to help a friend find a bed or sail on the ferry alone. A spare fare or another ride solves the problem on the spot.
 
 ## Private memories and shared pleasures
+
+### S11. Another place at Iven Marr’s breakfast
+
+_Go looking for the names your friend lost as a child and sit beside him if someone from his birth family wants to meet._
+
+Iven Marr was displaced at eight and grew up among orchard keepers who adopted him. He still wants his birth family’s names. A label from an old graft may lead to someone who knew the trees. A grower who recognizes the handwriting can say whose it was, and may know whom to ask about the family. If Iven already has a reliable name, he can go straight to that person. You can help carry a letter or go with the parent who raised him. A living relative might welcome a visit, choose to write, or want privacy. Knowing a name can be enough for Iven. So can a breakfast where a new relative meets the people who have called him family for years. [Iven Marr’s history](../../repertoires/worlds/medieval-survival.md#iven-marr-34--the-orchard-keeper-with-three-harvest-books) · [Kinship and growing up](../../repertoires/relationships.md#kinship-and-growing-up)
 
 ### S143. The crooked star on the riverside bench
 
