@@ -87,6 +87,8 @@ Each traveler has one portion left for tonight, including the focal resident and
 
 ## Confrontation, defense and withdrawal
 
+Ada’s ordinary base-world encounter has a specific requirement. After an unprovoked hit, if she can act, identifies her attacker herself and has a feasible opportunity to strike, she must independently begin a physical counterattack. A miss or a block can still show she fought back. What she does afterward is a fresh choice. [Ada’s disposition and encounter](../../worlds/base/threat-response-options.md#4-initial-ada-disposition-and-required-behavior)
+
 ### S122. The memorial cloth tears
 
 At a remembrance supper the NPC watches a neighbor grasp a cloth made for someone the NPC loved and deliberately tear it in two. The neighbor is within reach. Nobody has touched or threatened the NPC. The supper has just begun, and the pieces can be mended.
