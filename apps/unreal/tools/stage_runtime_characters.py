@@ -513,7 +513,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
     # (never mirror-like liquid chrome!) matching approved Project 2 studio lookdev (`94461524`).
     mi_mail = unreal.load_asset("/Game/Wardrobe/FullPlate/Materials/MI_p01_Chainmail")
     if mi_mail is not None:
-        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.78, 0.80, 0.84, 1.0))
+        mel.set_material_instance_vector_parameter_value(mi_mail, "MetalTint", unreal.LinearColor(0.96, 0.98, 1.0, 1.0))
         mel.update_material_instance(mi_mail)
         _save(mi_mail)
     for steel_name in ("MI_p01_TorsoSteel", "MI_p01_LegsSteel", "MI_p01_SabatonsSteel", "MI_p01_GauntletsSteel", "MI_p01_HelmSteel"):
