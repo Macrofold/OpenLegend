@@ -38,7 +38,7 @@ Keep `AI_BUDGET_USD`, per-request limits and no-call controls enabled even on pr
 
 ### Catalog output format
 
-The browser tooling defaults the exact Macrofold catalog model `meta/muse-spark-1.3-contributor` to `prompted_json`, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). The Rust server defaults catalog calls to `json_schema`. Both use the configured format for a matching model across their immediate catalog calls without changing model selection, credentials or billing.
+The browser tooling defaults the exact Macrofold catalog model `meta/muse-spark-1.3-contributor` to `prompted_json`, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). The Rust server defaults NPC replies from `openai/gpt-5-mini` to `prompted_json` and other catalog generation to `json_schema`. A configured format for a matching model takes precedence.
 
 `catalog_structured_output` in the existing setting remains an explicit override. For example, this deliberately selects strict schema output for a Contributor diagnostic:
 
@@ -47,6 +47,8 @@ OPENLEGEND_MODEL_TARGETS_JSON={"schema_version":1,"catalog_structured_output":{"
 ```
 
 JSON-object and prompted-JSON modes supply the exact schema in system instructions, counted inside existing input/cost allowances. Every mode retains local schema validation and native action checks without automatic retries. The Rust server accepts the same explicit per-model override. A catalog-only setting needs the normal backend credential or a matching shared lane. A deployment purpose requires its workspace, and native deployments still choose the format through their serving capabilities. Shared execution advertises its granted format before preparation, which an explicit override must match. Restart the affected server after changing its configuration.
+
+The NPC reply schema allows fields such as reminder timing to be omitted. Mini’s provider-side strict format can reject that schema. The default uses the existing prompted format and the full local validator. A strict-format comparison can set `"openai/gpt-5-mini": "json_schema"` explicitly. [Signed reply and invitation evidence](verification/personal-intentions.md#the-same-invitation-to-ada-and-tavin)
 
 ### Discover and authorize a current service
 

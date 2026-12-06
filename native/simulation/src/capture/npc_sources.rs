@@ -20,8 +20,6 @@ use std::mem::size_of;
 use std::sync::Arc;
 mod cursor;
 pub(crate) use cursor::{NpcPersonalScope, NpcSourcesAnswer, NpcSourcesCursor, NpcSourcesRequest};
-mod movement;
-pub(crate) use movement::{PreparedMovementTerms, movement_terms_from_record};
 mod attribution;
 use attribution::NpcSourceAttribution;
 mod personal;
@@ -98,6 +96,7 @@ pub(crate) struct CapturedNpcPersonalSource {
     pub record: CapturedPersonalRecord,
     pub through: Option<Arc<PersonalSourceRecord>>,
     pub attribution: NpcSourceAttribution,
+    pub(crate) condition: std::sync::OnceLock<Arc<crate::conditions::RememberedCondition>>,
     pub originals: crate::experience::CapturedPersonalOriginals,
     _pin: Arc<SharedMemoryPin>,
 }
@@ -566,6 +565,7 @@ impl PreparedNpcSources {
             };
             personal.push(CapturedNpcPersonalSource {
                 selection: index,
+                condition: std::sync::OnceLock::new(),
                 attribution: NpcSourceAttribution::capture(state, actor, &record, &names, budget)?,
                 originals: original_capture,
                 through,

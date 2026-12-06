@@ -36,34 +36,22 @@ export const SLING_HANDLING: AttributeDefinition = {
       selectedTool: 'Tool: {toolName}.',
       missingTool: 'Select a compatible tool and ammunition first.',
       targetChance: 'Sling handling: {accuracyPercent}%. The target does not dodge. ',
-      requestLabel: 'Ask {target} for {skill} coaching',
-      requestDescription:
-        'Ask {target} to observe one actual release and, if both later choose, give guided feedback. They may decline or lack the applicable competence. {scope} Completed help does not stack or disclose a private recipe.',
-      acceptLabel: 'Agree to observe {target}',
-      acceptDescription:
-        "Choose to observe {target}'s next eligible release for {skill} coaching. Speaking agreement alone does not start observation; choose this action if willing. This promises no future shot or feedback and does not transfer a recipe. I can decline or later withdraw.",
-      declineLabel: 'Decline coaching {target}',
-      declineDescription:
-        "Decline {target}'s request. They keep their independent practice route; nothing is taught or transferred.",
+      receiveLabel: 'Receive {skill} feedback from {target}',
+      giveLabel: 'Give {target} {skill} feedback',
       feedbackDescription:
-        'Choose {feedbackSeconds} game seconds of guided feedback with {target} about the shot actually observed in this episode. Speaking advice alone does not complete feedback; both must choose this activity and remain able to communicate. {guidance} A completed episode helps once; it grants no recipe or personality trait.',
+        'Choose feedback with {target} about this release. Once both choose the same release, take {feedbackSeconds} game seconds together. {guidance} A completed lesson helps once.',
       withdrawLabel: 'Withdraw from this coaching episode',
       withdrawDescription:
         'End this unfinished episode now. Actual released shots remain; incomplete feedback earns no coaching benefit.',
       unavailable:
         'This coaching episode is unavailable. Actual releases still count independently.',
       observationRequired:
-        'Feedback requires a shot actually observed during this agreed episode, and each person must choose feedback once.',
-      requestResult: 'Requested one coaching episode. The other person can accept or decline.',
-      requestEventSuffix:
-        ' for {skill} coaching. Agreement does not choose any future shot or feedback.',
-      acceptResult: 'Agreed to observe. The learner still chooses each real shot.',
-      acceptEventSuffix: '. Both still choose feedback after an actual observed shot.',
+        'Choose a release you remember. Giving feedback also requires seeing how that release ended.',
       endResult: 'Coaching ended without completed feedback; actual shots remain.',
-      observedEvent:
-        'The agreed coach observed a released shot and its visible result. Each person can now choose the guided feedback activity.',
+      observedEvent: 'I saw the release and how it ended.',
       completeResult:
         '{guidance} Completed coaching is retained once. {remaining} further real releases remain for the coached route.',
+      coachCompleteResult: 'You finished giving feedback.',
       cancelResult: 'Feedback ended without completion. Actual shots remain.',
       endedEvent:
         'The coaching episode {reason}. No completed lesson was credited; actual shots remain.',
@@ -107,5 +95,5 @@ export const BASE_PRACTICE_COMMAND_DESCRIPTIONS = {
   'practice-shot':
     'Choose one sling shot at an inert target. The real projectile is spent on release, hit or miss; six releases, or three plus one completed coaching episode, improve later accuracy once.',
   coaching:
-    'Request, accept, decline or withdraw from sling coaching. A practiced coach must actually observe a release; both separately choose and complete feedback. This shares no recipe and never forces another person to agree.',
+    'Give or receive sling feedback on an actual release. Both choose the release independently, then spend time giving and receiving feedback together.',
 };

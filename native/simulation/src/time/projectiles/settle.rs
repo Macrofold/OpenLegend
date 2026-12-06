@@ -67,7 +67,8 @@ struct Terminal {
     hit: bool,
     seen: bool,
     saw_selected: bool,
-    coach_saw_result:bool,
+    next_practice_witness: usize,
+    practice_witnesses: Vec<String>,
     saw_point: bool,
     known_source: bool,
     phase: Phase,
@@ -400,7 +401,8 @@ impl Terminal {
                 hit: false,
                 seen: false,
                 saw_selected: false,
-                coach_saw_result:false,
+                next_practice_witness: 0,
+                practice_witnesses: Vec::new(),
                 saw_point: false,
                 known_source: false,
                 phase: Phase::Avoidance,
@@ -507,18 +509,42 @@ impl Terminal {
                     entity.physical_life().unwrap_or(0) == flight.target_life.unwrap_or(0)
                 })
                 .map(|entity| entity.id.as_str());
-            if self.phase==Phase::CoachSight{
-                if let Some((coach,aim))=physical.coaching_witness(&flight.source_id,&flight.action_id){
-                    if let Some(query)=self.sight.take(){
-                        let view=query.finish(geometry.take().ok_or(ExecutionError::UnfinishedOccurrence)?).map_err(crate::native_controller::sensor_error)?;
-                        self.coach_saw_result=view.seen(aim)==Some(true) && view.point_seen()==Some(true);
-                    }else{
-                        binding.serial=core.journal.next_provider_serial()?;
-                        self.sight=Some(SightBatch::prepare_with_point(physical,&core.state.installed,coach,&[aim],Some(flight.position),binding,budget).map_err(crate::native_controller::sensor_error)?);
-                        return Ok(Some(ProjectileSettleStep::Geometry))
+            if self.phase == Phase::CoachSight {
+                let aim = selected;
+                let witness = flight.practice_watch.as_ref()
+                    .and_then(|watch| watch.witnesses.get(self.next_practice_witness));
+                let Some((witness, aim)) = witness.zip(aim) else {
+                    self.phase = Phase::Injury;
+                    continue;
+                };
+                if let Some(question) = self.sight.take() {
+                    let view = question.finish(geometry.take().ok_or(ExecutionError::UnfinishedOccurrence)?)
+                        .map_err(crate::native_controller::sensor_error)?;
+                    if view.seen(aim) == Some(true) && view.point_seen() == Some(true) {
+                        self._storage.resize(
+                            self._storage.bytes() + witness.actor_id.len() + size_of::<String>(),
+                        )?;
+                        self.practice_witnesses.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
+                        self.practice_witnesses.push(witness.actor_id.clone());
                     }
+                    self.next_practice_witness += 1;
+                    continue;
                 }
-                self.phase=Phase::Injury;continue
+                core.journal.meters.charge(&[(crate::work::WorkUnit::Tests, 1)])?;
+                let watch = flight.practice_watch.as_ref().ok_or(ExecutionError::Invariant)?;
+                if source.is_none() || !physical.entities.get(&witness.actor_id).is_some_and(|body| {
+                    body.actively_participates() && body.physical_life() == Some(witness.life)
+                }) || core.state.experience.actor(&witness.actor_id).is_none_or(|history| {
+                    history.privacy.revoked(&watch.release.event_id)
+                }) {
+                    self.next_practice_witness += 1;
+                    continue;
+                }
+                binding.serial = core.journal.next_provider_serial()?;
+                self.sight = Some(SightBatch::prepare_with_point(
+                    physical, &core.state.installed, &witness.actor_id, &[aim], Some(flight.position), binding, budget,
+                ).map_err(crate::native_controller::sensor_error)?);
+                return Ok(Some(ProjectileSettleStep::Geometry));
             }
             if matches!(self.phase, Phase::Sight | Phase::KnownSource) {
                 let reverse = self.phase == Phase::KnownSource;
@@ -934,13 +960,39 @@ impl Terminal {
                             )
                             .map_err(ExecutionError::Activity)?;
                     }
-                    let author=flight.source_id.clone();let action=flight.action_id.clone();
-                    let observed=core.coaching_result(&author,&action,self.coach_saw_result)?;
+                    let observation = if let Some(watch) = flight.practice_watch.as_ref()
+                        && !self.practice_witnesses.is_empty()
+                    {
+                        let profile = installed.attributes.get(&watch.attribute.id)
+                            .filter(|entry| entry.pin() == &watch.attribute)
+                            .and_then(|entry| entry.value().practice.as_ref())
+                            .ok_or(ExecutionError::Invariant)?;
+                        Some(EventEmissionIntent {
+                            event_type: "coaching-observed".into(),
+                            text: EmissionText::Literal(profile.presentation.observed_event.as_str().into()),
+                            audience: AudienceSelection::Explicit(std::mem::take(&mut self.practice_witnesses)),
+                            source_id: Some(flight.source_id.clone()),
+                            target_id: None,
+                            scope: EventScope::Private,
+                            origin: Some(pos),
+                            exposure: None,
+                            data: Some(data(&[
+                                ("observedShotEventId", string(&watch.release.event_id)),
+                                ("observedShotOccurrenceId", string(&watch.release.occurrence_id)),
+                                ("practiceAttributeId", string(&watch.attribute.id)),
+                                ("practiceLearnerId", string(&flight.source_id)),
+                                ("practiceLearnerLife", number(flight.source_life as f64)),
+                                ("practiceResult", string(result)),
+                            ])),
+                        })
+                    } else { None };
                     core.physical().retire_projectile(&self.shot)?;
-                    if let Some(event)=observed{
-                        self.phase=Phase::CoachNotified;self.expected=Some(event.id.clone());return Ok(Some(ProjectileSettleStep::Event(event)))
+                    if let Some(observation) = observation {
+                        self.phase = Phase::CoachNotified;
+                        observation
+                    } else {
+                        return Ok(None);
                     }
-                    return Ok(None);
                 }
                 _ => return Err(ExecutionError::Invariant),
             };

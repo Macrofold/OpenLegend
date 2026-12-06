@@ -84,6 +84,7 @@ const ROOT: &[(&str, Field)] = &[
     ("targetId", Scalar),
     ("triggerKind", Scalar),
     ("activityId", Scalar),
+    ("activityObservation", Object(FACT)),
     ("sourceReceipt", Scalar),
     ("retentionClass", Scalar),
     (
@@ -96,19 +97,8 @@ const ROOT: &[(&str, Field)] = &[
         ]),
     ),
     ("expiresAt", Scalar),
-    ("resolved", Scalar),
     ("speakerId", Scalar),
     ("retention", Scalar),
-    (
-        "obligation",
-        Object(&[
-            ("revision", Scalar),
-            ("evidenceId", Scalar),
-            ("status", Scalar),
-            ("dueAt", Scalar),
-            ("completion", Object(&[("eventType", Scalar)])),
-        ]),
-    ),
     ("speech", Object(SPEECH)),
     ("recognition", Object(&[("learningSupport", Scalar)])),
     (

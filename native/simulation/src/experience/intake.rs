@@ -78,6 +78,18 @@ pub(crate) struct PersonalChoices<'a> {
     pub speech_event: &'a str,
     pub speech_result: Option<&'a str>,
 }
+
+impl PersonalSourceHeader {
+    /// A result acquired by its activity owner can require a choice even
+    /// when no separate awareness event was created.
+    pub(crate) fn is_activity_result(&self) -> bool {
+        self.reference.kind == PersonalSourceKind::Memory
+            && self.record_kind.as_deref() == Some("episode")
+            && self.source.as_deref() == Some("internal")
+            && self.activity_id.is_some()
+    }
+}
+
 impl PersonalChoices<'_> {
     /// A record is eligible on its owner's received role or consequence.
     /// Importance alone cannot make a spectator an involved party.
@@ -111,14 +123,7 @@ impl PersonalChoices<'_> {
                 Some(TriggerKind::ObservedEvent) => header.witness_help,
                 None => false,
             },
-            PersonalSourceKind::Memory => {
-                // A result acquired by its activity owner can require a choice
-                // even when no separate awareness event was created.
-                !own_speech
-                    && header.record_kind.as_deref() == Some("episode")
-                    && header.source.as_deref() == Some("internal")
-                    && header.activity_id.is_some()
-            }
+            PersonalSourceKind::Memory => !own_speech && header.is_activity_result(),
             PersonalSourceKind::Summary => false,
         }
     }
@@ -236,11 +241,9 @@ pub(crate) fn unseen_intake<'a>(
                 PersonalSourceKind::Memory => {
                     !forgotten(&header.reference.id)
                         && !forgotten(header.event_id.as_deref().unwrap_or(""))
-                        && (header.record_kind.as_deref() == Some("commitment")
-                            || (header.record_kind.as_deref() == Some("episode")
-                                && header.source.as_deref() != Some("inferred")))
-                        && !(header.record_kind.as_deref() == Some("episode")
-                            && header.event_id.as_deref().is_some_and(duplicate_awareness))
+                        && header.record_kind.as_deref() == Some("episode")
+                        && header.source.as_deref() != Some("inferred")
+                        && !header.event_id.as_deref().is_some_and(duplicate_awareness)
                 }
                 PersonalSourceKind::Summary => !header.summary_coverage.iter().any(|id| {
                     privacy.is_some_and(|privacy| {

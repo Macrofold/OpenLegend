@@ -130,8 +130,6 @@ export const DOMAIN_COUNTERS = [
   'nativeReceivedPreparationPreserved',
   'nativeMovementDraftReuses',
   'nativeMovementIsolated',
-  'outingIndexed',
-  'outingChecked',
   'itemOffersChecked',
   /** Sensory input preparation, certified draft coverage, affected observers and recovery. */
   'sensoryCaptures',

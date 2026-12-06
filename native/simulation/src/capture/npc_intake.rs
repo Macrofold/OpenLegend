@@ -6,12 +6,16 @@ use crate::experience::{
     PersonalSourceKind,
     intake::{IntakeSelection, PersonalChoices, intake_urgency, unseen_intake},
 };
-use crate::status::{AttributeAudience, EffectBindings, project_attributes};
+use crate::status::{EffectBindings, project_own_attributes};
+use crate::text::JsText;
 use serde::{Deserialize, ser::SerializeSeq};
 use serde_json::value::RawValue;
 mod result;
 mod schedule;
-pub use schedule::{NpcScheduleFacts, ScheduleBodyInput, ScheduleEvidence};
+pub use schedule::{
+    MAX_SCHEDULE_GOAL_REVIEWS, NpcScheduleFacts, RetainedGoalReviews, ScheduleBodyInput,
+    ScheduleEvidence, ScheduleGoalReview, ScheduleReviewMarks,
+};
 
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -35,6 +39,7 @@ pub(crate) struct NpcIntakeCapture {
     world: String,
     generation: String,
     life: Option<u64>,
+    privacy_revision: u64,
     eligible: bool,
     semantic_causes: crate::reception::CapturedSemanticCauses,
     packets: Option<NpcIntakePackets>,
@@ -73,6 +78,7 @@ pub struct NpcQueueInputs {
     pub world_id: String,
     pub generation: String,
     pub accepted_cut: u64,
+    pub physical_life: Option<u64>,
     pub at: f64,
     pub enrolled: bool,
     pub eligible: bool,
@@ -93,6 +99,23 @@ impl NpcIntakeCapture {
     pub(crate) fn semantic_causes(&self) -> &[crate::response::ResponseSemanticCause] {
         self.semantic_causes.values()
     }
+    pub(crate) fn observed_relation_for(
+        &self,
+        ordinal: usize,
+        perception: &crate::capture::CapturedActorPerception,
+    ) -> Option<&crate::reception::CapturedRelationNotice> {
+        let cut = perception.evidence.cut();
+        if !self.matches_scope(
+            &perception.world_id,
+            perception.evidence.generation(),
+            &perception.actor_id,
+            cut.observer.physical_life,
+        ) || self.privacy_revision != cut.privacy_revision
+        {
+            return None;
+        }
+        self.semantic_causes.relation(ordinal)
+    }
     pub(crate) fn json(&self) -> Option<&str> {
         self.packets.as_ref().map(|packet| packet.json.as_str())
     }
@@ -106,6 +129,7 @@ impl NpcIntakeCapture {
             && self.request.actor_id == queued.actor_id
             && self.world == queued.world_id
             && self.generation == queued.generation
+            && self.life == queued.physical_life
             && self.witness.tokens == queued.values
             && self.witness.dependencies == queued.dependency_token
     }
@@ -118,14 +142,16 @@ impl NpcIntakeCapture {
         budget: &ByteBudget,
     ) -> Result<(Vec<crate::response::ResponseSemanticCause>, ByteReservation), ExecutionError>
     {
-        if self.world != world
-            || self.generation != generation
-            || self.request.actor_id != actor
-            || self.life.unwrap_or(0) != life
-        {
+        if !self.matches_scope(world, generation, actor, life) {
             return Err(ExecutionError::InvalidCheckpoint);
         }
         self.semantic_causes.copy_all(budget)
+    }
+    fn matches_scope(&self, world: &str, generation: &str, actor: &str, life: u64) -> bool {
+        self.world == world
+            && self.generation == generation
+            && self.request.actor_id == actor
+            && self.life.unwrap_or(0) == life
     }
     /// Acknowledging a queued reason requires current evidence for this NPC.
     /// After identity, life and controller checks, rebuild the three exact
@@ -261,7 +287,7 @@ struct OwnRead<'a> {
     agency: AgencyRead<'a>,
     attributes: &'a [crate::reception::AttributeView],
 }
-struct AgencyRead<'a>(&'a crate::state::ActorAgency);
+struct AgencyRead<'a>(&'a crate::state::ActorAgency, crate::state::GoalRead<'a>);
 impl Serialize for AgencyRead<'_> {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeMap;
@@ -297,8 +323,33 @@ impl Serialize for AgencyRead<'_> {
             status: crate::plans::PlanStatus,
             steps: Steps<'a>,
         }
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Goal<'a> {
+            id: &'a str,
+            revision: u64,
+            status: &'a str,
+            objective: &'a JsText,
+            parent_id: Option<&'a str>,
+        }
+        struct Goals<'a>(crate::state::GoalRead<'a>);
+        impl Serialize for Goals<'_> {
+            fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                let mut out = s.serialize_seq(None)?;
+                for goal in self.0.active().take(4).chain(self.0.paused().take(1)) {
+                    out.serialize_element(&Goal {
+                        id: &goal.id,
+                        revision: goal.revision,
+                        status: &goal.status,
+                        objective: &goal.objective,
+                        parent_id: goal.parent_id.as_deref(),
+                    })?;
+                }
+                out.end()
+            }
+        }
         let mut out = s.serialize_map(None)?;
-        out.serialize_entry("goals", &self.0.goals)?;
+        out.serialize_entry("goals", &Goals(self.1))?;
         out.serialize_entry(
             "plan",
             &self.0.plan.as_ref().map(|plan| Plan {
@@ -606,7 +657,8 @@ fn prepare(
             continue;
         }
         if let Some(value) = read.value(id, &definition.id)? {
-            if crate::status::attribute_concern_active(entity, definition, &value)? {
+            let range = read.range(Some(entity), definition);
+            if crate::status::attribute_concern_active(entity, definition, &value, range)? {
                 concern_ids.push(definition.id.as_str());
             }
         }
@@ -648,27 +700,24 @@ fn prepare(
         }
     }
     classifications.sort_unstable_by(|a, b| crate::encoding::js_property_cmp(a.0, b.0));
-    let goal_bytes = actor
-        .agency
-        .goals
-        .iter()
+    let goals = state
+        .physical
+        .entities
+        .goal_reader(id)
+        .ok_or(ExecutionError::MissingActor)?;
+    let goal_bytes = goals
+        .active()
+        .take(4)
         .try_fold(0usize, |n, goal| {
             n.checked_add(goal.objective.storage_bytes())
                 .and_then(|n| n.checked_add(4))
         })
         .ok_or(ExecutionError::Capacity)?;
     let goal_storage = budget.reserve(goal_bytes)?;
-    let goal = crate::text::JsText::join(
-        actor
-            .agency
-            .goals
-            .iter()
-            .filter(|goal| goal.status == "active")
-            .map(|goal| &goal.objective),
-        "; ",
-    );
-    let mut token_storage = budget.reserve(21 * size_of::<String>() + 64)?;
-    let mut tokens = Vec::with_capacity(21);
+    let goal = crate::text::JsText::join(goals.active().take(4).map(|goal| &goal.objective), "; ");
+
+    let mut token_storage = budget.reserve(22 * size_of::<String>() + 64)?;
+    let mut tokens = Vec::with_capacity(22);
     macro_rules! add {
         ($value:expr) => {{
             let (text, storage) = token(&$value, budget)?;
@@ -679,6 +728,7 @@ fn prepare(
     add!(actor.controller);
     add!(actor.incapacitated);
     add!(goal);
+    add!(goals.stamp());
     add!(actor.agency.plan.as_ref().map(|plan| plan.revision));
     add!((actions_blocked, &protection_labels));
     add!(actor.conditions);
@@ -799,6 +849,7 @@ fn prepare(
             world_id: world_id.clone(),
             generation: generation.clone(),
             accepted_cut: state.accepted_cut,
+            physical_life: actor.physical_life,
             at: state.physical.header.sim_time,
             enrolled,
             eligible: enrolled && !actor.incapacitated,
@@ -906,11 +957,9 @@ fn prepare(
         }));
     }
 
-    let attributes = project_attributes(
+    let attributes = project_own_attributes(
         entity,
-        &state.installed.attributes,
-        state.physical.pending_values.as_ref(),
-        AttributeAudience::Owner,
+        &state,
         budget,
     )?;
     let visible_count = [
@@ -1075,6 +1124,10 @@ fn prepare(
         world: state.physical.header.id.clone(),
         generation: state.generation.clone(),
         life: actor.physical_life,
+        privacy_revision: state
+            .experience
+            .actor(id)
+            .map_or(0, |account| account.privacy.revision()),
         eligible: enrolled && !actor.incapacitated,
         semantic_causes,
         packets,
@@ -1094,6 +1147,7 @@ fn prepare(
                 durable_sequence: request.schedule_through.ok_or(ExecutionError::Invariant)?,
                 at: state.physical.header.sim_time,
                 actor,
+                goals,
                 unseen: &unseen,
                 events: &events,
                 reflection_events: state
@@ -1158,7 +1212,7 @@ fn prepare(
             trigger_awareness: &unseen.trigger_awareness,
         },
         own: OwnRead {
-            agency: AgencyRead(&actor.agency),
+            agency: AgencyRead(&actor.agency, goals),
             attributes: attributes.rows(),
         },
         attention: raw(&attention

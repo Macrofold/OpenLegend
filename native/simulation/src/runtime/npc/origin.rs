@@ -29,7 +29,16 @@ impl RuntimeNpcRead {
     }
 }
 
-impl RuntimeNpcDecisionOrigin<'_> {
+impl<'a> RuntimeNpcDecisionOrigin<'a> {
+    /// Loan the exact source and lease of the selected observation. The host
+    /// may label it using a body with this same grant, never by name alone.
+    pub fn attention_body(&self, ordinal: usize) -> Option<(&'a str, &'a str)> {
+        let sources = self.read.perception.attention_body_sources();
+        let index = sources.binary_search_by_key(&ordinal, |source| source.0).ok()?;
+        let (_, source, lease) = sources.get(index)?;
+        Some((source.as_str(), lease.as_str()))
+    }
+
     /// Selected original entries in the native presentation order. The
     /// output owns only ordinal backing, independently of the detached read.
     pub fn attention_ordinals(

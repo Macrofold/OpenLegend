@@ -23,6 +23,8 @@ pub(crate) struct ReceptionRoots {
     pub visible_people: bool,
     pub visible_places: bool,
     pub map_markers: bool,
+    pub player_journal: bool,
+    pub player_journal_access: bool,
 }
 
 fn invalid() -> InstallError {
@@ -238,6 +240,7 @@ pub(crate) fn read_reception_rows(
     cartography: Option<&crate::knowledge::cartography::Cartography>,
     entities: &crate::state::EntityStore,
     schema: &RecordSchema,
+    now: f64,
     budget: &crate::host::ByteBudget,
 ) -> Result<ReceptionState, InstallError> {
     let world = path(&["world"])?;
@@ -549,6 +552,14 @@ pub(crate) fn read_reception_rows(
             "mind_visible_places",
             "visiblePlaces",
             roots.visible_places,
+        )?,
+        journal: crate::journal::Journal::install(
+            nested_maps(import, crate::journal::OWNERS, crate::journal::ENTRIES,
+                crate::journal::FIELD, roots.player_journal)?,
+            ordinary_map(import, crate::journal::ACCESS, &world, Some(crate::journal::ACCESS_FIELD),
+                roots.player_journal_access)?,
+            now,
+            budget,
         )?,
         map_markers: crate::knowledge::cartography::MapMarkers::install(
             nested_maps(import, "mind_map_markers_owners", "mind_map_markers", "mapMarkers", roots.map_markers)?,

@@ -73,6 +73,29 @@ impl<'a> Eater<'a> {
             .filter(|amount| *amount > 0.0)
             .ok_or(&self.policy.unavailable_text)
     }
+
+    /// Read the installed suggestion condition once before filtering owned stock.
+    /// The condition guides attention and does not restrict ordinary consumption.
+    pub(crate) fn suggested(
+        installed: &'a InstalledWorld,
+        state: &PhysicalState,
+        actor: &Entity,
+    ) -> Result<Option<Self>, ExecutionError> {
+        let Some(eater) = Self::current(installed, state, actor)? else {
+            return Ok(None);
+        };
+        let relevant = installed
+            .status_read(state)
+            .evaluate(
+                crate::status::EffectBindings::for_status(&actor.id, None),
+                &eater.policy.suggest_when,
+            )?
+            .matches;
+        Ok(
+            (relevant && action_problem(installed, actor, state.header.paused)?.is_none())
+                .then_some(eater),
+        )
+    }
 }
 
 /// Build the same one-off numeric witness as the Source state owner. The
@@ -81,6 +104,7 @@ pub(crate) fn notice(
     installed: &InstalledWorld,
     actor: &Entity,
     meter: &AttributeDefinition,
+    meaning: Option<&str>,
     before: f64,
     after: f64,
 ) -> Result<Option<EventEmissionIntent>, ExecutionError> {
@@ -121,10 +145,10 @@ pub(crate) fn notice(
         ("unit".into(), EventScalar::Text(unit.as_str().into())),
         ("cause".into(), EventScalar::Text("consumption".into())),
     ]);
-    if let Some(meaning) = &meter.meaning {
+    if let Some(meaning) = meaning {
         data.insert(
             "attributeMeaning".into(),
-            EventScalar::Text(meaning.as_str().into()),
+            EventScalar::Text(meaning.into()),
         );
     }
     Ok(Some(EventEmissionIntent {

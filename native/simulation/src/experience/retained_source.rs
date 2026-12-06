@@ -63,7 +63,6 @@ pub(super) fn retained_personal_source(
             continue;
         }
         let visible = match h.record_kind.as_deref() {
-            Some("commitment") => true,
             Some("episode") if h.source.as_deref() != Some("inferred") => {
                 if let Some(event) = h.event_id.as_deref() {
                     let aware = awareness.and_then(|owner| owner.resident_record(event));

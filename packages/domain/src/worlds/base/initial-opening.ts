@@ -827,6 +827,7 @@ export function buildBaseInitialWorld(
       })),
       { accountId: accounts.playerAccountId, actorId: candidate.player.id, role: 'player' },
     ],
+    constructionScope: 'restricted',
     constructionSeeds: [],
   };
 }

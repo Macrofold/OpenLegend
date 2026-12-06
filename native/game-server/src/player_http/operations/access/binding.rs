@@ -1,6 +1,6 @@
 use super::{
-    AccessUpdateError, PlayerRoutes, access_failure, busy, conflict, failed, json, request_error,
-    scope,
+    AccessUpdateError, PlayerRoutes, access_failure, busy, commit_access_save, conflict, failed,
+    json, request_error, scope,
 };
 use crate::{
     access_http::refusal,
@@ -8,8 +8,6 @@ use crate::{
         AccessError, AuthorizedScope,
         binding::{BindingPreparation, BindingRequest},
     },
-    live_save::ProtectedGameplaySave,
-    store::{CommitError, StoreError},
     world::{ProtectedCommit, WorldError},
 };
 use axum::{
@@ -18,11 +16,6 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use openlegend_simulation::{
-    host::ByteReservation,
-    runtime::{RuntimeDirectOutput, RuntimeError},
-};
-use std::{mem::size_of, sync::Arc};
 use uuid::Uuid;
 
 pub(in crate::player_http) async fn change(
@@ -91,11 +84,6 @@ enum BindingFailure {
     Refused,
 }
 
-struct PreparedBinding {
-    save: Option<ProtectedGameplaySave>,
-    _custody: ByteReservation,
-}
-
 async fn commit_binding(
     state: PlayerRoutes,
     authorized: AuthorizedScope,
@@ -115,60 +103,29 @@ async fn commit_binding(
         BindingPreparation::Replayed => return Ok(true),
         BindingPreparation::Ready(binding, fence) => (binding, fence),
     };
-    let (account, previous, target) = binding
+    let (account, previous, target, can_play) = binding
         .native_input()
         .map_err(WorldError::from)
         .map_err(BindingFailure::World)?;
     let attempt = Uuid::new_v4().to_string();
-    let game = state.game.clone();
-    let writer = game.store.clone();
-    let project = writer.clone();
-    let language = game.language().cloned();
-    let result = state
-        .game
-        .world
-        .execute_protected(
-            move |world| world.begin_account_rebinding(account, previous, target, attempt),
-            move |question| {
-                let game = Arc::clone(&game);
-                async move { game.answer_operation(question).await }
-            },
-            move |output, budget| {
-                let RuntimeDirectOutput::Prepared(prepared) = output else {
-                    return Err(RuntimeError::application_refused(StoreError::InvalidRecord));
-                };
-                let save = prepared
-                    .outcome()
-                    .ok
-                    .then(|| ProtectedGameplaySave::prepare(&prepared, &project, budget))
-                    .transpose()?;
-                Ok(PreparedBinding {
-                    save,
-                    _custody: budget.reserve(size_of::<PreparedBinding>())?,
-                })
-            },
-            || Ok(()),
-            move |prepared, prefix| -> ProtectedCommit<'_> {
-                Box::pin(async move {
-                    let save = prepared.save.as_ref().ok_or(CommitError::RolledBack(
-                        StoreError::DerivedProjectionRequired,
-                    ))?;
-                    let projection = binding.project(save.projection(&writer, language.as_deref()));
-                    let acknowledgement = writer.commit_save(prefix, &[], &projection).await?;
-                    save.record_commit(&projection.ordinary);
-                    Ok(acknowledgement)
-                })
-            },
-        )
-        .await;
+    let writer = state.game.store.clone();
+    let language = state.game.language().cloned();
+    let result = commit_access_save(
+        &state,
+        move |world| world.begin_account_rebinding(account, previous, target, attempt, can_play),
+        move |save, prefix| -> ProtectedCommit<'_> {
+            Box::pin(async move {
+                let projection = binding.project(save.projection(&writer, language.as_deref()));
+                let acknowledgement = writer.commit_save(prefix, &[], &projection).await?;
+                save.record_commit(&projection.ordinary);
+                Ok(acknowledgement)
+            })
+        },
+    )
+    .await;
     match result {
-        Ok(prepared) => {
-            let save = prepared
-                .and_then(|prepared| prepared.save)
-                .ok_or(BindingFailure::Refused)?;
-            save.acknowledged(&state.saves);
-            Ok(false)
-        }
+        Ok(true) => Ok(false),
+        Ok(false) => Err(BindingFailure::Refused),
         Err(error) => {
             if matches!(error, WorldError::RecoveryRequired) {
                 fence.uncertain();

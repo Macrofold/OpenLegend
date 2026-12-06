@@ -3,11 +3,10 @@ use super::*;
 use crate::{
     capture::{ActorReadPurpose, PlayerObservedBody, capture_actor_perception},
     geometry::{SightRay, interaction_reach},
-    handover::{GiftSelection, ProposalWindow, gift_participant, prepare_trade_lot},
+    handover::{GiftSelection, TradeRecipientCopy, gift_participant, prepare_trade_lot},
     reception::SightBatch,
     text::JsText,
     values::{deserialize_present_safe_integer, deserialize_safe_integer},
-    worlds::base_handover::GIFT_COPY,
 };
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -62,13 +61,25 @@ pub struct RuntimeOfferSelection<'a> {
     pub item: &'a RuntimeOfferSource,
     pub query: &'a JsText,
     pub cursor: Option<&'a RuntimeOfferCursor>,
-    pub location: &'a str,
 }
 
 impl NativeWorldSession {
-    /// Prepare one permitted contact capture, then test at most one page of
-    /// eligible contacts against the same physical queries and offer admission
-    /// as execution. No body, draft or geometry result outlives this read.
+    /// Read wording from the current family in the fenced inventory read.
+    pub fn trade_recipient_copy(&self) -> Result<Option<&'static TradeRecipientCopy>, RuntimeError> {
+        self.require_active()?;
+        let accepted = self.session.accepted().map_err(failure)?;
+        Ok(accepted
+            .state
+            .installed
+            .retained
+            .social_offer_read
+            .as_ref()
+            .map(|policy| &policy.copy().recipient))
+    }
+
+    /// Prepare one permitted contact capture and test this page for current
+    /// sight and reach. Choosing a person opens Trade, which also serves Show.
+    /// No body, draft or geometry result outlives this read.
     pub fn with_player_offer_recipients<T>(
         &self,
         account: &str,
@@ -100,6 +111,7 @@ impl NativeWorldSession {
         let Some(policy) = installed.retained.social_offer_read.as_ref() else {
             return consume(Err(Problem::Unavailable), budget);
         };
+        let location = policy.copy().recipient.recipient_location;
         if !available
             || owner.world_position().is_none()
             || !gift_participant(state, owner).map_err(failure)?
@@ -134,15 +146,8 @@ impl NativeWorldSession {
         }) {
             return consume(Err(Problem::ChangedSource), budget);
         }
-        let window = ProposalWindow::new(state, actor, None, policy);
-        if window.item_busy(state, &item.item_id) {
-            return consume(
-                Err(Problem::BlockedSource(GIFT_COPY.already_offered)),
-                budget,
-            );
-        }
 
-        let capture = capture_actor_perception(state, actor, ActorReadPurpose::PlayerView, budget)
+        let capture = capture_actor_perception(state, actor, ActorReadPurpose::PlayerView, false, budget)
             .map_err(failure)?;
         let perception = PlayerPerception::new(&capture).map_err(failure)?;
         let stamp = recipient_stamp(&perception, owner, state.geometry_revision())?;
@@ -169,13 +174,13 @@ impl NativeWorldSession {
         let mut reaches = Vec::with_capacity(slots);
         for (index, body) in perception.bodies().enumerate().skip(first).take(slots) {
             let body = body.ok_or_else(|| failure("missing received gift contact"))?;
-            if body.source_id == actor || !body.actor || !body.trade_eligible {
+            if !body.trade_contact {
                 continue;
             }
             if !selection.query.is_empty() {
                 let _words = budget
-                    .reserve(4 * (body.name.name.storage_bytes() + selection.location.len() + 1))?;
-                if !JsText::concat(&[&body.name.name, &" ".into(), &selection.location.into()])
+                    .reserve(4 * (body.name.name.storage_bytes() + location.len() + 1))?;
+                if !JsText::concat(&[&body.name.name, &" ".into(), &location.into()])
                     .lowercase()
                     .contains(selection.query)
                 {
@@ -193,9 +198,6 @@ impl NativeWorldSession {
             else {
                 continue;
             };
-            if !gift_participant(state, target).map_err(failure)? {
-                continue;
-            }
             let Some(ray) = interaction_reach(
                 owner,
                 target,
@@ -251,9 +253,7 @@ impl NativeWorldSession {
                     break;
                 }
                 recipients.push(RuntimeOfferRecipient {
-                    reason: window
-                        .recipient_problem(body.source_id, policy)
-                        .map(|(_, message)| message),
+                    reason: None,
                     body,
                 });
             }

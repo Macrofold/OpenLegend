@@ -283,7 +283,7 @@ function adaptWorkload(source: string) {
     assert(!basePlaytestMilestones(prepared.world, site.actorId, prepared.world.events).some(({ done }) => done));
     // Seed the authored opening before the measurement window. Only this
     // fixture owns the fresh database; the Rust listener opens it afterward.
-    await writeOpeningRecords(setup, prepared);
+    await writeOpeningRecords(setup, prepared, { constructionScope: 'ordinary' });
     await setup.transaction(async () => {
       await new AuthorityRepository(setup).provision(world.id, binding);
       await new IntegrationValues(setup).put('world-timeline:' + world.id, 'eb0b4512-1bb7-431c-85ab-18065251efcd');

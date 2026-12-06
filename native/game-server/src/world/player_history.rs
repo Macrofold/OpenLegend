@@ -17,6 +17,14 @@ pub(crate) struct PlayerHistoryRead {
     read: RuntimePrivateHistoryRead,
 }
 
+impl PlayerHistoryRead {
+    pub(crate) fn physical_life(&self) -> u64 {
+        self.read.physical_life()
+    }
+}
+
+
+
 impl HostedWorld {
     /// Pin the accepted observer and bounded logical address window. The
     /// existing source cursor resolves those addresses through the ordinary
@@ -144,13 +152,14 @@ impl HostedWorld {
         selected: PlayerHistoryRead,
         page: MemoryPage,
     ) -> Result<PlayerHistoryRead, WorldError> {
+        let PlayerHistoryRead { scope, read } = selected;
         self.prepare_actor_read(
             game,
-            |_| Ok(selected),
-            move |session, selected| {
+            |_| Ok(read),
+            move |session, read| {
                 let _storage = page.custody;
                 session.begin_history_sources_direct(
-                    &mut selected.read,
+                    read,
                     openlegend_simulation::capture::NpcSourceSelection {
                         receipts: Vec::new(),
                         personal: page
@@ -167,11 +176,10 @@ impl HostedWorld {
                     },
                 )
             },
-            |session, selected, key, answer| {
-                session.step_history_sources(&mut selected.read, key, answer)
-            },
+            NativeWorldSession::step_history_sources,
         )
         .await
+        .map(|read| PlayerHistoryRead { scope, read })
         .map_err(|error| match &error {
             WorldError::Simulation(runtime)
                 if runtime.stale_reason() == Some("private-history-scope") =>
@@ -202,34 +210,6 @@ impl HostedWorld {
                     .map_or(PlayerDisclosure::Changed, PlayerDisclosure::Published))
             },
         )
-    }
-
-    /// The caller already pinned live promises or loaded saved bodies outside
-    /// the turn. Recheck both owners and prepare the reply before disclosing.
-    pub(crate) async fn disclose_promises<'a>(
-        &self,
-        authority: &Authority,
-        selected: &PlayerHistoryRead,
-        references: impl IntoIterator<Item = &'a openlegend_simulation::experience::PersonalSourceRef>,
-        publish: impl FnOnce(
-            openlegend_simulation::runtime::RuntimePromisePresentation<'_>,
-            &ByteBudget,
-        ) -> Result<Bytes, WorldError>,
-    ) -> Result<PlayerDisclosure, WorldError> {
-        let _turn = self.enter().await?;
-        let actor = selected.read.actor_id();
-        self.with_private_reader(authority, &selected.scope, actor, |session, _| {
-            Ok(self
-                .with_unedited_history(actor, || {
-                    session
-                        .with_player_promise_presentation(&selected.read, references, |prepared| {
-                            publish(prepared, self.host.budget())
-                        })?
-                        .transpose()
-                })?
-                .flatten()
-                .map_or(PlayerDisclosure::Changed, PlayerDisclosure::Published))
-        })
     }
 
     /// Publish independently retained personal rows after rechecking the

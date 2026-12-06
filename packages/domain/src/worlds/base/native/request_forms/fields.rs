@@ -91,14 +91,17 @@ pub(crate) fn sourced(form: &InstalledRequest, field: &str) -> bool {
     form.fields
         .get(field)
         .is_some_and(|f| f.kind == FieldKind::Definition || is_remembered_place(field, f))
+        || super::boundary::Request::from_form(form).is_some_and(|kind| kind.field() == field)
         || matches!(
             (form.id.as_str(), field),
-            ("base:release-current-shot", "aimId")
+            (super::work::VISUAL_MONITOR, "category")
+                | ("base:release-current-shot", "aimId")
                 | ("base:treat-own-scar", "scarId")
-                | ("base:request-coaching", "attributeId")
+                | ("base:choose-feedback", "attributeId" | "practiceAttemptId")
                 | ("base:place-fire", "site")
+                | ("base:place-boundary-post", "site" | "familyId")
+
         )
-        || outings::supports(&form.id) && matches!(field, "agreement" | "offer" | "outputPort")
 }
 
 pub(crate) fn visit(
@@ -110,16 +113,53 @@ pub(crate) fn visit(
     budget: &ByteBudget,
     mut emit: impl FnMut(&str, &JsText, Option<(&str, &str)>) -> Result<(), ExecutionError>,
 ) -> Result<(), ExecutionError> {
-    if outings::supports(&form.id) {
-        return outings::visit_choices(state, actor, form, field, parents, budget, emit);
+    if form.fields.get(field).is_some_and(|descriptor| is_remembered_place(field, descriptor)) {
+        if let Ok(places) = state.experience.known_places(actor) {
+            for place in places.capsules() {
+                emit(&place.place_id, &place.label, None)?;
+            }
+        }
+        return Ok(());
     }
-    let body = state
+    let entity = state
         .physical
         .entities
         .get(actor)
-        .and_then(|e| e.actor.as_ref())
         .ok_or(ExecutionError::MissingActor)?;
+    let body = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
+    if let Some(request) = super::boundary::Request::from_form(form)
+        && request.field() == field
+    {
+        if let Some(root) = parents.get("targetId").and_then(SqlCell::as_str) {
+            super::boundary::choices(request, state, actor, root, budget, emit)?;
+        }
+        return Ok(());
+    }
     match (form.id.as_str(), field) {
+        (super::work::VISUAL_MONITOR, "category") => {
+            if let Some(monitor) = state.installed.observation_rules.value().monitor.as_ref()
+                && crate::plans::visual_monitor::can_start(state, entity)?
+            {
+                for (value, category) in &monitor.categories {
+                    emit(value, &category.label, None)?;
+                }
+            }
+        }
+        ("base:place-boundary-post", "familyId") => {
+            for family in state.installed.retained.structures.values() {
+                if let crate::assembly::family::FamilyRules::Boundary(rules) = &family.rules {
+                    emit(&family.pin.id, &rules.name.as_str().into(), None)?;
+                }
+            }
+        }
+        ("base:place-fire" | "base:place-boundary-post", "site") => {
+            for place in body.agency.places.iter().flatten() {
+                let _point = budget.reserve(256 + place.point.surface_id.len() * 6)?;
+                let point = crate::encoding::json_record(&place.point)
+                    .map_err(|_| ExecutionError::Invariant)?;
+                emit(&point, &place.label, None)?;
+            }
+        }
         ("base:teach-method" | "base:repeat-craft", "recipeId") => {
             for id in state.learned_capabilities.known_recipes(actor) {
                 if let Some(recipe) = state.installed.retained.manufacture.get(id) {
@@ -136,7 +176,52 @@ pub(crate) fn visit(
                 emit(&action.id, &"Your current prepared shot".into(), None)?;
             }
         }
-        ("base:request-coaching", "attributeId") => {
+        ("base:choose-feedback", "practiceAttemptId") => {
+            let entity = state.physical.entities.get(actor).ok_or(ExecutionError::MissingActor)?;
+            let Some(practice) = body.practice.as_ref() else { return Ok(()); };
+            for attribute in practice.keys() {
+                let Some(profile) = state.installed.attributes.get(attribute)
+                    .and_then(|definition| definition.value().practice.as_ref())
+                else { continue; };
+                for (index, release) in crate::execution::own_releases(state, entity, attribute) {
+                    let number = (index + 1).to_string();
+                    let text = crate::text::substitute_fields(&profile.presentation.evidence_item, &[
+                        ("number", crate::text::TextRef::from(number.as_str())),
+                        ("description", crate::text::TextRef::from(profile.presentation.evidence_fallback.as_str())),
+                    ]);
+                    emit(&release.event_id, &text, Some(("attributeId", attribute)))?;
+                }
+            }
+            let mut counts = indexmap::IndexMap::<(&str, &str), usize>::new();
+            let mut workspace = budget.reserve(0)?;
+            for observed in crate::execution::witnessed_practice(state, actor) {
+                let Some(profile) = state.installed.attributes.get(observed.attribute_id)
+                    .and_then(|definition| definition.value().practice.as_ref())
+                else { continue; };
+                let Some(learner) = state.physical.entities.get(observed.learner_id) else { continue; };
+                if learner.physical_life().map(|life| life as f64) != Some(observed.learner_life)
+                    || !practice.get(observed.attribute_id).is_some_and(|p| p.rank(profile) == 1)
+                {
+                    continue;
+                }
+                let key = (observed.learner_id, observed.attribute_id);
+                if !counts.contains_key(&key) {
+                    workspace.resize(workspace.bytes() + 4 * std::mem::size_of::<((&str, &str), usize)>())?;
+                }
+                let count = counts.entry(key).or_default();
+                if *count as u64 >= profile.independent_releases {
+                    continue;
+                }
+                *count += 1;
+                let number = count.to_string();
+                let text = crate::text::substitute_fields(&profile.presentation.evidence_item, &[
+                    ("number", crate::text::TextRef::from(number.as_str())),
+                    ("description", crate::text::TextRef::from(profile.presentation.observed_event.as_str())),
+                ]);
+                emit(observed.release_id, &text, Some(("targetId", observed.learner_id)))?;
+            }
+        }
+        ("base:choose-feedback", "attributeId") => {
             if let Some(practice) = &body.practice {
                 for id in practice.keys() {
                     if let Some(attr) = state

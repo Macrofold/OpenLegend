@@ -525,6 +525,7 @@ export function analyzeStatusEffectRemoval(
       world.moduleManifest.definitions,
       retained,
       world.itemDefinitions,
+      candidatePolicy.definitions,
     );
   } catch (error) {
     if (

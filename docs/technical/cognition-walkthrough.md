@@ -188,6 +188,8 @@ Someone entering a clearing can see more people and animals than fit in detailed
 
 For example, an NPC can select a familiar person for discovery after their visible clothing changes. Selecting a subject for detail does not itself request a model decision. In the base world, an NPC can follow at most one additional subject in detail solely because of an ordinary cue such as movement. [Base-world attention](../worlds/base/attention.md#how-many-incidental-subjects-an-npc-tracks)
 
+When a decision can change detailed attention, the generation prompt names each offered subject beside its observation reference. The generation schema binds only those displayed references. The native owner still checks the observer's current contact. [Signed observation controls](../verification/personal-intentions.md#choosing-inspection-and-observation)
+
 ### Add nearby surfaces and relationships, then finish
 
 | Step                                                           | What the computer does                                                                                        | Work, limits and state changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

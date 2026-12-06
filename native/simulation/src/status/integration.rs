@@ -90,12 +90,10 @@ impl BodyRates {
         target: &str,
         attribute: &str,
         amount: f64,
-        definition: &StatusDefinition,
+        cause: &str,
+        label: &str,
+        meaning: Option<&str>,
     ) -> Result<(), ExecutionError> {
-        let cause = definition
-            .lifecycle_cause
-            .as_deref()
-            .unwrap_or(&definition.id);
         let bytes = heap_sum([
             target
                 .len()
@@ -103,8 +101,8 @@ impl BodyRates {
                 .ok_or(ExecutionError::Capacity)?,
             attribute.len(),
             cause.len(),
-            definition.label.len(),
-            definition.meaning.as_ref().map_or(0, String::len),
+            label.len(),
+            meaning.map_or(0, str::len),
             2 * size_of::<BodyPeriodicChange>(),
         ])
         .ok_or(ExecutionError::Capacity)?;
@@ -145,8 +143,8 @@ impl BodyRates {
         self.rates[index].periodic.push(BodyPeriodicChange {
             amount,
             cause: cause.into(),
-            cause_label: definition.label.clone(),
-            cause_meaning: definition.meaning.clone(),
+            cause_label: label.to_owned(),
+            cause_meaning: meaning.map(str::to_owned),
         });
         Ok(())
     }
@@ -178,6 +176,7 @@ struct Flow {
     rate: f64,
     signs: u8,
     health: bool,
+    projected_range: Option<(f64, f64)>,
     causes: IndexSet<String>,
 }
 impl Flow {
@@ -187,7 +186,7 @@ impl Flow {
 }
 struct Due {
     interval: usize,
-    change: usize,
+    change: Option<usize>,
     count: u64,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -269,7 +268,7 @@ impl StatusIntegrationCursor {
                 .checked_add(interval.rates.len())
                 .ok_or(ExecutionError::Capacity)?;
             periodic_count = periodic_count
-                .checked_add(interval.periodic.len())
+                .checked_add(interval.periodic.len() + usize::from(interval.nourishment.is_some()))
                 .ok_or(ExecutionError::Capacity)?;
             bytes = heap_sum([
                 bytes,
@@ -388,6 +387,7 @@ impl StatusIntegrationCursor {
                     rate: 0.0,
                     signs: 0,
                     health,
+                    projected_range: rate.projected_range,
                     causes: IndexSet::new(),
                 });
                 flow.rate += rate.rate;
@@ -427,7 +427,9 @@ impl StatusIntegrationCursor {
             for (index, interval) in active.iter().enumerate() {
                 let definition = &installed.status_policy.definitions[interval.definition];
                 let (linear, source_required, target_required) = requirements(definition);
-                if !linear || !interval.periodic.is_empty() || interval.rates.is_empty() {
+                if !linear || !interval.periodic.is_empty()
+                    || interval.nourishment.is_some() || interval.rates.is_empty()
+                {
                     continue;
                 }
                 let entity = core
@@ -472,10 +474,18 @@ impl StatusIntegrationCursor {
                         .get(&rate.attribute)
                         .ok_or(ValueError::MissingAttribute)?
                         .value();
-                    let AttributeSchema::Number { min, max, .. } = attribute.schema else {
+                    let Some((min, max)) = crate::status::body_numeric_range(
+                        installed.body_policy.as_ref().map(|def| def.value()), Some(entity), attribute,
+                    ) else {
                         eligible = false;
                         break;
                     };
+                    // A recovering body at the exact threshold reads its old cap
+                    // until time passes. Use eager settlement for that short span.
+                    if rate.projected_range.is_some_and(|current| current != (min, max)) {
+                        eligible = false;
+                        break;
+                    }
                     if attribute.implementation != "number-v1" || attribute.reservoir.is_some() {
                         eligible = false;
                         break;
@@ -509,13 +519,13 @@ impl StatusIntegrationCursor {
                         eligible = false;
                         break;
                     };
-                    if definition.condition.is_some() {
+                    if let Some(version) = crate::conditions::condition_rule_version(&installed, entity, id) {
                         let condition = actor
                             .conditions
                             .as_ref()
                             .and_then(|conditions| conditions.get(id));
                         if condition.is_none_or(|condition| {
-                            condition.version != definition.version
+                            condition.version != version
                                 || condition.pending
                                 || condition
                                     .next_review_at
@@ -525,7 +535,8 @@ impl StatusIntegrationCursor {
                             break;
                         }
                     }
-                    let thresholds = arithmetic_thresholds(definition)?;
+                    let tuning = installed.body_policy.as_ref().and_then(|policy|
+                        policy.value().nourishment(entity)).map(|(policy, _)| policy);
                     let mut changed = false;
                     for rate in &attribute.rates {
                         let next = crate::values::js_max(
@@ -533,9 +544,9 @@ impl StatusIntegrationCursor {
                             crate::values::js_min(attribute.max, value + rate * seconds),
                         );
                         if next != value
-                            && thresholds.iter().any(|threshold| {
-                                value.min(next) <= *threshold && value.max(next) >= *threshold
-                            })
+                            && crosses_arithmetic_threshold(
+                                definition, tuning, (attribute.min, attribute.max), value, next,
+                            )
                         {
                             eligible = false;
                             break;
@@ -604,6 +615,7 @@ impl StatusIntegrationCursor {
         target: &str,
         id: &str,
         amount: f64,
+        projected_range: Option<(f64, f64)>,
     ) -> Result<(), ExecutionError> {
         let installed = core.state.installed.clone();
         let Some(entity) = core.state.physical.entities.get(target) else {
@@ -617,6 +629,7 @@ impl StatusIntegrationCursor {
         let AttributeSchema::Number { min, max, .. } = definition.schema else {
             return Ok(());
         };
+        let (min, max) = projected_range.unwrap_or((min, max));
         let prior = installed
             .status_read(&core.state.physical)
             .value(target, id)?;
@@ -634,6 +647,76 @@ impl StatusIntegrationCursor {
         self.conditions = Some(conditions);
         Ok(())
     }
+    /// Settle the two private counters after preceding rates. The old work and
+    /// rate captures already own the preceding span, so the new tier changes
+    /// only the next span. Due injury joins the existing actor-ordered list.
+    fn settle_nourishment(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        interval: &StatusRateInterval,
+    ) -> Result<(), ExecutionError> {
+        let installed = core.state.installed.clone();
+        let physical = &core.state.physical;
+        let Some(entity) = physical.entities.get(&interval.entity_id)
+            .filter(|entity| entity.actively_participates()
+                && entity.actor.as_ref().is_some_and(|actor| actor.alive && !actor.incapacitated))
+        else { return Ok(()) };
+        let (profile, state) = crate::body::nourishment_profile(&installed, entity)
+            .ok_or(ExecutionError::Invariant)?;
+        let phase = interval.nourishment.ok_or(ExecutionError::Invariant)?;
+        let (deficit, injury, hurt) = profile.settle(state, phase, self.seconds, installed.time_epsilon);
+        let old = profile.tier(state.deficit_seconds);
+        let new = profile.tier(deficit);
+        let changed_tier = old.id != new.id;
+        let energy = installed.attributes.get(&profile.energy_attribute_id)
+            .ok_or(ValueError::MissingAttribute)?.value();
+        let mut clamp = None;
+        if new.energy_factor < old.energy_factor {
+            let (_, max) = attribute_range(Some(entity), energy).ok_or(ValueError::InvalidMeaning)?;
+            let maximum = max * new.energy_factor;
+            if physical.value_holds.as_deref()
+                .and_then(|holds| holds.value(entity, &energy.id, energy.version))
+                .is_some_and(|held| held > maximum)
+            {
+                return Err(ExecutionError::HeldNourishmentEnergy {
+                    actor_id: entity.id.clone(), attribute_id: energy.id.clone(), maximum,
+                });
+            }
+            let Some(AttributeValue::Number(value)) = read_attribute(entity, energy, physical.pending_values.as_ref())?
+                else { return Err(ValueError::MissingAttribute.into()) };
+            if value > maximum {
+                clamp = Some((maximum, installed.account_law().affects_observation(entity, &energy.id)));
+            }
+        }
+        if hurt {
+            // Whole native Health rounds the admitted amount in HealthChangeCursor.
+            // A Lab hold suppresses that write just as it suppresses periodic status writes.
+            let health = installed.attributes.values().find(|value|
+                value.value().implementation == "native-health-v1"
+            ).ok_or(ValueError::MissingAttribute)?.value();
+            let body = entity.actor.as_ref().and_then(|actor| actor.body.as_ref())
+                .ok_or(ExecutionError::MissingBody)?;
+            if !physical.value_holds.as_deref()
+                .is_some_and(|holds| holds.value(entity, &health.id, health.version).is_some())
+            {
+                core.journal.meters.charge(&[(WorkUnit::Effects, 1)])?;
+                self.body.as_mut().ok_or(ExecutionError::Invariant)?.periodic(
+                    &entity.id, &health.id, -body.max_health * profile.injury.maximum_health_fraction,
+                    &profile.injury.cause, &profile.injury.label, Some(&profile.injury.text),
+                )?;
+            }
+        }
+        core.journal.meters.charge(&[(WorkUnit::Effects, 1)])?;
+        if changed_tier {
+            core.physical().settle_attribute(&interval.entity_id, &energy.id)?;
+        }
+        core.physical().set_nourishment_balances(&interval.entity_id, deficit, injury, changed_tier)?;
+        if let Some((maximum, parameters)) = clamp {
+            core.physical().apply_ordinary_rate(&interval.entity_id, energy, maximum, parameters)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn step(
         &mut self,
         core: &mut CoreMutation<'_>,
@@ -700,6 +783,13 @@ impl StatusIntegrationCursor {
                         &interval.episode,
                         self.seconds,
                     )?;
+                    if interval.nourishment.is_some() {
+                        self.due.push(Due {
+                            interval: self.next - 1,
+                            change: None,
+                            count: 1,
+                        });
+                    }
                     for (index, change) in interval.periodic.iter().enumerate() {
                         let count = (((before + self.seconds + installed.time_epsilon)
                             / change.every_game_seconds)
@@ -709,7 +799,7 @@ impl StatusIntegrationCursor {
                         if count > 0 {
                             self.due.push(Due {
                                 interval: self.next - 1,
-                                change: index,
+                                change: Some(index),
                                 count,
                             });
                         }
@@ -735,6 +825,7 @@ impl StatusIntegrationCursor {
                         &rate.target_id,
                         &rate.attribute,
                         rate.rate * self.seconds,
+                        rate.projected_range,
                     )?;
                 }
                 Phase::Net => {
@@ -759,6 +850,7 @@ impl StatusIntegrationCursor {
                             &flow.target,
                             &flow.attribute,
                             flow.rate * self.seconds,
+                            flow.projected_range,
                         )?;
                     }
                 }
@@ -773,8 +865,13 @@ impl StatusIntegrationCursor {
                         continue;
                     }
                     let interval = self.active[due.interval].clone();
-                    let change = &interval.periodic[due.change];
                     let definition = &installed.status_policy.definitions[interval.definition];
+                    let Some(change) = due.change else {
+                        self.settle_nourishment(core, &interval)?;
+                        self.occurrence += 1;
+                        continue;
+                    };
+                    let change = &interval.periodic[change];
                     let Some(target) = core.state.physical.entities.get(&change.target_id) else {
                         self.next += 1;
                         self.occurrence = 0;
@@ -810,7 +907,11 @@ impl StatusIntegrationCursor {
                     self.body
                         .as_mut()
                         .ok_or(ExecutionError::Invariant)?
-                        .periodic(&change.target_id, &change.attribute, amount, definition)?;
+                        .periodic(
+                            &change.target_id, &change.attribute, amount,
+                            definition.lifecycle_cause.as_deref().unwrap_or(&definition.id),
+                            &definition.label, definition.meaning.as_deref(),
+                        )?;
                     self.occurrence += 1;
                 }
                 Phase::Done => {

@@ -1,21 +1,74 @@
-//! Older terms only extend a current, already prepared gift choice. This
-//! reuses its actual reach preview and exact own stock instead of rebuilding
-//! the catalogue or inspecting the other person's inventory.
+//! Received trade sources extend prepared gift and revision choices. They
+//! reuse the reach and owned-stock preview without inspecting anyone else's pack.
 use super::*;
 use crate::{
-    handover::{NpcTradeLot, trade_lot_current},
+    handover::{GiftSelection, NpcTradeLot, TradeEvidence, trade_lot_current},
     reception::CurrentBodyReadScope,
     simulation::{AcceptedActorRead, SimulationState},
 };
 
 impl PreparedNpcCandidates {
-    pub(crate) fn fresh_trade_peers(&self) -> impl Iterator<Item = &str> {
+    /// An empty requested side asks for compact suggestions. A provisional
+    /// counter only needs exact sources for its already reviewed requests.
+    pub(crate) fn trade_prospects(&self) -> impl Iterator<Item = (&str, &[GiftSelection])> {
         self.offers
             .iter()
             .filter_map(|offer| match offer.command.handover() {
-                Some(NpcHandover::Offer { recipient, .. }) => Some(recipient.as_str()),
+                Some(NpcHandover::Offer { recipient, .. }) => Some((recipient.as_str(), &[][..])),
                 _ => None,
             })
+            .chain(self.pending_trade_counters.iter().filter_map(|(_, offer)| {
+                let terms = offer.command.handover()?.unproven_counter()?;
+                Some((terms.counterpart.as_str(), terms.requested.as_slice()))
+            }))
+    }
+
+    /// Add back a revision only when every requested line still has an
+    /// eligible original disclosure. Variants for the same prior terms
+    /// share one funded proof. Restore their original catalogue positions.
+    pub(crate) fn join_counter_proofs(
+        &mut self,
+        state: &SimulationState,
+        actor: &str,
+        exact: &[Arc<TradeEvidence>],
+        budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        let pending = std::mem::take(&mut self.pending_trade_counters);
+        if pending.is_empty() || exact.is_empty() {
+            return Ok(());
+        }
+        type CounterProof = (Arc<CounterTerms>, Option<Arc<TradeEvidence>>);
+        let bytes = pending
+            .len()
+            .checked_mul(size_of::<CounterProof>())
+            .ok_or(ExecutionError::Capacity)?;
+        let _workspace = budget.reserve(bytes)?;
+        let mut proofs = Vec::<CounterProof>::with_capacity(pending.len());
+        let mut inserted = 0;
+        for (position, mut offer) in pending {
+            let PreparedNpcInstruction::Handover(NpcHandover::Counter {
+                terms, evidence, ..
+            }) = &mut offer.command
+            else {
+                return Err(ExecutionError::Invariant);
+            };
+            let proof = if let Some((_, proof)) =
+                proofs.iter().find(|(prior, _)| Arc::ptr_eq(prior, terms))
+            {
+                proof.clone()
+            } else {
+                let proof = counter_proof(state, actor, terms, exact, budget)?;
+                proofs.push((Arc::clone(terms), proof.clone()));
+                proof
+            };
+            if proof.is_some() {
+                *evidence = proof;
+                self.append_detail_offer(offer)?;
+                self.offers[position + inserted..].rotate_right(1);
+                inserted += 1;
+            }
+        }
+        Ok(())
     }
 
     /// Insert only exact admitted trades at the existing give choice's place
@@ -32,7 +85,7 @@ impl PreparedNpcCandidates {
             return Ok(());
         }
         let actor = &read.perception.actor_id;
-        let Some(policy) = state.installed.retained.social_offer_read.as_ref() else {
+        let Some(_) = state.installed.retained.social_offer_read.as_ref() else {
             return Ok(());
         };
         let Some(scope) = CurrentBodyReadScope::prepare(
@@ -46,7 +99,7 @@ impl PreparedNpcCandidates {
         else {
             return Ok(());
         };
-        let window = crate::handover::ProposalWindow::new(state, actor, None, policy);
+        self.trade = super::basket::NpcTradeCatalogue::capture(state, read, &self.offers, terms, budget)?;
         let maximum = GIFT_COPY.resident_proposals;
         let mut count = 0;
         let mut index = 0;
@@ -58,7 +111,8 @@ impl PreparedNpcCandidates {
         while index < self.offers.len() {
             let base = &self.offers[index];
             let Some(NpcHandover::Offer { recipient, lot }) = base.command.handover() else {
-                if matches!(base.command.handover(), Some(NpcHandover::Counter { .. })) {
+                if matches!(base.command.handover(),
+                    Some(NpcHandover::Counter { .. } | NpcHandover::Show { .. })) {
                     if count == maximum {
                         self.offers.remove(index);
                         continue;
@@ -72,7 +126,7 @@ impl PreparedNpcCandidates {
                 self.offers.remove(index);
                 continue;
             }
-            let NpcOfferMeaning::Handover { body } = base.meaning else {
+            let NpcOfferMeaning::Handover { body: Some(body) } = base.meaning else {
                 return Err(ExecutionError::Invariant);
             };
             let subject = read
@@ -88,8 +142,6 @@ impl PreparedNpcCandidates {
                 || !scope
                     .native_body(recipient)?
                     .is_some_and(|current| current.field.id == subject.lease_id)
-                || window.recipient_problem(recipient, policy).is_some()
-                || window.item_busy(state, &lot.item_id)
                 || !trade_lot_current(state, actor, lot, true)
                 || !target
                     .map(|body| gift_participant(state, body))
@@ -121,15 +173,7 @@ impl PreparedNpcCandidates {
                 else {
                     return Err(ExecutionError::Invariant);
                 };
-                let requested = disclosed
-                    .evidence
-                    .only_lot()
-                    .ok_or(ExecutionError::Invariant)?;
                 if !disclosed.evidence.current(state, actor, &target.id)
-                    || !trade_lot_current(state, &target.id, requested, true)
-                    || window.item_busy(state, &requested.item_id)
-                    || stock_contains(state, &lot.item_id, &requested.item_id)
-                    || stock_contains(state, &requested.item_id, &lot.item_id)
                 {
                     continue;
                 }
@@ -164,19 +208,31 @@ impl PreparedNpcCandidates {
     }
 }
 
-fn stock_contains(state: &SimulationState, ancestor: &str, item: &str) -> bool {
-    let mut next = Some(item);
-    while let Some(id) = next {
-        if id == ancestor {
-            return true;
-        }
-        next = state
-            .physical
-            .entities
-            .get(id)
-            .and_then(crate::install::inventory_parent);
+fn counter_proof(
+    state: &SimulationState,
+    actor: &str,
+    terms: &CounterTerms,
+    exact: &[Arc<TradeEvidence>],
+    budget: &ByteBudget,
+) -> Result<Option<Arc<TradeEvidence>>, ExecutionError> {
+    if !terms.source.source_current(state, actor) {
+        return Ok(None);
     }
-    false
+    let _selection = budget.reserve(terms.requested.len() * size_of::<&TradeEvidence>())?;
+    let mut lines = Vec::with_capacity(terms.requested.len());
+    for selected in &terms.requested {
+        let Some(line) = exact.iter().find(|line| {
+            line.counterpart() == terms.counterpart
+                && line
+                    .only_lot()
+                    .is_some_and(|lot| selected.matches_disclosure(lot))
+                && line.current(state, actor, &terms.counterpart)
+        }) else {
+            return Ok(None);
+        };
+        lines.push(line.as_ref());
+    }
+    Ok(Some(TradeEvidence::basket(&lines, budget)?))
 }
 
 fn make_trade(
@@ -248,7 +304,7 @@ fn make_trade(
     Ok(PreparedNpcOffer {
         description: Some(description),
         id,
-        meaning: NpcOfferMeaning::Handover { body },
+        meaning: NpcOfferMeaning::Handover { body: Some(body) },
         command: PreparedNpcInstruction::Handover(NpcHandover::Exchange {
             evidence: Arc::clone(&disclosed.evidence),
             lot: lot.clone(),

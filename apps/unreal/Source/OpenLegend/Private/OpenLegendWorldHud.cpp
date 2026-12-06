@@ -122,27 +122,46 @@ private:
     double Angle = 0;
     FVector2D ComputeDesiredSize(float) const override { return FVector2D(72); }
     int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&, FSlateWindowElementList& Out,
-        int32 L,const FWidgetStyle&,bool) const override
+        int32 L,const FWidgetStyle& Style,bool) const override
     {
-        static const FString Root = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud");
-        static const FSlateVectorImageBrush Sun(Root / TEXT("hud-sun.svg"),FVector2f(10));
-        static const FSlateVectorImageBrush Moon(Root / TEXT("hud-moon.svg"),FVector2f(10));
-        static const FSlateVectorImageBrush Rise(Root / TEXT("hud-horizon-sunrise.svg"),FVector2f(10,7));
-        static const FSlateVectorImageBrush Set(Root / TEXT("hud-horizon-sunset.svg"),FVector2f(10,7));
         const auto Draw = [&](int32 Z,const FSlateBrush& Brush,FVector2D At,FVector2D Size){
-            FSlateDrawElement::MakeBox(Out,L+Z,G.ToPaintGeometry(Size,FSlateLayoutTransform(At)),&Brush,ESlateDrawEffect::None);
+            FSlateDrawElement::MakeBox(Out,L+Z,G.ToPaintGeometry(Size,FSlateLayoutTransform(At)),
+                &Brush,ESlateDrawEffect::None,Brush.GetTint(Style));
         };
+        static const FString Root = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss");
+        // A dial is a single visual set. Use geometry when any of its layers was omitted.
+        static const bool bHasArt = FPaths::FileExists(Root / TEXT("daylight-face.png"))
+            && FPaths::FileExists(Root / TEXT("hud/hud-sun.svg"))
+            && FPaths::FileExists(Root / TEXT("hud/hud-moon.svg"))
+            && FPaths::FileExists(Root / TEXT("hud/hud-horizon-sunrise.svg"))
+            && FPaths::FileExists(Root / TEXT("hud/hud-horizon-sunset.svg"));
+        const auto Phase = FVector2D(36 + 28 * FMath::Cos(Angle),36 + 28 * FMath::Sin(Angle));
+        if (!bHasArt)
+        {
+            const auto& Menu = FMenuStyle::Get();
+            static const FSlateRoundedBoxBrush Face(Menu.Well.TintColor, Menu.Divider.TintColor, 1.f);
+            static const FSlateRoundedBoxBrush SunDot(Menu.Gold);
+            static const FSlateRoundedBoxBrush MoonDot(Menu.Ink);
+            Draw(0,Face,FVector2D::ZeroVector,FVector2D(72));
+            Draw(2,Menu.Divider,FVector2D(8,35),FVector2D(56,2));
+            Draw(3,bDay ? SunDot : MoonDot,Phase - FVector2D(4),FVector2D(8));
+            return L+3;
+        }
+        static const FSlateVectorImageBrush Sun(Root / TEXT("hud/hud-sun.svg"),FVector2f(10));
+        static const FSlateVectorImageBrush Moon(Root / TEXT("hud/hud-moon.svg"),FVector2f(10));
+        static const FSlateVectorImageBrush Rise(Root / TEXT("hud/hud-horizon-sunrise.svg"),FVector2f(10,7));
+        static const FSlateVectorImageBrush Set(Root / TEXT("hud/hud-horizon-sunset.svg"),FVector2f(10,7));
         // Rasterized once during packaging from the browser's selected three gradient tokens.
         static const FSlateStyleSet& DaylightFace = []() -> const FSlateStyleSet& {
             static FSlateStyleSet Art(TEXT("OpenLegend.Gildmoss.Daylight"));
-            Art.Set(TEXT("Face"),new FSlateImageBrush(FPaths::ProjectContentDir()/TEXT("Slate/Gildmoss/daylight-face.png"),FVector2f(72)));
+            Art.Set(TEXT("Face"),new FSlateImageBrush(Root / TEXT("daylight-face.png"),FVector2f(72)));
             FSlateApplication::Get().GetRenderer()->LoadStyleResources(Art);
             return Art;
         }();
         Draw(0,*DaylightFace.GetBrush(TEXT("Face")),FVector2D::ZeroVector,FVector2D(72));
         Draw(2,Rise,FVector2D(13.5,30.5),FVector2D(10,7));
         Draw(2,Set,FVector2D(48.5,30.5),FVector2D(10,7));
-        Draw(3,bDay ? Sun : Moon,FVector2D(31 + 28 * FMath::Cos(Angle),31 + 28 * FMath::Sin(Angle)),FVector2D(10));
+        Draw(3,bDay ? Sun : Moon,Phase - FVector2D(5),FVector2D(10));
         return L+3;
     }
 };

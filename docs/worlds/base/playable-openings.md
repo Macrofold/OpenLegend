@@ -26,7 +26,7 @@ The player can understand hunger, find accessible food and natural materials, an
 
 Starting condition and pacing must leave practical room for human reading, movement, experimentation and applicable model waits. Check lost tools, depleted accessible inputs and a death before any player campfire exists. The player needs an understandable viable continuation under the selected loss/restart rules, not unexplained replacement stock, immunity or a new global pause policy.
 
-Food and shelter motivate choices without burying adventure behind routine sharpening, bedding or reports. When thirst is enabled, collection/carrying/drinking must be available; this target does not independently introduce thirst or punitive weather.
+Food and shelter motivate choices without burying adventure behind routine sharpening, bedding or reports. The [human food pacing target](survival.md#human-food-pacing-target) spreads impairment across missed days of food. A world selecting thirst must first offer playable water collection, carrying and drinking. Main selects neither thirst nor punitive weather.
 
 Camp-site choices should have readable tradeoffs in food/material/water access, routes, visibility, approaches and proximity to people. Provide more than one viable choice, without a compulsory marked plot or fixed build order.
 
@@ -74,14 +74,14 @@ People act outside player conversations, know only what they perceived or learne
 
 | Activity                     | Required player-visible result                                                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Alliances and mutual help    | A mutually accepted small arrangement with specific participants/purpose that can be declined, ended or reconsidered                     |
+| Alliances and mutual help    | People can discuss a purpose, help, refuse, reconsider or leave independently                                                            |
 | Collaborative hunting        | Voluntary company, real travel and pursuit of actual quarry, useful independent contributions and actual food/material custody afterward |
 | Guidance and ideas           | Knowledge-grounded advice about resources, methods, danger or approaches that can lead to a supported action                             |
 | Sharing                      | Actual resources or useful work with clear permission, quantities, custody and withdrawal                                                |
 | Trade                        | Proposed/revised mutually beneficial exchange; acceptance transfers agreed goods once and rejection changes no ownership                 |
 | Camp and exploration company | Meaningful chosen activity with independent participation, departure and later responses to what happened                                |
 
-Agreement is not remote control. Knowledge is needed for teaching, resources for making and consent for help. Reuse barter, outings and combat-help owners. Scope missing alliance/hunt behavior without requiring pooled ownership, permanent access, formal institutions or a new economy. Agree actual sharing/proceeds terms before claiming that hunting automatically divides loot.
+Use [personal intentions](../../features/goals-and-intentions/README.md) and [ordinary actions](../../technical/goals-and-intentions/social.md). Teaching needs knowledge and making needs materials. People can decline or change their minds. Discussing shares leaves actual proceeds to gathering and handover. No pooled ownership, formal institution or new economy is required.
 
 ### Wildlife, darkness and predators
 

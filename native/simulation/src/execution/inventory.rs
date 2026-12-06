@@ -9,6 +9,7 @@ mod creator;
 pub use creator::CreatorInventory;
 pub(crate) use creator::creator_inventory;
 mod equipment;
+mod structure_parts;
 mod debit;
 mod pickup;
 mod drop;
@@ -28,6 +29,16 @@ pub(crate) use drop::drop_item_problem;
 pub(crate) use pickup::partitionable_stock;
 pub(crate) use debit::{OwnedDebits, can_debit_lot, can_debit_lot_after_hold};
 pub(crate) use equipment::{EquipmentDecision, EquipmentRequest, equipment_can_equip, equipment_conflicts, equipment_fits};
+
+enum DirectStockSource<'a> {
+    Fresh,
+    Split(&'a str),
+    Salvage {
+        claim: &'a crate::assembly::MaterialClaim,
+        origins: &'a [String],
+        contributions: Option<&'a [String]>,
+    },
+}
 
 struct LotDebit<'a> {
     cause: &'a str,
@@ -51,6 +62,11 @@ enum ItemEdit {
         placement: Placement,
         item: Option<(u64, crate::state::Individuality)>,
         toggled: bool,
+    },
+    StructureAttachment {
+        placement: Placement,
+        claim: Option<Box<crate::assembly::MaterialClaim>>,
+        item: (u64, crate::state::Individuality),
     },
     Move {
         destination: EntityHandle,
@@ -98,7 +114,7 @@ impl InventoryUndo {
     }
 
     pub(super) fn changed_placement(&self) -> bool {
-        matches!(self.edit, ItemEdit::Retired { .. } | ItemEdit::Equipment { .. } | ItemEdit::Move { .. })
+        matches!(self.edit, ItemEdit::Retired { .. } | ItemEdit::Equipment { .. } | ItemEdit::StructureAttachment { .. } | ItemEdit::Move { .. })
     }
 
     pub(super) fn changed_contents(&self) -> impl Iterator<Item = (EntityHandle, bool)> + '_ {
@@ -177,6 +193,14 @@ impl InventoryUndo {
                     lot.revision = revision;
                     lot.individuality = individuality;
                 }
+                state.entities.settle_operational_memory(self.child, funding, true)?;
+            }
+            ItemEdit::StructureAttachment { placement, claim, item } => {
+                let entity = state.entities.resolve_mut(self.child).ok_or(ExecutionError::Invariant)?;
+                entity.placement = Some(placement);
+                let lot = entity.item.as_mut().ok_or(ExecutionError::Invariant)?;
+                lot.assembly_claim = claim;
+                (lot.revision, lot.individuality) = item;
                 state.entities.settle_operational_memory(self.child, funding, true)?;
             }
             ItemEdit::Move { destination, detached, old_placement, item_before } => {
@@ -346,7 +370,7 @@ impl CoreMutation<'_> {
             self.grow_direct_lot(actor, &id, quantity, true)?;
             return Ok(id);
         }
-        self.create_direct_stock(actor, definition, quantity, None)
+        self.create_direct_stock(actor, definition, quantity, DirectStockSource::Fresh)
     }
 
     /// A split creates a new identity through the same direct item constructor
@@ -356,12 +380,13 @@ impl CoreMutation<'_> {
         parent: &str,
         definition: &crate::install::ItemDefinitionRead,
         quantity: u64,
-        split: Option<&str>,
+        source: DirectStockSource<'_>,
     ) -> Result<String, ExecutionError> {
         let installed = self.state.installed.clone();
         let material = definition.material.as_ref();
         let container = definition.is_container();
-        let individual = container || material.is_some_and(|rule| !rule.homogeneous);
+        let individual = container || material.is_some_and(|rule| !rule.homogeneous)
+            || matches!(&source, DirectStockSource::Salvage { .. });
         let budget = self.journal.physical.budget.clone();
         let body = &installed.retained.item_handling_read.object_body;
         let mut bytes = heap_sum([
@@ -371,8 +396,17 @@ impl CoreMutation<'_> {
             if container { definition.pin.heap_bytes().ok_or(ExecutionError::Capacity)? } else { 0 },
             crate::install::item_count_pin().heap_bytes().ok_or(ExecutionError::Capacity)?,
         ]).ok_or(ExecutionError::Capacity)?;
+        let split = match &source { DirectStockSource::Split(id) => Some(*id), _ => None };
         let split_source = split.map(|id| self.state.physical.entities.get(id)
             .ok_or(ExecutionError::Invariant)).transpose()?;
+        if let DirectStockSource::Salvage { claim, origins, contributions } = &source {
+            bytes = heap_sum([
+                bytes, claim.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                origins.iter().chain(contributions.iter().flat_map(|entries| entries.iter()))
+                    .try_fold(0usize, |total, id| total.checked_add(size_of::<String>() + id.len()))
+                    .ok_or(ExecutionError::Capacity)?,
+            ]).ok_or(ExecutionError::Capacity)?;
+        }
         if let Some(source) = split_source {
             let lot = source.item.as_ref().ok_or(ExecutionError::Invariant)?;
             bytes = heap_sum([bytes, lot.heap_bytes().ok_or(ExecutionError::Capacity)?,
@@ -410,14 +444,20 @@ impl CoreMutation<'_> {
         let physical = &mut self.state.physical;
         let issued = physical.identity.allocate_entity("item", |id| physical.entities.get(id).is_some())?;
         let result = issued.id.clone();
-        let origins = split_origins.unwrap_or_else(|| definition.tracks_material_origins.then(|| vec![result.clone()]));
+        let (origins, contributions, assembly_claim) = match source {
+            DirectStockSource::Salvage { claim, origins, contributions } => (
+                Some(origins.to_vec()), contributions.map(<[String]>::to_vec), Some(Box::new(claim.clone())),
+            ),
+            _ => (split_origins.unwrap_or_else(|| definition.tracks_material_origins.then(|| vec![result.clone()])),
+                contributions, None),
+        };
         let entity = Entity {
             id: issued.id, kind: "item".into(), name: definition.named.name.clone(),
             name_form: definition.named.name_form.clone(), indefinite_article: definition.named.indefinite_article.clone(),
             item: Some(crate::state::ItemLot {
                 definition_pin: definition.pin.clone(), unit_pin: crate::install::item_count_pin().clone(),
                 quantity, revision: 0, material_origin_ids: origins,
-                material_contribution_ids: contributions, assembly_claim: None,
+                material_contribution_ids: contributions, assembly_claim,
                 individuality: if individual { crate::state::Individuality::Individual }
                 else { crate::state::Individuality::Homogeneous },
             }),

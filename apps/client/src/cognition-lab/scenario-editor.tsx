@@ -169,7 +169,6 @@ export function ScenarioEditor({
                   goalId: goal.goal?.id ?? null,
                   expectedRevision: goal.goal?.revision ?? null,
                   objective: abandon ? null : goal.text.trim(),
-                  parentId: abandon ? null : (goal.goal?.parentId ?? null),
                 },
               },
             };

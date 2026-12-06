@@ -15,6 +15,7 @@ import { ReceivedValueOwnership } from '../apps/server/src/received-value-owners
 import { SqlWriteBatch } from '../apps/server/src/sql-rows.js';
 import type { SavedWorld } from '../apps/server/src/saved-world.js';
 import type { SqlDatabase } from '../apps/server/src/sql-database.js';
+import type { InitialWorldPreparation } from '../packages/domain/src/world-creation.js';
 import {
   writeCanonicalWorldRows,
   writeHistoryProjection,
@@ -23,8 +24,13 @@ import { materializeTemporalChanges, WorldRecords } from '../apps/server/src/wor
 
 /** Seed only the caller-owned, disposable build database with the approved
  * paused opening. Preserve the canonical first-save row and history order.
- * The real destination still validates and transactionally installs the package. */
-export async function writeOpeningRecords(db: SqlDatabase, opening: SavedWorld): Promise<void> {
+ * A fixture that serves directly from this database supplies its chosen construction
+ * policy. A release-only database leaves operational policy to the approved installer. */
+export async function writeOpeningRecords(
+  db: SqlDatabase,
+  opening: SavedWorld,
+  construction?: Pick<InitialWorldPreparation, 'constructionScope' | 'structuralExposure'>,
+): Promise<void> {
   const world = opening.world;
   if (!world.paused || world.simTime !== 0 || !Object.isFrozen(world))
     throw new Error('Build storage requires the prepared fresh paused world.');
@@ -41,6 +47,13 @@ export async function writeOpeningRecords(db: SqlDatabase, opening: SavedWorld):
     await markGameSchema(db);
 
     const worldId = world.id;
+    if (construction) {
+      await integration.put('construction-scope:' + worldId, construction.constructionScope);
+      await integration.put(
+        'structural-exposure:' + worldId,
+        construction.structuralExposure ?? null,
+      );
+    }
     const changes = materializeTemporalChanges(
       records.prepare(undefined, opening),
       world,

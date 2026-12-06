@@ -1,7 +1,6 @@
 //! Thinking records a personal interpretation through the ordinary bounded
 //! memory owner. It grants no world event, target binding or physical effect.
 use super::*;
-use crate::capture::npc_thoughts::ThoughtOffer;
 use crate::execution::CoreMutation;
 use crate::experience::{
     LiteralRange, LiteralReference, LiteralReferences, PersonalSourceRef, acquire_memory,
@@ -18,6 +17,16 @@ use std::num::NonZeroUsize;
 pub(crate) struct Thought {
     pub text: JsText,
     pub about_entity_ids: Vec<String>,
+    #[serde(default)]
+    review_after_seconds: Option<f64>,
+    #[serde(default)]
+    review_every_seconds: Option<f64>,
+    #[serde(default)]
+    observed_cue: Option<crate::plans::ObservedGoalCueInput>,
+    #[serde(default)]
+    timing: Option<crate::plans::review_timing::TimingInput>,
+    #[serde(default)]
+    skip_review: Option<bool>,
     #[serde(default)]
     references: Vec<ThoughtReference>,
 }
@@ -45,8 +54,10 @@ impl CompletedThought {
         (self.outcome, self.storage)
     }
 }
-fn result(ok: bool, budget: &ByteBudget) -> Result<CompletedThought, ExecutionError> {
-    let (code, message) = if ok {
+fn result(ok: bool, cue_unavailable: bool, budget: &ByteBudget) -> Result<CompletedThought, ExecutionError> {
+    let (code, message) = if ok && cue_unavailable {
+        ("thought-review-unavailable", "Private thought considered. A requested reminder was unavailable.")
+    } else if ok {
         ("thought", "Private thought remembered.")
     } else {
         (
@@ -83,13 +94,15 @@ struct MemoryDraft<'a> {
 }
 pub(crate) fn remember_thought(
     core: &mut CoreMutation<'_>,
-    actor: &str,
     response_id: &str,
     thought: &Thought,
-    permitted: &[String],
-    offers: Option<&IndexMap<String, ThoughtOffer>>,
+    bindings: &ResponseBindings,
     budget: &ByteBudget,
 ) -> Result<CompletedThought, ExecutionError> {
+    let actor = bindings.actor_id();
+    let permitted = &bindings.input.entity_ids;
+    let guard = bindings.native_guard();
+    let offers = guard.map(|native| native.thought_references.as_ref());
     if !core
         .state
         .physical
@@ -104,7 +117,7 @@ pub(crate) fn remember_thought(
             .iter()
             .any(|id| !permitted.contains(id) || core.state.physical.entities.get(id).is_none())
     {
-        return result(false, budget);
+        return result(false, false, budget);
     }
     let installed = core.state.installed.clone();
     let rule = &installed.occurrence_rules.value().response.thought;
@@ -331,10 +344,41 @@ pub(crate) fn remember_thought(
     let encoded = crate::encoding::json_record(&draft).map_err(|_| ExecutionError::Invariant)?;
     let pending = prepare_thought_admission(core, actor, encoded, &literal_references, budget)?;
     let schema = installed.schema.clone();
-    acquire_memory(core, pending, &schema)?;
-    // Source accepts the thought even if optional autobiography was omitted by
-    // its real quota; admission above still performs its actual ID/gap duties.
-    result(true, budget)
+    let memory = acquire_memory(core, pending, &schema)?;
+    let requested = thought.skip_review != Some(true)
+        && (thought.timing.is_some() || thought.review_after_seconds.is_some() || thought.observed_cue.is_some());
+    let mut unavailable = requested;
+    if let Some(memory) = memory.filter(|_| requested) {
+        let at = guard.map_or(core.state.physical.header.sim_time, |native| native.decision_at);
+        let offered = bindings.timing_offer(thought.timing.as_ref());
+        let timing = thought.timing.as_ref().and_then(|input| {
+            guard?;
+            crate::plans::review_timing::AdoptedTiming::resolve(core.state, actor, at, input,
+                offered.map(|(at, _)| at), bindings.timing_walk(core.state, thought.timing.as_ref()))
+        });
+        let first = thought.review_after_seconds.map(|delay| at + delay).filter(|first| {
+            first.is_finite() && *first > at && thought.review_every_seconds.is_none_or(|every| {
+                (first + every).is_finite() && (first + every) > *first
+            })
+        });
+        let mut hold = budget.reserve(0)?;
+        let observed = if let Some(cue) = thought.observed_cue.as_ref()
+            .filter(|cue| bindings.cue_was_offered(core.state, cue))
+        {
+            let origin = cue.condition_id().and_then(|id| bindings.condition_origin(id));
+            crate::plans::arm_goal_cue(core.state, actor, cue, origin, &mut hold)?
+        } else { None };
+        let partial = timing.is_none() && thought.timing.is_some()
+            || first.is_none() && thought.review_after_seconds.is_some()
+            || observed.is_none() && thought.observed_cue.is_some();
+        let repeating_first = first.or(timing.and_then(|timing| timing.default_at));
+        let every = repeating_first.and(thought.review_every_seconds);
+        unavailable = !core.arm_thought_review(actor, memory, first,
+            every, observed, timing, offered.map_or(&[][..], |(_, sources)| sources), budget)? || partial;
+    }
+    // Optional memory can be omitted at its real retention limit. Only a
+    // retained thought has a cue and supplies later private context.
+    result(true, unavailable, budget)
 }
 
 fn source_ref(reference: &LiteralReference) -> Option<&PersonalSourceRef> {

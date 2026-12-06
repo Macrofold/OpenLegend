@@ -56,13 +56,11 @@ Original recommendation: **Keep**.
 
 ## LA207
 
-**Current — rechecked 2026-10-16. Restrictiveness: Safe (live snapshot only).**
+**Current. Restrictiveness: Safe (live snapshot only).**
 
-The live browser snapshot still scans only the newest 512 perceived events and carries at most 30 conversation entries and 60 journal entries. These feed live consumers such as captions, overhead notices and Trade’s recent conversation. Reply outcomes appear in the signed recent-job display and the original request’s receipt. Events (**Load older events**, **Load newer events**, time seek and search) pages through retained permitted occurrences; Character records retains the separate personal story and promises with keyset cursors ([HR06](hearing-and-speech.md#hr06--history-paging-and-growth)).
+The [live view](../../native/game-server/src/player_view.rs) selects from the newest 512 perceived events and [projects](../../native/game-server/src/player_events.rs) at most 30 conversation entries and 60 journal entries. These feed captions, overhead notices and Trade’s recent conversation. Reply outcomes appear in the signed recent-job display and the original request’s receipt. [Events](../../native/game-server/src/player_http/event_history.rs) supports paging, time seek and search. Story and the installed promise list have separate cursors ([HR06](hearing-and-speech.md#hr06--history-paging-and-growth)).
 
-**Reason / tradeoff:** Keep the live update small; durable history routes provide complete older access.
-
-[Snapshot](../../apps/server/src/view.ts), [transcript pages](../../apps/server/src/history.ts).
+Keep live updates small while preserving older permitted history. The proposed [Plans reader](../technical/goals-and-intentions/player.md) also pages independently. Coalesce refreshes behind one active read per reader to bound redundant work. Search and active reminders can grow beyond one page. [CPL08–09](first-playable-cooperation.md#cpl08--retained-history-preparation-and-operating-work) cover that work.
 
 Original recommendation: **Replace** — delivered through the durable history routes.
 
@@ -118,11 +116,13 @@ Original recommendation: **Expand**.
 
 **Current — source inspected October 6, 2026 · Restrictiveness: Very safe.**
 
+Under [AG14](../maintainers/agent-agency.md#ag14--personal-intentions-and-remembering-to-act), apply goal input limits to the relevant edit or seed batch. Editing one page must never replace unseen goals.
+
 The person creation form permits **8 selected traits** and **8 initial goals**; the person editor’s replacement goal list also permits **8**, with **500 characters per goal**. These authoring envelopes do not define every native goal operation or a lifetime limit on learned techniques, experiences or character development.
 
 **Reason / tradeoff:** Allow richer authored characters without forcing every trait and goal into every model request.
 
-[Person form schemas](../../apps/server/src/http.ts) · [Native creation/editing](../../packages/domain/src/god-tools.ts).
+[Native creation](../../native/simulation/src/runtime/person_creation.rs) · [Person editing](../../native/simulation/src/runtime/person_editor.rs) · [Domain tools](../../packages/domain/src/god-tools.ts).
 
 Original recommendation: **Expand**.
 
@@ -384,11 +384,13 @@ The read renews on private/control scope, history epoch, bound IDs or the compac
 
 ## TD01 — Remembered trade item pages
 
-The remembered-item chooser returns at most **6 rows** after examining at most **200 item-disclosure candidates** per response. These engine-owned read bounds keep the chooser compact and bound each search window. They are independent of the bundled world's generated suggestion policy and the native **16-lot** exchange envelope. Continuation reaches older retained disclosures; a selection survives page/search changes and remains an exact remembered reference rather than a query of the other person's live stock.
+The remembered-item chooser returns at most **6 rows** after examining at most **200 item-disclosure candidates** per response, with one extra SQL row for continuation. These engine-owned read bounds keep the chooser compact and bound each search window. They are independent of the bundled world's generated suggestion policy and the native **16-lot** exchange envelope. Continuation reaches older retained disclosures; a selection survives page/search changes and remains an exact remembered reference rather than a query of the other person's live stock.
 
 The canonical SQL evidence owner supplies both pages and at most 16 exact admission references, including records outside hot memory after reopening. A compact participant/item-key index selects matching personal evidence; latest-source preparation runs once per distinct item in a page, and only selected lot fields are returned. An opaque position continuation binds current actor/access, other person, query, storage generation and private history epoch. New appends can continue older pages; correction, forgetting and restore invalidate the affected evidence scope. Database work still depends on matching retained sources; the 6/200 bounds are not a total latency or memory certificate.
 
-[Read owner](../../apps/server/src/trade-disclosures.ts) · [Bundled handover policy](../worlds/base/social.md#offering-and-accepting-possessions) · [Native trade envelope](base-world.md#bw11).
+The [exchange design](../technical/goals-and-intentions/exchange.md#2-allow-inspection-without-assent) applies the same paging and evidence rules to goods shown without an offer.
+
+[Query bounds](../../apps/server/src/trade-disclosure-sql.ts) · [Read owner](../../native/game-server/src/player_http/trade/disclosures.rs) · [Bundled handover policy](../worlds/base/social.md#offering-and-accepting-possessions) · [Native trade envelope](base-world.md#bw11).
 
 ## IW02 — Invention workspace
 

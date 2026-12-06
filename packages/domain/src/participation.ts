@@ -1,4 +1,3 @@
-import { reconcileCompacts } from './social-compacts.js';
 import { entityGet, entityValues } from './entity-collection.js';
 import { subjectNarration } from './narration.js';
 import { namePhrase } from '@open-legend/language';
@@ -14,7 +13,6 @@ import { TIME_EPSILON } from './simulation-time.js';
 import { forgetProjectileBodyEncounters } from './ranged.js';
 import type { Transition, WorldEvent, WorldState } from './types.js';
 import type { Entity } from './types.js';
-import { reconcileOutings } from './outings.js';
 import { endCurrentEvidence } from './perception-evidence.js';
 import { initializePerception } from './kernel.js';
 import { selectedOrdinaryActionRules } from './world-composition.js';
@@ -97,8 +95,6 @@ function departActor(world: WorldState, entity: Entity, events: WorldEvent[]): v
       }
   if (Object.keys(world.visiblePlaces?.[entity.id] ?? {}).length)
     world.visiblePlaces![entity.id] = {};
-  reconcileOutings(world, events, { changedOnly: true });
-  reconcileCompacts(world, events);
   if (world.exitExposures) delete world.exitExposures[entity.id];
   emit(
     world,
@@ -227,8 +223,6 @@ export function changeParticipation(
       initializePerception(world, events, [actorId]);
     }
   }
-  reconcileOutings(world, events, { changedOnly: true });
-  reconcileCompacts(world, events);
   return finish(world, events, outcome(true, state.phase, words[state.phase].message));
 }
 

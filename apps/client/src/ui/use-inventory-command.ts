@@ -13,7 +13,11 @@ import {
   type PendingCommand,
 } from '../inventory-command-record';
 
-type PendingState = { request?: PendingCommand; status: 'sending' | 'unknown' | 'checking' };
+type PendingState = {
+  request?: PendingCommand;
+  status: 'sending' | 'unknown' | 'checking';
+  accepted?: boolean;
+};
 const sameRequest = (left: PendingCommand, right: PendingCommand) =>
   left.commandId === right.commandId &&
   left.commandEpoch === right.commandEpoch &&
@@ -42,12 +46,27 @@ export function useInventoryCommand({
   recoveryScope?: string;
   epoch?: string;
   connected: boolean;
-  task?: 'construction' | 'hearth' | 'work-batch' | 'attack' | 'trade';
+  task?:
+    | 'construction'
+    | 'hearth'
+    | 'work-batch'
+    | 'attack'
+    | 'trade'
+    | 'plans'
+    | 'stop'
+    | 'trade-ending';
   command: CommandDispatcher;
   onResolved?(result: ApiResult, request: PendingCommand): void;
 }) {
   const storageKey = inventoryCommandStorageKey(recoveryScope, worldId, actorId, timeline, task);
-  const taskName = task === 'work-batch' ? 'selected work' : (task ?? 'inventory');
+  const taskName =
+    task === 'work-batch'
+      ? 'selected work'
+      : task === 'trade-ending'
+        ? 'offer ending'
+        : (task ?? 'inventory');
+  const waitForSave = (request: PendingCommand) =>
+    task === 'plans' || task === 'trade' || task === 'trade-ending' || !!request.tradeScope;
   const [pending, setPending] = useState<PendingState | undefined>(() =>
     storageKey ? restore(storageKey) : undefined,
   );
@@ -110,7 +129,7 @@ export function useInventoryCommand({
   function finish(result: ApiResult, request: PendingCommand, ticket: number, recovered = false) {
     const { commandId, tradeScope } = request;
     if (!storageKey || !isCurrent(ticket, commandId)) return;
-    definiteResult.current = { commandId, message: result.message };
+    if (result.code !== 'expired') definiteResult.current = { commandId, message: result.message };
     // If storage becomes unavailable, retain the guard. The native result remains
     // recoverable, and a remount cannot accidentally repeat the unresolved request.
     const saved = restore(storageKey);
@@ -235,6 +254,11 @@ export function useInventoryCommand({
     try {
       const result = await command(action, request);
       if (!isCurrent(ticket, request.commandId)) return outcome;
+      if (waitForSave(request) && result.ok) {
+        setPending({ request, status: 'unknown', accepted: true });
+        setMessage('Accepted. Waiting for the save.');
+        return result;
+      }
       if (!['unconfirmed', 'expired', 'idempotency-conflict'].includes(result.code)) {
         finish(result, request, ticket);
         return result;
@@ -279,7 +303,7 @@ export function useInventoryCommand({
         return;
       }
     }
-    setPending({ request, status: 'checking' });
+    setPending({ request, status: 'checking', accepted: pending.accepted });
     try {
       const receipt = await post<CommandReceiptResult>('/api/command/receipt', {
         commandId: request.commandId,
@@ -295,7 +319,17 @@ export function useInventoryCommand({
           ),
         );
       } else if (receipt.status === 'resolved') {
+        if (waitForSave(request) && receipt.result.ok && receipt.saveStatus !== 'saved') {
+          setPending({ request, status: 'unknown', accepted: true });
+          setMessage('Accepted. Waiting for the save.');
+          return;
+        }
         finish(receipt.result, request, ticket, true);
+        return;
+      } else if (receipt.status === 'expired') {
+        // The host closed the original request window. Release only this
+        // request's guard, preserving the draft and the unknown outcome.
+        finish({ ok: false, code: 'expired', message: receipt.message }, request, ticket, true);
         return;
       } else setMessage(recoveryMessage(receipt.message, request.commandId));
     } catch (error: unknown) {
@@ -308,8 +342,38 @@ export function useInventoryCommand({
         ),
       );
     }
-    if (isCurrent(ticket, request.commandId)) setPending({ request, status: 'unknown' });
+    if (isCurrent(ticket, request.commandId))
+      setPending({ request, status: 'unknown', accepted: pending.accepted });
   }
+
+  // A lost reply can first need a read to establish acceptance. Once accepted,
+  // check once more after giving the save time to finish. Keep slower saves
+  // available for a manual check without resending the command.
+  const checkRef = useRef(check);
+  checkRef.current = check;
+  const checked = useRef<string | undefined>(undefined);
+  const knownAccepted = pending?.accepted === true;
+  const recoveryCheck =
+    pending?.request && waitForSave(pending.request)
+      ? JSON.stringify([access, pending.request.commandId, knownAccepted])
+      : undefined;
+  useEffect(() => {
+    if (
+      !connected ||
+      !recoveryCheck ||
+      pending?.status !== 'unknown' ||
+      checked.current === recoveryCheck
+    )
+      return;
+    const timer = window.setTimeout(
+      () => {
+        checked.current = recoveryCheck;
+        void checkRef.current();
+      },
+      knownAccepted ? 1500 : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [recoveryCheck, knownAccepted, connected, pending?.status]);
 
   return { pending, message, dispatch, check, setMessage };
 }

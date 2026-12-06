@@ -49,7 +49,7 @@ pub(super) fn answer(
                 .try_reserve_exact(next_capacity - facts.len())
                 .map_err(|_| capacity())?;
         }
-        facts.push(BoundaryRow::from_received(fact, scope, frame));
+        facts.push(BoundaryRow::from_received(fact, scope, frame, original));
         Ok::<(), CallFailure>(())
     })?;
     Ok(Boundaries {
@@ -116,7 +116,7 @@ struct BoundaryRow {
 enum Measurement {
     Unavailable,
     Complete {
-        as_of: f64,
+        as_of: prepare::PresentedTime,
         lower: f64,
         upper: f64,
         drop_lower: f64,
@@ -129,7 +129,7 @@ enum Measurement {
 #[serde(rename_all = "camelCase")]
 struct Observation {
     source: String,
-    acquired_at: f64,
+    acquired_at: prepare::PresentedTime,
     modality: Modality,
     temporal_role: &'static str,
     time_unit: &'static str,
@@ -143,10 +143,10 @@ struct Observation {
 #[serde(rename_all = "camelCase")]
 struct FacetDefaults {
     role: FacetRole,
-    as_of: f64,
-    measured_from: f64,
-    measured_through: f64,
-    acquired_at: f64,
+    as_of: prepare::PresentedTime,
+    measured_from: prepare::PresentedTime,
+    measured_through: prepare::PresentedTime,
+    acquired_at: prepare::PresentedTime,
     support_status: &'static str,
 }
 
@@ -193,7 +193,9 @@ impl BoundaryRow {
         fact: RuntimeNpcBoundaryFact<'_>,
         scope: &str,
         frame: &prepare::ReceivedFrame,
+        original: &RuntimeNpcRead,
     ) -> Self {
+        let time = |at| prepare::presented_time(original, at);
         let alias = |ordinal| prepare::alias(scope, "scene-acquired", ordinal);
         let origin = Point {
             x: frame.x,
@@ -226,7 +228,7 @@ impl BoundaryRow {
                 upper,
                 decrease,
             } => Measurement::Complete {
-                as_of: at,
+                as_of: time(at),
                 lower,
                 upper,
                 decrease_lower: decrease,
@@ -236,17 +238,17 @@ impl BoundaryRow {
         Self {
             observation: Observation {
                 source: alias(fact.ordinal),
-                acquired_at: fact.observation.acquired_at,
+                acquired_at: time(fact.observation.acquired_at),
                 modality: fact.observation.modality,
                 temporal_role: "historical",
                 time_unit: "simulation-seconds",
                 ordinal: fact.ordinal,
                 facet_defaults: FacetDefaults {
                     role: fact.facet.role,
-                    as_of: fact.facet.as_of,
-                    measured_from: fact.facet.measured_from,
-                    measured_through: fact.facet.measured_through,
-                    acquired_at: fact.facet.acquired_at,
+                    as_of: time(fact.facet.as_of),
+                    measured_from: time(fact.facet.measured_from),
+                    measured_through: time(fact.facet.measured_through),
+                    acquired_at: time(fact.facet.acquired_at),
                     support_status: "retained",
                 },
                 facets: [BoundaryFacet {

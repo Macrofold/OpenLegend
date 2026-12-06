@@ -304,16 +304,22 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
             FMath::Clamp(At.Y, Half.Y, 1. - Half.Y) - Half.Y);
         const auto RimOrigin = (Size - FVector2D(Diameter)) * .5;
         static const FSlateRoundedBoxBrush Shadow(FLinearColor(0, 0, 0, .33f));
+        static const FSlateRoundedBoxBrush PlainRim(Menu.Well.TintColor, Menu.Divider.TintColor, 1.f);
         static const FSlateStyleSet& RimArt = []() -> const FSlateStyleSet& {
             static FSlateStyleSet Art(TEXT("OpenLegend.Gildmoss.Minimap"));
             const auto Root = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss");
-            Art.Set(TEXT("Rim"), new FSlateImageBrush(Root / TEXT("hud-map-rim.png"), FVector2f(206)));
-            Art.Set(TEXT("CompactRim"), new FSlateImageBrush(Root / TEXT("hud-map-rim-compact.png"), FVector2f(160)));
+            const auto AddRim = [&](FName Name, const TCHAR* File, float Size) {
+                const auto Path = Root / File;
+                if (FPaths::FileExists(Path)) Art.Set(Name, new FSlateImageBrush(Path, FVector2f(Size)));
+            };
+            AddRim(TEXT("Rim"), TEXT("hud-map-rim.png"), 206);
+            AddRim(TEXT("CompactRim"), TEXT("hud-map-rim-compact.png"), 160);
             FSlateApplication::Get().GetRenderer()->LoadStyleResources(Art);
             return Art;
         }();
         Box(Layer, RimOrigin + FVector2D(-2, 2), FVector2D(Diameter + 4), &Shadow, FLinearColor::White);
-        Box(Layer + 1, RimOrigin, FVector2D(Diameter), RimArt.GetBrush(Diameter < 183 ? TEXT("CompactRim") : TEXT("Rim")), FLinearColor::White);
+        Box(Layer + 1, RimOrigin, FVector2D(Diameter),
+            RimArt.GetOptionalBrush(Diameter < 183 ? TEXT("CompactRim") : TEXT("Rim"), nullptr, &PlainRim), FLinearColor::White);
         const auto Ground = Texture ? FLinearColor::White : FLinearColor(.22f, .22f, .14f);
         FSlateRoundedBoxBrush Map(Ground);
         Map.SetResourceObject(Picture.GetResourceObject());
@@ -332,12 +338,30 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         for (const auto& Pin : MinimapMarkers) DrawPin(Pin);
         if (Contains(*Player))
         {
-            static const FSlateVectorImageBrush Arrow(FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud/hud-player-marker.svg"), FVector2f(22,22));
+            static const auto Arrow = []() -> TUniquePtr<FSlateVectorImageBrush> {
+                const auto Path = FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/hud/hud-player-marker.svg");
+                return FPaths::FileExists(Path) ? MakeUnique<FSlateVectorImageBrush>(Path, FVector2f(22)) : nullptr;
+            }();
             const auto Marker = Pixel(*Player);
             const double Angle = FMath::Atan2(FMath::Sin(Heading) / (Max.X - Min.X),
                 -FMath::Cos(Heading) / ((Max.Y - Min.Y) * Aspect));
-            FSlateDrawElement::MakeRotatedBox(Elements, Layer + 5, Geometry.ToPaintGeometry(FVector2D(22),
-                FSlateLayoutTransform(Marker - FVector2D(11))), &Arrow, ESlateDrawEffect::None, Angle);
+            if (Arrow)
+            {
+                FSlateDrawElement::MakeRotatedBox(Elements, Layer + 5, Geometry.ToPaintGeometry(FVector2D(22),
+                    FSlateLayoutTransform(Marker - FVector2D(11))), Arrow.Get(), ESlateDrawEffect::None, Angle);
+            }
+            else
+            {
+                // Use the same projected direction as the upward-pointing artwork.
+                const FVector2D Forward(FMath::Sin(Angle), -FMath::Cos(Angle));
+                const FVector2D Side(-Forward.Y, Forward.X);
+                const auto Base = Marker - Forward * 5.;
+                const TArray<FVector2f> Points{FVector2f(Base - Side * 5.), FVector2f(Marker + Forward * 7.), FVector2f(Base + Side * 5.)};
+                const auto Paint = Geometry.ToPaintGeometry();
+                FSlateDrawElement::MakeLines(Elements, Layer + 5, Paint, Points, ESlateDrawEffect::None, Menu.Well.GetTint(Style), true, 5.f);
+                FSlateDrawElement::MakeLines(Elements, Layer + 6, Paint, Points, ESlateDrawEffect::None, Menu.Ink, true, 2.5f);
+                return Layer + 6;
+            }
         }
         return Layer + 5;
     }

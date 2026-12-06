@@ -1,10 +1,10 @@
 # Readable promises — feature specification
 
-| Status      | Current progress                                                                                                                       | Last updated |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The owner-only list works through both servers. Reading a past promise that has left Rust's resident history still needs verification. | 2026-11-22   |
+| Status      | Current progress                                                                | Last updated |
+| ----------- | ------------------------------------------------------------------------------- | ------------ |
+| In progress | The read-only list works, with paging beyond resident history still unverified. | 2026-12-03   |
 
-The [player clarity plan](completed/player-clarity-ui.md) delivered the read-only first slice of [BW17](../maintainers/base-world.md#bw17--readable-promises-and-commitment-management). The [technical design](readable-promises-tech-design.md) owns the read contract. The [current rules](../worlds/base/social.md#spoken-promises) belong to the bundled world. Amendment controls, cancellation controls and negotiated agreements await [D64](../../archive/05-project/open-decisions.md#social-exposure-decisions).
+This page describes the original [BW17](../maintainers/base-world.md#bw17--readable-promises-and-commitment-management) slice delivered under [player clarity](completed/player-clarity-ui.md). Its [bundled rules](../worlds/base/social.md#spoken-promises) and [technical design](readable-promises-tech-design.md) explain the installed list. For new work follow the [personal Journal](../features/goals-and-intentions/journal.md) and [implementation design](../technical/goals-and-intentions/player.md).
 
 ## 1. Purpose
 
@@ -12,18 +12,18 @@ The delivered Journal list makes a player’s own recorded promises visible with
 
 ## 2. Supported behavior
 
-The Journal gains a **Promises** section for the player's own character only.
+The player's Journal lists their own character's promises in Commitments.
 
 - **Open promises** (active or overdue) come first, with the count against the admission limit (“3 of 16 open”). Admission counts every unresolved commitment, including forgotten ones and commitments that were not spoken promises; when those exist the count says how many are unlisted. At the limit the section says new promises will not be recorded until one is kept.
 - **Past promises** (kept or cancelled) follow, newest spoken first, with a “Show earlier promises” control that pages through every retained record.
 - Each promise shows its exact words, the recipient as the player's character knows them (a learned name or “a person”; none when spoken to no one), when it was made, and a status shown as text.
 - **Terms** explain what the world tracks, in server-written words: “Kept automatically when you gather Small stone.” A promise without a supported automatic check says so plainly: the world does not check it automatically and it stays open. A completion rule this slice cannot describe is labelled as such instead of exposing internal strings.
 - **Evidence** for a kept promise names the actual gathering event and its time. Overdue shows the deadline. Cancelled says it was cancelled and does not claim anyone else agreed to release the promise.
-- A short “What this world tracks” explanation states the current parser boundary: only speech beginning “I promise to …” is recorded, and only “I promise to gather <one item name>” is checked automatically.
+- The original reader calls for a short explanation of its parser boundary. Only speech beginning “I promise to …” is recorded, and only “I promise to gather <one item name>” is checked automatically.
 
 ## 3. Journeys
 
-1. **Kept promise.** The player says “I promise to gather stone” (to someone or aloud). The Promises section shows it open with the automatic-check terms. The player gathers river stones. After refresh the promise is kept, with evidence naming the gathering and its time.
+1. **Kept promise.** The player says “I promise to gather stone” (to someone or aloud). The list shows it open with the automatic-check terms. The player gathers river stones. After refresh the promise is kept, with evidence naming the gathering and its time.
 2. **Unsupported wording.** “I promise to gather 2 stones” or “I promise to help you” is listed as open with no automatic check; gathering does not change it.
 3. **At the limit.** With 16 unresolved promises, a 17th spoken promise is not recorded; the section shows 16 of 16 and the limit explanation.
 4. **Older history.** After many kept promises, earlier ones remain reachable through “Show earlier promises”, including promises already released from resident world memory.
@@ -33,7 +33,7 @@ The Journal gains a **Promises** section for the player's own character only.
 
 In scope: owner-only reading of open and past obligations, paged past history, honest terms and evidence, refresh after play.
 
-Not in scope: amending deadlines, cancelling, changing completion rules, promises by other characters, NPC promises in God tools (existing diagnostics remain), reciprocal agreements, broader language recognition, rewards, a new promise store, a new launcher button, automatic live updates of the list while it is open. Extracting the current English recognition, gathering interpretation, admission tuning and explanatory wording into the bundled-world owner is a required boundary correction under BW17, not approval of broader promise semantics or work waiting on D64.
+Not in scope: amending deadlines, cancelling, changing completion rules, promises by other characters, NPC promises in God tools (existing diagnostics remain), reciprocal agreements, broader language recognition, rewards, a new promise store, a new launcher button, automatic live updates of the list while it is open. The bundled world owns its recognition language, gathering interpretation, admission tuning and explanatory wording.
 
 ## 5. Meaningful failures
 
@@ -51,9 +51,7 @@ Not in scope: amending deadlines, cancelling, changing completion rules, promise
 
 ## 7. Stages
 
-1. This read-only slice.
-2. After D64: permitted amendment/cancellation with revision checks and understandable consequences, reusing `/api/commitment` and the same record identity/revision fields this slice already returns.
-3. Separately approved: broader promise language, agreements and rewards.
+[D64](../maintainers/decisions/world-and-play.md#d64--which-promise-amendmentscancellations-should-the-player-ui-offer-and-when-does-an-obligation-become-a-negotiated-agreement-requiring-another-partys-assent) settles ordinary promises. Replace the list with personal evidence and deliberate goal edits. Negotiated enforcement and rewards remain separate proposals.
 
 ## Maintained records
 

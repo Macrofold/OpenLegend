@@ -34,6 +34,7 @@ pub(crate) mod actions;
 mod activity_history;
 pub(crate) mod assets;
 mod checkpoint;
+pub(crate) mod construction;
 pub(crate) mod diagnostics;
 mod dialogue;
 mod event_history;
@@ -47,12 +48,12 @@ mod object_history;
 mod inventions;
 mod notes;
 mod known_places;
+mod journal;
 mod operations;
 mod person_editor;
 mod person_creation;
 mod person_inventory;
 mod preview;
-mod promises;
 mod recall;
 mod save_access;
 mod trade;
@@ -145,6 +146,8 @@ pub(crate) fn router(
     )
     .merge(preview::router(state.clone(), streams, stop.clone()));
     let operations = Router::new()
+        .route("/api/construction/boundaries", axum::routing::get(construction::catalogue))
+        .route("/api/construction/boundary-preview", post(construction::preview))
         .route("/api/construction/hearths", axum::routing::get(hearth::catalogue))
         .route("/api/construction/hearth-preview", post(hearth::preview))
         .route("/api/command", post(command))
@@ -195,6 +198,7 @@ pub(crate) fn router(
         .route("/api/assets/install", post(assets::selection::install))
         .route("/api/assets/selection-result", post(assets::selection::receipt))
         .route("/api/known-places", post(known_places::list))
+        .route("/api/journal", post(journal::read))
         .route("/api/inventory/bindings", post(inventory::bindings))
         .route("/api/inventory", post(inventory::page))
         .route("/api/inventory/destinations", post(offer_recipients::read))
@@ -205,8 +209,6 @@ pub(crate) fn router(
         .route("/api/known-places/inspect", post(known_places::inspect))
         .route("/api/history", axum::routing::get(history::journal))
         .route("/api/memories", post(recall::recollections))
-        .route("/api/commitments", post(promises::list))
-        .route("/api/commitment", post(promises::amend))
         .route("/api/mind", post(notes::get))
         .route("/api/mind/subjects", post(notes::subjects::read))
         .route("/api/attention", post(notes::attention::edit))

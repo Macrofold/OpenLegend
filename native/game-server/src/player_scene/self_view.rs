@@ -81,6 +81,7 @@ struct MeleeDefinition {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ActionPolicy {
     preparing_route: Arc<str>,
+    waiting_for_feedback: Arc<str>,
     working: Arc<str>,
     attack_normally: Arc<str>,
     cancel_label: Arc<str>,
@@ -151,11 +152,14 @@ pub struct PreparedSelf {
     pub incapacitated: bool,
     pub seed: u64,
     pub trade_reader_revision: String,
+    pub stop_reference: Option<String>,
     // The retained alias lookup needs only the target from the selected action.
     action_target: Option<String>,
     action_kind: Option<String>,
     _custody: ByteReservation,
 }
+
+
 
 #[derive(PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -170,6 +174,7 @@ pub struct PlayerBodyView {
     #[serde(skip_serializing_if = "Option::is_none")]
     portrait: Option<PublicArt>,
     pub knowledge_revision: u64,
+    pub goals_revision: String,
     body_size: BodySize,
     attributes: Vec<AttributeView>,
     practice: Vec<PracticeView>,
@@ -634,6 +639,8 @@ pub fn prepare_self(
         let ranged = action.ranged_ready.zip(rules.ranged.as_ref());
         let label = if action.preparing_navigation {
             &rules.preparing_route
+        } else if action.waiting_for_feedback {
+            &rules.waiting_for_feedback
         } else if let Some((true, copy)) = ranged {
             &copy.ready_label
         } else if action.kind == rules.status_type {
@@ -743,7 +750,8 @@ pub fn prepare_self(
             } else {
                 0.0
             },
-            advancing: !paused && working && action.ranged_ready != Some(true)
+            advancing: !paused && working && !action.waiting_for_feedback
+                && action.ranged_ready != Some(true)
                 && execution.as_ref().is_none_or(|execution| !execution.ready),
             detail,
             execution,
@@ -872,6 +880,11 @@ pub fn prepare_self(
                 .unwrap_or_else(|| policy.default_appearance.clone()),
             portrait,
             knowledge_revision: facts.knowledge_revision,
+            goals_revision: references.personal_source(&(
+                "goals",
+                facts.actor_id,
+                facts.goals_stamp,
+            ))?,
             body_size: BodySize {
                 width: facts.body_profile.radius * 2.0,
                 height: facts.body_profile.height,
@@ -966,6 +979,7 @@ pub fn prepare_self(
         incapacitated: facts.incapacitated,
         seed: facts.seed,
         trade_reader_revision,
+        stop_reference: facts.has_work().then(|| facts.stop_reference()).transpose()?,
         action_target: facts
             .action
             .and_then(|action| action.target_id.map(str::to_owned)),
@@ -1009,7 +1023,7 @@ impl BodyFields<'_> {
         let Self { before, after } = self;
         fields!(map,before,after; required {
           "id"=>id,"name"=>name.name,"position"=>position,"supportSurfaceId"=>support_surface_id,
-          "heading"=>heading,"appearance"=>appearance,"knowledgeRevision"=>knowledge_revision,
+          "heading"=>heading,"appearance"=>appearance,"knowledgeRevision"=>knowledge_revision,"goalsRevision"=>goals_revision,
           "bodySize"=>body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,
           "alive"=>alive,"hasWork"=>has_work,"life"=>life,"participation"=>participation,
           "death"=>death,"scars"=>scars,"action"=>action,"actionAnimation"=>action_animation,

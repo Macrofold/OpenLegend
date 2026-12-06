@@ -6,7 +6,6 @@ use crate::execution::{Continuity, MovementWrite};
 use crate::geometry::{StandingQuery, SupportQuery};
 use crate::reception::EventScalar;
 use crate::state::{Entity, Point};
-use crate::status::AttributeSchema;
 
 struct Rest {
     distance: f64,
@@ -349,7 +348,8 @@ impl CommandCursor {
             .get(id)
             .and_then(Entity::physical_life)
             .ok_or(ExecutionError::MissingActor)?;
-        core.physical().replace_dead_life(id)?;
+        let body_policy = definitions.body_policy.as_ref().map(|policy| policy.value());
+        core.physical().replace_dead_life(id, body_policy)?;
         core.physical().set_position(
             id,
             point.point(),
@@ -375,15 +375,16 @@ impl CommandCursor {
                 .get(attribute)
                 .ok_or(ExecutionError::Invariant)?
                 .value();
-            let AttributeSchema::Number { max, .. } = definition.schema else {
-                return Err(ExecutionError::Invariant);
-            };
             let entity = core
                 .state
                 .physical
                 .entities
                 .get(id)
                 .ok_or(ExecutionError::MissingActor)?;
+            let (_, max) = definitions
+                .status_read(&core.state.physical)
+                .range(Some(entity), definition)
+                .ok_or(ExecutionError::Invariant)?;
             let exposed = definitions
                 .account_law()
                 .affects_observation(entity, attribute);

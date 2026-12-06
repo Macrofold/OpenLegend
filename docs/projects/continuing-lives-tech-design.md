@@ -84,11 +84,11 @@ Every actual result enters the existing actor experience path. Plan state projec
 
 The current interest subscription retains goal, knowledge/mind revision, expiry and selected kinds/properties/definitions. Its exact matching is useful for known materials and observed entities; it is not a complete semantic model of an interest or promise. Start by tracing an omitted cue through perception, intake, retrieval, candidate selection and final choice. A cue that reached choice but lost is not an attention delivery bug.
 
-Extend `compileInterests` only for concrete missing dependencies of the active/paused plan and current authoritative commitments: exact subjects, required definition pins, output dependencies, selected deadline and personally known evidence support. Keep the result a derived actor-local subscription. Do not parse free prose into hidden urgency, automatically infer consent, or retain a duplicate mutable list of psychological goals.
+Extend `compileInterests` only for concrete missing dependencies of active or paused plans, [personal review cues](../technical/goals-and-intentions/cognition.md#recognizing-an-occasion) and actual work or exchange. Include exact subjects, required definition pins, output dependencies, selected deadline and personally known evidence support. Keep the result a derived actor-local subscription. Do not parse free prose into hidden urgency, automatically infer consent, or retain a duplicate mutable list of psychological goals.
 
 Choose the smallest owner revision/reference that proves freshness. Existing actor plan/goal, knowledge, inner-world and evidence revisions cover their own changes; exact referenced definitions cover their meaning. Presence/access and observation episode changes affect targets. Simulation time invalidates due conditions even when object identity is unchanged. Restore and unknown mutation scope rebuild the derived subscription. Another actor's unrelated memory edit need not invalidate it.
 
-At a meaningful change, existing `ThoughtIntakeInputs` and `ActorWork` admit one actor opportunity. Preserve required trigger evidence, personal action results, changed accepted terms, active obligations and corrections before optional attention. Coalesce unchanged circumstances and duplicate scheduling wakes, not actual distinct offers, withdrawals, results or accounts. A deferred actor keeps the reason and its permitted evidence boundary; do not consume a cue merely because the shared decision slot is busy.
+At a meaningful change, existing `ThoughtIntakeInputs` and `ActorWork` admit one actor opportunity. Preserve required trigger evidence, personal action results, personally acquired changes to required terms, due reviews and relevant corrections before optional attention. Coalesce unchanged circumstances and duplicate scheduling wakes, not actual distinct offers, withdrawals, results or accounts. A deferred actor keeps the reason and its permitted evidence boundary; do not consume a cue merely because the shared decision slot is busy.
 
 ### 4.3 Unfamiliar significance and quiet initiative
 
@@ -104,7 +104,7 @@ Distinguish in inspection: not perceived; personally available but not selected 
 
 ### 5.1 Preserve facts, sources and personal meaning
 
-An actual apology is permitted speech, not verified remorse. A fulfilled promise is a native settlement/outcome plus what this actor witnessed or learned. A quiet act of care is the actual supported action and its permitted observation; no invented appraisal is needed to retain it. Do not create a parallel “important relationship episode” store.
+An actual apology is permitted speech, not verified remorse. Record actual outcomes. Each person judges fulfillment from what they witnessed or learned. A quiet act of care is the actual supported action and its permitted observation; no invented appraisal is needed to retain it. Do not create a parallel “important relationship episode” store.
 
 The existing occurrence/experience keeps exact identities, time/order, effects and observation basis. Personal subject knowledge holds a revisable assessment of another person; current self-understanding holds a revisable outlook. Protected starting identity, current goal, accepted obligation and learned activity remain separate. The [DG23 proposal](experience-shaped-characters-feature-spec.md) owns deeper outlook and old-recollection behavior; this continuation design consumes available current interpretation without selecting new personality laws.
 
@@ -112,7 +112,7 @@ When interpretation changes, use existing supported evidence relations and revis
 
 ### 5.2 Retrieve for a concrete choice; do not force a sentiment
 
-`prepareDecision` supplies current goal/plan status and exact required outcomes through `requiredOutcomeEvidence`, resolving each permitted personal account or actor-owned recent receipt; `RecallService` adds actor-scoped relevant older evidence through current indexes and budgets. A current commitment/correction remains required through its existing owner. A personally important older encounter is not automatically pinned forever or loaded into every decision.
+`prepareDecision` supplies current goal/plan status and exact required outcomes through `requiredOutcomeEvidence`, resolving each permitted personal account or actor-owned recent receipt; `RecallService` adds actor-scoped relevant older evidence through current indexes and budgets. Retain required work evidence and corrections under their owners. A felt commitment alone carries no such priority. A personally important older encounter is not automatically pinned forever or loaded into every decision.
 
 For a demonstrated omission, trace source identity through recording, retention, indexing, attention and final context. Repair that existing step rather than copying text into biography. Select IDs before hydrating bodies, batch exact source reads in a consistent scope, and keep the existing complete required-set admission. Oversize required evidence defers preparation; optional retrieval failure does not erase required facts. Explicit inspection remains paged.
 

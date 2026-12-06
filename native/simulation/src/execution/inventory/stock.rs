@@ -54,6 +54,9 @@ impl CoreMutation<'_> {
             let Some(page) = storage.inspection(&self.journal.budget)? else {
                 return Ok(Err(Refuse::Unavailable));
             };
+            if storage.concerns_source() {
+                return Ok(Err(Refuse::ReviewProperty));
+            }
             Some(page)
         } else {
             None
@@ -76,6 +79,7 @@ impl CoreMutation<'_> {
         let bound = limits();
         let mut examined = 0;
         let mut limited = false;
+        let mut known_claim = false;
         let mut lots = Vec::new();
         let mut custody = self
             .journal
@@ -121,6 +125,10 @@ impl CoreMutation<'_> {
                     && remaining != 0
                     && crate::install::inventory_parent(entity) != Some(&request.destination)
                 {
+                    if crate::property::disclosed_claim(entity, actor, belongs).is_some() {
+                        known_claim = true;
+                        return Ok(false);
+                    }
                     if lots.len() == bound.moved_lots {
                         limited = true;
                         return Ok(true);
@@ -189,7 +197,7 @@ impl CoreMutation<'_> {
             return Ok(Err(Refuse::StockIncomplete));
         }
         if remaining > 0 {
-            return Ok(Err(Refuse::InsufficientStock));
+            return Ok(Err(if known_claim { Refuse::ReviewProperty } else { Refuse::InsufficientStock }));
         }
         if held < required {
             return Ok(Err(Refuse::PersonalMinimum));

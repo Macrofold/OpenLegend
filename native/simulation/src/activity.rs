@@ -242,22 +242,22 @@ impl ResultEvidence {
                 .ok_or(crate::execution::ExecutionError::Capacity)?,
         )?;
         let privacy = state.experience.actor(actor_id).map(|actor| &actor.privacy);
-        Ok(receipt.actor_id == actor_id
-            && privacy
-                .is_none_or(|privacy| !privacy.revoked(subject) && !privacy.revoked(&self.id()))
-            && state.temporal.actor(actor_id).is_some_and(|actor| {
-                actor.recent().contains(
-                    receipt,
-                    state.physical.header.sim_time
-                        - state
-                            .installed
-                            .attention
-                            .value()
-                            .retention
-                            .recent
-                            .max_age_seconds,
-                )
-            }))
+        Ok(privacy.is_none_or(|privacy| !privacy.revoked(subject) && !privacy.revoked(&self.id()))
+            && Self::retains_recent_receipt(state, actor_id, receipt))
+    }
+
+    /// Read the exact actor-owned receipt in the recent directory without
+    /// hydrating it. Callers must check source privacy independently.
+    pub(crate) fn retains_recent_receipt(
+        state: &crate::simulation::SimulationState,
+        actor_id: &str,
+        receipt: &TemporalReceiptLocator,
+    ) -> bool {
+        receipt.actor_id == actor_id && state.temporal.actor(actor_id).is_some_and(|actor| {
+            let cutoff = state.physical.header.sim_time
+                - state.installed.attention.value().retention.recent.max_age_seconds;
+            actor.recent().contains(receipt, cutoff)
+        })
     }
     pub fn validate(&self, actor_id: &str) -> Result<(), ActivityError> {
         match self {

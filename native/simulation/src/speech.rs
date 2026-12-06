@@ -21,6 +21,31 @@ pub(crate) use receiver::*;
 mod text;
 pub use text::{SpeechText, SpeechTextError};
 
+/// A deliberately attached passage and the speaker's already acquired place
+/// observation. The hearing owner will receive the point only for this span.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SpokenDirections {
+    pub start: usize,
+    pub end: usize,
+    pub point: crate::state::SurfacePoint,
+    pub observed_at: f64,
+}
+crate::host::retained_size::heap_record!(SpokenDirections { point });
+
+impl SpokenDirections {
+    pub(crate) fn valid(&self, utterance: crate::text::TextSlice<'_>) -> bool {
+        self.observed_at.is_finite() && self.observed_at >= 0.
+            && [self.point.x, self.point.y, self.point.z].into_iter().all(f64::is_finite)
+            && crate::values::is_safe_record_id(&self.point.surface_id)
+            && self.start < self.end
+            && utterance.slice(self.start..self.end).is_some_and(|words| {
+                let words = words.trimmed();
+                !words.is_empty() && words.units_len() <= crate::reception::PLACE_LABEL_UTF16_LIMIT
+            })
+    }
+}
+
 pub const GENERATED_SPEECH_UTF16_LIMIT: usize = 1200;
 
 #[derive(Clone, Copy, Deserialize)]
@@ -89,6 +114,7 @@ pub(crate) struct HeardSegments {
     pub segments: Vec<SpeechSegment>,
     pub reservation: ByteReservation,
     pub heard_terms: bool,
+    pub heard_directions: bool,
 }
 
 impl SpeechWords {
@@ -109,6 +135,7 @@ impl SpeechWords {
             segments,
             reservation,
             heard_terms: true,
+            heard_directions: true,
         })
     }
     pub(crate) fn prepare(
@@ -159,6 +186,7 @@ impl SpeechWords {
         &self,
         key: &str,
         required_terms: Option<[Range<usize>; 2]>,
+        directions: Option<Range<usize>>,
         budget: &ByteBudget,
     ) -> Result<HeardSegments, SpeechError> {
         let count = self.words.len();
@@ -212,6 +240,7 @@ impl SpeechWords {
         }
         let mut segments = Vec::new();
         let mut heard_terms = [false; 2];
+        let mut heard_directions = false;
         segments
             .try_reserve_exact(count.max(1))
             .map_err(|_| SpeechError::Capacity)?;
@@ -234,6 +263,8 @@ impl SpeechWords {
                         *heard |= start <= term.start && term.end <= end;
                     }
                 }
+                heard_directions |= directions.as_ref()
+                    .is_some_and(|range| start <= range.start && range.end <= end);
                 segments.push(SpeechSegment::Heard {
                     text: self.text.slice(start..end).trimmed(),
                 });
@@ -263,6 +294,7 @@ impl SpeechWords {
             segments,
             reservation,
             heard_terms: heard_terms.into_iter().all(|heard| heard),
+            heard_directions,
         })
     }
 }

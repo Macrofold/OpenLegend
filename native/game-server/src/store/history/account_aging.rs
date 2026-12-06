@@ -6,26 +6,27 @@ use openlegend_simulation::{encoding::json_record, experience::PersonalSourceKin
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Store {
-    /// Remove the current projections for admitted rows of one exact account
-    /// owner and kind. Preserved source versions keep their separate custody.
+    /// Remove current projections for admitted canonical row IDs of one kind.
+    /// Optional actor scoping narrows the exact batch further. Preserved source
+    /// versions keep their separate custody.
     pub(in crate::store) async fn remove_account_projections(
         &self,
         tx: &Transaction<'_>,
         world: &str,
-        actor: &str,
+        actor: Option<&str>,
         kind: PersonalSourceKind,
         records: &[&str],
     ) -> StoreResult<()> {
         let family = crate::store::recall::source_kind(kind);
         tx.execute(
             "DELETE FROM mind_source_dependencies d USING recall_sources r \
-             WHERE r.world_id=$1 AND r.actor_id=$2 AND r.source_kind=$3 AND r.record_id=ANY($4::text[]) \
+             WHERE r.world_id=$1 AND ($2::text IS NULL OR r.actor_id=$2) AND r.source_kind=$3 AND r.record_id=ANY($4::text[]) \
              AND (d.world_id,d.actor_id,d.derived_kind,d.derived_id)=(r.world_id,r.actor_id,r.source_kind,r.id)",
             &[&world, &actor, &family, &records],
         ).await?;
         tx.query_opt(
             &self.schema.lexical.remove_accounts,
-            &[&world, &records, &family, &Some(actor)],
+            &[&world, &records, &family, &actor],
         )
         .await?;
         Ok(())
@@ -65,11 +66,14 @@ impl Store {
                     .deletes
                     .get(table)
                     .is_some_and(|ids| ids.contains(&row.record));
-                let rewritten = save.changes.writes.get(table).is_some_and(|writes| {
-                    writes
-                        .iter()
-                        .any(|write| !write.create && write.id == row.record)
-                });
+                // The ordinary memory writer replaces its own projections,
+                // including updates from both aging and meaningful recall.
+                let rewritten = row.kind != PersonalSourceKind::Memory
+                    && save.changes.writes.get(table).is_some_and(|writes| {
+                        writes
+                            .iter()
+                            .any(|write| !write.create && write.id == row.record)
+                    });
                 if deleted || rewritten {
                     groups
                         .entry((aged.actor.as_str(), row.kind))
@@ -81,7 +85,7 @@ impl Store {
         let world = save.world_id.as_str();
         for ((actor, kind), rows) in groups {
             let records = rows.iter().map(|(record, _)| *record).collect::<Vec<_>>();
-            self.remove_account_projections(tx, world, actor, kind, &records)
+            self.remove_account_projections(tx, world, Some(actor), kind, &records)
                 .await?;
             let actors = vec![actor; rows.len()];
             let ids = rows.iter().map(|(_, source)| *source).collect::<Vec<_>>();

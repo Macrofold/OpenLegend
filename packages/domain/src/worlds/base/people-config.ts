@@ -30,10 +30,7 @@ export function compileBasePeopleConfiguration(
   value: unknown,
   elementaryMethodIds: readonly string[],
 ): BasePeopleConfiguration {
-  if (
-    !hasRecordFields(value, ['people'], ['socialOffers', 'cooperationHelpMethodSet']) ||
-    !Array.isArray(value.people)
-  )
+  if (!hasRecordFields(value, ['people'], ['socialOffers']) || !Array.isArray(value.people))
     throw new Error('Expected authored starting people.');
   const text = (value: unknown, maximum: number): value is string =>
     typeof value === 'string' && !!value.trim() && value.length <= maximum;

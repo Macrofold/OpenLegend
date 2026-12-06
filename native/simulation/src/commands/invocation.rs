@@ -63,8 +63,8 @@ struct Input {
     item_id: Option<String>,
     quantity: Option<SqlCell>,
 }
-// Option alone permits missing keys in Serde. Source's closed invocation grammar
-// requires every nullable argument to be explicitly present.
+// Source requires the complete closed shape before Serde fills omitted options.
+// Ordinary ground-item actions need only their stock and, for pickup, the pile.
 const KEYS: [&str; 14] = [
     "family",
     "x",
@@ -83,8 +83,17 @@ const KEYS: [&str; 14] = [
 ];
 fn valid_shape(raw: &SqlCell) -> bool {
     raw.as_object().is_some_and(|map| {
-        KEYS[..13].iter().all(|key| map.contains_key(*key))
-            && map.keys().all(|key| KEYS.contains(&key.as_str()))
+        let family = map.get("family").and_then(SqlCell::as_str);
+        let ordinary = map.get("parameters").is_none_or(SqlCell::is_null);
+        let inventory_keys: &[&str] = match (ordinary, family) {
+            (true, Some("drop")) => &["family", "itemId", "quantity"],
+            (true, Some("pickup")) => &["family", "targetEntityId", "itemId", "quantity"],
+            _ => {
+                return KEYS[..13].iter().all(|key| map.contains_key(*key))
+                    && map.keys().all(|key| KEYS.contains(&key.as_str()));
+            }
+        };
+        map.len() == inventory_keys.len() && inventory_keys.iter().all(|key| map.contains_key(*key))
     })
 }
 fn valid_move(v: &Input, offset: f64) -> bool {

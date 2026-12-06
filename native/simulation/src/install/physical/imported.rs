@@ -615,7 +615,10 @@ pub(super) fn install_entities(
         .map_err(|_| InstallError::Capacity)?;
     entities
         .fund_installed_goals(budget)
-        .map_err(|_| InstallError::Capacity)?;
+        .map_err(|error| match error {
+            crate::execution::ExecutionError::Capacity => InstallError::Capacity,
+            _ => InstallError::CurrentFormat,
+        })?;
     entities
         .fund_installed_intents(budget)
         .map_err(|_| InstallError::Capacity)?;

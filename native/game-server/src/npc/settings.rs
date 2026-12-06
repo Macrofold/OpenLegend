@@ -225,10 +225,14 @@ impl ModelTargets {
     }
 }
 
-fn catalog_output_mode(targets: Option<&ModelTargets>, model: &str) -> OutputMode {
+fn catalog_output_mode(
+    targets: Option<&ModelTargets>,
+    model: &str,
+    default: OutputMode,
+) -> OutputMode {
     targets
         .and_then(|targets| targets.catalog_structured_output.get(model).copied())
-        .unwrap_or(OutputMode::JsonSchema)
+        .unwrap_or(default)
 }
 
 impl super::Director {
@@ -444,7 +448,15 @@ pub(super) fn from_env(
                     effort,
                     connection|
          -> Result<Model, Error> {
-            let output_mode = catalog_output_mode(targets.as_ref(), &requested);
+            // The native NPC reply schema uses optional fields. Mini's strict
+            // provider format rejects this schema; prompted JSON retains local
+            // validation. See docs/live-ai-setup.md#catalog-output-format.
+            let default_output = if requested == "openai/gpt-5-mini" {
+                OutputMode::PromptedJson
+            } else {
+                OutputMode::JsonSchema
+            };
+            let output_mode = catalog_output_mode(targets.as_ref(), &requested, default_output);
             Ok(Model {
                 destination: ProviderDestination::new(
                     ProviderRoute::Macrofold,
@@ -666,7 +678,11 @@ fn nano_model(
                 macrofold: Some(MacrofoldCatalog {
                     billing: route.billing,
                     connection: route.connection.clone(),
-                    output_mode: catalog_output_mode(models.targets.as_ref(), &requested),
+                    output_mode: catalog_output_mode(
+                        models.targets.as_ref(),
+                        &requested,
+                        OutputMode::JsonSchema,
+                    ),
                 }),
                 requested,
                 amount_micro_usd: fast.amount_micro_usd,

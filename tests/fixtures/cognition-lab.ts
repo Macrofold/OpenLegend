@@ -32,7 +32,6 @@ export async function startCognitionLabFixture(page: Page) {
           ...blank(schema.required),
           operations: [
             {
-              ...blank(operation.required),
               localId: 'speak',
               requiresAccepted: [],
               talk: {

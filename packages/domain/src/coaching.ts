@@ -1,10 +1,10 @@
 import { entityGet, entityValues } from './entity-collection.js';
-import { emit, outcome } from './events.js';
+import { emit, emitObservedOccurrence, outcome } from './events.js';
 import { nextId } from './data.js';
 import { canSpeak, supportsManualWork } from './living.js';
 import { activelyParticipates } from './participation-state.js';
 import { capabilityBlocked } from './status-capabilities.js';
-import { seesEntity } from './perception.js';
+import { seesEntity, visionQuery } from './perception.js';
 import { canReachEntity } from './spatial.js';
 import { worldSupport } from './spatial-state.js';
 import { definitionPin } from './world-modules.js';
@@ -24,6 +24,7 @@ import {
   type ReleaseSupport,
 } from './practical-competence.js';
 import type { AttributeDefinition, DefinitionPin } from './world-modules.js';
+import type { ProjectileFlight } from './ranged.js';
 import type { Action, Command, Entity, Outcome, WorldEvent, WorldState } from './types.js';
 
 export interface CoachingEpisode {
@@ -31,8 +32,12 @@ export interface CoachingEpisode {
   learnerId: string;
   coachId: string;
   pin: DefinitionPin;
-  phase: 'requested' | 'observing' | 'feedback';
-  observed?: ReleaseSupport;
+  initiatorId: string;
+  learnerLife: number;
+  coachLife: number;
+  observed: ReleaseSupport;
+  observationEventId?: string;
+  settlement?: 'completed' | 'interrupted';
   actions: Record<string, string>;
   startedAt?: number;
 }
@@ -40,10 +45,7 @@ type CoachingCommand = Extract<Command, { type: 'coaching' }>;
 /** Ending consent admits no new physical work; the current participant/episode is
  * still checked by coachingProblem before any effect. */
 export function endsCoachingConsent(command: Command): boolean {
-  return (
-    command.type === 'coaching' &&
-    (command.operation === 'withdraw' || command.operation === 'decline')
-  );
+  return command.type === 'coaching' && command.operation === 'withdraw';
 }
 const allocation = { live: 1, retainedBytes: 2048, subscriptions: 2 };
 const available = (
@@ -77,7 +79,7 @@ export function ownsCoachingWork(
   return (
     !!episode &&
     episode.id === id &&
-    episode.learnerId === actorId &&
+    episode.initiatorId === actorId &&
     episode.pin.id === moduleId &&
     sameDefinitionPin(episode.pin, pin)
   );
@@ -88,38 +90,149 @@ function parties(
 ): [Entity | undefined, Entity | undefined] {
   return [entityGet(world.entities, episode.learnerId), entityGet(world.entities, episode.coachId)];
 }
+const life = (person: Entity) => person.actor?.physicalLife ?? 0;
+const revoked = (world: WorldState, actor: string, id: string) =>
+  world.experience?.forgotten[actor]?.includes(id) ||
+  !!world.experience?.corrections?.[actor]?.[id];
+const releaseEvidenceCurrent = (
+  world: WorldState,
+  actor: string,
+  eventId: string,
+  occurrenceId: string,
+) => !revoked(world, actor, eventId) && !revoked(world, actor, occurrenceId);
+
 function episodeValid(world: WorldState, episode: CoachingEpisode): boolean {
-  const [learner, coach] = parties(world, episode),
-    definition = practiceDefinition(world, episode.pin.id);
+  const [learner, coach] = parties(world, episode);
+  const definition = practiceDefinition(world, episode.pin.id);
   if (
     !definition ||
     !sameDefinitionPin(definitionPin(definition), episode.pin) ||
-    !available(world, learner, definition.practice!) ||
-    !available(world, coach, definition.practice!) ||
-    competenceValue(learner.actor!, definition) === undefined ||
-    !seesEntity(world, coach, learner) ||
-    !seesEntity(world, learner, coach) ||
-    (episode.phase === 'feedback' &&
-      !canReachEntity(world, learner, coach, definition.practice!.communicationRange))
+    !learner?.actor?.alive ||
+    !coach?.actor?.alive ||
+    !activelyParticipates(learner) ||
+    !activelyParticipates(coach) ||
+    life(learner) !== episode.learnerLife ||
+    life(coach) !== episode.coachLife
   )
     return false;
-  if (episode.phase !== 'requested' && competenceValue(coach.actor!, definition) !== 1)
-    return false;
-  if (episode.observed) {
-    if (occurrenceFor(world, learner.id, episode.observed.occurrenceId)?.revoked) return false;
-    const ids = [episode.observed.eventId, episode.observed.occurrenceId];
+  const profile = definition.practice!;
+  const together = episode.startedAt !== undefined;
+  for (const participant of [learner, coach]) {
+    if (!together && participant.id !== episode.initiatorId) continue;
     if (
-      [learner.id, coach.id].some((id) =>
-        ids.some(
-          (source) =>
-            world.experience?.forgotten[id]?.includes(source) ||
-            world.experience?.corrections?.[id]?.[source],
-        ),
+      !available(world, participant, profile) ||
+      !releaseEvidenceCurrent(
+        world,
+        participant.id,
+        episode.observed.eventId,
+        episode.observed.occurrenceId,
       )
     )
       return false;
+    if (
+      participant.id === coach.id &&
+      (competenceValue(coach.actor!, definition) !== 1 ||
+        !episode.observationEventId ||
+        revoked(world, coach.id, episode.observationEventId))
+    )
+      return false;
   }
-  return true;
+  return (
+    !together ||
+    (seesEntity(world, learner, coach) &&
+      seesEntity(world, coach, learner) &&
+      canReachEntity(world, learner, coach, profile.communicationRange))
+  );
+}
+
+interface PersonalPracticeChoice {
+  observed: ReleaseSupport;
+  observationEventId?: string;
+}
+function ownPractice(
+  world: WorldState,
+  learner: Entity,
+  attribute: string,
+  selected?: string,
+): ReleaseSupport | undefined {
+  const releases = learner.actor?.practice?.[attribute]?.releases ?? [];
+  for (let index = releases.length - 1; index >= 0; index--) {
+    const support = releases[index]!;
+    if (
+      (selected === undefined || selected === support.eventId) &&
+      releaseEvidenceCurrent(world, learner.id, support.eventId, support.occurrenceId)
+    )
+      return support;
+  }
+}
+export function witnessedPractice(
+  world: WorldState,
+  coach: Entity,
+  learner: Entity,
+  attribute: string,
+  selected?: string,
+): PersonalPracticeChoice | undefined {
+  const evidence = world.experience?.awareness[coach.id] ?? [];
+  for (let index = evidence.length - 1; index >= 0; index--) {
+    const entry = evidence[index]!;
+    const data = entry.eventData;
+    if (
+      entry.eventType !== 'coaching-observed' ||
+      !data ||
+      data['practiceLearnerId'] !== learner.id ||
+      data['practiceLearnerLife'] !== life(learner) ||
+      data['practiceAttributeId'] !== attribute ||
+      revoked(world, coach.id, entry.eventId)
+    )
+      continue;
+    const release = data['observedShotEventId'];
+    const occurrenceId = data['observedShotOccurrenceId'];
+    if (
+      typeof release === 'string' &&
+      typeof occurrenceId === 'string' &&
+      (selected === undefined || release === selected) &&
+      releaseEvidenceCurrent(world, coach.id, release, occurrenceId)
+    ) {
+      return { observed: { eventId: release, occurrenceId }, observationEventId: entry.eventId };
+    }
+  }
+}
+function feedbackParts(world: WorldState, actor: Entity, command: CoachingCommand) {
+  if (command.operation === 'withdraw' || !command.practiceAttemptId) return;
+  const other = entityGet(world.entities, command.targetId);
+  if (!other) return;
+  const learner = command.operation === 'give' ? other : actor;
+  const coach = command.operation === 'give' ? actor : other;
+  const part: PersonalPracticeChoice | undefined =
+    command.operation === 'give'
+      ? witnessedPractice(world, coach, learner, command.attributeId, command.practiceAttemptId)
+      : (() => {
+          const observed = ownPractice(
+            world,
+            learner,
+            command.attributeId,
+            command.practiceAttemptId,
+          );
+          return observed && { observed };
+        })();
+  if (!part) return;
+  const prior = coachingFor(world, other.id);
+  const matching =
+    prior &&
+    prior.settlement === undefined &&
+    prior.startedAt === undefined &&
+    prior.initiatorId === other.id &&
+    prior.learnerId === learner.id &&
+    prior.coachId === coach.id &&
+    prior.learnerLife === life(learner) &&
+    prior.coachLife === life(coach) &&
+    prior.pin.id === command.attributeId &&
+    prior.observed.eventId === part.observed.eventId &&
+    prior.observed.occurrenceId === part.observed.occurrenceId &&
+    episodeValid(world, prior)
+      ? prior
+      : undefined;
+  return { part, matching, learner, coach };
 }
 export function coachingProblem(
   world: WorldState,
@@ -127,82 +240,46 @@ export function coachingProblem(
   command: CoachingCommand,
 ): Outcome | null {
   const definition = practiceDefinition(world, command.attributeId);
-  const rejected = () =>
+  const profile = definition?.practice;
+  const reject = () =>
     outcome(
       false,
       'coaching-unavailable',
-      definition?.practice?.presentation.unavailable ?? 'This selected activity is unavailable.',
+      profile?.presentation.unavailable ?? 'This selected activity is unavailable.',
     );
   const other = entityGet(world.entities, command.targetId);
   const episode = coachingFor(world, actor.id);
-  const matched =
-    !!episode &&
-    episode.id === command.episodeId &&
-    episode.pin.id === command.attributeId &&
-    [episode.learnerId, episode.coachId].includes(command.targetId) &&
-    actor.id !== command.targetId;
-  // Ending one's own episode does not require returning to the other person's reach
-  // or possessing the competence needed to coach. Consent remains revocable.
-  if (command.operation === 'withdraw') return matched ? null : rejected();
-  if (command.operation === 'decline')
-    return matched && episode.phase === 'requested' && actor.id === episode.coachId
+  if (command.operation === 'withdraw') {
+    return episode &&
+      episode.id === command.episodeId &&
+      episode.pin.id === command.attributeId &&
+      actor.id !== command.targetId &&
+      [episode.learnerId, episode.coachId].includes(command.targetId)
       ? null
-      : rejected();
+      : reject();
+  }
   if (
     !definition ||
-    !available(world, actor, definition.practice!) ||
-    !available(world, other, definition.practice!) ||
+    !profile ||
+    !available(world, actor, profile) ||
+    !available(world, other, profile) ||
     actor.id === other.id ||
     !seesEntity(world, actor, other) ||
-    !canReachEntity(world, actor, other, definition.practice!.communicationRange)
+    !seesEntity(world, other, actor) ||
+    !canReachEntity(world, actor, other, profile.communicationRange) ||
+    actor.actor!.action ||
+    episode ||
+    (command.operation === 'give' && competenceValue(actor.actor!, definition) !== 1)
   )
-    return rejected();
-  if (command.operation === 'request') {
-    if (competenceValue(actor.actor!, definition) === undefined) return rejected();
-    if (coachingFor(world, actor.id) || coachingFor(world, other.id))
-      return outcome(
-        false,
-        'coaching-in-use',
-        'One of the participants already has an unfinished coaching episode.',
-      );
-    requireAllocation(world, actor.id, definition.id, allocation);
-    return null;
-  }
-  if (!matched) return rejected();
-  if (!episodeValid(world, episode)) return rejected();
-  if (command.operation === 'accept')
-    return episode.phase === 'requested' &&
-      actor.id === episode.coachId &&
-      competenceValue(actor.actor!, definition) === 1
-      ? null
-      : rejected();
-  if (command.operation === 'feedback') {
-    if (!episode.observed || episode.phase === 'requested' || episode.actions[actor.id])
-      return outcome(
-        false,
-        'observation-required',
-        definition.practice!.presentation.observationRequired,
-      );
-    if (actor.actor?.action)
-      return outcome(
-        false,
-        'busy',
-        'Finish or cancel your current activity before choosing feedback.',
-      );
-    return null;
-  }
-  return rejected();
+    return reject();
+  const selection = feedbackParts(world, actor, command);
+  if (!selection)
+    return outcome(false, 'observation-required', profile.presentation.observationRequired);
+  if (!selection.matching) requireAllocation(world, actor.id, definition.id, allocation);
+  return null;
 }
-/** The immediate consent choices have no physical work after their shared admission. */
-export function coachingChoiceOutcome(
-  definition: AttributeDefinition,
-  operation: Exclude<CoachingCommand['operation'], 'feedback'>,
-): Outcome {
-  const presentation = definition.practice!.presentation;
-  if (operation === 'request')
-    return outcome(true, 'coaching-requested', presentation.requestResult);
-  if (operation === 'accept') return outcome(true, 'coaching-accepted', presentation.acceptResult);
-  return outcome(true, 'coaching-ended', presentation.endResult);
+export function coachingChoiceOutcome(definition: AttributeDefinition): Outcome {
+  return outcome(true, 'coaching-ended', definition.practice!.presentation.endResult);
 }
 export function applyCoaching(
   world: WorldState,
@@ -212,16 +289,33 @@ export function applyCoaching(
 ): Outcome {
   const problem = coachingProblem(world, actor, command);
   if (problem) return problem;
+  if (command.operation !== 'withdraw') throw new Error('Feedback starts through ordinary work.');
   const definition = practiceDefinition(world, command.attributeId)!;
-  if (command.operation === 'request') {
-    const episode: CoachingEpisode = {
-      id: nextId(world, 'coaching'),
-      learnerId: actor.id,
-      coachId: command.targetId,
-      pin: definitionPin(definition),
-      phase: 'requested',
-      actions: {},
-    };
+  closeCoaching(world, coachingFor(world, actor.id)!, events, 'withdrawn', actor);
+  return coachingChoiceOutcome(definition);
+}
+export function registerFeedback(
+  world: WorldState,
+  actor: Entity,
+  action: Action,
+  command: CoachingCommand,
+): void {
+  const selection = feedbackParts(world, actor, command);
+  if (!selection) throw new Error('Feedback choice changed before admission.');
+  const definition = practiceDefinition(world, command.attributeId)!;
+  const { part, matching, learner, coach } = selection;
+  const episode: CoachingEpisode = matching ?? {
+    id: nextId(world, 'coaching'),
+    initiatorId: actor.id,
+    learnerId: learner.id,
+    learnerLife: life(learner),
+    coachId: coach.id,
+    coachLife: life(coach),
+    pin: definitionPin(definition),
+    observed: part.observed,
+    actions: {},
+  };
+  if (!matching) {
     admitWork(world, {
       id: episode.id,
       actorId: actor.id,
@@ -231,107 +325,91 @@ export function applyCoaching(
       allocation,
     });
     (world.coachingEpisodes ??= {})[episode.id] = episode;
-    actor.actor!.coachingEpisodeId = episode.id;
-    entityGet(world.entities, command.targetId)!.actor!.coachingEpisodeId = episode.id;
-    emit(
-      world,
-      events,
-      'coaching-requested',
-      subjectNarration(actor, [
-        'asked ',
-        person(command.targetId, 'object'),
-        practiceText(definition.practice!, 'requestEventSuffix', {
-          skill: definition.name.toLowerCase(),
-        }),
-      ]),
-      actor,
-      command.targetId,
-      { episodeId: episode.id, semanticTrigger: true },
-    );
-    return coachingChoiceOutcome(definition, 'request');
   }
-  const episode = coachingFor(world, actor.id)!;
-  if (command.operation === 'accept') {
-    episode.phase = 'observing';
-    emit(
-      world,
-      events,
-      'coaching-accepted',
-      subjectNarration(actor, [
-        'agreed to observe ',
-        person(episode.learnerId, 'object'),
-        definition.practice!.presentation.acceptEventSuffix,
-      ]),
-      actor,
-      episode.learnerId,
-      { episodeId: episode.id, semanticTrigger: true },
-    );
-    return coachingChoiceOutcome(definition, 'accept');
-  }
-  closeCoaching(
-    world,
-    episode,
-    events,
-    command.operation === 'decline' ? 'declined' : 'withdrawn',
-    actor,
-  );
-  return coachingChoiceOutcome(
-    definition,
-    command.operation === 'decline' ? 'decline' : 'withdraw',
-  );
-}
-export function registerFeedback(world: WorldState, actor: Entity, action: Action): void {
-  const episode = coachingFor(world, actor.id)!;
+  if (part.observationEventId) episode.observationEventId = part.observationEventId;
   action.coachingEpisodeId = episode.id;
+  actor.actor!.coachingEpisodeId = episode.id;
   episode.actions[actor.id] = action.id;
-  episode.phase = 'feedback';
-  if (episode.actions[episode.learnerId] && episode.actions[episode.coachId])
-    episode.startedAt = world.simTime;
+  if (matching) episode.startedAt = world.simTime;
 }
-/** Bind event-time visual evidence, never a source lookup or hearsay. */
-export function observeCoachedRelease(
+
+export interface PracticeWatch {
+  release: ReleaseSupport;
+  attribute: DefinitionPin;
+  witnesses: { actorId: string; life: number }[];
+}
+
+export function capturePracticeWatch(
   world: WorldState,
   learner: Entity,
+  target: Entity,
   event: WorldEvent,
-  support: ReleaseSupport | undefined,
+  release: ReleaseSupport,
+  attribute: DefinitionPin,
+): PracticeWatch | undefined {
+  const witnesses = event.audience.flatMap((id) => {
+    if (id === learner.id) return [];
+    const observer = entityGet(world.entities, id);
+    if (
+      !observer?.actor ||
+      !seesEntity(world, observer, learner) ||
+      !seesEntity(world, observer, target) ||
+      !world.experience?.awareness[id]?.some(
+        (entry) => entry.eventId === event.id && entry.modality === 'observed',
+      )
+    )
+      return [];
+    return [{ actorId: id, life: life(observer) }];
+  });
+  return witnesses.length ? { release, attribute, witnesses } : undefined;
+}
+
+export function recordPracticeObservation(
+  world: WorldState,
+  flight: ProjectileFlight,
+  learner: Entity,
+  target: Entity,
+  result: string,
   events: WorldEvent[],
 ): void {
-  const episode = coachingFor(world, learner.id);
-  if (
-    !support ||
-    !episode ||
-    episode.learnerId !== learner.id ||
-    episode.phase !== 'observing' ||
-    episode.observed ||
-    !episodeValid(world, episode)
-  )
+  const watch = flight.practiceWatch;
+  const definition = watch && practiceDefinition(world, watch.attribute.id);
+  if (!watch || !definition || !sameDefinitionPin(definitionPin(definition), watch.attribute))
     return;
-  const actual = occurrenceFor(world, learner.id, String(event.data?.['actionId']))?.release;
-  const profile = practiceDefinition(world, episode.pin.id)?.practice;
-  if (!actual?.family || !profile || !sameDefinitionPin(actual.family, profile.family)) return;
-  const coach = entityGet(world.entities, episode.coachId)!,
-    target = entityGet(world.entities, event.targetId ?? '');
-  if (
-    !event.audience.includes(coach.id) ||
-    !target ||
-    !seesEntity(world, coach, target) ||
-    !world.experience?.awareness[coach.id]?.some(
-      (a) => a.eventId === event.id && a.modality === 'observed',
-    )
-  )
-    return;
-  episode.observed = support;
-  emit(
-    world,
-    events,
-    'coaching-observed',
-    profile.presentation.observedEvent,
-    learner,
-    coach.id,
-    { episodeId: episode.id, semanticTrigger: true },
-    'private',
-  );
+  const witnesses = watch.witnesses.flatMap((witness) => {
+    chargeWork({ tests: 1 });
+    const observer = entityGet(world.entities, witness.actorId);
+    return observer?.actor &&
+      life(observer) === witness.life &&
+      activelyParticipates(observer) &&
+      !revoked(world, observer.id, watch.release.eventId) &&
+      seesEntity(world, observer, target) &&
+      visionQuery(world, observer)({ id: flight.id, position: flight.position, height: 0 })
+      ? [observer.id]
+      : [];
+  });
+  if (witnesses.length)
+    emitObservedOccurrence(
+      world,
+      events,
+      'coaching-observed',
+      definition.practice!.presentation.observedEvent,
+      witnesses,
+      learner,
+      undefined,
+      {
+        observedShotEventId: watch.release.eventId,
+        observedShotOccurrenceId: watch.release.occurrenceId,
+        practiceLearnerId: learner.id,
+        practiceLearnerLife: life(learner),
+        practiceAttributeId: definition.id,
+        practiceResult: result,
+      },
+      flight.position,
+      'private',
+    );
 }
+
 export function feedbackWaiting(world: WorldState, actor: Entity, action: Action): boolean {
   const episode = coachingFor(world, actor.id);
   return action.type === 'coaching' && !!episode && episode.startedAt === undefined;
@@ -346,7 +424,7 @@ export function completeFeedback(
   if (
     !episode ||
     !episodeValid(world, episode) ||
-    !episode.observed ||
+    !episode.observationEventId ||
     episode.startedAt === undefined
   ) {
     if (episode) closeCoaching(world, episode, events, 'interrupted', actor);
@@ -377,7 +455,7 @@ export function completeFeedback(
     ]),
     learner,
     coach!.id,
-    { episodeId: episode.id, observedShotEventId: episode.observed.eventId, semanticTrigger: true },
+    { semanticTrigger: true },
   );
   creditCoaching(
     world,
@@ -386,24 +464,29 @@ export function completeFeedback(
     {
       eventId: event.id,
       observed: episode.observed,
+      observationEventId: episode.observationEventId,
       coachId: coach!.id,
       learnerEvidenceId: learnerOccurrence.id,
       coachEvidenceId: coachOccurrence.id,
     },
     events,
   );
-  const progress = learner!.actor!.practice![definition.id]!;
-  const result = outcome(
-    true,
-    'coaching-completed',
-    practiceText(definition.practice!, 'completeResult', {
-      guidance: definition.practice!.guidance,
-      remaining: Math.max(0, definition.practice!.coachedReleases - progress.releases.length),
-    }),
-  );
+  const profile = definition.practice!;
   for (const participant of [learner!, coach!]) {
     const own = participant.actor!.action;
     if (own?.coachingEpisodeId === episode.id) {
+      const message =
+        participant.id === episode.learnerId
+          ? practiceText(profile, 'completeResult', {
+              guidance: profile.guidance,
+              remaining: Math.max(
+                0,
+                profile.coachedReleases -
+                  participant.actor!.practice![definition.id]!.releases.length,
+              ),
+            })
+          : profile.presentation.coachCompleteResult;
+      const result = outcome(true, 'coaching-completed', message);
       finishPlanAction(world, participant.id, own.id, result);
       participant.actor!.action = null;
     }
@@ -443,15 +526,18 @@ export function closeCoaching(
       participant!.actor!.action = null;
     }
   }
-  emit(
-    world,
-    events,
-    'coaching-ended',
-    profile ? practiceText(profile, 'endedEvent', { reason }) : 'The selected activity ended.',
-    source ?? entityGet(world.entities, episode.learnerId),
-    undefined,
-    { episodeId: episode.id, semanticTrigger: true },
-  );
+  const acting = source ?? entityGet(world.entities, episode.initiatorId);
+  if (acting)
+    emit(
+      world,
+      events,
+      'coaching-ended',
+      profile ? practiceText(profile, 'endedEvent', { reason }) : 'The selected activity ended.',
+      acting,
+      undefined,
+      { episodeId: episode.id },
+      'private',
+    );
   releaseEpisode(world, episode);
 }
 export function reconcileCoaching(world: WorldState, events: WorldEvent[]): void {
@@ -492,10 +578,17 @@ export function validateCoaching(world: WorldState): void {
       episode.learnerId === episode.coachId ||
       !definition ||
       !sameDefinitionPin(definitionPin(definition), episode.pin) ||
-      !['requested', 'observing', 'feedback'].includes(episode.phase) ||
+      ![episode.learnerId, episode.coachId].includes(episode.initiatorId) ||
+      ![episode.learnerLife, episode.coachLife].every(
+        (life) => Number.isSafeInteger(life) && life >= 0,
+      ) ||
+      (episode.settlement !== undefined &&
+        !['completed', 'interrupted'].includes(episode.settlement)) ||
       !world.workState?.invocations[episode.id] ||
       [episode.learnerId, episode.coachId].some(
-        (id) => entityGet(world.entities, id)?.actor?.coachingEpisodeId !== episode.id,
+        (id) =>
+          (id === episode.initiatorId || episode.startedAt !== undefined) &&
+          entityGet(world.entities, id)?.actor?.coachingEpisodeId !== episode.id,
       ) ||
       Object.entries(episode.actions).some(
         ([id, action]) =>
@@ -516,20 +609,18 @@ export function validateCoaching(world: WorldState): void {
         (!Number.isFinite(episode.startedAt) ||
           episode.startedAt < 0 ||
           episode.startedAt > world.simTime ||
-          Object.keys(episode.actions).length !== 2)) ||
+          (episode.settlement === undefined && Object.keys(episode.actions).length !== 2))) ||
       (Object.keys(episode.actions).length === 2 && episode.startedAt === undefined) ||
-      (episode.phase !== 'feedback' &&
-        (Object.keys(episode.actions).length !== 0 || episode.startedAt !== undefined)) ||
-      (episode.phase === 'requested' && episode.observed !== undefined) ||
-      (episode.observed &&
-        !validReleaseSupport(
-          world,
-          episode.learnerId,
-          definition.practice!.family,
-          episode.observed,
-        )) ||
-      (episode.phase === 'feedback' &&
-        (!episode.observed || Object.keys(episode.actions).length === 0))
+      !(episode.settlement || episode.actions[episode.initiatorId]) ||
+      (episode.observationEventId !== undefined && !isSafeRecordId(episode.observationEventId)) ||
+      (episode.startedAt !== undefined && !episode.observationEventId) ||
+      !validReleaseSupport(
+        world,
+        episode.learnerId,
+        definition.practice!.family,
+        episode.observed,
+      ) ||
+      !Object.keys(episode.actions).length
     )
       throw new Error('Invalid current coaching episode.');
   }

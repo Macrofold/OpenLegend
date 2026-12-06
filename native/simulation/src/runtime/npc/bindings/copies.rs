@@ -24,6 +24,7 @@ pub(super) fn action(source: &ResponseActionChoice) -> ResponseActionChoice {
             .map(SqlCell::clone_within_heap_bound),
         handover: source.handover.clone(),
         learned: source.learned.clone(),
+        owned_portion: source.owned_portion,
         purpose: source.purpose.as_ref().map(|purpose| PurposeBinding {
             definition: purpose.definition.clone(),
             id: purpose.id.clone(),

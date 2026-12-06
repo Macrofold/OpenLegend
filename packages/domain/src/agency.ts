@@ -79,9 +79,8 @@ import { validAssemblyPhase } from './assemblies.js';
 import { validManufactureTools } from './manufacture.js';
 import { cloneValue } from './draft.js';
 import { appendMemory, outcome } from './events.js';
-import { isSafeRecordId, hasRecordFields } from './records.js';
+import { hasRecordFields, isSafeRecordId } from './records.js';
 import type { ActorComponent, Command, Outcome, WorldState } from './types.js';
-import { validateCombatHelpReference, validateCooperationReference } from './outings.js';
 
 /** The item kind a producing step yields when that is known before it runs, from the step's
  * own target or the world's installed preparation definition. */
@@ -114,8 +113,6 @@ function planText(
 export const AGENCY_LIMITS = {
   attempts: 4,
   attemptCharacters: 500,
-  goals: 8,
-  goalHistory: 16,
   steps: 8,
   history: 32,
   places: 8,
@@ -134,22 +131,150 @@ export interface RememberedPlace {
   point: SurfacePoint;
   at: number;
 }
+export interface GoalDetails {
+  importance?: number;
+  reason?: string;
+  conditions?: string;
+  progress?: string;
+}
+export type GoalDetailsEdit = { [Field in keyof GoalDetails]?: GoalDetails[Field] | null };
+
+export function validGoalDetailsEdit(value: unknown): value is GoalDetailsEdit | null {
+  if (value === null) return true;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.entries(value).every(([key, item]) =>
+    key === 'importance'
+      ? item === null || (typeof item === 'number' && item >= 0 && item <= 10)
+      : ['reason', 'conditions', 'progress'].includes(key) &&
+        (item === null || (typeof item === 'string' && !!item.trim() && item.trim().length <= 500)),
+  );
+}
+
+function reviseGoalDetails(prior: GoalDetails | undefined, change: GoalDetailsEdit | null) {
+  if (!change) return undefined;
+  const details = { ...prior };
+  for (const field of ['importance', 'reason', 'conditions', 'progress'] as const) {
+    const value = change[field];
+    if (value === null) delete details[field];
+    else if (typeof value === 'number') details.importance = value;
+    else if (typeof value === 'string' && field !== 'importance') details[field] = value.trim();
+  }
+  return Object.keys(details).length ? details : undefined;
+}
+
 export interface ActorGoal {
   id: string;
   revision: number;
   objective: string;
+  details?: GoalDetails;
   status: 'active' | 'paused' | 'completed' | 'abandoned';
   parentId: string | null;
   author: 'creator' | 'actor' | 'player' | 'god';
   sourceId: string;
   completion: 'actor-declared' | null;
+  reviewAt?: number;
+  timing?: AdoptedGoalTiming;
+  reviewEverySeconds?: number;
+  reviewWhilePaused?: true;
+  deferredReview?: { replacesAt: number; at?: number };
+  observedCue?: {
+    binding:
+      | {
+          kind: 'encounter';
+          subjectId: string;
+          individual: string;
+          firstEpisode: string;
+          bindingSource: string;
+        }
+      | { kind: 'condition'; conditionId: string; version: number }
+      | { kind: 'place'; placeId: string; revision: number }
+      | {
+          kind: 'activity';
+          selector: { kind: 'attempt' | 'family'; id: string };
+          armedAt: number;
+        };
+    life: number;
+    repeat: boolean;
+    latest?: { key: string; source: string; sequence: number; at: number };
+  };
 }
+export type ObservedGoalCueRequest =
+  | { kind: 'next-encounter'; subjectId: string; repeat: boolean }
+  | { kind: 'condition-change'; conditionId: string; repeat: boolean }
+  | { kind: 'next-visit'; placeId: string; repeat: boolean }
+  | { kind: 'activity-result'; attemptId: string; repeat: boolean }
+  | { kind: 'activity-result'; activityId: string; repeat: boolean };
+export interface GoalTimingInput {
+  source?: string | null;
+  afterSeconds?: number | null;
+  leadSeconds?: number | null;
+  destination?: string | null;
+}
+export interface AdoptedGoalTiming {
+  targetAt: number;
+  targetThrough?: number;
+  leadSeconds: number;
+  defaultAt?: number;
+}
+const nonnegativeTime = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+export function validGoalTimingInput(value: unknown): boolean {
+  if (!hasRecordFields(value, [], ['source', 'afterSeconds', 'leadSeconds', 'destination']))
+    return false;
+  const { source, afterSeconds, leadSeconds, destination } = value;
+  return (
+    (source == null
+      ? nonnegativeTime(afterSeconds)
+      : isSafeRecordId(source) && afterSeconds == null) &&
+    (leadSeconds == null || nonnegativeTime(leadSeconds)) &&
+    (destination == null || isSafeRecordId(destination))
+  );
+}
+export function validAdoptedGoalTiming(value: unknown): boolean {
+  return (
+    hasRecordFields(value, ['targetAt', 'leadSeconds'], ['targetThrough', 'defaultAt']) &&
+    nonnegativeTime(value.targetAt) &&
+    (value.targetThrough === undefined ||
+      (nonnegativeTime(value.targetThrough) && value.targetThrough >= value.targetAt)) &&
+    nonnegativeTime(value.leadSeconds) &&
+    (value.defaultAt === undefined || nonnegativeTime(value.defaultAt))
+  );
+}
+
+function validDeferredGoalReview(goal: ActorGoal, first: number | undefined, now: number): boolean {
+  const value = goal.deferredReview;
+  const every = goal.reviewEverySeconds;
+  if (value === undefined) return true;
+  if (
+    terminal(goal) ||
+    first === undefined ||
+    every === undefined ||
+    !hasRecordFields(value, ['replacesAt'], ['at']) ||
+    !nonnegativeTime(value.replacesAt) ||
+    value.replacesAt < first ||
+    value.replacesAt > now ||
+    (value.at !== undefined && (!nonnegativeTime(value.at) || value.at <= value.replacesAt))
+  )
+    return false;
+  const periods = Math.round((value.replacesAt - first) / every);
+  return first + periods * every === value.replacesAt;
+}
+
 export interface GoalChange {
   operation: 'create' | 'revise' | 'pause' | 'resume' | 'complete' | 'abandon';
   goalId: string | null;
   expectedRevision: number | null;
   objective: string | null;
-  parentId: string | null;
+  details?: GoalDetailsEdit | null;
+  parentId?: string | null;
+  reviewAfterSeconds?: number | null;
+  reviewEverySeconds?: number | null;
+  observedCue?: ObservedGoalCueRequest | null;
+  timing?: GoalTimingInput | null;
+  skipReview?: boolean | null;
+  /** Existing native review offered to this decision for promotion. */
+  fromThought?: string | null;
+  basis?: string | null;
 }
 export type ItemOutputCommand = {
   purpose?: string;
@@ -168,10 +293,17 @@ export type ItemOutputCommand = {
   inputs?: Record<string, string>;
 };
 export type PlannedCommand = Command | ItemOutputCommand;
+export interface StepReasons {
+  goalIds: string[];
+  independent: boolean;
+}
 export interface PlanStep {
+  reasons?: StepReasons;
   targetEpisodes?: ActionTargetEpisodes;
   /** The activity node that produced this step; its outputs bind only under this key. */
   activityKey?: string;
+  /** Native plans bind this exact earlier step to the item field at dispatch. */
+  itemFromStep?: string;
   id: string;
   command: PlannedCommand;
   status: 'queued' | 'running' | 'completed' | 'blocked' | 'cancelled';
@@ -184,7 +316,6 @@ export interface ActorPlan {
   activity?: ActivityExecution;
   id: string;
   revision: number;
-  goalId: string | null;
   status: 'active' | 'blocked' | 'completed' | 'cancelled';
   steps: PlanStep[];
 }
@@ -324,10 +455,12 @@ function terminal(goal: ActorGoal): boolean {
  * archive/07-technical-architecture/agent-agency-runtime.md#32-single-ownership-and-existing-fields
  */
 export function changeGoal(
+  world: WorldState,
   actor: ActorComponent,
   change: GoalChange,
   id: string,
   author: ActorGoal['author'],
+  now?: number,
 ): Outcome {
   const agency = actor.agency;
   const reject = (message: string) => outcome(false, 'invalid-goal', message);
@@ -336,22 +469,26 @@ export function changeGoal(
     !change ||
     !['create', 'revise', 'pause', 'resume', 'complete', 'abandon'].includes(change.operation) ||
     !(change.goalId === null || isSafeRecordId(change.goalId)) ||
-    !(change.parentId === null || isSafeRecordId(change.parentId))
+    !(change.parentId == null || isSafeRecordId(change.parentId))
   )
     return reject('Invalid goal mutation identity or reference.');
   const create = change.operation === 'create';
-  const goal = agency.goals.find((entry) => entry.id === change.goalId);
   if (
-    create
-      ? change.goalId !== null || change.expectedRevision !== null
-      : !goal || goal.revision !== change.expectedRevision
+    change.details != null &&
+    (!['create', 'revise'].includes(change.operation) || !validGoalDetailsEdit(change.details))
   )
+    return reject('Goal details need concise text and an importance between 0 and 10.');
+  const goal =
+    change.goalId === null ? undefined : agency.goals.find((entry) => entry.id === change.goalId);
+  if (create ? change.goalId !== null : !goal || goal.revision !== change.expectedRevision)
     return reject('Goal identity or revision changed. Refresh this actor’s intentions.');
   if (create || change.operation === 'revise') {
     if (
-      typeof change.objective !== 'string' ||
-      !change.objective.trim() ||
-      change.objective.length > 500
+      (create && change.objective === null) ||
+      (change.objective !== null &&
+        (typeof change.objective !== 'string' ||
+          !change.objective.trim() ||
+          change.objective.length > 500))
     )
       return reject('An objective needs 1–500 characters.');
     if (change.parentId) {
@@ -365,58 +502,147 @@ export function changeGoal(
         parent = agency.goals.find((entry) => entry.id === parent!.parentId);
       }
     }
-  } else if (change.objective !== null || change.parentId !== null)
+  } else if (change.objective !== null || change.parentId != null)
     return reject('Status changes do not rewrite the objective or parent.');
-  const activating = create || change.operation === 'resume';
+  const maySetReview = ['create', 'revise', 'resume'].includes(change.operation);
+  const maySetTime = maySetReview || change.operation === 'pause';
+  const review =
+    change.reviewAfterSeconds === null && !maySetReview ? undefined : change.reviewAfterSeconds;
+  const reviewAt = review == null || now === undefined ? undefined : now + review;
   if (
-    activating &&
-    (!goal || terminal(goal)) &&
-    agency.goals.filter((entry) => !terminal(entry)).length >= AGENCY_LIMITS.goals
+    (review !== undefined && !maySetTime) ||
+    (review != null && (!Number.isFinite(reviewAt) || !(reviewAt! > now!)))
   )
-    return reject(
-      'Eight active/paused goals are already retained. Explicitly complete or abandon one first.',
-    );
+    return reject('A review needs an estimable time in the future.');
+  if (change.observedCue != null && !maySetReview)
+    return reject('Choose a recognized encounter or condition when editing an intention.');
+  // The running simulation binds cues against received identity and body notices.
+  // Offline authoring cannot manufacture either of those acquisitions.
+  if (change.observedCue != null)
+    return reject('A recognized encounter or condition must be chosen in the running world.');
+  const cadence =
+    change.reviewEverySeconds === null &&
+    !(
+      (maySetTime && review !== undefined) ||
+      (maySetReview && goal?.reviewEverySeconds !== undefined)
+    )
+      ? undefined
+      : change.reviewEverySeconds;
+  if (cadence !== undefined && review === undefined)
+    return reject('Set the first review when changing its repetition.');
+  const repeat = cadence === undefined ? goal?.reviewEverySeconds : cadence;
+  const first = review === undefined ? goal?.reviewAt : reviewAt;
+  if (
+    repeat != null &&
+    (first !== undefined
+      ? !Number.isFinite(first + repeat) || first + repeat <= first
+      : cadence != null)
+  )
+    return reject('Repeated reviews need a positive game-time interval and a first review.');
+  const statuses = {
+    pause: 'paused',
+    resume: 'active',
+    complete: 'completed',
+    abandon: 'abandoned',
+  } as const;
+  const status =
+    change.operation === 'create' || change.operation === 'revise'
+      ? undefined
+      : statuses[change.operation];
+  if (goal && terminal(goal) && change.operation !== 'resume' && status !== goal.status)
+    return reject('Reopen an ended intention before changing it.');
+  if (
+    goal &&
+    status === goal.status &&
+    review === undefined &&
+    change.objective === null &&
+    change.parentId == null &&
+    (change.observedCue === undefined || !maySetReview)
+  )
+    return {
+      ...outcome(true, 'goal-updated', 'The intention already has that status.'),
+      goalId: goal.id,
+    };
+  const ending = change.operation === 'complete' || change.operation === 'abandon';
+  const children = ending && goal ? agency.goals.filter((entry) => entry.parentId === goal.id) : [];
+  const affectedPlans =
+    ending && goal
+      ? [agency.plan, agency.suspended].filter(
+          (plan): plan is ActorPlan =>
+            !!plan &&
+            (plan.activity?.reasons?.goalIds.includes(goal.id) ||
+              plan.steps.some((step) => step.reasons?.goalIds.includes(goal.id))),
+        )
+      : [];
   if (
     !Number.isSafeInteger(agency.revision + 1) ||
-    (!create && !Number.isSafeInteger(goal!.revision + 1))
+    (!create && !Number.isSafeInteger(goal!.revision + 1)) ||
+    children.some((child) => !Number.isSafeInteger(child.revision + 1)) ||
+    affectedPlans.some((plan) => !Number.isSafeInteger(plan.revision + 1)) ||
+    (affectedPlans.length > 0 && !Number.isSafeInteger(actor.planGeneration + 1))
   )
     return reject('Goal revisions are exhausted; the previous intentions were retained.');
   if (create) {
     if (agency.goals.some((entry) => entry.id === id))
       return reject('Goal identity already exists.');
-    // Retain parents and plan references; refuse growth rather than silently dropping obligations.
-    const removable = agency.goals.filter(
-      (entry) =>
-        terminal(entry) &&
-        agency.plan?.goalId !== entry.id &&
-        agency.suspended?.goalId !== entry.id &&
-        !agency.goals.some((child) => child.parentId === entry.id),
-    );
-    if (agency.goals.length >= AGENCY_LIMITS.goals + AGENCY_LIMITS.goalHistory && !removable.length)
-      return reject('Goal history is full of referenced goals.');
-    if (agency.goals.length >= AGENCY_LIMITS.goals + AGENCY_LIMITS.goalHistory)
-      agency.goals.splice(agency.goals.indexOf(removable[0]!), 1);
+    const details =
+      change.details === undefined ? undefined : reviseGoalDetails(undefined, change.details);
     agency.goals.push({
       id,
       revision: 0,
       objective: change.objective!.trim(),
+      ...(details ? { details } : {}),
       status: 'active',
-      parentId: change.parentId,
+      parentId: change.parentId ?? null,
       author,
       sourceId: id,
       completion: null,
+      ...(reviewAt !== undefined ? { reviewAt } : {}),
+      ...(reviewAt !== undefined && repeat != null ? { reviewEverySeconds: repeat } : {}),
     });
   } else {
-    if (!['revise', 'pause', 'resume', 'complete', 'abandon'].includes(change.operation))
-      return reject('Unknown goal change.');
     if (change.operation === 'revise') {
-      goal!.objective = change.objective!.trim();
-      goal!.parentId = change.parentId;
+      if (change.objective !== null) goal!.objective = change.objective.trim();
+      if (change.details !== undefined) {
+        const details = reviseGoalDetails(goal!.details, change.details);
+        if (details) goal!.details = details;
+        else delete goal!.details;
+      }
+      if (change.parentId !== undefined) goal!.parentId = change.parentId;
     } else {
-      goal!.status = (
-        { pause: 'paused', resume: 'active', complete: 'completed', abandon: 'abandoned' } as const
-      )[change.operation as 'pause' | 'resume' | 'complete' | 'abandon'];
+      goal!.status = status!;
       goal!.completion = change.operation === 'complete' ? 'actor-declared' : null;
+    }
+    if (ending) {
+      goal!.parentId = null;
+      for (const child of children) {
+        child.parentId = null;
+        child.revision++;
+      }
+      for (const plan of affectedPlans) {
+        dropGoalReason(world, plan, goal!.id);
+        if (plan === agency.suspended && plan.status === 'cancelled') agency.suspended = null;
+      }
+      if (affectedPlans.length) actor.planGeneration++;
+    }
+    if (terminal(goal!) || (maySetReview && change.observedCue === null)) delete goal!.observedCue;
+    if (terminal(goal!)) delete goal!.timing;
+    if (
+      terminal(goal!) ||
+      review === null ||
+      (change.operation === 'resume' && goal!.reviewWhilePaused && review === undefined)
+    ) {
+      delete goal!.reviewAt;
+      delete goal!.reviewEverySeconds;
+      delete goal!.reviewWhilePaused;
+      delete goal!.deferredReview;
+    } else if (reviewAt !== undefined) {
+      goal!.reviewAt = reviewAt;
+      delete goal!.deferredReview;
+      if (repeat == null) delete goal!.reviewEverySeconds;
+      else goal!.reviewEverySeconds = repeat;
+      if (goal!.status === 'paused') goal!.reviewWhilePaused = true;
+      else delete goal!.reviewWhilePaused;
     }
     goal!.revision++;
     goal!.author = author;
@@ -433,28 +659,77 @@ export function changeGoal(
   };
 }
 
+function dropGoalReason(world: WorldState, plan: ActorPlan, goalId: string): void {
+  for (const step of plan.steps) {
+    if (!step.reasons?.goalIds.includes(goalId)) continue;
+    step.reasons.goalIds = step.reasons.goalIds.filter((id) => id !== goalId);
+    if (
+      !step.reasons.independent &&
+      !step.reasons.goalIds.length &&
+      (step.status === 'queued' || step.status === 'blocked')
+    ) {
+      step.status = 'cancelled';
+      step.outcome ??= planOutcome(world, 'cancelledStep');
+    }
+  }
+  if (plan.activity?.reasons)
+    plan.activity.reasons.goalIds = plan.activity.reasons.goalIds.filter((id) => id !== goalId);
+  if (retireReasonlessInvocation(plan)) {
+    plan.status = 'cancelled';
+    plan.revision++;
+    return;
+  }
+  if (
+    plan.status !== 'completed' &&
+    plan.status !== 'cancelled' &&
+    !plan.activity &&
+    plan.steps.every((step) => step.status === 'completed' || step.status === 'cancelled')
+  )
+    plan.status = 'cancelled';
+  else if (plan.status === 'blocked' && !plan.steps.some((step) => step.status === 'blocked'))
+    plan.status = 'active';
+  plan.revision++;
+}
+
+function retireReasonlessInvocation(plan: ActorPlan): boolean {
+  const execution = plan.activity;
+  if (
+    !execution?.reasons ||
+    execution.reasons.independent ||
+    execution.reasons.goalIds.length ||
+    plan.steps.some((step) => step.activityKey && step.status === 'running')
+  )
+    return false;
+  if (plan.steps.some((step) => step.activityKey)) {
+    if (!execution.pending.length && !plan.steps.some((step) => step.status === 'cancelled'))
+      return false;
+    execution.pending = [];
+    return true;
+  }
+  delete plan.activity;
+  return plan.steps.every((step) => step.status === 'completed' || step.status === 'cancelled');
+}
+
 /** Explicit player/god replacement uses the same mutations and preserves immutable creation seeds. */
 export function replaceGoals(
+  world: WorldState,
   actor: ActorComponent,
   objectives: string[],
   id: string,
   author: 'player' | 'god',
 ): Outcome {
-  if (
-    objectives.length > AGENCY_LIMITS.goals ||
-    objectives.some((text) => !text.trim() || text.length > 500)
-  )
+  if (objectives.length > 8 || objectives.some((text) => !text.trim() || text.length > 500))
     return outcome(false, 'invalid-goal', 'Provide at most eight objectives of 1–500 characters.');
   const candidate = cloneValue(actor);
   for (const goal of candidate.agency.goals.filter((entry) => !terminal(entry))) {
     const result = changeGoal(
+      world,
       candidate,
       {
         operation: 'abandon',
         goalId: goal.id,
         expectedRevision: goal.revision,
         objective: null,
-        parentId: null,
       },
       `${id}:end:${goal.id}`.slice(0, 180),
       author,
@@ -463,6 +738,7 @@ export function replaceGoals(
   }
   for (const [index, objective] of objectives.entries()) {
     const result = changeGoal(
+      world,
       candidate,
       { operation: 'create', goalId: null, expectedRevision: null, objective, parentId: null },
       `${id}:${index}`,
@@ -471,6 +747,7 @@ export function replaceGoals(
     if (!result.ok) return result;
   }
   actor.agency = candidate.agency;
+  actor.planGeneration = candidate.planGeneration;
   return outcome(true, 'goal-set', 'Private intentions updated.');
 }
 
@@ -514,10 +791,7 @@ export function arrangePlan(
     current.status !== 'cancelled'
   ) {
     if (current.status === 'blocked') return planOutcome(world, 'planBlocked');
-    if (
-      current.steps.length + commands.length > AGENCY_LIMITS.steps ||
-      (goalId !== null && current.goalId !== goalId)
-    )
+    if (current.steps.length + commands.length > AGENCY_LIMITS.steps)
       return planOutcome(world, 'frontierFull');
     current.steps.push(
       ...commands.map((command) => ({
@@ -525,6 +799,7 @@ export function arrangePlan(
         command: cloneValue(command),
         targetEpisodes: captureActionTargets(world, command.actorId, [command]),
         status: 'queued' as const,
+        ...(goalId ? { reasons: { goalIds: [goalId], independent: false } } : {}),
       })),
     );
     current.revision++;
@@ -538,13 +813,13 @@ export function arrangePlan(
     agency.plan = {
       id,
       revision: (current?.revision ?? 0) + 1,
-      goalId,
       status: 'active',
       steps: commands.map((command) => ({
         id: command.id,
         command: cloneValue(command),
         targetEpisodes: captureActionTargets(world, command.actorId, [command]),
         status: 'queued',
+        ...(goalId ? { reasons: { goalIds: [goalId], independent: false } } : {}),
       })),
     };
   }
@@ -775,9 +1050,17 @@ export function suspendCurrentWork(world: WorldState, actorId: string): Outcome 
       status: 'queued',
     };
     // Later steps that use this step's item follow the restarted step.
-    for (const other of plan.steps)
+    for (const other of plan.steps) {
       if ('itemFromStep' in other.command && other.command.itemFromStep === step.id)
         other.command = { ...other.command, itemFromStep: restartId };
+      if (other.itemFromStep === step.id) {
+        const command = bindResultItem(other.command, restartId);
+        if (command) {
+          other.itemFromStep = restartId;
+          other.command = command;
+        }
+      }
+    }
   }
   plan.revision++;
   actor.agency.suspended = plan;
@@ -797,13 +1080,28 @@ function activityObjectBindings(world: WorldState, plan: ActorPlan): string[] {
   return root ? activityEntityReferences(root, activity.bindings) : [];
 }
 
+export function permitsPlanReasons(
+  reasons: StepReasons | undefined,
+  goals: readonly ActorGoal[],
+  allowPaused = false,
+): boolean {
+  return (
+    !reasons ||
+    reasons.independent ||
+    reasons.goalIds.some((id) =>
+      goals.some(
+        (goal) =>
+          goal.id === id && (goal.status === 'active' || (allowPaused && goal.status === 'paused')),
+      ),
+    )
+  );
+}
+
 /** Shared identity/goal checks for automatic and explicitly chosen return. */
 function suspendedWorkReason(world: WorldState, actorId: string, paused: ActorPlan): string | null {
   const actor = entityGet(world.entities, actorId)!.actor!;
-  // A paused goal only defers dispatch (readyPlanStep); a finished or missing one blocks.
-  const goal = paused.goalId
-    ? actor.agency.goals.find((entry) => entry.id === paused.goalId)
-    : undefined;
+  const next = paused.steps.find((step) => step.status === 'queued');
+  const reasons = next ? next.reasons : paused.activity?.reasons;
   const objects = activityObjectBindings(world, paused);
   const changed = paused.steps.find(
     (step) =>
@@ -811,7 +1109,7 @@ function suspendedWorkReason(world: WorldState, actorId: string, paused: ActorPl
       !('itemFromStep' in step.command) &&
       !actionTargetsCurrent(world, actorId, [step.command], step.targetEpisodes),
   );
-  return paused.goalId && (!goal || (goal.status !== 'active' && goal.status !== 'paused'))
+  return !permitsPlanReasons(reasons, actor.agency.goals, true)
     ? selectedOrdinaryActionRules(world).plan.inactiveGoalReason
     : changed
       ? selectedOrdinaryActionRules(world).plan.changedTargetReason
@@ -1114,14 +1412,16 @@ export function finishPlanAction(
       `${result.message} Completed transfers remain in their actual destination.`,
     );
   }
-  plan!.status = !result.ok
-    ? 'blocked'
-    : (!plan!.activity || !plan!.activity.pending.length) &&
-        // Ending exact consent may cancel only part of a mixed frontier. Those
-        // steps remain unsuccessful history, but cannot keep finished work active.
-        plan!.steps.every((entry) => entry.status === 'completed' || entry.status === 'cancelled')
-      ? 'completed'
-      : 'active';
+  plan!.status = retireReasonlessInvocation(plan!)
+    ? 'cancelled'
+    : !result.ok
+      ? 'blocked'
+      : (!plan!.activity || !plan!.activity.pending.length) &&
+          // Ending exact consent may cancel only part of a mixed frontier. Those
+          // steps remain unsuccessful history, but cannot keep finished work active.
+          plan!.steps.every((entry) => entry.status === 'completed' || entry.status === 'cancelled')
+        ? 'completed'
+        : 'active';
   plan!.revision++;
   actor.agency.revision++;
   // Exact action results already belong to personal memories. The plan retains references,
@@ -1165,13 +1465,9 @@ export function readyPlanStep(world: WorldState, actorId: string): PlanStep | un
     capabilityBlocked(world, entityGet(world.entities, actorId), 'actions')
   )
     return;
-  if (
-    plan.goalId &&
-    !actor.agency.goals.some((goal) => goal.id === plan.goalId && goal.status === 'active')
-  )
-    return;
   const next =
     plan.steps.find((step) => step.status === 'queued') ?? activityFrontier(world, actorId, plan);
+  if (next && !permitsPlanReasons(next.reasons, actor.agency.goals)) return;
   const targetId = next && 'targetId' in next.command ? next.command.targetId : undefined;
   const target = targetId ? entityGet(world.entities, targetId) : undefined;
   const seen = target && supportedPosition(target);
@@ -1244,7 +1540,6 @@ export function validateAgency(world: WorldState): void {
       !Number.isSafeInteger(agency.revision) ||
       agency.revision < 0 ||
       !Array.isArray(agency.goals) ||
-      agency.goals.length > 24 ||
       !Array.isArray(agency.history) ||
       agency.history.length > 32 ||
       'goal' in entity.actor ||
@@ -1293,6 +1588,7 @@ export function validateAgency(world: WorldState): void {
     }
     const ids = new Set<string>();
     for (const goal of agency.goals) {
+      const firstReview = goal.reviewAt ?? goal.timing?.defaultAt;
       if (
         !isSafeRecordId(goal.id) ||
         ids.has(goal.id) ||
@@ -1301,27 +1597,47 @@ export function validateAgency(world: WorldState): void {
         typeof goal.objective !== 'string' ||
         !goal.objective.trim() ||
         goal.objective.length > 500 ||
+        (goal.details !== undefined && (!goal.details || !validGoalDetailsEdit(goal.details))) ||
         !['active', 'paused', 'completed', 'abandoned'].includes(goal.status) ||
         !['creator', 'actor', 'player', 'god'].includes(goal.author) ||
         !isSafeRecordId(goal.sourceId) ||
         !(goal.parentId === null || isSafeRecordId(goal.parentId)) ||
-        !(goal.completion === null || goal.completion === 'actor-declared')
+        !(goal.completion === null || goal.completion === 'actor-declared') ||
+        (goal.reviewWhilePaused !== undefined &&
+          (goal.reviewWhilePaused !== true ||
+            goal.status !== 'paused' ||
+            goal.reviewAt === undefined)) ||
+        (goal.reviewAt !== undefined &&
+          (!Number.isFinite(goal.reviewAt) || goal.reviewAt < 0 || terminal(goal))) ||
+        (goal.timing !== undefined && (!validAdoptedGoalTiming(goal.timing) || terminal(goal))) ||
+        (goal.reviewEverySeconds !== undefined &&
+          (firstReview === undefined ||
+            !Number.isFinite(firstReview + goal.reviewEverySeconds) ||
+            firstReview + goal.reviewEverySeconds <= firstReview)) ||
+        !validDeferredGoalReview(goal, firstReview, world.simTime)
       )
         throw new Error('Invalid saved goal.');
       ids.add(goal.id);
     }
-    if (agency.goals.filter((goal) => !terminal(goal)).length > AGENCY_LIMITS.goals)
-      throw new Error('Too many saved active goals.');
+    const validReasons = (reasons: StepReasons, current = false): boolean =>
+      typeof reasons.independent === 'boolean' &&
+      Array.isArray(reasons.goalIds) &&
+      new Set(reasons.goalIds).size === reasons.goalIds.length &&
+      reasons.goalIds.every((id) => isSafeRecordId(id) && (!current || ids.has(id)));
+    const byId = new Map(agency.goals.map((goal) => [goal.id, goal]));
+    const done = new Set<string>();
     for (const goal of agency.goals) {
-      const parents = new Set([goal.id]);
-      let parentId = goal.parentId;
-      while (parentId) {
-        if (parents.has(parentId)) throw new Error('Cyclic saved goal.');
-        parents.add(parentId);
-        const parent = agency.goals.find((entry) => entry.id === parentId);
-        if (!parent) throw new Error('Missing saved goal parent.');
-        parentId = parent.parentId;
+      const visiting = new Set<string>();
+      let cursor: ActorGoal | undefined = goal;
+      while (cursor && !done.has(cursor.id)) {
+        if (visiting.has(cursor.id)) throw new Error('Cyclic saved goal.');
+        visiting.add(cursor.id);
+        if (!cursor.parentId) break;
+        if (terminal(cursor)) throw new Error('Ended goal has a current parent.');
+        cursor = byId.get(cursor.parentId);
+        if (!cursor || terminal(cursor)) throw new Error('Missing current goal parent.');
       }
+      for (const id of visiting) done.add(id);
     }
     if (
       agency.suspended &&
@@ -1340,14 +1656,17 @@ export function validateAgency(world: WorldState): void {
           !['active', 'blocked', 'completed', 'cancelled'].includes(plan.status) ||
           !Array.isArray(plan.steps) ||
           (!plan.activity && plan.steps.length < 1) ||
-          plan.steps.length > AGENCY_LIMITS.steps ||
-          (plan.goalId && !ids.has(plan.goalId)))
+          (plan.activity?.reasons !== undefined && !validReasons(plan.activity.reasons, true)) ||
+          plan.steps.length > AGENCY_LIMITS.steps)
       )
         throw new Error('Invalid saved plan.');
       if (
         plan &&
         (new Set(plan.steps.map((step) => step.id)).size !== plan.steps.length ||
-          plan.steps.filter((step) => step.status === 'running').length > 1)
+          plan.steps.filter((step) => step.status === 'running').length > 1 ||
+          plan.steps.some(
+            (step) => step.reasons !== undefined && !validReasons(step.reasons, true),
+          ))
       )
         throw new Error('Invalid saved step identities or concurrent work.');
       if (
@@ -1360,14 +1679,23 @@ export function validateAgency(world: WorldState): void {
         )
       )
         throw new Error('Saved pending work requires its installed action support.');
-      if (plan && !validOutputReferences(plan.steps.map((step) => step.command)))
+      if (
+        plan &&
+        (!validOutputReferences(plan.steps.map((step) => step.command)) ||
+          plan.steps.some(
+            (step, at) =>
+              step.itemFromStep !== undefined &&
+              ['queued', 'running', 'blocked'].includes(step.status) &&
+              !plan.steps
+                .slice(0, at)
+                .some(
+                  (prior) =>
+                    prior.id === step.itemFromStep &&
+                    ['cook', 'craft', 'gather'].includes(prior.command.type),
+                ),
+          ))
+      )
         throw new Error('Invalid saved plan output references.');
-      if (plan?.status === 'active' || plan?.status === 'blocked')
-        for (const step of plan.steps)
-          if (step.status === 'queued' || step.status === 'running' || step.status === 'blocked') {
-            validateCombatHelpReference(world, entity.id, step.command);
-            validateCooperationReference(world, entity.id, step.command);
-          }
     }
     for (const step of [
       ...(agency.plan?.steps ?? []),
@@ -1380,6 +1708,12 @@ export function validateAgency(world: WorldState): void {
         (step.targetEpisodes !== undefined && !validActionTargets(step.targetEpisodes)) ||
         !isSafeRecordId(step.id) ||
         !isPlannedCommand(step.command, activityCommandSyntax(world)) ||
+        (step.itemFromStep !== undefined &&
+          (!(step.command.type === 'equip' || step.command.type === 'eat') ||
+            !isSafeRecordId(step.itemFromStep) ||
+            !('itemId' in step.command) ||
+            step.command.itemId !== step.itemFromStep ||
+            step.activityKey !== undefined)) ||
         (step.command.chosenPurpose !== undefined &&
           !validResponsePurpose(step.command.chosenPurpose)) ||
         step.command.id !== step.id ||
@@ -1387,6 +1721,7 @@ export function validateAgency(world: WorldState): void {
         !['queued', 'running', 'completed', 'blocked', 'cancelled'].includes(step.status) ||
         (step.activityKey !== undefined && !isSafeRecordId(step.activityKey)) ||
         (step.status === 'running' && !isSafeRecordId(step.actionId)) ||
+        (step.reasons !== undefined && !validReasons(step.reasons)) ||
         (['completed', 'blocked', 'cancelled'].includes(step.status) &&
           (!step.outcome ||
             typeof step.outcome.ok !== 'boolean' ||
@@ -1536,13 +1871,7 @@ export function isPhysicalCommand(command: Command): boolean {
     !command ||
     !isSafeRecordId(command.id) ||
     !isSafeRecordId(command.actorId) ||
-    (command.humanInitiated !== undefined && command.humanInitiated !== true) ||
-    (command.combatHelpId !== undefined && !isSafeRecordId(command.combatHelpId)) ||
-    (command.cooperation !== undefined &&
-      (!hasRecordFields(command.cooperation, ['id', 'revision']) ||
-        !isSafeRecordId(command.cooperation.id) ||
-        !Number.isSafeInteger(command.cooperation.revision) ||
-        command.cooperation.revision < 1))
+    (command.humanInitiated !== undefined && command.humanInitiated !== true)
   )
     return false;
   if (
@@ -1717,8 +2046,11 @@ export function isPhysicalCommand(command: Command): boolean {
       return (
         isSafeRecordId(command.targetId) &&
         isSafeRecordId(command.attributeId) &&
-        ['request', 'accept', 'decline', 'withdraw', 'feedback'].includes(command.operation) &&
-        (command.operation === 'request' || isSafeRecordId(command.episodeId))
+        (command.operation === 'withdraw'
+          ? isSafeRecordId(command.episodeId) && command.practiceAttemptId === undefined
+          : ['give', 'receive'].includes(command.operation) &&
+            command.episodeId === undefined &&
+            isSafeRecordId(command.practiceAttemptId))
       );
     case 'fish':
       return isSafeRecordId(command.targetId) && isSafeRecordId(command.itemId);
@@ -1808,11 +2140,29 @@ function validOutputReferences(commands: PlannedCommand[]): boolean {
   }
   return true;
 }
+function bindResultItem(command: PlannedCommand, itemId: string): Command | undefined {
+  if ('itemFromStep' in command) return;
+  if (command.type === 'equip' || (command.type === 'eat' && command.sourceId === undefined))
+    return { ...command, itemId };
+}
+
 /** Resolve the receipt, never guess a matching item. Native dispatch rechecks possession and state.
  * docs/architecture.md#actor-agency-foundation
  */
 export function resolvePlanCommand(plan: ActorPlan, step: PlanStep): Command | undefined {
   const command = step.command;
+  if (step.itemFromStep !== undefined) {
+    const at = plan.steps.indexOf(step);
+    if (at < 1) return;
+    const producer = plan.steps.slice(0, at).find((prior) => prior.id === step.itemFromStep);
+    const outputs =
+      producer?.status === 'completed' && producer.outcome?.ok
+        ? producer.outcome.outputs
+        : undefined;
+    return outputs?.length === 1 && outputs[0]!.quantity > 0
+      ? bindResultItem(command, outputs[0]!.itemId)
+      : undefined;
+  }
   if (!('itemFromStep' in command)) return command;
   const producer = plan.steps.find((entry) => entry.id === command.itemFromStep);
   const output = producer?.outcome?.outputs?.find(
@@ -2016,74 +2366,4 @@ export function confirmActionRevision(
         );
   if (result.ok) withdrawAttempt(actor, attemptId);
   return result;
-}
-
-/** Cancel only commands explicitly chosen for these terms. A committed phase detaches
- * from live consent and finishes under its physical owner; no queued continuation survives.
- * docs/projects/first-playable-cooperation-tech-design.md#exact-consent-and-cancellation */
-export function stopCooperativeWork(
-  world: WorldState,
-  actorId: string,
-  binding: import('./cooperation.js').CooperationPurposeBinding,
-): void {
-  const actor = entityGet(world.entities, actorId)?.actor;
-  if (!actor) return;
-  const matches = (command: {
-    type?: string;
-    cooperation?: import('./cooperation.js').CooperationPurposeBinding;
-  }) => command.cooperation?.id === binding.id && command.cooperation.revision === binding.revision;
-  const reason = outcome(
-    false,
-    'cooperation-ended',
-    'This agreed purpose ended. Committed physical effects continue; no further cooperative step is promised.',
-  );
-  const current = actor.action;
-  let resultEvidence: ResultEvidence | undefined;
-  if (current && matches(current)) {
-    const aimed = attackSubject(current);
-    // Refusing to pause an attack does not commit its future blow. Cancel only
-    // this invocation; passing its plan would also stop unrelated attacks.
-    if (
-      ['strike', 'hunt', 'aim', 'shoot-once'].includes(current.type) &&
-      current.strikePhase !== 'recovery' &&
-      aimed !== undefined
-    ) {
-      stopOwnedOffense(world, actorId, aimed.id, aimed.life, {
-        invocationId: current.id,
-      });
-      resultEvidence = endActivity(world, actorId, current.id, reason);
-    } else if (pauseRefusal(world, current)) delete current.cooperation;
-    else {
-      resultEvidence = endActivity(world, actorId, current.id, reason);
-      releaseInvocationResources(world, current.id);
-      actor.action = null;
-      actor.planGeneration++;
-    }
-  }
-  for (const plan of [actor.agency.plan, actor.agency.suspended]) {
-    if (!plan || !['active', 'blocked'].includes(plan.status)) continue;
-    const steps = plan.steps.filter(
-      (step) => ['queued', 'running', 'blocked'].includes(step.status) && matches(step.command),
-    );
-    const ownsExecution = !!plan.activity && matches(plan.activity);
-    if (!steps.length && !ownsExecution) continue;
-    cancelActivityCommands(world, actorId, plan, matches);
-    if (ownsExecution) delete plan.activity!.cooperation;
-    for (const step of steps) {
-      step.status = 'cancelled';
-      step.outcome = { ...reason };
-      if (step.actionId === current?.id && resultEvidence) step.resultEvidence = resultEvidence;
-      else if (step.actionId && step.actionId !== actor.action?.id)
-        step.resultEvidence = endActivity(world, actorId, step.actionId, reason);
-    }
-    if (
-      !plan.steps.some((step) => ['queued', 'running', 'blocked'].includes(step.status)) &&
-      !plan.activity?.pending.length
-    ) {
-      plan.status = 'cancelled';
-      if (plan === actor.agency.suspended) discardSuspended(world, actor, actorId);
-    }
-    plan.revision++;
-    actor.agency.revision++;
-  }
 }

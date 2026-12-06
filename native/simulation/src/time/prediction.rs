@@ -7,7 +7,7 @@ use crate::host::retained_size::{heap_sum, map_storage};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::native_response::{NativeDanger, WanderClock};
 use crate::state::EntityHandle;
-use crate::status::{AttributeRates, AttributeSchema, StatusRateInterval};
+use crate::status::{AttributeRates, StatusRateInterval};
 use crate::values::AttributeValue;
 use indexmap::IndexSet;
 use std::{mem::size_of, sync::Arc};
@@ -32,6 +32,8 @@ impl Bound {
 pub(crate) struct MechanicalForecast {
     pub seconds: f64,
     pub ends_at: Option<f64>,
+    pub(crate) next_personal_review: f64,
+    personal_review_owner: Option<EntityHandle>,
     preparation: Arc<MechanicalPreparation>,
 }
 pub(crate) struct MechanicalPreparation {
@@ -147,9 +149,6 @@ impl MechanicalForecast {
         bound.at(crate::experience::next_sensory_expiry(
             &core.state.experience,
         )?);
-        bound.at(crate::experience::next_commitment_deadline(
-            core.state, budget,
-        )?);
         bound.at(core.state.appraisals.next_deadline());
         bound.at(physical.gifts.next_deadline().unwrap_or(f64::INFINITY));
         bound.at(crate::participation::next_exit_deadline(physical));
@@ -179,6 +178,13 @@ impl MechanicalForecast {
         }
         for interval in &rates {
             immediate |= !interval.periodic.is_empty();
+            if let Some(phase) = interval.nourishment {
+                let actor = physical.entities.get(&interval.entity_id)
+                    .ok_or(ExecutionError::MissingEntity)?;
+                let (profile, state) = read.nourishment(actor).ok_or(ExecutionError::Invariant)?;
+                immediate = true;
+                bound.at(now + profile.next_boundary(state, phase));
+            }
             for rate in &interval.rates {
                 immediate |= installed
                     .attributes
@@ -203,15 +209,22 @@ impl MechanicalForecast {
         }
         // Following needs coherent poses on both ends of the selected
         // interval. Other movement can still use private travel sampling.
-        let follows = || participants.actors().iter().filter(selected)
-            .filter_map(|handle| physical.entities.resolve(*handle))
-            .filter_map(|entity| {
-                let action = entity.actor.as_ref()?.action.as_ref()?;
-                action.follow.as_ref()?;
-                Some((&entity.id, action.target_id.as_ref()?))
-            });
+        let follows = || {
+            participants
+                .actors()
+                .iter()
+                .filter(selected)
+                .filter_map(|handle| physical.entities.resolve(*handle))
+                .filter_map(|entity| {
+                    let action = entity.actor.as_ref()?.action.as_ref()?;
+                    action.follow.as_ref()?;
+                    Some((&entity.id, action.target_id.as_ref()?))
+                })
+        };
         for (follower, target) in follows() {
-            reference_count = reference_count.checked_add(2).ok_or(ExecutionError::Capacity)?;
+            reference_count = reference_count
+                .checked_add(2)
+                .ok_or(ExecutionError::Capacity)?;
             reference_bytes = heap_sum([reference_bytes, follower.len(), target.len()])
                 .ok_or(ExecutionError::Capacity)?;
         }
@@ -307,6 +320,8 @@ impl MechanicalForecast {
                 bound.at(due_at);
             }
         }
+        let mut next_personal_review = f64::INFINITY;
+        let mut personal_review_owner = None;
         let mut private_walkers = IndexSet::with_capacity(participants.actors().len());
         for handle in participants.actors().iter().filter(selected) {
             let entity = physical
@@ -318,6 +333,18 @@ impl MechanicalForecast {
                 continue;
             }
             if entity.has_memory() {
+                if actor.controller == "npc"
+                    && let Some(at) = physical.entities.goal_reader(&entity.id)
+                        .and_then(|read| read.next_review_after(now))
+                        .into_iter()
+                        .chain(crate::plans::thought_reviews::next_after(core.state, entity, now))
+                        .min_by(f64::total_cmp)
+                    && at < next_personal_review
+                {
+                    next_personal_review = at;
+                    personal_review_owner = Some(*handle);
+                }
+
                 bound.at(crate::conditions::next_condition_review(entity));
             }
             if let Some(watch) = actor
@@ -338,10 +365,11 @@ impl MechanicalForecast {
                 .attributes
                 .values()
                 .map(|definition| definition.value())
-                .filter(|definition| {
-                    definition.condition.is_some() || definition.reservoir.is_some()
-                })
             {
+                let bands = read.condition_bands(entity, definition);
+                if bands.is_none() && definition.reservoir.is_none() {
+                    continue;
+                }
                 let Some(AttributeValue::Number(value)) = read.value(&entity.id, &definition.id)?
                 else {
                     continue;
@@ -349,14 +377,13 @@ impl MechanicalForecast {
                 if definition.reservoir.is_some() {
                     return Err(ExecutionError::UnsupportedFamily);
                 }
-                let AttributeSchema::Number { min, max, .. } = definition.schema else {
+                let Some((min, max)) = read.span_range(entity, definition)? else {
                     continue;
                 };
-                if let Some(condition) = &definition.condition {
+                if let Some((bands, recovery_margin)) = bands {
                     let rate = sums.get(&entity.id, &definition.id);
-                    for band in &condition.bands {
-                        for threshold in
-                            [band.below, max.min(band.below + condition.recovery_margin)]
+                    for band in bands {
+                        for threshold in [band.below, max.min(band.below + recovery_margin)]
                         {
                             if !(value == threshold
                                 && ((value == min && rate < 0.0) || (value == max && rate > 0.0)))
@@ -378,9 +405,12 @@ impl MechanicalForecast {
             if action.kind == "status-effect" {
                 continue;
             }
-            if !action.supported_native_action() || action.has_unconverted_fields()
-            {
+            if !action.supported_native_action() || action.has_unconverted_fields() {
                 return Err(ExecutionError::UnsupportedFamily);
+            }
+            if let Some(monitor) = &action.monitor {
+                bound.at(monitor.deadline);
+                continue;
             }
             if action.is_guard() {
                 let guard = action.guard.as_ref().ok_or(ExecutionError::Invariant)?;
@@ -422,10 +452,20 @@ impl MechanicalForecast {
                 }
                 continue;
             }
-            if action.is_coaching(){
-                let Some(l)=action.coaching_episode_id.as_ref().and_then(|id|core.state.physical.coaching.records.get(id))else{return Err(ExecutionError::Invariant.into())};
-                if let Some(start)=l.started_at {if l.settlement.is_none(){bound.at(start+action.total_seconds);}}
-                continue
+            if action.is_coaching() {
+                let Some(l) = action
+                    .coaching_episode_id
+                    .as_ref()
+                    .and_then(|id| core.state.physical.coaching.records.get(id))
+                else {
+                    return Err(ExecutionError::Invariant.into());
+                };
+                if let Some(start) = l.started_at {
+                    if l.settlement.is_none() {
+                        bound.at(start + action.total_seconds);
+                    }
+                }
+                continue;
             }
             if let Some(evasion) = &action.evasion {
                 bound.at(evasion.ends_at);
@@ -441,7 +481,8 @@ impl MechanicalForecast {
                 continue;
             }
             if action.stage == "working" && action.remaining_seconds > 0.0 {
-                bound.limit(action.remaining_seconds);
+                let rate = crate::movement::work_rate::work_rate(core.state, entity, &action.kind)?;
+                bound.limit(action.remaining_seconds / rate);
             }
             if action.stage != "approaching" || action.path.is_empty() {
                 continue;
@@ -495,12 +536,15 @@ impl MechanicalForecast {
                 &mut core.journal.meters,
             )?);
         }
+        bound.at(next_personal_review);
         let seconds = requested.min(epsilon.max(bound.seconds));
         let ends_at = (bound.absolute - now <= seconds).then_some(bound.absolute);
         drop(sums);
         Ok(Self {
             seconds,
             ends_at,
+            next_personal_review,
+            personal_review_owner,
             preparation: Arc::new(MechanicalPreparation {
                 requires_immediate_integration: immediate,
                 rates,
@@ -572,6 +616,14 @@ impl MechanicalForecast {
         changed: &[EntityHandle],
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
+        // Recompute globally only when a selected actor owned the minimum.
+        // Otherwise its old deadline stays valid and local work can add an earlier one.
+        if self
+            .personal_review_owner
+            .is_some_and(|owner| changed.contains(&owner))
+        {
+            return Ok(None);
+        }
         for handle in changed {
             if !self.can_refine(core, *handle)? {
                 return Ok(None);
@@ -695,6 +747,10 @@ impl MechanicalForecast {
         if !(result.seconds < self.seconds) {
             result.seconds = self.seconds;
             result.ends_at = self.ends_at;
+        }
+        if self.next_personal_review <= result.next_personal_review {
+            result.next_personal_review = self.next_personal_review;
+            result.personal_review_owner = self.personal_review_owner;
         }
         Ok(Some(result))
     }

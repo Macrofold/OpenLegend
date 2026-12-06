@@ -149,9 +149,6 @@ pub(super) fn released(
     let Some(locator) = retention.receipt.as_ref() else {
         return Ok(None);
     };
-    if record.header.record_kind.as_deref() == Some("commitment") {
-        return Ok(None);
-    }
     let summary = match record.header.reference.kind {
         PersonalSourceKind::Awareness => crate::narration::native_text(
             &body

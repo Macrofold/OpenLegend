@@ -25,6 +25,14 @@ export interface InitialWorldPreparation {
   /** Trusted selected-opening policy, never serialized into a world or proposal. */
   installAppearanceFamilies?: AppearanceFamilyInstaller;
   accountRoles: Array<{ accountId: string; actorId: string | null; role: 'creator' | 'player' }>;
+  /** The reviewed opening's construction scope. The running host stores it
+   * with operational authority, outside every gameplay save. */
+  constructionScope: 'ordinary' | 'restricted';
+  /** Separately approved family and site for structural exposure on publication. */
+  structuralExposure?: {
+    family: NonNullable<ConstructionPermission['structuralExposure']>['family'];
+    site: ConstructionPermission['site'];
+  };
   constructionSeeds: ConstructionPermission[];
 }
 export interface OpeningReadiness {

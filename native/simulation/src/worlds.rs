@@ -28,15 +28,6 @@ pub(crate) use base_decision_offers::{
     ActivityChoicePolicy as InstalledNpcActivityChoices, ProbeOffer as InstalledNpcProbeOffer,
 };
 
-#[path = "../../../packages/domain/src/worlds/base/native/outings.rs"]
-pub(crate) mod base_outings;
-pub(crate) use base_outings::{
-    MovementTerms as InstalledMovementTerms, MovementTermsKind as InstalledMovementTermsKind,
-    MovementTermsStatus as InstalledMovementTermsStatus,
-    OutingFacts as InstalledOutingFacts, OutingKind as InstalledOutingKind,
-    OutingStatus as InstalledOutingStatus, inspect as inspect_selected_outing,
-};
-
 #[path = "../../../packages/domain/src/worlds/base/native/handover.rs"]
 pub(crate) mod base_handover;
 #[path = "../../../packages/domain/src/worlds/base/native/observed.rs"]
@@ -65,9 +56,6 @@ pub(crate) use base_speech::SpeechAction as InstalledSpeechAction;
 #[path = "../../../packages/domain/src/worlds/base/native/spoken_reference.rs"]
 pub mod base_spoken_reference;
 
-#[path = "../../../packages/domain/src/worlds/base/native/promises.rs"]
-pub(crate) mod base_promises;
-pub(crate) use base_promises::PromiseRules as InstalledPromiseRules;
 #[path = "../../../packages/domain/src/worlds/base/native/appraisals.rs"]
 pub(crate) mod base_appraisals;
 pub(crate) use base_appraisals::EventAppraisalRules as InstalledEventAppraisalRules;

@@ -22,7 +22,7 @@ use openlegend_simulation::{
 };
 use std::{
     borrow::Cow,
-    cmp::Ordering,
+    cmp::Reverse,
     collections::HashMap,
     sync::{Arc, Mutex},
 };
@@ -31,7 +31,7 @@ use tokio::{
     time::Instant,
 };
 
-mod select;
+pub(super) mod select;
 
 pub(crate) struct ScheduleInbox {
     policy: Arc<crate::decision_render::DecisionPolicy>,
@@ -230,6 +230,7 @@ struct ResidentWork {
 #[derive(Clone, Copy)]
 struct WakeTimes {
     inspect_at: f64,
+    personal_review_at: Option<f64>,
     discovery_at: f64,
 }
 
@@ -267,7 +268,8 @@ impl Queue {
             return Ok(());
         }
         if let Some(previous) = self.work.get_mut(actor) {
-            if previous.observed.values != observed.values
+            if previous.observed.physical_life != observed.physical_life
+                || previous.observed.values != observed.values
                 || previous.observed.dependency_token != observed.dependency_token
             {
                 if previous.dirty_since.is_none() {
@@ -279,6 +281,7 @@ impl Queue {
                 previous.observed.urgency = urgency;
                 previous.waiting_for_save = None;
                 previous.waiting_for_cut = None;
+                previous.wake.personal_review_at = None;
             } else if observed.awareness_through > previous.observed.awareness_through {
                 previous.observed.awareness_through = observed.awareness_through;
                 previous.observed.accepted_cut = observed.accepted_cut;
@@ -293,6 +296,7 @@ impl Queue {
                     first_cut: observed.accepted_cut,
                     wake: WakeTimes {
                         inspect_at: f64::INFINITY,
+                        personal_review_at: None,
                         discovery_at: policy.next_discovery_check(observed.at),
                     },
                     observed,
@@ -494,62 +498,50 @@ impl Director {
             queue.dirty.shift_remove_index(0);
         }
 
-        let reserve_bytes = queue
-            .work
-            .len()
-            .checked_mul(2 * std::mem::size_of::<&ResidentWork>())
-            .ok_or(CapacityError)
-            .map_err(RuntimeError::from)?;
-        let _selection = self
-            .game
-            .host
-            .budget()
-            .reserve(reserve_bytes)
-            .map_err(RuntimeError::from)?;
-        let mut ready = queue
-            .work
-            .values()
-            .filter(|work| {
-                work.observed.eligible && (autonomy!=Autonomy::Focal || focal.as_deref()==Some(&work.observed.actor_id))
-                    && participants.as_ref().is_none_or(|selected|selected.allows(&work.observed.actor_id))
-                    && work.waiting_for_cut.is_none_or(|cut| cut <= durable_cut)
-                    && work
-                        .waiting_for_save
-                        .is_none_or(|sequence| sequence <= saved_sequence)
-                    && (work.dirty_since.is_some() || work.wake.inspect_at <= clock.at)
-            })
-            .collect::<Vec<_>>();
         let now = Instant::now();
-        let ages = |work: &ResidentWork| {
-            work.dirty_since
-                .map_or(0, |at| now.saturating_duration_since(at).as_millis())
-        };
-        let priority = |work: &ResidentWork| {
-            work.observed.urgency >= policy.urgent || ages(work) >= policy.aging_ms as u128
-        };
-        ready.sort_by(|a, b| {
-            priority(b)
-                .cmp(&priority(a))
-                .then_with(|| match (a.dirty_since, b.dirty_since) {
-                    (Some(a), Some(b)) => a.cmp(&b),
-                    _ => Ordering::Equal,
-                })
-                .then_with(|| a.order.cmp(&b.order))
-        });
-        let work = ready.into_iter().find(|work| {
-            self.slots
-                .available_for_background(
-                    &work.observed.actor_id,
-                    work.observed.urgency >= policy.urgent,
-                )
-                .unwrap_or(false)
-        });
+        let work = self.slots.with_background_availability(|available| {
+            let mut best = None;
+            for work in queue.work.values_mut() {
+                let actor = &work.observed.actor_id;
+                if !work.observed.eligible
+                    || (autonomy == Autonomy::Focal && focal.as_deref() != Some(actor.as_str()))
+                    || participants.as_ref().is_some_and(|selected| !selected.allows(actor))
+                    || work.waiting_for_cut.is_some_and(|cut| cut > durable_cut)
+                    || work.waiting_for_save.is_some_and(|sequence| sequence > saved_sequence)
+                    || (work.dirty_since.is_none() && work.wake.inspect_at > clock.at)
+                {
+                    continue;
+                }
+                // Game time makes a timer eligible. Monotonic readiness and
+                // the enrollment order still break ties within each rank.
+                let since = *work.dirty_since.get_or_insert(now);
+                let urgent = work.observed.urgency >= policy.urgent;
+                let aged = now.saturating_duration_since(since).as_millis() >= policy.aging_ms as u128;
+                let tier = if urgent || aged {
+                    2
+                } else if work.wake.personal_review_at.is_some_and(|at| at <= clock.at) {
+                    1
+                } else {
+                    0
+                };
+                let rank = (Reverse(tier), since, work.order);
+                if best.as_ref().is_none_or(|(other, _)| rank < *other) && available(actor, urgent) {
+                    best = Some((rank, &*work));
+                }
+            }
+            best.map(|(_, work)| work)
+        })?;
         if let Some(work) = work {
             let actor = work.observed.actor_id.clone();
+            let had_review_hint = work.wake.personal_review_at.is_some();
             if let Some(result) = self.inspect_work(work, policy, inbox, durable_cut).await? {
                 let next = result.waiting_for_cut.is_some() || result.pending && result.advance;
                 queue.acknowledge(&actor, result);
                 return Ok(next);
+            }
+            // A refused inspection must not retain preference from an old read.
+            if had_review_hint && let Some(work) = queue.work.get_mut(&actor) {
+                work.wake.personal_review_at = None;
             }
         }
         Ok(false)
@@ -569,16 +561,24 @@ impl Director {
                 observed.world_id.clone(),
                 observed.generation.clone(),
                 observed.actor_id.clone(),
+                observed.physical_life,
             )
             .await?;
         let actor = observed.actor_id.clone();
         let after = prior.cursor.watermark.unwrap_or(0);
         let weighed = Some(observed.awareness_through);
         let selection = policy.selection;
-        let (trigger, facts) = self
+        let (trigger, facts, prior) = self
             .game
             .world
-            .capture(move |session| session.read_npc_schedule(actor, after, weighed, selection))
+            .capture(move |session| {
+                let reviewed = &prior.cursor.reviewed_goals;
+                let (trigger, facts) = session.read_npc_schedule(
+                    actor, after, weighed, selection, &reviewed.timed, &reviewed.observed,
+                    &reviewed.unsubmitted,
+                )?;
+                Ok((trigger, facts, prior))
+            })
             .await?;
         if !trigger.matches_queue(observed) {
             return Ok(None);
@@ -650,12 +650,19 @@ impl Director {
 
         let mut wake = WakeTimes {
             inspect_at: proposal.next_at,
+            personal_review_at: proposal.personal_review_at,
             discovery_at: work.wake.discovery_at,
         };
         let mut cursor = prior.cursor.clone();
         cursor.fingerprint = Some(proposal.fingerprint.clone());
         cursor.semantic_revision = Some(proposal.semantic_revision.clone());
         cursor.at = now_ms();
+        cursor.reviewed_goals.timed.retain(|id, _| proposal.retained_goal_reviews.timed.binary_search(id).is_ok());
+        cursor.reviewed_goals.observed.retain(|id, _| proposal.retained_goal_reviews.observed.binary_search(id).is_ok());
+        cursor.reviewed_goals.unsubmitted.timed.retain(|id, _| proposal.retained_unsubmitted_reviews.timed.binary_search(id).is_ok());
+        cursor.reviewed_goals.unsubmitted.observed.retain(|id, _| proposal.retained_unsubmitted_reviews.observed.binary_search(id).is_ok());
+        let goal_reviews_changed = prior.reconciled_reviews
+            || cursor.reviewed_goals != prior.cursor.reviewed_goals;
         let world = observed.world_id.clone();
         let generation = observed.generation.clone();
         let actor = observed.actor_id.clone();
@@ -667,6 +674,7 @@ impl Director {
             if advance
                 || cursor.semantic_revision != prior.cursor.semantic_revision
                 || proposal.skipped
+                || goal_reviews_changed
             {
                 if proposal.skipped {
                     cursor.skipped_opportunity = Some(proposal.opportunity);
@@ -724,6 +732,14 @@ impl Director {
         cursor.attempted_opportunity = Some(proposal.opportunity);
         cursor.attempted_job_id = Some(id.clone());
         cursor.review_key = proposal.review_key;
+        let claims_reviews = proposal.review_context.is_some();
+        if let Some(context) = proposal.review_context {
+            cursor.reviewed_goals.pending = Some(crate::store::PendingReviews {
+                job_id: id.clone(),
+                occurrences: proposal.goal_reviews.clone(),
+                context,
+            });
+        }
         let durably_known = self
             .game
             .world
@@ -773,6 +789,7 @@ impl Director {
             read: trigger,
             evidence: proposal.evidence,
             causes: proposal.causes,
+            goal_reviews: proposal.goal_reviews,
             discovery: discovery.clone(),
         };
         self.start_job(async move {
@@ -796,7 +813,9 @@ impl Director {
         Ok(Some(Inspected {
             waiting_for_cut: None,
             wake,
-            pending: proposal.more,
+            // The slot keeps this actor out of active selection until the job
+            // ends. Its release needs one pass to reconcile any review claim.
+            pending: claims_reviews || proposal.more,
             advance: proposal.more && proposal.waiting_for_save.is_none(),
             capacity_at: proposal.capacity_at,
             waiting_for_save: proposal.waiting_for_save,

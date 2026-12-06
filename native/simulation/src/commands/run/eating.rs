@@ -48,6 +48,12 @@ impl CommandCursor {
             Ok(amount) => amount,
             Err(reason) => return self.refuse_eating("not-edible", reason),
         };
+        let profile = if eater.meter.disclosure == "owner" {
+            crate::body::nourishment_profile(&installed, actor).map(|(profile, _)| profile)
+        } else {
+            None
+        };
+        let meaning = crate::body::attribute_meaning(eater.meter, profile);
         let tokens = eater
             .policy
             .narration
@@ -66,7 +72,7 @@ impl CommandCursor {
             4 * actor.name.storage_bytes(),
             4 * eater.policy.narration.len(),
             4 * eater.meter.name.len(),
-            4 * eater.meter.meaning.as_ref().map_or(0, String::len),
+            4 * meaning.map_or(0, str::len),
             4 * eater.meter.id.len(),
             actor_id.len(),
             item_id.len(),
@@ -82,7 +88,8 @@ impl CommandCursor {
         let Some(debits) = core.plan_owned_debits(actor_id, &exact)? else {
             return self.refuse_eating("unavailable", unavailable);
         };
-        if self.options.preview {
+        // A prepared choice checks the exact debit without consuming stock.
+        if self.options.preview || self.preparation_mode.is_some() {
             return self.eating_result(true, "ate", &eater.policy.success_text);
         }
         let before = eater.before;
@@ -192,7 +199,7 @@ impl CommandCursor {
             .get(actor_id)
             .ok_or(ExecutionError::MissingActor)?;
         if let Some(notice) =
-            crate::consumption::notice(&installed, actor, eater.meter, before, after)?
+            crate::consumption::notice(&installed, actor, eater.meter, meaning, before, after)?
         {
             let event = core.stage_event(notice)?;
             self.reserve(event.id.len())?;
@@ -234,7 +241,7 @@ impl CommandCursor {
     ) -> Result<Option<StagedOccurrence>, ExecutionError> {
         self.reserve(code.len() + 4 * text.len())?;
         self.outcome = Some(outcome(ok, code, text));
-        self.phase = if ok && !self.options.preview {
+        self.phase = if ok && !self.options.preview && self.preparation_mode.is_none() {
             Phase::ImmediateResult
         } else {
             Phase::Done

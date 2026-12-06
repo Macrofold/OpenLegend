@@ -1,6 +1,6 @@
 # Sling handling, practice and coaching in the base world
 
-**Selected behavior implemented October 6, 2026; delayed-shot coaching observation still needs the [PC04 repair](../../maintainers/practical-competence.md#pc04--voluntary-coaching), and human appreciation remains unqualified.** This is the first concrete DG14 consumer of the [world-authored character skill specification](../../projects/authored-stats-feature-spec.md). It owns the selected skill, progression, target and coaching rules. The generic action, state, knowledge and permission owners remain authoritative. This is a small addition to an already usable sling, not a required skill tree for the first playable.
+**[PC04](../../maintainers/practical-competence.md#pc04--voluntary-coaching) tracks qualification of independent lesson choices and delayed results. Human appreciation remains unqualified.** This is the first concrete DG14 consumer of the [world-authored character skill specification](../../projects/authored-stats-feature-spec.md). It owns the selected skill, progression, target and coaching rules. The generic action, state, knowledge and permission owners remain authoritative. This is a small addition to an already usable sling, not a required skill tree for the first playable.
 
 ## Why this activity
 
@@ -88,7 +88,7 @@ The player can stop after any shot or choose another explicit shot. Training rem
 
 The first coaching episode has **one already-practiced coach and one willing learner**, with at most one active episode per participant. Both must use the supported person/action capabilities. A public expert title, recipe ownership, eloquent speech, private belief or newly purchased model tier does not establish the coach’s sling-handling skill level.
 
-The participants agree to this episode through ordinary interaction and each actor's actual choice. Agreeing reserves no future attendance. An NPC decides whether to participate from their own circumstances; a human supplies their own choice. Another actor cannot start a lesson on their behalf.
+Arrange instruction through [ordinary conversation](../../features/goals-and-intentions/cooperation.md#gathering-making-teaching-and-building). The coach can observe without a formal invitation. Each person chooses actual feedback separately. Agreeing reserves no future attendance. An NPC decides whether to participate from their own circumstances; a human supplies their own choice. Another actor cannot start a lesson on their behalf.
 
 The agreed episode consists of three observable parts:
 
@@ -96,13 +96,13 @@ The agreed episode consists of three observable parts:
 2. Both deliberately participate in a short contextual **Give/receive sling coaching** activity after that observation. The guided-feedback duration is **30 game seconds**, with ordinary reach/communication and current work restrictions.
 3. Completion records the actual coaching episode once and tells the learner what independent practice remains.
 
-**Current integration gap — October 15, 2026.** These remain the accepted lesson requirements. Since shots gained finite travel, the current bridge marks observation and enables feedback at release, before the coach has witnessed a later hit, miss or obstruction; its installed observation message already claims a visible result. [PC04](../../maintainers/practical-competence.md#pc04--voluntary-coaching) tracks connecting the actual outcome and coach's permitted observation before that feedback becomes eligible. Original October 6 coaching evidence qualified the earlier immediate-outcome implementation and does not establish this changed timing. Independent practice credit correctly remains at release; this audit does not implement the coaching repair or infer an unseen result.
+A coach can select a retained observation of an earlier qualifying shot. Either person can take the first step toward feedback. Starting the feedback requires both people to select the same attempt while they can communicate and participate. The first choice only uses the chooser’s time. Independent practice gets credit at release even when the coach misses the result.
 
 The guided activity supplies mechanically true instruction about this supported method and the permitted observed result. It does not grade a human's prose or require the model to invent a posture error, hidden release timing or wind direction. The action panel can explain the demonstrated rule and remaining requirement without quoting it as words an NPC never said. Any spoken advice remains actual chosen speech under the conversation owner.
 
 Before completion, either person can leave or withdraw. Already released shots still count independently; incomplete observation/feedback supplies no lesson credit. A completed episode remains valid after the pair part and imposes no promise, relationship label, gratitude, payment or ongoing duty. One episode is enough; repeating it with the same or another teacher does not stack.
 
-Declining or withdrawing one's own current episode remains available during a deliberate manual pause, including after stopping earlier work or reopening the saved world. The exact episode and participants must still match, and current control, presence, maintenance and storage safeguards still apply. This permits ending consent; new requests and guided feedback still require a running world and eligible communicating participants. Displayed choices refresh when the episode or pause reason changes. [Full review](../../verification/world-engine-boundaries.md#requested-full-review--october-14-2026).
+Either person can end their own wait or participation during deliberate manual pause, including after reopening. Starting feedback requires a running world and eligible communicating participants. Available choices follow the current work and pause reason.
 
 Current Teach grants recipe knowledge and is not this coaching activity. Teaching how to manufacture a sling does not grant handling proficiency, and coaching handling does not disclose a private sling recipe or teach its manufacture. Knowing a learned hunting sequence remains separate tentative knowledge under the action-experience owner.
 

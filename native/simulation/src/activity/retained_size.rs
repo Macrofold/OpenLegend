@@ -2,7 +2,7 @@
 //! never cloned: the journal retains only a changed record's mutable subtrees.
 
 use super::*;
-use crate::commands::{ActivityOutput, CooperationBinding, NativeCommand, Outcome, PurposeBinding};
+use crate::commands::{ActivityOutput, NativeCommand, Outcome, PurposeBinding};
 use crate::host::retained_size::{heap_record, heap_sum, HeapBytes};
 
 heap_record!(ActivityItemSource {
@@ -111,7 +111,6 @@ heap_record!(ActivityObject {
     definition_version,
     definition_digest
 });
-heap_record!(CooperationBinding { id, revision });
 heap_record!(PurposeBinding {
     definition,
     id,
@@ -123,18 +122,21 @@ heap_record!(PurposeBinding {
 impl HeapBytes for NativeCommand {
     fn heap_bytes(&self) -> Option<usize> {
         match self {
-            Self::Outing {
-                envelope,
-                parameters,
-            } => heap_sum([envelope.heap_bytes()?, parameters.heap_bytes()?]),
             Self::OperateGate { envelope, intent } => heap_sum([
                 envelope.heap_bytes()?, intent.heap_bytes()?,
             ]),
-            Self::PlaceHearth { envelope, definition, site } => heap_sum([
+            Self::ImpactBoundary { envelope, intent, grant } =>
+                heap_sum([envelope.heap_bytes()?, intent.heap_bytes()?, grant.heap_bytes()?]),
+            Self::Construction { envelope, plan } => heap_sum([envelope.heap_bytes()?, plan.heap_bytes()?]),
+            Self::PlaceHearth { envelope, definition, site, review_digest } => heap_sum([
+                review_digest.heap_bytes()?,
                 envelope.heap_bytes()?, definition.heap_bytes()?, site.heap_bytes()?,
             ]),
             Self::Handover { envelope, target_id, gift } =>
                 heap_sum([envelope.heap_bytes()?, target_id.heap_bytes()?, gift.retained_text_bytes()]),
+            Self::Monitor { envelope, category } => {
+                heap_sum([envelope.heap_bytes()?, category.heap_bytes()?])
+            }
             Self::Move {
                 envelope,
                 destination,
@@ -150,6 +152,7 @@ impl HeapBytes for NativeCommand {
                 text,
                 target_id,
                 self_introduction,
+                directions,
                 public_appeal,
                 volume,
                 ..
@@ -158,6 +161,7 @@ impl HeapBytes for NativeCommand {
                 text.heap_bytes()?,
                 target_id.heap_bytes()?,
                 self_introduction.heap_bytes()?,
+                directions.heap_bytes()?,
                 public_appeal.heap_bytes()?,
                 volume.heap_bytes()?,
             ]),
@@ -279,8 +283,8 @@ impl HeapBytes for NativeCommand {
 impl ActivityOccurrence {
     pub(super) fn live_heap_bytes(&self) -> Option<usize> {
         heap_sum([
+            self.monitor_sighting.heap_bytes()?,
             self.stock_resolution.heap_bytes()?,
-            self.cooperation.heap_bytes()?,
             self.attack_execution.heap_bytes()?,
             self.release.heap_bytes()?,
             self.id.heap_bytes()?,

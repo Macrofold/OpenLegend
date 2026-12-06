@@ -70,13 +70,7 @@ export function accountClass(entry: ExperienceEntry): ExperienceAccountClass {
     speech.segments.some((segment) => segment.kind === 'heard')
   )
     return 'speech';
-  if (
-    (entry.source === 'memory' &&
-      (entry.value.obligation?.status === 'active' ||
-        (entry.value.kind === 'commitment' && !entry.value.resolved))) ||
-    entry.value.retention?.required
-  )
-    return 'required';
+  if (entry.value.retention?.required) return 'required';
   return 'optional';
 }
 
@@ -235,13 +229,7 @@ export function experienceRetentionDue(world: WorldState, entry: ExperienceEntry
     return entry.value.impression.weakened
       ? entry.value.impression.expiresAt
       : Math.min(entry.value.impression.weakenAt, entry.value.impression.expiresAt);
-  if (
-    accountClass(entry) === 'speech' ||
-    (entry.source === 'memory' &&
-      (entry.value.obligation?.status === 'active' ||
-        (entry.value.kind === 'commitment' && !entry.value.resolved)))
-  )
-    return null;
+  if (accountClass(entry) === 'speech') return null;
   const at = entry.source === 'summary' ? entry.value.to : entry.value.at;
   return (
     at +
@@ -341,7 +329,6 @@ export function createRememberedImpression(
   if (
     record.retention?.afterRelease !== 'impression' ||
     !provenance.length ||
-    record.kind === 'commitment' ||
     record.kind === 'impression'
   )
     return;

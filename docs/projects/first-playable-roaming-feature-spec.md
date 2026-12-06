@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                                     | Last updated |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Animals feed, hunt and regroup in Main; support-loss/save checks pass, with independent human travel, combined performance and player evidence open. | 2026-10-22   |
+| In progress | Animals feed, hunt and regroup in Main; support-loss/save checks pass, with independent human travel, combined performance and player evidence open. | 2026-12-03   |
 
 ## Player experience and scope
 
@@ -20,15 +20,15 @@ The [fun synthesis](../../archive/02-research/game-inspiration/essays/what-actua
 
 ## Complete journeys
 
-| Situation                  | Player/character choices and actual result                                                                                                     | Later consequence and acceptance requirement                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Gather near feeding prey   | Observe, approach, leave, hunt with a known tool or invent a supported alternative; the animal uses actual sight and physical escape           | No guaranteed hit or loot. Actual remains, food and material can support another activity                                               |
-| Meet wolves after dusk     | Read posture and approaches; keep distance, seek willing company, use actual cover, attack or leave                                            | Wolves may abandon, feed elsewhere or fail a route. A hit can cause their ordinary escape; it never guarantees a pack fight             |
-| Close a camp gate          | Use the reachable handle/bar; actual geometry prevents entry and alters sight/projectile contact                                               | Animals cannot operate the gate. A gap, unfinished panel or player opening provides real access; no invisible safe zone                 |
-| Recover from a poor outing | Retreat, treat injury, continue after death under the existing rules, retrieve real belongings or choose a different trip                      | Actual loss, scars, food and animal deaths persist; no staged reset to ensure the next encounter                                        |
-| Kest needs supplies        | Kest independently selects owned stock, travel, gathering, asking or another supported option; Orin independently chooses whether to accompany | Trace real chosen purpose, evidence, route and discovery; no hidden player location or fixed raid day                                   |
-| A roaming person sees camp | Observe, speak, offer exchange, request access, keep going, withdraw or independently attack through ordinary authority                        | Camp discovery is an actual event. Different legitimate outcomes are acceptable; forcing a fight to satisfy a fixture is not            |
-| Speech during danger       | Actual audible speech reaches eligible listeners through SPK; its addressee does not exclude overhearers                                       | The recipient can refuse, misunderstand or reconsider. A ceasefire is exact supported assent, not a speech keyword that disables damage |
+| Situation                  | Player/character choices and actual result                                                                                                     | Later consequence and acceptance requirement                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gather near feeding prey   | Observe, approach, leave, hunt with a known tool or invent a supported alternative; the animal uses actual sight and physical escape           | No guaranteed hit or loot. Actual remains, food and material can support another activity                                                          |
+| Meet wolves after dusk     | Read posture and approaches; keep distance, seek willing company, use actual cover, attack or leave                                            | Wolves may abandon, feed elsewhere or fail a route. A hit can cause their ordinary escape; it never guarantees a pack fight                        |
+| Close a camp gate          | Use the reachable handle/bar; actual geometry prevents entry and alters sight/projectile contact                                               | Animals cannot operate the gate. A gap, unfinished panel or player opening provides real access; no invisible safe zone                            |
+| Recover from a poor outing | Retreat, treat injury, continue after death under the existing rules, retrieve real belongings or choose a different trip                      | Actual loss, scars, food and animal deaths persist; no staged reset to ensure the next encounter                                                   |
+| Kest needs supplies        | Kest independently selects owned stock, travel, gathering, asking or another supported option; Orin independently chooses whether to accompany | Trace real chosen purpose, evidence, route and discovery; no hidden player location or fixed raid day                                              |
+| A roaming person sees camp | Observe, speak, offer exchange, request access, keep going, withdraw or independently attack through ordinary authority                        | Camp discovery is an actual event. Different legitimate outcomes are acceptable; forcing a fight to satisfy a fixture is not                       |
+| Speech during danger       | Actual audible speech reaches eligible listeners through SPK; its addressee does not exclude overhearers                                       | The recipient can refuse, misunderstand or reconsider. People can choose restraint after a truce. Words alone cannot stop ongoing physical effects |
 
 ## Required player information
 

@@ -27,6 +27,30 @@ pub struct NpcScheduleCause<'a> {
     generation: u64,
 }
 
+pub struct RuntimeNpcRelationNotice<'a>(&'a crate::reception::CapturedRelationNotice);
+
+impl RuntimeNpcRelationNotice<'_> {
+    pub fn family(&self) -> crate::attention::AttentionRelationFamily {
+        self.0.family
+    }
+
+    pub fn noticed_at(&self) -> f64 {
+        self.0.at
+    }
+
+    pub fn anchor_is_self(&self) -> bool {
+        self.0.anchor_track.is_none()
+    }
+
+    pub fn matches_anchor(&self, body: &RuntimeNpcPresentedBody<'_>) -> bool {
+        self.0.anchor_track.as_deref().is_some_and(|track| body.track == Some(track))
+    }
+
+    pub fn matches_other_body(&self, body: &RuntimeNpcPresentedBody<'_>) -> bool {
+        self.0.other_body_track.as_deref().is_some_and(|track| body.track == Some(track))
+    }
+}
+
 impl RuntimeNpcTrigger {
     /// The inspected cut must carry the same exact inputs as the queued wake.
     pub fn matches_queue(&self, queued: &NpcQueueInputs) -> bool {
@@ -44,6 +68,18 @@ impl RuntimeNpcTrigger {
                 generation: cause.generation,
             })
     }
+
+    /// Borrow one selected native observation for the same receiving life and
+    /// privacy cut. The notice has no ability to issue a body reference.
+    pub fn observed_relation<'a>(
+        &'a self,
+        ordinal: usize,
+        decision: &RuntimeNpcRead,
+    ) -> Option<RuntimeNpcRelationNotice<'a>> {
+        self.read
+            .observed_relation_for(ordinal, &decision.read.perception)
+            .map(RuntimeNpcRelationNotice)
+    }
 }
 
 impl NativeWorldSession {
@@ -56,6 +92,9 @@ impl NativeWorldSession {
         after_sequence: u64,
         weighed_through: Option<u64>,
         selection: RuntimeNpcIntakeSelection,
+        reviewed: &std::collections::BTreeMap<String, f64>,
+        observed_reviews: &std::collections::BTreeMap<String, String>,
+        unsubmitted: &ScheduleReviewMarks,
     ) -> Result<(RuntimeNpcTrigger, NpcScheduleFacts), RuntimeError> {
         self.require_active()?;
         if after_sequence > crate::identity::MAX_SAFE_INTEGER
@@ -71,9 +110,12 @@ impl NativeWorldSession {
             selection,
             schedule_through: Some(self.session.durable_identity_through()),
         };
-        let (read, facts) =
+        let (read, mut facts) =
             crate::capture::npc_intake::capture_schedule(state, request, &self.budget)
                 .map_err(|error| session_failure(error.into()))?;
+        let goals = state.physical.entities.goal_reader(&facts.actor_id)
+            .ok_or_else(|| failure("Character unavailable."))?;
+        facts.select_goal_reviews(state, goals, reviewed, observed_reviews, unsubmitted).map_err(failure)?;
         Ok((RuntimeNpcTrigger { read }, facts))
     }
 

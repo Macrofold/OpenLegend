@@ -206,8 +206,14 @@ pub(crate) struct TerminalInference<'a> {
     pub provider_reported_micro_usd: Option<u64>,
     pub model_revision: Option<&'a str>,
     pub reason: Option<&'a str>,
+    pub provider_refusal: Option<ProviderRefusal>,
     pub deployment: Option<(uuid::Uuid, uuid::Uuid)>,
     pub fixed_fee_attribution: bool,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ProviderRefusal {
+    pub http_status: Option<u16>,
 }
 
 #[derive(Deserialize)]
@@ -237,6 +243,8 @@ struct Inference<'a> {
     cost_attribution: Option<&'a RawValue>,
     #[serde(borrow)]
     model_revision: Option<&'a RawValue>,
+    #[serde(borrow)]
+    provider_error: Option<&'a RawValue>,
     #[serde(borrow)]
     reason_code: Option<&'a RawValue>,
 }
@@ -295,6 +303,24 @@ fn terminal<'a>(
         usage.is_some(),
         run_charge,
     );
+    let reason = inference
+        .reason_code
+        .and_then(wire_str)
+        .filter(|value| valid_reference(value, 128));
+    // The outer HTTP success can carry a Run whose provider rejected the request.
+    let provider_refusal = (!uncertain
+        && status == RunStatus::Failed
+        && outcome == InferenceOutcome::Failed
+        && provider_outcome == ProviderOutcome::Responded
+        && reason == Some("decision_provider_failed"))
+    .then(|| {
+        let http_status = inference
+            .provider_error
+            .and_then(|raw| serde_json::from_str::<ProviderRefusal>(raw.get()).ok())
+            .and_then(|refusal| refusal.http_status)
+            .filter(|status| (400..600).contains(status));
+        ProviderRefusal { http_status }
+    });
     Ok(TerminalInference {
         status,
         outcome,
@@ -318,10 +344,8 @@ fn terminal<'a>(
                     c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b':' | b'/' | b'-')
                 })
         }),
-        reason: inference
-            .reason_code
-            .and_then(wire_str)
-            .filter(|value| valid_reference(value, 128)),
+        reason,
+        provider_refusal,
         deployment,
         fixed_fee_attribution: attributed,
     })

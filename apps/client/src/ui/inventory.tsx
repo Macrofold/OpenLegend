@@ -33,9 +33,13 @@ import { InventoryCollection, type InventorySide } from './inventory-collection'
 import { InventoryHistory, MergeTargets } from './inventory-details';
 import { InventoryQuantity, exactQuantity } from './inventory-controls';
 import { InventoryOffer } from './inventory-offer';
-import { ItemTrade, type TradeNegotiationTarget } from './item-trade';
+import { ItemTrade, tradeLotFromInventory, type TradeNegotiationTarget } from './item-trade';
 import { useInventoryCollection } from './use-inventory-collection';
-import { useInventoryCommand, type InventoryCommandRecovery } from './use-inventory-command';
+import {
+  useInventoryCommand,
+  type InventoryCommandOperations,
+  type InventoryCommandRecovery,
+} from './use-inventory-command';
 import './inventory.css';
 import { inventoryPresentation, type InventoryPresentation } from './inventory-presentation';
 import { BagWindow } from './bag-window';
@@ -56,6 +60,7 @@ type InventoryProps = {
   onNegotiationTarget?(target: TradeNegotiationTarget, clear?: boolean): void;
   tradeCommand(action: ActionOption, tradeScope: string): Promise<ApiResult>;
   tradeRecovery: InventoryCommandRecovery;
+  tradeEndingRecovery: InventoryCommandOperations;
   tradeRequestKey?: string;
   view: GameView;
   addItem(): void;
@@ -244,6 +249,7 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
   onNegotiationTarget,
   tradeCommand,
   tradeRecovery,
+  tradeEndingRecovery,
   tradeRequestKey,
   scope,
   displayOwner,
@@ -514,13 +520,9 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
   const busy = !!operations.pending || ownerBusy;
   // After choosing a person, trading owns its current stock/proposal reads. The
   // original Give source is only a hint, not a continued external-container grant.
-  const canTrade =
-    workspaceVisible &&
-    connected &&
-    view.player.canUseInventory &&
-    !!view.access?.controlling &&
-    view.access.scope === scope &&
-    !busy;
+  const canReadTrade =
+    workspaceVisible && connected && !!view.access?.controlling && view.access.scope === scope;
+  const canTrade = canReadTrade && view.player.canUseInventory && !busy;
   const canAct =
     workspaceVisible &&
     connected &&
@@ -1263,7 +1265,11 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
               void operations.check();
             }}
           >
-            {operations.pending.request ? 'Check result' : 'Read retained request'}
+            {operations.pending.accepted
+              ? 'Check save'
+              : operations.pending.request
+                ? 'Check result'
+                : 'Read retained request'}
           </Button>
           <p className="ol-caption">
             Checking reads the existing result. It never sends the action again.
@@ -1559,6 +1565,7 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
                   view={view}
                   onNegotiationTarget={onNegotiationTarget}
                   recovery={tradeRecovery}
+                  endingRecovery={tradeEndingRecovery}
                   inventoryRequestKeys={[
                     inventoryCommandStorageKey(
                       view.access?.commandRecoveryScope,
@@ -1568,29 +1575,12 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
                     ),
                     tradeRequestKey,
                   ].filter((key): key is string => !!key)}
-                  connected={canTrade}
+                  connected={canReadTrade}
+                  inventoryBusy={busy}
                   command={(action) => send(action, selection.side, currentTrade.scope)}
                   initialQuantity={amountDraft.value}
-                  selected={
-                    draftStale
-                      ? undefined
-                      : {
-                          id: amountDraft.item.id,
-                          art: amountDraft.item.art,
-                          icon: amountDraft.item.icon,
-                          name: amountDraft.item.name,
-                          label: amountDraft.item.name,
-                          description: amountDraft.item.description,
-                          quantity:
-                            amountDraft.item.group?.representativeAvailableQuantity ??
-                            amountDraft.item.availableQuantity ??
-                            amountDraft.item.quantity,
-                          revision: amountDraft.item.revision,
-                          placementRevision: amountDraft.item.placementRevision,
-                          contentsRevision: amountDraft.item.container?.revision,
-                          whole: !!amountDraft.item.container || !!amountDraft.item.individual,
-                        }
-                  }
+                  ownItemId={amountDraft.item.id}
+                  selected={draftStale ? undefined : tradeLotFromInventory(amountDraft.item)}
                   onClose={() => closeDetail()}
                   onChooseRecipient={() =>
                     setAmountDraft({ ...amountDraft, recipientId: undefined })
@@ -1922,6 +1912,10 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
                             );
                           })}
                         </div>
+                        {selectedContainer?.propertyNotice && (
+                          <p>{selectedContainer.propertyNotice}</p>
+                        )}
+                        {item.propertyNotice && <p>{item.propertyNotice}</p>}
                         <details open={!selection.actions}>
                           <summary>Known details</summary>
                           <p>{item.description}</p>

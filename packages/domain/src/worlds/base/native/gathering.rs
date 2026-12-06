@@ -58,16 +58,13 @@ pub fn catalogue_facts(
     material: &JsText,
     target: &JsText,
 ) -> [(&'static str, JsText); 3] {
-    let duration = if work_seconds < 60. {
-        WORDS
-            .menu_time_seconds
-            .replace("{time}", &work_seconds.to_string())
+    let (duration, unit) = if work_seconds < 60. {
+        (work_seconds, &WORDS.menu_time_seconds)
     } else {
-        let text = crate::worlds::activity_display::tenth(work_seconds / 60.);
-        WORDS
-            .menu_time_minutes
-            .replace("{time}", text.strip_suffix(".0").unwrap_or(&text))
+        (work_seconds / 60.0, &WORDS.menu_time_minutes)
     };
+    let text = crate::worlds::activity_display::tenth(duration);
+    let duration = unit.replace("{time}", text.strip_suffix(".0").unwrap_or(&text));
     let amount = format!("{yield_units} ");
     [
         ("Target", target.clone()),

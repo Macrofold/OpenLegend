@@ -23,38 +23,84 @@ pub(crate) struct SingleInvoke<'a> {
     pub args: &'a IndexMap<String, SqlCell>,
 }
 
+/// Families with a native single-step binding. Their exact installed
+/// arguments and activity ownership are checked by the frontier.
+pub(crate) fn supports_single_invoke_command(command: &NativeCommand) -> bool {
+    matches!(command, NativeCommand::Move { .. } | NativeCommand::Monitor { .. })
+}
+
+/// Only these single-argument leaves have both a command owner and a saved-frontier matcher.
+#[derive(Clone, Copy, serde::Serialize)]
+#[serde(untagged)]
+pub(super) enum SingleArgument<'a> {
+    Movement { destination: &'a SqlCell },
+    Monitor { category: &'a str },
+}
+
+impl SingleArgument<'_> {
+    pub(super) fn matches(self, command: &NativeCommand) -> bool {
+        match (self, command) {
+            (Self::Movement { destination }, NativeCommand::Move { destination: actual, .. }) => {
+                actual.matches_cell(destination)
+            }
+            (Self::Monitor { category }, NativeCommand::Monitor { category: actual, .. }) => {
+                actual == category
+            }
+            _ => false,
+        }
+    }
+}
+
 impl<'a> SingleInvoke<'a> {
-    /// Resolve the sole authored movement argument against the selected work
-    /// rules. New requests, command binding and cold validation share this read.
-    pub(crate) fn movement_point(
+    /// Resolve the one authored argument against the installed world. Initial
+    /// requests, command binding and cold validation share this read.
+    pub(super) fn argument(
         &self,
         world: &crate::simulation::InstalledWorld,
-    ) -> Result<&'a SqlCell, ExecutionError> {
-        if !world
+    ) -> Result<SingleArgument<'a>, ExecutionError> {
+        if self.args.len() != 1 || self.execution.bindings.object_len() != Some(1) {
+            return Err(unsupported());
+        }
+        let argument = if self.family == "monitor" {
+            "category"
+        } else if world
             .ordinary_actions
             .value()
             .plan
             .supports_requested_movement(self.family)
-            || self.args.len() != 1
-            || self.execution.bindings.object_len() != Some(1)
         {
+            "destination"
+        } else {
             return Err(unsupported());
-        }
+        };
         let role = self
             .args
-            .get("destination")
+            .get(argument)
             .filter(|argument| argument.object_len() == Some(1))
             .and_then(|argument| argument.get("role"))
             .and_then(SqlCell::as_text)
             .filter(|role| crate::values::is_safe_record_text(role))
             .ok_or_else(unsupported)?;
-        let point = self
+        let value = self
             .execution
             .bindings
             .get_text(role)
             .ok_or_else(unsupported)?;
-        super::point(point, true).map_err(|_| unsupported())?;
-        Ok(point)
+        if self.family == "monitor" {
+            let category = value.as_str().ok_or_else(unsupported)?;
+            if role.as_unicode() != Some("category")
+                || crate::commands::monitor_category(world, category).is_none()
+            {
+                return Err(unsupported());
+            }
+            return Ok(SingleArgument::Monitor { category });
+        }
+        super::point(value, true).map_err(|_| unsupported())?;
+        Ok(SingleArgument::Movement { destination: value })
+    }
+
+    fn supports(&self, command: &NativeCommand) -> bool {
+        self.family == command.kind() && supports_single_invoke_command(command)
     }
 }
 
@@ -77,15 +123,14 @@ pub(crate) fn validate_installed_activity(
         return validate_saved_learned_plan(state, plan, execution, actor);
     }
     let invocation = execution.single_invoke()?;
-    invocation.movement_point(&state.installed)?;
-    if execution.cooperation.is_some() || execution.combat_help_id.is_some() {
-        return Err(unsupported());
-    }
+    let argument = invocation.argument(&state.installed)?;
     if plan
         .steps
         .iter()
         .filter(|step| step.activity_key.is_some())
-        .any(|step| !command_matches(&invocation, plan, actor, &step.command, execution.serial))
+        .any(|step| {
+            !command_matches(&invocation, argument, plan, actor, &step.command, execution.serial)
+        })
     {
         return Err(unsupported());
     }
@@ -118,7 +163,7 @@ pub(crate) fn require_supported_activity(plan: &ActorPlan) -> Result<(), Executi
         let invocation = execution.single_invoke()?;
         if plan.steps.iter().any(|step| {
             step.activity_key.as_ref().is_some_and(|key| {
-                key != invocation.key || !matches!(step.command, NativeCommand::Move { .. })
+                key != invocation.key || !invocation.supports(&step.command)
             })
         }) {
             return Err(unsupported());
@@ -136,7 +181,8 @@ impl ActivityExecution {
         let nodes=self.request.as_ref().and_then(|r|r.root.get("children")).and_then(SqlCell::as_array).ok_or_else(unsupported)?;
         let used=usize::try_from(self.serial).map_err(|_|unsupported())?;
         if used>nodes.len() || self.processed!=self.serial+1 ||
-            (!matches!(plan.status,PlanStatus::Completed|PlanStatus::Cancelled) &&
+            (!matches!(plan.status,PlanStatus::Completed|PlanStatus::Cancelled)
+             && !(self.lost_all_reasons() && self.pending.is_empty()) &&
              (nodes.len()-used!=self.pending.len() || self.pending.iter().rev().zip(&nodes[used..]).any(|(frame,node)| &frame.node!=node || frame.iteration!=0 || frame.started_at.is_some()))) {return Err(unsupported());}
         for step in plan.steps.iter().filter(|s|s.activity_key.is_some()){
             let serial=command_serial(plan,&step.command).filter(|s|*s>0 && *s<=self.serial).ok_or_else(unsupported)?;
@@ -153,8 +199,6 @@ impl ActivityExecution {
         if self.method_id.is_none()
             || self.request.is_some()
             || self.control.is_some()
-            || self.cooperation.is_some()
-            || self.combat_help_id.is_some()
             || self.human_initiated.is_some()
             || self.completed_units.is_some()
             || self.attempts.is_some()
@@ -185,6 +229,14 @@ impl ActivityExecution {
                     .ok_or_else(unsupported)
             })
             .transpose()
+    }
+
+    pub(crate) fn pending_output_missing(
+        &self, world: &crate::simulation::InstalledWorld,
+    ) -> Result<bool, ExecutionError> {
+        if self.method_id.is_none() { return Ok(false); }
+        Ok(matches!(self.pending_learned(world)?,
+            Some(crate::activity::LearnedLeaf::Consume(step)) if step.product(&self.outputs).is_none()))
     }
 
     pub(crate) fn learned_source_current(
@@ -233,8 +285,10 @@ impl ActivityExecution {
             let leaf = self.pending_learned(world)?.ok_or_else(unsupported)?;
             return Ok(self.matches_learned(plan, actor, command, serial, &leaf));
         }
+        let invocation = self.single_invoke()?;
         Ok(command_matches(
-            &self.single_invoke()?,
+            &invocation,
+            invocation.argument(world)?,
             plan,
             actor,
             command,
@@ -356,30 +410,14 @@ impl ActivityExecution {
 
 fn command_matches(
     invocation: &SingleInvoke<'_>,
+    argument: SingleArgument<'_>,
     plan: &ActorPlan,
     actor: &str,
     command: &NativeCommand,
     serial: u64,
 ) -> bool {
-    let NativeCommand::Move {
-        envelope,
-        destination,
-    } = command
-    else {
-        return false;
-    };
-    let Some(role) = invocation
-        .args
-        .get("destination")
-        .and_then(|value| value.get("role"))
-        .and_then(SqlCell::as_text)
-    else {
-        return false;
-    };
-    let Some(point) = invocation.execution.bindings.get_text(role) else {
-        return false;
-    };
-    invocation.args.len() == 1
+    let envelope = command.envelope();
+    argument.matches(command)
         && invocation.family == command.kind()
         && command_serial(plan, command) == Some(serial)
         && envelope.actor_id == actor
@@ -391,10 +429,7 @@ fn command_matches(
                 .as_ref()
                 .unwrap()
                 .chosen_purpose
-        && envelope.cooperation == invocation.execution.cooperation
-        && envelope.combat_help_id == invocation.execution.combat_help_id
         && envelope.human_initiated == invocation.execution.human_initiated
-        && destination.matches_cell(point)
 }
 
 fn command_serial(plan: &ActorPlan, command: &NativeCommand) -> Option<u64> {
@@ -429,8 +464,10 @@ fn validate_saved_learned_plan(
     let pending = children.get(serial..).ok_or_else(unsupported)?;
     let archived =
         usize::try_from(execution.archived_steps.unwrap_or(0)).map_err(|_| unsupported())?;
-    if (plan.status != PlanStatus::Cancelled || !execution.pending.is_empty())
-        && (pending.len() != execution.pending.len()
+    let retained = || plan.steps.iter().filter(|step| step.activity_key.is_some());
+    let retired = execution.pending.is_empty()
+        && (execution.lost_all_reasons() || plan.status == PlanStatus::Cancelled);
+    if !retired && (pending.len() != execution.pending.len()
             || pending
                 .iter()
                 .rev()
@@ -439,9 +476,9 @@ fn validate_saved_learned_plan(
                     *node != frame.node || frame.iteration != 0 || frame.started_at.is_some()
                 }))
         || execution.processed != execution.serial + 1
-        || archived.checked_add(plan.steps.len()) != Some(serial)
-        || (plan.status == PlanStatus::Completed && !pending.is_empty())
-        || plan.steps.iter().enumerate().any(|(index, step)| {
+        || archived.checked_add(retained().count()) != Some(serial)
+        || (plan.status == PlanStatus::Completed && !pending.is_empty() && !retired)
+        || retained().enumerate().any(|(index, step)| {
             let position = archived + index;
             let Some(leaf) = method.leaf(&children[position], &execution.bindings, &state.installed) else {
                 return true;
@@ -515,6 +552,8 @@ pub(crate) fn append_invoke(
         .filter(|n| *n <= core.state.activity.limits.expanded_work)
         .ok_or(ExecutionError::UnsupportedFamily)?;
     if current.status != PlanStatus::Active
+        || execution.reasons.as_ref().is_some_and(|reason|
+            !core.state.physical.entities.goal_reader(actor).is_some_and(|goals| reason.permits(goals, false)))
         || maximum == 0
         || current.steps.len() > maximum
         || current
@@ -530,7 +569,7 @@ pub(crate) fn append_invoke(
         return Err(unsupported());
     }
     let archive = current.steps.len() == maximum;
-    let archived_steps = if archive {
+    let archived_steps = if archive && current.steps[0].activity_key.is_some() {
         Some(
             execution
                 .archived_steps
@@ -565,6 +604,7 @@ pub(crate) fn append_invoke(
         .heap_bytes()
         .and_then(|n| n.checked_add(command.envelope().id.len()))
         .and_then(|n| n.checked_add(key.heap_bytes()?.checked_mul(2)?))
+        .and_then(|n| n.checked_add(execution.reasons.heap_bytes()?))
         .and_then(|n| {
             n.checked_add(if archive {
                 0
@@ -582,9 +622,10 @@ pub(crate) fn append_invoke(
         })
         .ok_or(ExecutionError::Capacity)?;
     core.physical().reserve_plan_growth(growth)?;
-    let (key, next_history) = {
+    let (key, reasons, next_history) = {
         let current = plan(core, actor)?;
-        let key = current.activity.as_ref().unwrap().required_pending_key()?;
+        let execution = current.activity.as_ref().ok_or_else(unsupported)?;
+        let key = execution.required_pending_key()?;
         let next_history = if archive {
             let history = &core
                 .state
@@ -609,7 +650,7 @@ pub(crate) fn append_invoke(
         } else {
             None
         };
-        (key.clone(), next_history)
+        (key.clone(), execution.reasons.clone(), next_history)
     };
     if let Some(history) = next_history {
         core.physical().replace_plan_history(actor, history)?;
@@ -628,10 +669,12 @@ pub(crate) fn append_invoke(
     }
     let id = command.envelope().id.clone();
     current.steps.push(PlanStep {
+        reasons,
         watch: None,
         activity_key: Some(key.clone()),
         id,
         command,
+        item_from_step: None,
         target_episodes: Some(IndexMap::new()),
         status: StepStatus::Queued,
         action_id: None,
@@ -667,7 +710,7 @@ pub(crate) fn record_single_result(
     let invocation = execution.single_invoke()?;
     if step.status != StepStatus::Running
         || step.activity_key.as_ref() != Some(invocation.key)
-        || !matches!(step.command, NativeCommand::Move { .. })
+        || !invocation.supports(&step.command)
         || result
             .outputs
             .as_ref()
@@ -679,7 +722,7 @@ pub(crate) fn record_single_result(
         .map_err(|_| ExecutionError::Invariant)?
         .checked_add(5)
         .ok_or(ExecutionError::Capacity)?;
-    // One declared Move key replaces only its own actual empty output entry.
+    // A single leaf replaces only its own actual empty output entry.
     // Cover the member vector, chosen backing, exact-key derived encoding and
     // temporary scalar quote before constructing the replacement.
     let growth = map_storage::<String, SqlCell>(1)
@@ -711,7 +754,7 @@ pub(crate) fn record_single_result(
         .as_mut()
         .and_then(|p| p.activity.as_mut())
         .ok_or(ExecutionError::Invariant)?;
-    // Present empty is the actual Move result, distinct from an absent entry.
+    // Present empty marks a finished leaf, distinct from an absent entry.
     execution.outputs = outputs;
     if !result.ok {
         execution.reason = Some(result.message.clone());

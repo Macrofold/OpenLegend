@@ -197,6 +197,9 @@ export function coverLayersExceeded(
 
 /** Protected lowered pieces remain actual direct pile contents, with no second ledger. */
 export function loweredAssemblyMaterials(world: WorldState, rootId: string): string[] {
+  const assembly = entityGet(world.entities, rootId)?.assembly;
+  if (assembly?.implementation === 'grounded-panel-boundary')
+    return [...(assembly.loweredIds ?? [])];
   return worldRootEntities(world, true)
     .filter((root) => root.kind === 'item-pile')
     .flatMap((root) => [...directChildIds(world, root.id)])

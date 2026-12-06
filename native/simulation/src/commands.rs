@@ -13,11 +13,8 @@ mod encoding;
 pub(crate) mod guard_input;
 mod encounter_input;
 use encoding::CommandEncoding;
-mod outings_input;
 pub(crate) mod ranged_input;
 pub(crate) use ranged_input::RangedIntent;
-pub(crate) use outings_input::OutingParameters;
-pub use outings_input::{PlayerTravelDestination, PlayerTravelIntent};
 
 pub(crate) mod invocation;
 mod preparation;
@@ -54,13 +51,6 @@ pub(crate) use display::*;
 mod run;
 pub(crate) use run::*;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct CooperationBinding {
-    pub id: String,
-    #[serde(deserialize_with = "deserialize_safe_integer")]
-    pub revision: u64,
-}
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct PurposeBinding {
@@ -114,10 +104,6 @@ pub(crate) struct CommandEnvelope {
     pub id: String,
     pub actor_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cooperation: Option<CooperationBinding>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub combat_help_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub human_initiated: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<crate::text::JsText>,
@@ -140,8 +126,6 @@ impl CommandEnvelope {
             id: id.into(),
             actor_id: actor_id.into(),
             purpose: purpose.map(crate::text::JsText::from),
-            cooperation: None,
-            combat_help_id: None,
             human_initiated: None,
             chosen_purpose: None,
         };
@@ -158,10 +142,6 @@ struct CommandHeaders {
     id: String,
     actor_id: String,
     #[serde(default, deserialize_with = "deserialize_present_option")]
-    cooperation: Option<CooperationBinding>,
-    #[serde(default, deserialize_with = "deserialize_present_option")]
-    combat_help_id: Option<String>,
-    #[serde(default, deserialize_with = "deserialize_present_option")]
     human_initiated: Option<bool>,
     #[serde(default, deserialize_with = "deserialize_present_option")]
     purpose: Option<crate::text::JsText>,
@@ -174,18 +154,6 @@ impl CommandHeaders {
             && is_safe_record_id(&self.actor_id)
             && !self.human_initiated.is_some_and(|value| !value)
             && self
-                .combat_help_id
-                .as_ref()
-                .is_none_or(|id| is_safe_record_id(id))
-            && self
-                .cooperation
-                .as_ref()
-                .is_none_or(|binding| is_safe_record_id(&binding.id))
-            && self
-                .purpose
-                .as_ref()
-                .is_none_or(|value| !value.trim_is_empty() && value.units_len() <= 120)
-            && self
                 .chosen_purpose
                 .as_ref()
                 .is_none_or(PurposeBinding::valid)
@@ -195,8 +163,6 @@ impl CommandHeaders {
             encoding,
             id: self.id,
             actor_id: self.actor_id,
-            cooperation: self.cooperation,
-            combat_help_id: self.combat_help_id,
             human_initiated: self.human_initiated,
             purpose: self.purpose,
             chosen_purpose: self.chosen_purpose,
@@ -223,10 +189,6 @@ pub(crate) enum NativeCommand {
         operation: crate::combat_encounters::EncounterOperation,
         binding: Box<crate::capture::EncounterPreference>,
     },
-    Outing {
-        envelope: CommandEnvelope,
-        parameters: OutingParameters,
-    },
     Handover {
         envelope: CommandEnvelope,
         target_id: String,
@@ -235,6 +197,10 @@ pub(crate) enum NativeCommand {
     Move {
         envelope: CommandEnvelope,
         destination: RecordedSurfacePoint,
+    },
+    Monitor {
+        envelope: CommandEnvelope,
+        category: String,
     },
     Evade {
         envelope: CommandEnvelope,
@@ -271,10 +237,20 @@ pub(crate) enum NativeCommand {
         envelope: CommandEnvelope,
         definition: crate::values::DefinitionPin,
         site: crate::state::SurfacePoint,
+        review_digest: Option<String>,
     },
     OperateGate {
         envelope: CommandEnvelope,
         intent: crate::assembly::gate::GateIntent,
+    },
+    ImpactBoundary {
+        envelope: CommandEnvelope,
+        intent: crate::assembly::impact::ImpactIntent,
+        grant: Option<crate::construction_gather::MaterialGrantFence>,
+    },
+    Construction {
+        envelope: CommandEnvelope,
+        plan: Box<crate::assembly::construction::BoundaryPlan>,
     },
     TendFire {
         envelope: CommandEnvelope,
@@ -288,6 +264,7 @@ pub(crate) enum NativeCommand {
         target_id: String,
         item_id: Option<String>,
         quantity: Option<u64>,
+        expected_claim_revision: Option<u64>,
     },
     Drop {
         envelope: CommandEnvelope,
@@ -313,6 +290,7 @@ pub(crate) enum NativeCommand {
         target_id: Option<String>,
         target_role: Option<SpeechTargetRole>,
         self_introduction: Option<crate::text::JsText>,
+        directions: Option<Box<crate::speech::SpokenDirections>>,
         public_appeal: Option<String>,
         volume: Option<String>,
     },
@@ -412,10 +390,11 @@ macro_rules! optional {
             $(#[serde(default,deserialize_with="deserialize_present_option")]$field:Option<$ty>,)+
             #[serde(default,deserialize_with="deserialize_present_safe_integer")]resting_bay:Option<u64>,
             #[serde(default,deserialize_with="deserialize_present_safe_integer")]target_life:Option<u64>,
+            #[serde(default,deserialize_with="deserialize_present_safe_integer")]expected_claim_revision:Option<u64>,
         }
     }
 }
-optional!(cooperation:CooperationBinding,combat_help_id:String,human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
+optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -673,6 +652,34 @@ fn scar_treatment_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     })
 }
 
+/// A monitor binds only a category offered by the installed observation rules.
+pub(crate) fn monitor_category<'a>(
+    world: &'a crate::simulation::InstalledWorld,
+    id: &str,
+) -> Option<&'a crate::worlds::base_observation::VisualMonitorCategory> {
+    world.observation_rules.value().monitor.as_ref()?.categories.get(id)
+}
+
+fn monitor_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        category: String,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !is_safe_record_id(&input.category) {
+        return Err(serde::de::Error::custom("Invalid monitor category binding."));
+    }
+    Ok(NativeCommand::Monitor {
+        envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
+        category: input.category,
+    })
+}
+
 fn gate_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -693,6 +700,52 @@ fn gate_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     })
 }
 
+pub(crate) fn impact_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        boundary_impact: crate::assembly::impact::ImpactIntent,
+        #[serde(default, deserialize_with = "crate::values::deserialize_present_option")]
+        grant: Option<crate::construction_gather::MaterialGrantFence>,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !input.boundary_impact.valid()
+        || input.grant.as_ref().is_some_and(|grant|
+            !is_safe_record_id(&grant.id) || !(1..=crate::identity::MAX_SAFE_INTEGER).contains(&grant.revision))
+    {
+        return Err(serde::de::Error::custom("Invalid exact impact binding."));
+    }
+    Ok(NativeCommand::ImpactBoundary {
+        envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
+        intent: input.boundary_impact,
+        grant: input.grant,
+    })
+}
+
+fn construction_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(rename = "type")]
+        _kind: String,
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        construction_plan: crate::assembly::construction::BoundaryPlan,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !input.construction_plan.valid() {
+        return Err(serde::de::Error::custom("Invalid exact boundary work."));
+    }
+    Ok(NativeCommand::Construction {
+        envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
+        plan: Box::new(input.construction_plan),
+    })
+}
+
 fn hearth_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -706,6 +759,8 @@ fn hearth_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
         definition_version: u64,
         definition_digest: String,
         destination: crate::state::SurfacePoint,
+        #[serde(default, deserialize_with = "deserialize_present_option")]
+        review_digest: Option<String>,
     }
     let input: Input = serde_json::from_str(raw)?;
     let definition = crate::values::DefinitionPin {
@@ -713,13 +768,16 @@ fn hearth_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
         version: input.definition_version,
         digest: input.definition_digest,
     };
-    if !input.headers.valid() || !crate::hearth::valid_plan(&definition, &input.destination) {
+    if !input.headers.valid() || !crate::hearth::valid_plan(&definition, &input.destination)
+        || input.review_digest.as_deref().is_some_and(|digest| !crate::hearth::valid_review(digest))
+    {
         return Err(serde::de::Error::custom("Invalid hearth placement binding."));
     }
     Ok(NativeCommand::PlaceHearth {
         envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
         definition,
         site: input.destination,
+        review_digest: input.review_digest,
     })
 }
 
@@ -793,14 +851,17 @@ impl<'de> Deserialize<'de> for NativeCommand {
             kind: String,
         }
         let tag: Tag = serde_json::from_str(raw.get()).map_err(serde::de::Error::custom)?;
-        if tag.kind == crate::worlds::base_outings::travel_command_type() {
-            return outings_input::decode(raw.get()).map_err(serde::de::Error::custom);
+        if tag.kind == "monitor" {
+            return monitor_input(raw.get()).map_err(serde::de::Error::custom);
         }
         if tag.kind == "place-hearth" {
+            return hearth_input(raw.get()).map_err(serde::de::Error::custom);
+        }
         if tag.kind == "operate-gate" {
             return gate_input(raw.get()).map_err(serde::de::Error::custom);
         }
-            return hearth_input(raw.get()).map_err(serde::de::Error::custom);
+        if tag.kind == "impact-boundary" {
+            return impact_input(raw.get()).map_err(serde::de::Error::custom);
         }
         if tag.kind == "follow" {
             return follow_input(raw.get()).map_err(serde::de::Error::custom);
@@ -817,6 +878,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
         if tag.kind == "coaching" { return coaching::decode(raw.get()).map_err(serde::de::Error::custom); }
         if tag.kind == "handover" {
             return gift_input(raw.get()).map_err(serde::de::Error::custom);
+        }
+        if tag.kind == "construction" {
+            return construction_input(raw.get()).map_err(serde::de::Error::custom);
         }
         if tag.kind == "tend-fire" {
             return fire_care_input(raw.get()).map_err(serde::de::Error::custom);
@@ -849,8 +913,6 @@ impl<'de> Deserialize<'de> for NativeCommand {
         let headers = CommandHeaders {
             id: input.id,
             actor_id: input.actor_id,
-            cooperation: input.cooperation,
-            combat_help_id: input.combat_help_id,
             human_initiated: input.human_initiated,
             purpose: input.purpose,
             chosen_purpose: input.chosen_purpose,
@@ -887,6 +949,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
         {
             return Err(D::Error::custom("Unexpected item selection."));
         }
+        if input.kind != "say" && input.directions.is_some() {
+            return Err(D::Error::custom("Only speech can carry directions."));
+        }
         let discovery_fields = input.distance.is_some()
             || input.attempt_id.is_some()
             || input.weapon_item_id.is_some()
@@ -905,6 +970,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
             || input.resting_place_id.is_some()
             || input.resting_bay.is_some()
             || input.expected_action_id.is_some();
+        if input.kind != "pickup" && input.expected_claim_revision.is_some() {
+            return Err(D::Error::custom("Property review can only bind selected pickup stock."));
+        }
         let extras_for_say = discovery_fields
             || input.destination.is_some()
             || input.definition_id.is_some()
@@ -986,8 +1054,6 @@ impl<'de> Deserialize<'de> for NativeCommand {
                     && input.self_introduction.is_none()
                     && input.volume.is_none()
                     && envelope.human_initiated.is_none()
-                    && envelope.cooperation.is_none()
-                    && envelope.combat_help_id.is_none()
                     && envelope.purpose.is_none()
                     && envelope.chosen_purpose.is_none()
                     && input.item_id.as_deref().is_none_or(is_safe_record_id) =>
@@ -1071,6 +1137,7 @@ impl<'de> Deserialize<'de> for NativeCommand {
                 target_id: input.target_id,
                 target_role: input.target_role,
                 self_introduction: input.self_introduction,
+                directions: input.directions.map(Box::new),
                 public_appeal: input.public_appeal,
                 volume: input.volume,
             }),
@@ -1132,6 +1199,7 @@ impl<'de> Deserialize<'de> for NativeCommand {
                 let invalid = || D::Error::custom("Pickup requires a pile and an exact item for a chosen quantity.");
                 if input.item_id.as_deref().is_some_and(|id| !is_safe_record_id(id))
                     || input.quantity.is_some_and(|quantity| quantity == 0 || input.item_id.is_none())
+                    || input.expected_claim_revision.is_some_and(|revision| revision == 0 || input.item_id.is_none())
                 {
                     return Err(invalid());
                 }
@@ -1140,6 +1208,7 @@ impl<'de> Deserialize<'de> for NativeCommand {
                     target_id: input.target_id.filter(|id| is_safe_record_id(id)).ok_or_else(invalid)?,
                     item_id: input.item_id,
                     quantity: input.quantity,
+                    expected_claim_revision: input.expected_claim_revision,
                 })
             }
             "drop" if !extras_for_move && input.destination.is_none() => {
@@ -1247,10 +1316,10 @@ impl NativeCommand {
     }
     fn envelope_mut(&mut self) -> &mut CommandEnvelope {
         match self {
-            Self::Outing { envelope, .. }
-            | Self::EncounterPreference { envelope, .. }
+            Self::EncounterPreference { envelope, .. }
             | Self::Handover { envelope, .. }
             | Self::Move { envelope, .. }
+            | Self::Monitor { envelope, .. }
             | Self::Evade { envelope, .. }
             | Self::Feed { envelope, .. }
             | Self::Harvest { envelope, .. }
@@ -1261,7 +1330,9 @@ impl NativeCommand {
             | Self::TendFire { envelope, .. }
             | Self::TreatScar { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
+            | Self::Construction { envelope, .. }
             | Self::OperateGate { envelope, .. }
+            | Self::ImpactBoundary { envelope, .. }
             | Self::Cook { envelope, .. }
             | Self::Craft { envelope, .. }
             | Self::Eat { envelope, .. }
@@ -1297,10 +1368,10 @@ impl NativeCommand {
     }
     pub(crate) fn envelope(&self) -> &CommandEnvelope {
         match self {
-            Self::Outing { envelope, .. }
-            | Self::EncounterPreference { envelope, .. }
+            Self::EncounterPreference { envelope, .. }
             | Self::Handover { envelope, .. }
             | Self::Move { envelope, .. }
+            | Self::Monitor { envelope, .. }
             | Self::Evade { envelope, .. }
             | Self::Feed { envelope, .. }
             | Self::Harvest { envelope, .. }
@@ -1311,7 +1382,9 @@ impl NativeCommand {
             | Self::TendFire { envelope, .. }
             | Self::TreatScar { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
+            | Self::Construction { envelope, .. }
             | Self::OperateGate { envelope, .. }
+            | Self::ImpactBoundary { envelope, .. }
             | Self::Cook { envelope, .. }
             | Self::Craft { envelope, .. }
             | Self::Eat { envelope, .. }
@@ -1341,9 +1414,9 @@ impl NativeCommand {
     }
     pub(crate) fn kind(&self) -> &'static str {
         match self {
-            Self::Outing { .. } => crate::worlds::base_outings::travel_command_type(),
             Self::EncounterPreference { .. } => "encounter-preference",
             Self::Move { .. } => "move",
+            Self::Monitor { .. } => "monitor",
             Self::Evade { .. } => "evade",
             Self::Handover { .. } => "handover",
             Self::Feed { .. } => "feed",
@@ -1355,7 +1428,9 @@ impl NativeCommand {
             Self::TendFire { .. } => "tend-fire",
             Self::TreatScar { .. } => "treat-scar",
             Self::PlaceHearth { .. } => "place-hearth",
+            Self::Construction { .. } => "construction",
             Self::OperateGate { .. } => "operate-gate",
+            Self::ImpactBoundary { .. } => "impact-boundary",
             Self::Cook { .. } => "cook",
             Self::Craft { .. } => "craft",
             Self::Eat { .. } => "eat",
@@ -1394,19 +1469,14 @@ impl NativeCommand {
     }
     pub(crate) fn recorded(&self) -> Result<Self, serde_json::Error> {
         let mut value = self.clone();
-        if self.envelope().human_initiated.is_some()
-            || self.envelope().combat_help_id.is_some()
-            || self.envelope().cooperation.is_some()
-        {
+        if self.envelope().human_initiated.is_some() {
             let encoding = self
                 .envelope()
                 .encoding
-                .edit(None, &["humanInitiated", "combatHelpId", "cooperation"], None)?;
+                .edit(None, &["humanInitiated"], None)?;
             let envelope = value.envelope_mut();
             envelope.encoding = encoding;
             envelope.human_initiated = None;
-            envelope.combat_help_id = None;
-            envelope.cooperation = None;
         }
         Ok(value)
     }
@@ -1481,8 +1551,6 @@ impl PartialEq for CommandEnvelope {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
             && self.actor_id == other.actor_id
-            && self.cooperation == other.cooperation
-            && self.combat_help_id == other.combat_help_id
             && self.human_initiated == other.human_initiated
             && self.purpose == other.purpose
             && self.chosen_purpose == other.chosen_purpose
@@ -1499,8 +1567,6 @@ impl crate::host::retained_size::HeapBytes for CommandEnvelope {
         heap_sum([
             self.id.heap_bytes()?,
             self.actor_id.heap_bytes()?,
-            self.cooperation.heap_bytes()?,
-            self.combat_help_id.heap_bytes()?,
             self.human_initiated.heap_bytes()?,
             self.purpose.heap_bytes()?,
             self.chosen_purpose.heap_bytes()?,

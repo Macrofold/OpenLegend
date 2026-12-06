@@ -329,7 +329,7 @@ impl CoreMutation<'_> {
         let source = source.to_owned();
         let merge = merge.map(|target| target.id.clone());
         let moved = if quantity < before {
-            let moved = self.create_direct_stock(pile, definition, quantity, Some(item))?;
+            let moved = self.create_direct_stock(pile, definition, quantity, DirectStockSource::Split(item))?;
             self.transfer_activity_sources(item, &moved, before, quantity)?;
             self.debit_inventory_lot(
                 &source,

@@ -1,5 +1,5 @@
 {
-  "revision": 5,
+  "revision": 6,
   "clockOffsetHours": 8,
   "namedTimes": { "dawn": 6, "dusk": 18 },
   "definitions": [
@@ -46,7 +46,8 @@
           "target": "$subject",
           "attribute": "wilderness:energy",
           "operator": "lessThan",
-          "value": 100
+          "value": 1,
+          "unit": "fractionOfRange"
         }
       },
       "automaticActivation": {
@@ -100,7 +101,8 @@
                       "target": "$subject",
                       "attribute": "wilderness:energy",
                       "operator": "lessThan",
-                      "value": 70
+                      "value": 0.7,
+                      "unit": "fractionOfRange"
                     }
                   }
                 ]
@@ -114,7 +116,8 @@
           "target": "$subject",
           "attribute": "wilderness:energy",
           "operator": "greaterThanOrEqual",
-          "value": 100
+          "value": 1,
+          "unit": "fractionOfRange"
         }
       },
       "reactivationDelaySeconds": 300,
@@ -283,6 +286,14 @@
           {
             "field": {
               "target": "$subject",
+              "name": "nourishmentProfileId",
+              "operator": "equal",
+              "value": ""
+            }
+          },
+          {
+            "field": {
+              "target": "$subject",
               "name": "controllerProfileId",
               "operator": "equal",
               "value": ""
@@ -304,6 +315,77 @@
             "attribute": "wilderness:fullness",
             "amount": -0.003,
             "per": "gameSecond"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wilderness:adult-metabolism",
+      "type": "statusEffect",
+      "target": "$subject",
+      "label": "Metabolism",
+      "enabled": true,
+      "requires": {
+        "all": [
+          {
+            "field": { "target": "$subject", "name": "alive", "operator": "equal", "value": true }
+          },
+          {
+            "field": {
+              "target": "$subject",
+              "name": "incapacitated",
+              "operator": "equal",
+              "value": false
+            }
+          },
+          {
+            "field": {
+              "target": "$subject",
+              "name": "nourishmentProfileId",
+              "operator": "equal",
+              "value": "wilderness:adult-nourishment"
+            }
+          },
+          { "hasAttribute": { "target": "$subject", "attribute": "wilderness:fullness" } }
+        ]
+      },
+      "automaticActivation": {
+        "hasAttribute": { "target": "$subject", "attribute": "wilderness:fullness" }
+      },
+      "reactivationDelaySeconds": 0,
+      "occupiesAction": false,
+      "interruptOn": [],
+      "whileActive": [
+        {
+          "changeRate": {
+            "target": "$subject",
+            "attribute": "wilderness:fullness",
+            "amount": -0.0011574074074074073,
+            "per": "gameSecond"
+          },
+          "when": {
+            "field": {
+              "target": "$subject",
+              "name": "nourishmentPhase",
+              "operator": "equal",
+              "value": "fed"
+            }
+          }
+        },
+        {
+          "changeRate": {
+            "target": "$subject",
+            "attribute": "wilderness:fullness",
+            "amount": -0.0023148148148148147,
+            "per": "gameSecond"
+          },
+          "when": {
+            "field": {
+              "target": "$subject",
+              "name": "nourishmentPhase",
+              "operator": "equal",
+              "value": "recovering"
+            }
           }
         }
       ]
@@ -337,6 +419,14 @@
                 }
               }
             ]
+          },
+          {
+            "field": {
+              "target": "$subject",
+              "name": "nourishmentProfileId",
+              "operator": "equal",
+              "value": ""
+            }
           },
           { "hasAttribute": { "target": "$subject", "attribute": "wilderness:fullness" } },
           {
@@ -465,6 +555,14 @@
           {
             "field": {
               "target": "$subject",
+              "name": "nourishmentProfileId",
+              "operator": "equal",
+              "value": ""
+            }
+          },
+          {
+            "field": {
+              "target": "$subject",
               "name": "controllerProfileId",
               "operator": "equal",
               "value": "base:pasture-forager"
@@ -512,6 +610,14 @@
           {
             "field": {
               "target": "$subject",
+              "name": "nourishmentProfileId",
+              "operator": "equal",
+              "value": ""
+            }
+          },
+          {
+            "field": {
+              "target": "$subject",
               "name": "controllerProfileId",
               "operator": "equal",
               "value": "base:wolf-forager"
@@ -554,6 +660,14 @@
               "name": "incapacitated",
               "operator": "equal",
               "value": false
+            }
+          },
+          {
+            "field": {
+              "target": "$subject",
+              "name": "nourishmentProfileId",
+              "operator": "equal",
+              "value": ""
             }
           },
           {

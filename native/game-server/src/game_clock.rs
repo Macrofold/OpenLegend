@@ -23,6 +23,7 @@ use openlegend_simulation::{
 };
 use openlegend_world_host::pool::HostError;
 use std::{
+    future::Future,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -77,7 +78,7 @@ fn publish_accepted_inputs(
 
 struct ProtectedAdvance {
     advance: Advance,
-    save: ProtectedGameplaySave,
+    save: Option<ProtectedGameplaySave>,
     acquisitions: Vec<Arc<ConstructionEffect>>,
     wake: Option<ScheduleWake>,
     _custody: ByteReservation,
@@ -667,7 +668,7 @@ impl GameClock {
                         RuntimeDirectOutput::Prepared(product) => {
                             Err(RuntimeError::application_refused(&product.outcome().code))
                         }
-                        RuntimeDirectOutput::Preview(_) => unreachable!("startup cannot preview"),
+                        RuntimeDirectOutput::Preview(_, _) => unreachable!("startup cannot preview"),
                     },
                     |fence, key, _| Ok(fence.settle(key, true)?),
                     move |save| accept.accept(save),
@@ -697,6 +698,7 @@ impl GameClock {
                 let game = self.game.clone();
                 let prepare = self.saves.clone();
                 let accept = self.saves.clone();
+                let materials = self.game.ordinary_materials();
                 let inputs = self.inputs.clone();
                 let settlement = inputs
                     .as_ref()
@@ -723,11 +725,11 @@ impl GameClock {
                                 let values = snapshot.take();
                                 // A refused begin drops the input proof before this world
                                 // turn ends. A running candidate retains it until settlement.
-                                let key = session.begin_authoritative_advance(seconds, 4096, values, None)?;
+                                let key = session.begin_authoritative_advance(seconds, 4096, values, materials)?;
                                 *held = Some(snapshot);
                                 key
                             }
-                            _ => session.begin_authoritative_advance(seconds, 4096, Vec::new(), None)?,
+                            _ => session.begin_authoritative_advance(seconds, 4096, Vec::new(), materials)?,
                         };
                         Ok(ApplicationStart::Candidate(key))
                     },
@@ -747,7 +749,7 @@ impl GameClock {
                         let seconds = accepted_at - clock.at;
                         let navigation_pending = result.code == "navigation-pending";
                         let deferred_routes = product.has_deferred_navigation();
-                        let save = if navigation_pending && seconds == 0.0 {
+                        let save = if product.is_read_only_navigation_wait() {
                             None
                         } else {
                             Some(prepare.stage(&product, None)?)
@@ -791,35 +793,36 @@ impl GameClock {
                         accept.accept(staged.save.as_ref().expect("accepted clock has save input"))
                     },
                 );
-                tokio::pin!(advance);
-                let mut publication =
-                    tokio::time::interval_at(Instant::now() + TICK_SLICE, IO_YIELD);
-                publication.set_missed_tick_behavior(MissedTickBehavior::Skip);
-                loop {
-                    tokio::select! {
-                        biased;
-                        result = &mut advance => {
-                            #[cfg(feature = "profile-campaign")]
-                            if let Ok(Some(accepted)) = &result {
-                                let mut observation = openlegend_simulation::profile_scope!(ACCEPTED);
-                                if observation.is_observed() {
-                                    observation.work((accepted.seconds * 1_000_000.0) as u64);
-                                }
-                            }
-                            return result;
-                        },
-                        _ = publication.tick() => {
-                            // The first deadline can pass while another operation owns
-                            // the turn. Keep offering a boundary until this single
-                            // clock advance finishes, as on the pool-backed host.
-                            // docs/limits/native-work.md#nw12
-                            self.game.world.request_advance_publication();
-                        }
+                let result = self.request_clock_publication(advance).await;
+                #[cfg(feature = "profile-campaign")]
+                if let Ok(Some(accepted)) = &result {
+                    let mut observation = openlegend_simulation::profile_scope!(ACCEPTED);
+                    if observation.is_observed() {
+                        observation.work((accepted.seconds * 1_000_000.0) as u64);
                     }
                 }
+                result
             },
             WorldError::profile_outcome
         )
+    }
+
+    async fn request_clock_publication<T>(&self, advance: impl Future<Output = T>) -> T {
+        tokio::pin!(advance);
+        let mut publication = tokio::time::interval_at(Instant::now() + TICK_SLICE, IO_YIELD);
+        publication.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        loop {
+            tokio::select! {
+                biased;
+                result = &mut advance => return result,
+                _ = publication.tick() => {
+                    // The deadline can pass while another operation owns the turn.
+                    // Keep requesting the next complete boundary until this offer settles.
+                    // docs/limits/native-work.md#nw12
+                    self.game.world.request_advance_publication();
+                }
+            }
+        }
     }
 
     async fn advance_with_materials(
@@ -844,7 +847,7 @@ impl GameClock {
         let review_inputs = inputs.clone();
         let review_snapshots = settlement.clone();
         let publication_inputs = recheck.clone().zip(settlement.clone());
-        let result = self.game.world.execute_protected_then(
+        let advance = self.game.world.execute_protected_then(
             move |session| begin_current_offer(session, clock, seconds, inputs, capture, Some(materials)),
             move |question| {
                 let game = game.clone();
@@ -862,6 +865,17 @@ impl GameClock {
                     .checked_mul(std::mem::size_of::<Arc<ConstructionEffect>>())
                     .ok_or(openlegend_simulation::host::CapacityError)?;
                 let custody = budget.reserve(bytes)?;
+                let (save, wake, timed_reviews) = if product.protected_save().is_some() {
+                    (
+                        Some(ProtectedGameplaySave::prepare(&product, &staging_store, budget)?),
+                        staging_saves.stage_schedule(&product)?,
+                        stage_release_reviews(
+                            &product, review_inputs.as_deref(), review_snapshots.as_deref(), budget,
+                        )?,
+                    )
+                } else {
+                    (None, None, None)
+                };
                 Ok(ProtectedAdvance {
                     advance: Advance {
                         seconds: product.progress().at - clock.at,
@@ -869,13 +883,11 @@ impl GameClock {
                         navigation_pending: result.code == "navigation-pending",
                         deferred_routes: product.has_deferred_navigation(),
                         save: None,
-                        timed_reviews: stage_release_reviews(
-                            &product, review_inputs.as_deref(), review_snapshots.as_deref(), budget,
-                        )?,
+                        timed_reviews,
                     },
-                    save: ProtectedGameplaySave::prepare(&product, &staging_store, budget)?,
+                    save,
                     acquisitions: product.material_acquisitions().to_vec(),
-                    wake: staging_saves.stage_schedule(&product)?,
+                    wake,
                     _custody: custody,
                 })
             },
@@ -889,13 +901,15 @@ impl GameClock {
             },
             move |candidate, prefix| -> ProtectedCommit<'_> {
                 Box::pin(async move {
+                    let save = candidate.save.as_ref()
+                        .ok_or(CommitError::RolledBack(StoreError::InvalidRecord))?;
                     let projection = MaterialGatherProjection {
                         store: &store,
-                        gameplay: candidate.save.projection(&store, language.as_deref()),
+                        gameplay: save.projection(&store, language.as_deref()),
                         acquisitions: &candidate.acquisitions,
                     };
                     let acknowledgement = store.commit_save(prefix, &[], &projection).await?;
-                    candidate.save.record_commit(&projection.gameplay);
+                    save.record_commit(&projection.gameplay);
                     Ok(acknowledgement)
                 })
             },
@@ -907,10 +921,11 @@ impl GameClock {
                     candidate.advance.timed_reviews.as_ref(),
                 )?;
                 accepted_saves.accept_schedule(candidate.wake.as_ref());
-                candidate.save.acknowledged(&accepted_saves);
+                candidate.save.as_ref().ok_or(StoreError::InvalidRecord)?.acknowledged(&accepted_saves);
                 Ok(())
             },
-        ).await;
+        );
+        let result = self.request_clock_publication(advance).await;
         match result {
             Ok(Some(candidate)) => Ok(Some(candidate.advance)),
             Err(WorldError::Access(AccessError::Changed)
@@ -1073,6 +1088,15 @@ impl GameClock {
                 result => result,
             };
             let routes = match result {
+                Err(WorldError::Simulation(error))
+                    if let Some((controls, maximum)) = self.lab.get()
+                        .and_then(|weak| weak.upgrade())
+                        .zip(error.nourishment_hold_maximum()) =>
+                {
+                    controls.pause_for_value_conflict(self, maximum).await?;
+                    more = false;
+                    None
+                }
                 Ok(Some(advance)) => {
                     more = debt - advance.seconds >= 1e-6
                         && advance.seconds > 0.0 && !advance.navigation_pending;

@@ -167,7 +167,7 @@ impl RestorePrivacyCursor {
                         RecallEditStep::Complete(done) => {
                             if !done.outcome().ok {
                                 return Err(ExecutionError::from(ExperienceError::InvalidBody(
-                                    "restored privacy protects an unresolved obligation",
+                                    "restored privacy change refused",
                                 ))
                                 .into());
                             }
@@ -202,7 +202,6 @@ impl RestorePrivacyCursor {
                 if !self.groups.is_empty() {
                     // Source calls finish once for all correction groups.
                     core.reconcile_coaching()?;
-                    advance_commitments(core, &[], budget).map_err(ExecutionError::from)?;
                     core.state.physical.header.native_interval = None;
                     core.state.physical.header.sequence = core
                         .state

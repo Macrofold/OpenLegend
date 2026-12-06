@@ -5,7 +5,6 @@ export const ACTIVITY_COVERAGE =
 
 export interface DecisionActivityRead {
   readonly simTime: number;
-  readonly outing: string;
   readonly requests: readonly ActivityRequestDescriptor[];
   readonly available: {
     readonly choices: readonly ActivityRequestChoice[];
@@ -33,7 +32,6 @@ export interface DecisionActivityRead {
 export function decisionActivityFactsFromRead(input: DecisionActivityRead) {
   return {
     simTime: input.simTime,
-    outing: input.outing,
     activityRequests: {
       requests: input.requests,
       choices: input.available.choices.map(({ id, kind, ...choice }) => ({

@@ -1,5 +1,6 @@
 import {
   TRADE_DISCLOSURE_READ,
+  npcTradeDisclosureSql,
   tradeDisclosurePageSql,
   tradeDisclosureReferencesSql,
 } from '../apps/server/src/trade-disclosure-sql.js';
@@ -249,6 +250,7 @@ async function storageSchema() {
         first: numbered(tradeDisclosurePageSql(false)),
         earlier: numbered(tradeDisclosurePageSql(true)),
         exact: numbered(tradeDisclosureReferencesSql),
+        npc: numbered(npcTradeDisclosureSql()),
         ...TRADE_DISCLOSURE_READ,
         maximumReferences: STOCK_TRANSFER_LIMITS.movedLots,
       },
@@ -305,7 +307,10 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
           settings: nativeSetupSettings,
           storage: nativeStorageSettings,
           layouts: nativeRecordLayouts(),
-          definitions: { ...nativeDefinitionInputs(world), personCreation: personCreationTemplate(world) },
+          definitions: {
+            ...nativeDefinitionInputs(world),
+            personCreation: personCreationTemplate(world),
+          },
         },
         view: rustGameServerViewPolicy(world),
         cognition: rustGameServerDecisionPolicy(world),

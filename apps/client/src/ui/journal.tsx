@@ -3,11 +3,14 @@ import { KnownPlaces } from './known-places';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { ActionOption, ApiResult, GameView } from '@open-legend/protocol';
+import type { CommandRequestIdentity } from '../command-request';
 import { Icon } from '../design-system/components';
 import { History } from './history';
-import { Promises } from './promises';
+import { Plans } from './plans';
+import { RememberedTradeOffers } from './item-trade';
+import type { InventoryCommandOperations } from './use-inventory-command';
 import { WorldEvents } from './world-events';
-import { MemoryHistory } from './memory-history';
+import { MemoryHistory, type JournalMemoryLink } from './memory-history';
 import { OwnKnowledge } from './diagnostics';
 import { captionScope } from '../speech-captions';
 import './reading.css';
@@ -16,9 +19,9 @@ import './journal.css';
 const sections = [
   { value: 'events', label: 'Events', icon: 'ui.events' },
   { value: 'memories', label: 'Memories', icon: 'ui.memories' },
-  { value: 'notes', label: 'Notes', icon: 'ui.notes' },
+  { value: 'notes', label: 'Character notes', icon: 'ui.notes' },
   { value: 'people', label: 'People', icon: 'ui.people' },
-  { value: 'promises', label: 'Commitments', icon: 'ui.commitments' },
+  { value: 'plans', label: 'Plans', icon: 'ui.commitments' },
   { value: 'places', label: 'Places', icon: 'ui.places' },
   { value: 'story', label: 'Story', icon: 'ui.story' },
 ];
@@ -29,7 +32,9 @@ export function Journal({
   visible,
   connected = true,
   storyRequest = 0,
+  plansRequest = 0,
   command,
+  tradeRecovery,
   focus,
   addressPerson,
   inspectEntity,
@@ -38,12 +43,29 @@ export function Journal({
   visible: boolean;
   connected?: boolean;
   storyRequest?: number;
-  command(action: ActionOption): Promise<ApiResult>;
+  plansRequest?: number;
+  command(action: ActionOption, request?: CommandRequestIdentity): Promise<ApiResult>;
+  tradeRecovery: InventoryCommandOperations;
   focus(point: WorldPoint): void;
   addressPerson?(id: string, label: string): void;
   inspectEntity?(id: string): void;
 }) {
   const [section, setSection] = useState('events');
+  const privateScope = JSON.stringify([
+    view.access?.scope,
+    view.player.id,
+    view.saveTimeline,
+    view.historyEpoch,
+  ]);
+  const [attachment, setAttachment] = useState<{ scope: string; source: string }>();
+  const [linked, setLinked] = useState<{ scope: string; link: JournalMemoryLink }>();
+  const [speechRequest, setSpeechRequest] = useState(0);
+  const link = linked?.scope === privateScope ? linked.link : undefined;
+  const source = attachment?.scope === privateScope ? attachment.source : undefined;
+  useEffect(() => {
+    setAttachment(undefined);
+    setLinked(undefined);
+  }, [privateScope]);
   const [orientation, setOrientation] = useState<'vertical' | 'horizontal'>('vertical');
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -62,6 +84,9 @@ export function Journal({
   useEffect(() => {
     if (storyRequest) setSection('story');
   }, [storyRequest]);
+  useEffect(() => {
+    if (plansRequest) setSection('plans');
+  }, [plansRequest]);
   return (
     <Tabs
       ref={root}
@@ -110,7 +135,25 @@ export function Journal({
             view.access?.controlGeneration,
             view.historyEpoch,
           ])}
-          revision={view.player.memoryRevision}
+          revision={
+            link
+              ? JSON.stringify([view.player.memoryRevision, view.player.journalRevision])
+              : view.player.memoryRevision
+          }
+          journalLink={link}
+          speechRequest={speechRequest}
+          addToPlans={
+            view.access?.controlling
+              ? (source) => {
+                  setAttachment({ scope: privateScope, source });
+                  setSection('plans');
+                }
+              : undefined
+          }
+          returnToPlans={() => {
+            setLinked(undefined);
+            setSection('plans');
+          }}
         />
       </TabPanel>
       <TabPanel
@@ -140,17 +183,39 @@ export function Journal({
         />
       </TabPanel>
       <TabPanel
-        id="promises"
+        id="plans"
         shouldForceMount
         className="ol-journal-pane ol-journal-section"
-        hidden={section !== 'promises'}
+        hidden={section !== 'plans'}
       >
-        <h3 className="ol-heading">Your commitments</h3>
-        <Promises
-          key={captionScope(view)}
-          visible={visible && section === 'promises'}
-          revision={view.historyRevision}
+        <Plans
+          key={JSON.stringify([
+            view.access?.privateDraftScope,
+            view.access?.scope,
+            view.player.id,
+            view.saveTimeline,
+            view.historyEpoch?.split(':', 1)[0],
+          ])}
+          visible={visible && section === 'plans'}
+          connected={connected}
+          view={view}
+          command={command}
+          findConversation={() => {
+            setLinked(undefined);
+            setSpeechRequest((request) => request + 1);
+            setSection('memories');
+          }}
+          memorySource={source}
+          clearMemorySource={() => setAttachment(undefined)}
+          readLinkedMemory={(link) => {
+            setLinked({ scope: privateScope, link });
+            setSection('memories');
+          }}
+          reminderRequest={plansRequest}
         />
+        {section === 'plans' && (
+          <RememberedTradeOffers view={view} connected={connected} recovery={tradeRecovery} />
+        )}
       </TabPanel>
       <TabPanel
         id="places"

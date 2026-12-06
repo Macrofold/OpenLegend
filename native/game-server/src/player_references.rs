@@ -32,6 +32,10 @@ const TRADE_CURSOR: &[u8] = b"openlegend-private-trade-cursor";
 const OFFER_RECIPIENT_CURSOR: &[u8] = b"openlegend-private-offer-recipient-cursor";
 const OBJECT_HISTORY_CURSOR: &[u8] = b"openlegend-private-object-history-cursor";
 const EVIDENCE_CURSOR: &[u8] = b"openlegend-private-evidence-cursor";
+const JOURNAL_CURSOR: &[u8] = b"openlegend-private-journal-cursor";
+const JOURNAL_SOURCE: &[u8] = b"openlegend-private-journal-source";
+
+
 pub(crate) const PRIVATE_CURSOR_BYTES: usize = 2048;
 
 const INVENTORY_GROUP: &[u8] = b"openlegend-private-inventory-group";
@@ -55,6 +59,18 @@ pub(crate) struct RecentEditReference<Text, Receipt> {
     pub(crate) privacy_revision: u64,
     pub(crate) receipt: Receipt,
 }
+
+#[derive(serde::Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct JournalSourceClaim<Text, Source> {
+    pub(crate) scope: Text,
+    pub(crate) generation: Text,
+    pub(crate) life: u64,
+    pub(crate) privacy_revision: u64,
+    pub(crate) source: Source,
+}
+
+
 
 pub(crate) struct ResolvedContact {
     pub(crate) id: String,
@@ -181,6 +197,15 @@ impl ReferenceIssuer {
         self.open_private(EVIDENCE_CURSOR, token)
     }
 
+    pub(crate) fn seal_journal_cursor(&self, value: &impl Serialize) -> Option<String> {
+        self.seal_private(JOURNAL_CURSOR, value)
+            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
+    }
+
+    pub(crate) fn open_journal_cursor<T: DeserializeOwned>(&self, token: &str) -> Option<T> {
+        self.open_private(JOURNAL_CURSOR, token)
+    }
+
     pub(crate) fn seal_inventory_group(&self, group: &InventoryGroupClaim<&str>) -> Option<String> {
         self.seal_private(INVENTORY_GROUP, group)
     }
@@ -197,6 +222,32 @@ impl ReferenceIssuer {
     pub(crate) fn open_gate_choice<T: DeserializeOwned>(&self, token: &str) -> Option<T> {
         self.open_private(b"gate-choice", token)
     }
+
+    pub(crate) fn seal_impact_choice(&self, choice: &impl Serialize) -> Option<String> {
+        self.seal_private(b"structural-impact-choice", choice)
+            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
+    }
+
+    pub(crate) fn open_impact_choice<T: DeserializeOwned>(&self, token: &str) -> Option<T> {
+        self.open_private(b"structural-impact-choice", token)
+    }
+
+    pub(crate) fn seal_journal_source(
+        &self,
+        source: &JournalSourceClaim<&str, &openlegend_simulation::experience::PersonalSourceRef>,
+    ) -> Option<String> {
+        self.seal_private(JOURNAL_SOURCE, source)
+            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
+    }
+
+    pub(crate) fn open_journal_source(
+        &self,
+        token: &str,
+    ) -> Option<JournalSourceClaim<String, openlegend_simulation::experience::PersonalSourceRef>> {
+        self.open_private(JOURNAL_SOURCE, token)
+    }
+
+
 
     fn seal_private(&self, purpose: &[u8], value: &impl Serialize) -> Option<String> {
         let mut nonce = [0; aead::NONCE_LEN];

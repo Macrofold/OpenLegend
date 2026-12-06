@@ -26,15 +26,14 @@ use crate::execution::{
     StatusReconcileCursor,
 };
 use crate::experience::{
-    MemoryAcquisitionError, ResultAcquisitionError, acquire_activity_result, advance_commitments,
+    MemoryAcquisitionError, ResultAcquisitionError, acquire_activity_result,
     expire_sensory_awareness, prepare_activity_result,
 };
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries};
 use crate::host::retained_size::HeapBytes;
 use crate::host::{AcceptedCandidate, ByteBudget, ByteReservation, CandidateKey};
 use crate::identity::MAX_SAFE_INTEGER;
-use crate::language::{CanonicalJsonAnswer, CanonicalJsonRequest, CollationAnswer, CollationRequest};
-use crate::outings::settle::{SettleTravel, TravelAnswer, TravelStep};
+use crate::language::{CollationAnswer, CollationRequest};
 use crate::movement::{MoveAdvanceAnswer, MoveAdvanceCursor, MoveAdvanceStep};
 use crate::native_controller::foraging::{ForageChoice, ForageIntention, ForageProgress, HuntRouteChoice};
 use crate::native_controller::territorial::{
@@ -108,7 +107,6 @@ pub(crate) enum AdvanceAnswer {
     Participation(crate::participation::CompletedParticipation),
     Geometry(GeometryAnswers),
     Collation(CollationAnswer),
-    TravelTerms(CanonicalJsonAnswer),
     Event(CompletedEvent),
     Plan(CompletedPlanRun),
     Command(CompletedCommandOperation),
@@ -119,7 +117,6 @@ pub(crate) enum AdvanceStep<'a> {
     Continue,
     Geometry(&'a GeometryQueries),
     Collation(&'a CollationRequest),
-    TravelTerms(&'a CanonicalJsonRequest),
     Event(&'a mut EventCursor),
     Plan(&'a mut PlanRunCursor),
     Command(&'a mut CommandOperation),
@@ -153,6 +150,7 @@ impl EventBatch {
 }
 pub(crate) struct CompletedAdvance {
     pub outcome: Outcome,
+    read_only_navigation_wait: bool,
     pub navigation: Vec<(EntityHandle, PendingRefugeNavigation)>,
     pub entity_routes_pending: bool,
     pub continuation: Option<AdvanceContinuation>,
@@ -294,6 +292,10 @@ impl AcceptedAdvanceContinuation {
     }
 }
 impl CompletedAdvance {
+    pub(crate) fn is_read_only_navigation_wait(&self) -> bool {
+        self.read_only_navigation_wait
+    }
+
     pub(crate) fn into_navigation(
         mut self,
     ) -> (
@@ -348,7 +350,6 @@ enum Phase {
     RemainsEnd,
     PoseReturnEnd,
     SenseEnd,
-    Travel,
     Continue,
     Flush,
     NativeCommand,
@@ -375,7 +376,6 @@ enum EventDestination {
     Endpoint,
     Appraisal,
     Territorial,
-    Travel,
 }
 enum NativeIntention {
     Route(
@@ -448,7 +448,6 @@ pub(crate) struct AdvanceCursor {
     motion_answer: Option<MoveAdvanceAnswer>,
     reconcile: Option<ReconcileCursor>,
     reconcile_answer: Option<ReconcileAnswer>,
-    travel: Option<SettleTravel>,
     plan: Option<PlanRunCursor>,
     command: Option<CommandOperation>,
     command_actor: Option<EntityHandle>,
@@ -481,6 +480,7 @@ pub(crate) struct AdvanceCursor {
     entity_routes_pending: bool,
     navigation_gate: Option<NavigationGate>,
     navigation_after: Option<NavigationAfter>,
+    read_only_navigation_wait: bool,
     outcome: Option<Outcome>,
     continuation: Option<AdvanceContinuation>,
     reservation: Option<ByteReservation>,
@@ -548,7 +548,6 @@ impl AdvanceCursor {
             })
             .or_else(|| self.flight.as_ref().and_then(FlightCursor::questions))
             .or_else(|| self.working.as_ref()?.aims.as_deref()?.question())
-            .or_else(|| self.travel.as_ref().and_then(SettleTravel::geometry))
             .or_else(|| self.witness_check.as_ref().map(|check| &check.query))
             .or_else(|| {
                 self.endpoint
@@ -653,7 +652,6 @@ impl AdvanceCursor {
             motion_answer: None,
             reconcile: None,
             reconcile_answer: None,
-            travel: None,
             plan: None,
             command: None,
             command_actor: None,
@@ -686,6 +684,7 @@ impl AdvanceCursor {
             entity_routes_pending: false,
             navigation_gate: None,
             navigation_after: None,
+            read_only_navigation_wait: false,
             outcome: None,
             continuation: continuation.cloned(),
             reservation: Some(reservation),
@@ -895,9 +894,6 @@ impl AdvanceCursor {
                     })
                     .ok_or_else(invalid)?,
             ),
-            Progress::TravelTerms => AdvanceStep::TravelTerms(
-                self.travel.as_ref().and_then(SettleTravel::terms).ok_or_else(invalid)?,
-            ),
             Progress::Event => AdvanceStep::Event(self.event.as_mut().ok_or_else(invalid)?),
             Progress::Participation => {
                 AdvanceStep::Participation(self.participation.as_mut().ok_or_else(invalid)?)
@@ -916,7 +912,6 @@ enum Progress {
     Continue,
     Geometry,
     Collation,
-    TravelTerms,
     Event,
     Plan,
     Command,

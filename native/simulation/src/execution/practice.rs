@@ -68,7 +68,7 @@ impl CoreMutation<'_> {
             return Ok(false);
         };
         if let Some(target)=facts.aim{
-            self.coaching_release(actor,action,&target.id,&facts.definition.id,&occurrence,emitted)?;
+            self.capture_practice_watch(actor,action,&target.id,&facts.definition.id,&occurrence,emitted)?;
         }
         self.physical()
             .credit_practice(actor, &facts.definition.id, occurrence, event, profile)

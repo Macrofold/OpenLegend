@@ -10,6 +10,9 @@ use serde::Serialize;
 /// ticket. Formatting never reconstructs an acknowledgment from an encoded row.
 pub(crate) struct CapturedAttentionPresentations {
     pub(crate) entries: Vec<AttentionPresentation>,
+    // Only selected body observations need this private join with the offered
+    // scene. It is not part of the acknowledgment or bridge representation.
+    pub(crate) body_sources: Vec<(usize, String, String)>,
     _storage: ByteReservation,
 }
 pub(crate) struct CapturedAttentionRead {
@@ -34,11 +37,34 @@ pub(crate) struct AttentionBridgeRead {
 /// output and copied JSON cannot create one for a response acknowledgment.
 pub(crate) struct CapturedSemanticCauses {
     values: Vec<crate::response::ResponseSemanticCause>,
+    relations: Vec<CapturedRelationNotice>,
     _storage: ByteReservation,
 }
+
+/// What the exact latch established at entry. Track identities are only for
+/// joining with already permitted bodies in the eventual decision cut.
+pub(crate) struct CapturedRelationNotice {
+    pub family: AttentionRelationFamily,
+    pub at: f64,
+    pub anchor_track: Option<String>,
+    pub other_body_track: Option<String>,
+}
+impl HeapBytes for CapturedRelationNotice {
+    fn heap_bytes(&self) -> Option<usize> {
+        heap_sum([
+            self.anchor_track.heap_bytes()?,
+            self.other_body_track.heap_bytes()?,
+        ])
+    }
+}
+
 impl CapturedSemanticCauses {
     pub(crate) fn values(&self) -> &[crate::response::ResponseSemanticCause] {
         &self.values
+    }
+
+    pub(crate) fn relation(&self, ordinal: usize) -> Option<&CapturedRelationNotice> {
+        self.relations.get(ordinal)
     }
 
     pub(crate) fn copy_all(
@@ -76,6 +102,10 @@ struct Cue<'a> {
     generation: u64,
     proof: &'a [ObservationFactKey],
     at: f64,
+    #[serde(skip)]
+    anchor_track: Option<&'a str>,
+    #[serde(skip)]
+    other_body_track: Option<&'a str>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,9 +116,19 @@ struct Product<'a> {
     cues: &'a [Cue<'a>],
 }
 
-fn presentation_inputs<'a>(
+fn active_cue(latch: &AttentionRelationLatch) -> Option<(&[ObservationFactKey], f64)> {
+    if !latch.active {
+        return None;
+    }
+    latch.entry_proof.as_deref().zip(latch.entered_at)
+}
+
+/// Cue reads only resolve the anchors their latches reference. Discovery and
+/// presentations need every currently permitted candidate, including new ones.
+fn attention_inputs<'a>(
     state: &'a crate::simulation::SimulationState,
     observer: &str,
+    output: AttentionReadProduct,
     scratch: &mut CurrentJournal,
 ) -> Result<
     (
@@ -99,6 +139,25 @@ fn presentation_inputs<'a>(
 > {
     let attention = owner(&state.reception, observer).and_then(|owner| owner.attention.as_ref());
     let candidates = if let Some(attention) = attention {
+        let mut anchors = Vec::new();
+        let keys = if matches!(output, AttentionReadProduct::Cues) {
+            let eligible = attention.latches.values().filter_map(|latch| {
+                (latch.anchor_key != SELF_RELATION_KEY && active_cue(latch).is_some())
+                    .then_some(latch.anchor_key.as_str())
+            });
+            let count = eligible.clone().count();
+            if count == 0 {
+                return Ok((Some(attention), IndexMap::new()));
+            }
+            scratch.reserve_growth(count.checked_mul(size_of::<&str>()).ok_or_else(capacity)?)?;
+            anchors.try_reserve_exact(count).map_err(|_| capacity())?;
+            anchors.extend(eligible);
+            anchors.sort_unstable();
+            anchors.dedup();
+            Some(anchors.as_slice())
+        } else {
+            None
+        };
         build_candidates(
             &state.physical,
             &state.reception,
@@ -106,7 +165,7 @@ fn presentation_inputs<'a>(
             &state.experience,
             observer,
             attention,
-            None,
+            keys,
             scratch,
         )?
     } else {
@@ -121,12 +180,14 @@ pub(crate) fn capture_attention_presentations(
     budget: &ByteBudget,
 ) -> Result<CapturedAttentionPresentations, crate::execution::ExecutionError> {
     let mut scratch = CurrentJournal::new(budget)?;
-    let (attention, candidates) = presentation_inputs(state, observer, &mut scratch)?;
+    let (attention, candidates) =
+        attention_inputs(state, observer, AttentionReadProduct::Bridge, &mut scratch)?;
     prepare_presentations(
         state,
         observer,
         attention,
         &candidates,
+        true,
         budget,
         &mut scratch,
     )
@@ -137,14 +198,16 @@ fn prepare_presentations(
     observer: &str,
     attention: Option<&AttentionState>,
     candidates: &IndexMap<String, AttentionCandidate>,
+    label_bodies: bool,
     budget: &ByteBudget,
     scratch: &mut CurrentJournal,
 ) -> Result<CapturedAttentionPresentations, crate::execution::ExecutionError> {
+    let body_limit = attention.filter(|_| label_bodies).map_or(0, |attention| attention.entries.len());
     let presentation_bytes = candidates.iter().try_fold(
-        candidates
-            .len()
-            .checked_mul(size_of::<AttentionPresentation>())
-            .ok_or_else(capacity)?,
+        heap_sum([
+            candidates.len().checked_mul(size_of::<AttentionPresentation>()).ok_or_else(capacity)?,
+            body_limit.checked_mul(size_of::<(usize, String, String)>()).ok_or_else(capacity)?,
+        ]).ok_or_else(capacity)?,
         |n, (key, candidate)| {
             heap_sum([
                 n,
@@ -157,9 +220,11 @@ fn prepare_presentations(
     )?;
     let mut presentation_storage = budget.reserve(presentation_bytes)?;
     let mut presentations = Vec::new();
+    let mut body_sources = Vec::new();
     presentations
         .try_reserve_exact(candidates.len())
         .map_err(|_| capacity())?;
+    body_sources.try_reserve_exact(body_limit).map_err(|_| capacity())?;
     let scope = CurrentBodyReadScope::prepare(
         &state.reception,
         &state.physical.entities,
@@ -187,16 +252,24 @@ fn prepare_presentations(
             },
             scratch,
         )?;
+        let selected = attention
+            .is_some_and(|attention| attention.entries.iter().any(|entry| &entry.key == key));
+        let body_source = (label_bodies && selected && body.field.value.kind == "body")
+            .then_some((candidate.annotation.source_id.as_str(), body.field.id.as_str()));
+        let (source_bytes, lease_bytes) = body_source.map_or((0, 0), |(source, lease)| (source.len(), lease.len()));
         presentation_storage.resize(
             presentation_storage
                 .bytes()
-                .checked_add(point.heap_bytes().ok_or_else(capacity)?)
+                .checked_add(heap_sum([source_bytes, lease_bytes, point.heap_bytes().ok_or_else(capacity)?])
+                    .ok_or_else(capacity)?)
                 .ok_or_else(capacity)?,
         )?;
+        if let Some((source, lease)) = body_source {
+            body_sources.push((presentations.len(), source.to_owned(), lease.to_owned()));
+        }
         presentations.push(AttentionPresentation {
             key: key.clone(),
-            selected: attention
-                .is_some_and(|attention| attention.entries.iter().any(|entry| &entry.key == key)),
+            selected,
             description_revision: candidate.description_revision.clone(),
             change_revision: candidate.change_revision.clone(),
             // Source presentation selects the channel without narrowing the
@@ -206,6 +279,7 @@ fn prepare_presentations(
     }
     Ok(CapturedAttentionPresentations {
         entries: presentations,
+        body_sources,
         _storage: presentation_storage,
     })
 }
@@ -219,7 +293,7 @@ pub(crate) fn capture_attention_read(
     output: AttentionReadProduct,
 ) -> Result<CapturedAttentionRead, crate::execution::ExecutionError> {
     let mut scratch = CurrentJournal::new(budget)?;
-    let (attention, candidates) = presentation_inputs(state, observer, &mut scratch)?;
+    let (attention, candidates) = attention_inputs(state, observer, output, &mut scratch)?;
     let latches = attention.map_or(0, |state| state.latches.len());
     scratch.reserve_growth(
         latches
@@ -230,7 +304,7 @@ pub(crate) fn capture_attention_read(
     cues.try_reserve_exact(latches).map_err(|_| capacity())?;
     let life = owner(&state.reception, observer).map_or(0, |owner| owner.life);
     scratch.reserve_growth(64)?;
-    let self_revision = json_record(&("self", life)).map_err(|_| invalid())?;
+    let self_revision = self_relation_revision(life)?;
     if let Some(attention) = attention {
         let mut ordered: Vec<_> = Vec::new();
         scratch.reserve_growth(
@@ -242,20 +316,18 @@ pub(crate) fn capture_attention_read(
         ordered.extend(attention.latches.iter());
         ordered.sort_by(|(a, _), (b, _)| crate::encoding::js_property_cmp(a, b));
         for (key, latch) in ordered {
-            let (Some(proof), Some(at)) = (&latch.entry_proof, latch.entered_at) else {
+            let Some((proof, at)) = active_cue(latch) else {
                 continue;
             };
-            if !latch.active {
-                continue;
-            }
-            let (source_id, description_revision, subject) =
+            let (source_id, description_revision, subject, anchor_track) =
                 if latch.anchor_key == SELF_RELATION_KEY {
-                    (observer, self_revision.as_str(), None)
+                    (observer, self_revision.as_str(), None, None)
                 } else if let Some(candidate) = candidates.get(&latch.anchor_key) {
                     (
                         candidate.annotation.source_id.as_str(),
                         candidate.description_revision.as_str(),
                         candidate.subject.as_ref(),
+                        Some(candidate.annotation.exposure.track.as_str()),
                     )
                 } else {
                     continue;
@@ -276,6 +348,10 @@ pub(crate) fn capture_attention_read(
                 generation: latch.generation,
                 proof,
                 at,
+                anchor_track,
+                other_body_track: (latch.family == AttentionRelationFamily::ClosingBody)
+                    .then_some(latch.witness_id.as_deref())
+                    .flatten(),
             });
         }
     }
@@ -313,6 +389,7 @@ pub(crate) fn capture_attention_read(
         .ok_or_else(capacity)?;
     let _purpose = budget.reserve(purpose_bytes).map_err(|_| capacity())?;
     let purpose = crate::execution::occupied_purpose(actor)?;
+    let schedule = matches!(output, AttentionReadProduct::Schedule);
     let cause_bytes = cues.iter().try_fold(
         cues.len()
             .checked_mul(size_of::<crate::response::ResponseSemanticCause>())
@@ -323,12 +400,23 @@ pub(crate) fn capture_attention_read(
                 cue.anchor_key.len().checked_mul(12).ok_or_else(capacity)?,
                 128,
                 cue.description_revision.len(),
+                if schedule {
+                    heap_sum([
+                        size_of::<CapturedRelationNotice>(),
+                        cue.anchor_track.map_or(0, str::len),
+                        cue.other_body_track.map_or(0, str::len),
+                    ])
+                    .ok_or_else(capacity)?
+                } else {
+                    0
+                },
             ])
             .ok_or_else(capacity)
         },
     )?;
     let mut cause_storage = budget.reserve(cause_bytes).map_err(|_| capacity())?;
     let mut causes = Vec::with_capacity(cues.len());
+    let mut relations = Vec::with_capacity(if schedule { cues.len() } else { 0 });
     let severity = state.installed.attention.value().urgent_cue;
     for cue in &cues {
         let key = json_record(&(cue.anchor_key, cue.family)).map_err(|_| invalid())?;
@@ -341,6 +429,16 @@ pub(crate) fn capture_attention_read(
             })
         });
         if !resolved {
+            if schedule {
+                // The relation sidecar has the same ordinals as the opaque
+                // acknowledgment, but never travels in its serialized key.
+                relations.push(CapturedRelationNotice {
+                    family: cue.family,
+                    at: cue.at,
+                    anchor_track: cue.anchor_track.map(str::to_owned),
+                    other_body_track: cue.other_body_track.map(str::to_owned),
+                });
+            }
             causes.push(crate::response::ResponseSemanticCause {
                 key,
                 qualitative_revision: cue.description_revision.to_owned(),
@@ -349,17 +447,20 @@ pub(crate) fn capture_attention_read(
             });
         }
     }
-    cause_storage
-        .resize(causes.heap_bytes().ok_or_else(capacity)?)
-        .map_err(|_| capacity())?;
-    let has_unpresented_description = matches!(output, AttentionReadProduct::Schedule)
+    let retained_bytes = heap_sum([
+        causes.heap_bytes().ok_or_else(capacity)?,
+        relations.heap_bytes().ok_or_else(capacity)?,
+    ])
+    .ok_or_else(capacity)?;
+    cause_storage.resize(retained_bytes).map_err(|_| capacity())?;
+    let has_unpresented_description = schedule
         && candidates.values().any(|candidate| {
             candidate.annotation.presented_description.as_deref()
                 != Some(candidate.description_revision.as_str())
         });
     let bridge = if matches!(output, AttentionReadProduct::Bridge) {
         let presentations =
-            prepare_presentations(state, observer, attention, &candidates, budget, &mut scratch)?;
+            prepare_presentations(state, observer, attention, &candidates, false, budget, &mut scratch)?;
         let product = Product {
             entries: attention.map_or(&[], |attention| attention.entries.as_slice()),
             candidates: &candidates,
@@ -384,6 +485,7 @@ pub(crate) fn capture_attention_read(
         cue_inputs_token,
         semantic_causes: CapturedSemanticCauses {
             values: causes,
+            relations,
             _storage: cause_storage,
         },
         _storage: storage,

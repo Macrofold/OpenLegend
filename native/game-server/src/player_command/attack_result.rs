@@ -9,22 +9,27 @@ pub(super) fn encode(
     scope: Option<&InputScope>,
     budget: &ByteBudget,
 ) -> Result<(String, Option<ByteReservation>), RuntimeError> {
-    let Some(scope) = scope else {
+    let plans_change = product.plans_change();
+    if scope.is_none() && plans_change.is_none() {
         return Ok((json_record(product.outcome()).map_err(RuntimeError::application_refused)?, None));
-    };
+    }
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Receipt<'a> {
         #[serde(flatten)]
         outcome: &'a Outcome,
-        input_scope: &'a InputScope,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        input_scope: Option<&'a InputScope>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        plans_change: Option<&'a openlegend_simulation::runtime::PlansChangeReceipt>,
         #[serde(skip_serializing_if = "Option::is_none")]
         execution: Option<AttackExecutionView<'a>>,
     }
     let receipt = Receipt {
         outcome: product.outcome(),
         input_scope: scope,
-        execution: product.attack_execution(actor),
+        plans_change,
+        execution: scope.and_then(|_| product.attack_execution(actor)),
     };
     let bytes = openlegend_simulation::encoding::json_record_len(&receipt)
         .map_err(RuntimeError::application_refused)?;

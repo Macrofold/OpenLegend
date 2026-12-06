@@ -17,6 +17,12 @@ pub(crate) struct ResponseReferences<'a> {
     pub(crate) physical: &'a [String],
     pub(crate) attention: &'a [String],
     pub(crate) retention: &'a [String],
+    pub(crate) goal: &'a [String],
+    pub(crate) condition: &'a [String],
+    pub(crate) visit: &'a [String],
+    pub(crate) activity_attempt: &'a [String],
+    pub(crate) activity_family: &'a [String],
+    pub(crate) trade_baskets: bool,
     pub(crate) appraisal: Option<&'a Value>,
     pub(crate) remembered_places: &'a [&'a str],
 }
@@ -31,6 +37,11 @@ impl ResponseReferences<'_> {
             "physical" => self.physical,
             "attention" => self.attention,
             "retention" => self.retention,
+            "goal" => self.goal,
+            "condition" => self.condition,
+            "visit" => self.visit,
+            "activityAttempt" => self.activity_attempt,
+            "activityFamily" => self.activity_family,
             _ => &[],
         }
     }
@@ -40,6 +51,7 @@ pub(crate) struct BoundSchema {
     value: Value,
     _custody: ByteReservation,
     remembered_places: bool,
+    trade_baskets: bool,
 }
 
 impl BoundSchema {
@@ -49,6 +61,10 @@ impl BoundSchema {
 
     pub(crate) fn discloses_remembered_places(&self) -> bool {
         self.remembered_places
+    }
+
+    pub(crate) fn discloses_trade_baskets(&self) -> bool {
+        self.trade_baskets
     }
 
     pub(crate) fn preview_root_fields(&self) -> &serde_json::Map<String, Value> {
@@ -83,31 +99,44 @@ impl BoundSchema {
     /// malformed annotations or other invalid operations still fail.
     pub(crate) fn validate_generation(&self, value: &mut SqlCell) -> Result<(), RenderError> {
         let strict = self.validate(value);
-        if strict.is_ok() || !self.discard_unoffered_thought_references(value) {
+        if strict.is_ok() {
             return strict;
         }
-        self.validate(value)
+        if self.discard_unoffered_thought_annotations(value) && self.validate(value).is_ok() {
+            return Ok(());
+        }
+        if self.valid_except_goal_handles(value) {
+            return Ok(());
+        }
+        strict
     }
 
-    fn discard_unoffered_thought_references(&self, value: &mut SqlCell) -> bool {
-        let Some(references) = self.value["properties"]["operations"]["items"]["anyOf"]
+    /// Named goal references are admitted per operation. A well-formed
+    /// hallucinated name must not discard independent words or actions.
+    /// Keep the offered enums in the schema sent to the provider.
+    fn valid_except_goal_handles(&self, value: &SqlCell) -> bool {
+        if value.get("queries").and_then(SqlCell::as_array).is_some_and(|queries| !queries.is_empty()) {
+            return false;
+        }
+        matches_object(&self.value, value, |key, schema, value| match key {
+            "operations" => matches_array_members(schema, value, operation_with_local_handles),
+            _ => matches_schema(schema, value),
+        })
+    }
+
+
+
+    fn discard_unoffered_thought_annotations(&self, value: &mut SqlCell) -> bool {
+        let Some(thoughts) = self.value["properties"]["operations"]["items"]["anyOf"]
             .as_array()
             .and_then(|operations| {
-                operations.iter().find_map(|operation| {
-                    operation["properties"]["think"]["anyOf"]
-                        .as_array()?
-                        .iter()
-                        .find_map(|think| think.pointer("/properties/references"))
-                })
+                operations.iter().find_map(|operation| operation["properties"]["think"]["anyOf"].as_array())
             })
         else {
             return false;
         };
-        let item = &references["items"];
-        let handle = &item["properties"]["subjectId"];
-        if references["type"] != "array" || item["type"] != "object" || handle["type"] != "string" {
-            return false;
-        }
+        let entities = thoughts.iter().find_map(|think| think.pointer("/properties/aboutEntityIds"));
+        let references = thoughts.iter().find_map(|think| think.pointer("/properties/references"));
         let SqlCell::Object(root) = value else {
             return false;
         };
@@ -122,6 +151,22 @@ impl BoundSchema {
             let Some(SqlCell::Object(think)) = operation.get_mut("think") else {
                 continue;
             };
+            if let Some((field, SqlCell::Array(entries))) = entities.zip(think.get_mut("aboutEntityIds"))
+                && field["type"] == "array"
+                && field["items"]["type"] == "string"
+                && within_count(entries.len(), &field["minItems"], &field["maxItems"])
+            {
+                let handle = &field["items"];
+                let before = entries.len();
+                entries.retain(|entry| !matches_type("string", handle, entry) || matches_schema(handle, entry));
+                changed |= entries.len() != before;
+            }
+            let Some(references) = references else { continue; };
+            let item = &references["items"];
+            let handle = &item["properties"]["subjectId"];
+            if references["type"] != "array" || item["type"] != "object" || handle["type"] != "string" {
+                continue;
+            }
             let Some(SqlCell::Array(entries)) = think.get_mut("references") else {
                 continue;
             };
@@ -169,6 +214,8 @@ impl DecisionPolicy {
         &self,
         subjects: &[String],
         evidence: &[String],
+        goals: &[String],
+        conditions: &[String],
         budget: &ByteBudget,
     ) -> Result<BoundSchema, RenderError> {
         let references = ResponseReferences {
@@ -180,6 +227,12 @@ impl DecisionPolicy {
             physical: &[],
             attention: &[],
             retention: evidence,
+            goal: goals,
+            condition: conditions,
+            visit: &[],
+            activity_attempt: &[],
+            activity_family: &[],
+            trade_baskets: false,
             appraisal: None,
             remembered_places: &[],
         };
@@ -195,13 +248,16 @@ impl DecisionPolicy {
             value,
             _custody: custody,
             remembered_places: false,
+            trade_baskets: false,
         })
     }
 
     pub(crate) fn can_offer_remembered_places(&self, speech: bool, expressions: bool) -> bool {
         self.schemas.iter().find(|variant| {
             variant.speech == speech && variant.expressions == expressions
-        }).is_some_and(|variant| variants_with_actions(&variant.schema) != 0)
+        }).is_some_and(|variant| {
+            variants_with_actions(&variant.schema) != 0 || speech_payloads(&variant.schema).next().is_some()
+        })
     }
 
     pub(crate) fn response_schema(
@@ -236,15 +292,29 @@ impl DecisionPolicy {
         let thought_reference_bytes = thought_aliases().fold(0usize, |size, alias| {
             size.saturating_add(alias.len().saturating_add(64))
         });
+        let directions_branch_bytes = if remembered_bytes == 0 {
+            0
+        } else {
+            // The extended speech branch repeats the addressee and has a
+            // second closed object for the exact place and spoken passage.
+            size_sum(0, speech_payloads(template).map(|talk| {
+                bound_bytes(talk, references, self)
+                    .saturating_add(remembered_bytes)
+                    .saturating_add(3072)
+            }))
+        };
         let additional = references
             .appraisal
             .map_or(0, tree_bytes)
             .saturating_add(thought_reference_bytes)
+            .saturating_add(directions_branch_bytes)
             .saturating_add(if remembered_bytes == 0 {
                 0
             } else {
+                // The additional action form contains only scalar fields,
+                // not a second copy of the installed invocation catalogue.
                 remembered_bytes
-                    .saturating_add(1024)
+                    .saturating_add(4096)
                     .saturating_mul(variants_with_actions(template))
             });
         let bytes = bound_bytes(template, references, self).saturating_add(additional);
@@ -260,6 +330,19 @@ impl DecisionPolicy {
                 .and_then(Value::as_array_mut)
                 .ok_or(RenderError::Contract)?
                 .retain(|name| name != "queries");
+        } else if !references.trade_baskets
+            && let Some(query) = value.pointer_mut("/properties/queries")
+        {
+            let remove = |field: &mut Value| {
+                if let Some(choices) = field.pointer_mut("/items/anyOf").and_then(Value::as_array_mut) {
+                    choices.retain(|choice| choice["properties"]["kind"]["const"] != "trade-basket");
+                }
+            };
+            if let Some(fields) = query.get_mut("anyOf").and_then(Value::as_array_mut) {
+                fields.iter_mut().for_each(remove);
+            } else {
+                remove(query);
+            }
         }
         let variants = value["properties"]["operations"]["items"]["anyOf"]
             .as_array_mut()
@@ -269,30 +352,63 @@ impl DecisionPolicy {
             for action in variants.iter_mut().filter_map(|variant| {
                 variant["properties"].as_object_mut()?.get_mut("act")
             }).filter(|action| proposal_branch(action)) {
-                action["properties"]["rememberedPlaceId"] = json!({
-                    "anyOf": [{"type":"string","enum":references.remembered_places},{"type":"null"}],
+                // A destination is a separate exact form. Ordinary actions
+                // retain their original closed shape and do not need a place.
+                let walk = json!({
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type":"string", "const":"proposal"},
+                        "invocation": {"type":"null"},
+                        "slots": {"type":"null"},
+                        "mode": action["properties"]["mode"],
+                        "actionId": {"type":"null"},
+                        "verb": {"type":"null"},
+                        "targetEntityId": {"type":"null"},
+                        "description": action["properties"]["description"],
+                        "rememberedPlaceId": {"type":"string", "enum":references.remembered_places},
+                    },
+                    "additionalProperties": false,
+                    "required": ["kind", "invocation", "slots", "mode", "actionId", "verb", "targetEntityId", "description", "rememberedPlaceId"],
                 });
-                action["required"].as_array_mut().ok_or(RenderError::Contract)?
-                    .push("rememberedPlaceId".into());
+                let branches = Value::Array(vec![std::mem::take(action), walk]);
+                *action = Value::Object(serde_json::Map::from_iter([("anyOf".into(), branches)]));
+            }
+        }
+        if remembered_places {
+            for talk in variants.iter_mut().filter_map(|variant| {
+                variant["properties"].as_object_mut()?.get_mut("talk")
+            }).filter(|talk| talk["type"] == "object") {
+                // Structured-output providers require every field in an object
+                // branch. Retain an ordinary branch with no place claim.
+                let mut with_directions = talk.clone();
+                with_directions["properties"]["directions"] = json!({
+                    "anyOf": [{
+                        "type": "object",
+                        "properties": {
+                            "rememberedPlaceId": {"type": "string", "enum": references.remembered_places},
+                            "passage": {"type": "string", "minLength": 1, "maxLength": 160},
+                        },
+                        "additionalProperties": false,
+                        "required": ["rememberedPlaceId", "passage"],
+                    }, {"type": "null"}],
+                });
+                with_directions["required"].as_array_mut().ok_or(RenderError::Contract)?
+                    .push("directions".into());
+                let branches = Value::Array(vec![std::mem::take(talk), with_directions]);
+                *talk = Value::Object(serde_json::Map::from_iter([("anyOf".into(), branches)]));
             }
         }
         variants.retain_mut(|variant| {
             let Some(properties) = variant["properties"].as_object_mut() else {
                 return false;
             };
-            if let Some(template) = properties
-                .get_mut("appraise")
-                .filter(|value| value["type"] != "null")
-            {
+            if let Some(template) = properties.get_mut("appraise") {
                 let Some(appraisal) = references.appraisal else {
                     return false;
                 };
                 *template = appraisal.clone();
             }
-            if let Some(name) = properties
-                .get_mut("name")
-                .filter(|value| value["type"] != "null")
-            {
+            if let Some(name) = properties.get_mut("name") {
                 if references.identity.is_empty() {
                     return false;
                 }
@@ -314,8 +430,8 @@ impl DecisionPolicy {
                     }
                 }
             }
-            !(references.attention.is_empty() && properties["observe"]["type"] != "null"
-                || references.retention.is_empty() && properties["remember"]["type"] != "null")
+            !(references.attention.is_empty() && properties.contains_key("observe")
+                || references.retention.is_empty() && properties.contains_key("remember"))
         });
         // Naming references do not enter the other operation schemas.
         let ordinary = ResponseReferences {
@@ -329,6 +445,7 @@ impl DecisionPolicy {
             value,
             _custody: custody,
             remembered_places,
+            trade_baskets: queries && references.trade_baskets,
         })
     }
 }
@@ -344,6 +461,15 @@ fn variants_with_actions(template: &Value) -> usize {
     template["properties"]["operations"]["items"]["anyOf"].as_array().map_or(0, |variants| {
         variants.iter().filter(|variant| proposal_branch(&variant["properties"]["act"])).count()
     })
+}
+
+fn speech_payloads(template: &Value) -> impl Iterator<Item = &Value> {
+    template["properties"]["operations"]["items"]["anyOf"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|variant| &variant["properties"]["talk"])
+        .filter(|talk| talk["type"] == "object")
 }
 
 fn alias_group<'a>(policy: &'a DecisionPolicy, value: &Value) -> Option<&'a str> {
@@ -575,8 +701,77 @@ impl SchemaValue for SqlCell {
     }
 }
 
+fn response_local_id(value: &str) -> bool {
+    let mut bytes = value.bytes();
+    value.len() <= 24
+        && bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
+        && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+}
+
 /// Validate the finite, reference-free shapes from the pinned schema producer.
 /// A schema outside that subset is refused rather than partially validated.
+fn matches_array_members(
+    schema: &Value,
+    value: &SqlCell,
+    matches: impl Fn(&Value, &SqlCell) -> bool,
+) -> bool {
+    value.as_array().is_some_and(|items| {
+        within_count(items.len(), &schema["minItems"], &schema["maxItems"])
+            && items.iter().all(|item| matches(&schema["items"], item))
+    })
+}
+
+fn goal_handle(schema: &Value, value: &SqlCell) -> bool {
+    matches_schema(schema, value) || value.string_length().is_some_and(|length| (1..=180).contains(&length))
+}
+
+fn operation_with_local_handles(schema: &Value, value: &SqlCell) -> bool {
+    matches_schema(schema, value) || schema["anyOf"].as_array().is_some_and(|branches| {
+        branches.iter().any(|branch| matches_object(branch, value, |field, contract, value| {
+            if matches_schema(contract, value) { return true; }
+            match field {
+                "goal" => matches_object(contract, value, |field, contract, value| {
+                    match field {
+                        "goalId" | "parentId" => goal_handle(contract, value),
+                        "observedCue" => {
+                            matches_schema(contract, value)
+                                || openlegend_simulation::runtime::well_formed_goal_cue(value)
+                        }
+                        _ => matches_schema(contract, value),
+                    }
+                }),
+                "think" => contract["anyOf"].as_array().is_some_and(|branches| {
+                    branches.iter().any(|branch| matches_object(branch, value, |field, rule, value| {
+                        matches_schema(rule, value) || (field == "observedCue"
+                            && openlegend_simulation::runtime::well_formed_goal_cue(value))
+                    }))
+                }),
+                "plan" => matches_object(contract, value, |field, contract, value| match field {
+                    "goalId" => goal_handle(contract, value),
+                    "steps" => matches_array_members(contract, value, |step_schema, step| {
+                        matches_object(step_schema, step, |field, rule, value| {
+                            if matches_schema(rule, value) { return true; }
+                            if field != "reasons" { return false; }
+                            rule["anyOf"].as_array().is_some_and(|alternatives| {
+                                alternatives.iter().any(|alternative| {
+                                    matches_object(alternative, value, |field, rule, value| {
+                                        if field == "goalIds" { matches_array_members(rule, value, goal_handle) }
+                                        else { matches_schema(rule, value) }
+                                    })
+                                })
+                            })
+                        })
+                    }),
+                    _ => matches_schema(contract, value),
+                }),
+                _ => false,
+            }
+        }))
+    })
+}
+
+
+
 fn matches_schema(schema: &Value, value: &impl SchemaValue) -> bool {
     let Some(fields) = schema.as_object() else {
         return false;
@@ -643,13 +838,9 @@ fn matches_type(kind: &str, schema: &Value, value: &impl SchemaValue) -> bool {
             within_count(length, &schema["minLength"], &schema["maxLength"])
                 && match pattern {
                     None => true,
-                    Some("^[a-z][a-z0-9_]{0,23}$") => value.string().is_some_and(|value| {
-                        let mut bytes = value.bytes();
-                        value.len() <= 24
-                            && bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
-                            && bytes.all(|byte| {
-                                byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'
-                            })
+                    Some("^[a-z][a-z0-9_]{0,23}$") => value.string().is_some_and(response_local_id),
+                    Some(r"^\$[a-z][a-z0-9_]{0,23}$") => value.string().is_some_and(|id| {
+                        id.strip_prefix('$').is_some_and(response_local_id)
                     }),
                     _ => false,
                 }
@@ -680,12 +871,15 @@ fn matches_object<T: SchemaValue>(
     value: &T,
     mut matches_member: impl FnMut(&str, &Value, &T) -> bool,
 ) -> bool {
-    let (Some(mut members), Some(properties), Some(required)) = (
-        value.members(),
-        schema["properties"].as_object(),
-        schema["required"].as_array(),
-    ) else {
+    let (Some(mut members), Some(properties)) =
+        (value.members(), schema["properties"].as_object())
+    else {
         return false;
+    };
+    let required = match schema.get("required") {
+        None => &[][..],
+        Some(Value::Array(fields)) => fields.as_slice(),
+        Some(_) => return false,
     };
     schema["additionalProperties"] == json!(false)
         && required

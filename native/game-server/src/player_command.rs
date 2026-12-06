@@ -23,13 +23,13 @@ use openlegend_simulation::{
     gathering::GatheringMode,
     host::{ByteBudget, ByteReservation},
     reception::EncounterExposure,
-    runtime::{InteractionMode, NativeWorldSession, RuntimeDirectOutput, RuntimeError, RuntimePlayerCommand,
+    runtime::{InteractionMode, RuntimeDirectOutput, RuntimeError, RuntimePlayerCommand,
         StockGroupRefusal, StockGroupRequest, stock_group_limit_message},
     state::{Point, SurfacePoint},
     text::JsText,
-    values::deserialize_present_option,
+    values::{deserialize_present_option, deserialize_present_safe_integer},
     worlds::base_observed::SpeechVolume,
-    runtime::{FireOperation, PlayerTravelDestination, PlayerTravelIntent, TravelOperation, PlanMode,
+    runtime::{FireOperation,
         RuntimeGuardFacing, RuntimeRangedMode, RuntimeRangedTarget,
     },
 };
@@ -64,6 +64,12 @@ pub(crate) struct CommandRequest {
 struct CommandInput {
     #[serde(rename = "type")]
     kind: CommandKind,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    goal: Option<openlegend_simulation::runtime::GoalChange>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    journal: Option<openlegend_simulation::runtime::JournalEdit>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    journal_source: Option<String>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -77,6 +83,12 @@ struct CommandInput {
     )]
     expected_action_id: Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    expected_work: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_safe_integer", skip_serializing_if = "Option::is_none")]
+    expected_claim_revision: Option<u64>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    expected_goal_impact: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     execution: Option<AttackControl>,
     #[serde(
         default,
@@ -84,6 +96,8 @@ struct CommandInput {
         skip_serializing_if = "Option::is_none"
     )]
     known_place: Option<PlaceReference>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    directions_span: Option<DirectionsSpan>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -143,6 +157,8 @@ struct CommandInput {
     #[serde(default,deserialize_with="deserialize_present_option",skip_serializing_if="Option::is_none")]
     episode_id:Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    practice_attempt_id: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     auto_equip: Option<bool>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     container_id: Option<String>,
@@ -155,19 +171,11 @@ struct CommandInput {
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     hearth_plan: Option<crate::player_http::hearth::HearthPlan>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    construction_plan: Option<openlegend_simulation::assembly::construction::BoundaryPlan>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     gate_choice: Option<String>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    outing_operation: Option<TravelOperation>,
-    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    amendment_revision: Option<u64>,
-    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    outing_mode: Option<PlanMode>,
-    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    outing_id: Option<String>,
-    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    destination_id: Option<String>,
-    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    purpose: Option<JsText>,
+    impact_choice: Option<String>,
     #[serde(
         default,
         deserialize_with = "openlegend_simulation::values::deserialize_present_safe_integer",
@@ -278,6 +286,13 @@ pub(crate) struct PlaceReference {
     pub(crate) revision: String,
 }
 
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct DirectionsSpan {
+    start: usize,
+    end: usize,
+}
+
 impl PlaceReference {
     pub(crate) fn valid(&self) -> bool {
         let id = |value: &str| !value.is_empty() && value.encode_utf16().count() <= 180;
@@ -353,11 +368,10 @@ impl SelectedKnownPlace {
         }
     }
 
-    pub(crate) fn destination(
-        &self,
-        session: &NativeWorldSession,
-        scope: &RequestScope,
-    ) -> Result<Option<&SurfacePoint>, WorldError> {
+    /// Only the caller's fenced read of this remembered point is relevant.
+    /// Ordinary movement validates the actual support and route. The current
+    /// landmark could have moved outside this character's knowledge.
+    pub(crate) fn destination(&self) -> Result<Option<&SurfacePoint>, WorldError> {
         let [place] = self.page.places.as_slice() else {
             return Err(StoreError::InvalidRecord.into());
         };
@@ -367,22 +381,15 @@ impl SelectedKnownPlace {
         let EncounterExposure::Place { point, .. } = &place.exposure else {
             return Err(StoreError::InvalidRecord.into());
         };
-        if source.correction.is_some() {
-            return Ok(None);
-        }
-        let current = session.with_player_place_facts(
-            &scope.account_id,
-            &scope.actor_id,
-            std::iter::once((place.capsule.place_id.as_str(), Some(&place.exposure))),
-            |facts| facts[0].current == Some(true),
-        )?;
-        Ok(current.then_some(point))
+        Ok(source.correction.is_none().then_some(point))
     }
 }
 
 #[derive(Clone, Copy, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 enum CommandKind {
+    Goal,
+    Journal,
     Move,
     Evade,
     Strike,
@@ -410,9 +417,11 @@ enum CommandKind {
     TreatScar,
     #[serde(rename = "place-hearth")]
     PlaceHearth,
+    Construction,
     #[serde(rename = "operate-gate")]
     OperateGate,
-    Outing,
+    #[serde(rename = "impact-boundary")]
+    ImpactBoundary,
     Pickup,
     Drop,
     #[serde(rename = "transfer-item")]
@@ -492,6 +501,7 @@ pub(crate) struct PlayerCommands {
 
 enum ResultOwner {
     Accepted(Arc<AcceptedSaveInput>),
+    Acknowledged(Arc<AcceptedSaveInput>),
     WithReview(Arc<AcceptedSaveInput>, contact::Update),
     WithAttack {
         value: Arc<AcceptedSaveInput>,
@@ -506,7 +516,8 @@ enum ResultOwner {
 impl ResultOwner {
     fn receipt(&self) -> Option<&GameplayReceipt> {
         match self {
-            Self::Accepted(value) | Self::WithReview(value, _) | Self::WithAttack { value, .. } => value.receipt(),
+            Self::Accepted(value) | Self::Acknowledged(value) | Self::WithReview(value, _)
+            | Self::WithAttack { value, .. } => value.receipt(),
             Self::Durable(value) => Some(value.receipt()),
             Self::Refused(_, _) => None,
         }
@@ -585,7 +596,7 @@ impl PlayerCommands {
                     async move { game.answer_operation(question).await }
                 },
                 move |output, budget| {
-                    let RuntimeDirectOutput::Preview(value) = output else {
+                    let RuntimeDirectOutput::Preview(value, _) = output else {
                         return Err(RuntimeError::application_refused(
                             "Stop preview did not roll back",
                         ));
@@ -642,17 +653,18 @@ impl PlayerCommands {
         };
         let _person_input = budget.reserve(person.id.len()).map_err(HostError::from)?;
         let requested = items.iter().map(|item| item.item_id.clone()).collect();
-        let body = match self.game.store.exact_trade_disclosures(cut.clone(), person.id.clone(), requested).await {
-            Ok(body) => body,
-            Err(StoreError::StaleCut) => return Ok(None),
-            Err(error) => return Err(error.into()),
-        };
+        // A save may advance during this read. Leave that case to the scoped
+        // refresh response, preserving a successful empty result as evidence.
+        let body = self.game.store
+            .exact_trade_disclosures(cut.clone(), person.id.clone(), requested)
+            .await?;
         let proof = TradeEvidence::admit(
             &cut.world,
             &cut.actor,
             &person.id,
             &cut.generation,
             cut.privacy_revision,
+            body.awareness,
             body.terms,
             body.custody,
         ).map_err(HostError::from)?;
@@ -672,7 +684,9 @@ impl PlayerCommands {
         } else {
             None
         };
-        Ok(watch.accepted()?.map(ResultOwner::Accepted)
+        Ok(watch.accepted_status()?.map(|(value, saved)| {
+            if saved { ResultOwner::Acknowledged(value) } else { ResultOwner::Accepted(value) }
+        })
             .or_else(|| durable.map(ResultOwner::Durable)))
     }
 
@@ -767,10 +781,23 @@ impl PlayerCommands {
                     }
                     Some(selection)
                 } else { None };
-                let materials = if let Some(gate) = &gate {
-                    Some(self.game.store.gate_authority(world_id, &gate.intent.assembly_id).await?)
-                } else if matches!(facts.request.command.kind, CommandKind::Gather | CommandKind::PlaceHearth) {
-                    Some(self.game.store.construction_materials(world_id, Some(&scope.scope.actor_id)).await?)
+                let impact = if let Some(token) = &facts.request.command.impact_choice {
+                    let selection: crate::player_http::actions::gate::ImpactSelection = self.references
+                        .open_impact_choice(token).ok_or(StoreError::InvalidRecord)?;
+                    if selection.scope != scope.scope.key().map_err(|_| StoreError::InvalidRecord)? {
+                        return Err(AccessError::Changed.into());
+                    }
+                    Some(selection)
+                } else { None };
+                let materials = if let Some(impact) = &impact {
+                    Some(self.game.store.gate_authority(world_id, &impact.intent.assembly_id).await?)
+                } else if let Some(gate) = &gate {
+                    match self.game.ordinary_materials() {
+                        Some(authority) => Some(authority),
+                        None => Some(self.game.store.gate_authority(world_id, &gate.intent.assembly_id).await?),
+                    }
+                } else if matches!(facts.request.command.kind, CommandKind::Gather | CommandKind::PlaceHearth | CommandKind::Construction) {
+                    Some(self.game.construction_materials(&scope.scope.actor_id).await?)
                 } else {
                     None
                 };
@@ -912,6 +939,94 @@ impl PlayerCommands {
                                     "Resume the world to act.",
                                 )));
                             }
+                            if let Some(expected) = raw.expected_work.as_deref() {
+                                let actual = world.player_stop_reference(
+                                    &begin_scope.scope.account_id,
+                                    &begin_scope.scope.actor_id,
+                                )?;
+                                if actual != expected {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "stale-action", "The current work changed. Review it before stopping.",
+                                    )));
+                                }
+                            }
+
+                            let journal_source = if let Some(token) = raw.journal_source.as_deref() {
+                                let scope = &begin_scope.scope;
+                                let scope_key = scope.key().map_err(|_| StoreError::InvalidRecord)?;
+                                let source = begin_references.open_journal_source(token)
+                                    .filter(|source| source.scope == scope_key && source.source.validate());
+                                let Some(source) = source else {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "stale-memory", "Read the memory again before using it.",
+                                    )));
+                                };
+                                if !world.recent_receipt_edit_current(
+                                    &scope.world_id, &source.generation, &scope.actor_id,
+                                    source.life, source.privacy_revision,
+                                )? {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "stale-memory", "Read the memory again before using it.",
+                                    )));
+                                }
+                                Some(source.source)
+                            } else {
+                                None
+                            };
+
+
+
+                            if let Some(change) = raw.goal.as_ref() {
+                                if let Some(expected) = raw.expected_goal_impact.as_deref() {
+                                    let current = world.with_player_goal_impact(
+                                        &begin_scope.scope.account_id,
+                                        &begin_scope.scope.actor_id,
+                                        change,
+                                        |impact| impact.reference == expected,
+                                    )?;
+                                    if current != Some(true) {
+                                        return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                            "stale-goal-impact", "The plan changed. Review it again before making this edit.",
+                                        )));
+                                    }
+                                }
+
+
+                                return Ok(ApplicationStart::Candidate(world.begin_player_goal(
+                                    &begin_scope.scope.account_id,
+                                    &begin_scope.scope.actor_id,
+                                    &begin_facts.id,
+                                    change,
+                                    journal_source.as_ref(),
+                                )?));
+                            }
+                            if let Some(edit) = raw.journal.as_ref() {
+                                let encounter = if let Some(Some(selection)) = &edit.observe_encounter {
+                                    let contact = begin_references.resolve_contact(
+                                        world,
+                                        &begin_scope.scope,
+                                        &selection.subject_id,
+                                        &begin_budget,
+                                    )?;
+                                    let Some(person) = contact.filter(|contact| contact.life.is_some()) else {
+                                        return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                            "stale-contact", "Choose a person you can see now.",
+                                        )));
+                                    };
+                                    Some(person)
+                                } else {
+                                    None
+                                };
+                                return Ok(ApplicationStart::Candidate(world.begin_player_journal_edit(
+                                    &begin_scope.scope.account_id,
+                                    &begin_scope.scope.actor_id,
+                                    &begin_facts.id,
+                                    edit,
+                                    journal_source.as_ref(),
+                                    encounter.as_ref().map(|person| person.id.as_str()),
+                                )?));
+                            }
+
                             let player = world.player_input_direct(
                                 &begin_scope.scope.account_id,
                                 &begin_scope.scope.actor_id,
@@ -966,8 +1081,8 @@ impl PlayerCommands {
                                     return Ok(stale());
                                 };
                                 let Some(position) = place_world
-                                    .with_current_player_history(world, &place.evidence, |world| {
-                                        place.destination(world, &begin_scope.scope)
+                                    .with_current_player_history(world, &place.evidence, |_| {
+                                        place.destination()
                                     })?
                                     .flatten()
                                 else {
@@ -977,6 +1092,15 @@ impl PlayerCommands {
                             } else {
                                 begin_facts.request.command.position.as_ref()
                             };
+                            let directions = raw.directions_span.as_ref().zip(position).and_then(|(span, point)| {
+                                let observed_at = selected_place.as_ref()?.page.places.first()?.capsule.observed_at;
+                                Some(openlegend_simulation::speech::SpokenDirections {
+                                    start: span.start,
+                                    end: span.end,
+                                    point: point.clone(),
+                                    observed_at,
+                                })
+                            });
                             let inspected_world = matches!(raw.kind, CommandKind::InspectItem) && raw.item_id.is_none();
                             let target_ref = if inspected_world { raw.container_id.as_deref() } else { raw.target_id.as_deref() };
                             let own_status = matches!(raw.kind, CommandKind::StatusEffect)
@@ -1029,6 +1153,7 @@ impl PlayerCommands {
                                 // root. Bare world storage needs the exact body reference.
                                 nested.is_none() && !own_status && !matches!(raw.kind, CommandKind::Say)
                                     && (raw.kind.arrangement().is_none() || world_destination)
+                                && !raw.handover_operation.is_some_and(|op| op.ends())
                             })) {
                                 (Some(selection), _) if raw.kind == CommandKind::Gather => match actions::fresh_gather_selection(
                                     world, &begin_scope.scope, &begin_references, selection, &begin_budget,
@@ -1093,18 +1218,6 @@ impl PlayerCommands {
                                     Some(target)
                                 }
                             };
-                            let travel_destination = if let Some(reference) = raw.destination_id.as_deref() {
-                                let Some(destination) = begin_references.resolve_contact(
-                                    world, &begin_scope.scope, reference, &begin_budget,
-                                )? else {
-                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
-                                        "stale-contact", "Choose a destination you can see now.",
-                                    )));
-                                };
-                                Some(destination)
-                            } else {
-                                None
-                            };
                             let _group_read = raw.inventory_group.as_ref().map(|token| {
                                 begin_budget.reserve(token.len() * 3 + 256)
                                     .map_err(|_| StoreError::Capacity)
@@ -1158,6 +1271,21 @@ impl PlayerCommands {
                                 if current.is_none(){return Ok(ApplicationStart::Existing(ResultOwner::Refused("coaching-unavailable","That lesson is no longer active.")))}
                                 current
                             }else{None};
+                            let gift_end_target = if raw.handover_operation.is_some_and(|op| op.ends()) {
+                                let selected = world.handover_end_target(
+                                    &begin_scope.scope.account_id,
+                                    &begin_scope.scope.actor_id,
+                                    begin_facts.gift.as_ref().ok_or(StoreError::InvalidRecord)?,
+                                )?;
+                                if selected.is_none() {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "no-offer", "These offer terms are no longer available.",
+                                    )));
+                                }
+                                selected
+                            } else {
+                                None
+                            };
                             let indicated_life = target
                                 .as_ref()
                                 .and_then(|contact| Some((contact.id.as_str(), contact.life?)))
@@ -1181,6 +1309,32 @@ impl PlayerCommands {
                                     RuntimePlayerCommand::OperateGate(&gate.intent), false, materials,
                                 )?));
                             }
+                            if let Some(impact) = &impact {
+                                if !crate::player_http::actions::gate::current_impact(
+                                    world, &begin_scope.scope, &begin_references, impact,
+                                )? {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "stale-contact", "Choose the part from a current view of the structure.",
+                                    )));
+                                }
+                                return Ok(ApplicationStart::Candidate(world.begin_player_command_with_materials(
+                                    &begin_facts.id, &begin_scope.scope.actor_id,
+                                    RuntimePlayerCommand::ImpactBoundary(&impact.intent), false, materials,
+                                )?));
+                            }
+                            if let Some(plan) = &raw.construction_plan {
+                                let Some(bound) = crate::player_http::construction::resolve_plan(
+                                    world, &begin_scope.scope, &begin_references, plan.clone(),
+                                )? else {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "stale-contact", "Choose work from a current view of the structure.",
+                                    )));
+                                };
+                                return Ok(ApplicationStart::Candidate(world.begin_player_command_with_materials(
+                                    &begin_facts.id, &begin_scope.scope.actor_id,
+                                    RuntimePlayerCommand::Construction(&bound), false, materials,
+                                )?));
+                            }
                             let approval = selected_review.as_ref().and_then(|slot| slot.get())
                                 .filter(|_| raw.kind != CommandKind::Cancel);
                             let command = if let Some(approval) = approval {
@@ -1191,11 +1345,12 @@ impl PlayerCommands {
                             } else { begin_facts.command(
                                 position,
                                 target.as_ref().map(|value| value.id.as_str())
+                                    .or(gift_end_target.as_ref().map(|(id, _)| id.as_str()))
                                     .or(nested)
                                     .or(own_status.then_some(begin_scope.scope.actor_id.as_str())),
                                 ranged_target,
                                 speech_target.as_ref().map(|value| (value.id.as_str(), value.role)),
-                                travel_destination.as_ref().map(|value| value.id.as_str()),
+                                directions.as_ref(),
                                 None,
                                 trade_evidence.as_ref(),
                                 group.as_ref().map(|group| &group.selection),
@@ -1368,10 +1523,10 @@ fn valid_body_reference(reference: &str) -> bool {
 
 impl CommandInput {
     fn permits_manual_pause(&self) -> bool {
-        matches!(self.kind, CommandKind::Cancel | CommandKind::EncounterPreference)
+        matches!(self.kind, CommandKind::Goal | CommandKind::Journal | CommandKind::Cancel | CommandKind::EncounterPreference)
+            || self.kind == CommandKind::Handover
+                && self.handover_operation.is_some_and(|op| op.ends())
             || self.kind == CommandKind::Coaching && self.coaching_operation.is_some_and(|op|op.ends())
-            || matches!((self.kind, self.outing_operation),
-                (CommandKind::Outing, Some(TravelOperation::Decline | TravelOperation::Leave)))
     }
 }
 
@@ -1402,6 +1557,23 @@ impl CommandRequest {
             _ => false,
         };
         let arrangement = command.kind.arrangement().is_some();
+        if command.expected_work.as_deref().is_some_and(|value| {
+            command.kind != CommandKind::Cancel || !valid_body_reference(value)
+        }) {
+            return Err(AccessError::Forbidden.into());
+        }
+        if (command.kind == CommandKind::Goal) != command.goal.is_some()
+            || (command.kind == CommandKind::Journal) != command.journal.is_some()
+            || command.goal.as_ref().is_some_and(|change| change.requires_impact())
+                != command.expected_goal_impact.is_some()
+            || command.expected_goal_impact.as_deref().is_some_and(|value| !valid_body_reference(value))
+            || command.journal_source.as_deref().is_some_and(|token| {
+                !matches!(command.kind, CommandKind::Goal | CommandKind::Journal)
+                    || token.len() > crate::player_references::PRIVATE_CURSOR_BYTES
+            })
+        {
+            return Err(AccessError::Forbidden.into());
+        }
         let equip_strike =
             matches!(command.kind, CommandKind::Strike) && command.auto_equip == Some(true);
         if !id(&self.command_id)
@@ -1438,12 +1610,8 @@ impl CommandRequest {
                 }
             })
             || Uuid::parse_str(&self.command_epoch).is_err()
-            || (!arrangement && !equip_strike && !matches!(command.kind, CommandKind::Unequip | CommandKind::InspectItem | CommandKind::Outing | CommandKind::LearnRecord)
+            || (!arrangement && !equip_strike && !matches!(command.kind, CommandKind::Unequip | CommandKind::InspectItem | CommandKind::LearnRecord)
                 && command.expected_revision.is_some())
-            || (!matches!(command.kind, CommandKind::Outing)
-                && (command.outing_operation.is_some() || command.outing_mode.is_some()
-                    || command.outing_id.is_some() || command.amendment_revision.is_some() || command.destination_id.is_some()
-                    || command.purpose.is_some()))
             || (!arrangement && !matches!(command.kind, CommandKind::Unequip | CommandKind::LearnRecord)
                 && command.placement_revision.is_some())
             || (!arrangement
@@ -1456,12 +1624,15 @@ impl CommandRequest {
                     || token.is_empty() || token.len() > 2048
                     || !token.bytes().all(|byte| byte.is_ascii_hexdigit())
             })
+            || command.expected_claim_revision.is_some_and(|revision| {
+                command.kind != CommandKind::Pickup || command.item_id.is_none() || revision == 0
+            })
             || command.quantity.is_some_and(|quantity| {
                 (!arrangement && !matches!(command.kind, CommandKind::Pickup | CommandKind::Drop))
                     || quantity == 0 || quantity > openlegend_simulation::identity::MAX_SAFE_INTEGER
             })
             || (command.kind!=CommandKind::Express && command.verb.is_some())
-            || (command.kind!=CommandKind::Coaching && (command.coaching_operation.is_some() || command.attribute_id.is_some() || command.episode_id.is_some()))
+            || (command.kind!=CommandKind::Coaching && (command.coaching_operation.is_some() || command.attribute_id.is_some() || command.episode_id.is_some() || command.practice_attempt_id.is_some()))
             || (!matches!(command.kind, CommandKind::Craft | CommandKind::Teach) && command.recipe_id.is_some())
             || (command.kind != CommandKind::Craft && command.tools.is_some())
             || command.tools.as_ref().is_some_and(|tools| {
@@ -1480,13 +1651,15 @@ impl CommandRequest {
             || (!matches!(command.kind, CommandKind::TendFire) && command.fire_operation.is_some())
             || (!matches!(command.kind, CommandKind::TreatScar) && command.scar_id.is_some())
             || (matches!(command.kind, CommandKind::OperateGate) != command.gate_choice.is_some())
+            || (matches!(command.kind, CommandKind::ImpactBoundary) != command.impact_choice.is_some())
             || (!matches!(command.kind, CommandKind::PlaceHearth) && command.hearth_plan.is_some())
+            || (matches!(command.kind, CommandKind::Construction) != command.construction_plan.is_some())
             || (!matches!(command.kind, CommandKind::Follow)
                 && (command.distance.is_some() || command.follow_until.is_some() || command.complete_follow.is_some()))
             || (!matches!(command.kind, CommandKind::Say)
                 && (command.text.is_some()
                     || command.volume.is_some()
-                    || command.public_appeal.is_some()))
+                    || command.public_appeal.is_some() || command.directions_span.is_some()))
             || (!matches!(
                 command.kind,
                 CommandKind::StatusEffect | CommandKind::Strike
@@ -1512,6 +1685,10 @@ impl CommandRequest {
             return Err(AccessError::Forbidden.into());
         }
         match command.kind {
+            CommandKind::Goal | CommandKind::Journal
+                if command.position.is_none() && command.target_id.is_none()
+                    && command.known_place.is_none() && command.item_id.is_none()
+                    && command.gathering_mode.is_none() && command.expected_action_id.is_none() => Ok(()),
             CommandKind::EncounterPreference
                 if command.position.is_none() && command.known_place.is_none()
                     && command.target_id.as_deref().is_some_and(id) && command.item_id.is_none()
@@ -1519,34 +1696,11 @@ impl CommandRequest {
             CommandKind::Handover
                 if command.position.is_none() && command.known_place.is_none()
                     && command.gathering_mode.is_none() && command.expected_action_id.is_none()
-                    && command.item_id.is_none() && command.target_id.as_deref().is_some_and(id)
+                    && command.item_id.is_none()
+                    && (command.target_id.as_deref().is_some_and(id)
+                        || command.target_id.is_none()
+                            && command.handover_operation.is_some_and(|op| op.ends()))
                     && command.gift().is_some_and(|gift| gift.valid()) => Ok(()),
-            CommandKind::Outing if command.known_place.is_none() && command.gathering_mode.is_none()
-                && command.expected_action_id.is_none() && command.item_id.is_none() =>
-            {
-                let recipient = command.target_id.as_deref();
-                let confirmed = command.outing_id.as_deref().is_some_and(id)
-                    && command.expected_revision.is_some()
-                    && command.target_id.is_none() && command.destination_id.is_none()
-                    && command.position.is_none() && command.purpose.is_none();
-                let valid = match command.outing_operation {
-                    Some(TravelOperation::Invite) => {
-                        recipient.is_some_and(id) && command.outing_mode.is_some()
-                            && command.outing_id.is_none() && command.amendment_revision.is_none() && command.expected_revision.is_none()
-                            && match (command.position.as_ref(), command.destination_id.as_deref()) {
-                                (Some(point), None) => id(&point.surface_id)
-                                    && [point.x, point.y, point.z].into_iter().all(f64::is_finite),
-                                (None, Some(reference)) => id(reference),
-                                _ => false,
-                            }
-                    }
-                    Some(TravelOperation::Accept) => confirmed && command.outing_mode.is_some(),
-                    Some(TravelOperation::Decline | TravelOperation::Leave | TravelOperation::Withdraw | TravelOperation::Conclude) =>
-                        confirmed && command.outing_mode.is_none(),
-                    None => false,
-                };
-                valid.then_some(()).ok_or_else(|| AccessError::Forbidden.into())
-            }
             CommandKind::InspectItem
                 if command.position.is_none()
                     && command.known_place.is_none()
@@ -1680,7 +1834,9 @@ impl CommandRequest {
                     && command.target_id.is_none()
                     && command.item_id.is_none()
                     && command.gathering_mode.is_none()
-                    && command.expected_action_id.as_deref().is_none_or(id) =>
+                    && command.expected_action_id.as_deref().is_none_or(id)
+                    && (command.expected_work.is_some() || command.expected_action_id.is_some()
+                        || command.lethal_review_id.is_some() || command.execution.is_some()) =>
             {
                 Ok(())
             }
@@ -1732,8 +1888,9 @@ impl CommandRequest {
                 && command.target_id.as_deref().is_none_or(id) =>Ok(()),
             CommandKind::Coaching if command.position.is_none() && command.known_place.is_none() && command.item_id.is_none() && command.expected_action_id.is_none() && command.gathering_mode.is_none()
                 && command.target_id.as_deref().is_none_or(id) && command.coaching_operation.is_some_and(|op|op.ends()==command.target_id.is_none()) && command.attribute_id.as_deref().is_some_and(id)
-                && command.coaching_operation.is_some_and(|op| (op==openlegend_simulation::commands::CoachingOperation::Request)==command.episode_id.is_none())
-                && command.episode_id.as_deref().is_none_or(id) => Ok(()),
+                && command.coaching_operation.is_some_and(|op| {
+                    op.selection_valid(command.episode_id.as_deref(), command.practice_attempt_id.as_deref())
+                }) => Ok(()),
             CommandKind::Teach
                 if command.position.is_none() && command.known_place.is_none()
                     && command.item_id.is_none() && command.expected_action_id.is_none()
@@ -1742,7 +1899,19 @@ impl CommandRequest {
                 => Ok(()),
             CommandKind::Say
                 if command.position.is_none()
-                    && command.known_place.is_none()
+                    && command.directions_span.is_some() == command.known_place.is_some()
+                    && command.known_place.as_ref().is_none_or(PlaceReference::valid)
+                    && command.directions_span.as_ref().is_none_or(|span| {
+                        command.public_appeal.is_none() && span.start < span.end
+                            && command.text.as_ref().is_some_and(|text| {
+                                text.borrowed().trimmed().slice(span.start..span.end)
+                                    .is_some_and(|words| {
+                                        let words = words.trimmed();
+                                        !words.is_empty() && words.units_len()
+                                            <= openlegend_simulation::reception::PLACE_LABEL_UTF16_LIMIT
+                                    })
+                            })
+                    })
                     && command.expected_action_id.is_none()
                     && command.item_id.is_none()
                     && command.gathering_mode.is_none()
@@ -1772,6 +1941,17 @@ impl CommandRequest {
             {
                 Ok(())
             }
+            CommandKind::Construction
+                if command.position.is_none() && command.known_place.is_none()
+                    && command.expected_action_id.is_none() && command.gathering_mode.is_none()
+                    && command.target_id.is_none() && command.item_id.is_none()
+                    && command.construction_plan.as_ref().is_some_and(|plan| plan.valid()) => Ok(()),
+            CommandKind::ImpactBoundary
+                if command.position.is_none() && command.known_place.is_none() && command.target_id.is_none()
+                    && command.item_id.is_none() && command.expected_action_id.is_none()
+                    && command.primary_action.is_none() && command.impact_choice.as_ref().is_some_and(|token|
+                        !token.is_empty() && token.len() <= crate::player_references::PRIVATE_CURSOR_BYTES
+                            && token.bytes().all(|byte| byte.is_ascii_hexdigit())) => Ok(()),
             CommandKind::PlaceHearth
                 if command.position.is_none() && command.known_place.is_none()
                     && command.expected_action_id.is_none() && command.gathering_mode.is_none()
@@ -1853,6 +2033,7 @@ impl CommandRequest {
         let digest_bytes = self.command.text.as_ref().map_or(0, JsText::units_len)
             .checked_add(self.command.inventory_group.as_ref().map_or(0, String::len))
             .and_then(|bytes| bytes.checked_add(self.command.gate_choice.as_ref().map_or(0, String::len)))
+            .and_then(|bytes| bytes.checked_add(self.command.impact_choice.as_ref().map_or(0, String::len)))
             .and_then(|bytes| bytes.checked_mul(6))
             .and_then(|bytes| bytes.checked_add(8192))
             .ok_or(StoreError::Capacity)?;
@@ -1944,7 +2125,7 @@ impl PreparedRequest {
         target: Option<&'a str>,
         ranged_target: Option<RuntimeRangedTarget<'a>>,
         speech_target: Option<(&'a str, SpeechTargetRole)>,
-        travel_destination: Option<&'a str>,
+        directions: Option<&'a openlegend_simulation::speech::SpokenDirections>,
         strike_permission: Option<&'a openlegend_simulation::runtime::StrikePermission>,
         trade_evidence: Option<&'a Arc<openlegend_simulation::handover::TradeEvidence>>,
         group: Option<&'a OwnedStockSelection>,
@@ -1970,37 +2151,12 @@ impl PreparedRequest {
             };
         }
         match input.kind {
-            CommandKind::EncounterPreference => Err(StoreError::InvalidRecord.into()),
+            CommandKind::Goal | CommandKind::Journal | CommandKind::EncounterPreference => Err(StoreError::InvalidRecord.into()),
             CommandKind::Handover => Ok(RuntimePlayerCommand::Handover {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 gift: self.gift.as_ref().ok_or(StoreError::InvalidRecord)?,
                 evidence: trade_evidence,
             }),
-            CommandKind::Outing => {
-                let operation = input.outing_operation.ok_or(StoreError::InvalidRecord)?;
-                let input = if operation == TravelOperation::Invite {
-                    let destination = match (travel_destination, destination) {
-                        (Some(id), None) => PlayerTravelDestination::Stationary(id),
-                        (None, Some(point)) => PlayerTravelDestination::Point(point),
-                        _ => return Err(StoreError::InvalidRecord.into()),
-                    };
-                    PlayerTravelIntent::Invite {
-                        recipient: target.ok_or(StoreError::InvalidRecord)?,
-                        destination,
-                        mode: input.outing_mode.ok_or(StoreError::InvalidRecord)?,
-                        purpose: input.purpose.as_ref(),
-                    }
-                } else {
-                    PlayerTravelIntent::Remedy {
-                        operation,
-                        invitation: input.outing_id.as_deref().ok_or(StoreError::InvalidRecord)?,
-                        amendment_revision: input.amendment_revision,
-                        revision: input.expected_revision.ok_or(StoreError::InvalidRecord)?,
-                        mode: input.outing_mode,
-                    }
-                };
-                Ok(RuntimePlayerCommand::Travel(input))
-            }
             CommandKind::LearnRecord => Ok(RuntimePlayerCommand::LearnRecord(
                 self.record.as_ref().ok_or(StoreError::InvalidRecord)?,
             )),
@@ -2008,7 +2164,11 @@ impl PreparedRequest {
                 target:if input.target_id.is_some(){Some(target.ok_or(StoreError::InvalidRecord)?)}else{None}}),
             CommandKind::Coaching=>{
                 let Some(RuntimeRangedTarget::Subject {id,life})=ranged_target else{return Err(StoreError::InvalidRecord.into())};
-                Ok(RuntimePlayerCommand::Coaching{target:id,life,attribute:input.attribute_id.as_deref().ok_or(StoreError::InvalidRecord)?,op:input.coaching_operation.ok_or(StoreError::InvalidRecord)?,episode:input.episode_id.as_deref()})
+                Ok(RuntimePlayerCommand::Coaching {
+                    target: id, life, attribute: input.attribute_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+                    op: input.coaching_operation.ok_or(StoreError::InvalidRecord)?,
+                    episode: input.episode_id.as_deref(), attempt: input.practice_attempt_id.as_deref(),
+                })
             }
             CommandKind::Teach => {
                 let Some(RuntimeRangedTarget::Subject { id, life }) = ranged_target else {
@@ -2117,6 +2277,7 @@ impl PreparedRequest {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 item: input.item_id.as_deref(),
                 quantity: input.quantity,
+                expected_claim_revision: input.expected_claim_revision,
             }),
             CommandKind::Drop => Ok(RuntimePlayerCommand::Drop {
                 item: input.item_id.as_deref().ok_or(StoreError::InvalidRecord)?,
@@ -2135,6 +2296,7 @@ impl PreparedRequest {
                 target: speech_target,
                 volume: input.volume,
                 public_appeal: input.public_appeal.as_deref(),
+                directions,
             }),
             CommandKind::StatusEffect => Ok(RuntimePlayerCommand::Status {
                 target: target.ok_or(StoreError::InvalidRecord)?,
@@ -2142,10 +2304,12 @@ impl PreparedRequest {
                 operation: input.effect_operation.ok_or(StoreError::InvalidRecord)?,
                 facing: input.facing_heading,
             }),
-            CommandKind::OperateGate => Err(StoreError::InvalidRecord.into()),
+            CommandKind::OperateGate | CommandKind::ImpactBoundary | CommandKind::Construction => Err(StoreError::InvalidRecord.into()),
             CommandKind::PlaceHearth => {
                 let plan = input.hearth_plan.as_ref().ok_or(StoreError::InvalidRecord)?;
-                Ok(RuntimePlayerCommand::PlaceHearth { definition: &plan.definition, site: &plan.site })
+                Ok(RuntimePlayerCommand::PlaceHearth {
+                    definition: &plan.definition, site: &plan.site, review_digest: plan.review_digest.as_deref(),
+                })
             }
             CommandKind::TreatScar => Ok(RuntimePlayerCommand::TreatScar {
                 target: target.ok_or(StoreError::InvalidRecord)?,
@@ -2221,6 +2385,7 @@ fn report(
             Some(receipt) => ("resolved", None, Some(receipt.result.as_ref())),
         };
         #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
         struct Recovery<'a> {
             ok: bool,
             scope: &'a str,
@@ -2229,6 +2394,8 @@ fn report(
             message: Option<&'static str>,
             #[serde(skip_serializing_if = "Option::is_none")]
             result: Option<&'a RawValue>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            save_status: Option<&'static str>,
         }
         return wire::encode(
             &Recovery {
@@ -2237,6 +2404,10 @@ fn report(
                 status,
                 message,
                 result,
+                save_status: result.map(|_| match owner {
+                    Some(ResultOwner::Durable(_) | ResultOwner::Acknowledged(_)) => "saved",
+                    _ => "accepted",
+                }),
             },
             b"",
             b"",

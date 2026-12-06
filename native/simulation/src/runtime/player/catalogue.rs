@@ -35,24 +35,20 @@ impl NativeWorldSession {
     ) -> Result<T, RuntimeError> {
         let simulation = self.session.accepted().map_err(failure)?;
         self.with_player_status_menu(account, actor, contact_reference, |status| {
-            let life = simulation
-                .state
-                .physical
-                .entities
-                .get(actor)
+            let life = simulation.state.physical.entities.get(actor)
                 .and_then(|entity| entity.physical_life());
-            let owner = GatheringActor {
-                id: actor,
-                life,
-                can_act: status.available && status.allows_actions,
-            };
+            let can_act = status.available && status.allows_actions;
             publish(
                 status,
                 RuntimeActionCatalogue {
                     simulation,
                     budget: &self.budget,
                     account,
-                    actor: owner,
+                    actor: GatheringActor {
+                        id: actor,
+                        life,
+                        can_act,
+                    },
                     generation: self.session.operational_generation(),
                 },
             )
@@ -92,7 +88,7 @@ impl<'a> RuntimeActionCatalogue<'a> {
             .get(self.actor.id)
             .ok_or_else(|| failure("Missing catalogue actor"))?;
         let follow = follow_availability(state, source, self.actor.can_act)?;
-        let mut tool_yields = None;
+        let mut gather_preparation = None;
         let mut fish_tools = None;
         let mut workspace = self.budget.reserve(0)?;
         let mut error = None;
@@ -166,7 +162,7 @@ impl<'a> RuntimeActionCatalogue<'a> {
                     let Some((gathering, quantity)) = menu_gathering(state, &body) else {
                         return Ok(());
                     };
-                    if tool_yields.is_none() {
+                    if gather_preparation.is_none() {
                         let mut yields: IndexMap<&str, u64> = IndexMap::new();
                         crate::gathering::visit_tool_yields(
                             state,
@@ -188,9 +184,11 @@ impl<'a> RuntimeActionCatalogue<'a> {
                             },
                         )
                         .map_err(failure)?;
-                        tool_yields = Some(yields);
+                        let rate = crate::movement::work_rate::work_rate(state, source, "gather")
+                            .map_err(failure)?;
+                        gather_preparation = Some((yields, rate));
                     }
-                    let yields = tool_yields.as_ref().expect("prepared tool yields");
+                    let (yields, rate) = gather_preparation.as_ref().expect("prepared gathering");
                     let amount = yields
                         .get(gathering.definition.pin.id.as_str())
                         .map_or(gathering.base_yield, |amount| {
@@ -200,7 +198,7 @@ impl<'a> RuntimeActionCatalogue<'a> {
                         &body,
                         RuntimeCatalogueOffer::Resource(RuntimeResourceOffer::Gather(
                             gather_menu_offer(
-                                state, &body, gathering, quantity, self.actor, amount,
+                                state, &body, gathering, quantity, self.actor, amount, *rate,
                             ),
                         )),
                     )

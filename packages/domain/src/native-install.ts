@@ -57,6 +57,7 @@ export function validateNativeDefinitions(
     manifest.definitions,
     new Set(selected.statusEffectPolicy.definitions.map(({ id }) => id)),
     selected.itemDefinitions,
+    selected.statusEffectPolicy.definitions,
   );
   for (const [key, profile] of Object.entries(selected.nativeResponseProfiles ?? {})) {
     validateNativeResponseProfile(profile);

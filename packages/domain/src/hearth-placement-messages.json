@@ -38,6 +38,10 @@
     "code": "preparation-incomplete",
     "message": "The bounded material check is incomplete. Choose a smaller accessible stock arrangement before starting."
   },
+  "missingMaterial": {
+    "code": "missing-material",
+    "message": "Gather or carry enough of the required material before starting."
+  },
   "permission": {
     "code": "construction-permission",
     "message": "The complete placement needs current site permission and enough available permitted material."

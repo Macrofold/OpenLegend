@@ -13,6 +13,8 @@ pub(crate) mod cartography;
 mod state;
 pub(crate) use state::{KnowledgeCheckpoint, KnowledgeEntry, KnowledgeJournal, KnowledgeState};
 mod edit;
+pub use edit::PlansChangeReceipt;
+pub(crate) use edit::result as journal_outcome;
 mod author;
 mod authored_history;
 mod revoke;

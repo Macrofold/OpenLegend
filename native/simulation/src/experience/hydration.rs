@@ -94,12 +94,6 @@ impl ExperienceJournal {
             .actors
             .get_mut(&undo.actor_id)
             .ok_or(ExperienceError::ForeignOwner)?;
-        if let Some(event) = &record.header.completion_event_type {
-            let count = actor.completion_events.entry(event.clone()).or_insert(0);
-            *count = count
-                .checked_add(1)
-                .ok_or(ExperienceError::InvalidOrdinal)?;
-        }
         let source = actor
             .sources
             .get_mut(&kind)

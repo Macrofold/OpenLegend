@@ -199,14 +199,13 @@ impl AccountRetentionRead {
                         && current.parent() == record.parent()
                         && current.slot() == record.slot()
                         && current.position() == record.position()
-                        && !current.header.protected
-                        && !current.header.unresolved_commitment => {}
+                        && !current.header.protected => {}
                 Some(_) => return Ok(false),
                 None if collection.coverage.complete => return Ok(false),
                 // The exact SQL selection/source watch covers this absent cold
                 // row only. This never certifies a whole historical collection.
                 None => {
-                    if record.header.protected || record.header.unresolved_commitment {
+                    if record.header.protected {
                         return Ok(false);
                     }
                 }
@@ -465,6 +464,7 @@ impl AccountRetentionRead {
                 policy,
             )?;
         }
+        let mut thoughts = crate::plans::thought_reviews::RetainedThoughtChanges::default();
         for (record, replacement) in records.iter().zip(replacements) {
             if let Some(payload) = replacement {
                 core.journal.experience.ensure_collection(
@@ -520,6 +520,7 @@ impl AccountRetentionRead {
                     policy,
                 )?;
                 if record.header.reference.kind == PersonalSourceKind::Memory {
+                    thoughts.record(core.state, &self.actor, &record.header.reference, Some(after.header()), budget)?;
                     core.journal.experience.replace(
                         &mut core.state.experience,
                         &record.header.reference,
@@ -537,6 +538,7 @@ impl AccountRetentionRead {
                     )?;
                 }
             } else {
+                thoughts.record(core.state, &self.actor, &record.header.reference, None, budget)?;
                 core.journal.experience.remove(
                     &mut core.state.experience,
                     &self.actor,
@@ -545,6 +547,7 @@ impl AccountRetentionRead {
                 )?;
             }
         }
+        thoughts.commit(core, &self.actor)?;
         if places_changed {
             core.journal
                 .experience

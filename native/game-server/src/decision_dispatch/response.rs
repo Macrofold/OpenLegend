@@ -12,6 +12,29 @@ use openlegend_simulation::{
 };
 use serde_json::Value;
 
+/// A complete Run can settle its price even when its chat reply cannot be
+/// applied. Only an ordinary stop supplies text to the caller's own decoder.
+pub(crate) fn macrofold_generation_text(value: &Value) -> Result<&str, CallFailure> {
+    let Some([choice]) = value["choices"].as_array().map(Vec::as_slice) else {
+        return Err(CallFailure::Invalid);
+    };
+    let message = choice["message"].as_object().ok_or(CallFailure::Invalid)?;
+    if message
+        .get("refusal")
+        .is_some_and(|value| !value.is_null() && value.as_str() != Some(""))
+    {
+        return Err(CallFailure::Invalid);
+    }
+    match choice["finish_reason"].as_str() {
+        Some("stop") => message
+            .get("content")
+            .and_then(Value::as_str)
+            .ok_or(CallFailure::Invalid),
+        Some("length") => Err(CallFailure::ProviderOutputLimit),
+        _ => Err(CallFailure::Invalid),
+    }
+}
+
 /// Decode the common provider envelope and retain charge evidence independently
 /// of the consumer's prepared answer, including a rejected answer.
 pub(crate) fn decode_provider<T, F>(
@@ -55,11 +78,12 @@ where
             unsupported_deployment: false,
         };
         if let Some(binding) = body.worker.as_ref() {
-            let Some(parsed) = std::str::from_utf8(&body.bytes)
-                .ok()
-                .and_then(|s| FundedJson::read(s, &budget).ok())
-            else {
-                return observation;
+            let parsed = match FundedJson::read_bytes(&body.bytes, &budget) {
+                Ok(parsed) => parsed,
+                Err(error) => {
+                    observation.value = Err(error);
+                    return observation;
+                }
             };
             let envelope = &parsed.value;
             let receipt = &envelope["receipt"];
@@ -146,19 +170,30 @@ where
                         .filter(|_| result.fixed_fee_attribution)
                         .map(|(deployment_id, _)| DeploymentAttribution::new(deployment_id));
                 }
-                if let Some(parsed) = result
-                    .output
-                    .and_then(|output| FundedJson::read(output.get(), &budget).ok())
-                {
-                    capture_native_facts(&mut observation, &parsed.value, native);
-                    if observation.proof.native_truncated != Some(true) {
-                        observation.value = use_output(&parsed.value);
+                if let Some(output) = result.output {
+                    // The terminal Run already established what can be settled.
+                    // A local decode refusal only affects use of the answer.
+                    match FundedJson::read(output.get(), &budget) {
+                        Ok(parsed) => {
+                            capture_native_facts(&mut observation, &parsed.value, native);
+                            if observation.proof.native_truncated != Some(true) {
+                                observation.value = use_output(&parsed.value);
+                            }
+                        }
+                        Err(error) => observation.value = Err(error),
                     }
+                } else if let Some(refusal) = result.provider_refusal {
+                    observation.value = Err(CallFailure::Refused(refusal.http_status));
                 }
             }
-        } else if let Ok(text) = std::str::from_utf8(&body.bytes)
-            && let Ok(parsed) = FundedJson::read(text, &budget)
-        {
+        } else {
+            let parsed = match FundedJson::read_bytes(&body.bytes, &budget) {
+                Ok(parsed) => parsed,
+                Err(error) => {
+                    observation.value = Err(error);
+                    return observation;
+                }
+            };
             observation.model = parsed.value["model"].as_str().map(str::to_owned);
             observation.provider_request_id = parsed.value["id"]
                 .as_str()
@@ -217,10 +252,7 @@ pub(crate) fn decode_embeddings(
         proof: Default::default(),
         unsupported_deployment: false,
     };
-    let Some(parsed) = std::str::from_utf8(&body.bytes)
-        .ok()
-        .and_then(|body| FundedJson::read(body, budget).ok())
-    else {
+    let Ok(parsed) = FundedJson::read_bytes(&body.bytes, budget) else {
         return observed;
     };
     let value = &parsed.value;
@@ -299,9 +331,14 @@ pub(crate) fn decode_embeddings(
 }
 
 impl FundedJson {
+    fn read_bytes(bytes: &[u8], budget: &ByteBudget) -> Result<Self, CallFailure> {
+        let text = std::str::from_utf8(bytes).map_err(|_| CallFailure::Invalid)?;
+        Self::read(text, budget)
+    }
+
     fn read(text: &str, budget: &ByteBudget) -> Result<Self, CallFailure> {
         let bound = json_tree_allocation_bound(text).ok_or(CallFailure::Invalid)?;
-        let custody = budget.reserve(bound).map_err(|_| CallFailure::Invalid)?;
+        let custody = budget.reserve(bound).map_err(|_| CallFailure::DecisionCapacity)?;
         Ok(Self {
             value: serde_json::from_str(text).map_err(|_| CallFailure::Invalid)?,
             _custody: custody,

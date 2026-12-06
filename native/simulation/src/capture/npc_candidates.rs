@@ -30,7 +30,7 @@ mod activity;
 pub use activity::{NpcActivityChoice, NpcActivityFacts};
 pub(crate) use activity::LotStamp;
 mod descriptions;
-use activity::{NpcActivityPreparation, NpcActivityRead};
+use activity::NpcActivityRead;
 use descriptions::DescriptionContext;
 pub use descriptions::{NpcDescriptionOffer, NpcDescriptionSubject, NpcDescriptionsRequest};
 pub(crate) use descriptions::NpcDescriptionsAnswer;
@@ -41,8 +41,9 @@ mod cooking;
 use cooking::CookingChoices;
 mod fire;
 use fire::FuelChoices;
-mod gifts;
-mod outings;
+mod pickup;
+use pickup::PickupChoice;
+pub(crate) mod gifts;
 use gifts::GiftProposals;
 mod defense;
 mod evasion;
@@ -62,6 +63,7 @@ struct Target {
     interaction_height: f64,
     alive: bool,
     heat_lit: Option<bool>,
+    pickups: Vec<PickupChoice>,
     visible: bool,
 }
 #[derive(Clone, Copy)]
@@ -71,8 +73,10 @@ enum Enumerate {
     ActivityHistoryNext,
     ActivityMethodsNext,
     Inventory,
+    Pickup(usize),
     Learned,
     Continue,
+    Stop,
     GiftProposal(usize, usize, usize),
     Follow(usize, usize),
     Status(usize, usize),
@@ -116,6 +120,7 @@ pub(crate) struct NpcCandidateCursor {
     child_copy: Option<ByteReservation>,
     pending: Option<PreparedNpcOffer>,
     offers: Vec<PreparedNpcOffer>,
+    pending_trade_counters: Vec<(usize, PreparedNpcOffer)>,
     work: Option<ResponseWorkIdentity>,
     work_storage: Option<ByteReservation>,
     budget: ByteBudget,
@@ -125,7 +130,6 @@ pub(crate) struct NpcCandidateCursor {
     description_context: Option<DescriptionContext>,
     description_request: Option<std::sync::Arc<NpcDescriptionsRequest>>,
     descriptions_done: bool,
-    activity: Option<NpcActivityPreparation>,
     activity_done: Option<NpcActivityRead>,
     cast_tools: Option<CastTools>,
     cooking: Option<CookingChoices>,
@@ -149,9 +153,15 @@ struct CommandInput<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     target_id: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    expected_action_id: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     definition_id: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     item_id: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    quantity: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expected_claim_revision: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     operation: Option<StatusOperation>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -169,8 +179,11 @@ impl<'a> CommandInput<'a> {
             purpose: None,
             kind,
             target_id: None,
+            expected_action_id: None,
             definition_id: None,
             item_id: None,
+            quantity: None,
+            expected_claim_revision: None,
             operation: None,
             destination: None,
             after: None,
@@ -216,12 +229,30 @@ impl NpcCandidateCursor {
         let mut storage = budget.reserve(bytes)?;
         let mut targets = Vec::with_capacity(offered_bodies.len());
         let cut = read.perception.evidence.cut();
+        let receiver = core
+            .state
+            .physical
+            .entities
+            .get(&read.perception.actor_id)
+            .ok_or(ExecutionError::MissingActor)?;
+        let actor = receiver
+            .actor
+            .as_ref()
+            .ok_or(ExecutionError::MissingActor)?;
+        let can_pick_up = !offered_bodies.is_empty()
+            && crate::consumption::action_problem(
+                &core.state.installed,
+                receiver,
+                core.state.physical.header.paused,
+            )?
+            .is_none();
         for &index in offered_bodies {
             let binding = &read.perception.bodies[index];
             if binding.source_id == read.perception.actor_id {
                 continue;
             }
-            let body = cut.current[binding.first..binding.first + binding.count]
+            let facets = &cut.current[binding.first..binding.first + binding.count];
+            let body = facets
                 .iter()
                 .find_map(|facet| match &facet.value {
                     SensoryFacet::Body { body } => Some(body),
@@ -244,6 +275,11 @@ impl NpcCandidateCursor {
                     )
                     .ok_or(ExecutionError::Capacity)?,
             )?;
+            let pickups = if can_pick_up {
+                PickupChoice::capture(core.state, receiver, target, facets, &mut storage)?
+            } else {
+                Vec::new()
+            };
             targets.push(Target {
                 body: index,
                 id: binding.source_id.clone(),
@@ -252,6 +288,7 @@ impl NpcCandidateCursor {
                 interaction_height: profile.interaction_height,
                 alive: target.actor.as_ref().is_some_and(|actor| actor.alive),
                 heat_lit: body.heat_lit,
+                pickups,
                 visible: false,
             });
         }
@@ -263,16 +300,6 @@ impl NpcCandidateCursor {
         let description_context = coverage
             .map(|_| DescriptionContext::prepare(core, read, offered_bodies, budget))
             .transpose()?;
-        let receiver = core
-            .state
-            .physical
-            .entities
-            .get(&read.perception.actor_id)
-            .ok_or(ExecutionError::MissingActor)?;
-        let actor = receiver
-            .actor
-            .as_ref()
-            .ok_or(ExecutionError::MissingActor)?;
         let guard_threat = guard_threat.filter(|threat| {
             threat.for_receiver(core.state, &receiver.id, receiver.physical_life())
         });
@@ -302,6 +329,7 @@ impl NpcCandidateCursor {
             child_copy: None,
             pending: None,
             offers: Vec::new(),
+            pending_trade_counters: Vec::new(),
             work,
             work_storage,
             budget: budget.clone(),
@@ -311,7 +339,6 @@ impl NpcCandidateCursor {
             description_context,
             description_request: None,
             descriptions_done: false,
-            activity: None,
             activity_done: None,
             cast_tools: None,
             cooking: None,
@@ -337,6 +364,19 @@ impl NpcCandidateCursor {
         Ok(())
     }
     fn append(&mut self, offer: PreparedNpcOffer) -> Result<(), ExecutionError> {
+        if offer
+            .command
+            .handover()
+            .and_then(crate::handover::NpcHandover::unproven_counter)
+            .is_some()
+        {
+            self.reserve(size_of::<(usize, PreparedNpcOffer)>())?;
+            self.pending_trade_counters
+                .try_reserve_exact(1)
+                .map_err(|_| ExecutionError::Capacity)?;
+            self.pending_trade_counters.push((self.offers.len(), offer));
+            return Ok(());
+        }
         if self.offers.len() == self.offers.capacity() {
             let next = self
                 .offers
@@ -361,8 +401,11 @@ impl NpcCandidateCursor {
         let fields = 3
             + usize::from(input.purpose.is_some())
             + usize::from(input.target_id.is_some())
+            + usize::from(input.expected_action_id.is_some())
             + usize::from(input.definition_id.is_some())
             + usize::from(input.item_id.is_some())
+            + usize::from(input.quantity.is_some())
+            + usize::from(input.expected_claim_revision.is_some())
             + usize::from(input.operation.is_some())
             + usize::from(input.destination.is_some())
             + usize::from(input.after.is_some())
@@ -371,6 +414,11 @@ impl NpcCandidateCursor {
             let target = || input.target_id.ok_or(ExecutionError::Invariant).map(str::to_owned);
             let definition = || input.definition_id.ok_or(ExecutionError::Invariant).map(str::to_owned);
             Ok(match input.kind {
+                "cancel" => NativeCommand::Cancel {
+                    envelope,
+                    expected_action_id: input.expected_action_id.map(str::to_owned),
+                    dismiss_review: false,
+                },
                 "inspect-activities" => NativeCommand::InspectActivities {
                     envelope,
                     history_after: input.after.ok_or(ExecutionError::Invariant)?,
@@ -409,6 +457,17 @@ impl NpcCandidateCursor {
                     envelope,
                     target_id: target()?,
                     item_id: input.item_id.ok_or(ExecutionError::Invariant)?.into(),
+                },
+                "eat" => NativeCommand::Eat {
+                    envelope,
+                    item_id: input.item_id.ok_or(ExecutionError::Invariant)?.into(),
+                },
+                "pickup" => NativeCommand::Pickup {
+                    envelope,
+                    target_id: target()?,
+                    item_id: Some(input.item_id.ok_or(ExecutionError::Invariant)?.into()),
+                    quantity: input.quantity,
+                    expected_claim_revision: input.expected_claim_revision,
                 },
                 "strike" => NativeCommand::Strike {
                     envelope,
@@ -520,11 +579,6 @@ impl NpcCandidateCursor {
         self.queries
             .as_ref()
             .or_else(|| {
-                self.activity
-                    .as_ref()
-                    .and_then(|activity| activity.queries.as_ref())
-            })
-            .or_else(|| {
                 self.sight
                     .as_ref()
                     .map(crate::reception::SightBatch::queries)
@@ -582,7 +636,7 @@ impl NpcCandidateCursor {
                         // authored wording. The formatter adds no more detail.
                         if matches!(
                             offer.meaning,
-                            NpcOfferMeaning::Handover { .. } | NpcOfferMeaning::PublicAppeal | NpcOfferMeaning::OutingReply
+                            NpcOfferMeaning::Handover { .. } | NpcOfferMeaning::PublicAppeal
                         ) {
                             continue;
                         }
@@ -614,17 +668,6 @@ impl NpcCandidateCursor {
                     for target in &mut self.targets {
                         target.visible = sight.seen(&target.id) == Some(true);
                     }
-                }
-                NpcCandidateAnswer::Geometry(answer)
-                    if self
-                        .activity
-                        .as_ref()
-                        .is_some_and(|activity| activity.queries.is_some()) =>
-                {
-                    self.activity
-                        .as_mut()
-                        .ok_or(ExecutionError::Invariant)?
-                        .answer(answer)?;
                 }
                 NpcCandidateAnswer::Geometry(answer)
                     if matches!(self.waiting, Some(Waiting::GiftReach)) =>
@@ -661,18 +704,6 @@ impl NpcCandidateCursor {
                         .queries(),
                 ));
             }
-            if self
-                .activity
-                .as_ref()
-                .is_some_and(|activity| activity.queries.is_some())
-            {
-                return Ok(NpcCandidateStep::Geometry(
-                    self.activity
-                        .as_ref()
-                        .and_then(|activity| activity.queries.as_ref())
-                        .ok_or(ExecutionError::Invariant)?,
-                ));
-            }
             if self.plan_display.is_some() {
                 return Ok(NpcCandidateStep::Display(
                     self.plan_display
@@ -703,7 +734,7 @@ impl NpcCandidateCursor {
                             && offer
                                 .command
                                 .handover()
-                                .is_some_and(|choice| choice.offered_lot().is_some())
+                                .is_some_and(|choice| !choice.offered_lots().is_empty())
                         {
                             proposals.completed += 1;
                         }
@@ -775,22 +806,14 @@ impl NpcCandidateCursor {
                 )));
             }
             if self.activity_done.is_none() {
-                if self.activity.is_none() {
-                    self.activity = Some(NpcActivityPreparation::prepare(
-                        core,
-                        &self.actor,
-                        &self.targets,
-                        self.candidate,
-                        &self.budget,
-                    )?);
-                    continue;
+                let activity =
+                    NpcActivityRead::prepare(core, &self.actor, &self.targets, &self.budget)?;
+                // The optional portion must not block the rest of a usable decision.
+                match self.offer_portion(core, &activity) {
+                    Ok(()) | Err(ExecutionError::Capacity) => (),
+                    Err(error) => return Err(error),
                 }
-                self.activity_done = Some(
-                    self.activity
-                        .take()
-                        .ok_or(ExecutionError::Invariant)?
-                        .finish(core, &self.actor, &self.targets, &self.budget)?,
-                );
+                self.activity_done = Some(activity);
             }
             if !self.descriptions_done
                 && (!self.offers.is_empty()
@@ -832,6 +855,8 @@ impl NpcCandidateCursor {
             return Ok(NpcCandidateStep::Complete(PreparedNpcRead::Offers(
                 PreparedNpcCandidates {
                     offers: std::mem::take(&mut self.offers),
+                    pending_trade_counters: std::mem::take(&mut self.pending_trade_counters),
+                    trade: None,
                     work_context: self.work_context.take().ok_or(ExecutionError::Invariant)?,
                     visible_body_ordinals,
                     activity: self.activity_done.take().ok_or(ExecutionError::Invariant)?,

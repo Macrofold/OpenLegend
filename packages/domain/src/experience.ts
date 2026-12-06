@@ -639,13 +639,7 @@ type ExperienceOperation =
       retiredSources: PersonalSourceRef[];
       summaries: ExperienceSummary[];
     }
-  | { operation: 'correct'; sourceId: string; correctionEventId: string }
-  | {
-      operation: 'obligation';
-      id: string;
-      expectedRevision: number;
-      obligation: NonNullable<MemoryRecord['obligation']>;
-    };
+  | { operation: 'correct'; sourceId: string; correctionEventId: string };
 
 /** Public/editor additions remain independent copies and share the native admission owner. */
 export function mutateExperience(
@@ -763,10 +757,7 @@ export function admitAutomaticExperience(
     const consequence = awareness
       ? awareness.triggerKind === 'self_event' || awareness.triggerKind === 'directed_action'
       : !!memory &&
-        (!!memory.activityId ||
-          !!memory.obligation ||
-          memory.source === 'felt' ||
-          memory.source === 'internal');
+        (!!memory.activityId || memory.source === 'felt' || memory.source === 'internal');
     const reason =
       awareness?.retentionClass === 'sensory'
         ? 'none'
@@ -1058,15 +1049,6 @@ function applyExperienceMutation(
         return null;
     }
     if (
-      (world.memories[actorId] ?? []).some(
-        (m) =>
-          m.kind === 'commitment' &&
-          !m.resolved &&
-          used.has(experienceSourceKey({ kind: 'memory', id: m.id })),
-      )
-    )
-      return null;
-    if (
       mutation.summaries.some((s) =>
         s.manifest.coverage.some((ref) => world.experience!.forgotten[actorId]?.includes(ref.id)),
       )
@@ -1133,53 +1115,6 @@ function applyExperienceMutation(
     const corrections = ((world.experience!.corrections ??= {})[actorId] ??= {});
     for (const alias of aliases) corrections[alias] = mutation.correctionEventId;
     return invalidated;
-  }
-  if (!Array.isArray(mutation) && mutation.operation === 'obligation') {
-    const memory = world.memories[actorId]?.find(
-      (m) => m.id === mutation.id && m.kind === 'commitment',
-    );
-    if (
-      !memory?.obligation ||
-      memory.resolved ||
-      memory.obligation.revision !== mutation.expectedRevision ||
-      mutation.obligation.revision !== mutation.expectedRevision + 1 ||
-      mutation.obligation.evidenceId !== memory.obligation.evidenceId
-    )
-      return null;
-    const replacement = {
-      ...memory,
-      obligation: cloneValue(mutation.obligation),
-      resolved: ['fulfilled', 'cancelled'].includes(mutation.obligation.status),
-    };
-    adjustExperienceAccounting(world, actorId, { source: 'memory', value: memory }, -1);
-    adjustExperienceAccounting(world, actorId, { source: 'memory', value: replacement }, 1);
-    world.memories[actorId] = world.memories[actorId]!.map((entry) =>
-      entry === memory ? replacement : entry,
-    );
-    const inner = world.innerWorlds?.[actorId];
-    if (inner) inner.reconsiderationRequired = true;
-    if (replacement.resolved) {
-      const mind = world.minds?.[actorId];
-      if (
-        mind?.records.some(
-          (record) =>
-            record.kind === 'commitment' &&
-            record.status === 'active' &&
-            record.evidence.some((link) => link.id === memory.id || link.id === memory.eventId),
-        )
-      ) {
-        mind.records = mind.records.map((record) =>
-          record.kind === 'commitment' &&
-          record.status === 'active' &&
-          record.evidence.some((link) => link.id === memory.id || link.id === memory.eventId)
-            ? { ...record, status: 'resolved', revision: record.revision + 1 }
-            : record,
-        );
-        mind.revision++;
-        if (inner) inner.revision++;
-      }
-    }
-    return [memory.id];
   }
   const mutations = Array.isArray(mutation) ? mutation : [mutation];
   if (!mutations.length) return [];
@@ -1269,24 +1204,6 @@ function applyExperienceMutation(
     if ('actorId' in replacement && replacement.actorId !== actorId) return null;
     replacements.set(previous, replacement);
   }
-  const removed = new Set(
-    resolved
-      .filter(({ change }) => change.operation === 'delete')
-      .map(({ previous }) =>
-        previous!.source === 'awareness' ? previous!.value.eventId : previous!.value.id,
-      ),
-  );
-  if (
-    (world.memories[actorId] ?? []).some(
-      (memory) =>
-        memory.kind === 'commitment' &&
-        !memory.resolved &&
-        [memory.id, memory.eventId, memory.obligation?.evidenceId].some(
-          (id) => !!id && removed.has(id),
-        ),
-    )
-  )
-    return null;
   const updatedSources: string[] = [];
   const updatedValues = new Map<ExperienceEntry['value'], ExperienceEntry['value']>();
   const rankingSources: string[] = [];
@@ -1483,8 +1400,7 @@ export function experiences(
       !forgotten.has(m.id) &&
       !forgotten.has(m.eventId ?? '') &&
       !(m.eventId && eventIds.has(m.eventId) && m.kind === 'episode') &&
-      (m.kind === 'commitment' ||
-        (m.kind === 'episode' && m.source !== 'inferred') ||
+      ((m.kind === 'episode' && m.source !== 'inferred') ||
         (m.kind === 'impression' && !!m.impression && !experienceDependsOn(m, invalidated))),
   );
   const events: MemoryRecord[] = aware
@@ -1498,7 +1414,7 @@ export function experiences(
         ),
     )
     .map((s) => summaryMemory(s, actorId));
-  const raw = [...personal.filter((m) => m.kind !== 'commitment'), ...events];
+  const raw = [...personal, ...events];
   // Age makes a source eligible for consolidation, not ineligible for remembering.
   // Bound initial context candidates while retaining the full backlog for maintenance.
   const eligible = includeBacklog
@@ -1512,7 +1428,7 @@ export function experiences(
             b.importance - a.importance,
         )
         .slice(0, EXPERIENCE_LIMITS.recallRaw);
-  return [...personal.filter((m) => m.kind === 'commitment'), ...eligible, ...summaries];
+  return [...eligible, ...summaries];
 }
 
 /** Immediate summaries and original received leaves are distinct dependencies: a later
@@ -1609,7 +1525,8 @@ export function unseenExperiences(
     if (
       forgotten.has(memory.id) ||
       forgotten.has(memory.eventId ?? '') ||
-      !(memory.kind === 'commitment' || (memory.kind === 'episode' && memory.source !== 'inferred'))
+      memory.kind !== 'episode' ||
+      memory.source === 'inferred'
     )
       continue;
     if (memory.kind === 'episode' && memory.eventId) {
@@ -1823,22 +1740,6 @@ export function acceptConsolidation(
 }
 /** Forget derivatives conservatively; original evidence of other observers is untouched. */
 export function forgetExperience(input: WorldState, actorId: string, sourceId: string): Transition {
-  const aliases = new Set(temporalAccountAliasClosure(input, actorId, [sourceId]));
-  if (
-    (input.memories[actorId] ?? []).some(
-      (memory) =>
-        memory.kind === 'commitment' &&
-        !memory.resolved &&
-        [memory.id, memory.eventId, memory.obligation?.evidenceId].some(
-          (id) => !!id && aliases.has(id),
-        ),
-    )
-  )
-    return {
-      world: input,
-      events: [],
-      outcome: { ...selectedPrivacyOutcomes(input).commitment },
-    };
   const world = draftWorld(input);
   migrateCognition(world);
   const key = world.experience!.awareness[actorId]?.some((entry) => entry.eventId === sourceId)
@@ -1855,7 +1756,7 @@ export function forgetExperience(input: WorldState, actorId: string, sourceId: s
     return {
       world: input,
       events: [],
-      outcome: { ...selectedPrivacyOutcomes(input).commitment },
+      outcome: { ...selectedPrivacyOutcomes(input).source },
     };
   return {
     ...finish(world, [], { ...selectedPrivacyOutcomes(input).forgotten }),
@@ -1906,7 +1807,7 @@ export function reapplyExperiencePrivacy(
     ).world;
   }
   // Preserve the native rule that forgetting correcting evidence leaves the
-  // original disputed, and that protected unresolved obligations cannot vanish.
+  // original disputed.
   for (const [actorId, ids] of Object.entries(privacy.forgotten))
     for (const sourceId of ids) {
       if (world.experience?.forgotten[actorId]?.includes(sourceId)) continue;
@@ -2075,12 +1976,7 @@ export function expireExperience(
     const key = `${entry.source}:${id}`;
     if (selected.has(key)) return false;
     const current = experienceEntry(world, actorId, key);
-    if (
-      !current ||
-      canonicalJson(current) !== canonicalJson(entry) ||
-      (entry.source === 'memory' && entry.value.kind === 'commitment' && !entry.value.resolved)
-    )
-      return false;
+    if (!current || canonicalJson(current) !== canonicalJson(entry)) return false;
     selected.add(key);
   }
   const limits = selectedTemporalPolicy(world).impression;
@@ -2413,8 +2309,7 @@ export function invalidateExperience(
       (a) => !affected.has(a.eventId) || retainedDirect.has(a.eventId),
     );
     world.memories[actorId] = (world.memories[actorId] ?? []).filter(
-      (m) =>
-        (m.kind === 'commitment' && !m.resolved) || !affected.has(m.id) || retainedDirect.has(m.id),
+      (m) => !affected.has(m.id) || retainedDirect.has(m.id),
     );
     const corrections = state.corrections?.[actorId];
     if (corrections)
@@ -2539,14 +2434,7 @@ export function publishInnerWorld(
     return reject(error instanceof Error ? error.message : 'Invalid files.');
   }
   const mind = mindFor(input, actorId);
-  for (const document of mind.documents.filter(
-    (d) =>
-      d.protected ||
-      mind.records.some(
-        (record) =>
-          record.documentId === d.id && record.kind === 'commitment' && record.status === 'active',
-      ),
-  )) {
+  for (const document of mind.documents.filter((document) => document.protected)) {
     const old = { path: `${document.id}.md`, text: document.text };
     if (!files.some((f) => f.path === old.path && f.text === old.text))
       return reject('Essential identity must be preserved.');
@@ -2625,10 +2513,12 @@ export function publishInnerWorld(
     return reject('Reflection cannot replace player intentions or exceed eight goal changes.');
   for (const [index, change] of goalChanges.entries()) {
     const result = changeGoal(
+      world,
       entityGet(world.entities, actorId)!.actor!,
       change,
       `${jobId}:goal:${index}`,
       'actor',
+      world.simTime,
     );
     if (!result.ok) return reject(result.message);
   }
@@ -2653,41 +2543,6 @@ export function publishInnerWorld(
       evidence: prior?.evidence ?? [],
     };
   });
-  const changedCommitments = recordChanges.filter(
-    (change): change is Extract<InnerRecordChange, { operation: 'upsert' }> =>
-      change.operation === 'upsert' &&
-      change.kind === 'commitment' &&
-      !mind.records.some(
-        (record) =>
-          record.id === change.id &&
-          record.kind === 'commitment' &&
-          record.status === change.status,
-      ),
-  );
-  if (changedCommitments.length) {
-    // Promotion or reactivation needs the same native proof as a new facet.
-    // Scan retained promises once, independently of the number of proposed links.
-    const promises = new Set<string>();
-    for (const memory of input.memories[actorId] ?? [])
-      if (
-        memory.kind === 'commitment' &&
-        !memory.resolved &&
-        memory.speakerId === actorId &&
-        memory.eventType === 'speech'
-      ) {
-        promises.add(memory.id);
-        if (memory.eventId) promises.add(memory.eventId);
-      }
-    if (
-      changedCommitments.some(
-        (change) =>
-          change.source !== 'inferred' ||
-          change.status !== 'active' ||
-          !change.evidence.some((link) => promises.has(link.id)),
-      )
-    )
-      return reject('An interpreted commitment requires the actor’s actual promise.');
-  }
   const recordError = applyInnerRecordChanges(
     mind,
     recordChanges,

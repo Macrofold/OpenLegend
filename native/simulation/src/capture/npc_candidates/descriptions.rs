@@ -55,11 +55,9 @@ impl DescriptionContext {
             .get(&read.perception.actor_id)
             .ok_or(ExecutionError::MissingActor)?;
         let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
-        let attributes = crate::status::project_attributes(
+        let attributes = crate::status::project_own_attributes(
             entity,
-            &core.state.installed.attributes,
-            core.state.physical.pending_values.as_ref(),
-            crate::status::AttributeAudience::Owner,
+            &core.state,
             budget,
         )?;
         let health = attributes

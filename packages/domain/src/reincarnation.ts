@@ -3,6 +3,7 @@ import { retirePerceptionLife } from './perception-evidence.js';
 import { equippedItems } from './equipment.js';
 import { canStand, distance3D, surfaceHeight, type SurfacePoint } from '@open-legend/spatial';
 import { bodyPolicy, bodyNarration } from './body-policy.js';
+import { resetNourishmentForLife } from './nourishment.js';
 import { validNameTemplate } from '@open-legend/language';
 import { nextEntityId, nextRandom } from './data.js';
 import { seedAgency, cancelPlan, discardSuspended } from './agency.js';
@@ -17,7 +18,7 @@ import {
   supportedPosition,
   worldPosition,
 } from './spatial-state.js';
-import { attributeDefinition, setAttribute } from './world-modules.js';
+import { attributeDefinition, attributeRange, setAttribute } from './world-modules.js';
 import { reconcileBody } from './living.js';
 import { setBodyHealth } from './body-state.js';
 import { canReachEntity, nearbyLivingEntities } from './spatial.js';
@@ -331,6 +332,7 @@ export function respawnPlayer(world: WorldState, entity: Entity, events: WorldEv
   if (appearance) appearance.physicalLife = actor.physicalLife;
   actor.alive = true;
   actor.incapacitated = false;
+  resetNourishmentForLife(actor, bodyPolicy(world)?.nourishmentProfiles);
   actor.body!.conditions = { wetness: 0, burning: 0 };
   setBodyHealth(world, actor, actor.body!.maxHealth);
   actor.action = null;
@@ -344,10 +346,12 @@ export function respawnPlayer(world: WorldState, entity: Entity, events: WorldEv
   setSpatialPosition(world, entity, point, point.surfaceId);
   for (const id of policy.fillAttributes) {
     const definition = attributeDefinition(world, id)!;
-    if (definition.schema.kind === 'number')
-      setAttribute(world, entity, definition, definition.schema.max, events, 'now', {
+    if (definition.schema.kind === 'number') {
+      const { max } = attributeRange(actor, definition, world);
+      setAttribute(world, entity, definition, max, events, 'now', {
         cause: 'respawn',
       });
+    }
   }
   reconcileBody(world, entity, events, 'respawn');
   rootMembershipChanged(world, entity.id);

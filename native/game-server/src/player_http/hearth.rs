@@ -13,12 +13,15 @@ use openlegend_simulation::{
 pub(crate) struct HearthPlan {
     pub(crate) definition: DefinitionPin,
     pub(crate) site: SurfacePoint,
+    #[serde(default, deserialize_with = "openlegend_simulation::values::deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) review_digest: Option<String>,
 }
 
 impl HearthPlan {
     pub(crate) fn valid(&self) -> bool {
         let site = &self.site;
         self.definition.is_valid()
+            && self.review_digest.as_deref().is_none_or(openlegend_simulation::hearth::valid_review)
             && is_safe_record_id(&site.surface_id)
             && [site.x, site.y, site.z].into_iter().all(f64::is_finite)
     }
@@ -34,8 +37,7 @@ pub(super) async fn catalogue(State(state): State<PlayerRoutes>, headers: Header
     };
     let grants = match state
         .game
-        .store
-        .construction_materials(&scope.scope.world_id, Some(&scope.scope.actor_id))
+        .construction_materials(&scope.scope.actor_id)
         .await
     {
         Ok(grants) => grants,
@@ -75,6 +77,8 @@ struct Preview<'a> {
     #[serde(flatten)]
     result: &'a openlegend_simulation::commands::Outcome,
     shapes: &'a [RuntimeHearthShape],
+    #[serde(rename = "materialReview", skip_serializing_if = "Option::is_none")]
+    material_review: Option<&'a openlegend_simulation::hearth::MaterialReview>,
 }
 
 pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request) -> Response {
@@ -96,8 +100,7 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
     }
     let grants = match state
         .game
-        .store
-        .construction_materials(&scope.scope.world_id, Some(&scope.scope.actor_id))
+        .construction_materials(&scope.scope.actor_id)
         .await
     {
         Ok(grants) => grants,
@@ -136,6 +139,7 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
                         RuntimePlayerCommand::PlaceHearth {
                             definition: &plan.definition,
                             site: &plan.site,
+                            review_digest: None,
                         },
                         true,
                         Some(grants),
@@ -147,7 +151,7 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
                 async move { game.answer_operation(question).await }
             },
             move |output, budget| {
-                let RuntimeDirectOutput::Preview(result) = output else {
+                let RuntimeDirectOutput::Preview(result, material_review) = output else {
                     return Err(RuntimeError::application_refused(
                         "Hearth preview did not roll back",
                     ));
@@ -159,6 +163,7 @@ pub(super) async fn preview(State(state): State<PlayerRoutes>, request: Request)
                             &Preview {
                                 result,
                                 shapes: shape.as_slice(),
+                                material_review,
                             },
                             b"",
                             b"",

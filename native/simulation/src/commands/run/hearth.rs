@@ -24,6 +24,7 @@ impl CommandCursor {
             envelope,
             definition,
             site,
+            ..
         } = &self.command
         else {
             return Err(ExecutionError::Invariant);
@@ -110,6 +111,7 @@ impl CommandCursor {
             envelope,
             definition,
             site,
+            review_digest,
         } = &self.command
         else {
             return Err(ExecutionError::Invariant);
@@ -127,9 +129,37 @@ impl CommandCursor {
             site,
             &self.budget,
         )?;
+        if let MaterialSelection::Ready { stones, .. } = &selection
+            && stones.iter().any(|stone| stone.claim_revision.is_some())
+        {
+            let (review, storage) = placement::prepare_review(
+                core.state, &envelope.actor_id, definition, site, stones, &self.budget,
+            )?;
+            if self.options.preview {
+                self._reservation.merge(storage)?;
+                self.hearth_review = Some(review);
+            } else if review_digest.as_deref() != Some(review.digest.as_str()) {
+                let message = crate::property::review_claim();
+                self.reserve(message.len() + 32)?;
+                self.outcome = Some(outcome(false, "review-property", message));
+                self.phase = Phase::Done;
+                return self.drive(core, None);
+            }
+        } else if review_digest.is_some() && !self.options.preview {
+            // A reviewed command cannot silently substitute a different lot.
+            self.refuse(&messages.changed_material);
+            return self.drive(core, None);
+        }
         match selection {
             MaterialSelection::Incomplete => self.refuse(&messages.scan_incomplete),
-            MaterialSelection::Insufficient => self.refuse(&messages.permission),
+            MaterialSelection::Insufficient => match core.journal.material_gather.scope()? {
+                crate::construction_gather::ConstructionScope::Ordinary => {
+                    self.refuse(&messages.missing_material)
+                }
+                crate::construction_gather::ConstructionScope::Restricted => {
+                    self.refuse(&messages.permission)
+                }
+            },
             selection => {
                 let stances = answer
                     .placement_stances
@@ -268,6 +298,7 @@ impl CommandCursor {
             envelope,
             definition,
             site,
+            ..
         } = &self.command
         else {
             return Err(ExecutionError::Invariant);

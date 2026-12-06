@@ -63,7 +63,7 @@ Closed higher decisions reserve their complete actor-native candidate set before
 
 ## SC04 — Implement sparse strict response contracts
 
-Core and target/dependency refinements complete; [filed task record](completed/2026/cognition-context.md#sc04--implement-sparse-strict-response-contracts) and [Assignment B completion](completed/2026/cognition-context.md#october-31-target-and-dependency-refinement). [Technical §9.7](../technical/situation-aware-cognition-context.md#97-target-and-dependency-admission-refinements) owns current behavior; [combined SC09 qualification](../verification/cognition-context/2026/2026-10-31-integrated-context.md) is complete within its recorded scope.
+Core and target/dependency refinements complete; [filed task record](completed/2026/cognition-context.md#sc04--implement-sparse-strict-response-contracts) and [Assignment B completion](completed/2026/cognition-context.md#october-31-target-and-dependency-refinement). [Technical §9.7](../technical/situation-aware-cognition-context.md#97-target-and-dependency-admission-refinements) owns current behavior; [combined SC09 qualification](../verification/cognition-context/2026/2026-10-31-integrated-context.md) is complete within its recorded scope. The running host uses the [strict operation envelope](../technical/situation-aware-cognition-context.md#91-root-and-operation-envelope). [Matched response admission](../verification/personal-intentions.md#compact-response-admission) covers the separate speech and thought reply, rejection of a mixed operation, and a later independent review.
 
 ## SC05 — Provide concise capability discovery and usable detail access
 
@@ -76,6 +76,8 @@ Core delivery complete; [filed task record](completed/2026/cognition-context.md#
 ## SC07 — Preserve freshness, previews, receipts and restoration
 
 Core delivery complete; [filed task record](completed/2026/cognition-context.md#sc07--preserve-freshness-previews-receipts-and-restoration).
+
+The compact envelope still uses the bound decision schema for the first streamed speech operation. Repeat the [signed preview check](../verification/npc-reply-preview.md) under the compact format. The December comparison covered final generation and a native action selected without generation.
 
 ## SC08 — Make preparation grow with relevant work
 
@@ -167,5 +169,6 @@ Core delivery complete; [filed task record](completed/2026/cognition-context.md#
 - [x] Run selected static/manual/native checks under current verification policy, including actual ordinary/higher dispatch shapes, source/privacy invariance, action access and continuation lifecycle. Automated suites and test authoring remain paused.
 - [x] Execute only separately authorized matched live cases after implementation stabilizes, retain the full selected denominator/failures and report source delivery separately from voluntary use. Use the managed campaign owner and execution-location policy when applicable.
 - [x] Report complete input/instruction/schema/transport sizes, local estimate versus provider tokens, discovery/hydration/work counts, per-stage and complete latency/cost, detail-request rate and cleanup. Preserve prior valid evidence; reconcile current contracts and this tracker with actual delivery.
+- [ ] **Dense native recall fitting experiment.** [Signed comparisons](../verification/situation-aware-cognition-context.md#dense-recall-and-ordinary-replies) covered many positive sources, a large source ahead of a smaller one, and required evidence alone exceeding the allowance. They checked actual replies, retained sources and the provider attempt ledger. On the standard worker, compare the same before and after builds. Separate the in-budget path from the bounded refit and measure preparation CPU, elapsed time and peak custody. Use the [complete-consumer fitting contract](../technical/situation-aware-cognition-context.md#61-preparation-sequence).
 
 **Exit:** required mechanical passes and selected measurements are complete, known in-scope implementation failures fixed, and quality/scale/enjoyment limits explicit. Smaller final text alone is insufficient. No broad model-quality or player-enjoyment pass is inferred from controlled callbacks.

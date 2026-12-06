@@ -169,6 +169,8 @@ impl CommandCursor {
                     mode: child.mode,
                     expected_revision,
                     goal_id: None,
+                    step_reasons: None,
+                    item_inputs: None,
                     commands: vec![child.command.take().ok_or(ExecutionError::Invariant)?],
                     watch: child.watch.take(),
                 },

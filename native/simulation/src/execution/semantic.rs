@@ -116,7 +116,7 @@ impl PhysicalMutation<'_> {
         key: &str,
         qualitative_revision: &str,
         severity: f64,
-        live: Option<&IndexMap<String, crate::attention::AttentionAnnotation>>,
+        latches: &IndexMap<String, crate::attention::AttentionRelationLatch>,
     ) -> Result<(), ExecutionError> {
         let Some(handle) = self.state.entities.handle(id) else {
             return Ok(());
@@ -176,10 +176,10 @@ impl PhysicalMutation<'_> {
         )?;
         let purpose = occupied_purpose(actor)?;
         let mut removed = Vec::with_capacity(semantic.resolved.len());
+        // An inactive latch may rearm under the same purpose and evidence.
+        // Removing the latch retires the local exposure, including its disposition.
         for (index, existing) in semantic.resolved.keys().enumerate() {
-            let anchor: [String; 2] =
-                serde_json::from_str(existing).map_err(|_| ExecutionError::Invariant)?;
-            if live.is_none_or(|live| !live.contains_key(&anchor[0])) {
+            if !latches.contains_key(existing) {
                 removed.push(index);
             }
         }

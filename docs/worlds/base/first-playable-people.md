@@ -1,5 +1,7 @@
 # First-playable people and cooperation
 
+The cast, knowledge and material opportunities remain part of the [first-playable experience](../../projects/first-playable-cooperation-feature-spec.md). The finite invitations, compacts and their wording below document a particular world release. For intended social behavior use [personal cooperation](../../features/goals-and-intentions/cooperation.md) and its [technical design](../../technical/goals-and-intentions/social.md).
+
 **Authored identity and prepared starting-knowledge installation implemented, 2026-10-19; finite cooperation and compacts have focused native/current-storage evidence; personal gift/travel/help records and ordinary Main integration are installed; combined controls/lifecycle qualification and independent behavior remain open.** This is the bundled world's authored cast and cooperation policy, consumed by the [feature specification](../../projects/first-playable-cooperation-feature-spec.md) and [technical design](../../projects/first-playable-cooperation-tech-design.md). The existing [social contract](social.md) describes delivered behavior. New identities, invitations and agreements must not be presented as implemented merely because this document selects them.
 
 ## The four people
@@ -53,7 +55,7 @@ No character knows the player's future campsite. Keep the four friendly starting
 
 ## Social policy data
 
-The following is the selected `people.yaml` cooperation subsection. The complete schema is in the [technical design](../../projects/first-playable-cooperation-tech-design.md#authored-data-contract). The installed shared social policy owns the pending lifetime once and is also consumed by gifts/barter, existing outings and combat-help; do not copy it into individual family implementations.
+This earlier `people.yaml` cooperation subsection and the corresponding formal controls below are reference material for removal. The complete schema is in the [technical design](../../projects/first-playable-cooperation-tech-design.md#authored-data-contract). The installed shared social policy owns the pending lifetime once and is also consumed by gifts/barter, existing outings and combat-help; do not copy it into individual family implementations.
 
 ```yaml
 cooperation:
@@ -122,4 +124,4 @@ Kest and Orin retain their existing distinct identities, supplies and relationsh
 
 - Implementation: [CP01–CP10](../../maintainers/first-playable-cooperation.md), integrated [FPV](../../maintainers/first-playable-validation.md).
 - Limits and constraints: [Cooperation inventory](../../limits/first-playable-cooperation.md).
-- Related design: [Feature specification](../../projects/first-playable-cooperation-feature-spec.md), [technical design](../../projects/first-playable-cooperation-tech-design.md), [social contract](social.md), [character authorship](../../projects/compelling-characters-feature-spec.md#character-authorship-and-changing-personality).
+- Related design: [Feature specification](../../projects/first-playable-cooperation-feature-spec.md), [technical design](../../technical/goals-and-intentions/README.md), [social contract](social.md), [character authorship](../../projects/compelling-characters-feature-spec.md#character-authorship-and-changing-personality).

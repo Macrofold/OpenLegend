@@ -20,7 +20,14 @@ import { itemsForOwner, setItemQuantity } from './objects.js';
 import { rootMembershipChanged, worldRootEntities } from './entity-index.js';
 import { worldPosition, worldSupport } from './spatial-state.js';
 import { readState, stateAddress, writeState } from './state-owners.js';
-import { personTraits, spawnedEntity, spawnSpatial, PERSON_STARTING_STOCK, PERSON_CREATION_CLEARANCE, PERSON_APPEARANCE } from './worlds/base/spawn.js';
+import {
+  personTraits,
+  spawnedEntity,
+  spawnSpatial,
+  PERSON_STARTING_STOCK,
+  PERSON_CREATION_CLEARANCE,
+  PERSON_APPEARANCE,
+} from './worlds/base/spawn.js';
 import { interruptStatusEffects } from './status-effects.js';
 import { canStand } from '@open-legend/spatial';
 import { spatialMap } from './spatial-state.js';
@@ -28,6 +35,7 @@ import { goalTexts, replaceGoals } from './agency.js';
 import { getOwn, isSafeRecordId } from './records.js';
 import {
   attributeDefinition,
+  attributeRange,
   rawHealthValue,
   readAttribute,
   setAttribute,
@@ -36,6 +44,7 @@ import {
   HOST_IMPLEMENTATIONS,
 } from './world-modules.js';
 import { bodyPolicy } from './body-policy.js';
+import { resetNourishmentForLife } from './nourishment.js';
 import { canSpeak, hasMemory, reconcileBody, recordHealthChange } from './living.js';
 import { draftWorld } from './draft.js';
 import { addItem, TRAIT_BANK } from './data.js';
@@ -265,6 +274,7 @@ export function reviveActor(
   delete actor.combatReadyAt;
   actor.alive = true;
   actor.incapacitated = false;
+  resetNourishmentForLife(actor, bodyPolicy(world)?.nourishmentProfiles);
   setBodyHealth(world, actor, actor.body!.maxHealth);
   const events: WorldEvent[] = [];
   for (const id of bodyPolicy(world)!.revival.fillToMaximum) {
@@ -273,10 +283,12 @@ export function reviveActor(
       definition.schema.kind === 'number' &&
       typeof readAttribute(world, entity, definition) === 'number' &&
       definition.implementation !== 'native-health-v1'
-    )
-      setAttribute(world, entity, definition, definition.schema.max, events, 'now', {
+    ) {
+      const { max } = attributeRange(actor, definition, world);
+      setAttribute(world, entity, definition, max, events, 'now', {
         cause: 'creator revival',
       });
+    }
   }
   actor.action = null;
   actor.planGeneration++;
@@ -380,7 +392,7 @@ export function editPerson(original: WorldState, draft: GodPersonEdit): Transiti
       )
         return true;
       try {
-        validateAttributeValue(definition, value, current.actor);
+        validateAttributeValue(definition, value, current.actor, original);
         return false;
       } catch {
         return true;
@@ -480,22 +492,6 @@ export function editPerson(original: WorldState, draft: GodPersonEdit): Transiti
         'invalid-memory',
         'Only memory text and importance can be edited; identifiers, evidence links and mechanical fields must remain unchanged.',
       );
-    if (
-      !change.replacement &&
-      (original.memories[draft.actorId] ?? []).some(
-        (memory) =>
-          memory.kind === 'commitment' &&
-          !memory.resolved &&
-          [memory.id, memory.eventId, memory.obligation?.evidenceId].includes(
-            current.source === 'awareness' ? current.value.eventId : current.value.id,
-          ),
-      )
-    )
-      return reject(
-        original,
-        'commitment',
-        'Resolve an active commitment before forgetting its evidence.',
-      );
   }
 
   const world = draftWorld(original);
@@ -543,7 +539,13 @@ export function editPerson(original: WorldState, draft: GodPersonEdit): Transiti
     entity.actor!.backstory = draft.person.backstory.trim();
     entity.actor!.traits = traits;
     if (JSON.stringify(goalTexts(entity.actor!)) !== JSON.stringify(goals)) {
-      const goalResult = replaceGoals(entity.actor!, goals, `god-goals:${world.nextId++}`, 'god');
+      const goalResult = replaceGoals(
+        world,
+        entity.actor!,
+        goals,
+        `god-goals:${world.nextId++}`,
+        'god',
+      );
       if (!goalResult.ok) return { world: original, events: [], outcome: goalResult };
     }
   }
@@ -632,24 +634,6 @@ export function editPerson(original: WorldState, draft: GodPersonEdit): Transiti
       'invalid-memory',
       'An edited memory also depends on evidence removed by this save. Save these changes separately.',
     );
-  if (
-    (original.memories[draft.actorId] ?? []).some(
-      (memory) =>
-        memory.kind === 'commitment' &&
-        !memory.resolved &&
-        [memory.id, memory.eventId, memory.obligation?.evidenceId].some(
-          (id) =>
-            !!id &&
-            world.experience!.forgotten[draft.actorId]?.includes(id) &&
-            !original.experience?.forgotten[draft.actorId]?.includes(id),
-        ),
-    )
-  )
-    return reject(
-      original,
-      'commitment',
-      'Resolve an active commitment before forgetting its evidence.',
-    );
 
   if (identityChanged) {
     const mind = mindFor(world, draft.actorId);
@@ -696,12 +680,6 @@ export function editWorldEvents(
   // The server supplies indexed references from cold events; native callers still
   // validate all references present in their complete input.
   const protectedEventIds = new Set(retainedEventReferences);
-  for (const memories of Object.values(original.memories))
-    for (const memory of memories)
-      if (memory.kind === 'commitment' && !memory.resolved) {
-        if (memory.eventId) protectedEventIds.add(memory.eventId);
-        if (memory.obligation?.evidenceId) protectedEventIds.add(memory.obligation.evidenceId);
-      }
   for (const knowledge of Object.values(original.knowledge))
     for (const record of knowledge) protectedEventIds.add(record.evidenceId);
   for (const event of original.events)
@@ -729,7 +707,7 @@ export function editWorldEvents(
       return reject(
         original,
         'event-in-use',
-        'This event is retained evidence for knowledge, an active commitment or another event and cannot be deleted.',
+        'This event is retained evidence for knowledge or another event and cannot be deleted.',
       );
   }
   const world = draftWorld(original);
@@ -847,22 +825,6 @@ export function editWorldEvents(
     if (fallbackDeletes.length)
       for (const id of invalidateExperience(world, actorId, fallbackDeletes, true))
         invalidated.add(id);
-    if (
-      [...sourceIds].some((sourceId) => !changed.get(sourceId)!.replacement) &&
-      (original.memories[actorId] ?? []).some(
-        (memory) =>
-          memory.kind === 'commitment' &&
-          !memory.resolved &&
-          [memory.id, memory.eventId, memory.obligation?.evidenceId].some(
-            (id) => !!id && invalidated.has(id),
-          ),
-      )
-    )
-      return reject(
-        original,
-        'event-in-use',
-        'This event is evidence for an active commitment and cannot be deleted.',
-      );
     invalidatedMemoryIds[actorId] = [...invalidated];
   }
   return {

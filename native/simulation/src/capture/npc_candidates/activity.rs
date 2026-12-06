@@ -8,12 +8,6 @@ use crate::worlds::{
     InstalledActivityChoiceLabel as ActivityLabel,
 };
 
-pub(super) struct NpcActivityPreparation {
-    pub queries: Option<GeometryQueries>,
-    reachable: Vec<usize>,
-    visibility_count: usize,
-    _storage: ByteReservation,
-}
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NpcActivityChoice {
@@ -33,12 +27,13 @@ struct Available {
 }
 #[derive(Serialize)]
 pub(super) struct NpcActivityRead {
-    outing: &'static str,
     available: Available,
     #[serde(skip)]
     pub labels: Vec<ActivityLabel>,
     #[serde(skip)]
     possessions: Vec<Possession>,
+    #[serde(skip)]
+    portion: Option<usize>,
     #[serde(skip)]
     values: Vec<crate::worlds::base_request_forms::fields::FormValue>,
     #[serde(skip)]
@@ -107,145 +102,58 @@ impl NpcActivityRead {
         }
     }
 }
-impl NpcActivityPreparation {
-    pub(super) fn prepare(
-        core: &mut CoreMutation<'_>,
-        actor: &str,
-        targets: &[Target],
-        candidate: CandidateKey,
-        budget: &ByteBudget,
-    ) -> Result<Self, ExecutionError> {
-        let hosts = &core
-            .state
-            .installed
-            .occurrence_rules
-            .value()
-            .response
-            .offers
-            .activity_choices;
-        for host in hosts {
-            if !core
-                .state
-                .installed
-                .manifest
-                .activity_hosts
-                .contains(&host.pin)
-            {
-                return Err(ExecutionError::InvalidCheckpoint);
-            }
-        }
-        let observer = core
-            .state
-            .physical
-            .entities
-            .get(actor)
-            .ok_or(ExecutionError::MissingActor)?;
-        // The selected activity options below use only the admitted social
-        // and movement owners. They never claim or offer an item.
-        core.state.physical.participation.require_closed_social();
-        let count = targets.len();
-        let storage = budget.reserve(
-            count
-                .checked_mul(size_of::<usize>() + size_of::<SightRay>())
-                .and_then(|n| n.checked_add(size_of::<Self>() + size_of::<GeometryQueries>()))
-                .ok_or(ExecutionError::Capacity)?,
-        )?;
-        let mut reachable = Vec::with_capacity(count);
-        let mut rays = Vec::with_capacity(count);
-        let social = core
-            .state
-            .installed
-            .retained
-            .social_offer_read
-            .as_ref()
-            .is_some_and(|policy| policy.incoming > 0 && policy.outgoing > 0);
-        let recipients = social
-            && hosts.iter().any(|host| {
-                matches!(host.kind, ActivityChoiceKind::Outings)
-                    && (host.travel_request.is_some() || host.combat_request.is_some())
-            });
-        if recipients {
-            let profile = crate::status::effective_body_profile(observer, budget)?;
-            let mut from = observer
-                .world_position()
-                .ok_or(ExecutionError::InvalidPosition)?;
-            from.y += profile.interaction_height;
-            for (index, target) in targets
-                .iter()
-                .enumerate()
-                .filter(|(_, target)| target.visible)
-            {
-                let other = core
-                    .state
-                    .physical
-                    .entities
-                    .get(&target.id)
-                    .ok_or(ExecutionError::MissingEntity)?;
-                if !core
-                    .state
-                    .installed
-                    .npc_activity_choices
-                    .recipient_eligible(&core.state.installed, other)?
-                {
-                    continue;
-                }
-                let profile = crate::status::effective_body_profile(other, budget)?;
-                let mut to = other
-                    .world_position()
-                    .ok_or(ExecutionError::InvalidPosition)?;
-                to.y += profile.interaction_height;
-                if crate::spatial::distance(from, to)
-                    <= core.state.installed.retained.item_handling_read.reach
-                {
-                    reachable.push(index);
-                    rays.push(SightRay { from, to });
-                }
-            }
-        }
-        let queries = if rays.is_empty() {
-            None
-        } else {
-            let mut query = GeometryQueries::new(GeometryBinding::new(
-                candidate,
-                core.state.geometry_revision(),
-                core.journal.next_provider_serial()?,
-            ));
-            query.sight = rays;
-            Some(query)
+
+impl NpcCandidateCursor {
+    pub(super) fn offer_portion(
+        &mut self,
+        core: &CoreMutation<'_>,
+        activity: &NpcActivityRead,
+    ) -> Result<(), ExecutionError> {
+        let Some(possession) = activity.portion else {
+            return Ok(());
         };
-        Ok(Self {
-            queries,
-            reachable,
-            visibility_count: targets.iter().filter(|target| target.visible).count(),
+        let food = &activity.possessions[possession];
+        let installed = &core.state.installed;
+        let label = &installed
+            .body_policy
+            .as_ref()
+            .and_then(|body| body.value().consumption.as_ref())
+            .ok_or(ExecutionError::Invariant)?
+            .label;
+        let preparation_id = &installed.actor_response_limits.choice_preparation_id;
+        let mut input = CommandInput::new(&self.actor, preparation_id, "eat");
+        input.item_id = Some(&food.id);
+        let (command, mut storage) = self.command(&input)?;
+        let (id, id_storage) = self.id(&["eat-", &food.id])?;
+        storage.merge(id_storage)?;
+        let mut caption_storage = self.budget.reserve(label.len())?;
+        let mut description = JsText::from(label.as_str());
+        caption_storage.resize(super::casting::text_bound([&description, &food.name.name])?)?;
+        description.push_str(" ");
+        description.push_text(&food.name.name);
+        description.push_str(".");
+        caption_storage.resize(description.storage_bytes())?;
+        storage.merge(caption_storage)?;
+        self.append(PreparedNpcOffer {
+            description: Some(description),
+            id,
+            meaning: NpcOfferMeaning::Eat { possession },
+            command: PreparedNpcInstruction::Command(command),
+            transition: WorkTransitionMode::Continue,
+            temporary: None,
+            next_at: None,
             _storage: storage,
         })
     }
-    pub(super) fn answer(&mut self, answer: GeometryAnswers) -> Result<(), ExecutionError> {
-        let queries = self
-            .queries
-            .take()
-            .ok_or(ExecutionError::InvalidCheckpoint)?;
-        queries
-            .validate_answers(&answer)
-            .map_err(|_| ExecutionError::Invariant)?;
-        let mut ordinal = 0;
-        self.reachable.retain(|_| {
-            let clear = answer.sight[ordinal];
-            ordinal += 1;
-            clear
-        });
-        Ok(())
-    }
-    pub(super) fn finish(
-        self,
+}
+
+impl NpcActivityRead {
+    pub(super) fn prepare(
         core: &CoreMutation<'_>,
         actor: &str,
         targets: &[Target],
         budget: &ByteBudget,
     ) -> Result<NpcActivityRead, ExecutionError> {
-        if self.queries.is_some() {
-            return Err(ExecutionError::InvalidCheckpoint);
-        }
         let rules = &core
             .state
             .installed
@@ -254,16 +162,14 @@ impl NpcActivityPreparation {
             .response
             .offers
             .activity_choices;
-        let maximum = rules
-            .len()
-            .checked_mul(
-                targets
-                    .len()
-                    .checked_mul(3)
-                    .and_then(|n| n.checked_add(1))
-                    .ok_or(ExecutionError::Capacity)?,
-            )
-            .ok_or(ExecutionError::Capacity)?;
+        if rules
+            .iter()
+            .any(|host| !core.state.installed.manifest.activity_hosts.contains(&host.pin))
+        {
+            return Err(ExecutionError::InvalidCheckpoint);
+        }
+        let maximum = rules.len();
+        let visibility_count = targets.iter().filter(|target| target.visible).count();
         let mut storage = budget.reserve(
             maximum
                 .checked_mul(size_of::<NpcActivityChoice>() + size_of::<ActivityLabel>())
@@ -271,17 +177,23 @@ impl NpcActivityPreparation {
                 .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut read = NpcActivityRead {
-            outing: "",
             available: Available {
                 choices: Vec::with_capacity(maximum),
                 warnings: Vec::with_capacity(rules.len()),
             },
             labels: Vec::with_capacity(maximum),
             possessions: Vec::new(),
+            portion: None,
             values: Vec::new(),
             storage: budget.reserve(0)?,
         };
         let state = &core.state;
+        let actor_body = state
+            .physical
+            .entities
+            .get(actor)
+            .ok_or(ExecutionError::MissingActor)?;
+        let eater = crate::consumption::Eater::suggested(&state.installed, &state.physical, actor_body)?;
         state.inventory.visit_owned_until(
             &state.physical.entities,
             actor,
@@ -294,6 +206,23 @@ impl NpcActivityPreparation {
                     accessible,
                     state.physical.holds.quantity(&entity.id),
                 )?;
+                // Use the first eligible portion in the existing bounded custody read.
+                if read.portion.is_none()
+                    && let Some(eater) = &eater
+                {
+                    let definition = state
+                        .installed
+                        .retained
+                        .items
+                        .get(item.definition_id)
+                        .ok_or(ExecutionError::Invariant)?;
+                    if eater
+                        .offer(definition, None, item.available_quantity)
+                        .is_some_and(|offer| offer.reason.is_none())
+                    {
+                        read.portion = Some(read.possessions.len());
+                    }
+                }
                 let bytes = item
                     .named
                     .heap_bytes()
@@ -320,12 +249,6 @@ impl NpcActivityPreparation {
             &core.state.experience,
             actor,
         )?;
-        let observer = core
-            .state
-            .physical
-            .entities
-            .get(actor)
-            .ok_or(ExecutionError::MissingActor)?;
         let policy = &core.state.installed.npc_activity_choices;
         for host in rules {
             match host.kind {
@@ -361,62 +284,9 @@ impl NpcActivityPreparation {
                         )?;
                     }
                 }
-                ActivityChoiceKind::Outings => {
-                    for (index, target) in targets
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, target)| target.visible)
-                    {
-                        let other = core
-                            .state
-                            .physical
-                            .entities
-                            .get(&target.id)
-                            .ok_or(ExecutionError::MissingEntity)?;
-                        let name = names.capture_observer_name(&target.id, budget)?;
-                        for (request, role, eligible) in [
-                            (
-                                host.travel_request.as_ref(),
-                                "recipientId",
-                                self.reachable.contains(&index),
-                            ),
-                            (
-                                host.combat_request.as_ref(),
-                                "recipientId",
-                                self.reachable.contains(&index),
-                            ),
-                            (
-                                host.combat_request.as_ref(),
-                                "opponentId",
-                                policy.opponent_permitted(&core.state.installed, observer, other),
-                            ),
-                        ] {
-                            if let Some(request) = request.filter(|_| eligible) {
-                                storage.resize(
-                                    storage
-                                        .bytes()
-                                        .checked_add(
-                                            name.name()
-                                                .heap_bytes()
-                                                .ok_or(ExecutionError::Capacity)?,
-                                        )
-                                        .ok_or(ExecutionError::Capacity)?,
-                                )?;
-                                read.append(
-                                    &target.id,
-                                    role,
-                                    request,
-                                    None,
-                                    policy.person_label(name.name()),
-                                    &mut storage,
-                                )?;
-                            }
-                        }
-                    }
-                }
                 ActivityChoiceKind::Installed | ActivityChoiceKind::Reservoir => {}
             }
-            if self.visibility_count > host.maximum_visible {
+            if visibility_count > host.maximum_visible {
                 if let Some(warning) = &host.visible_warning {
                     storage.resize(
                         storage
@@ -435,6 +305,12 @@ impl NpcActivityPreparation {
             .response
             .offers
             .installed_requests;
+        let ordinary_build = matches!(
+            core.journal.material_gather.scope(),
+            Ok(crate::construction_gather::ConstructionScope::Ordinary)
+        );
+        let forms = || forms.iter().filter(|form| ordinary_build
+            || !form.commands.iter().any(|command| matches!(command.as_str(), "place-hearth" | "assemble")));
         // Traverse only the current actor's bounded selected bodies and custody
         // page. Each emitted role keeps its own request ID and projected label.
         let possessions = std::mem::take(&mut read.possessions);
@@ -454,7 +330,7 @@ impl NpcActivityPreparation {
                 .ok_or(ExecutionError::MissingEntity)?;
             let mut label = None;
             let mut prior = indexmap::IndexMap::<&str, usize>::new();
-            for form in forms {
+            for form in forms() {
                 for (field, meaning) in &form.fields {
                     if meaning.kind != crate::worlds::base_decision_offers::FieldKind::Entity
                         || !crate::worlds::base_request_forms::entity_role(
@@ -522,7 +398,7 @@ impl NpcActivityPreparation {
             }
         }
         let empty = indexmap::IndexMap::new();
-        for form in forms {
+        for form in forms() {
             for (field, rule) in &form.fields {
                 use crate::worlds::base_request_forms::{fields, is_remembered_place};
                 if !fields::sourced(form, field) {
@@ -535,14 +411,7 @@ impl NpcActivityPreparation {
                 } else {
                     "choice"
                 };
-                fields::visit(
-                    state,
-                    actor,
-                    form,
-                    field,
-                    &empty,
-                    budget,
-                    |value, label, parent| {
+                let mut record = |value: &str, label: &JsText, parent: Option<(&str, &str)>| {
                         // A selected recipient must already be in this actor's body
                         // projection before any dependent private term is offered.
                         if parent.is_some_and(|(name, id)| {
@@ -576,8 +445,24 @@ impl NpcActivityPreparation {
                             parent: parent.map(|(k, v)| (k.into(), v.into())),
                         });
                         Ok(())
-                    },
-                )?;
+                };
+                use crate::worlds::base_request_forms::boundary;
+                if let Some(request) = boundary::Request::from_form(form)
+                    && request.field() == field
+                {
+                    // Interactive construction is only worthwhile when the NPC
+                    // has the selected family's kind of material in its own kit.
+                    if !possessions.iter().any(|item| state.physical.entities.get(&item.id)
+                        .is_some_and(|entity| crate::worlds::base_request_forms::entity_role(
+                            state, actor, form, "itemId", entity, true,
+                        )))
+                    { continue; }
+                    for target in targets.iter().filter(|target| target.visible) {
+                        boundary::choices(request, state, actor, &target.id, budget, &mut record)?;
+                    }
+                } else {
+                    fields::visit(state, actor, form, field, &empty, budget, record)?;
+                }
             }
         }
         read.possessions = possessions;

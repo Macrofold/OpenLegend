@@ -1,24 +1,13 @@
 //! The creator diagnostic uses the same actor-scoped exact reference loader
-//! as recollections. Recent experiences and commitments can share a source.
+//! as recollections.
 use super::*;
 use openlegend_simulation::activity::RuntimeInspectedSkill;
 
-const LIMIT: usize = 8192;
-const SOURCES: &str = "WITH eligible AS NOT MATERIALIZED (
-    SELECT r.at,r.id,r.source_kind,r.revision,r.memory_kind
+const SOURCES: &str = "SELECT r.id,r.source_kind,r.revision
     FROM recall_sources r
     WHERE r.world_id=$1 AND r.actor_id=$2 AND r.eligible=1 AND r.at<=$3
       AND (r.source_kind<>'awareness' OR r.at<$3 OR r.sequence<=$4)
-), selected AS (
-    SELECT at,id,source_kind,revision,true AS recent,false AS commitment
-    FROM (SELECT * FROM eligible ORDER BY at DESC,id DESC,source_kind DESC LIMIT 100) AS newest
-    UNION ALL
-    SELECT at,id,source_kind,revision,false,true
-    FROM (SELECT * FROM eligible WHERE source_kind='memory' AND memory_kind='commitment'
-          ORDER BY at,id LIMIT 8193) AS promises
-)
-SELECT at,id,source_kind,revision,bool_or(recent),bool_or(commitment)
-FROM selected GROUP BY at,id,source_kind,revision ORDER BY at,source_kind,id";
+    ORDER BY r.at DESC,r.id DESC,r.source_kind DESC LIMIT 100";
 
 const RECIPES: &str =
     "SELECT learned.payload,definition.payload FROM mind_learned_capabilities learned
@@ -28,7 +17,6 @@ WHERE learned.world_id=$1 AND learned.actor_id=$2 ORDER BY learned.position,lear
 
 pub(crate) struct MindInspectionRows {
     pub(crate) memories: MemoryPage,
-    pub(crate) sides: Vec<(bool, bool)>,
     pub(crate) recipes: Vec<RuntimeInspectedSkill>,
     pub(crate) _custody: ByteReservation,
 }
@@ -58,22 +46,18 @@ impl Store {
                     &budget,
                 )
                 .await?;
-                if selected.len() > LIMIT {
-                    return Err(StoreError::Capacity);
-                }
                 let mut reserve = budget
                     .reserve(4096 + selected.len() * 128)
                     .map_err(|_| StoreError::Capacity)?;
                 let mut references = Vec::with_capacity(selected.len());
-                let mut sides = Vec::with_capacity(selected.len());
                 for row in selected {
-                    let id: &str = row.try_get(1)?;
-                    let revision: &str = row.try_get(3)?;
+                    let id: &str = row.try_get(0)?;
+                    let revision: &str = row.try_get(2)?;
                     reserve
                         .resize(reserve.bytes() + id.len() + revision.len())
                         .map_err(|_| StoreError::Capacity)?;
                     let reference = PersonalSourceRef {
-                        kind: decode_kind(row.try_get(2)?)?,
+                        kind: decode_kind(row.try_get(1)?)?,
                         id: id.to_owned(),
                         revision: revision.to_owned(),
                     };
@@ -81,7 +65,6 @@ impl Store {
                         return Err(StoreError::InvalidRecord);
                     }
                     references.push(reference);
-                    sides.push((row.try_get(4)?, row.try_get(5)?));
                 }
                 let (_recipes_transfer, rows) =
                     admitted_query(tx, RECIPES, &[&cut.world, &cut.actor], &budget).await?;
@@ -136,7 +119,6 @@ impl Store {
                         scan_limited: false,
                         custody: reserve,
                     },
-                    sides,
                     recipes,
                     _custody: custody,
                 })

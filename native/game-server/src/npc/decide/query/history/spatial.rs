@@ -118,6 +118,7 @@ impl HistoryReads {
             scope,
             inventory,
             budget,
+            |time| prepare::presented_time(original, time),
         )
     }
 }

@@ -28,6 +28,7 @@ pub(in crate::npc::decide) struct Collected {
     pub(super) attention: OriginAttention,
     pub(super) sources: Option<PersonalSources>,
     pub(super) required: Vec<usize>,
+    pub(super) approved: Vec<(usize, f64)>,
     optional: Vec<usize>,
     pub(super) frame: ReceivedFrame,
     pub(super) through: u64,
@@ -177,7 +178,7 @@ pub(in crate::npc::decide) async fn collect(
                 return Err(CallFailure::Stale("decision-selected-account-withdrawn"));
             }
         }
-        let personal = &data.personal;
+        let personal = data.personal();
         for (row, source) in personal.iter().enumerate() {
             if source.selection >= selected_count {
                 return Err(CallFailure::Invalid);
@@ -220,6 +221,7 @@ pub(in crate::npc::decide) async fn collect(
         attention,
         sources: source_data,
         required,
+        approved: Vec::new(),
         optional,
         frame,
         through,
@@ -307,23 +309,24 @@ impl Collected {
             .transpose()?;
         if selected.iter().any(|row| {
             sources.as_ref().is_none_or(|sources| {
-                row.inventory != sources.ordinal || row.ordinal >= sources.personal.len()
+                row.inventory != sources.ordinal() || row.ordinal >= sources.personal().len()
             })
         }) {
             return Err(CallFailure::Stale("native-choice-original-evidence"));
         }
-        let attention = selection.selected_attention();
-        let attention_bytes = attention
-            .len()
-            .checked_mul(size_of::<usize>())
-            .ok_or_else(|| capacity(CapacityError))?;
+        // The original presentation still governs acknowledgment. The
+        // previously fitted observe handles form only a subset of that read.
+        let (ordinals, attention_storage) = original
+            .decision_origin()
+            .attention_ordinals(budget)
+            .map_err(packet_failure)?;
         let body_bytes = selected
             .len()
             .checked_mul(size_of::<usize>())
             .ok_or_else(|| capacity(CapacityError))?;
         let attention = OriginAttention {
-            _storage: budget.reserve(attention_bytes).map_err(capacity)?,
-            ordinals: attention.iter().map(|row| row.ordinal).collect(),
+            _storage: attention_storage,
+            ordinals,
         };
         let storage = budget.reserve(body_bytes).map_err(capacity)?;
         let required = selected.iter().map(|row| row.ordinal).collect();
@@ -333,6 +336,7 @@ impl Collected {
             attention,
             sources,
             required,
+            approved: Vec::new(),
             optional: Vec::new(),
             frame,
             _selection: storage,
@@ -352,7 +356,7 @@ impl Collected {
         let budget = game.host.budget();
         let mut fresh = game
             .world
-            .capture_npc_recall(game.clone(), &work.actor, consumer(work).as_str(), true)
+            .capture_npc_recall(game.clone(), &work.actor, consumer(work).as_str(), true, &work.reviewing_personal_sources(true))
             .await
             .map_err(|error| CallFailure::World(error).at("recall-current-context"))?;
         let through = self.through.max(fresh.accepted_cut());
@@ -372,11 +376,12 @@ impl Collected {
             None,
         )?;
         fresh.release_current_self();
-        let rows = &source_data.ok_or(CallFailure::Invalid)?.personal;
+        let clock = super::PersonalClock { read: &fresh, day: game.view_policy().world.day_label.as_deref() };
+        let rows = source_data.ok_or(CallFailure::Invalid)?.personal();
         for &row in &self.optional {
             let source = rows.get(row).ok_or(CallFailure::Invalid)?;
             let (description, _) = personal_description(source)?;
-            let experience = describe_experience(game, source, &description)?;
+            let experience = describe_experience(clock, source, &description)?;
             let kind = if source.value.event_type.as_deref() == Some("speech") {
                 "conversation"
             } else {
@@ -444,16 +449,16 @@ impl Collected {
     pub(in crate::npc::decide) fn accept_review(
         &mut self,
         ticket: Arc<RuntimeNpcResponseTicket>,
-        includes: impl Fn(usize) -> bool,
+        score: impl Fn(usize) -> Option<f64>,
     ) -> Result<(), CallFailure> {
         let original = Arc::try_unwrap(ticket).map_err(|_| CallFailure::Invalid)?;
         self.original = Some(original.into_recall_origin().map_err(invalid)?);
-        self.required.extend(
+        self.approved.extend(
             self.optional
                 .iter()
                 .copied()
                 .enumerate()
-                .filter_map(|(index, row)| includes(index).then_some(row)),
+                .filter_map(|(index, row)| score(index).map(|score| (row, score))),
         );
         Ok(())
     }

@@ -1,0 +1,27 @@
+{
+  "unavailable": {
+    "code": "construction-unavailable",
+    "message": "These parts or this work are unavailable. Check the exact materials and structure."
+  },
+  "obstructed": {
+    "code": "construction-obstructed",
+    "message": "There is no reachable work position clear of the structure and other bodies."
+  },
+  "changed": {
+    "code": "construction-changed",
+    "message": "The selected work, materials or property concern changed. Review it again."
+  },
+  "allocation": {
+    "code": "construction-unsupported",
+    "message": "This construction work is unavailable here."
+  },
+  "available": {
+    "code": "construction-ready",
+    "message": "This work can start with the selected parts."
+  },
+  "completed": {
+    "code": "construction-completed",
+    "message": "The selected boundary work is complete."
+  },
+  "completedClause": " finished working on a boundary."
+}

@@ -4,6 +4,8 @@
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | In progress | DG22 researched product proposal complete; adoption, technical work and runtime qualification remain open under INV-20.5 and BW17. | 2026-10-16   |
 
+[Personal cooperation](../features/goals-and-intentions/cooperation.md) governs ordinary promises, deadlines, release and disputes. The formal commission and association proposals here require a separately selected institution or other actual mechanism wherever they would impose a shared verdict or enforcement. Immediate item swaps retain [guaranteed settlement](../features/goals-and-intentions/property-and-exchange.md).
+
 This develops DG22, ND09 and the modest cooperative part of ND10. It recommends a coherent disposition of the relevant D11/D18/D64 questions without marking those decisions adopted. The [world profile](../worlds/base/durable-agreements.md) owns the proposed first arrangement and defaults. [INV-20.5](../maintainers/inventions-and-world-evolution.md#dg22--durable-commissions-and-small-cooperation) remains the implementation owner; this is not a second promise or settlement system.
 
 ## 1. The experience we want

@@ -2,8 +2,10 @@
 //! supplies the real provider envelope, spending, and settlement.
 
 use crate::{
-    decision_dispatch::{CallFailure, DecisionDispatch, PreparedCall, decode_provider},
-    decision_render::provider::{self, Generation, MacrofoldBinding, MacrofoldRoute, TextResult},
+    decision_dispatch::{
+        CallFailure, DecisionDispatch, PreparedCall, decode_provider, macrofold_generation_text,
+    },
+    decision_render::provider::{self, Generation, MacrofoldBinding, MacrofoldRoute},
     provider_transport::{ProviderDestination, deployment::OutputMode, macrofold::BillingMode},
     store::{AttemptRequest, ClaimedStory, InferenceClass, OptionalStorySource},
     world::narrator::StoryDisclosure,
@@ -440,12 +442,7 @@ impl NarratorModel {
                 decode_provider(mode, budget.clone(), move |body| {
                     let _handles = handles;
                     if mode.is_some() {
-                        match provider::macrofold_text(body).map_err(|_| CallFailure::Invalid)? {
-                            TextResult::Complete(text) => {
-                                decode(text, &required, existing, &parser)
-                            }
-                            TextResult::Refused => Err(CallFailure::Invalid),
-                        }
+                        decode(macrofold_generation_text(body)?, &required, existing, &parser)
                     } else {
                         let text = provider::direct_text(body, &parser)
                             .map_err(|_| CallFailure::Invalid)?;

@@ -2,6 +2,20 @@
 //! installed hot-event progression before disclosure. Creation is separate.
 use super::*;
 impl NativeWorldSession {
+    /// Supply the server's immutable, non-rewindable construction policy.
+    /// The same grant-free proof is reused by previews and NPC decisions.
+    pub fn enable_ordinary_construction(
+        &mut self,
+        authority: Arc<crate::construction_gather::MaterialGrants>,
+    ) -> Result<(), RuntimeError> {
+        if !authority.ordinary() {
+            return Err(RuntimeError::application_refused("ordinary construction was not authorized"));
+        }
+        self.session.configure_ordinary_construction(authority);
+        Ok(())
+    }
+
+
     fn inactive_initial_player_world(
         &self,
         actor: &str,
@@ -22,6 +36,22 @@ impl NativeWorldSession {
             ));
         }
         Ok(simulation)
+    }
+
+    pub fn check_initial_structural_exposure(
+        &self, policy: Option<&crate::construction_gather::StructuralExposurePolicy>,
+    ) -> Result<(), RuntimeError> {
+        let Some(policy) = policy else { return Ok(()) };
+        let state = &self.session.accepted().map_err(failure)?.state;
+        if self.active || !policy.valid()
+            || !state.installed.retained.structures.get(&policy.family.id).is_some_and(|entry|
+                entry.pin == policy.family
+                    && matches!(&entry.rules, crate::assembly::family::FamilyRules::Boundary(rules) if rules.damage.is_some()))
+            || !state.installed.geometry.spatial.surfaces.iter().any(|surface| surface.id == policy.site.surface_id)
+        {
+            return Err(failure("Invalid approved structural exposure."));
+        }
+        Ok(())
     }
 
     /// Confirm the approved player against the inactive initial world, without

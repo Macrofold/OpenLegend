@@ -27,7 +27,9 @@ bool IsBuildingPaused(const UOpenLegendSession* Session)
 
 TSharedRef<SWidget> AOpenLegendPlayer::BuildConstructionPanel()
 {
-    return SAssignNew(BuildChoices, SVerticalBox);
+    return SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(BoundaryBuildChoices, SVerticalBox)]
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(BuildChoices, SVerticalBox)];
 }
 
 void AOpenLegendPlayer::ReadBuildChoices()
@@ -46,6 +48,7 @@ void AOpenLegendPlayer::ReadBuildChoices()
     }
     BuildScope = Scope;
     BuildTimeline = Timeline;
+    ReadBoundaryBuildChoices();
     const auto Weak = TWeakObjectPtr<AOpenLegendPlayer>(this);
     const auto ShowFailure = [Weak, Generation] {
         if (auto* Player = Weak.Get(); Player && Player->BuildReadIsCurrent(Generation))
@@ -68,7 +71,8 @@ void AOpenLegendPlayer::ReadBuildChoices()
         const auto& Style = FMenuStyle::Get();
         const bool bAuthorized = Bool(Result, TEXT("authorized"));
         const auto& Available = Array(Result, TEXT("choices"));
-        if (Available.IsEmpty()) Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(TEXT("No building plans are available here."))];
+        if (Available.IsEmpty() && String(Result, TEXT("boundaryLabel")).IsEmpty())
+            Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(TEXT("No building plans are available here."))];
         for (const auto& Row : Available)
         {
             const auto Choice = Record(Row);
@@ -122,22 +126,28 @@ void AOpenLegendPlayer::ReadBuildChoices()
     if (!bStarted) ShowFailure();
 }
 
-bool AOpenLegendPlayer::BuildReadIsCurrent(uint64 Request) const
+bool AOpenLegendPlayer::BuildOwnsCurrentView() const
 {
     const auto View = Session() ? Session()->GetView() : nullptr;
-    return View && MenuPage == EOpenLegendMenuPage::Building && Request == BuildRequest
+    return View && MenuPage == EOpenLegendMenuPage::Building
         && BuildTimeline.Equals(String(View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)
         && BuildScope.Equals(String(Object(View, TEXT("access")), TEXT("scope")), ESearchCase::CaseSensitive);
+}
+
+bool AOpenLegendPlayer::BuildReadIsCurrent(uint64 Request) const
+{
+    return Request == BuildRequest && BuildOwnsCurrentView();
 }
 
 void AOpenLegendPlayer::ReviewBuildSite(const FVector& Position, const FString& Support)
 {
     bPickingBuildSite = false;
+    if (ReviewBoundaryBuildSite(Position, Support)) return;
     if (!BuildDefinition || !Session() || !CanSubmitCommand()) return;
     auto Definition = BuildDefinition;
     const FString Label = BuildAction;
     const FString Scope = BuildScope, Timeline = BuildTimeline;
-    if (!ShowMenu(EOpenLegendMenuPage::Building) || Scope != BuildScope || Timeline != BuildTimeline) return;
+    if (!ShowMenu(EOpenLegendMenuPage::Building) || !SameWireText(Scope, BuildScope) || !SameWireText(Timeline, BuildTimeline)) return;
     // Cancel the catalogue read from opening Building. This selection now owns the visible page.
     const uint64 Request = ++BuildRequest;
     auto Plan = MakeShared<FJsonObject>();
@@ -156,11 +166,33 @@ void AOpenLegendPlayer::ReviewBuildSite(const FVector& Position, const FString& 
         Owner->BuildChoices->ClearChildren();
         const bool bAccepted = Code == 200 && Bool(Result, TEXT("ok"));
         const auto Message = String(Result, TEXT("message"));
+        const auto Materials = Object(Result, TEXT("materialReview"));
+        const auto ReviewDigest = String(Materials, TEXT("digest"));
+        const auto& Claimed = Array(Materials, TEXT("materials"));
+        bool bCanReviewClaims = !Materials || (!Claimed.IsEmpty() && !ReviewDigest.IsEmpty());
         Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 4, 0, 10)[SNew(STextBlock)
             .Font(Style.Title(15)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
             .Text(FText::FromString(bAccepted ? TEXT("Ready to build") : TEXT("This place could not be used")))];
         if (!Message.IsEmpty()) Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[BuildText(Message)];
-        if (bAccepted)
+        for (const auto& Entry : Claimed)
+        {
+            const auto Material = Record(Entry);
+            const auto Name = String(Material, TEXT("name"));
+            const auto Source = String(Material, TEXT("source"));
+            const auto Concern = String(Material, TEXT("concern"));
+            if (Name.IsEmpty() || Concern.IsEmpty())
+            {
+                bCanReviewClaims = false;
+                continue;
+            }
+            const auto Details = FText::AsNumber(NumberOr(Material, TEXT("quantity"), 0.)).ToString()
+                + TEXT(" × ") + Name + (Source.IsEmpty() ? FString() : TEXT(" · ") + Source);
+            Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(Details)];
+            Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[BuildText(Concern)];
+        }
+        if (bAccepted && !bCanReviewClaims)
+            Owner->BuildChoices->AddSlot().AutoHeight()[BuildText(TEXT("Could not review the materials for this work."))];
+        if (bAccepted && bCanReviewClaims)
             Owner->BuildChoices->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[SNew(SBox).MinDesiredHeight(36)
                 [SNew(SButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel).Text(FText::FromString(Label))
                 .IsEnabled_Lambda([Weak, Request] {
@@ -168,13 +200,15 @@ void AOpenLegendPlayer::ReviewBuildSite(const FVector& Position, const FString& 
                     return Player && Player->BuildReadIsCurrent(Request) && Player->CanSubmitCommand()
                         && !IsBuildingPaused(Player->Session());
                 })
-                .OnClicked_Lambda([Weak, Request, Plan]
+                .OnClicked_Lambda([Weak, Request, Plan, ReviewDigest]
                 {
                     if (auto* Player = Weak.Get(); Player && Player->BuildReadIsCurrent(Request) && !IsBuildingPaused(Player->Session()))
                     {
                         auto Command = MakeShared<FJsonObject>();
                         Command->SetStringField(TEXT("type"), TEXT("place-hearth"));
-                        Command->SetObjectField(TEXT("hearthPlan"), Plan);
+                        auto Reviewed = MakeShared<FJsonObject>(*Plan);
+                        if (!ReviewDigest.IsEmpty()) Reviewed->SetStringField(TEXT("reviewDigest"), ReviewDigest);
+                        Command->SetObjectField(TEXT("hearthPlan"), Reviewed);
                         if (Player->SubmitCommand(Command)) Player->ShowMenu(EOpenLegendMenuPage::Closed);
                     }
                     return FReply::Handled();

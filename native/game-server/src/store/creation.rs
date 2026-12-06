@@ -78,6 +78,9 @@ pub(crate) struct FirstInstallation {
     pub opening: CurrentOpening,
     pub history: super::CheckpointHistory,
     pub head: DurableHead,
+    pub construction_scope: openlegend_simulation::construction_gather::ConstructionScope,
+    pub structural_exposure: Option<openlegend_simulation::construction_gather::StructuralExposurePolicy>,
+    pub structural_assets: Option<super::construction_gather::StructuralAssetCopy>,
     pub construction_grants: Arc<[openlegend_simulation::InitialConstructionGrant]>,
 }
 
@@ -179,9 +182,15 @@ impl Store {
             opening,
             history,
             head,
+            construction_scope,
+            structural_exposure,
+            structural_assets,
             construction_grants,
         } = installation;
-        if head.revision != 1 {
+        if head.revision != 1
+            || (construction_scope == openlegend_simulation::construction_gather::ConstructionScope::Ordinary
+                && !construction_grants.is_empty())
+        {
             return Err(StoreError::InvalidRecord);
         }
         tx.execute(
@@ -203,6 +212,8 @@ impl Store {
             construction_grants.clone(),
         )
         .await?;
+        native.session.check_initial_structural_exposure(structural_exposure.as_ref())
+            .map_err(|_| StoreError::InvalidRecord)?;
         Store::stage_initial_artwork(tx, &head.world_id, native.artwork.as_ref(), account).await?;
         let decoder = native.session.opening_recall_decoder().map_err(|error| {
             eprintln!("OpenLegend refused the opening recall preparation: {error}");
@@ -253,6 +264,20 @@ impl Store {
             &[&timeline_key, &timeline],
         )
         .await?;
+        let construction_key = super::construction_gather::policy_key(&head.world_id);
+        let construction_scope = json_record(&construction_scope)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        tx.execute(
+            "INSERT INTO meta VALUES ($1,$2)",
+            &[&construction_key, &construction_scope],
+        )
+        .await?;
+        let exposure_key = super::construction_gather::exposure_key(&head.world_id);
+        let exposure = json_record(&structural_exposure).map_err(|_| StoreError::InvalidRecord)?;
+        tx.execute("INSERT INTO meta VALUES ($1,$2)", &[&exposure_key, &exposure]).await?;
+        if let Some(assets) = &structural_assets {
+            self.install_lab_structural_assets(tx, &head.world_id, assets).await?;
+        }
         Ok(())
     }
 

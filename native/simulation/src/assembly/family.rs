@@ -10,6 +10,8 @@ use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::mem::size_of;
 
+pub(crate) const GATE_BINDINGS: usize = 6;
+
 pub(crate) struct InstalledFamily {
     pub pin: DefinitionPin,
     pub rules: FamilyRules,
@@ -31,10 +33,15 @@ impl HeapBytes for FamilyRules {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BoundaryRules {
+    pub name: String,
+    pub description: String,
     pub geometry: BoundaryGeometry,
     pub materials: BoundarySurfaces,
     pub roles: BoundaryMaterials,
+    pub post_tools: Vec<DefinitionPin>,
     pub integrity: IndexMap<String, DefinitionPin>,
+    pub repair: BoundaryRepair,
+    pub damage: Option<BoundaryDamage>,
     pub salvage: Salvage,
     pub limits: BoundaryLimits,
     pub joints: BoundaryJoints,
@@ -44,15 +51,153 @@ pub(crate) struct BoundaryRules {
     pub seconds: IndexMap<String, f64>,
 }
 heap_record!(BoundaryRules {
+    name,
+    description,
     materials,
     roles,
+    post_tools,
     integrity,
+    repair,
+    damage,
     salvage,
     joints,
     presentation,
     labels,
     seconds
 });
+impl BoundaryRules {
+    pub(crate) fn integrity_for(&self, role: BoundaryRole) -> Option<&DefinitionPin> {
+        let key = Self::structural_role(role)?;
+        self.integrity.get(key)
+    }
+
+    pub(crate) fn structural_role(role: BoundaryRole) -> Option<&'static str> {
+        Some(match role {
+            BoundaryRole::Post | BoundaryRole::GatePost => "post",
+            BoundaryRole::Panel | BoundaryRole::AccessPanel => "panel",
+            BoundaryRole::Gate => "gate",
+            BoundaryRole::FirstRail | BoundaryRole::SecondRail => "rail",
+            BoundaryRole::Binding => return None,
+        })
+    }
+
+    /// Admit only material operations the existing state and custody owners
+    /// can settle. Unsupported damage data fails before the world opens.
+    pub(crate) fn validate_damage(
+        &self, items: &IndexMap<String, crate::install::ItemDefinitionRead>,
+        attributes: &dyn crate::status::AttributeDefinitions, maximum_extent: f64,
+    ) -> Result<(), InstallError> {
+        let Some(damage) = &self.damage else { return Ok(()); };
+        let valid_positive = |value: f64| value.is_finite() && value > 0.0;
+        if damage.label.trim().is_empty() || damage.past_tense.trim().is_empty()
+            || damage.tools.is_empty()
+            || damage.tools.iter().enumerate().any(|(index, tool)| {
+                !items.get(&tool.definition.id).is_some_and(|item| item.pin == tool.definition)
+                    || damage.tools[..index].iter().any(|prior| prior.definition.id == tool.definition.id)
+                    || !valid_positive(tool.impact) || !valid_positive(tool.seconds)
+                    || !valid_positive(tool.reach) || tool.reach > maximum_extent
+                    || !tool.recovery_seconds.is_finite() || tool.recovery_seconds < 0.0
+            })
+            || self.presentation.condition.as_ref().is_some_and(|labels| {
+                !valid_positive(labels.nearly_broken_fraction) || labels.nearly_broken_fraction >= 1.0
+                    || [&labels.intact, &labels.damaged, &labels.nearly_broken].into_iter()
+                        .any(|label| label.trim().is_empty())
+            })
+        {
+            return Err(InstallError::DefinitionBody);
+        }
+        let footprint = &self.salvage.footprint;
+        if [footprint.width, footprint.length, footprint.height].into_iter()
+            .any(|size| !valid_positive(size) || size > maximum_extent)
+        {
+            return Err(InstallError::DefinitionBody);
+        }
+        for role in [BoundaryRole::Post, BoundaryRole::Panel, BoundaryRole::Gate, BoundaryRole::FirstRail] {
+            let key = Self::structural_role(role).ok_or(InstallError::DefinitionBody)?;
+            let pin = self.integrity_for(role).ok_or(InstallError::DefinitionBody)?;
+            let definition = attributes.get(&pin.id).filter(|definition| definition.version == pin.version)
+                .ok_or(InstallError::DefinitionBody)?;
+            if definition.implementation != "number-v1" || definition.reservoir.is_some()
+                || !matches!(definition.schema, crate::status::AttributeSchema::Number { min, .. } if min == 0.0)
+                || definition.concern.as_ref().is_some_and(|concern| concern.mode == "latched" && concern.notify)
+            {
+                return Err(InstallError::DefinitionBody);
+            }
+            let outputs = self.salvage.outputs.get(key).ok_or(InstallError::DefinitionBody)?;
+            let count = outputs.iter().try_fold(0usize, |count, output| {
+                usize::try_from(output.quantity).ok().and_then(|quantity| count.checked_add(quantity))
+            }).ok_or(InstallError::DefinitionBody)?;
+            if count > self.limits.parts || outputs.iter().any(|output| {
+                output.quantity == 0 || !crate::values::is_safe_record_id(&output.port)
+                    || !items.get(&output.definition.id).is_some_and(|item| {
+                        item.pin == output.definition && item.tracks_material_origins && item.portable && !item.is_container()
+                    })
+            }) {
+                return Err(InstallError::DefinitionBody);
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn role_for(&self, pin: &DefinitionPin) -> Option<BoundaryRole> {
+        [
+            BoundaryRole::Post,
+            BoundaryRole::GatePost,
+            BoundaryRole::Panel,
+            BoundaryRole::AccessPanel,
+            BoundaryRole::Gate,
+            BoundaryRole::FirstRail,
+            BoundaryRole::Binding,
+        ]
+        .into_iter()
+        .find(|&role| self.roles.for_role(role) == pin)
+    }
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BoundaryRepair {
+    pub roles: Vec<String>,
+    pub input: DefinitionPin,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub quantity: u64,
+    pub amount: f64,
+    pub tool_definitions: Vec<DefinitionPin>,
+}
+heap_record!(BoundaryRepair {
+    roles,
+    input,
+    tool_definitions
+});
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BoundaryDamage {
+    #[serde(rename = "implementation")]
+    _implementation: DamageImplementation,
+    pub label: String,
+    pub past_tense: String,
+    pub exposure_text: Option<String>,
+    pub tools: Vec<BoundaryImpactTool>,
+}
+heap_record!(BoundaryDamage {
+    label,
+    past_tense,
+    exposure_text,
+    tools
+});
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum DamageImplementation { HeldToolImpact }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BoundaryImpactTool {
+    pub definition: DefinitionPin,
+    pub impact: f64,
+    pub seconds: f64,
+    pub reach: f64,
+    pub recovery_seconds: f64,
+}
+heap_record!(BoundaryImpactTool { definition });
 #[derive(Deserialize)]
 pub(crate) struct BoundarySurfaces {
     pub post: String,
@@ -66,14 +211,24 @@ heap_record!(BoundarySurfaces {
 });
 #[derive(Deserialize)]
 pub(crate) struct Salvage {
+    pub footprint: SalvageFootprint,
     pub outputs: IndexMap<String, Vec<SalvageOutput>>,
 }
 heap_record!(Salvage { outputs });
 #[derive(Deserialize)]
-pub(crate) struct SalvageOutput {
-    pub definition: DefinitionPin,
+pub(crate) struct SalvageFootprint {
+    pub width: f64,
+    pub length: f64,
+    pub height: f64,
 }
-heap_record!(SalvageOutput { definition });
+#[derive(Deserialize)]
+pub(crate) struct SalvageOutput {
+    pub port: String,
+    pub definition: DefinitionPin,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub quantity: u64,
+}
+heap_record!(SalvageOutput { port, definition });
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -132,11 +287,34 @@ pub(crate) struct Presentation {
     pub binding_size: f64,
     pub post_color: String,
     pub cover_color: String,
+    pub help: Option<String>,
+    pub condition: Option<ConditionPresentation>,
+    #[serde(default)]
+    pub plan_labels: IndexMap<String, String>,
 }
-heap_record!(Presentation { post_color, cover_color });
+heap_record!(Presentation {
+    post_color,
+    cover_color,
+    help,
+    condition,
+    plan_labels
+});
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ConditionPresentation {
+    pub nearly_broken_fraction: f64,
+    pub intact: String,
+    pub damaged: String,
+    pub nearly_broken: String,
+}
+heap_record!(ConditionPresentation { intact, damaged, nearly_broken });
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct WorkPoints {
     pub clearance: f64,
+    pub post_height: f64,
+    pub panel_height: f64,
+    pub runner_height: f64,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -272,9 +450,19 @@ pub(crate) fn prepare(
             return Err(InstallError::DefinitionPin);
         }
         let rules = match identity.implementation.as_ref() {
-            "grounded-panel-boundary" => FamilyRules::Boundary(
-                serde_json::from_str(source).map_err(|_| InstallError::DefinitionBody)?,
-            ),
+            "grounded-panel-boundary" => {
+                let rules: Box<BoundaryRules> =
+                    serde_json::from_str(source).map_err(|_| InstallError::DefinitionBody)?;
+                if rules
+                    .repair
+                    .roles
+                    .iter()
+                    .any(|role| !rules.integrity.contains_key(role))
+                {
+                    return Err(InstallError::DefinitionBody);
+                }
+                FamilyRules::Boundary(rules)
+            }
             "four-corner-flexible-bays" => FamilyRules::Shelter(
                 serde_json::from_str(source).map_err(|_| InstallError::DefinitionBody)?,
             ),

@@ -178,41 +178,24 @@ pub(crate) struct ActivityDisplayCursor {
     _reservation: ByteReservation,
 }
 impl ActivityDisplayCursor {
+    pub(crate) fn supports(command: &NativeCommand) -> bool {
+        matches!(
+            command,
+            NativeCommand::Move { .. }
+                | NativeCommand::Say { .. }
+                | NativeCommand::StatusEffect { .. }
+                | NativeCommand::Follow { .. }
+                | NativeCommand::Strike { .. }
+        )
+    }
+
     pub(crate) fn prepare(
         core: &mut CoreMutation<'_>,
         command: &NativeCommand,
         candidate: CandidateKey,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
-        if matches!(
-            command,
-            NativeCommand::Evade { .. }
-                | NativeCommand::Outing { .. }
-                | NativeCommand::Handover { .. }
-                | NativeCommand::Feed { .. }
-                | NativeCommand::Gather { .. }
-                | NativeCommand::Fish { .. }
-                | NativeCommand::Pickup { .. }
-                | NativeCommand::TendFire { .. }
-                | NativeCommand::Respawn { .. }
-                | NativeCommand::ConfirmFinalBlow { .. }
-                | NativeCommand::TreatScar { .. }
-                | NativeCommand::OperateGate { .. }
-                | NativeCommand::PlaceHearth { .. }
-                | NativeCommand::Craft { .. }
-                | NativeCommand::Cook { .. }
-                | NativeCommand::Equipment { .. }
-                | NativeCommand::Eat { .. }
-                | NativeCommand::Guard { .. }
-                | NativeCommand::Ranged { .. }
-                | NativeCommand::ReleaseStrike { .. }
-                | NativeCommand::PracticeShot { .. }
-                | NativeCommand::Cancel { .. }
-                | NativeCommand::WithdrawAttempt { .. }
-                | NativeCommand::LearnRecord { .. }
-                | NativeCommand::InspectInventory { .. }
-                | NativeCommand::InspectActivities { .. }
-        ) {
+        if !Self::supports(command) {
             return Err(ExecutionError::UnsupportedFamily);
         }
         let bytes = heap_sum([
@@ -377,11 +360,9 @@ impl ActivityDisplayCursor {
             crate::narration::name_phrase(name, crate::narration::NameArticle::None, false)
         });
         let own_attributes = if target.is_some_and(|target| target.id == *actor_id) {
-            Some(crate::status::project_attributes(
+            Some(crate::status::project_own_attributes(
                 actor,
-                &state.installed.attributes,
-                state.physical.pending_values.as_ref(),
-                crate::status::AttributeAudience::Owner,
+                &state,
                 budget,
             )?)
         } else {
@@ -523,7 +504,7 @@ impl ActivityDisplayCursor {
             },
             NativeCommand::Strike { .. } => Command::Strike { purpose },
             NativeCommand::Evade { .. }
-            | NativeCommand::Outing { .. }
+            | NativeCommand::Monitor { .. }
             | NativeCommand::Feed { .. }
             | NativeCommand::Gather { .. }
             | NativeCommand::Fish { .. }
@@ -537,8 +518,9 @@ impl ActivityDisplayCursor {
             | NativeCommand::ConfirmFinalBlow { .. }
             | NativeCommand::TendFire { .. }
             | NativeCommand::TreatScar { .. }
-            | NativeCommand::OperateGate { .. }
+            | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. }
             | NativeCommand::PlaceHearth { .. }
+            | NativeCommand::Construction { .. }
             | NativeCommand::Cook { .. }
             | NativeCommand::Craft { .. }
             | NativeCommand::Eat { .. }

@@ -463,6 +463,7 @@ impl PreparedGame {
                 saves.clone(),
                 decisions.clone(),
                 http_stop.clone(),
+                request_owner.clone(),
             );
             let game_routes = Router::new()
                 .route_service("/", ServeFile::new(browser.join("index.html")))

@@ -92,6 +92,7 @@ export function rustGameServerScenePolicy(world: WorldState) {
       actionWording: { examples: vocabulary.examples, placeholder: vocabulary.placeholder },
       action: {
         preparingRoute: rules.preparingRoute,
+        waitingForFeedback: rules.waitingForFeedback,
         working: rules.working,
         attackNormally: rules.attackNormally,
         cancelLabel: rules.cancelLabel,

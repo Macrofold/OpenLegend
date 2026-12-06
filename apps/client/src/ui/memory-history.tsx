@@ -9,6 +9,7 @@ import { ConversationThread } from './conversation';
 import './reading.css';
 
 type Result = MemoryHistoryPage | { ok: false; message?: string };
+export type JournalMemoryLink = { id: string; revision: number; index: number };
 interface Loaded {
   identity: string;
   privacyIdentity: string;
@@ -27,8 +28,11 @@ interface Read {
   query: string;
   thoughts: boolean;
   recent: boolean;
+  speechOnly: boolean;
   depth: number;
   cursor?: string;
+  journalLink?: JournalMemoryLink;
+  conversationSource?: string;
   append: boolean;
 }
 const entryKey = (entry: MemoryEntryView) => JSON.stringify([entry.sourceKind, entry.id]);
@@ -43,30 +47,49 @@ export function MemoryHistory({
   visible,
   requestScope,
   revision = '',
+  journalLink,
+  speechRequest = 0,
+  addToPlans,
+  returnToPlans,
 }: {
   actorId: string;
   owned: boolean;
   visible: boolean;
   requestScope: string;
   revision?: string;
+  journalLink?: JournalMemoryLink;
+  speechRequest?: number;
+  addToPlans?(source: string): void;
+  returnToPlans?(): void;
 }) {
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
   const [thoughts, setThoughts] = useState(false);
   const [recent, setRecent] = useState(false);
+  const [speech, setSpeech] = useState<{ owner: string; source: string }>();
+  const [speechFilter, setSpeechFilter] = useState({ request: 0, enabled: false });
+  if (speechFilter.request !== speechRequest) {
+    setSpeechFilter({ request: speechRequest, enabled: true });
+    setRecent(false);
+    setSpeech(undefined);
+  }
+  const speechOnly = owned && !recent && speechFilter.enabled;
+  const conversationSource = speech?.owner === requestScope ? speech.source : undefined;
+  const detail = journalLink || conversationSource;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ identity: string; message: string } | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
   const [openingRevision, setOpeningRevision] = useState(0);
-  const filtered = !!query || thoughts || recent;
+  const filtered = !!query || thoughts || recent || speechOnly;
   const exposure = useRef({ visible, generation: 0 });
   if (exposure.current.visible !== visible)
     exposure.current = { visible, generation: exposure.current.generation + 1 };
-  const privacyIdentity = JSON.stringify([requestScope, actorId, owned, query, thoughts, recent]);
+  const selection = conversationSource || journalLink || [query, thoughts, recent, speechOnly];
+  const privacyIdentity = JSON.stringify([requestScope, actorId, owned, selection]);
   const identity = JSON.stringify([privacyIdentity, exposure.current.generation]);
-  const searchIdentity = JSON.stringify([actorId, owned, query, thoughts, recent]);
+  const searchIdentity = JSON.stringify([actorId, owned, selection]);
   const current = useRef({
     identity,
     privacyIdentity,
@@ -75,6 +98,9 @@ export function MemoryHistory({
     query,
     thoughts,
     recent,
+    speechOnly,
+    journalLink,
+    conversationSource,
     revision,
     visible,
   });
@@ -86,6 +112,9 @@ export function MemoryHistory({
     query,
     thoughts,
     recent,
+    speechOnly,
+    journalLink,
+    conversationSource,
     revision,
     visible,
   };
@@ -116,17 +145,24 @@ export function MemoryHistory({
         while (pages < read.depth) {
           const answer = await post<Result>(read.owned ? '/api/memories' : '/api/god/memories', {
             actorId: read.actorId,
-            ...(cursor ? { cursor } : {}),
-            ...(read.query ? { query: read.query } : {}),
-            ...(read.thoughts && !read.recent ? { thoughts: true } : {}),
-            ...(read.recent ? { recent: true } : {}),
+            ...(read.conversationSource
+              ? { conversationSource: read.conversationSource }
+              : read.journalLink
+                ? { journalLink: read.journalLink }
+                : {
+                    ...(cursor ? { cursor } : {}),
+                    ...(read.query ? { query: read.query } : {}),
+                    ...(read.thoughts && !read.recent ? { thoughts: true } : {}),
+                    ...(read.recent ? { recent: true } : {}),
+                    ...(read.speechOnly ? { speechOnly: true } : {}),
+                  }),
           });
           if (!isCurrent(read)) break;
           if (!answer.ok) throw new Error(answer.message ?? 'Memories are unavailable.');
           page = answer;
           entries = [...page.entries, ...entries];
           pages++;
-          if (!page.next) break;
+          if (!page.next || read.journalLink || read.conversationSource) break;
           cursor = page.next;
         }
         if (!page || !isCurrent(read)) continue;
@@ -214,6 +250,7 @@ export function MemoryHistory({
   const message = error?.identity === identity ? error.message : '';
   const staleRecent = shownPage && shownPage.revision !== revision;
   const loading = visible && (busy || (!shownPage && !message));
+  const browseControls = !detail;
   const moreLabel = recent
     ? 'Older observations'
     : filtered
@@ -223,78 +260,112 @@ export function MemoryHistory({
       : 'Older memories';
   return (
     <div className="ol-memory-history" hidden={!visible}>
-      <p className="ol-caption">
-        {recent
-          ? owned
-            ? 'Your character’s recent observations.'
-            : 'This character’s recent observations.'
-          : owned
-            ? 'Your character’s retained memories.'
-            : 'Permitted private records for this character.'}{' '}
-        {recent
-          ? 'Details may fade; missing moments remain unknown.'
-          : 'Search matches the remembered text shown here.'}
-      </p>
-      <label className="ol-memory-filter">
-        <input
-          type="checkbox"
-          checked={recent}
-          onChange={(event) => setRecent(event.target.checked)}
-        />{' '}
-        Recent observations
-      </label>
-      <form
-        className="ol-memory-search"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (composing.current || draft.trim() === query) return;
-          setQuery(draft.trim());
-        }}
-      >
-        <SearchInput
-          ref={searchInput}
-          aria-label={recent ? 'Search recent observations' : 'Search memories'}
-          placeholder={recent ? 'Search recent observations…' : 'Search memories…'}
-          value={draft}
-          maxLength={200}
-          onChange={(event) => setDraft(event.target.value)}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={() => {
-            composing.current = false;
-          }}
-          onBlur={() => {
-            composing.current = false;
-          }}
-        >
-          {draft && (
-            <IconButton
-              icon="ui.close"
-              label="Clear memory search"
-              onPress={() => {
-                setDraft('');
-                setQuery('');
-                searchInput.current?.focus();
-              }}
-            />
-          )}
-        </SearchInput>
-        <Button size="sm" type="submit" isPending={busy}>
-          Search
+      {conversationSource ? (
+        <Button size="sm" variant="quiet" onPress={() => setSpeech(undefined)}>
+          {journalLink ? 'Back to linked memory' : 'Back to memory search'}
         </Button>
-        {!owned && !recent && (
+      ) : (
+        journalLink && (
+          <Button size="sm" variant="quiet" onPress={returnToPlans}>
+            Back to Plans
+          </Button>
+        )
+      )}
+      <p className="ol-caption">
+        {conversationSource
+          ? 'Remembered speech near the selected turn.'
+          : journalLink
+            ? 'Memory linked from Plans.'
+            : recent
+              ? owned
+                ? 'Your character’s recent observations.'
+                : 'This character’s recent observations.'
+              : speechOnly
+                ? 'Speech your character remembers.'
+                : owned
+                  ? 'Your character’s retained memories.'
+                  : 'Permitted private records for this character.'}{' '}
+        {browseControls &&
+          (recent
+            ? 'Details may fade; missing moments remain unknown.'
+            : 'Search matches the remembered text shown here.')}
+      </p>
+      {browseControls && (
+        <>
           <label className="ol-memory-filter">
             <input
               type="checkbox"
-              checked={thoughts}
-              onChange={(event) => setThoughts(event.target.checked)}
+              checked={recent}
+              onChange={(event) => setRecent(event.target.checked)}
             />{' '}
-            Private thoughts only
+            Recent observations
           </label>
-        )}
-      </form>
+          {owned && !recent && (
+            <label className="ol-memory-filter">
+              <input
+                type="checkbox"
+                checked={speechOnly}
+                onChange={(event) =>
+                  setSpeechFilter({ request: speechRequest, enabled: event.target.checked })
+                }
+              />{' '}
+              Remembered speech only
+            </label>
+          )}
+          <form
+            className="ol-memory-search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (composing.current || draft.trim() === query) return;
+              setQuery(draft.trim());
+            }}
+          >
+            <SearchInput
+              ref={searchInput}
+              aria-label={recent ? 'Search recent observations' : 'Search memories'}
+              placeholder={recent ? 'Search recent observations…' : 'Search memories…'}
+              value={draft}
+              maxLength={200}
+              onChange={(event) => setDraft(event.target.value)}
+              onCompositionStart={() => {
+                composing.current = true;
+              }}
+              onCompositionEnd={() => {
+                composing.current = false;
+              }}
+              onBlur={() => {
+                composing.current = false;
+              }}
+            >
+              {draft && (
+                <IconButton
+                  icon="ui.close"
+                  label="Clear memory search"
+                  onPress={() => {
+                    setDraft('');
+                    setQuery('');
+                    searchInput.current?.focus();
+                  }}
+                />
+              )}
+            </SearchInput>
+            <Button size="sm" type="submit" isPending={busy}>
+              Search
+            </Button>
+            {!owned && !recent && (
+              <label className="ol-memory-filter">
+                <input
+                  type="checkbox"
+                  checked={thoughts}
+                  onChange={(event) => setThoughts(event.target.checked)}
+                />{' '}
+                Private thoughts only
+              </label>
+            )}
+          </form>
+        </>
+      )}
       <p className="ol-meta" role="status">
         <LoadingIndicator
           active={loading}
@@ -304,19 +375,25 @@ export function MemoryHistory({
           ? 'Reading did not finish.'
           : !shownPage
             ? null
-            : filtered
-              ? recent
-                ? `${shown.length} recent ${shown.length === 1 ? 'observation' : 'observations'}${scanLimited ? '. This view does not include every retained observation.' : ''}${next ? ' Older observations remain.' : ' End of retained observations.'}`
-                : `${shown.length} ${shown.length === 1 ? 'memory' : 'memories'}${query ? ` matching “${query}”` : ''}${
-                    scanLimited
-                      ? '. This search stopped at its record limit; older memories remain to search.'
-                      : next
-                        ? '. Older memories remain to search.'
-                        : '. End of the retained records.'
-                  }`
-              : shownPage && !next
-                ? 'Reached the oldest retained memory.'
-                : 'Reading retained history, oldest first.'}
+            : conversationSource
+              ? shown.length === 1
+                ? 'Only the selected memory is available here.'
+                : null
+              : journalLink
+                ? null
+                : filtered
+                  ? recent
+                    ? `${shown.length} recent ${shown.length === 1 ? 'observation' : 'observations'}${scanLimited ? '. This view does not include every retained observation.' : ''}${next ? ' Older observations remain.' : ' End of retained observations.'}`
+                    : `${shown.length} ${shown.length === 1 ? 'memory' : 'memories'}${query ? ` matching “${query}”` : ''}${
+                        scanLimited
+                          ? '. This search stopped at its record limit; older memories remain to search.'
+                          : next
+                            ? '. Older memories remain to search.'
+                            : '. End of the retained records.'
+                      }`
+                  : shownPage && !next
+                    ? 'Reached the oldest retained memory.'
+                    : 'Reading retained history, oldest first.'}
       </p>
       {message && (
         <div className="ol-reading-error">
@@ -326,29 +403,31 @@ export function MemoryHistory({
           </Button>
         </div>
       )}
-      <Button
-        size="sm"
-        isDisabled={busy}
-        onPress={() => {
-          depth.current = 1;
-          setOpeningRevision((value) => value + 1);
-          load(false, 1);
-        }}
-      >
-        {recent
-          ? staleRecent
-            ? 'Observations changed — read latest'
-            : 'Refresh observations'
-          : staleRecent
-            ? filtered
-              ? 'Updated memories — search again'
-              : 'New memories — read latest'
-            : filtered
-              ? 'Search latest memories'
-              : (shownPage?.depth ?? 1) > 1
-                ? 'Return to recent memories'
-                : 'Refresh memories'}
-      </Button>
+      {browseControls && (
+        <Button
+          size="sm"
+          isDisabled={busy}
+          onPress={() => {
+            depth.current = 1;
+            setOpeningRevision((value) => value + 1);
+            load(false, 1);
+          }}
+        >
+          {recent
+            ? staleRecent
+              ? 'Observations changed — read latest'
+              : 'Refresh observations'
+            : staleRecent
+              ? filtered
+                ? 'Updated memories — search again'
+                : 'New memories — read latest'
+              : filtered
+                ? 'Search latest memories'
+                : (shownPage?.depth ?? 1) > 1
+                  ? 'Return to recent memories'
+                  : 'Refresh memories'}
+        </Button>
+      )}
       <ConversationThread
         conversationKey={searchIdentity}
         visible={visible}
@@ -364,6 +443,7 @@ export function MemoryHistory({
         }
         newMessageLabel={recent ? 'New observations' : 'New memories'}
         before={
+          browseControls &&
           !!next && (
             <Button size="sm" isPending={busy} onPress={() => load(true)}>
               {moreLabel}
@@ -375,7 +455,39 @@ export function MemoryHistory({
           content: (
             <article className="ol-memory">
               <EventTime time={entry.time} />
+              {conversationSource && (
+                <span className="ol-caption">
+                  {entry.selected ? 'Selected memory' : 'Other heard or spoken turn'}
+                </span>
+              )}
               <span>{entry.text}</span>
+              {detail && entry.spokenClockReading !== undefined && (
+                <span className="ol-caption">
+                  If measured from when it was said, the time is{' '}
+                  {entry.spokenClockThrough === undefined ? (
+                    <EventTime time={entry.spokenClockReading} />
+                  ) : (
+                    <>
+                      between <EventTime time={entry.spokenClockReading} /> and{' '}
+                      <EventTime time={entry.spokenClockThrough} />
+                    </>
+                  )}
+                </span>
+              )}
+              {visible && owned && !conversationSource && entry.speech && entry.journalSource && (
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onPress={() => setSpeech({ owner: requestScope, source: entry.journalSource! })}
+                >
+                  Read nearby speech
+                </Button>
+              )}
+              {visible && owned && !detail && addToPlans && entry.journalSource && (
+                <Button size="sm" variant="quiet" onPress={() => addToPlans(entry.journalSource!)}>
+                  Add to Plans
+                </Button>
+              )}
             </article>
           ),
         }))}
@@ -383,13 +495,15 @@ export function MemoryHistory({
           !loading &&
           !message && (
             <p className="ol-meta">
-              {recent
-                ? `No observations are shown on this page.${next ? ' Continue with older observations.' : ''}`
-                : filtered
-                  ? `No matches in the memories searched.${next ? ' Continue with older memories or change your search.' : ''}`
-                  : owned
-                    ? 'Your experiences will leave memories here.'
-                    : 'This character has no retained memories yet.'}
+              {journalLink
+                ? 'The linked memory is no longer available.'
+                : recent
+                  ? `No observations are shown on this page.${next ? ' Continue with older observations.' : ''}`
+                  : filtered
+                    ? `No matches in the memories searched.${next ? ' Continue with older memories or change your search.' : ''}`
+                    : owned
+                      ? 'Your experiences will leave memories here.'
+                      : 'This character has no retained memories yet.'}
             </p>
           )
         }

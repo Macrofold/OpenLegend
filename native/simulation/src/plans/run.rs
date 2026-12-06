@@ -161,14 +161,13 @@ impl PlanRunCursor {
                     .as_ref()
                     .filter(|request| request.binding == binding)
                     .ok_or(ExecutionError::UnfinishedOccurrence)?;
-                let command = self
-                    .ready
+                self.ready
                     .as_ref()
                     .ok_or(ExecutionError::Invariant)?
-                    .command(core)?;
-                if *command != request.command {
-                    return Err(ExecutionError::Invariant.into());
-                }
+                    .current_step(core)?;
+                // The canonical answer is bound to the exact command resolved
+                // when this candidate reached the frontier.
+                let command = &request.command;
                 let reservation =
                     budget.reserve(command.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
                 let command = command.clone();
@@ -248,14 +247,18 @@ impl PlanRunCursor {
                         drop(guard);
                         return self.complete(core, None);
                     }
-                    let binding = GeometryBinding::new(
-                        self.candidate,
-                        core.state.geometry_revision(),
-                        core.journal.next_provider_serial()?,
-                    );
-                    let command = ready.command(core)?;
+                    let Some((command, _resolved)) = ready.command(core, budget)? else {
+                        let installed = core.state.installed.clone();
+                        let rule = &installed.ordinary_actions.value().plan.missing_output;
+                        let _guard = budget.reserve(
+                            rule.message.len() * 8 + rule.code.len() + size_of::<Outcome>(),
+                        )?;
+                        ready.complete(core, &rule.outcome(false))?;
+                        return self.complete(core, None);
+                    };
                     let reservation = budget.reserve(
                         command
+                            .as_ref()
                             .heap_bytes()
                             .and_then(|bytes| {
                                 bytes.checked_add(
@@ -264,9 +267,15 @@ impl PlanRunCursor {
                             })
                             .ok_or(ExecutionError::Capacity)?,
                     )?;
+                    let command = command.into_owned();
+                    let binding = GeometryBinding::new(
+                        self.candidate,
+                        core.state.geometry_revision(),
+                        core.journal.next_provider_serial()?,
+                    );
                     self.request = Some(Arc::new(PlanCommandRequest {
                         binding,
-                        command: command.clone(),
+                        command,
                         _reservation: reservation,
                     }));
                     self.ready = Some(ready);

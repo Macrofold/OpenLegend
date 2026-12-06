@@ -18,8 +18,9 @@ import {
   validateRetainedStatusArithmetic,
   type StatusEffectInstance,
 } from './status-effects.js';
-import { attributeDefinition } from './world-modules.js';
+import { attributeDefinition, attributeRange } from './world-modules.js';
 import type { AttributeState } from './world-modules.js';
+import { resolveNourishment } from './nourishment.js';
 
 /** One earned-time anchor for independent continuous rates. Unsupported ordered/coupled
  * effects stay with the eager integration owner; no history of subdivisions is replayed.
@@ -389,6 +390,10 @@ export function validateNativeValueWindow(world: WorldState): void {
     )
       fail();
     if (Object.keys(binding.attributes).length > definition.whileActive.length) fail();
+    const nourishment = resolveNourishment(
+      world.moduleManifest.bodyPolicy?.nourishmentProfiles,
+      entity.actor,
+    );
     let operations = 0;
     const owner = expected.get(entity.id) ?? new Map<string, string>();
     expected.set(entity.id, owner);
@@ -415,7 +420,11 @@ export function validateNativeValueWindow(world: WorldState): void {
       const installed = attributeDefinition(world, id);
       if (!anchor || typeof anchor.value !== 'number' || !installed) fail();
       let value = anchor.value;
-      const thresholds = statusArithmeticThresholds(installed);
+      const thresholds = statusArithmeticThresholds(
+        installed,
+        nourishment?.foodAttributeId === id ? nourishment.acuteCondition : undefined,
+        attributeRange(entity.actor, installed, world),
+      );
       const rate = attribute.rates.reduce((sum, amount) => sum + amount, 0);
       const next = Math.max(
         attribute.min,

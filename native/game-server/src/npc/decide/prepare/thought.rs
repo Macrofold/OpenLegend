@@ -1,4 +1,4 @@
-use super::{PersonalSource, alias, prompt_text};
+use super::{PersonalClock, PersonalSource, alias, prompt_text};
 use openlegend_simulation::{
     capture::{NpcPersonalEvidence, NpcThoughtAlias, NpcThoughtOrdinal},
     experience::{LiteralReference, PersonalSourceRef},
@@ -12,15 +12,17 @@ use std::{collections::HashMap, mem::size_of};
 #[derive(Clone, Copy)]
 pub(super) struct SpeechAttribution<'a> {
     at: f64,
+    clock: PersonalClock<'a>,
     speaker: Option<&'a JsText>,
 }
 
 impl<'a> SpeechAttribution<'a> {
-    fn from_source(entry: &'a PersonalSource) -> Option<Self> {
+    fn from_source(clock: PersonalClock<'a>, entry: &'a PersonalSource) -> Option<Self> {
         let at = super::personal_time(entry);
         let speech = entry.value.speech.as_ref()?;
         at.is_finite().then_some(Self {
             at,
+            clock,
             speaker: speech.speaker.as_ref().map(|speaker| &speaker.name_at_time),
         })
     }
@@ -30,7 +32,7 @@ impl<'a> SpeechAttribution<'a> {
     }
 
     fn add_to(self, entry: &mut Value) {
-        entry["heardAt"] = json!(self.at);
+        entry["heardAt"] = self.clock.value(self.at);
         entry["speaker"] = json!(self.speaker.map(prompt_text));
     }
 }
@@ -58,6 +60,7 @@ impl<'a> Offers<'a> {
     /// no speaker or time when that original is absent from this request.
     pub(super) fn heard_sources<'source>(
         &mut self,
+        clock: PersonalClock<'source>,
         sources: &[(usize, &'source PersonalSource)],
     ) -> HashMap<&'source PersonalSourceRef, SpeechAttribution<'source>> {
         let bytes = sources
@@ -70,7 +73,7 @@ impl<'a> Offers<'a> {
             .iter()
             .filter_map(|&(_, entry)| {
                 entry.thought_quotations().next()?;
-                Some((&entry.reference, SpeechAttribution::from_source(entry)?))
+                Some((&entry.reference, SpeechAttribution::from_source(clock, entry)?))
             })
             .collect()
     }
@@ -119,12 +122,22 @@ impl<'a> Offers<'a> {
 
     pub(super) fn personal(
         &mut self,
+        clock: PersonalClock<'_>,
         read: &RuntimeNpcRead,
         key: &str,
         inventory: usize,
         ordinal: usize,
         entry: &PersonalSource,
     ) {
+        if let Some((from, through)) = entry.value.spoken_clock_range()
+            && self.reserve(0)
+        {
+            self.add(
+                alias(key, "heard-clock", ordinal),
+                NpcThoughtOrdinal::ClockReading { inventory, ordinal },
+                json!({"kind":"heardClockReading","gameSeconds":{"from":from,"through":through}}),
+            );
+        }
         if let Some(place) = entry.thought_place()
             && self.reserve(place.storage_bytes())
         {
@@ -156,7 +169,7 @@ impl<'a> Offers<'a> {
         if quotations.peek().is_none() {
             return;
         }
-        let Some(attribution) = SpeechAttribution::from_source(entry) else {
+        let Some(attribution) = SpeechAttribution::from_source(clock, entry) else {
             return;
         };
         for (segment, words) in quotations {
@@ -180,6 +193,7 @@ impl<'a> Offers<'a> {
             );
         }
         self.next_day(
+            clock,
             read,
             key,
             attribution.at,
@@ -189,12 +203,14 @@ impl<'a> Offers<'a> {
 
     pub(super) fn next_day(
         &mut self,
+        clock: PersonalClock<'_>,
         read: &RuntimeNpcRead,
         key: &str,
         at: f64,
         origin: Option<NpcPersonalEvidence>,
     ) {
-        if let Some((from, through)) = read.thought_next_day(at)
+        if clock.bounds(at).is_some()
+            && let Some((from, through)) = read.thought_next_day(at)
             && self.reserve(0)
         {
             let passage = if origin.is_some() {
@@ -205,7 +221,7 @@ impl<'a> Offers<'a> {
             self.add(
                 alias(key, "thought-time", self.entries.len()),
                 NpcThoughtOrdinal::NextDay { origin },
-                json!({"kind":"time","passage":passage,"relativeTo":at,
+                json!({"kind":"time","passage":passage,"relativeTo":clock.value(at),
                     "gameSeconds":{"from":from,"through":through}}),
             );
         }

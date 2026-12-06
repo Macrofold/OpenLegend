@@ -70,6 +70,8 @@ The earlier material and construction kit stays at the **Watchpost repair stock*
 
 The combined cord is 11 actual units, not two accidental duplicate endowments. These are authored Watchpost possessions associated with Kest's current custody/ownership declaration, subject to ordinary access/transfer and the operational material-use grants. Do not put assembly materials inside an unsupported nested container. Keep enough physically clear ground for each long item; validate the exact slots alongside walls before publication.
 
+The visible description identifies the repair area. Claim notices describe the current lots the person can observe.
+
 This distant stock is an optional opportunity: a player might negotiate, receive a real gift, take an allowed physical possession with social consequences, or never reach it. There is no compulsory fight, guaranteed theft reaction or invisible quest lock. It is not necessary for the bootstrap or natural camp. Existing NPC inventories, lookout equipment case, workshop satchel, missing satchel/clues, stag cache and Watchpost's original cache remain separate and unchanged. No owner gets two copies because a stock row moved.
 
 ## Wildlife and recovery places

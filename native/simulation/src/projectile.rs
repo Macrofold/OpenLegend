@@ -19,7 +19,7 @@ pub(crate) use crossing::{ProjectileCrossing, ProjectileCrossings};
 pub(crate) use policy::{LocalAvoidance, RangedPolicy};
 pub(crate) use state::{
     ContactPolicy, FlightPosition, FundedProjectile, ProjectileFlight, ProjectileState,
-    SourceController,
+    PracticeWatch, PracticeWitness, SourceController,
 };
 
 /// The hold uses the exact canonical action identity in both hosts.

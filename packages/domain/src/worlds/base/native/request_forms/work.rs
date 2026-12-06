@@ -3,9 +3,13 @@
 use super::{InstalledRequest, SimulationState, SqlCell};
 use crate::execution::ExecutionError;
 use crate::host::{ByteBudget, ByteReservation, retained_size::HeapBytes};
-use crate::plans::{ActivityExecution, PlanMode, RequestedActivityInput};
+use crate::plans::{
+    ActivityExecution, PlanMode, RequestedActivityInitialError, RequestedActivityInput,
+};
 use crate::state::Entity;
 use serde_json::{Value, json};
+
+pub(super) const VISUAL_MONITOR: &str = "base:visual-monitor";
 
 pub(crate) fn supports(family: &str) -> bool {
     matches!(
@@ -15,6 +19,7 @@ pub(crate) fn supports(family: &str) -> bool {
             | "base:eat-meal"
             | "base:camp-supply-method"
             | "base:fire-watch"
+            | VISUAL_MONITOR
     )
 }
 
@@ -257,6 +262,9 @@ pub(crate) fn compile(
         Some("interrupt") => PlanMode::Interrupt,
         _ => return Ok(None),
     };
+    if form.id == VISUAL_MONITOR {
+        return compile_monitor(state, actor, id, args, mode, budget);
+    }
     let count = args
         .get("batches")
         .or_else(|| args.get("units"))
@@ -285,6 +293,73 @@ pub(crate) fn compile(
         SqlCell::from(graph.bindings),
         graph.quantity,
         budget,
+    )?;
+    Ok(Some((
+        RequestedActivityInput {
+            id: id.into(),
+            actor_id: actor.into(),
+            mode,
+            execution,
+        },
+        storage,
+    )))
+}
+
+fn compile_monitor(
+    state: &SimulationState,
+    actor: &str,
+    id: &str,
+    args: &SqlCell,
+    mode: PlanMode,
+    budget: &ByteBudget,
+) -> Result<Option<(RequestedActivityInput, ByteReservation)>, ExecutionError> {
+    let Some(entity) = state.physical.entities.get(actor) else {
+        return Ok(None);
+    };
+    if !crate::plans::visual_monitor::can_start(state, entity)? {
+        return Ok(None);
+    }
+    let Some(category) = args.get("category").and_then(SqlCell::as_str) else {
+        return Ok(None);
+    };
+    let Some(rules) = state.installed.observation_rules.value().monitor.as_ref() else {
+        return Ok(None);
+    };
+    let name = &rules.activity_label;
+    let bytes = name
+        .storage_bytes()
+        .checked_add(category.len())
+        .and_then(|bytes| bytes.checked_mul(8))
+        .and_then(|bytes| bytes.checked_add(1024))
+        .ok_or(ExecutionError::Capacity)?;
+    let _prepare = budget.reserve(bytes)?;
+    let root = SqlCell::from(json!({
+        "kind": "invoke",
+        "key": "monitor",
+        "name": name,
+        "command": "monitor",
+        "args": { "category": { "role": "category" } },
+    }));
+    let bindings = SqlCell::from(json!({ "category": category }));
+    let (execution, mut storage) = match ActivityExecution::initial_requested_single_invoke(
+        name,
+        &root,
+        &bindings,
+        &state.activity.limits,
+        &state.installed,
+        budget,
+    ) {
+        Ok(value) => value,
+        Err(RequestedActivityInitialError::InvalidName) => return Ok(None),
+        Err(RequestedActivityInitialError::Execution(error)) => return Err(error),
+    };
+    storage.resize(
+        storage
+            .bytes()
+            .checked_add(id.len())
+            .and_then(|bytes| bytes.checked_add(actor.len()))
+            .and_then(|bytes| bytes.checked_add(std::mem::size_of::<RequestedActivityInput>()))
+            .ok_or(ExecutionError::Capacity)?,
     )?;
     Ok(Some((
         RequestedActivityInput {
@@ -620,8 +695,6 @@ pub(crate) fn installed(
     if nodes.is_empty()
         || execution.method_id.is_some()
         || execution.control.is_some()
-        || execution.cooperation.is_some()
-        || execution.combat_help_id.is_some()
         || execution.human_initiated.is_some()
         || execution.target_episodes.object_len() != Some(0)
     {
@@ -922,9 +995,7 @@ pub(crate) fn matches(
     if node.get("command").and_then(SqlCell::as_str) != Some(command.kind())
         || envelope.purpose.as_ref() != node.get("name").and_then(SqlCell::as_text)
         || envelope.human_initiated.is_some()
-        || envelope.cooperation.is_some()
         || envelope.chosen_purpose.is_some()
-        || envelope.combat_help_id.is_some()
     {
         return false;
     }
@@ -1003,7 +1074,6 @@ pub(crate) fn step_supported(command: &crate::commands::NativeCommand) -> bool {
         command,
         Gather { .. }
             | Craft { .. }
-            | Move { .. }
             | Eat { .. }
             | TransferStock { .. }
             | TendFire { .. }

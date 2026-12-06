@@ -15,7 +15,7 @@ mod scheduling;
 mod schema;
 
 pub(crate) use attention::BoundAttention;
-pub(crate) use prompt::PreparedPrompt;
+pub(crate) use prompt::{ObservationReference, PreparedPrompt, fit_observation_references};
 pub(crate) use scheduling::SchedulingPolicy;
 pub(crate) use schema::{BoundSchema, ResponseReferences, tree_bytes};
 

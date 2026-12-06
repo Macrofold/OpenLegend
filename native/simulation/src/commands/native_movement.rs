@@ -61,8 +61,6 @@ fn controller_headers(id: String, actor_id: &str) -> Result<CommandHeaders, Exec
     let headers = CommandHeaders {
         id,
         actor_id: actor_id.into(),
-        cooperation: None,
-        combat_help_id: None,
         human_initiated: None,
         purpose: None,
         chosen_purpose: None,

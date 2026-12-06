@@ -104,10 +104,8 @@ pub(crate) struct NativeDefinitionInputs {
     pub fire_care: Option<DefinitionInput>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub hearth_placement: Option<CanonicalInput>,
-    pub travel_host: Option<CanonicalInput>,
     pub observation_rules: DefinitionInput,
     pub event_appraisal_rules: DefinitionInput,
-    pub promises: DefinitionInput,
     pub social_defaults: CanonicalInput,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub presentation: Option<CanonicalInput>,
@@ -234,7 +232,6 @@ pub(crate) struct PhysicalInstallation {
     pub children: WorldChildren,
 }
 pub(crate) struct PhysicalRoot {
-    pub gifts: Option<IndexMap<String, crate::handover::GiftOffer>>,
     pub header: WorldHeader,
     pub identity: IdentityState,
     pub content: InstalledContent,
@@ -284,10 +281,10 @@ const ROOT_CHILDREN: &[(&str, bool)] = &[
     ("objectState", false),
     ("objectLineage", false),
     ("resourceReservations", false),
+    ("itemOffers", false),
+    ("issuedItemOffers", false),
     ("projectiles", false),
     ("workState", false),
-    ("outings", false),
-    ("socialCompacts", false),
     ("itemDefinitions", false),
     ("recipes", false),
     ("flightRoutes", false),
@@ -302,6 +299,8 @@ const ROOT_CHILDREN: &[(&str, bool)] = &[
     ("receivedValues", false),
     ("perceptionEvidence", false),
     ("mapMarkers", false),
+    (crate::journal::FIELD, false),
+    (crate::journal::ACCESS_FIELD, false),
     ("perceptionEpisodes", false),
     ("visibleObjects", false),
     ("visiblePeople", false),
@@ -388,7 +387,6 @@ pub(crate) fn read_physical_root(
         remove_optional::<Ordinal>(&mut root, "assemblyGeometryRevision")?.map(|n| n.0);
     let story_policy_revision =
         remove_optional::<Ordinal>(&mut root, "storyPolicyRevision")?.map(|n| n.0);
-    let gifts = remove_optional(&mut root, "itemOffers")?;
     let mut fields = IndexMap::new();
     for &(field, array) in ROOT_CHILDREN {
         let presence = match root.shift_remove(field) {
@@ -436,7 +434,6 @@ pub(crate) fn read_physical_root(
         events: present("events", true)?,
     };
     Ok(PhysicalRoot {
-        gifts,
         header,
         identity,
         content,
@@ -456,7 +453,6 @@ pub(crate) fn install_physical(
     budget: &crate::host::ByteBudget,
 ) -> Result<PhysicalInstallation, InstallError> {
     let PhysicalRoot {
-        gifts,
         header,
         identity,
         content,
@@ -559,6 +555,7 @@ pub(crate) fn install_physical(
                 entities: &entities,
                 work: &work,
                 meanings: &meanings,
+                installed,
             },
         )
         .map_err(|_| InstallError::CurrentFormat)?;
@@ -577,6 +574,13 @@ pub(crate) fn install_physical(
         children.take("resourceReservations")?.unwrap_or(false), true,
     )?;
     let holds = crate::item_holds::install(reservations, &entities, budget)?;
+    let gifts = crate::handover::GiftState::install(
+        import.take_collection("sim_item_offers", "[\"world\"]")?,
+        children.take("itemOffers")?.unwrap_or(false),
+        import.take_collection("sim_issued_item_offers", "[\"world\"]")?,
+        children.take("issuedItemOffers")?.unwrap_or(false),
+        &entities, header.sim_time, budget,
+    )?;
     let projectiles = crate::projectile::ProjectileState::install(
         import, &mut children, header.sim_time, installed.ranged_installed, &entities, budget,
     )?;
@@ -584,7 +588,7 @@ pub(crate) fn install_physical(
         state: PhysicalState {
             structures: None,
             value_holds: None,
-            gifts: crate::handover::GiftState::install(gifts, &entities, header.sim_time, budget)?,
+            gifts,
             holds,
             participation,
             coaching,
@@ -634,6 +638,7 @@ struct WindowValidation<'a> {
     entities: &'a EntityStore,
     work: &'a WorkBook,
     meanings: &'a IndexMap<String, crate::values::ArithmeticMeaning>,
+    installed: &'a PhysicalDefinitions<'a>,
 }
 impl crate::values::NativeValueValidation for WindowValidation<'_> {
     fn is_actor(&self, id: &str) -> bool {
@@ -656,6 +661,20 @@ impl crate::values::NativeValueValidation for WindowValidation<'_> {
     }
     fn meaning(&self, _id: &str, status: &str) -> Option<&crate::values::ArithmeticMeaning> {
         self.meanings.get(status)
+    }
+    fn attribute_range(&self, id: &str, attribute: &str) -> Option<(f64, f64)> {
+        crate::status::body_numeric_range(
+            self.installed.body_policy, Some(self.entities.get(id)?),
+            self.installed.attributes.get(attribute)?.value(),
+        )
+    }
+    fn crossed_threshold(
+        &self, id: &str, attribute: &str, range: (f64, f64), before: f64, after: f64,
+    ) -> bool {
+        let Some(definition) = self.installed.attributes.get(attribute) else { return true };
+        let profile = self.installed.body_policy.and_then(|policy|
+            policy.nourishment(self.entities.get(id)?)).map(|(profile, _)| profile);
+        crate::status::crosses_arithmetic_threshold(definition.value(), profile, range, before, after)
     }
 }
 fn validate_entity(
@@ -693,6 +712,14 @@ fn validate_entity(
         return Err(InstallError::UnsupportedFamily(family));
     }
     validate_local_pose(entity, installed, now)?;
+    if let Some(actor) = &entity.actor {
+        let reviews = &actor.thought_reviews;
+        if reviews.iter().any(|review| !review.valid(now))
+            || reviews.windows(2).any(|pair| pair[0].memory_id >= pair[1].memory_id)
+        {
+            return Err(InstallError::CurrentFormat);
+        }
+    }
     if let Some(target) = &entity.practice_target {
         let installed_practice =
             installed
@@ -797,33 +824,16 @@ fn validate_entity(
             }
         }
     }
+    if !crate::body::valid_nourishment_binding(entity, installed.body_policy, installed.attributes) {
+        return Err(InstallError::CurrentFormat);
+    }
     if let Some(actor) = &entity.actor {
         if actor.evasion_ready_at.is_some_and(|at| !at.is_finite() || at < 0.0) {
             return Err(InstallError::CurrentFormat);
         }
         if let Some(conditions) = &actor.conditions {
             for (id, episode) in conditions {
-                let definition = installed
-                    .attributes
-                    .get(id)
-                    .ok_or(InstallError::CurrentFormat)?
-                    .value();
-                let policy = definition
-                    .condition
-                    .as_ref()
-                    .ok_or(InstallError::CurrentFormat)?;
-                if !matches!(
-                    crate::status::read_attribute(entity, definition, None)
-                        .map_err(|_| InstallError::CurrentFormat)?,
-                    Some(crate::values::AttributeValue::Number(_))
-                ) || episode.version != definition.version
-                    || episode.revision == 0
-                    || episode.severity > policy.bands.len() as u64
-                    || episode.notified > policy.bands.len() as u64
-                    || episode
-                        .next_review_at
-                        .is_some_and(|at| !at.is_finite() || at < 0.0)
-                {
+                if !crate::conditions::valid_saved_episode(installed.attributes, installed.body_policy, entity, id, episode) {
                     return Err(InstallError::CurrentFormat);
                 }
             }
@@ -889,6 +899,7 @@ fn validate_entity(
                 })
                 || (a.strike_motion.is_some() && !a.is_natural_contact())
                 || (a.follow.is_some() && !a.is_following())
+                || (a.kind == "monitor") != a.monitor.is_some()
                 || (a.is_following()
                     && (!matches!(a.stage.as_str(), "approaching" | "working")
                         || a.target_life.is_some_and(|life| life > crate::identity::MAX_SAFE_INTEGER)
@@ -1156,7 +1167,8 @@ pub(super) fn validate_physical_item_references(
         if let Some(lot) = &entity.item {
             let item = retained.items.get(&lot.definition_pin.id).ok_or(InstallError::DefinitionPin)?;
             for (id, attribute) in entity.stored_attributes().into_iter().flatten() {
-                let definition = installed.attributes.get(id).ok_or(InstallError::CurrentFormat)?.value();
+                let verified = installed.attributes.get(id).ok_or(InstallError::CurrentFormat)?;
+                let definition = verified.value();
                 let initial = match (&definition.schema, &attribute.value) {
                     (
                         crate::status::AttributeSchema::Number { initial, .. },
@@ -1169,7 +1181,14 @@ pub(super) fn validate_physical_item_references(
                     // Physical admission already validated the stored attribute's type.
                     _ => return Err(InstallError::CurrentFormat),
                 };
-                if !initial && item.exposure.as_ref().is_none_or(|material| material.law.moisture_attribute != *id) {
+                if !initial && item.exposure.as_ref().is_none_or(|material| material.law.moisture_attribute != *id)
+                    && !retained.structures.values().any(|family| {
+                        let crate::assembly::family::FamilyRules::Boundary(rules) = &family.rules else { return false };
+                        rules.role_for(&lot.definition_pin).and_then(|role| rules.integrity_for(role))
+                            .is_some_and(|pin| pin == verified.pin())
+                            && matches!(attribute.value, crate::values::AttributeValue::Number(value) if value > 0.0)
+                    })
+                {
                     return Err(InstallError::UnsupportedFamily("active material condition"));
                 }
             }
@@ -1215,6 +1234,8 @@ pub(super) fn validate_physical_item_references(
                 || action.is_placing_hearth() && !crate::hearth::valid_saved(state, installed, entity, action)
                 || action.is_cooking() && !crate::food_preparation::valid_saved(action, state, retained)
                 || action.is_operating_gate() && !crate::assembly::gate::valid_saved(state, installed, entity, action)
+                || action.is_structural_impact() && !crate::assembly::impact::valid_saved(state, installed, entity, action)
+                || action.is_constructing() && !crate::assembly::construction::valid_saved(state, installed, entity, action)
                 || action.is_treating_scar() && !crate::body::scar_treatment::valid_saved(
                     entity, action, installed.body_policy.as_ref().map(super::VerifiedDefinition::value),
                 )

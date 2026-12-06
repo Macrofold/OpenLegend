@@ -34,3 +34,28 @@ pub(crate) use advance::{
     AcceptedAdvanceContinuation, AdvanceAnswer, AdvanceContinuation, AdvanceCursor, AdvanceError,
     AdvanceStep, CompletedAdvance,
 };
+
+/// Latest elapsed occurrence and the next future boundary on a selected game
+/// clock cadence. Resume at the latest occurrence without replaying old turns.
+pub(crate) fn review_occurrence(first: f64, every: Option<f64>, now: f64) -> (Option<f64>, Option<f64>) {
+    if now < first {
+        return (None, Some(first));
+    }
+    let Some(every) = every else { return (Some(first), None) };
+    let periods = ((now - first) / every).floor();
+    if !periods.is_finite() {
+        return (Some(first), None);
+    }
+    let boundary = |index| first + index * every;
+    let mut due = boundary(periods);
+    let mut next = boundary(periods + 1.0);
+    if due > now && periods > 0.0 {
+        next = due;
+        due = boundary(periods - 1.0);
+    } else if next <= now {
+        due = next;
+        next = boundary(periods + 2.0);
+    }
+    (Some(due).filter(|at| at.is_finite() && *at <= now),
+     Some(next).filter(|at| at.is_finite() && *at > now))
+}

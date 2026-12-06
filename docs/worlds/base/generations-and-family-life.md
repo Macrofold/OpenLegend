@@ -107,7 +107,7 @@ These refinements keep the first care loop competent while preserving independen
 
 ## Finite provisions and the wider population promise
 
-With the inspected adult drain of 259.2 fullness per game day, two adults plus a newborn need 583.2 points per day, rising to 777.6 when the child is adult. The proposed four-patch DG19 renewal ceiling of 576 does not support either offered mature family merely by being called a settlement. Actual accessible supplies, waste, actor decisions and service need qualification.
+Calculate the household's budget from the installed [adult food profile](survival.md#human-food-pacing-target) and the selected age factors above. At ordinary demand, two adults and a newborn would use 225 Food per game day, rising to 300 once all three are adults. Three adults recovering at the higher rate could use 600 in a day. The proposed four-patch DG19 renewal ceiling of 576 is a theoretical supply bound. Qualification must account for accessible food, competing residents, waste and actual feeding choices.
 
 A three-day pregnancy plus one newborn-day fixture uses 2,138.4 total fullness before starting reserves. As a finite authored example, sixty current 38-point adult portions supply 2,280 adult-food points and four 25-point nursery portions supply 100 infant-food points. Food eligibility remains distinct: adult surplus is not automatically infant food. This example creates no recurring stock and proves no self-sufficiency. A late-pregnancy authored start can qualify birth and early care without claiming the preceding days occurred in play.
 

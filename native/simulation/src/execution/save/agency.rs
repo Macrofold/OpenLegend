@@ -8,7 +8,9 @@ pub(super) fn encode(
     agency: &crate::state::ActorAgency,
     plan_before: Option<&Option<ActorPlan>>,
     history_before: Option<&Vec<PlanStep>>,
-    goals_before: Option<&Vec<crate::state::Goal>>,
+    goals_before: Option<&[crate::state::Goal]>,
+    goal_edits: &IndexMap<usize, Option<&crate::state::Goal>>,
+    goal_index: crate::state::GoalRead<'_>,
     intents_before: Option<&Vec<crate::plans::PendingIntent>>,
     ledger: &RecordLedger,
     output: &mut RowEncoder<'_>,
@@ -16,8 +18,8 @@ pub(super) fn encode(
 ) -> Result<(), RecordEncodingError> {
     let parent = ["world", "entities", actor_id, "actor", "agency"];
     let plan_path = ["world", "entities", actor_id, "actor", "agency", "plan"];
-    if let Some(before) = goals_before {
-        keyed_children("sim_goals",&parent,"goals",before,Some(&agency.goals),|goal|goal.id.as_str(),ledger,output,budget)?;
+    if goals_before.is_some() || !goal_edits.is_empty() {
+        write_goals(&parent, &agency.goals, goals_before, goal_edits, goal_index, ledger, output, budget)?;
     }
     if let Some(before) = intents_before {
         for prior in before {
@@ -260,6 +262,62 @@ pub(super) fn encode(
         )?;
     }
     Ok(())
+}
+
+/// Ordinary updates encode only selected revisions. Erasing supported prose
+/// can shift positions and therefore compares that entire actor collection once.
+fn write_goals(
+    parent: &[&str; 5],
+    rows: &[crate::state::Goal],
+    before_erase: Option<&[crate::state::Goal]>,
+    edits: &IndexMap<usize, Option<&crate::state::Goal>>,
+    current: crate::state::GoalRead<'_>,
+    ledger: &RecordLedger,
+    output: &mut RowEncoder<'_>,
+    budget: &ByteBudget,
+) -> Result<(), RecordEncodingError> {
+    const TABLE: &str = "sim_goals";
+    let [world, entities, actor, body, agency] = *parent;
+    let write = |index: usize, row: &crate::state::Goal, create: bool, output: &mut RowEncoder<'_>| {
+        let _slot = budget.reserve(32).map_err(|_| error())?;
+        let slot = index.to_string();
+        let path = [world, entities, actor, body, agency, "goals", &row.id];
+        let address = SelectedPlacement::new(
+            ledger, TABLE, &path, parent, &slot, index as u64, create, budget,
+        )?;
+        output.write(TABLE, address.value(), row, &[], address.create(), RowEffects::default())
+    };
+    if let Some(before) = before_erase {
+        let _positions = budget.reserve(
+            map_storage::<&str, usize>(before.len()).ok_or_else(error)?
+        ).map_err(|_| error())?;
+        let mut prior_positions = IndexMap::with_capacity(before.len());
+        let original = |index: usize| edits.get(&index).copied().unwrap_or_else(|| before.get(index));
+        for (index, goal) in (0..before.len()).filter_map(|index| original(index).map(|row| (index, row))) {
+            prior_positions.insert(goal.id.as_str(), index);
+            if current.get(&goal.id).is_none() {
+                let path = [world, entities, actor, body, agency, "goals", &goal.id];
+                let _key = budget.reserve(
+                    crate::encoding::json_record_len(&path).map_err(|_| error())?
+                        .checked_mul(2).ok_or_else(error)?
+                ).map_err(|_| error())?;
+                output.delete(TABLE, &crate::encoding::json_record(&path).map_err(|_| error())?, false)?;
+            }
+        }
+        for (index, row) in rows.iter().enumerate() {
+            if original(index) != Some(row) {
+                write(index, row, !prior_positions.contains_key(row.id.as_str()), output)?;
+            }
+        }
+    } else {
+        for (&index, before) in edits {
+            let row = rows.get(index).ok_or_else(error)?;
+            if before.as_ref().is_none_or(|before| *before != row) {
+                write(index, row, before.is_none(), output)?;
+            }
+        }
+    }
+    observe(output, TABLE, parent, true, rows.len() as u64, budget)
 }
 
 // Field order is retained activity input: equal command meaning can still carry

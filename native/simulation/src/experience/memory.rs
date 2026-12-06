@@ -295,7 +295,6 @@ fn prepare_admission(
             .get("activityId")
             .and_then(Value::as_str)
             .is_some_and(|id| !id.is_empty())
-            || body.contains("obligation")
             || matches!(source.as_str(), "felt" | "internal"),
     });
     // The source issues its ID even when the selected world's recording law

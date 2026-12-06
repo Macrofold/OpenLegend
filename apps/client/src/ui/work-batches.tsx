@@ -26,6 +26,7 @@ export function WorkBatches({
   visible,
   entry,
   operations,
+  stopOperations,
   resolutionRevision,
   close,
 }: {
@@ -34,6 +35,7 @@ export function WorkBatches({
   visible: boolean;
   entry?: WorkBatchEntry;
   operations: InventoryCommandOperations;
+  stopOperations: Pick<InventoryCommandOperations, 'dispatch' | 'pending'>;
   resolutionRevision: number;
   close(): void;
 }) {
@@ -375,8 +377,8 @@ export function WorkBatches({
       )}
       {stop && view.player.hasWork && (
         <Button
-          disabled={!connected || !!operations.pending || !stop.enabled}
-          onPress={() => void operations.dispatch(stop)}
+          disabled={!connected || !!stopOperations.pending || !stop.enabled}
+          onPress={() => void stopOperations.dispatch(stop)}
         >
           {stop.label}
         </Button>

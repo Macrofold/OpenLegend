@@ -14,11 +14,21 @@ pub(crate) struct JsonAllocationShape {
     pub(crate) members: usize,
     pub(crate) strings: usize,
     pub(crate) containers: usize,
+    pub(crate) singleton_objects: usize,
 }
+
+#[derive(Clone, Copy)]
+enum Container {
+    Array,
+    EmptyObject,
+    SingletonObject,
+    MultiMemberObject,
+}
+
 impl JsonAllocationShape {
     pub(crate) fn read(source: &str) -> Result<Self, JsonShapeError> {
         let mut result = Self::default();
-        let mut stack = [0_u8; 128]; // serde_json's current recursion limit.
+        let mut stack = [Container::Array; 128]; // serde_json's current recursion limit.
         let mut depth = 0;
         let mut quoted = false;
         let mut escaped = false;
@@ -50,7 +60,11 @@ impl JsonAllocationShape {
                     let slot = stack
                         .get_mut(depth)
                         .ok_or(JsonShapeError::MalformedResponse)?;
-                    *slot = byte;
+                    *slot = if byte == b'[' {
+                        Container::Array
+                    } else {
+                        Container::EmptyObject
+                    };
                     depth += 1;
                     if byte == b'['
                         && bytes[at + 1..].iter().find(|b| !b.is_ascii_whitespace()) != Some(&b']')
@@ -65,11 +79,18 @@ impl JsonAllocationShape {
                     depth = depth
                         .checked_sub(1)
                         .ok_or(JsonShapeError::MalformedResponse)?;
-                    if stack[depth] != if byte == b']' { b'[' } else { b'{' } {
+                    let container = stack[depth];
+                    if matches!(container, Container::Array) != (byte == b']') {
                         return Err(JsonShapeError::MalformedResponse);
                     }
+                    if matches!(container, Container::SingletonObject) {
+                        result.singleton_objects = result
+                            .singleton_objects
+                            .checked_add(1)
+                            .ok_or(JsonShapeError::Capacity)?;
+                    }
                 }
-                b',' if depth > 0 && stack[depth - 1] == b'[' => {
+                b',' if depth > 0 && matches!(stack[depth - 1], Container::Array) => {
                     result.array_items = result
                         .array_items
                         .checked_add(1)
@@ -79,7 +100,15 @@ impl JsonAllocationShape {
                     result.members = result
                         .members
                         .checked_add(1)
-                        .ok_or(JsonShapeError::Capacity)?
+                        .ok_or(JsonShapeError::Capacity)?;
+                    if depth > 0 {
+                        let current = &mut stack[depth - 1];
+                        match current {
+                            Container::EmptyObject => *current = Container::SingletonObject,
+                            Container::SingletonObject => *current = Container::MultiMemberObject,
+                            _ => {}
+                        }
+                    }
                 }
                 _ => {}
             }

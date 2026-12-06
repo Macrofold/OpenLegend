@@ -135,17 +135,18 @@ export function actionSections(actions: CatalogueAction[], categories: string[])
 export function actionCommitment(action: CatalogueAction): string | undefined {
   if (!action.enabled) return action.reason ?? 'Unavailable right now.';
   const facts = action.facts ?? [];
+  const claim = facts.find(([label]) => label === 'Claim')?.[1];
   const cost = ['Costs', 'Cost', 'Ammunition', 'Food']
     .flatMap((key) => facts.filter(([label]) => label === key))
     .at(0);
   const time = facts.find(([label]) => label === 'Time');
-  return (
+  const commitment =
     [cost, time]
       .filter((fact) => !!fact)
       .map(([label, value]) => `${label}: ${value}`)
       .join('; ') ||
     facts.find(([label]) =>
       ['Work', 'Requirements', 'Attack', 'Approach', 'Equipment'].includes(label),
-    )?.[1]
-  );
+    )?.[1];
+  return claim && commitment ? `${claim} ${commitment}` : claim || commitment;
 }

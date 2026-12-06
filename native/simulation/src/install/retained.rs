@@ -181,17 +181,19 @@ pub(crate) struct ItemDropPolicy {
 pub(crate) struct SocialOfferReadPolicy {
     pub id: String,
     pub version: u64,
+    implementation: SocialOfferImplementation,
     pub pending_seconds: f64,
     pub incoming: u64,
     pub outgoing: u64,
     pub one_pending_per_pair: bool,
-    #[serde(
-        default,
-        deserialize_with = "crate::values::deserialize_present_option"
-    )]
-    pub cooperation: Option<crate::worlds::base_outings::CooperationPolicy>,
     pub messages: SocialOfferReadMessages,
 }
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum SocialOfferImplementation {
+    BoundedLocalOffers,
+}
+
 #[derive(Debug, Deserialize)]
 pub(crate) struct SocialOfferReadMessages {
     pub incoming: crate::text::JsText,
@@ -199,9 +201,21 @@ pub(crate) struct SocialOfferReadMessages {
     pub pair: crate::text::JsText,
 }
 impl SocialOfferReadPolicy {
+    /// The two bundled profiles select the same offer family and wording.
+    pub(crate) fn copy(&self) -> &'static crate::worlds::base_handover::GiftCopy {
+        match self.implementation {
+            SocialOfferImplementation::BoundedLocalOffers => &crate::worlds::base_handover::GIFT_COPY,
+        }
+    }
+
+    pub(crate) fn labels(&self) -> &'static serde_json::value::RawValue {
+        match self.implementation {
+            SocialOfferImplementation::BoundedLocalOffers => *crate::worlds::base_handover::GIFT_LABELS,
+        }
+    }
+
     fn valid(&self) -> bool {
-        self.cooperation.as_ref().is_none_or(|policy| policy.valid())
-            && self.pending_seconds.is_finite()
+        self.pending_seconds.is_finite()
             && self.pending_seconds > 0.0
             && [self.incoming, self.outgoing]
                 .iter()
@@ -669,6 +683,11 @@ pub(crate) fn install_retained(
         maximum_extent,
         budget,
     )?;
+    for structure in structures.values() {
+        if let crate::assembly::family::FamilyRules::Boundary(rules) = &structure.rules {
+            rules.validate_damage(&items, attributes, maximum_extent)?;
+        }
+    }
     std::mem::drop(exposure);
     let contents_exposure_profiles = contents_exposure_input.map(|(rows, _)| rows);
     let hearths_input = r.verified_map(

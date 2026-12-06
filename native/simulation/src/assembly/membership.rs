@@ -79,8 +79,9 @@ impl Assembly {
             return Err(bad());
         }
         if self.slot(&entity.id).is_none()
-            && !matches!(&entity.placement,Some(Placement::Contained{parent_entity_id,..})
+            && (!matches!(&entity.placement,Some(Placement::Contained{parent_entity_id,..})
             if entities.get(parent_entity_id).is_some_and(|parent|parent.kind == pile))
+                || matches!(self, Self::Boundary { lowered_ids, .. } if !lowered_ids.contains(&entity.id)))
         {
             return Err(bad());
         }
@@ -153,11 +154,12 @@ impl Assembly {
                 joints,
                 sections,
                 gates,
+                lowered_ids,
                 ..
             } => (
                 request_id,
                 active_edit,
-                parts.is_empty() && joints.is_empty() && sections.is_empty() && gates.is_empty(),
+                parts.is_empty() && joints.is_empty() && sections.is_empty() && gates.is_empty() && lowered_ids.is_empty(),
             ),
         };
         if family.pin != *self.family()
@@ -306,7 +308,20 @@ impl Assembly {
                     }
                 }
             }
-            (Self::Boundary { .. }, family::FamilyRules::Boundary(rules)) => {
+            (Self::Boundary { parts, lowered_ids, .. }, family::FamilyRules::Boundary(rules)) => {
+                let (_, support) = entity.world_support().ok_or(InstallError::CurrentFormat)?;
+                if parts.len().saturating_add(lowered_ids.len()) > rules.limits.parts
+                    || lowered_ids.iter().any(|id| parts.contains_key(id)
+                        || !entities.get(id).is_some_and(|item| {
+                            item.item.as_ref().and_then(|lot| lot.assembly_claim.as_ref())
+                                .is_some_and(|claim| claim.root_id == entity.id && claim.family == family.pin)
+                                && matches!(&item.placement, Some(Placement::Contained { parent_entity_id, .. })
+                                    if entities.get(parent_entity_id).and_then(|pile| pile.world_support())
+                                        .is_some_and(|(_, surface)| surface == support))
+                        }))
+                {
+                    return Err(invalid);
+                }
                 self.validate_boundary(entities, &entity.id, rules)?
             }
             _ => return Err(InstallError::DefinitionPin),

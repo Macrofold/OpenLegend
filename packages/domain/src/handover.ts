@@ -10,7 +10,6 @@ import {
 } from './personal-social.js';
 import { EXPERIENCE_LIMITS } from './experience.js';
 import { countDomainWork } from './diagnostic-counters.js';
-import { carryingOffer, recordCarryingCustody } from './outings.js';
 import { socialOfferAdmissionProblem } from './social-offers.js';
 import { reconcileConstructionAuthority } from './assembly-use.js';
 import {
@@ -101,6 +100,8 @@ export interface ItemOffer {
   constructionUse?: ConstructionContributionConsent;
   createdAt: number;
   expiresAt: number;
+  /** Native save can retain a private lapse while notification is pending. */
+  lapsed?: true;
 }
 export const HANDOVER_OPERATIONS = [
   'offer',
@@ -155,7 +156,7 @@ interface OffersBetween {
 }
 interface OfferIndex {
   between: Map<string, Map<string, { incoming: ItemOffer[]; outgoing: ItemOffer[] }>>;
-  byItem: Map<string, ItemOffer>;
+  byItem: Map<string, ItemOffer[]>;
   deadlines: ItemOffer[];
   order: Map<string, number>;
 }
@@ -193,7 +194,11 @@ function offerIndex(world: WorldState): OfferIndex {
     index.deadlines.push(offer);
     pair(offer.offererId, offer.recipientId).outgoing.push(offer);
     pair(offer.recipientId, offer.offererId).incoming.push(offer);
-    for (const lot of [...offer.offered, ...offer.requested]) index.byItem.set(lot.itemId, offer);
+    for (const lot of [...offer.offered, ...offer.requested]) {
+      const pending = index.byItem.get(lot.itemId);
+      if (pending) pending.push(offer);
+      else index.byItem.set(lot.itemId, [offer]);
+    }
   }
   index.deadlines.sort((a, b) => a.expiresAt - b.expiresAt);
   for (const people of index.between.values())
@@ -573,16 +578,6 @@ export function prepareItemOffer(
       return outcome(false, 'offer-lapsed', BASE_HANDOVER.text.unavailable);
     requested.push(lot);
   }
-  const pending = offerIndex(world);
-  const promised = (id: string) => {
-    const offer = pending.byItem.get(id);
-    return !!offer && offer.id !== prior?.id;
-  };
-  const promisedDescendant = (id: string): boolean => {
-    for (const child of directChildIds(world, id))
-      if (promised(child) || promisedDescendant(child)) return true;
-    return false;
-  };
   const all = [...items.map((item) => item.id), ...requested.map((lot) => lot.itemId)],
     selected = new Set(all);
   if (selected.size !== all.length)
@@ -591,17 +586,8 @@ export function prepareItemOffer(
     const ancestors = objectAncestors(world, id);
     if (ancestors.some((ancestor) => ancestor.id !== id && selected.has(ancestor.id)))
       return outcome(false, 'duplicate-item', BASE_HANDOVER.copy.duplicateItem);
-    if (promised(id) || ancestors.some((entity) => promised(entity.id)) || promisedDescendant(id))
-      return requested.some((lot) => lot.itemId === id)
-        ? outcome(false, 'offer-lapsed', BASE_HANDOVER.text.unavailable)
-        : outcome(false, 'already-offered', BASE_HANDOVER.copy.alreadyOffered);
   }
-  const admission = socialOfferAdmissionProblem(
-    world,
-    actor.id,
-    other.id,
-    prior ? { family: 'handover', id: prior.id } : undefined,
-  );
+  const admission = socialOfferAdmissionProblem(world, actor.id, other.id, prior?.id);
   if (admission) return admission;
   if (world.socialOfferPolicy!.onePendingPerPair) {
     const between = offersBetween(world, actor.id, other.id);
@@ -845,7 +831,6 @@ export function executeHandover(
       withdrawn ? BASE_HANDOVER.copy.withdrawn : BASE_HANDOVER.copy.declined,
     );
   }
-  const carrying = carryingOffer(world, offer);
   let itemId: string;
   try {
     // Plan every promised source together; merging one of several sources before
@@ -859,7 +844,7 @@ export function executeHandover(
             actor.id,
             offer.offered[0]!.quantity,
             command.id,
-            !offer.constructionUse && !carrying,
+            !offer.constructionUse,
           );
   } catch (error) {
     if (error instanceof WorkBudgetError) throw error;
@@ -897,16 +882,7 @@ export function executeHandover(
     });
     recordMaterialContribution(world, itemId, permissionId);
   }
-  const transferEvent = close(
-    world,
-    events,
-    offer,
-    'offer-accepted',
-    'accepted',
-    actor,
-    offer.offererId,
-  );
-  if (carrying) recordCarryingCustody(world, carrying.id, itemId, transferEvent!);
+  close(world, events, offer, 'offer-accepted', 'accepted', actor, offer.offererId);
   return {
     ...outcome(
       true,
@@ -945,8 +921,7 @@ function changedItemOfferIds(
       if (entity?.item || entity?.container) candidates.add(custodian(snapshot, id));
     }
   for (const id of candidates) {
-    const item = index.byItem.get(id);
-    if (item) ids.add(item.id);
+    for (const offer of index.byItem.get(id) ?? []) ids.add(offer.id);
     for (const pair of index.between.get(id)?.values() ?? []) {
       for (const offer of pair.incoming) ids.add(offer.id);
       for (const offer of pair.outgoing) ids.add(offer.id);
@@ -1032,8 +1007,8 @@ export function validateItemOffers(world: WorldState): void {
   if (world.itemOffers === undefined) return;
   if (!world.itemOffers || typeof world.itemOffers !== 'object' || Array.isArray(world.itemOffers))
     throw new Error('Invalid item offers.');
-  const items = new Set<string>();
   for (const [id, offer] of Object.entries(world.itemOffers)) {
+    const items = new Set<string>();
     if (
       !hasRecordFields(
         offer,
@@ -1047,8 +1022,9 @@ export function validateItemOffers(world: WorldState): void {
           'createdAt',
           'expiresAt',
         ],
-        ['constructionUse'],
+        ['constructionUse', 'lapsed'],
       ) ||
+      (offer.lapsed !== undefined && offer.lapsed !== true) ||
       id !== offer.id ||
       ![id, offer.offererId, offer.recipientId].every(isSafeRecordId) ||
       offer.offererId === offer.recipientId ||

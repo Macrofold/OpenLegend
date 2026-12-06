@@ -120,8 +120,9 @@ export const BASE_NATIVE_ACTIVITY_HOSTS = [
     'learn-record',
   ]),
   requestHost('base:handover-requests', ['handover']),
+  requestHost('base:construction-requests', ['assemble']),
   requestHost('base:contact-requests', ['guard', 'strike', 'evade']),
-  requestHost('base:body-requests', ['status-effect', 'treat-scar']),
+  requestHost('base:body-requests', ['status-effect', 'treat-scar', 'monitor']),
   host('base:native-feeding', ['feed']),
   host('base:structural-impact', ['impact-boundary'], {
     label: 'Strike a boundary part',
@@ -131,7 +132,7 @@ export const BASE_NATIVE_ACTIVITY_HOSTS = [
   host('base:gate-use', ['operate-gate'], {
     label: 'Use a gate',
     category: 'Build',
-    reason: 'Choose a perceived gate with a reached handle and current public-use permission.',
+    reason: 'Choose a perceived gate and a reachable handle.',
   }),
   BASE_HEARTH_ACTIVITY_HOST,
   host('base:gathering', ['gather'], {

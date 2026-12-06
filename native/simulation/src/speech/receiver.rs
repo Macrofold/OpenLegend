@@ -590,6 +590,14 @@ fn assemble(
         .then(|| data_text(event, "publicAppeal"))
         .flatten()
         .and_then(|id| core.state.installed.speech_action.value().public_appeal(id));
+    let directions = (!own && perception == SpeechPerception::Heard).then(|| {
+        data_text(event, "directions")
+    }).flatten();
+    let _directions = directions.map(|encoded| budget.reserve(
+        std::mem::size_of::<crate::speech::SpokenDirections>() + encoded.len(),
+    )).transpose()?;
+    let directions = directions.and_then(|encoded| serde_json::from_str::<crate::speech::SpokenDirections>(encoded).ok())
+        .filter(|place| place.valid(words.text().borrowed()) && place.observed_at <= event.at);
     let mut segments = match detail {
         InstalledHearingDetail::Clear => capacity(words.clear(budget))?,
         InstalledHearingDetail::Partial => {
@@ -601,6 +609,7 @@ fn assemble(
                     core.state.physical.header.seed, event.id, observer_id
                 ),
                 appeal.map(|appeal| appeal.required_terms()),
+                directions.as_ref().map(|place| place.start..place.end),
                 budget,
             ))?
         }
@@ -608,6 +617,7 @@ fn assemble(
             segments: Vec::new(),
             reservation: budget.reserve(size_of::<HeardSegments>())?,
             heard_terms: false,
+            heard_directions: false,
         },
     };
     let volunteering =
@@ -679,7 +689,15 @@ fn assemble(
         event_text(event, "selfIntroduction").map_or(0, crate::text::JsText::storage_bytes),
     ])
     .ok_or(ExecutionError::Capacity)?;
-    let mut reservation = budget.reserve(own_bytes)?;
+    let report = directions.filter(|_| segments.heard_directions);
+    let extra = report.as_ref().map_or(0, |report| {
+        512 + event.id.len() * 3 + report.point.surface_id.len()
+            + (words.text().storage_bytes() + word_bytes + names) * 4
+    });
+    let mut reservation = budget.reserve(own_bytes + extra)?;
+    let reported_passage = report.as_ref().and_then(|report| {
+        words.text().borrowed().slice(report.start..report.end)
+    }).map(|passage| passage.trimmed().to_owned());
     let speaker = speaker.map(from_personal);
     let addressee = addressee.map(from_personal);
     let mut speech = PerceivedSpeech {
@@ -753,7 +771,7 @@ fn assemble(
         None
     };
     let words = transcript(&speech.segments, word_bytes);
-    let text = narration::speech_presentation(SpeechPresentationInput {
+    let presentation = narration::speech_presentation(SpeechPresentationInput {
         speaker: speaker.as_ref(),
         addressee: addressee.as_ref(),
         self_speaker: own,
@@ -772,8 +790,24 @@ fn assemble(
         }),
         words: &words,
         second_person: false,
-    })
-    .description;
+    });
+    let received_directions = report.zip(reported_passage).map(|(report, label)| {
+        let known_speaker = narration::heard_speaker_name(speaker.as_ref());
+        // The received report has the speech occurrence's identity. The
+        // speaker's remembered landmark and source keys are not transmitted.
+        let id = event.id.clone();
+        (crate::reception::EncounterExposure::Place {
+            id: id.clone(),
+            revision: 1,
+            label: label.clone(),
+            description: words.clone(),
+            point: report.point,
+            location_label: label,
+            landmark_id: id,
+            reported_by: Some(known_speaker),
+            mechanism_fields: None,
+        }, report.observed_at)
+    });
     let mut entity_ids = Vec::with_capacity(2);
     for id in [source_id, recipient].into_iter().flatten() {
         if !entity_ids.iter().any(|existing| existing == id) {
@@ -802,12 +836,14 @@ fn assemble(
     } else {
         event.importance.unwrap_or(rules.speech_importance)
     };
-    let awareness = Awareness {
+    let (exposure, direction_time) = received_directions
+        .map_or((None, None), |(exposure, as_of)| (Some(exposure), Some(as_of)));
+    let mut awareness = Awareness {
         retention_class: AwarenessRetentionClass::Memory,
-        exposure: None,
+        exposure,
         event_id: event.id.clone(),
         actor_id: observer_id.to_owned(),
-        text: NativeText::Literal(text),
+        text: NativeText::Literal(presentation.description),
         content: Some(NativeText::Literal(words)),
         at: event.at,
         sequence: event.order.unwrap_or(event.sequence),
@@ -875,6 +911,43 @@ fn assemble(
         expires_at: None,
         source_receipt: None,
     };
+    let installed = &core.state.installed;
+    if let Some((at, relative)) = awareness.speech.as_ref().and_then(|speech| {
+        installed.time_rules.spoken_clock_reading(
+            speech, event.at, installed.status_policy.clock_offset_hours,
+            &installed.status_policy.named_times,
+        )
+    }) {
+        let offset = installed.status_policy.clock_offset_hours;
+        let bounds = core.state.physical.entities.get(observer_id)
+            .and_then(|receiver| installed.time_rules.personal_clock_seconds(receiver))
+            .map(|width| {
+                if relative {
+                    let (from, through) = crate::worlds::InstalledTimeRules::personal_clock_bounds(event.at, width, offset);
+                    let delay = at - event.at;
+                    (from + delay, through + delay)
+                } else {
+                    (at, at)
+                }
+            });
+        if let Some((from, through)) = bounds {
+            let bytes = map_storage::<String, EventScalar>(
+                awareness.event_data.as_ref().map_or(2, |data| 2 + data.len())
+            ).and_then(|n| n.checked_add("spokenClockReading".len() + "spokenClockThrough".len()))
+            .ok_or(ExecutionError::Capacity)?;
+            reservation.resize(reservation.bytes().checked_add(bytes).ok_or(ExecutionError::Capacity)?)?;
+            let extras = awareness.event_data.get_or_insert_with(Default::default);
+            extras.insert("spokenClockReading".into(), EventScalar::Number(from));
+            if through > from {
+                extras.insert("spokenClockThrough".into(), EventScalar::Number(through));
+            }
+        }
+    }
+
+    if let Some(at) = direction_time {
+        awareness.event_data.get_or_insert_with(Default::default)
+            .insert("directionsObservedAt".into(), EventScalar::Number(at));
+    }
     drop(speaker);
     drop(addressee);
     let mut result = PreparedSpeechAwareness {

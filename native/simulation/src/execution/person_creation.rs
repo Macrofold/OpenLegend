@@ -66,6 +66,12 @@ impl CoreMutation<'_> {
                     .sum::<usize>(),
         )?;
         let mut entity = template.fresh().map_err(|_| ExecutionError::Invariant)?;
+        if !crate::body::valid_nourishment_binding(
+            &entity, installed.body_policy.as_ref().map(|definition| definition.value()),
+            &installed.attributes,
+        ) {
+            return Err(ExecutionError::Invariant);
+        }
         let physical = &mut self.state.physical;
         let id = physical
             .identity
@@ -133,11 +139,19 @@ impl CoreMutation<'_> {
                 id: format!("seed-goal:{i}"),
                 revision: 0,
                 objective: JsText::from(goal.as_str()),
+                details: None,
                 status: "active".into(),
                 parent_id: None,
                 author: "creator".into(),
                 source_id: "creation".into(),
                 completion: None,
+                review_at: None,
+                review_every_seconds: None,
+                review_while_paused: false,
+                timing: None,
+                deferred_review: None,
+                observed_cue: None,
+                support: Vec::new(),
             })
             .collect();
         let biography = identity.identity_text(Some(&goals));

@@ -231,7 +231,7 @@ impl PrefixProjection for ConsolidationProjection<'_> {
                 .remove_account_projections(
                     transaction,
                     &prepared.world,
-                    &prepared.actor,
+                    Some(&prepared.actor),
                     kind,
                     &ids,
                 )

@@ -30,10 +30,12 @@ pub(crate) fn action_pause_refusal(
     let Some(action) = action else {
         return Ok(None);
     };
-    if action.kind == "status-effect" {
+    // A watch reports one continuous interval. Stop or replace it through
+    // the ordinary work controls instead of restarting its original clock.
+    if action.kind == "status-effect" || action.is_visual_monitor() {
         return Ok(Some(ActionPauseRefusal::State));
     }
-    if action.strike_phase.is_some() {
+    if action.strike_phase.is_some() || action.is_projectile_action() {
         return Ok(Some(ActionPauseRefusal::Attack));
     }
     if action.stage == "working" && !action.consumed.is_empty() {

@@ -1,8 +1,8 @@
 # Editable shelters, rain and home use — product and behavior specification
 
-| Status      | Current progress                                                                                                                                                          | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Walls, gates, repair, breach, reclaim, rain and baskets are connected; native small, ordinary and maximum layouts pass, with integrated/performance/player evidence open. | 2026-10-26   |
+| Status      | Current progress                                                                                                                  | Last updated |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Earlier checks cover restricted camp layouts, with ordinary access, integration, performance and player qualification still open. | 2026-12-03   |
 
 **Flat canopy/two-bay delivered October 6; corrected contacts and the single-bay lean-to delivered October 7, 2026. The first-playable camp runtime in §18 is installed; wider household/building behavior remains proposed.** This develops ND07 and the rain/exposure portion of ND08 under INV-6.4. Its [technical counterpart](editable-shelters-tech-design.md) and [SH01–SH06 delivery breakdown](../maintainers/editable-shelters.md) now define the selected one-builder open-shelter journey. AV04 implements finite parts, phased building, ordinary use, alteration/reclaim and local rain/moisture/drying for that profile. Existing object, spatial, state, work, authority and world-policy owners retain their responsibilities. The required first-playable camp in §18 remains subject to its integration and acceptance gates; broader enclosed buildings and household behavior remain separate.
 
@@ -70,7 +70,7 @@ Unknown properties remain unknown. A creator can author and admit a material app
 
 ### 3.3 Useful places and meaningful homes
 
-A dry patch, a usable resting area, a room, an owned structure and a home are separate things. Coverage derives from the actual overhead arrangement. Access derives from actual geometry. A sleeping place requires a suitable reachable space under the selected rest rules. Ownership follows actual claims and permissions. Calling it home expresses a person or household's use and attachment.
+A dry patch, a usable resting area, a room, an owned structure and a home are separate things. Coverage derives from the actual overhead arrangement. Access derives from actual geometry. A sleeping place requires a suitable reachable space under the selected rest rules. Claims can be disputed. Any enforceable rights depend on the world. Calling it home expresses a person or household's use and attachment.
 
 The place can retain its identity as parts change, rooms split or the roof is replaced. Preserve meaningful histories and relationships to the place without forcing every renovation to be the birth of a new home. The physical footprint and usable area still change honestly. A remembered old wall is not still present because the home kept its name.
 
@@ -80,7 +80,7 @@ The place can retain its identity as parts change, rooms split or the roof is re
 
 “Make a little shelter here” should select a compatible available plan and infer routine details. Show the footprint, roof extent, opening, selected materials, approximate work and intended use before committing consequential work. If the request implies a larger household or complete enclosure than the plan provides, say what it supplies and what remains missing.
 
-Use current knowledge, actual accessible resources and permissions. The plan cannot use a neighbor's cloak or hidden stock just because it would be convenient. Offer a scoped materials choice when it matters: use the player's own cloak now or prepare a dedicated covering at additional work/material cost. Preserve a chosen treasured item rather than automatically cutting it because a cheaper recipe uses cloth scraps.
+Use current knowledge, actual accessible resources and applicable permissions. Never spend hidden stock or silently choose a neighbor's cloak. Offer a scoped materials choice when it matters: use the player's own cloak now or prepare a dedicated covering at additional work/material cost. Preserve a chosen treasured item rather than automatically cutting it because a cheaper recipe uses cloth scraps.
 
 Ask when the ambiguity changes a meaningful consequence, such as which occupied wall to remove, whose resources to use or whether cutting a garment is acceptable. Routine orientation within the selected clear site need not produce a chain of confirmations. The player can inspect, adjust or cancel the plan using keyboard or pointer, with a readable description equivalent to the visual preview.
 
@@ -473,11 +473,15 @@ Moving an entire occupied assembly is not supplied by the first family. The play
 
 ### 14.7 A home name is not a permission system
 
-The delivered construction scene supplies an operational construction-use grant for one builder at its site/assembly. Creator or container access alone does not supply this grant. The material picker requires both carrying and permission for the selected use: the designated kit or qualifying material the builder legitimately produces from eligible inputs. Another person's contribution requires a transfer that permits this use or an explicitly supported material grant. Without an actual supported input-use grant, the first profile declines the input. Ordinary accepted handover currently changes custody; it does not prove this additional grant or necessarily change declared title.
+Under [property, permission and exchange](../features/goals-and-intentions/property-and-exchange.md), a visitor can attempt physically possible work even against a host's wishes. Explain known objections and let the player choose. Only an actual impediment, enforceable world rule or protected control can block the attempt. The grant restrictions in this section describe the delivered construction activity.
 
-Picking another person's identified cloak up from an unrestricted pile cannot bypass the rule. Installed parts retain their alteration/reclaim restrictions through ordinary pickup and inventory routes as well as the construction menu. The product does not assume that either current carrying or declared ownership alone establishes these permissions.
+Ordinary play allows a visitor who has picked up an accessible cloak to try using it. Show known concerns before committing. Using it can still offend the owner.
 
-This distinction is necessary because current [world-pile/container access](../worlds/base/items.md#shared-containers-and-active-work) is shared by default unless actual restrictions apply. A future collaborative build may use accessible shared materials under an explicit construction grant, but standing nearby, saying “our home,” having editor status somewhere else or being invited to rest is not that grant.
+The delivered restricted construction scene supplies an operational construction-use grant for one builder at its site/assembly. Creator or container access alone does not supply this grant. The material picker requires both carrying and permission for the selected use: the designated kit or qualifying material the builder legitimately produces from eligible inputs. Another person's contribution requires a transfer that permits this use or an explicitly supported material grant. Without an actual supported input-use grant, the first profile declines the input. Ordinary accepted handover currently changes custody; it does not prove this additional grant or necessarily change declared title.
+
+In that activity, picking up another person’s identified cloak from an unrestricted pile cannot bypass the rule. Installed parts retain their alteration/reclaim restrictions through ordinary pickup and inventory routes as well as the construction menu. The product does not assume that either current carrying or declared ownership alone establishes these permissions.
+
+Current [world-pile and container access](../worlds/base/items.md#shared-containers-and-active-work) is shared by default unless restrictions apply. The table describes what a role alone grants. Someone can still physically attempt an unauthorized act where the circumstances allow it.
 
 | Relationship to the place    | What it means                                                                    | What it does not grant                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -487,7 +491,7 @@ This distinction is necessary because current [world-pile/container access](../w
 | Recipient of shared supplies | Has the access or accepted transfer actually granted for those supplies          | Authority to read the owner's thoughts or take other possessions                       |
 | World creator                | Has the existing explicit creator controls for that world                        | A fictional statement that every resident consented                                    |
 
-Ordinary friction should be clear and local. When the player lacks alteration permission, explain that fact without disclosing a private owner list or the contents of another character's possessions. Source games' separate visitor/editor controls and documented silent denials reinforce the need for readable outcomes, not their exact permission categories. [SH-R23](#sh-r23), [SH-R24](#sh-r24)
+Ordinary friction should be clear and local. Explain an actual restriction or a known objection without disclosing private claims or possessions. Source games' separate visitor/editor controls and documented silent denials reinforce the need for readable outcomes, not their exact permission categories. [SH-R23](#sh-r23), [SH-R24](#sh-r24)
 
 ### 14.8 Returning and inviting someone
 
@@ -533,8 +537,8 @@ These are product acceptance criteria, not individual test reports. They add con
 | The player prefers traveling                          | They reclaim their surviving material and leave without a maintenance debt, lost identity or story penalty                                                    |
 | One post is shared by both roofs                      | The plan identifies both dependencies; actual removal/failure updates both without duplicated salvage                                                         |
 | A destination fills while cloth is being taken down   | Uncommitted transfer blocks, or already detached material remains at its real location; no vanished roof and vanished cloth                                   |
-| A visitor asks to change a covering                   | Ordinary use remains available, while ungranted alteration fails clearly and reveals no private contents                                                      |
-| The builder says a neighbor's cloth belongs to them   | The statement grants no construction input; a real transfer/grant is needed                                                                                   |
+| A visitor asks to change a covering                   | Ordinary use stays available. Distinguish the host’s objection from an actual barrier to alteration. Reveal no private contents.                              |
+| The builder says a neighbor's cloth belongs to them   | The claim alone changes neither custody nor physical access. Do not silently select disputed cloth for the player.                                            |
 | The NPC accepts an invitation but cannot reach it     | Their visit remains incomplete, their private reasoning is not exposed, and the player can learn a permitted practical blocker                                |
 | Rain ends while the player is away                    | The same applicable material reflects actual wetting/drying on return, without invented host-outage time or hundreds of repeated memory entries               |
 | A player reduces rain effects and uses keyboard input | They can choose and inspect the same space, read the same exposure facts and complete the same supported work                                                 |
@@ -624,9 +628,9 @@ The barrier buys a chance to notice, negotiate, choose cover, leave through anot
 
 One selected finite plan can collect available inputs into a readable sequence and start its ordinary phases. The layout shows total required, free and still-missing material while manufacturing keeps the finite Repeat 1–16 choice; it does not turn a full camp into an unbounded automatic queue. The builder still travels and uses actual resources. Each completed post or section remains when work stops; unstarted phases have no effects. A missing future ingredient never reserves the forest or invents a prerequisite. Reordering or canceling unfinished work is available without erasing completed construction.
 
-A willing companion can contribute exact materials or accept a particular build phase under the [first-playable people/cooperation design](first-playable-cooperation-tech-design.md). Agreement grants no resource access by itself. One assembly permits one active geometry edit; helpers can work on separate assemblies or take the next phase after the prior builder stops. There is no passive faster-building aura, remote-controlled helper or pooled inventory. A contributor can revoke future work rights while completed parts and recorded spending stay real.
+A [willing companion](../features/goals-and-intentions/cooperation.md#gathering-making-teaching-and-building) can bring materials or take on a build phase. A promise supplies no resources or automatic speed gain. Each person chooses and does actual work. One assembly permits one active edit. Helpers can work on separate assemblies or take the next phase when someone stops. Withdrawal leaves completed work and spending intact.
 
-A construction contribution transfers the chosen material and records its required use permission together. Failure leaves neither a partial gift nor an unusable contribution. A missing acknowledgement shows that the original outcome is being recovered; it does not ask the donor to give the same stock again or authorize building from an optimistic message.
+Ordinary helpers can leave accessible supplies or hand them over. In the restricted activity, a construction contribution transfers the chosen material and records its required use permission together. Failure leaves neither a partial gift nor an unusable contribution. A missing acknowledgement shows that the original outcome is being recovered; it does not ask the donor to give the same stock again or authorize building from an optimistic message.
 
 Repair is useful when a woven section survives: the selected repair spends actual prepared fiber, restores only the declared amount, retains its identity and stops at its material maximum. A destroyed section must be made again. Posts and rails are replaced after their dependencies are safely handled, not healed by the woven repair. Deliberate intact dismantling returns the same parts and ties without an arbitrary percentage tax. Moving an existing wall requires detaching, carrying and reinstalling; dragging its preview cannot move the committed wall for free. Remains cannot be repaired into both the old panel and a new panel.
 

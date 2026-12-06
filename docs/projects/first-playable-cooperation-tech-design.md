@@ -1,8 +1,10 @@
 # First playable — cooperation technical design
 
-| Status      | Current progress                                                                                                                                                          | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Four residents, finite cooperation, exact compacts and ordinary controls are connected; remaining disclosure, integration and independent/player qualification stay open. | 2026-10-22   |
+| Status      | Current progress                                                                                                       | Last updated |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The formal activities below are an earlier design, with voluntary cooperation and its qualification still in progress. | 2026-12-03   |
+
+**Use the [goals and intentions technical design](../technical/goals-and-intentions/README.md) for implementation** and the [feature](../features/goals-and-intentions/README.md) for behavior. Keep this earlier record for the cast, practical activities, exact handovers and evidence. Its formal invitations, compacts and cancellation rules are superseded. [CP](../maintainers/first-playable-cooperation.md) owns delivery.
 
 **Implementation reference recorded:** `2026-10-22T16:03:00Z` (combined branch implementation/review).
 

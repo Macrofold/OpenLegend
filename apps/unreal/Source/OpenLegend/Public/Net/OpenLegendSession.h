@@ -11,7 +11,7 @@ class FOpenLegendHttp;
 struct FOpenLegendHttpCall;
 class FOpenLegendEventReader;
 
-enum class EOpenLegendReceiptGroup { Player, Checkpoint };
+enum class EOpenLegendReceiptGroup { Player, Stop, Trade, TradeEnding, Journal, Checkpoint };
 
 /** The exact pending record owned by the local credential vault. */
 struct FOpenLegendReceiptHandle
@@ -69,7 +69,8 @@ public:
     bool StorePendingReceipt(const FString& ReceiptRoute, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle);
     // Prepare the exact record on the game thread and write it away from rendering. An empty
     // handle in the game-thread completion means storage failed. Wait for it before sending.
-    bool StorePendingReceiptAsync(const FString& ReceiptRoute, const FJsonObject& Body, FReceiptStored Completion);
+    bool StorePendingReceiptAsync(const FString& ReceiptRoute, const FJsonObject& Body, FReceiptStored Completion,
+        EOpenLegendReceiptGroup Group = EOpenLegendReceiptGroup::Player);
     // Load the current viewing owner's unexpired vault record to recover it.
     bool LoadPendingReceipt(FString& ReceiptRoute, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle,
         EOpenLegendReceiptGroup Group = EOpenLegendReceiptGroup::Player);
@@ -85,7 +86,8 @@ private:
     enum class EStreamEvent { Accepted, Invalid, AccessChanged };
     using FCompletion = TFunction<void(FResult&&)>;
 
-    bool PreparePendingReceipt(const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending) const;
+    bool PreparePendingReceipt(const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending,
+        EOpenLegendReceiptGroup Group) const;
 
     bool Request(const FString& Route, const TSharedPtr<FJsonObject>& Body, double Timeout,
                  bool bAuthenticated, bool bScoped, FCompletion Completion);

@@ -6,7 +6,7 @@ import {
   releaseRequest,
   type RetainedRequest,
 } from '../retained-request';
-import type { ApiResult, RequestRecoveryResult } from '@open-legend/protocol';
+import type { ActionOption, ApiResult, RequestRecoveryResult } from '@open-legend/protocol';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { EntityView, GameView, WorkState, WorkStepView } from '@open-legend/protocol';
 import { post } from '../api';
@@ -89,6 +89,7 @@ export function ActionAttempts({
   chooseSubject,
   clearSubject,
   openActivity,
+  stopWork,
   visible = true,
   children,
 }: {
@@ -100,6 +101,7 @@ export function ActionAttempts({
   chooseSubject?(): void;
   clearSubject?(): void;
   openActivity?(): void;
+  stopWork: (action: ActionOption) => Promise<ApiResult>;
   visible?: boolean;
   children?: ReactNode;
 }) {
@@ -309,7 +311,7 @@ export function ActionAttempts({
       }
     }
   }
-  /** One idempotent native command per explicit choice (accept, decline or stop). */
+  /** One idempotent native command per explicit attempt decision. */
   const command = async (key: string, input: Record<string, unknown>, done: string) => {
     if (inFlight.current || unavailable) return;
     if (!decision.current || decision.current.key !== key)
@@ -343,7 +345,6 @@ export function ActionAttempts({
       { type: accept ? 'confirm-attempt' : 'withdraw-attempt', attemptId },
       'Decision submitted.',
     );
-  const workKey = work?.id ?? view.player.action?.id ?? view.player.activity?.name ?? 'current';
   const closeEditor = () => {
     returnToOpener.current = true;
     setEditing(false);
@@ -406,8 +407,13 @@ export function ActionAttempts({
             )}
             <Button
               variant="quiet"
-              disabled={busy || !!unavailable || !stopAction?.enabled}
-              onPress={() => void command(`stop:${workKey}`, { type: 'cancel' }, 'Stopped.')}
+              disabled={!connected || !stopAction?.enabled}
+              onPress={() => {
+                if (!stopAction?.enabled) return;
+                void stopWork(stopAction).then((result) => {
+                  if (alive.current) setMessage(result.message);
+                });
+              }}
             >
               Stop all work
             </Button>

@@ -1,6 +1,5 @@
 import { BASE_RANGED_TEXT } from './ranged-counterplay.js';
 import { BASE_EVASION_TEXT } from './ranged-counterplay.js';
-import { BASE_OUTING } from './outing-policy.js';
 import { BASE_CONSTRUCTION_DESCRIPTIONS } from './canopies.js';
 import { BASE_GUARD_TEXT } from './shield-defense.js';
 import { BASE_PRACTICE_COMMAND_DESCRIPTIONS } from './practical-competence.js';
@@ -16,7 +15,6 @@ export const BASE_COMMAND_DESCRIPTIONS: Record<string, string> = {
   'place-hearth':
     'Place a supported fire using its installed definition, actual material and current site permission.',
   ...BASE_DEATH_COMMAND_DESCRIPTIONS,
-  outing: BASE_OUTING.description,
   ...BASE_PRACTICE_COMMAND_DESCRIPTIONS,
   ...BASE_CONSTRUCTION_DESCRIPTIONS,
   'activity-request':

@@ -20,12 +20,13 @@ mod timing;
 mod withdrawal;
 use candidates::{AttentionCandidate, build_candidates, current_point};
 pub(crate) use read::{
-    AttentionReadProduct, CapturedAttentionPresentations, CapturedSemanticCauses,
+    AttentionReadProduct, CapturedAttentionPresentations, CapturedRelationNotice, CapturedSemanticCauses,
     capture_attention_presentations, capture_attention_read,
 };
 pub(crate) use relations::evaluate_attention_relations;
 pub(crate) use response::{
-    acknowledge_attention, acknowledge_semantic_cause, set_attention_focus, set_player_attention_target,
+    acknowledge_attention, acknowledge_semantic_cause, attention_key_for_contact, set_attention_focus,
+    set_player_attention_target,
 };
 pub(crate) use timing::next_attention_work_at;
 pub(crate) use withdrawal::prune_withdrawn_attention;
@@ -126,6 +127,9 @@ fn relation_keys(state: &AttentionState, target: Option<&str>, now: f64) -> Inde
 }
 fn relation_key(key: &str, family: AttentionRelationFamily) -> Result<String, ReceivedError> {
     json_record(&(key, family)).map_err(|_| invalid())
+}
+fn self_relation_revision(life: u64) -> Result<String, ReceivedError> {
+    json_record(&("self", life)).map_err(|_| invalid())
 }
 fn mark_relations(
     state: &mut AttentionState,

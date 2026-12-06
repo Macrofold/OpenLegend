@@ -198,6 +198,9 @@ impl PreviewOutcome {
     pub(crate) fn outcome(&self) -> &crate::commands::Outcome {
         self.command.outcome()
     }
+    pub(crate) fn hearth_review(&self) -> Option<&crate::hearth::MaterialReview> {
+        self.command.hearth_review()
+    }
 }
 /// Only accepted effects leave the writer. Their existing guards stay with
 /// these actual products until the server's history/output owners consume them.
@@ -245,6 +248,7 @@ pub(crate) struct Session {
     save: SaveJournal,
     pending_residency: Option<Arc<crate::received::SavedTemporalResidency>>,
     restore_adoption: Option<restore::RestoreAdoption>,
+    ordinary_materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
     candidate: Option<Candidate>,
     continuation: Option<AcceptedAdvanceContinuation>,
     generation: u64,
@@ -297,6 +301,7 @@ impl Session {
             save,
             pending_residency: None,
             restore_adoption: None,
+            ordinary_materials: None,
             candidate: None,
             continuation: None,
             generation,
@@ -305,6 +310,13 @@ impl Session {
             _reservation: reservation,
         })
     }
+    pub(crate) fn configure_ordinary_construction(
+        &mut self,
+        authority: Arc<crate::construction_gather::MaterialGrants>,
+    ) {
+        self.ordinary_materials = Some(authority);
+    }
+
     pub(crate) fn fence(&self) -> Arc<CandidateFence> {
         self.simulation.fence.clone()
     }
@@ -664,6 +676,7 @@ impl Session {
                 crate::commands::NativeCommand::Cancel { .. }
                     | crate::commands::NativeCommand::Move { .. }
                     | crate::commands::NativeCommand::PlaceHearth { .. }
+                    | crate::commands::NativeCommand::Construction { .. }
                     | crate::commands::NativeCommand::Follow { .. }
             )
         {
@@ -707,11 +720,16 @@ impl Session {
         bindings: Arc<crate::response::ResponseBindings>,
         protected: bool,
         reconsider_choice: bool,
+        review_walk: bool,
+        materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
     ) -> Result<CandidateKey, SessionError> {
         if protected && !self.save_barrier_complete() {
             return Err(FenceError::Busy.into());
         }
         let (key, mut journal) = self.begin()?;
+        journal.material_gather = crate::construction_gather::ConstructionGather::for_command(
+            materials.or_else(|| self.ordinary_materials.clone()),
+        );
         let driver = (|| {
             let mut core = CoreMutation {
                 state: &mut self.simulation.state,
@@ -725,6 +743,7 @@ impl Session {
                 key,
                 protected,
                 reconsider_choice,
+                review_walk,
                 &self.budget,
             )
             .map_err(DriveError::from)?;
@@ -741,6 +760,9 @@ impl Session {
         guard_threat: Option<crate::runtime::RuntimeNpcGuardThreat>,
     ) -> Result<CandidateKey, SessionError> {
         let (key, mut journal) = self.begin()?;
+        journal.material_gather = crate::construction_gather::ConstructionGather::for_command(
+            self.ordinary_materials.clone(),
+        );
         let driver = (|| {
             let mut core = CoreMutation {
                 state: &mut self.simulation.state,
@@ -1034,6 +1056,9 @@ impl Session {
         &mut self,
         cursor: crate::knowledge::KnowledgeEditCursor,
     ) -> Result<CandidateKey, SessionError> {
+        if cursor.changes_journal_access() && !self.save_barrier_complete() {
+            return Err(FenceError::Busy.into());
+        }
         let (key, mut journal) = self.begin()?;
         let driver = (|| {
             let mut core = CoreMutation {
@@ -1412,7 +1437,9 @@ impl Session {
                     // A participation refusal carries only its outcome. It must
                     // not prepare a commit for a new control or account grant.
                     let protected = (preparing.journal.material_gather.protected
-                        && matches!(&result, CompletedOperation::Advance(done) if done.outcome.ok))
+                        && matches!(&result, CompletedOperation::Advance(done)
+                            if done.outcome.ok && (!done.is_read_only_navigation_wait()
+                                || !preparing.journal.material_gather.effects().is_empty())))
                         || matches!(&result, CompletedOperation::RecallEdit(done)
                         if done.privacy_change().is_some() || done.replacement().is_some())
                         || matches!(
@@ -1421,6 +1448,7 @@ impl Session {
                         )
                         || matches!(&result, CompletedOperation::Startup(done) if done.protected)
                         || matches!(&result, CompletedOperation::Participation(done) if done.outcome.ok)
+                        || matches!(&result, CompletedOperation::KnowledgeEdit(done) if done.requires_protected_save())
                         || matches!(&result, CompletedOperation::ActivityLearning(done) if done.protected && done.outcome.ok)
                         || matches!(&result, CompletedOperation::Reflection(done) if done.protected && done.outcome.ok)
                         || matches!(&result, CompletedOperation::Response(done) if done.protected())

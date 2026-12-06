@@ -182,7 +182,7 @@ export class NativeStatusPreparation {
       if (!target || target.id !== entity.id) return;
       const value = readOnlyDraftView(target);
       result.push(value.id);
-      if (input.kind === 'field') result.push(statusFieldValue(value, input.field));
+      if (input.kind === 'field') result.push(statusFieldValue(value, input.field, world));
       else if (input.kind === 'status') {
         result.push(isStatusDefinitionActive(value, input.id, world));
       } else {

@@ -44,6 +44,7 @@ impl HeapBytes for Action {
             return None;
         }
         heap_sum([
+            self.monitor.heap_bytes()?,
             self.native_locomotion.heap_bytes()?,
             self.strike_motion.heap_bytes()?,
             self.ranged.heap_bytes()?,
@@ -62,9 +63,11 @@ impl HeapBytes for Action {
             self.feeding.heap_bytes()?,
             self.gathering.heap_bytes()?,
             self.material_permission.heap_bytes()?,
+            self.assembly_phase.heap_bytes()?,
             self.hearth_work.heap_bytes()?,
             self.construction_grant.heap_bytes()?,
             self.gate_work.heap_bytes()?,
+            self.boundary_impact.heap_bytes()?,
             self.fishing.heap_bytes()?,
             self.food_preparation.heap_bytes()?,
             self.recipe_id.heap_bytes()?,

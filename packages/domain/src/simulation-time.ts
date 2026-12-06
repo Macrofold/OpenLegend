@@ -105,7 +105,7 @@ function conditionTransition(
   const schema =
     definition?.schema.kind === 'number'
       ? target.actor
-        ? attributeRange(target.actor, definition)
+        ? attributeRange(target.actor, definition, world)
         : definition.schema
       : undefined;
   const threshold = statusComparisonValue(world, bindings, c);
@@ -275,10 +275,10 @@ export function attributeBoundary(
           ? readOnlyDraftView(state).value
           : undefined;
       if (typeof value !== 'number') continue;
-      const range = attributeRange(entity.actor, d);
+      const range = attributeRange(entity.actor, d, world);
       const thresholds = [range.min, range.max];
       if (d.concern) {
-        const below = attributeThreshold(entity.actor, d, d.concern.below, d.concern.unit);
+        const below = attributeThreshold(entity.actor, d, d.concern.below, d.concern.unit, world);
         thresholds.push(below);
         if (d.concern.mode === 'latched')
           thresholds.push(Math.min(range.max, below + d.concern.recoveryMargin!));

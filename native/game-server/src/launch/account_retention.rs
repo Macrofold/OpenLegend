@@ -75,7 +75,7 @@ pub(super) async fn run(
                             stage.stage(&product, None).map(Some)
                         }
                         RuntimeDirectOutput::Prepared(_) => Ok(None),
-                        RuntimeDirectOutput::Preview(_) => Err(RuntimeError::application_refused(
+                        RuntimeDirectOutput::Preview(_, _) => Err(RuntimeError::application_refused(
                             "Account retention cannot preview",
                         )),
                     },

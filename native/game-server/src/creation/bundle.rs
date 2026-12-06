@@ -23,6 +23,8 @@ struct ReviewedOpening {
     world_id: String,
     actor_id: String,
     control_account_id: String,
+    construction_scope: openlegend_simulation::construction_gather::ConstructionScope,
+    structural_exposure: Option<openlegend_simulation::construction_gather::StructuralExposurePolicy>,
     construction_grants: Arc<[InitialConstructionGrant]>,
     findings: Vec<String>,
 }
@@ -72,6 +74,7 @@ impl Bundle {
             || candidate.world_id != reviewed.world_id
             || reviewed.candidate.get().len() > CANDIDATE_BYTES
             || sha256_hex(reviewed.candidate.get().as_bytes()) != reviewed.candidate_digest
+            || reviewed.structural_exposure.as_ref().is_some_and(|policy| !policy.valid())
             || reviewed.findings.len() > 256
             || reviewed
                 .findings
@@ -143,6 +146,9 @@ impl Bundle {
             opening,
             history,
             head,
+            construction_scope: self.reviewed.construction_scope,
+            structural_exposure: self.reviewed.structural_exposure.clone(),
+            structural_assets: None,
             construction_grants: self.reviewed.construction_grants.clone(),
         })
     }
@@ -177,18 +183,20 @@ impl Bundle {
     ) -> Result<(), CreationError> {
         let FirstInstallation {
             opening,
+            structural_exposure,
             construction_grants,
             ..
         } = self.prepare(&store).await?;
-        let artwork = validate(
+        let native = validate(
             opening,
             account.clone(),
             self.reviewed.actor_id.clone(),
             construction_grants,
         )
-        .await?
-        .artwork;
-        if let Some(artwork) = artwork
+        .await?;
+        native.session.check_initial_structural_exposure(structural_exposure.as_ref())
+            .map_err(|_| CreationError::InvalidCandidate)?;
+        if let Some(artwork) = native.artwork
             && store
                 .permit_installed_asset(&account, &artwork, None)
                 .await?

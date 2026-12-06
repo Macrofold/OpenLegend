@@ -32,7 +32,8 @@ pub(super) fn start_record(
                 .and_then(crate::records::SqlCell::as_text).ok_or(ActivityError::InvalidStructure)?)
         }
         Some(activity) => {
-            activity.single_invoke().map_err(|_| ActivityError::UnsupportedFamily)?;
+            // The admitted plan owns executable shape. Recording its child
+            // only needs the request's display name, including for sequences.
             Some(&activity.request.as_ref().ok_or(ActivityError::InvalidStructure)?.name)
         }
         None => plan.and_then(|plan| {
@@ -142,8 +143,8 @@ pub(super) fn start_record(
         }
     }
     let entry = ActivityOccurrence {
+        monitor_sighting: None,
         attack_execution: None,
-        cooperation: None,
         release: None,
         id: id.clone(),
         actor_id: actor_id.clone(),

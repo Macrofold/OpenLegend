@@ -36,29 +36,39 @@ impl PhysicalMutation<'_> {
         &mut self,
         id: &str,
         after: crate::state::FundedGoals,
-        budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
         let handle = self
             .state
             .entities
             .handle(id)
             .ok_or(ExecutionError::MissingEntity)?;
-        let key = UndoKey::AgencyGoals(handle.slot, handle.generation);
-        let first = self.journal.first(&key)?;
-        self.state.entities.retain_goals(handle, budget)?;
-        self.journal.reserve(2 * size_of::<Undo>())?;
-        let before = self.state.entities.swap_funded_goals(handle, after)?;
-        if first {
-            self.journal.retain(
-                key,
-                Undo::AgencyGoals {
-                    entity: handle,
-                    before,
-                },
-            )?;
-        }
+        let before = &self.state.entities.resolve(handle)
+            .and_then(|body| body.actor.as_ref())
+            .ok_or(ExecutionError::MissingActor)?.agency.goals;
+        let bytes = before.heap_bytes().ok_or(ExecutionError::Capacity)?;
+        self.journal.reserve(bytes.checked_add(2 * size_of::<Undo>()).ok_or(ExecutionError::Capacity)?)?;
+        let before = self.state.entities.replace_funded_goals(handle, after)?;
+        self.journal.undo.push(Undo::AgencyGoals { entity: handle, before });
         Ok(())
     }
+    pub(crate) fn change_funded_goal(
+        &mut self,
+        id: &str,
+        index: usize,
+        after: crate::state::FundedGoal,
+        budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        let handle = self.state.entities.handle(id).ok_or(ExecutionError::MissingEntity)?;
+        let reader = self.state.entities.goal_reader(id).ok_or(ExecutionError::MissingActor)?;
+        let before_bytes = reader.get(&after.value.id)
+            .map_or(Some(0), HeapBytes::heap_bytes)
+            .ok_or(ExecutionError::Capacity)?;
+        self.journal.reserve(before_bytes.checked_add(2 * size_of::<Undo>()).ok_or(ExecutionError::Capacity)?)?;
+        let before = self.state.entities.change_funded_goal(handle, index, after, budget)?;
+        self.journal.undo.push(Undo::AgencyGoal { entity: handle, index, before });
+        Ok(())
+    }
+
     pub(crate) fn reserve_plan_growth(&mut self, bytes: usize) -> Result<(), ExecutionError> {
         self.journal.reserve(bytes)
     }
@@ -285,6 +295,19 @@ impl crate::host::retained_size::HeapBytes for crate::state::RememberedPlace {
     }
 }
 impl PhysicalMutation<'_> {
+    pub(crate) fn set_thought_reviews(
+        &mut self, actor: &str, reviews: Vec<crate::plans::thought_reviews::ThoughtReview>,
+    ) -> Result<(), ExecutionError> {
+        let entity = self.state.entities.handle(actor).ok_or(ExecutionError::MissingActor)?;
+        let before = &mut self.state.entities.resolve_mut(entity).and_then(|body| body.actor.as_mut())
+            .ok_or(ExecutionError::MissingActor)?.thought_reviews;
+        self.journal.reserve(size_of::<Undo>() + before.heap_bytes().ok_or(ExecutionError::Capacity)?
+            + reviews.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+        let before = std::mem::replace(before, reviews);
+        self.journal.undo.push(Undo::ThoughtReviews { entity, before });
+        self.state.entities.settle_authored_memory(entity, &mut self.journal.reservation, false)
+    }
+
     /// Source remembers at most the installed bounded actor-local place list.
     /// Its one inverse preserves absent versus present-empty ownership.
     pub(crate) fn remember_sighting(

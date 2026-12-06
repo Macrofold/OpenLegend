@@ -1,13 +1,15 @@
 //! Current grant administration and its synchronous disclosure fence.
 
 use super::{
-    ACCESS_COLUMN_BYTES, AccessError, Authority, AuthorizedScope, Cache, Capability, RequestScope,
-    exact_integer, granted_actor, now_ms,
+    ACCESS_COLUMN_BYTES, AccessError, Authority, AuthorizedScope, Capability, RequestScope,
+    binding::BindingPlan, exact_integer, granted_actor, now_ms,
 };
-use crate::store::{CommitError, StoreError, StoreResult, sql_ordinal};
-use openlegend_simulation::identity::MAX_SAFE_INTEGER;
+use crate::store::{
+    CommitError, OrdinaryProjection, PrefixProjection, StoreError, StoreResult, sql_ordinal,
+};
+use openlegend_simulation::{host::ByteReservation, identity::MAX_SAFE_INTEGER, records::SaveRows};
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
+use tokio::sync::MutexGuard;
 use tokio_postgres::{Row, Transaction};
 use uuid::Uuid;
 
@@ -47,6 +49,10 @@ impl GrantRecord {
         actor.is_some() || !capabilities.contains(&Capability::Play)
     }
 
+    pub(super) fn can_play(&self) -> bool {
+        self.capabilities.contains(&Capability::Play)
+    }
+
     pub(super) fn read(world: &str, row: &Row) -> StoreResult<Self> {
         let account: &str = row.try_get(0)?;
         let actor: &str = row.try_get(1)?;
@@ -72,6 +78,24 @@ impl GrantRecord {
             capabilities,
         })
     }
+}
+
+pub(super) async fn target_grant(
+    tx: &Transaction<'_>,
+    world: &str,
+    account: &str,
+) -> StoreResult<Option<GrantRecord>> {
+    let row = tx
+        .query_opt(
+            "SELECT account_id,actor_id,revision,capabilities FROM auth_grants \
+         WHERE world_id=$1 AND account_id=$2 AND \
+         greatest(octet_length(account_id),octet_length(actor_id),octet_length(capabilities))<=$3",
+            &[&world, &account, &ACCESS_COLUMN_BYTES],
+        )
+        .await?;
+    row.as_ref()
+        .map(|row| GrantRecord::read(world, row))
+        .transpose()
 }
 
 pub(super) async fn audit(
@@ -139,9 +163,21 @@ pub(crate) async fn assert_saved_grant(
     Ok(())
 }
 
-pub(super) struct GrantChange<'a> {
-    cache: &'a Mutex<Cache>,
+pub(crate) struct GrantChange<'a> {
+    authority: &'a Authority,
     pub(super) uncertain: bool,
+}
+
+impl<'a> GrantChange<'a> {
+    pub(crate) fn uncertain(&mut self) {
+        self.uncertain = true;
+    }
+
+    /// Resume serialization after acquiring the protected save barrier. The
+    /// grant remains fenced while the usual barrier-before-changes order is restored.
+    pub(crate) async fn lock_changes(&self) -> MutexGuard<'a, ()> {
+        self.authority.changes.lock().await
+    }
 }
 
 impl Drop for GrantChange<'_> {
@@ -151,7 +187,7 @@ impl Drop for GrantChange<'_> {
             // not permit this account to load the previous grant in the gap.
             return;
         }
-        if let Ok(mut cache) = self.cache.lock()
+        if let Ok(mut cache) = self.authority.cache.lock()
             && let Some(revision) = cache.revision.checked_add(1)
         {
             cache.revision = revision;
@@ -187,88 +223,210 @@ impl Authority {
         cache.tokens.retain(|_, access| access.account != account);
         cache.changing_grant = Some(account.to_owned());
         Ok(GrantChange {
-            cache: &self.cache,
+            authority: self,
             uncertain: false,
         })
     }
 
-    /// Fence the affected account before waiting on SQL. Removing Play also
-    /// releases that control generation in the same grant and audit commit.
-    pub(crate) async fn set_capabilities(
-        &self,
+    /// Write capability-only changes here, where no gameplay state changes.
+    /// Return a still-fenced Play edge so its caller can commit native reminders
+    /// and the same grant update together after acquiring the save barrier.
+    pub(crate) async fn prepare_capability_change<'a>(
+        &'a self,
         authorized: &AuthorizedScope,
         request: UpdateGrant,
-        signal: impl Fn(),
-    ) -> Result<(), AccessUpdateError> {
+        signal: impl FnOnce(),
+    ) -> Result<Option<(CapabilityPlan, GrantChange<'a>)>, AccessUpdateError> {
         let _change = self.changes.lock().await;
-        self.current(authorized, Capability::ManageAccess, false, |_, _| ())?;
+        let scope = self.current(authorized, Capability::ManageAccess, false, |scope, _| {
+            scope.clone()
+        })?;
+        let custody = self
+            .budget
+            .reserve(ACCESS_COLUMN_BYTES as usize * 12)
+            .map_err(|_| AccessError::Read(StoreError::Capacity))?;
         let mut fence = self.fence_grant(&request.account_id)?;
         signal();
-        let scope = authorized.scope.clone();
-        let result = self.store.operational(move |tx| Box::pin(async move {
-            assert_saved_access_manager(tx, &scope).await?;
-            let limit = ACCESS_COLUMN_BYTES;
-            let row = tx.query_opt(
-                "SELECT account_id,actor_id,revision,capabilities FROM auth_grants \
-                 WHERE world_id=$1 AND account_id=$2 AND \
-                 greatest(octet_length(account_id),octet_length(actor_id),octet_length(capabilities))<=$3",
-                &[&scope.world_id, &request.account_id, &limit],
-            ).await?;
-            let Some(row) = row else { return Ok(Err(AccessUpdateError::Conflict)) };
-            let old = GrantRecord::read(&scope.world_id, &row)?;
-            if old.revision != request.expected_revision || old.revision == MAX_SAFE_INTEGER {
-                return Ok(Err(AccessUpdateError::Conflict));
-            }
-            let mut capabilities = Vec::with_capacity(request.capabilities.len());
-            for capability in request.capabilities {
-                if !capabilities.contains(&capability) {
-                    capabilities.push(capability);
-                }
-            }
-            if !GrantRecord::capabilities_fit(old.actor_id.as_deref(), &capabilities) {
-                return Ok(Err(AccessError::Forbidden.into()));
-            }
-            let after = GrantRecord { revision: old.revision + 1, capabilities, ..old.clone() };
-            let revision = sql_ordinal(after.revision)?;
-            let expected = sql_ordinal(old.revision)?;
-            if old.capabilities.contains(&Capability::Play) && !after.capabilities.contains(&Capability::Play) {
-                let actor = old.actor_id.as_ref().ok_or(StoreError::InvalidRecord)?;
-                let control = tx.query_opt(
-                    "SELECT generation FROM auth_controls WHERE world_id=$1 AND actor_id=$2",
-                    &[&scope.world_id, actor],
-                ).await?;
-                let generation = control.map_or(Ok(0), |row| exact_integer(row.try_get(0)?))?;
-                if generation == MAX_SAFE_INTEGER {
-                    return Ok(Err(AccessUpdateError::Conflict));
-                }
-                let generation = sql_ordinal(generation + 1)?;
-                tx.execute(
-                    "INSERT INTO auth_controls VALUES($1,$2,$3,$4,'','') ON CONFLICT(world_id,actor_id) \
-                     DO UPDATE SET generation=excluded.generation,account_id=excluded.account_id,\
-                     session_id='',connection_id=''",
-                    &[&scope.world_id, actor, &generation, &old.account_id],
-                ).await?;
-            }
-            let permissions = serde_json::to_string(&after.capabilities)
-                .map_err(|_| StoreError::InvalidRecord)?;
-            if tx.execute(
-                "UPDATE auth_grants SET revision=$3,capabilities=$4 WHERE world_id=$1 AND account_id=$2 AND revision=$5",
-                &[&scope.world_id, &old.account_id, &revision, &permissions, &expected],
-            ).await? != 1 {
-                return Err(StoreError::StaleCut);
-            }
-            audit(tx, &scope.world_id, &old.account_id, &scope.account_id,
-                  &serde_json::json!({ "type":"capabilities", "before":old, "after":after }),
-                  now_ms()).await?;
-            Ok(Ok(()))
-        })).await;
+        let result = self
+            .store
+            .operational(move |tx| {
+                Box::pin(async move {
+                    assert_saved_access_manager(tx, &scope).await?;
+                    let Some(old) = target_grant(tx, &scope.world_id, &request.account_id)
+                        .await?
+                        .filter(|grant| {
+                            grant.revision == request.expected_revision
+                                && grant.revision < MAX_SAFE_INTEGER
+                        })
+                    else {
+                        return Ok(Err(AccessUpdateError::Conflict));
+                    };
+                    let mut capabilities = Vec::with_capacity(request.capabilities.len());
+                    for capability in request.capabilities {
+                        if !capabilities.contains(&capability) {
+                            capabilities.push(capability);
+                        }
+                    }
+                    if !GrantRecord::capabilities_fit(old.actor_id.as_deref(), &capabilities) {
+                        return Ok(Err(AccessError::Forbidden.into()));
+                    }
+                    let after = GrantRecord {
+                        revision: old.revision + 1,
+                        capabilities,
+                        ..old.clone()
+                    };
+                    let plan = CapabilityPlan {
+                        scope,
+                        old,
+                        after,
+                        _custody: custody,
+                    };
+                    if plan.old.can_play() != plan.after.can_play() {
+                        if plan.old.can_play()
+                            && plan.control_generation(tx).await? == MAX_SAFE_INTEGER
+                        {
+                            return Ok(Err(AccessUpdateError::Conflict));
+                        }
+                        return Ok(Ok(Some(plan)));
+                    }
+                    plan.write_checked(tx).await?;
+                    Ok(Ok(None))
+                })
+            })
+            .await;
         match result {
-            Ok(result) => result,
+            Ok(result) => result.map(|plan| plan.map(|plan| (plan, fence))),
             Err(CommitError::RolledBack(StoreError::StaleCut)) => Err(AccessError::Changed.into()),
             Err(error) => {
                 fence.uncertain = matches!(error, CommitError::Unknown(_));
                 Err(AccessError::from(error).into())
             }
+        }
+    }
+}
+
+pub(crate) struct CapabilityPlan {
+    scope: RequestScope,
+    old: GrantRecord,
+    after: GrantRecord,
+    _custody: ByteReservation,
+}
+
+impl CapabilityPlan {
+    fn actor(&self) -> StoreResult<&str> {
+        self.old
+            .actor_id
+            .as_deref()
+            .ok_or(StoreError::InvalidRecord)
+    }
+
+    pub(crate) fn native_input(&self) -> StoreResult<(String, String, bool)> {
+        Ok((
+            self.old.account_id.clone(),
+            self.actor()?.to_owned(),
+            self.after.can_play(),
+        ))
+    }
+
+    pub(crate) fn project<'a>(&'a self, ordinary: OrdinaryProjection<'a>) -> AccessProjection<'a> {
+        AccessProjection {
+            ordinary,
+            change: AccessWrite::Capabilities(self),
+        }
+    }
+
+    async fn control_generation(&self, tx: &Transaction<'_>) -> StoreResult<u64> {
+        let control = tx
+            .query_opt(
+                "SELECT generation FROM auth_controls WHERE world_id=$1 AND actor_id=$2",
+                &[&self.scope.world_id, &self.actor()?],
+            )
+            .await?;
+        control.map_or(Ok(0), |row| exact_integer(row.try_get(0)?))
+    }
+
+    async fn write_checked(&self, tx: &Transaction<'_>) -> StoreResult<()> {
+        let world = &self.scope.world_id;
+        let account = &self.old.account_id;
+        let revision = sql_ordinal(self.after.revision)?;
+        let expected = sql_ordinal(self.old.revision)?;
+        let permissions = serde_json::to_string(&self.after.capabilities)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        if tx.execute(
+            "UPDATE auth_grants SET revision=$3,capabilities=$4 WHERE world_id=$1 AND account_id=$2 AND revision=$5",
+            &[world, account, &revision, &permissions, &expected],
+        ).await? != 1 {
+            return Err(StoreError::StaleCut);
+        }
+        if self.old.can_play() && !self.after.can_play() {
+            let actor = self.actor()?;
+            let generation = self.control_generation(tx).await?;
+            if generation == MAX_SAFE_INTEGER {
+                return Err(StoreError::StaleCut);
+            }
+            let generation = sql_ordinal(generation + 1)?;
+            tx.execute(
+                "INSERT INTO auth_controls VALUES($1,$2,$3,$4,'','') ON CONFLICT(world_id,actor_id) \
+                 DO UPDATE SET generation=excluded.generation,account_id=excluded.account_id,\
+                 session_id='',connection_id=''",
+                &[world, &actor, &generation, account],
+            ).await?;
+        }
+        audit(
+            tx,
+            world,
+            account,
+            &self.scope.account_id,
+            &serde_json::json!({ "type":"capabilities", "before":self.old, "after":self.after }),
+            now_ms(),
+        )
+        .await
+    }
+}
+
+/// Attach the accepted operational change to the same durable native prefix.
+pub(crate) struct AccessProjection<'a> {
+    pub(crate) ordinary: OrdinaryProjection<'a>,
+    change: AccessWrite<'a>,
+}
+
+enum AccessWrite<'a> {
+    Capabilities(&'a CapabilityPlan),
+    Binding(&'a BindingPlan),
+}
+
+impl<'a> AccessProjection<'a> {
+    pub(super) fn binding(ordinary: OrdinaryProjection<'a>, binding: &'a BindingPlan) -> Self {
+        Self {
+            ordinary,
+            change: AccessWrite::Binding(binding),
+        }
+    }
+}
+
+impl PrefixProjection for AccessProjection<'_> {
+    async fn before_records(
+        &self,
+        tx: &Transaction<'_>,
+        rows: &SaveRows,
+        revision: u64,
+    ) -> StoreResult<()> {
+        self.ordinary.before_records(tx, rows, revision).await
+    }
+
+    async fn after_records(
+        &self,
+        tx: &Transaction<'_>,
+        rows: &SaveRows,
+        revision: u64,
+    ) -> StoreResult<()> {
+        self.ordinary.after_records(tx, rows, revision).await?;
+        match &self.change {
+            AccessWrite::Capabilities(plan) => {
+                assert_saved_access_manager(tx, &plan.scope).await?;
+                plan.write_checked(tx).await
+            }
+            AccessWrite::Binding(plan) => plan.write(tx).await,
         }
     }
 }

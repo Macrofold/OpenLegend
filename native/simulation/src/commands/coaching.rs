@@ -4,15 +4,13 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CoachingOperation {
-    Request,
-    Accept,
-    Decline,
+    Give,
+    Receive,
     Withdraw,
-    Feedback,
 }
 impl CoachingOperation {
     pub fn ends(self) -> bool {
-        matches!(self, Self::Decline | Self::Withdraw)
+        matches!(self, Self::Withdraw)
     }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -29,6 +27,26 @@ pub(crate) struct LessonSelection {
         skip_serializing_if = "Option::is_none"
     )]
     pub episode_id: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub practice_attempt_id: Option<String>,
+}
+impl CoachingOperation {
+    pub fn selection_valid(self, episode: Option<&str>, attempt: Option<&str>) -> bool {
+        match self.operation_shape(episode, attempt) {
+            Some(id) => is_safe_record_id(id),
+            None => false,
+        }
+    }
+    fn operation_shape<'a>(self, episode: Option<&'a str>, attempt: Option<&'a str>) -> Option<&'a str> {
+        match (self, episode, attempt) {
+            (Self::Withdraw, Some(id), None) | (Self::Give | Self::Receive, None, Some(id)) => Some(id),
+            _ => None,
+        }
+    }
 }
 impl LessonSelection {
     fn valid(&self) -> bool {
@@ -36,8 +54,9 @@ impl LessonSelection {
             && [&self.target_id, &self.attribute_id]
                 .into_iter()
                 .all(|id| is_safe_record_id(id))
-            && self.episode_id.as_deref().is_none_or(is_safe_record_id)
-            && self.episode_id.is_none() == (self.operation == CoachingOperation::Request)
+            && self.operation.selection_valid(
+                self.episode_id.as_deref(), self.practice_attempt_id.as_deref()
+            )
     }
 }
 pub(super) fn decode(raw: &str) -> Result<NativeCommand, serde_json::Error> {
@@ -55,6 +74,8 @@ pub(super) fn decode(raw: &str) -> Result<NativeCommand, serde_json::Error> {
         operation: CoachingOperation,
         #[serde(default, deserialize_with = "deserialize_present_option")]
         episode_id: Option<String>,
+        #[serde(default, deserialize_with = "deserialize_present_option")]
+        practice_attempt_id: Option<String>,
     }
     let input: Input = serde_json::from_str(raw)?;
     let selection = LessonSelection {
@@ -63,6 +84,7 @@ pub(super) fn decode(raw: &str) -> Result<NativeCommand, serde_json::Error> {
         attribute_id: input.attribute_id,
         operation: input.operation,
         episode_id: input.episode_id,
+        practice_attempt_id: input.practice_attempt_id,
     };
     if input.kind != "coaching" || !input.headers.valid() || !selection.valid() {
         return Err(serde::de::Error::custom("Invalid coaching selection."));
@@ -80,6 +102,7 @@ pub(super) fn player(
     attribute: &str,
     op: CoachingOperation,
     episode: Option<&str>,
+    attempt: Option<&str>,
 ) -> Result<(NativeCommand, String), serde_json::Error> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -91,6 +114,8 @@ pub(super) fn player(
         human_initiated: bool,
         id: &'a str,
         operation: CoachingOperation,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        practice_attempt_id: Option<&'a str>,
         target_id: &'a str,
         target_life: u64,
         #[serde(rename = "type")]
@@ -103,6 +128,7 @@ pub(super) fn player(
         human_initiated: true,
         id,
         operation: op,
+        practice_attempt_id: attempt,
         target_id: target,
         target_life: life,
         kind: "coaching",

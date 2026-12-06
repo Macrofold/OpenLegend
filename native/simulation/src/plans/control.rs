@@ -420,12 +420,12 @@ impl PlanControlCursor {
                         self.phase = Phase::CancelReport;
                         continue;
                     };
-                    if !matches!(step.status, StepStatus::Queued | StepStatus::Running) {
+                    if !matches!(step.status, StepStatus::Queued | StepStatus::Running | StepStatus::Blocked) {
                         self.index += 1;
                         continue;
                     }
                     self.reserve(step.action_id.as_ref().map_or(0, String::len))?;
-                    let action = step.action_id.clone();
+                    let action = (step.status == StepStatus::Running).then(|| step.action_id.clone()).flatten();
                     let index = self.index;
                     if actor
                         .action
@@ -630,17 +630,38 @@ impl PlanControlCursor {
                         self.archive(core, std::slice::from_ref(&archived))?;
                         next.id = restart.id.clone();
                         next.command
-                            .restart_id(restart.id, restart.follow_target_life)
+                            .restart_id(restart.id.clone(), restart.follow_target_life)
                             .map_err(|_| ExecutionError::Invariant)?;
                         next.status = StepStatus::Queued;
                         next.action_id = None;
                         next.outcome = None;
                         next.result_evidence = None;
-                        core.physical()
-                            .plan_mut(&self.actor)?
-                            .as_mut()
-                            .ok_or(ExecutionError::Invariant)?
-                            .steps[index] = next;
+                        let steps = &self.actor(core)?.agency.plan.as_ref()
+                            .ok_or(ExecutionError::Invariant)?.steps;
+                        let mut replacements = Vec::new();
+                        let mut custody = self.budget.reserve(
+                            steps.len() * size_of::<(usize, crate::commands::NativeCommand)>()
+                        )?;
+                        for (at, dependent) in steps.iter().enumerate().skip(index + 1)
+                            .filter(|(_, step)| step.item_from_step.as_deref() == Some(&archived.id))
+                        {
+                            let (command, storage) = super::previous_item::bind(
+                                dependent.command.kind(), &dependent.id, &self.actor, &restart.id, &self.budget,
+                            )?;
+                            custody.merge(storage)?;
+                            replacements.push((at, command));
+                        }
+                        let growth = custody.bytes().checked_add(replacements.len()
+                            .checked_mul(restart.id.len()).ok_or(ExecutionError::Capacity)?)
+                            .ok_or(ExecutionError::Capacity)?;
+                        let mut physical = core.physical();
+                        physical.reserve_plan_growth(growth)?;
+                        let plan = physical.plan_mut(&self.actor)?.as_mut().ok_or(ExecutionError::Invariant)?;
+                        plan.steps[index] = next;
+                        for (at, command) in replacements {
+                            plan.steps[at].command = command;
+                            plan.steps[at].item_from_step = Some(restart.id.clone());
+                        }
                     }
                     let mut physical = core.physical();
                     let plan = physical

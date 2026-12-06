@@ -450,6 +450,12 @@ fn denied(state: &SimulationState, actor: &str, entry: &ActivityOccurrence) -> b
     entry.revoked == Some(true)
         || state.experience.actor(actor).is_some_and(|history| {
             history.privacy.is_forgotten(&entry.id)
+                || entry.monitor_sighting.as_ref().is_some_and(|sighting| {
+                    let source = &sighting.source;
+                    history.privacy.revoked(&source.source.id)
+                        || crate::experience::personal_fact_alias(&source.source.id, source.ordinal)
+                            .is_ok_and(|id| history.privacy.revoked(&id))
+                })
                 || entry
                     .evidence_ids
                     .iter()

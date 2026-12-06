@@ -221,14 +221,14 @@ impl RecallEditCursor {
                 )
             }
             PrivacyEditMode::InvalidateProse => return Err(ExecutionError::Invariant),
-            PrivacyEditMode::Forget => (&rules.commitment, &rules.forgotten, Some(&rules.source)),
+            PrivacyEditMode::Forget => (&rules.source, &rules.forgotten, Some(&rules.source)),
             PrivacyEditMode::ForgetSource { .. } => {
                 stale_memory = ranking_outcome(
                     false,
                     "stale",
                     "This memory changed. Refresh before saving.",
                 );
-                (&rules.commitment, &rules.forgotten, Some(&stale_memory))
+                (&stale_memory, &rules.forgotten, Some(&stale_memory))
             }
             PrivacyEditMode::Correct { .. } => (&rules.correction_rejected, &rules.corrected, None),
         };
@@ -652,12 +652,10 @@ impl RecallEditCursor {
                 }
             }
         }
-        // Source finish() reconciles other commitments even with no occurrence.
         // The physical checkpoint restores the inherited interval/sequence on
         // failure; residency-only preparation never advances either clock.
         let finalized = (|| {
             core.reconcile_coaching()?;
-            advance_commitments(core, &[], budget)?;
             core.state.physical.header.native_interval = None;
             core.state.physical.header.sequence = core
                 .state
@@ -710,13 +708,6 @@ fn forget_readiness(
     if !selection.scope.matches(core.state, actor) {
         return Err(ExecutionError::InvalidCheckpoint);
     }
-    let memories = core
-        .state
-        .experience
-        .optional_collection(actor, PersonalSourceKind::Memory)?;
-    if memories.is_some_and(|owner| !owner.complete_current_obligations()) {
-        return Err(ExperienceError::UnknownCoverage.into());
-    }
     let values = &core.state.reception.received_values.as_ref();
     let _roots = core.journal.byte_budget().reserve(
         source.len()
@@ -731,24 +722,6 @@ fn forget_readiness(
         core.journal.byte_budget(),
     )?;
     aliases.expand(&mut roots)?;
-    if memories
-        .into_iter()
-        .flat_map(PersonalSourceCollection::records)
-        .any(|record| {
-            let h = &record.header;
-            h.unresolved_commitment
-                && [
-                    Some(h.reference.id.as_str()),
-                    h.event_id.as_deref(),
-                    h.obligation_evidence_id.as_deref(),
-                ]
-                .into_iter()
-                .flatten()
-                .any(|id| roots.contains(id))
-        })
-    {
-        return Ok(RecallReadiness::Refused);
-    }
     if matches!(admission, RecallAdmission::Live(_)) {
         let recorded_action = core
             .state
@@ -775,6 +748,10 @@ fn forget_readiness(
         .state
         .experience
         .optional_collection(actor, PersonalSourceKind::Summary)?;
+    let memories = core
+        .state
+        .experience
+        .optional_collection(actor, PersonalSourceKind::Memory)?;
     let selected = [awareness, memories, summaries]
         .into_iter()
         .flatten()

@@ -1,4 +1,5 @@
 import type { BodyPolicy } from '../../body-policy.js';
+import { ADULT_NOURISHMENT } from './nourishment.js';
 import type { StatusCondition } from '../../status-effects.js';
 import { BASE_REINCARNATION_POLICY } from './death.js';
 import { TERRITORIAL_STAG_ID } from './landscape.js';
@@ -46,7 +47,8 @@ const lethalAttackDescription =
   'A final blow can kill this downed target. Confirm the target now, then attack when ready.';
 export const BASE_BODY_POLICY: BodyPolicy = {
   id: 'wilderness:body-policy',
-  version: 18,
+  version: 20,
+  nourishmentProfiles: [ADULT_NOURISHMENT],
   evasion: {
     bodyPlans: ['biped'],
     maximumDistance: 2,

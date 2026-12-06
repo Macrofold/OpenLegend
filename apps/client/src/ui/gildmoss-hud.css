@@ -1167,17 +1167,14 @@
 }
 /* The board's column spacing owns these embedded readers; their standalone
  * paragraph, section and disclosure insets must not accumulate here. */
-.ol-person-overview :is(.ol-promises, .ol-person-knowledge, .ol-knowledge-editor) {
+.ol-person-overview :is(.ol-person-knowledge, .ol-knowledge-editor) {
   display: grid;
   gap: 8px;
 }
-.ol-person-overview :is(.ol-promises, .ol-knowledge-editor) > p {
+.ol-person-overview .ol-knowledge-editor > p {
   margin: 0;
 }
-.ol-person-overview .ol-promises > p:empty {
-  display: none;
-}
-.ol-person-overview :is(.ol-promises, .ol-knowledge-editor) > details {
+.ol-person-overview .ol-knowledge-editor > details {
   padding: 0;
   border: 0;
 }

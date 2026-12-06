@@ -507,8 +507,7 @@ pub(crate) fn continue_privacy_selection(
             .flat_map(PersonalSourceCollection::records)
         {
             let header = &record.header;
-            if !header.unresolved_commitment
-                && selection.affected.contains(&header.reference.id)
+            if selection.affected.contains(&header.reference.id)
                 && !retained_direct.contains(&header.reference.id)
             {
                 removals.push(header.reference.clone());

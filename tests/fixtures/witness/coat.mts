@@ -144,15 +144,6 @@ function respond({ schema, context, requestId }: any) {
       selfIntroduction: null,
       volume: 'normal',
     },
-    act: null,
-    think: null,
-    goal: null,
-    plan: null,
-    observe: null,
-    remember: null,
-    note: null,
-    name: null,
-    appraise: null,
   };
   return { operations: prompt.includes(history) ? [operation] : [], ...extras };
 }
@@ -160,7 +151,7 @@ function respond({ schema, context, requestId }: any) {
 async function seed() {
   const rows = new PostgresDatabase(owned.url);
   try {
-    await writeOpeningRecords(rows, prepared);
+    await writeOpeningRecords(rows, prepared, opening);
     await rows.transaction(async () => {
       await new AuthorityRepository(rows).provision(id.worldId, {
         issuer: 'https://local.openlegend.invalid',

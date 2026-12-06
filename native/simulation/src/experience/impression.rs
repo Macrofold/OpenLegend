@@ -358,36 +358,38 @@ pub(crate) fn reinforce_experience(
         .state
         .experience
         .optional_collection(actor, PersonalSourceKind::Memory)?
+        .filter(|collection| collection.records().len() != 0)
     else {
         return Ok(());
     };
-    // Source reinforces only the memories included in its working collection.
-    // An unrelated evidence ID needs no negative historical lookup, and a
-    // detached cold read does not itself request a canonical reinforcement.
-    let count = collection
-        .records()
-        .filter(|record| {
-            source_ids.contains(&record.header.reference.id)
-                && record.header.record_kind.as_deref() == Some("impression")
-        })
-        .count();
+    // Only the displayed resident memories qualify. An unrelated or cold ID
+    // needs no history lookup, and a reply need not scan other memories.
+    let impressions = || {
+        source_ids
+            .iter()
+            .filter_map(|id| collection.resident_record(id))
+            .filter(|record| record.header.record_kind.as_deref() == Some("impression"))
+    };
+    let count = impressions().count();
+    if count == 0 {
+        return Ok(());
+    }
     let _selection = budget.reserve(
         count
             .checked_mul(size_of::<Arc<PersonalSourceRecord>>())
             .ok_or(ExecutionError::Capacity)?,
     )?;
-    let selected: Vec<_> = collection
-        .records()
-        .filter(|record| {
-            source_ids.contains(&record.header.reference.id)
-                && record.header.record_kind.as_deref() == Some("impression")
-        })
-        .cloned()
-        .collect();
+    let mut selected = Vec::with_capacity(count);
+    selected.extend(impressions().cloned());
+    // Retain the original order for competing writes near the optional quota.
+    // Repeated evidence still reinforces one canonical slot at most once.
+    selected.sort_unstable_by_key(|record| record.position());
+    selected.dedup_by_key(|record| record.position());
     let installed = core.state.installed.clone();
     let policy = &installed.attention.value().retention;
     let limits = &policy.impression;
     let now = core.state.physical.header.sim_time;
+    let mut thoughts = crate::plans::thought_reviews::RetainedThoughtChanges::default();
     for prior in selected {
         let _guard = budget.reserve(
             encoded_body_bound(prior.payload())?
@@ -472,11 +474,12 @@ pub(crate) fn reinforce_experience(
             now,
             policy,
         )?;
+        thoughts.record(core.state, actor, &prior.header.reference, Some(after.header()), budget)?;
         core.journal.experience.replace(
             &mut core.state.experience,
             &prior.header.reference,
             after,
         )?;
     }
-    Ok(())
+    thoughts.commit(core, actor)
 }

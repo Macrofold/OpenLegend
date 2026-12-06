@@ -83,10 +83,11 @@ export class CharacterStatuses {
         if (
           !old ||
           old.duration !== status.timing.durationSeconds ||
+          old.elapsed !== status.timing.elapsedSeconds ||
           old.rate !== status.timing.rate
         )
           entry.timing = {
-            elapsed: old ? this.elapsed(entry, performance.now()) : status.timing.elapsedSeconds,
+            elapsed: status.timing.elapsedSeconds,
             duration: status.timing.durationSeconds,
             rate: status.timing.rate,
             at: performance.now(),

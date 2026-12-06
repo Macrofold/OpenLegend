@@ -1,7 +1,19 @@
 //! An observed pile offers only still-present portable lots and their current amounts.
 use super::*;
 use openlegend_simulation::runtime::RuntimePickupOffer;
-use resources::{Batch, Choice, Command, Intent};
+use resources::{Batch, Choice, Intent};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Command {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    target_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    item_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expected_claim_revision: Option<u64>,
+}
 
 pub(super) fn render(
     target: &str,
@@ -50,6 +62,7 @@ pub(super) fn choices(
                 .checked_add(item.id.len().checked_mul(3)?)?
                 .checked_add(item.name.storage_bytes().checked_mul(13)?)?
                 .checked_add(offer.label.len())?
+                .checked_add(item.claim_revision.map_or(0, |_| openlegend_simulation::property::known_claim().len()))?
                 .checked_add(48)
         })
         .ok_or(CapacityError)?;
@@ -59,7 +72,7 @@ pub(super) fn choices(
         .checked_add(usize::from(all))
         .ok_or(CapacityError)?;
     let mut batch = Batch::prepare(offer.label, count, bytes, budget)?;
-    let choice = |id, label, description, item_id: Option<&str>, pickup_limit| Choice {
+    let choice = |id, label, description, item_id: Option<&str>, pickup_limit, claim_revision: Option<u64>| Choice {
         id,
         label,
         category: offer.label.to_owned(),
@@ -68,15 +81,15 @@ pub(super) fn choices(
         target_id: target.to_owned(),
         item_id: item_id.map(str::to_owned),
         pickup_limit,
-        facts: None,
+        facts: claim_revision.map(|_| [("Claim", openlegend_simulation::property::known_claim().into())]),
         enabled: reason.is_none(),
         reason: reason.map(JsText::from),
-        intent: Intent::Command {
+        intent: Intent::Pickup {
             command: Command {
                 kind: "pickup",
                 target_id: target.to_owned(),
                 item_id: item_id.map(str::to_owned),
-                ammunition_id: None,
+                expected_claim_revision: claim_revision,
             },
         },
     };
@@ -85,6 +98,7 @@ pub(super) fn choices(
             format!("pickup-all-{target}"),
             offer.all_label.into(),
             offer.all_description.into(),
+            None,
             None,
             None,
         ));
@@ -101,6 +115,7 @@ pub(super) fn choices(
             item.name.clone(),
             Some(item.id),
             item.partial_limit,
+            item.claim_revision,
         ));
     }
     Ok(batch)

@@ -345,11 +345,6 @@ fn install_sources(
                 );
             }
         }
-        if kind == PersonalSourceKind::Memory {
-            if let Some(selected) = import.working_set() {
-                collection.install_current_obligations(selected.unresolved_memories(&owner.slot));
-            }
-        }
         placements.insert(owner.slot.clone(), owner.position);
         actors
             .entry(owner.slot)

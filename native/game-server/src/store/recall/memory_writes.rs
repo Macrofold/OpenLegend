@@ -6,6 +6,7 @@ use super::*;
 use indexmap::IndexMap;
 use openlegend_simulation::{
     experience::{AwarenessRetentionClass, ExperienceRetention, PersonalSourceKind},
+    reception::ObservationFactKey,
     received::TemporalReceiptLocator,
     text::JsText,
 };
@@ -27,14 +28,12 @@ struct Memory {
     record_id: String,
     revision: String,
     create: bool,
-    aged_replacement: bool,
     output: Output,
 }
 
 enum Output {
     Activity(ActivityMemory),
     Retained(Box<Placement>),
-    Commitment(Box<Placement>),
 }
 
 impl Output {
@@ -45,7 +44,7 @@ impl Output {
                 .capacity()
                 .checked_add(row.id.capacity())?
                 .checked_add(row.source.capacity()),
-            Self::Retained(placement) | Self::Commitment(placement) => placement
+            Self::Retained(placement) => placement
                 .retained_bytes()?
                 .checked_add(size_of::<Placement>()),
         }
@@ -54,7 +53,7 @@ impl Output {
     fn placement(&self) -> Option<&Placement> {
         match self {
             Self::Activity(_) => None,
-            Self::Retained(placement) | Self::Commitment(placement) => Some(placement),
+            Self::Retained(placement) => Some(placement),
         }
     }
 }
@@ -77,6 +76,11 @@ struct ResultBody {
         deserialize_with = "openlegend_simulation::values::deserialize_present_option"
     )]
     activity_id: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "openlegend_simulation::values::deserialize_present_option"
+    )]
+    activity_observation: Option<ObservationFactKey>,
     kind: String,
     source: String,
     importance: f64,
@@ -99,6 +103,7 @@ impl Store {
     /// independently funded placement through its database acknowledgement.
     pub(crate) fn prepare_memory_writes(
         &self,
+        product: &openlegend_simulation::runtime::RuntimePreparedProducts<'_>,
         changes: &openlegend_simulation::records::ChangedRows,
         history: &openlegend_simulation::runtime::RuntimeHistory,
     ) -> StoreResult<Option<Arc<PreparedMemoryWrites>>> {
@@ -151,11 +156,13 @@ impl Store {
             };
             let revision = field(revision_column)?;
             let kind = field(kind_column)?;
-            let aged_replacement = !row.create
-                && history
-                    .aged_account(PersonalSourceKind::Memory, &row.id)
-                    .is_some_and(|aged| !aged.removed);
-            if kind == "commitment" || (row.create || aged_replacement) && kind == "impression" {
+            if kind == "impression"
+                && (row.create
+                    || history
+                        .aged_account(PersonalSourceKind::Memory, &row.id)
+                        .is_some_and(|aged| !aged.removed)
+                    || product.reinforces_impression(&row.id))
+            {
                 let placement = Box::new(compile_memory_write(
                     history.world_id(),
                     AccountImage {
@@ -171,12 +178,7 @@ impl Store {
                     record_id: row.id.clone(),
                     revision: revision.to_owned(),
                     create: row.create,
-                    aged_replacement,
-                    output: if kind == "commitment" {
-                        Output::Commitment(placement)
-                    } else {
-                        Output::Retained(placement)
-                    },
+                    output: Output::Retained(placement),
                 });
                 continue;
             }
@@ -213,11 +215,16 @@ impl Store {
                 .literal_references
                 .as_ref()
                 .is_some_and(|value| value.source_references().next().is_some());
+            let has_activity_observation = body.activity_observation.is_some();
             if body.kind != "episode"
                 || !admitted
                 || body.actor_id != field(actor_column)?
                 || body.id != field(id_column)?
                 || has_source_reference && body.response_id.is_none()
+                || has_activity_observation
+                    && (body.activity_id.is_none()
+                        || body.creator_authored.is_some()
+                        || body.response_id.is_some())
                 || body.source_receipt != body.retention.receipt
                 || body
                     .source_receipt
@@ -228,9 +235,7 @@ impl Store {
             {
                 return Err(StoreError::DerivedProjectionRequired);
             }
-            // A thought that quotes evidence needs the same durable privacy
-            // edges as other accounts with exact dependencies.
-            if has_source_reference {
+            if has_source_reference || has_activity_observation {
                 let placement = compile_memory_write(
                     history.world_id(),
                     AccountImage {
@@ -246,7 +251,6 @@ impl Store {
                     record_id: row.id.clone(),
                     revision: revision.to_owned(),
                     create: true,
-                    aged_replacement: false,
                     output: Output::Retained(Box::new(placement)),
                 });
                 continue;
@@ -287,7 +291,6 @@ impl Store {
                 record_id: row.id.clone(),
                 revision: revision.to_owned(),
                 create: true,
-                aged_replacement: false,
                 output: Output::Activity(ActivityMemory {
                     actor: body.actor_id,
                     id: body.id,
@@ -382,11 +385,8 @@ impl Store {
                     continue;
                 }
                 if let Some((prior, _)) = folded.get_mut(row.record_id.as_str()) {
-                    if row.create
-                        || !(row.aged_replacement
-                            || matches!(prior.output, Output::Commitment(_))
-                                && matches!(row.output, Output::Commitment(_)))
-                    {
+                    // Staging admitted only exact impression replacements.
+                    if row.create {
                         return Err(StoreError::StaleCut);
                     }
                     *prior = row;
@@ -417,43 +417,6 @@ impl Store {
         while !remaining.is_empty() {
             let (batch, rest) = remaining.split_at(BATCH.min(remaining.len()));
             remaining = rest;
-            let replacements = batch
-                .iter()
-                .filter_map(|(id, (row, create))| {
-                    (!*create && !row.aged_replacement).then_some(*id)
-                })
-                .collect::<Vec<_>>();
-            if !replacements.is_empty() {
-                let bytes = replacements
-                    .iter()
-                    .try_fold(1024usize, |total, id| {
-                        total.checked_add(id.len().checked_mul(3)?)?.checked_add(32)
-                    })
-                    .ok_or(StoreError::Capacity)?;
-                let _wire = self
-                    .budget
-                    .reserve(bytes)
-                    .map_err(|_| StoreError::Capacity)?;
-                let matched: i64 = transaction.query_one(
-                    "SELECT count(*) FROM recall_sources WHERE world_id=$1 AND source_kind='memory' \
-                     AND memory_kind='commitment' AND record_id=ANY($2::text[])",
-                    &[&save.world_id, &replacements],
-                ).await?.try_get(0)?;
-                if matched != replacements.len() as i64 {
-                    return Err(StoreError::StaleCut);
-                }
-                transaction
-                    .query_opt(
-                        &self.schema.lexical.remove_accounts,
-                        &[
-                            &save.world_id,
-                            &replacements,
-                            &"memory",
-                            &Option::<&str>::None,
-                        ],
-                    )
-                    .await?;
-            }
             let activities = batch.iter().filter_map(|(_, (row, _))| match &row.output {
                 Output::Activity(activity) => Some(activity),
                 _ => None,
@@ -466,6 +429,23 @@ impl Store {
                 .iter()
                 .filter_map(|(_, (row, _))| row.output.placement());
             if retained.clone().next().is_some() {
+                // The recall projection inserts. Remove the old placement once
+                // for each surviving replacement, in the same save transaction.
+                let replaced: Vec<_> = batch
+                    .iter()
+                    .filter(|(_, (_, create))| !create)
+                    .map(|(id, _)| *id)
+                    .collect();
+                if !replaced.is_empty() {
+                    self.remove_account_projections(
+                        transaction,
+                        &save.world_id,
+                        None,
+                        PersonalSourceKind::Memory,
+                        &replaced,
+                    )
+                    .await?;
+                }
                 self.insert_retained_accounts(
                     transaction,
                     &save.world_id,

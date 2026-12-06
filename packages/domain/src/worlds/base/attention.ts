@@ -1,7 +1,6 @@
 import { hasExternalAudience } from '../../event-audience.js';
 import { baseEncounterParticipant } from './threat-responses.js';
 import { entityGet } from '../../entity-collection.js';
-import { hasCommitmentCompletion } from '../../commitments.js';
 import type {
   AccountAfterRelease,
   AccountRecordingInput,
@@ -27,6 +26,7 @@ export const BASE_ACCOUNT_RULES = {
     'learned',
     'taught',
     'recipe-learned',
+    'coaching-observed',
   ] as readonly string[],
   ignoredEvents: ['encounter'] as readonly string[],
   optionalEvents: [
@@ -41,11 +41,10 @@ export const BASE_ACCOUNT_RULES = {
   ] as readonly string[],
   routineCommandType: 'move',
   routineRunningEvents: ['action-started', 'moved'] as readonly string[],
-  routineCommitmentEvents: ['action-started', 'moved', 'action-stopped'] as readonly string[],
   routineArrivalEvent: 'moved',
   completedCode: 'completed',
   cancelledCode: 'cancelled',
-  agreementEvents: ['cooperation', 'social-compact'] as readonly string[],
+  agreementEvents: [] as readonly string[],
   resultEvents: { say: 'speech-result' } as Readonly<Record<string, string>>,
   priority: { deliberate: 2, consequence: 1, learning: 1, interpretation: 0 },
   fallbackPriority: 0,
@@ -55,11 +54,6 @@ export const BASE_ACCOUNT_RULES = {
       ok: false,
       code: 'source',
       message: 'That source is not retained for this actor.',
-    },
-    commitment: {
-      ok: false,
-      code: 'commitment',
-      message: 'Resolve protected obligations before forgetting their evidence.',
     },
     forgotten: {
       ok: true,
@@ -259,12 +253,11 @@ export function baseRoutineMovement(
   const actor = source?.actor;
   const encounters = actor?.encounters;
   if (
-    (encounters &&
-      encounters.life === (actor?.physicalLife ?? 0) &&
-      ((source &&
-        Object.keys(encounters.pairs).some((id) => baseEncounterParticipant(world, source, id))) ||
-        Object.values(encounters.unknown).some((entry) => entry.until > world.simTime))) ||
-    hasCommitmentCompletion(world, actorId, BASE_ACCOUNT_RULES.routineCommitmentEvents)
+    encounters &&
+    encounters.life === (actor?.physicalLife ?? 0) &&
+    ((source &&
+      Object.keys(encounters.pairs).some((id) => baseEncounterParticipant(world, source, id))) ||
+      Object.values(encounters.unknown).some((entry) => entry.until > world.simTime))
   )
     return false;
   // A known threat is not necessarily known reciprocally. Reuse the occurrence
@@ -312,9 +305,6 @@ export function baseAccountRetentionSelection(entry: ExperienceEntry) {
       : entry.value.retention?.reason;
   return {
     priority: reason ? BASE_ACCOUNT_RULES.priority[reason] : BASE_ACCOUNT_RULES.fallbackPriority,
-    protected:
-      entry.source === 'memory' &&
-      (entry.value.obligation?.status === 'active' ||
-        (entry.value.kind === 'commitment' && !entry.value.resolved)),
+    protected: false,
   };
 }

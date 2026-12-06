@@ -14,7 +14,7 @@ type RunMode = 'one-response' | 'advance-time' | 'run-for' | 'until-stopped';
 type Decision = {
   mode: 'held' | 'running';
   prepared: Stage | null;
-  run?: { reason?: string | null } | null;
+  run?: { reason?: string | null; heldValueMaximum?: number } | null;
 };
 type Run = {
   id: string;
@@ -270,7 +270,13 @@ export function DecisionControls({
           </label>
         </fieldset>
       </details>
-      {state?.run?.reason && <p role="status">Interval stopped: {state.run.reason}</p>}
+      {state?.run?.reason && (
+        <p role="status">
+          {state.run.heldValueMaximum === undefined
+            ? `Interval stopped (${state.run.reason}).`
+            : `A held value would exceed its new maximum of ${state.run.heldValueMaximum}. Release it or apply a lower value to continue.`}
+        </p>
+      )}
       {state && (
         <p>
           {state.mode === 'held'
@@ -339,17 +345,21 @@ function ExperimentGuides() {
   const read = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => read.current?.abort(), []);
   return (
-    <details onToggle={async (event) => {
-      if (!event.currentTarget.open || guides || read.current) return;
-      const controller = new AbortController();
-      read.current = controller;
-      try {
-        setError('');
-        setGuides(await getScoped<WorldGuide[]>('/api/cognition-lab/guides', controller.signal));
-      } catch (problem) {
-        if (!controller.signal.aborted) setError(String(problem));
-      } finally { read.current = undefined; }
-    }}>
+    <details
+      onToggle={async (event) => {
+        if (!event.currentTarget.open || guides || read.current) return;
+        const controller = new AbortController();
+        read.current = controller;
+        try {
+          setError('');
+          setGuides(await getScoped<WorldGuide[]>('/api/cognition-lab/guides', controller.signal));
+        } catch (problem) {
+          if (!controller.signal.aborted) setError(String(problem));
+        } finally {
+          read.current = undefined;
+        }
+      }}
+    >
       <summary>Experiment guides</summary>
       {error && <p role="alert">{error}</p>}
       {guides?.length === 0 && <p>This world has no experiment guides.</p>}
@@ -358,10 +368,18 @@ function ExperimentGuides() {
           <summary>{guide.name}</summary>
           <p>{guide.description}</p>
           <dl>
-            <dt>Setup</dt><dd>{guide.setup}</dd>
-            <dt>Change</dt><dd>{guide.changedFactor}</dd>
-            <dt>Observe</dt><dd>{guide.observe}</dd>
-            {guide.prerequisites.length > 0 && <><dt>Prerequisites</dt><dd>{guide.prerequisites.join(', ')}</dd></>}
+            <dt>Setup</dt>
+            <dd>{guide.setup}</dd>
+            <dt>Change</dt>
+            <dd>{guide.changedFactor}</dd>
+            <dt>Observe</dt>
+            <dd>{guide.observe}</dd>
+            {guide.prerequisites.length > 0 && (
+              <>
+                <dt>Prerequisites</dt>
+                <dd>{guide.prerequisites.join(', ')}</dd>
+              </>
+            )}
           </dl>
         </details>
       ))}

@@ -11,9 +11,8 @@ impl MoveAdvanceCursor {
         &mut self,
         core: &mut CoreMutation<'_>,
     ) -> Result<Progress, ExecutionError> {
-        if !core.journal.material_gather.protected {
-            return Err(ExecutionError::ConstructionGatherNeedsAuthority);
-        }
+        // Current authority is checked below. A restricted completion still
+        // requires the protected publication path in record_hearth.
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         let work = action

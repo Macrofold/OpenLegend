@@ -138,7 +138,15 @@ impl CommandCursor {
         &mut self,
         reason: OwnedMoveError,
     ) -> Result<(), ExecutionError> {
+        if matches!(&reason, OwnedMoveError::ReviewProperty) {
+            let message = crate::property::review_claim();
+            self.reserve(message.len())?;
+            self.outcome = Some(outcome(false, "review-property", message));
+            self.phase = Phase::Done;
+            return Ok(());
+        }
         let (code, message) = match &reason {
+            OwnedMoveError::ReviewProperty => unreachable!("claim copy uses the shared presentation owner"),
             OwnedMoveError::StockIncomplete => ("incomplete",&COPY.stock_incomplete),
             OwnedMoveError::InsufficientStock => ("insufficient",&COPY.insufficient_stock),
             OwnedMoveError::PersonalMinimum => ("insufficient",&COPY.personal_minimum),

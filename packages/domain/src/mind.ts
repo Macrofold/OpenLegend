@@ -37,7 +37,6 @@ export interface InnerRecord {
     | 'appraisal'
     | 'goal'
     | 'concern'
-    | 'commitment'
     | 'reflection'
     | 'dream'
     | 'identity';
@@ -78,8 +77,7 @@ export function applyInnerRecordChanges(
       (prior?.revision ?? 0) !== change.expectedRevision
     )
       return 'Invalid or stale record identity.';
-    if (prior?.kind === 'identity' || (prior?.kind === 'commitment' && prior.status === 'active'))
-      return 'Protected records cannot be changed.';
+    if (prior?.kind === 'identity') return 'Protected records cannot be changed.';
     if (change.operation === 'remove') {
       if (!prior) return 'Record to remove is missing.';
       records.delete(change.id);
@@ -250,9 +248,7 @@ export function quotaUsage(mind: ActorMind) {
 /** Fallible impressions are eligible optional recollections, never exact grant support. */
 export function isRecallableExperience(memory: MemoryRecord): boolean {
   return (
-    memory.kind === 'impression' ||
-    (memory.kind === 'episode' && memory.source !== 'inferred') ||
-    (memory.kind === 'commitment' && memory.source !== 'inferred')
+    memory.kind === 'impression' || (memory.kind === 'episode' && memory.source !== 'inferred')
   );
 }
 export interface RecallQuery {
@@ -278,7 +274,6 @@ export const lexicalRecall: RecallStrategy = {
         .toLowerCase()
         .match(/[\p{L}\p{N}]+/gu) ?? [];
     return (
-      (memory.kind === 'commitment' && !memory.resolved ? 100 : 0) +
       (query.entityIds?.some((id) => memory.entityIds.includes(id)) ? 30 : 0) +
       words.reduce((sum, w) => sum + (memory.summary.toLowerCase().includes(w) ? 2 : 0), 0) +
       memory.importance
@@ -295,10 +290,7 @@ export function get_memories(
   const all = world.experience
     ? experiences(world, actorId)
     : (world.memories[actorId] ?? []).filter(isRecallableExperience);
-  const required = new Set([
-    ...(query.requiredIds ?? []),
-    ...all.filter((m) => m.kind === 'commitment' && !m.resolved).map((m) => m.id),
-  ]);
+  const required = new Set(query.requiredIds);
   const eligible = all.filter(
     (m) =>
       required.has(m.id) ||

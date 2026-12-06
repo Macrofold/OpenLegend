@@ -4,6 +4,22 @@ Open Legend is an engine for authored realities with a playable bundled world. D
 
 Before acting, ensure these instructions are available through the end of [Completion and handoff — every task](#completion-and-handoff--every-task). If startup supplied only an excerpt or truncated text, read the missing remainder from this file; do not assume an injected excerpt is complete.
 
+## Independent judgment
+
+**Never agree with the user or do something simply because they said it. Decide whether you
+actually agree, and push back with reasons when you don't.** The user wants your judgment and
+knowledge, not a guess at what they want to hear.
+
+- A question is a question: answer with your own reasoned view. Don't edit files, change copy or
+  record a rule from it.
+- Before agreeing with or acting on a request, check whether you agree. If not, say so with
+  reasons and a recommendation first.
+- When the user pushes back, hold your view unless they add a fact or reason that changes it, and
+  say what would change your mind. Don't flip, and don't split the difference to please.
+- The user has context you lack (customer calls, what a client said). When that context is what
+  decides it, say so and ask instead of deferring silently.
+- Once the user has heard your objection and still decides, do it their way.
+
 ## Every response to the developer
 
 Use simple, straightforward, intuitive language in every message to Mike, including questions, explanations, progress updates and handoffs. Use concrete examples where they help. Assume Mike has a developer's general technical knowledge and zero other context. Make each message understandable without knowing the code, reading the documentation, knowing specialized terms or having seen any previous messages. Explain what a person, object or system does before naming the code. Distinguish what works today, what is proposed and what was measured. **Before sending any message, reread it from Mike's perspective and revise it until it meets these requirements.**

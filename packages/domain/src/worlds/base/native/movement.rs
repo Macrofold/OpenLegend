@@ -91,6 +91,14 @@ impl InstalledMovementPolicy {
                         && action.strike_phase == Some(crate::contact::StrikePhase::Recovery))
             })
     }
+
+    /// A regular walk uses the installed body and territory pace. This is
+    /// independent of evasion or locomotion already bound to another action.
+    pub(crate) fn ordinary_speed(&self, entity: &Entity, scar_factor: f64) -> f64 {
+        let territory = entity.threat.as_ref().map_or(1.0, |threat| threat.policy.movement_factor);
+        self.value.movement_tiles_per_second * territory * scar_factor
+    }
+
     /// The installed body's lifecycle and territorial rules supply their own
     /// speed factors. Native response routes keep their independent profiles.
     pub(crate) fn speed(
@@ -117,11 +125,7 @@ impl InstalledMovementPolicy {
                 .map(|motion| &motion.locomotion)
                 .or(action.native_locomotion.as_ref())
         }) else {
-            let territory = entity
-                .threat
-                .as_ref()
-                .map_or(1.0, |threat| threat.policy.movement_factor);
-            return Ok(self.value.movement_tiles_per_second * territory * scar_factor);
+            return Ok(self.ordinary_speed(entity, scar_factor));
         };
         let key = profile_key(&binding.profile).map_err(|_| ExecutionError::Invariant)?;
         let profile = profiles

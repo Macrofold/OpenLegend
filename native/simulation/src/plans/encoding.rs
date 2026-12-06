@@ -9,6 +9,9 @@ impl Serialize for PlanStep {
         let mut map = serializer.serialize_map(None)?;
         map.serialize_entry("id", &self.id)?;
         map.serialize_entry("command", &self.command)?;
+        if let Some(from) = &self.item_from_step {
+            map.serialize_entry("itemFromStep", from)?;
+        }
         if let Some(key) = &self.activity_key {
             // activity-execution.ts::activityFrontier installs the status and
             // activity key before target bindings. Keep exact UTF16 keys.
@@ -22,6 +25,9 @@ impl Serialize for PlanStep {
                 map.serialize_entry("targetEpisodes", targets)?;
             }
             map.serialize_entry("status", &self.status)?;
+        }
+        if let Some(reasons) = &self.reasons {
+            map.serialize_entry("reasons", reasons)?;
         }
         if let Some(id) = &self.action_id {
             map.serialize_entry("actionId", id)?;

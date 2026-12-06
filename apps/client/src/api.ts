@@ -16,7 +16,12 @@ import type {
 } from '@open-legend/protocol';
 
 import { clearTradeDrafts } from './trade-drafts';
-import { clearDraft, composerDraftScope } from './draft';
+import {
+  acceptJournalDraftAccess,
+  clearDraft,
+  composerDraftScope,
+  resetJournalDraftAccess,
+} from './draft';
 import { announceLogout, tabClientId, tabIdentityReady } from './tab-session';
 
 async function prepareTabHeaders(): Promise<Record<string, string>> {
@@ -36,6 +41,8 @@ let pendingComposerOwner: string | null = null;
 let accessGeneration = 0;
 let currentContacts = new Set<string>();
 export class AccessError extends Error {}
+/** An earlier private read lost its authority when the view changed. */
+export class AccessScopeChangedError extends AccessError {}
 /** A missing session is a normal entry state, distinct from a refused world grant. */
 export class SignInRequiredError extends AccessError {}
 /** Local drafts use a native namespace independent of this tab's connection.
@@ -85,6 +92,7 @@ export function clearAccess(options?: {
   preservePendingCommands?: boolean;
   preserveLabComposer?: boolean;
   preserveCheckpointResultsFor?: string;
+  suspendJournalDraftsFor?: string | null;
 }): void {
   pendingStreamRecoveryOwner = undefined;
   pendingComposerOwner = null;
@@ -94,6 +102,7 @@ export function clearAccess(options?: {
   currentContacts.clear();
   privateDraftNamespace = '';
   privateDraftTimeline = '';
+  resetJournalDraftAccess(options?.suspendJournalDraftsFor);
   if (inCognitionLab) {
     if (!options?.preserveLabComposer) clearDraft();
     try {
@@ -146,8 +155,7 @@ export function commandRecoveryOwner(view: GameView): string | undefined {
   ]);
 }
 
-/** Drop old read authority while preserving same-owner recovery and the Lab's
- * unsent text. No draft is read or submitted until access is proved again. */
+/** Drop old read authority and hold permitted drafts and receipts until a fresh view proves ownership. */
 export function invalidateStreamAccess(view: GameView): void {
   const owner = commandRecoveryOwner(view);
   const composer = inCognitionLab ? composerDraftScope(view) : null;
@@ -155,6 +163,7 @@ export function invalidateStreamAccess(view: GameView): void {
     preservePendingCommands: !!owner,
     preserveLabComposer: !!composer,
     preserveCheckpointResultsFor: view.checkpoint?.recoveryScope,
+    suspendJournalDraftsFor: inCognitionLab ? null : composerDraftScope(view),
   });
   pendingStreamRecoveryOwner = owner;
   pendingComposerOwner = composer;
@@ -168,9 +177,11 @@ export function acceptAccess(view: GameView): void {
       clearAccess({
         preserveCheckpointResultsFor: view.checkpoint?.recoveryScope,
         preserveLabComposer: inCognitionLab && !!composerDraftScope(view),
+        suspendJournalDraftsFor: inCognitionLab ? null : composerDraftScope(view),
       });
     pendingStreamRecoveryOwner = undefined;
   }
+  if (!inCognitionLab) acceptJournalDraftAccess(view);
   currentContacts = new Set(
     view.entities.flatMap((entity) => [
       entity.id,
@@ -590,7 +601,7 @@ export async function post<T extends { ok: boolean; message?: string } = ApiResu
 }
 /** A private read treats refused access and a changed read scope differently
  * from an interrupted refresh, so its owner can discard an already shown result. */
-export async function postPrivateRead<T extends { ok: boolean; message?: string }>(
+export async function postPrivateRead<T extends { ok: boolean; message?: string; code?: string }>(
   path: string,
   body: unknown,
   signal?: AbortSignal,
@@ -598,8 +609,12 @@ export async function postPrivateRead<T extends { ok: boolean; message?: string 
   const generation = accessGeneration;
   const { response, result } = await sendPost<T>(path, body, signal);
   if (generation !== accessGeneration)
-    throw new AccessError('Your access or world changed. Refresh before continuing.');
+    throw new AccessScopeChangedError('Your access or world changed. Refresh before continuing.');
   if (response.status === 401) throw new SignInRequiredError('Sign in to continue.');
+  if (response.status === 403 && result.code === 'stale-scope')
+    throw new AccessScopeChangedError(
+      result.message ?? 'Your access changed. Refresh before continuing.',
+    );
   if (response.status === 403)
     throw new AccessError(result.message ?? 'This account has no access to this information.');
   if (!response.ok && !result.message)

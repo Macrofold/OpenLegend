@@ -35,10 +35,6 @@ function* awarenessReferences(row: AwarenessRow) {
 }
 function* memoryReferences(row: MemoryRow) {
   if (row.eventId) yield row.eventId;
-  if (row.obligation) {
-    yield row.obligation.evidenceId;
-    if (row.obligation.fulfilledBy) yield row.obligation.fulfilledBy;
-  }
 }
 function* knowledgeReferences(row: KnowledgeRow) {
   yield row.evidenceId;

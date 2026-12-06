@@ -144,7 +144,8 @@ struct EntityRows<'a> {
     plan_before: Option<&'a Option<crate::plans::ActorPlan>>,
     history_before: Option<&'a Vec<crate::plans::PlanStep>>,
     traits_before: Option<&'a Option<Vec<crate::state::CharacterTrait>>>,
-    goals_before: Option<&'a Vec<crate::state::Goal>>,
+    goals_before: Option<&'a [crate::state::Goal]>,
+    goal_edits: IndexMap<usize, Option<&'a crate::state::Goal>>,
     intents_before: Option<&'a Vec<crate::plans::PendingIntent>>,
     animal: bool,
     resource: bool,
@@ -184,8 +185,8 @@ fn one<T: Serialize + ?Sized>(
     }
     Ok(())
 }
-// Both goals and traits are actor-owned, keyed arrays. Preserve original
-// positions, identities and absence when emitting their durable child rows.
+// Traits are an actor-owned keyed array. Preserve original positions,
+// identities and absence when emitting durable child rows.
 fn keyed_children<T:Serialize+PartialEq>(table:&str,parent:&[&str],field:&str,before:&[T],after:Option<&[T]>,id:impl Fn(&T)->&str,ledger:&RecordLedger,output:&mut RowEncoder<'_>,budget:&ByteBudget)->Result<(),RecordEncodingError>{
     let rows=after.unwrap_or_default();
     let _paths=budget.reserve((parent.len()+2)*size_of::<&str>()).map_err(|_|error())?;
@@ -412,6 +413,12 @@ fn write_created_entity(
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
     }
+    if let Some(assembly) = &entity.assembly {
+        created(output, "sim_assemblies", &["world", "entities", id, "assembly"],
+            &parent, "assembly", 0, assembly, &[], budget)?;
+        observe(output, "sim_attributes", &parent, false, 0, budget)?;
+        return observe_entity_children(entity, &parent, output, budget);
+    }
     if crate::ground_items::is_item_pile(pile_kind, entity) {
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
@@ -497,7 +504,7 @@ fn observe_entity_children(
         ("sim_entity_geometry", true),
         ("sim_actors", entity.actor.is_some()),
         ("sim_remains", entity.remains.is_some()),
-        ("sim_assemblies", false),
+        ("sim_assemblies", entity.assembly.is_some()),
         ("sim_items", entity.item.is_some()),
         ("sim_containers", entity.container.is_some()),
         ("sim_declared_owners", entity.declared_owner.is_some()),
@@ -669,6 +676,50 @@ fn map<T: Serialize>(
     }
     observe(output, table, parent, values.is_some(), next, budget)
 }
+/// Offers keep their existing row positions across revisions. Only identities
+/// named by the mutation journal are encoded, including expiry and withdrawal.
+fn write_changed_gift_rows<'a, T: Serialize + 'a>(
+    ledger: &RecordLedger,
+    output: &mut RowEncoder<'_>,
+    table: &str,
+    field: &str,
+    changed: &IndexMap<&str, bool>,
+    present: bool,
+    current: impl Fn(&str) -> Option<&'a T>,
+    budget: &ByteBudget,
+) -> Result<(), RecordEncodingError> {
+    if changed.is_empty() {
+        return Ok(());
+    }
+    const OWNER: &str = "[\"world\"]";
+    let parent = ["world"];
+    let mut next = ledger.coverage(table, OWNER).map_or(0, |coverage| coverage.next_ordinal);
+    for (&key, &existed) in changed {
+        let path = ["world", field, key];
+        let _id = budget.reserve(crate::encoding::json_record_len(&path)
+            .map_err(|_| error())?.checked_mul(2).ok_or_else(error)?)
+            .map_err(|_| error())?;
+        let id = crate::encoding::json_record(&path).map_err(|_| error())?;
+        let old = ledger.placement(table, &id);
+        if let Some(record) = current(key) {
+            let position = if let Some(old) = old {
+                old.position
+            } else {
+                let position = next;
+                next = next.checked_add(1).filter(|next| *next <= MAX_SAFE_INTEGER)
+                    .ok_or_else(error)?;
+                position
+            };
+            let row = SelectedPlacement::new(ledger, table, &path, &parent, key, position,
+                !existed, budget)?;
+            output.write(table, row.value(), record, &[], row.create(), RowEffects::default())?;
+        } else if existed {
+            output.delete(table, &id, false)?;
+        }
+    }
+    observe(output, table, &parent, present, next, budget)
+}
+
 /// A rate binding can be settled and retained again without changing this
 /// subject's links. Reconstruct just that small record from the existing
 /// inverses, preserving order, rather than emitting an unchanged SQL row.
@@ -751,7 +802,8 @@ impl PhysicalJournal {
                     Some((maximum, details.checked_add(episode.attributes.len())?, flights))
                 }
                 Undo::ProjectileLaunch { .. } | Undo::ProjectileProgress { .. } | Undo::ProjectilePassage { .. }
-                | Undo::ProjectileCrossings { .. } | Undo::ProjectileRetire { .. } => {
+                | Undo::ProjectileCrossings { .. } | Undo::ProjectilePracticeWatch { .. }
+                | Undo::ProjectileRetire { .. } => {
                     Some((maximum, details, flights.checked_add(1)?))
                 }
                 _ => Some((maximum, details, flights)),
@@ -760,6 +812,7 @@ impl PhysicalJournal {
         let keys = maximum.checked_add(details).ok_or_else(error)?;
         let bytes = heap_sum([
             map_storage::<(usize, u64), EntityRows<'_>>(maximum).ok_or_else(error)?,
+            map_storage::<usize, Option<&crate::state::Goal>>(maximum).ok_or_else(error)?,
             map_storage::<&str, bool>(keys)
                 .and_then(|bytes| bytes.checked_mul(5))
                 .ok_or_else(error)?,
@@ -785,6 +838,9 @@ impl PhysicalJournal {
         let mut object_membership = false;
         let mut object_lineage = false;
         let mut claims = IndexMap::with_capacity(maximum);
+        let mut gifts = IndexMap::new();
+        let mut gift_issuances = IndexMap::new();
+        let mut gift_selection = budget.reserve(0).map_err(|_| error())?;
         let mut added = 0u64;
         let mut flights = IndexMap::with_capacity(flight_changes);
         let mut passage_owners = IndexSet::with_capacity(flight_changes);
@@ -797,6 +853,9 @@ impl PhysicalJournal {
                     rows.root = true;
                     rows.container |= container;
                 }
+                Undo::StructureTopology(patch) => {
+                    selected.entry((patch.root.slot, patch.root.generation)).or_default().assembly = true;
+                }
                 Undo::StructureEdit(patch) => {
                     selected.entry((patch.root.slot, patch.root.generation)).or_default().assembly = true;
                 }
@@ -808,13 +867,23 @@ impl PhysicalJournal {
                 }
                 Undo::ItemHoldAdded { id, .. } => { claims.insert(id.as_str(), None); }
                 Undo::ItemHoldEnded { key, hold, .. } => { claims.insert(key.as_str(), Some(&**hold)); }
-                // Pending consent is an inline setting in the canonical
-                // world row, written by the parent settings encoder.
-                Undo::ExitExposure { .. } | Undo::Gift(_) | Undo::MaterialWet { .. } | Undo::MaterialDetails { .. } => {}
+                Undo::Gift(change) => {
+                    if let Some((id, issued, existed)) = change.saved_change() {
+                        let rows = if issued { &mut gift_issuances } else { &mut gifts };
+                        if gift_selection.bytes() == 0 {
+                            gift_selection.resize(map_storage::<&str, bool>(
+                                self.undo.len().checked_mul(2).ok_or_else(error)?,
+                            ).ok_or_else(error)?).map_err(|_| error())?;
+                        }
+                        rows.entry(id).or_insert(existed);
+                    }
+                }
+                Undo::ExitExposure { .. } | Undo::MaterialWet { .. } | Undo::MaterialDetails { .. } => {}
                 Undo::ProjectileLaunch { id, .. } => {
                     flights.entry(id.as_str()).or_insert(false);
                 }
-                Undo::ProjectileProgress { id, .. } | Undo::ProjectileCrossings { id, .. } => {
+                Undo::ProjectileProgress { id, .. } | Undo::ProjectileCrossings { id, .. }
+                | Undo::ProjectilePracticeWatch { id } => {
                     flights.entry(id.as_str()).or_insert(true);
                 }
                 Undo::ProjectilePassage { id, receiver, life, ordinal, present } => {
@@ -949,13 +1018,16 @@ impl PhysicalJournal {
                         | Undo::CoachingParticipant {entity,..}
                         | Undo::Contact { entity, .. }
                         | Undo::AgencyPlaces { entity, .. }
+                        | Undo::ThoughtReviews { entity, .. }
                         | Undo::AgencyPlan { entity, .. }
                         | Undo::AgencyGoals { entity, .. }
+                        | Undo::AgencyGoal { entity, .. }
                         | Undo::AgencyIntents { entity, .. }
                         | Undo::AgencySuspended { entity, .. }
                         | Undo::AgencyHistory { entity, .. }
                         | Undo::AgencyRevision { entity, .. }
                         | Undo::PlanGeneration { entity, .. }
+                        | Undo::Nourishment { entity, .. }
                         | Undo::BodyRevision { entity, .. }
                         | Undo::BodyLifecycle { entity, .. }
                         | Undo::FinalBlowApprovals { entity, .. }
@@ -1018,8 +1090,9 @@ impl PhysicalJournal {
                         }
                         Undo::SensoryProgress { .. } => rows.root = true,
                         Undo::Participation { .. } | Undo::CoachingParticipant {..} => rows.actor = true,
-                        Undo::Contact { .. } => rows.actor = true,
-                        Undo::BodyRevision { .. }
+                        Undo::Contact { .. } | Undo::ThoughtReviews { .. } => rows.actor = true,
+                        Undo::Nourishment { .. }
+                        | Undo::BodyRevision { .. }
                         | Undo::PlanGeneration { .. }
                         | Undo::FinalBlowApprovals { .. }
                         | Undo::PendingDeath { .. }
@@ -1109,6 +1182,12 @@ impl PhysicalJournal {
                             rows.agency = true;
                             rows.goals_before.get_or_insert(&before.value);
                         }
+                        Undo::AgencyGoal { index, before, .. } => {
+                            rows.agency = true;
+                            if rows.goals_before.is_none() {
+                                rows.goal_edits.entry(*index).or_insert(before.as_ref().map(|goal| &goal.value));
+                            }
+                        }
                         Undo::AgencyIntents { before, .. } => {
                             rows.agency = true;
                             rows.intents_before.get_or_insert(&before.value);
@@ -1154,6 +1233,10 @@ impl PhysicalJournal {
                 }
             }
         }
+        write_changed_gift_rows(ledger, output, "sim_item_offers", "itemOffers",
+            &gifts, !state.gifts.is_empty(), |id| state.gifts.get(id), budget)?;
+        write_changed_gift_rows(ledger, output, "sim_issued_item_offers", "issuedItemOffers",
+            &gift_issuances, state.gifts.has_issuances(), |id| state.gifts.issuance_record(id), budget)?;
         if !flights.is_empty() {
             map(ledger, output, "sim_projectiles", &["world"], "projectiles", state.projectiles.present.then_some(&state.projectiles.flights), &flights, false, budget)?;
         }
@@ -1390,6 +1473,8 @@ impl PhysicalJournal {
                         rows.plan_before,
                         rows.history_before,
                         rows.goals_before,
+                        &rows.goal_edits,
+                        state.entities.goal_reader(id).ok_or_else(error)?,
                         rows.intents_before,
                         ledger,
                         output,

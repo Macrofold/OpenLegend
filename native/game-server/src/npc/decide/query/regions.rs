@@ -12,13 +12,13 @@ use openlegend_simulation::{
     state::Bounds,
 };
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::mem::size_of;
 
 pub(in crate::npc::decide) struct Regions {
     pub(super) index: ReceivedIndex,
     rows: Vec<RegionRow>,
-    at: f64,
+    at: Value,
     _custody: ByteReservation,
 }
 
@@ -55,7 +55,8 @@ impl Regions {
         if bounds.len() == 0 || limits.max_rows == 0 || limits.node_visits == 0 {
             return Ok(None);
         }
-        let at = original.decision_origin().at;
+        let at = original.personal_time_range(original.decision_origin().at)
+            .map_or(Value::Null, |(from, through)| prepare::clock_range(from, through));
         let maximum = usize::try_from(limits.max_bytes).map_err(|_| CallFailure::Invalid)?;
         // The addition must fit both the scene allowance and the complete
         // model input. Account for the member names, timestamp and delimiters.
@@ -114,7 +115,7 @@ impl Regions {
 
     pub(in crate::npc::decide) fn present(&self, situation: &mut Value) -> Result<(), CallFailure> {
         situation["broad"] = serde_json::to_value(&self.rows).map_err(|_| CallFailure::Invalid)?;
-        situation["broadMeasuredAt"] = json!(self.at);
+        situation["broadMeasuredAt"] = self.at.clone();
         Ok(())
     }
 

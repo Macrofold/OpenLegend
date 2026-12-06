@@ -153,47 +153,55 @@ pub(super) fn observe(
         .get("subjects")
         .and_then(SqlCell::as_array)
         .ok_or(ExecutionError::Invariant)?;
-    let mut bytes = requested
-        .len()
-        .checked_mul(size_of::<String>())
-        .ok_or(ExecutionError::Capacity)?;
-    for reference in requested {
-        let Some(key) = reference
-            .as_str()
-            .and_then(|reference| situation.attention_references.get(reference))
-        else {
-            return ComponentResult::prepare(
-                false,
-                "attention-unavailable",
-                "Those observations are no longer available for attention.".into(),
-                budget,
-            );
+    let unavailable = || ComponentResult::prepare(
+        false,
+        "attention-unavailable",
+        "Those observations are no longer available for attention.".into(),
+        budget,
+    );
+    let targets = || requested.iter().map(|reference| {
+        situation.attention_references.get(reference.as_str()?)
+    });
+    let law = core.state.installed.account_law();
+    let scope = if targets().any(|target| matches!(target, Some(ResponseAttention::ReceivedBody(_)))) {
+        crate::reception::CurrentBodyReadScope::prepare(
+            &core.state.reception, &core.state.physical.entities, &core.state.installed,
+            &core.state.experience, &law, actor,
+        )?
+    } else {
+        None
+    };
+    let mut storage = budget.reserve(
+        requested.len().checked_mul(size_of::<String>()).ok_or(ExecutionError::Capacity)?,
+    )?;
+    let mut keys = Vec::with_capacity(requested.len());
+    for target in targets() {
+        let key = match target {
+            Some(ResponseAttention::Presented(key)) => key,
+            Some(ResponseAttention::ReceivedBody(ordinal)) => {
+                let body = bindings.input.reads.original.perception.bodies.get(*ordinal)
+                    .ok_or(ExecutionError::Invariant)?;
+                let Some(scope) = &scope else { return unavailable() };
+                if scope.observed(&body.source_id, "body")?
+                    .is_none_or(|observed| observed.field.id != body.lease_id)
+                {
+                    return unavailable();
+                }
+                let Some(key) = crate::reception::attention_key_for_contact(
+                    &core.state.reception, actor, &body.source_id, Some(&body.lease_id),
+                ) else { return unavailable() };
+                key
+            }
+            None => return unavailable(),
         };
-        bytes = bytes
-            .checked_add(key.len())
-            .ok_or(ExecutionError::Capacity)?;
+        storage.resize(storage.bytes().checked_add(key.len()).ok_or(ExecutionError::Capacity)?)?;
+        keys.push(key.clone());
     }
-    let _selection = budget.reserve(bytes)?;
-    let keys: Vec<_> = requested
-        .iter()
-        .map(|reference| {
-            situation
-                .attention_references
-                .get(reference.as_str().expect("Selected reference"))
-                .expect("Selected attention key")
-                .clone()
-        })
-        .collect();
     if crate::reception::set_attention_focus(core, actor, &keys, budget)? {
         ComponentResult::prepare(true, "attention-selected",
             "Focus preferences updated from the supplied observations; detailed tracking remains limited and can be interrupted.".into(), budget)
     } else {
-        ComponentResult::prepare(
-            false,
-            "attention-unavailable",
-            "Those observations are no longer available for attention.".into(),
-            budget,
-        )
+        unavailable()
     }
 }
 enum SelectedReceipt<'a> {

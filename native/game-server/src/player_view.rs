@@ -274,6 +274,8 @@ pub struct PreparedPlayerView {
 }
 
 struct ViewOwned {
+    journal_reminder: Option<openlegend_simulation::runtime::JournalReminder>,
+    journal_revision: Option<String>,
     policy: Arc<PlayerViewPolicy>,
     host: ViewHostFacts,
     input: Option<InputView>,
@@ -281,7 +283,7 @@ struct ViewOwned {
     own: PreparedSelf,
     contacts: PreparedContacts,
     events: PreparedPlayerEvents,
-    outings: Option<openlegend_simulation::runtime::OutingViews>,
+    item_offers: Option<Arc<openlegend_simulation::handover::CapturedTradeOffers>>,
     clock: ClockView,
     controls: Vec<ActionOption>,
     history_text: Option<String>,
@@ -324,9 +326,12 @@ struct ActionOption {
     command: ControlCommand,
 }
 #[derive(Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 struct ControlCommand {
     #[serde(rename = "type")]
     kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expected_work: Option<String>,
 }
 
 /// Spends no model budget. The host input already owns its account snapshot,
@@ -496,10 +501,14 @@ pub(crate) async fn prepare_view(
             if let Some(first) = first_motion {
                 contacts.prepare_witnessed_motion(&perception, first);
             }
-            let outings = read.take_outings();
+            let item_offers = read.item_offers();
+            let journal_reminder = read.journal_reminder.take();
+            let journal_revision = read.journal_revision.take();
             Ok(PreparedPlayerView {
                 read,
                 owned: ViewOwned {
+                    journal_reminder,
+                    journal_revision,
                     policy,
                     host,
                     input,
@@ -507,7 +516,7 @@ pub(crate) async fn prepare_view(
                     own,
                     contacts,
                     events,
-                    outings,
+                    item_offers,
                     clock,
                     controls,
                     history_text,
@@ -625,7 +634,7 @@ fn controls(
         icon: words.stop_icon.clone(),
         enabled: can_choose && possible,
         reason,
-        command: ControlCommand { kind: "cancel" },
+        command: ControlCommand { kind: "cancel", expected_work: own.stop_reference.clone() },
     }];
     if recover {
         output.push(ActionOption {
@@ -634,7 +643,7 @@ fn controls(
             icon: None,
             enabled: !paused,
             reason: Some(words.recover_reason.as_str().into()),
-            command: ControlCommand { kind: "recover" },
+            command: ControlCommand { kind: "recover", expected_work: None },
         });
     }
     if let Some(label) = own.give_up_label() {
@@ -644,7 +653,7 @@ fn controls(
             icon: None,
             enabled: !paused && !own.inactive() && host.access.controlling,
             reason: None,
-            command: ControlCommand { kind: "respawn" },
+            command: ControlCommand { kind: "respawn", expected_work: None },
         });
     } else if own.has_death_review() {
         output.push(ActionOption {
@@ -653,7 +662,7 @@ fn controls(
             icon: None,
             enabled: !paused && !own.inactive() && host.access.controlling,
             reason: Some(words.respawn_reason.as_str().into()),
-            command: ControlCommand { kind: "respawn" },
+            command: ControlCommand { kind: "respawn", expected_work: None },
         });
     }
     Ok(output)
@@ -729,8 +738,10 @@ impl PreparedPlayerView {
 struct PlayerWire<'a> {
     #[serde(flatten)]
     body: &'a crate::player_scene::PlayerBodyView,
-    outings: &'a [openlegend_simulation::runtime::PlayerOuting],
+    item_offers: &'a [openlegend_simulation::handover::PlayerTradeOffer],
     memory_revision: &'a str,
+    journal_reminder: Option<&'a openlegend_simulation::runtime::JournalReminder>,
+    journal_revision: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     history: Option<&'a str>,
     inventory_read_revision: &'a InventoryReadRevision,
@@ -812,8 +823,10 @@ impl ViewOwned {
     fn player(&self, can_use_inventory: bool) -> PlayerWire<'_> {
         PlayerWire {
             body: &self.own.player,
-            outings: self.outings.as_ref().map_or(&[], |value| value.entries.as_slice()),
+            item_offers: self.item_offers.as_ref().map_or(&[], |value| value.offers.as_slice()),
             memory_revision: &self.host.history.memory_revision,
+            journal_reminder: self.journal_reminder.as_ref(),
+            journal_revision: self.journal_revision.as_deref(),
             history: self.history_text.as_deref(),
             inventory_read_revision: &self.host.inventory,
             construction_revision: self.policy.world.construction_revision.as_deref(),

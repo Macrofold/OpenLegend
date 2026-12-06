@@ -72,8 +72,9 @@ impl ProtectedGameplaySave {
     ) -> Result<Self, RuntimeError> {
         product
             .prepare_protected_gameplay_save(budget, |history, eligibility, recall| {
-                let memory_writes =
-                    OrdinaryProjection::validate_candidate(store, recall.changes, &history)?;
+                let memory_writes = OrdinaryProjection::validate_candidate(
+                    store, product, recall.changes, &history,
+                )?;
                 let recall_hard_bytes =
                     i64::try_from(recall.hard_bytes).map_err(|_| StoreError::Capacity)?;
                 let recall = store.prepare_recall(recall)?;
@@ -117,6 +118,7 @@ impl ProtectedGameplaySave {
 
 struct Pending {
     requested_cut: Option<u64>,
+    acknowledged_cut: u64,
     queue: VecDeque<(Instant, Arc<AcceptedSaveInput>)>,
     queue_custody: ByteReservation,
     receipt_reads: IndexMap<String, ReceiptReaders>,
@@ -187,6 +189,7 @@ impl LiveSaves {
             budget,
             pending: Mutex::new(Pending {
                 requested_cut: None,
+                acknowledged_cut: 0,
                 queue: VecDeque::new(),
                 queue_custody,
                 receipt_reads: IndexMap::new(),
@@ -375,9 +378,13 @@ impl LiveSaves {
         // These products depend only on this candidate. Keep receipt readers
         // independent while preparing them, then stage the queue before Ready.
         let history = products.retain_history();
-        let memory_writes =
-            OrdinaryProjection::validate_candidate(&self.store, products.changes(), &history)
-                .map_err(RuntimeError::application_refused)?;
+        let memory_writes = OrdinaryProjection::validate_candidate(
+            &self.store,
+            products,
+            products.changes(),
+            &history,
+        )
+        .map_err(RuntimeError::application_refused)?;
         let wake = self.stage_schedule(products)?;
         {
             let mut pending = self.pending.lock().map_err(|_| CapacityError)?;
@@ -648,6 +655,7 @@ impl LiveSaves {
                     .pending
                     .lock()
                     .map_err(|_| StoreError::WriterUnavailable)?;
+                pending.acknowledged_cut = through;
                 if pending.requested_cut.is_some_and(|wanted| wanted <= through) {
                     pending.requested_cut = None;
                 }
@@ -858,6 +866,15 @@ impl ReceiptRead<'_> {
     /// from the active prefix. The caller rechecks this at its final turn.
     pub fn accepted(&self) -> Result<Option<Arc<AcceptedSaveInput>>, StoreError> {
         self.owner.watched_receipt(self.id)
+    }
+
+    /// A reader may pin a live result after its save has completed. Read the
+    /// matching result and the committed prefix under the same lock.
+    pub(crate) fn accepted_status(&self) -> Result<Option<(Arc<AcceptedSaveInput>, bool)>, StoreError> {
+        let pending = self.owner.pending.lock().map_err(|_| StoreError::WriterUnavailable)?;
+        Ok(pending.receipt_reads.get(self.id)
+            .and_then(|readers| readers.accepted.as_ref())
+            .map(|value| (value.clone(), value.through <= pending.acknowledged_cut)))
     }
 }
 

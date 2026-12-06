@@ -218,7 +218,7 @@ impl CoreMutation<'_> {
         &mut self, parent: &str, custodian: Option<&str>, item: &str, before: u64,
         quantity: u64, definition: &crate::install::ItemDefinitionRead, cause: &str,
     ) -> Result<String, ExecutionError> {
-        let split = self.create_direct_stock(parent, definition, quantity, Some(item))?;
+        let split = self.create_direct_stock(parent, definition, quantity, DirectStockSource::Split(item))?;
         self.transfer_activity_sources(item, &split, before, quantity)?;
         self.debit_inventory_lot(parent, item, quantity, LotDebit {
             cause, custodian, target: Some((LineageKind::Split, &split)),

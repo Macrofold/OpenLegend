@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                 | Last updated |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Survival and weapon mechanics are implemented, including AV02 compatible equipment; broader survival qualification remains open. | 2026-10-16   |
+| In progress | Survival and weapon mechanics are implemented, including AV02 compatible equipment; broader survival qualification remains open. | 2026-12-04   |
 
 **Status: approved for implementation in chat, September 27, 2026; mechanics implemented and complete Jev-only meals demonstrated; broader qualification incomplete.** The owner requests cognitively chosen survival behavior, removal of automatic berry seeking/eating, a knife for Mike and Ada, and reusable melee mechanics. The owner accepted the starting scene, biography, initial tuning and delivery plan below; optimal tuning remains unqualified. The owner confirmed that existing NPC ghost/revival policy stays in place.
 
@@ -44,7 +44,7 @@ This is initial authored biography, not fabricated witnessed events, installed h
 
 ### Knowledge about her body
 
-The installed world rules provide understandable, actor-permitted facts:
+The examples below describe ordinary bodily consequences. The [adult human food profile](../worlds/base/survival.md#human-food-pacing-target) owns the current fasting and recovery rules in Main. Supply facts for the profile actually in play.
 
 - Fullness measures available nourishment. Lower means hungrier; food with supported nutritional value increases it.
 - At zero fullness, this body's health is damaged over time. Feeling starving below ten is a warning; health loss from lack of food starts at zero under current rules.
@@ -56,7 +56,7 @@ Separate mechanically reliable body facts from her uncertain beliefs. Do not sup
 
 ## Bodily condition and decision opportunities
 
-Keep the numeric value and its meaning together. The proposed fullness labels are:
+Keep the numeric value and its meaning together. The installed fullness labels are:
 
 | Fullness       | Description          |
 | -------------- | -------------------- |

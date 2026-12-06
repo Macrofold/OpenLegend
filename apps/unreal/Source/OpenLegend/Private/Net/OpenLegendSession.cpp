@@ -148,7 +148,12 @@ FString RecoveryKey(const FString& Origin, const TSharedPtr<const FJsonObject>& 
     }
     const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
     const FString Owner = Access ? Field(*Access, TEXT("commandRecoveryScope")) : FString();
-    return OpenLegendWire::IsSessionCookie(Owner) ? TEXT("receipt ") + Origin + TEXT(" ") + Owner : FString();
+    if (!OpenLegendWire::IsSessionCookie(Owner)) return {};
+    const TCHAR* Prefix = Group == EOpenLegendReceiptGroup::Stop ? TEXT("stop receipt ")
+        : Group == EOpenLegendReceiptGroup::Trade ? TEXT("trade receipt ")
+        : Group == EOpenLegendReceiptGroup::TradeEnding ? TEXT("trade ending receipt ")
+        : Group == EOpenLegendReceiptGroup::Journal ? TEXT("journal receipt ") : TEXT("receipt ");
+    return Prefix + Origin + TEXT(" ") + Owner;
 }
 
 bool ValidView(const FJsonObject& Object, const FString& Account, const FString& ExpectedWorld)
@@ -332,7 +337,8 @@ void UOpenLegendSession::SignOut()
     // A signed-out client can still be waiting for the server's bootstrap.
     if (!bProtocolReady) return;
     FinishQueuedReceiptWrites();
-    for (const auto Group : {EOpenLegendReceiptGroup::Player, EOpenLegendReceiptGroup::Checkpoint})
+    for (const auto Group : {EOpenLegendReceiptGroup::Player, EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
+        EOpenLegendReceiptGroup::TradeEnding, EOpenLegendReceiptGroup::Journal, EOpenLegendReceiptGroup::Checkpoint})
     {
         const FString Key = RecoveryKey(Origin, View, Group);
         if (!Key.IsEmpty())
@@ -502,10 +508,9 @@ bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
 }
 
 bool UOpenLegendSession::PreparePendingReceipt(
-    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending) const
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending, EOpenLegendReceiptGroup Group) const
 {
-    Pending.Key = RecoveryKey(Origin, View, Route == TEXT("/api/saves/receipt")
-        ? EOpenLegendReceiptGroup::Checkpoint : EOpenLegendReceiptGroup::Player);
+    Pending.Key = RecoveryKey(Origin, View, Group);
     if (Pending.Key.IsEmpty() || !ReceiptRouteIsKnown(Route))
     {
         return false;
@@ -530,17 +535,19 @@ bool UOpenLegendSession::StorePendingReceipt(
     const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
 {
     FOpenLegendReceiptHandle Pending;
-    if (!PreparePendingReceipt(Route, Body, Pending)) return false;
+    if (!PreparePendingReceipt(Route, Body, Pending, Route == TEXT("/api/saves/receipt")
+        ? EOpenLegendReceiptGroup::Checkpoint : EOpenLegendReceiptGroup::Player)) return false;
     FinishQueuedReceiptWrites();
     if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) return false;
     Handle = MoveTemp(Pending);
     return true;
 }
 
-bool UOpenLegendSession::StorePendingReceiptAsync(const FString& Route, const FJsonObject& Body, FReceiptStored Completion)
+bool UOpenLegendSession::StorePendingReceiptAsync(const FString& Route, const FJsonObject& Body, FReceiptStored Completion,
+    EOpenLegendReceiptGroup Group)
 {
     FOpenLegendReceiptHandle Pending;
-    if (!PreparePendingReceipt(Route, Body, Pending)) return false;
+    if (!PreparePendingReceipt(Route, Body, Pending, Group)) return false;
     Pending.bBackgroundWrite = true;
     QueueReceiptWrite([Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
     {
@@ -557,7 +564,7 @@ bool UOpenLegendSession::LoadPendingReceipt(
     FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
 {
     FOpenLegendReceiptHandle Pending;
-    Pending.bBackgroundWrite = Group == EOpenLegendReceiptGroup::Player;
+    Pending.bBackgroundWrite = Group != EOpenLegendReceiptGroup::Checkpoint;
     Pending.Key = RecoveryKey(Origin, View, Group);
     if (Pending.Key.IsEmpty())
     {
@@ -579,8 +586,8 @@ bool UOpenLegendSession::LoadPendingReceipt(
     }
     FString StoredRoute;
     const TSharedPtr<FJsonObject>* Payload = nullptr;
-    if (!bDecoded || Pending.IsExpired() ||
-        (Group == EOpenLegendReceiptGroup::Player &&
+    if (!bDecoded || ((Group == EOpenLegendReceiptGroup::Player || Group == EOpenLegendReceiptGroup::Checkpoint) && Pending.IsExpired()) ||
+        (Group != EOpenLegendReceiptGroup::Checkpoint &&
             !Field(*Record, TEXT("timeline")).Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)) ||
         !Record->TryGetStringField(TEXT("route"), StoredRoute) || !ReceiptRouteIsKnown(StoredRoute) ||
         (StoredRoute == TEXT("/api/saves/receipt")) != (Group == EOpenLegendReceiptGroup::Checkpoint) ||

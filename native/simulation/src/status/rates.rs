@@ -13,6 +13,7 @@ pub(crate) struct CapturedRate {
     pub target_id: String,
     pub attribute: String,
     pub rate: f64,
+    pub projected_range: Option<(f64, f64)>,
 }
 #[derive(Debug, PartialEq)]
 pub(crate) struct CapturedPeriodic {
@@ -28,6 +29,7 @@ pub(crate) struct StatusRateInterval {
     pub definition: usize,
     pub rates: Vec<CapturedRate>,
     pub periodic: Vec<CapturedPeriodic>,
+    pub nourishment: Option<crate::body::NourishmentPhase>,
     _reservation: ByteReservation,
 }
 pub(crate) struct StatusRateCapture {
@@ -96,6 +98,10 @@ pub(crate) fn status_condition_scratch(
                         .as_ref()
                         .map_or(0, |actor| actor.controller.len()),
                     "kind" => entity.kind.len(),
+                    "nourishmentProfileId" => entity.actor.as_ref()
+                        .and_then(|actor| actor.nourishment.as_ref())
+                        .map_or(0, |state| state.profile_id.len()),
+                    "nourishmentPhase" => "recovering".len(),
                     _ => 0,
                 })
         }
@@ -122,6 +128,7 @@ pub(crate) fn prepare_status_rates(
             _reservation: reservation,
         });
     }
+    let metabolism = read.nourishment(entity).map(|(profile, _)| &profile.metabolic_status_id);
     for (index, definition) in read.policy.definitions.iter().enumerate() {
         let Some(state) = entity
             .status_effects
@@ -134,6 +141,12 @@ pub(crate) fn prepare_status_rates(
         if state.contribution.is_some() || definition.contribution.is_some() {
             return Err(ExecutionError::UnsupportedFamily);
         }
+        let nourishment = if metabolism == Some(&definition.id)
+        {
+            read.nourishment_phase(entity)?.filter(|phase| *phase != crate::body::NourishmentPhase::Fed)
+        } else {
+            None
+        };
         let bindings = EffectBindings::for_status(entity_id, Some(state));
         let mut bytes = size_of::<StatusRateInterval>()
             .checked_add(2 * size_of::<usize>())
@@ -200,6 +213,17 @@ pub(crate) fn prepare_status_rates(
                             target_id: target.to_owned(),
                             attribute: change_rate.attribute.clone(),
                             rate: change_rate.amount,
+                            projected_range: {
+                                let body = read.entities.get(target).ok_or(ExecutionError::MissingEntity)?;
+                                if read.nourishment(body).is_some_and(|(profile, _)|
+                                    profile.energy_attribute_id == change_rate.attribute)
+                                {
+                                    read.span_range(body, read.attributes.get(&change_rate.attribute)
+                                        .ok_or(ValueError::MissingAttribute)?)?
+                                } else {
+                                    None
+                                }
+                            },
                         });
                     }
                 }
@@ -250,6 +274,7 @@ pub(crate) fn prepare_status_rates(
                 && prior.definition == index
                 && prior.rates == rates
                 && prior.periodic == periodic
+                && prior.nourishment == nourishment
             {
                 result.push(prior.clone());
                 continue;
@@ -261,6 +286,7 @@ pub(crate) fn prepare_status_rates(
             definition: index,
             rates,
             periodic,
+            nourishment,
             _reservation: held,
         }));
     }

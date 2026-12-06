@@ -3,7 +3,7 @@
 use super::*;
 use crate::execution::ExecutionError;
 use crate::host::ByteBudget;
-use crate::host::retained_size::{HeapBytes, heap_record, heap_sum, tree_node_bound};
+use crate::host::retained_size::{HeapBytes, heap_record, heap_sum};
 use crate::simulation::SimulationState;
 use crate::text::JsText;
 
@@ -207,14 +207,7 @@ pub(crate) fn validate_front(
             return refused("Inner-world file quota exceeded; content was not truncated.");
         }
     }
-    for document in mind.documents.iter().filter(|d| {
-        d.protected
-            || mind.records.iter().any(|r| {
-                r.document_id == d.id
-                    && r.kind == InnerKind::Commitment
-                    && r.status == InnerStatus::Active
-            })
-    }) {
+    for document in mind.documents.iter().filter(|d| d.protected) {
         if !input.files.iter().any(|f| {
             f.path.borrowed().ends_with_str(".md")
                 && f.path
@@ -313,26 +306,6 @@ pub(crate) fn prepare(
         });
     }
     let mut records = mind.records.clone();
-    let memory = state
-        .experience
-        .optional_collection(input.actor, crate::experience::PersonalSourceKind::Memory)?;
-    if memory.is_some_and(|m| !m.complete_current_obligations()) {
-        return Err(ExecutionError::UnsupportedFamily.into());
-    }
-    let count = memory.map_or(0, |m| m.records().len());
-    let _promise_storage = budget.reserve(
-        tree_node_bound::<&str, ()>()
-            .and_then(|n| n.checked_mul(count * 2))
-            .ok_or(ExecutionError::Capacity)?,
-    )?;
-    let promises = memory
-        .into_iter()
-        .flat_map(|m| m.records())
-        .filter(|m| m.header().own_speech_promise)
-        .flat_map(|m| {
-            std::iter::once(m.header().reference.id.as_str()).chain(m.header().event_id.as_deref())
-        })
-        .collect::<std::collections::BTreeSet<_>>();
     for change in input.record_changes {
         let index = records.iter().position(|r| r.id == change.id());
         let prior = index.map(|i| &records[i]);
@@ -341,10 +314,7 @@ pub(crate) fn prepare(
         {
             return refused("Invalid or stale record identity.");
         }
-        if prior.is_some_and(|p| {
-            p.kind == InnerKind::Identity
-                || (p.kind == InnerKind::Commitment && p.status == InnerStatus::Active)
-        }) {
+        if prior.is_some_and(|p| p.kind == InnerKind::Identity) {
             return refused("Protected records cannot be changed.");
         }
         let InnerRecordChange::Upsert {
@@ -394,14 +364,6 @@ pub(crate) fn prepare(
         }
         if input.dream_episode.is_none() && *kind != InnerKind::Dream && evidence.is_empty() {
             return refused("A lasting interpretation requires supported evidence.");
-        }
-        if *kind == InnerKind::Commitment
-            && !prior.is_some_and(|p| p.kind == *kind && p.status == *status)
-            && (*source != InnerSource::Inferred
-                || *status != InnerStatus::Active
-                || !evidence.iter().any(|e| promises.contains(e.id.as_str())))
-        {
-            return refused("An interpreted commitment requires the actor’s actual promise.");
         }
         let record = InnerRecord {
             id: id.clone(),

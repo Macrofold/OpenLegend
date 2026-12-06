@@ -13,7 +13,6 @@ pub(super) fn finish_transition(
     budget: &ByteBudget,
 ) -> Result<(), ExecutionError> {
     core.reconcile_coaching()?;
-    crate::experience::advance_commitments(core, events, budget)?;
     core.state.physical.header.native_interval = None;
     core.state.physical.header.sequence = core
         .state

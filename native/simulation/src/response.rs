@@ -20,8 +20,8 @@ mod bindings;
 pub use bindings::{AppraisalSelection, AppraisalSourceAlias, PersonalOrdinal, ResponseConsumer};
 pub(crate) use bindings::{
     AppraisalCreatesAnswer, AppraisalCreatesRequest,
-    PreparedResponseAppraisals, ResponseActionChoice, ResponseAttemptBinding,
-    ResponseAttemptCandidate, ResponseBindingInput, ResponseBindings, ResponseNativeGuard,
+    PreparedResponseAppraisals, ResponseActionChoice, ResponseAttention, ResponseAttemptBinding,
+    ResponseAttemptCandidate, ResponseBindingInput, ResponseBindings, ResponseGoalTarget, ResponseNativeGuard,
     ResponseObservation, ResponseReads, ResponseSemanticCause, ResponseSituation,
     ResponseValidityRoute, ResponseWorkIdentity, capture_attempt_candidates,
 };
@@ -33,6 +33,7 @@ mod run;
 mod slots;
 mod sources;
 pub(crate) use sources::receipt_sources_current;
+pub use envelope::well_formed_goal_cue;
 pub(crate) use expression::{
     CompletedExpression, ExpressionAnswer, ExpressionCursor, ExpressionStep,
 };

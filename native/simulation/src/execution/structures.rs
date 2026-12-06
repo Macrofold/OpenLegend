@@ -1,6 +1,9 @@
 //! Change the actual gate, attached material and question geometry together.
 //! A rejected candidate restores all three before it becomes visible again.
 use super::*;
+mod construction;
+mod impact;
+pub(crate) use impact::ImpactCompletion;
 use crate::assembly::{
     Assembly, Edit, GatePosition,
     gate::{GateIntent, GateOperation},
@@ -25,11 +28,11 @@ impl EditUndo {
 }
 
 impl PhysicalMutation<'_> {
-    pub(crate) fn claim_gate_edit(&mut self, id: &str) -> Result<(), ExecutionError> {
-        self.set_gate_edit(id, true)
+    pub(crate) fn claim_structure_edit(&mut self, id: &str) -> Result<(), ExecutionError> {
+        self.set_structure_edit(id, true)
     }
 
-    pub(super) fn set_gate_edit(&mut self, id: &str, claim: bool) -> Result<(), ExecutionError> {
+    pub(super) fn set_structure_edit(&mut self, id: &str, claim: bool) -> Result<(), ExecutionError> {
         let work = self
             .state
             .entities
@@ -37,22 +40,16 @@ impl PhysicalMutation<'_> {
             .and_then(|actor| actor.actor.as_ref())
             .and_then(|actor| actor.action.as_ref())
             .and_then(|action| {
-                action
-                    .gate_work
-                    .as_ref()
-                    .map(|work| (action.id.as_str(), work))
+                let root = action.gate_work.as_deref().map(|work| work.intent.assembly_id.as_str())
+                    .or_else(|| action.assembly_phase.as_deref()?.plan.root())
+                    .or_else(|| action.boundary_impact.as_deref().map(|work| work.intent.assembly_id.as_str()))?;
+                Some((action.id.as_str(), root))
             });
-        let Some((invocation, work)) = work else {
-            return if claim {
-                Err(ExecutionError::Invariant)
-            } else {
-                Ok(())
-            };
-        };
+        let Some((invocation, root)) = work else { return Ok(()); };
         let root = self
             .state
             .entities
-            .handle(&work.intent.assembly_id)
+            .handle(root)
             .ok_or(ExecutionError::Invariant)?;
         let Some(Assembly::Boundary {
             active_edit: before,
@@ -101,6 +98,23 @@ fn active_edit(
     {
         Some(Assembly::Boundary { active_edit, .. }) => Ok(active_edit),
         _ => Err(ExecutionError::Invariant),
+    }
+}
+
+pub(super) struct TopologyUndo {
+    pub root: EntityHandle,
+    prior: Box<Assembly>,
+    geometry: Option<Arc<StructureScene>>,
+}
+
+impl TopologyUndo {
+    pub(super) fn restore(
+        self, physical: &mut PhysicalState, custody: &mut ByteReservation,
+    ) -> Result<(), ExecutionError> {
+        let root = physical.entities.resolve_mut(self.root).ok_or(ExecutionError::Invariant)?;
+        root.assembly = Some(self.prior);
+        physical.structures = self.geometry;
+        physical.entities.settle_authored_memory(self.root, custody, true)
     }
 }
 

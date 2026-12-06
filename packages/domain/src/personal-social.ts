@@ -1,50 +1,34 @@
-import { selectedAgreementEvent } from './world-composition.js';
 import { entityGet } from './entity-collection.js';
 import { seesEntity, hearsEntity } from './perception.js';
 import { hasRecordFields, isSafeRecordId, isImmutableData } from './records.js';
-import { finitePoint, type SurfacePoint } from '@open-legend/spatial';
 import { cloneValue } from './draft.js';
 import { isOfferLot } from './handover.js';
 import { STOCK_TRANSFER_LIMITS } from './stock-transfer.js';
 import { validContributionTerms } from './construction-contributions.js';
 import type { ItemOffer, OfferLot, KnownTradeLot } from './handover.js';
-import type { MovementOuting, OutingEndCause } from './outings.js';
-import type { WorldState } from './types.js';
+import type { ItemDefinition, WorldState } from './types.js';
 import type { Awareness } from './experience.js';
 
 /** Derived lookup facts only. Exact acquired terms remain in their original
  * personal evidence, independently of whether live assent still exists. */
 export function personalAgreementMetadata(
-  world: Pick<WorldState, 'profile'>,
   entry: Awareness,
 ): { key: string; open: boolean; until?: number } | undefined {
   if (
     entry.retentionClass !== 'memory' ||
     typeof entry.eventData?.agreement !== 'string' ||
-    (!selectedAgreementEvent(world, entry.eventType ?? '') &&
-      entry.eventData.personalAgreement !== true)
+    entry.eventData.personalAgreement !== true
   )
     return;
-  // The owning event/current-format validators check the complete terms. This
-  // selector reads only their shared lifecycle fields, never grants authority.
-  const value = JSON.parse(entry.eventData.agreement) as {
-    id: string;
-    family?: string;
-    phase?: string;
-    status?: string;
-    replyBy?: number;
-    expiresAt?: number;
-    endAt?: number;
-  };
-  const phase = value.phase ?? value.status;
+  const value = JSON.parse(entry.eventData.agreement) as
+    | PerceivedItemOffer
+    | PerceivedItemPresentation;
   return {
-    key: JSON.stringify([value.family ?? entry.eventType, value.id]),
-    open: phase !== 'ended',
-    ...(phase === 'pending'
-      ? { until: value.replyBy ?? value.expiresAt }
-      : value.endAt !== undefined
-        ? { until: value.endAt }
-        : {}),
+    key: JSON.stringify([value.family, value.id]),
+    open: value.status === 'pending',
+    ...(value.family === 'item-offer' && value.status === 'pending'
+      ? { until: value.expiresAt }
+      : {}),
   };
 }
 
@@ -56,7 +40,7 @@ export function retainedAgreementEvidence(world: WorldState, actorId: string): S
     latest = new Map<string, { id: string; open: boolean; until?: number }>();
   for (const entry of world.experience?.awareness[actorId] ?? []) {
     if (omitted.has(entry.eventId) || corrections?.[entry.eventId]) continue;
-    const metadata = personalAgreementMetadata(world, entry);
+    const metadata = personalAgreementMetadata(entry);
     if (metadata) latest.set(metadata.key, { ...metadata, id: entry.eventId });
   }
   return new Set(
@@ -72,18 +56,38 @@ interface PersonalTerms {
   createdAt: number;
   expiresAt: number;
 }
-export interface PerceivedMovementOuting extends PersonalTerms {
-  family: 'movement-outing';
-  kind: 'travel' | 'combat-help';
-  proposerId: string;
-  recipientId: string;
-  status: 'pending' | 'traveling' | 'helping' | 'ended';
-  destination: { label: string; point?: SurfacePoint };
-  purpose?: string;
-  ownArrived: boolean;
-  opponentId?: string;
-  cause?: OutingEndCause | 'own-ending';
+interface TradeDescription {
+  name: string;
+  description: string;
+  unitValue?: ItemDefinition['unitValue'];
 }
+
+interface PerceivedItemPresentation {
+  family: 'item-presentation';
+  status: 'ended';
+  id: string;
+  createdAt: number;
+  offererId: string;
+  recipientId: string;
+  offered: OfferLot[];
+  descriptions: { offered: TradeDescription[]; requested: [] };
+}
+
+function validTradeDescription(description: unknown): description is TradeDescription {
+  return (
+    hasRecordFields(description, ['name', 'description'], ['unitValue']) &&
+    typeof description.name === 'string' &&
+    typeof description.description === 'string' &&
+    (description.unitValue === undefined ||
+      (hasRecordFields(description.unitValue, ['unit', 'amount']) &&
+        isSafeRecordId(description.unitValue.unit) &&
+        typeof description.unitValue.amount === 'number' &&
+        Number.isFinite(description.unitValue.amount) &&
+        description.unitValue.amount >= 0 &&
+        description.unitValue.amount <= Number.MAX_SAFE_INTEGER))
+  );
+}
+
 export interface PerceivedItemOffer extends PersonalTerms {
   family: 'item-offer';
   offererId: string;
@@ -93,12 +97,11 @@ export interface PerceivedItemOffer extends PersonalTerms {
   constructionUse?: {
     terms: import('./construction-contributions.js').ConstructionContributionTerms;
   };
-  descriptions: {
-    offered: { name: string; description: string }[];
-    requested: { name: string; description: string }[];
-  };
+  descriptions: { offered: TradeDescription[]; requested: TradeDescription[] };
   status: 'pending' | 'ended';
   cause?: string;
+  lapsed?: true;
+  settlement?: { operation: string; items: string[] };
 }
 export function mutualSocialReception(
   world: WorldState,
@@ -115,31 +118,6 @@ export function mutualSocialReception(
     hearsEntity(world, first, second) &&
     hearsEntity(world, second, first)
   );
-}
-export function movementOutingSnapshot(
-  trip: MovementOuting,
-  actorId: string,
-  cause?: PerceivedMovementOuting['cause'],
-): PerceivedMovementOuting {
-  return {
-    family: 'movement-outing',
-    id: trip.id,
-    revision: trip.revision,
-    createdAt: trip.createdAt,
-    expiresAt: trip.expiresAt,
-    kind: trip.kind,
-    proposerId: trip.proposerId,
-    recipientId: trip.recipientId,
-    status: cause ? 'ended' : trip.status,
-    destination: {
-      label: trip.combat?.labels[actorId] ?? trip.destination.label,
-      ...(trip.kind === 'travel' ? { point: cloneValue(trip.destination.point) } : {}),
-    },
-    ...(trip.purpose ? { purpose: trip.purpose } : {}),
-    ownArrived: trip.arrived.includes(actorId),
-    ...(trip.kind === 'combat-help' ? { opponentId: trip.combat.opponentId } : {}),
-    ...(cause ? { cause } : {}),
-  };
 }
 export function itemOfferSnapshot(
   world: WorldState,
@@ -191,54 +169,47 @@ function validCommon(value: Record<string, unknown>): boolean {
 export function validatePersonalSocial(
   value: unknown,
   actorId: string,
-): asserts value is PerceivedMovementOuting | PerceivedItemOffer {
+): asserts value is PerceivedItemOffer | PerceivedItemPresentation {
   const fail = (): never => {
     throw new Error('Invalid personally received social terms.');
   };
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail();
   const record = value as Record<string, unknown>;
-  if (!validCommon(record)) fail();
-  if (record.family === 'movement-outing') {
+  if (record.family === 'item-presentation') {
     if (
-      !hasRecordFields(
-        record,
-        [
-          'family',
-          'id',
-          'revision',
-          'createdAt',
-          'expiresAt',
-          'kind',
-          'proposerId',
-          'recipientId',
-          'status',
-          'destination',
-          'ownArrived',
-        ],
-        ['purpose', 'opponentId', 'cause'],
-      ) ||
-      !isSafeRecordId(record.proposerId) ||
-      !isSafeRecordId(record.recipientId) ||
-      ![record.proposerId, record.recipientId].includes(actorId) ||
-      record.proposerId === record.recipientId ||
-      typeof record.kind !== 'string' ||
-      !['travel', 'combat-help'].includes(record.kind) ||
-      typeof record.status !== 'string' ||
-      !['pending', 'traveling', 'helping', 'ended'].includes(record.status) ||
-      typeof record.ownArrived !== 'boolean' ||
-      !hasRecordFields(record.destination, ['label'], record.kind === 'travel' ? ['point'] : []) ||
-      typeof record.destination.label !== 'string' ||
-      !record.destination.label.length ||
-      (record.kind === 'travel' &&
-        (!finitePoint(record.destination.point) ||
-          !isSafeRecordId((record.destination.point as SurfacePoint).surfaceId))) ||
-      (record.kind === 'combat-help' && !isSafeRecordId(record.opponentId)) ||
-      (record.purpose !== undefined && typeof record.purpose !== 'string') ||
-      (record.cause !== undefined && typeof record.cause !== 'string') ||
-      (record.status === 'ended') !== (record.cause !== undefined)
+      !hasRecordFields(record, [
+        'family',
+        'status',
+        'id',
+        'createdAt',
+        'offererId',
+        'recipientId',
+        'offered',
+        'descriptions',
+      ]) ||
+      record.status !== 'ended' ||
+      ![record.id, record.offererId, record.recipientId].every(isSafeRecordId) ||
+      ![record.offererId, record.recipientId].includes(actorId) ||
+      record.offererId === record.recipientId ||
+      typeof record.createdAt !== 'number' ||
+      !Number.isFinite(record.createdAt) ||
+      !Array.isArray(record.offered) ||
+      !record.offered.length ||
+      record.offered.length > STOCK_TRANSFER_LIMITS.movedLots ||
+      !record.offered.every(isOfferLot) ||
+      new Set(record.offered.map((lot) => lot.itemId)).size !== record.offered.length ||
+      !hasRecordFields(record.descriptions, ['offered', 'requested']) ||
+      !Array.isArray(record.descriptions.offered) ||
+      record.descriptions.offered.length !== record.offered.length ||
+      !record.descriptions.offered.every(validTradeDescription) ||
+      !Array.isArray(record.descriptions.requested) ||
+      record.descriptions.requested.length
     )
       fail();
-  } else if (record.family === 'item-offer') {
+    return;
+  }
+  if (!validCommon(record)) fail();
+  if (record.family === 'item-offer') {
     if (
       !hasRecordFields(
         record,
@@ -255,7 +226,7 @@ export function validatePersonalSocial(
           'descriptions',
           'status',
         ],
-        ['constructionUse', 'cause'],
+        ['constructionUse', 'cause', 'lapsed', 'settlement'],
       ) ||
       !isSafeRecordId(record.offererId) ||
       !isSafeRecordId(record.recipientId) ||
@@ -274,29 +245,29 @@ export function validatePersonalSocial(
       record.descriptions.offered.length !== record.offered.length ||
       !Array.isArray(record.descriptions.requested) ||
       record.descriptions.requested.length !== record.requested.length ||
+      !record.descriptions.offered.every(validTradeDescription) ||
+      !record.descriptions.requested.every(validTradeDescription) ||
       (record.cause !== undefined && typeof record.cause !== 'string') ||
       typeof record.status !== 'string' ||
       !['pending', 'ended'].includes(record.status) ||
       (record.status === 'ended') !== (typeof record.cause === 'string') ||
+      (record.lapsed !== undefined && (record.lapsed !== true || record.status !== 'ended')) ||
+      (record.settlement !== undefined &&
+        (record.cause !== 'offer-accepted' ||
+          !hasRecordFields(record.settlement, ['operation', 'items']) ||
+          !isSafeRecordId(record.settlement.operation) ||
+          !Array.isArray(record.settlement.items) ||
+          record.settlement.items.length !== record.offered.length + record.requested.length ||
+          !record.settlement.items.every(isSafeRecordId))) ||
       (record.constructionUse !== undefined &&
         (record.offered.length !== 1 ||
           !hasRecordFields(record.constructionUse, ['terms']) ||
           !validContributionTerms(record.constructionUse.terms)))
     )
       fail();
-    for (const description of Object.values(
-      record.descriptions as Record<string, unknown[]>,
-    ).flat())
-      if (
-        !hasRecordFields(description, ['name', 'description']) ||
-        typeof description.name !== 'string' ||
-        typeof description.description !== 'string'
-      )
-        fail();
   } else fail();
 }
 type Received = {
-  movement: PerceivedMovementOuting[];
   offers: PerceivedItemOffer[];
   disclosures: Map<string, Map<string, KnownTradeLot>>;
 };
@@ -314,7 +285,6 @@ function personallyReceived(world: WorldState, actorId: string): Received {
   if (cached && cached.forgotten === forgotten && cached.corrections === corrections)
     return cached.value;
   const omitted = new Set(forgotten ?? []),
-    movement = new Map<string, PerceivedMovementOuting>(),
     offers = new Map<string, PerceivedItemOffer>(),
     disclosures = new Map<string, Map<string, KnownTradeLot>>();
   for (const entry of entries) {
@@ -328,36 +298,27 @@ function personallyReceived(world: WorldState, actorId: string): Received {
       continue;
     const value: unknown = JSON.parse(entry.eventData.agreement);
     validatePersonalSocial(value, actorId);
-    if (value.family === 'movement-outing') movement.set(value.id, value);
-    else {
+    if (value.family === 'item-offer' && (offers.get(value.id)?.revision ?? 0) <= value.revision)
       offers.set(value.id, value);
-      const own = value.offererId === actorId,
-        holder = own ? value.recipientId : value.offererId,
-        lot = own ? value.requested : value.offered,
-        description = own ? value.descriptions.requested : value.descriptions.offered;
-      if (lot.length) {
-        let rows = disclosures.get(holder);
-        if (!rows) disclosures.set(holder, (rows = new Map()));
-        lot.forEach((item, index) => {
-          rows.delete(item.itemId);
-          rows.set(item.itemId, {
-            lot: item,
-            ...description[index]!,
-            disclosedAt: value.createdAt,
-          });
-        });
-      }
-    }
+    if (
+      value.recipientId !== actorId ||
+      !['item-offered', 'item-shown'].includes(entry.eventType ?? '')
+    )
+      continue;
+    let rows = disclosures.get(value.offererId);
+    if (!rows) disclosures.set(value.offererId, (rows = new Map()));
+    value.offered.forEach((item, index) => {
+      rows!.delete(item.itemId);
+      rows!.set(item.itemId, {
+        lot: item,
+        ...value.descriptions.offered[index]!,
+        disclosedAt: value.createdAt,
+      });
+    });
   }
-  const value = { movement: [...movement.values()], offers: [...offers.values()], disclosures };
+  const value = { offers: [...offers.values()], disclosures };
   if (immutable) received.set(entries, { forgotten, corrections, value });
   return value;
-}
-export function perceivedMovementOutings(
-  world: WorldState,
-  actorId: string,
-): PerceivedMovementOuting[] {
-  return personallyReceived(world, actorId).movement;
 }
 export function perceivedItemOffers(world: WorldState, actorId: string): PerceivedItemOffer[] {
   return personallyReceived(world, actorId).offers;

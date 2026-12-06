@@ -25,6 +25,12 @@ export const situationQuerySchema = z
       .strict(),
     z.object({ kind: z.literal('boundaries'), anchor: reference }).strict(),
     z
+      .object({ kind: z.literal('structural-impact'), target: reference })
+      .strict()
+      .describe(
+        'Ask only when considering a deliberate impact on one currently seen structure. Review the returned part and kept tool before choosing its actionId.',
+      ),
+    z
       .object({
         kind: z.literal('history'),
         subject: reference.nullable(),
@@ -33,6 +39,32 @@ export const situationQuerySchema = z
       })
       .strict(),
     z.object({ kind: z.literal('expand'), region: reference }).strict(),
+    z
+      .object({
+        kind: z.literal('trade-basket'),
+        partner: reference,
+        give: z
+          .array(
+            z
+              .object({
+                line: z.number().int().nonnegative(),
+                quantity: z.number().int().min(1),
+              })
+              .strict(),
+          )
+          .min(1),
+        receive: z
+          .array(
+            z
+              .object({
+                line: z.number().int().nonnegative(),
+                quantity: z.number().int().min(1),
+              })
+              .strict(),
+          )
+          .min(1),
+      })
+      .strict(),
   ])
   .describe(
     'near, separation and boundaries use supplied current-body references: Received situation bodies, returned query bodies, or References rows marked currentBody:true. expand uses a supplied broad-region reference. history and historical-spatial use supplied received-subject or current-body references. A communication-only person reference grants no current spatial position.',

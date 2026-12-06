@@ -198,6 +198,26 @@ impl EpisodeJournal {
         now: f64,
         previous: Option<&str>,
     ) -> Result<&'a str, ReceivedError> {
+        self.ensure_episode(state, observer, subject, sequence, now, previous)?;
+        state
+            .perception_episodes
+            .as_ref()
+            .and_then(|root| root.get(observer))
+            .and_then(|episodes| episodes.get(subject))
+            .map(String::as_str)
+            .ok_or_else(invalid)
+    }
+    /// Return true only when this acquisition starts a new episode. Restoring
+    /// a short gap rebinds its original episode and leaves a watch waiting.
+    pub(super) fn ensure_episode(
+        &mut self,
+        state: &mut ReceptionState,
+        observer: &str,
+        subject: &str,
+        sequence: u64,
+        now: f64,
+        previous: Option<&str>,
+    ) -> Result<bool, ReceivedError> {
         if !is_safe_record_id(observer)
             || !is_safe_record_id(subject)
             || !now.is_finite()
@@ -251,13 +271,8 @@ impl EpisodeJournal {
                 subject: subject.to_owned(),
                 prior: None,
             });
+            return Ok(previous.is_none());
         }
-        state
-            .perception_episodes
-            .as_ref()
-            .and_then(|root| root.get(observer))
-            .and_then(|episodes| episodes.get(subject))
-            .map(String::as_str)
-            .ok_or_else(invalid)
+        Ok(false)
     }
 }

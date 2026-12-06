@@ -1137,16 +1137,6 @@ impl EventCursor {
                 }
                 if event.scope != Some(EventScope::System) {
                     crate::worlds::base_appraisals::appraise_event(core, event, budget)?;
-                    if let Some(words) = self.words.as_ref() {
-                        crate::worlds::base_promises::record_spoken_promise(
-                            core, event, words, budget,
-                        )?;
-                    }
-                    crate::experience::advance_commitments(
-                        core,
-                        std::slice::from_ref(event),
-                        budget,
-                    )?;
                 }
                 let completed = CompletedOccurrence {
                     event_id: event.id.clone(),
@@ -1155,7 +1145,7 @@ impl EventCursor {
                 };
                 core.complete_occurrence(&completed)?;
                 // Source's automatic 128-entry flush follows recordEvent's
-                // entire causal work, including obligation consequences.
+                // entire causal work.
                 if let EventAccountPlacement::Encounter(batch) = &self.account_placement {
                     if core.journal.encounters.due(batch)? {
                         flush_encounter_batch(core, batch, budget)?;

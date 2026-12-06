@@ -18,6 +18,9 @@ mod bodies;
 mod boundaries;
 mod history;
 mod regions;
+mod trade;
+mod impact;
+pub(super) use impact::prepare_impact;
 use bodies::{BodyPage, BodyQueryRead};
 pub(super) use history::HistoryReads;
 pub(super) use regions::Regions;
@@ -74,14 +77,29 @@ enum QueryResult<'a> {
     Boundaries(boundaries::Boundaries),
     History(history::HistoryPage),
     HistoricalSpatial(history::spatial::Page),
+    TradeBasket(trade::TradeBasket),
+    StructuralImpact(impact::ImpactOptions),
 }
 
 #[derive(Serialize)]
 struct Separation {
     #[serde(flatten)]
-    measurement: RuntimeNpcSeparation,
+    measurement: PresentedSeparation,
     #[serde(skip_serializing_if = "Vec::is_empty", serialize_with = "citations")]
     support: Vec<(usize, String)>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "kebab-case")]
+enum PresentedSeparation {
+    Unavailable,
+    Complete {
+        at: super::prepare::PresentedTime,
+        lower: f64,
+        upper: f64,
+        #[serde(rename = "decreaseLower", skip_serializing_if = "Option::is_none")]
+        decrease: Option<f64>,
+    },
 }
 
 fn citations<S: serde::Serializer>(support: &[(usize, String)], out: S) -> Result<S::Ok, S::Error> {
@@ -93,9 +111,18 @@ fn citations<S: serde::Serializer>(support: &[(usize, String)], out: S) -> Resul
 }
 
 impl Separation {
-    fn prepare(evidence: RuntimeNpcSeparationEvidence, reference_scope: &str) -> Self {
+    fn prepare(evidence: RuntimeNpcSeparationEvidence, reference_scope: &str, original: &RuntimeNpcRead) -> Self {
+        let measurement = match evidence.measurement {
+            RuntimeNpcSeparation::Unavailable => PresentedSeparation::Unavailable,
+            RuntimeNpcSeparation::Complete { at, lower, upper, decrease } => PresentedSeparation::Complete {
+                at: super::prepare::presented_time(original, at),
+                lower,
+                upper,
+                decrease,
+            },
+        };
         Self {
-            measurement: evidence.measurement,
+            measurement,
             support: support(evidence.supporting_facets, reference_scope),
         }
     }
@@ -134,17 +161,37 @@ fn support<const N: usize>(facets: [Option<usize>; N], scope: &str) -> Vec<(usiz
 impl Answers<'_> {
     /// Only results kept under the installed byte limit enter the final
     /// disclosure ticket. Each reference owns the original facet ordinal.
-    pub(super) fn bind(&self, binding: &mut RuntimeNpcBindingRequest) -> Result<(), CallFailure> {
-        for answer in &self.results {
-            match &answer.result {
+    pub(super) fn bind(self, binding: &mut RuntimeNpcBindingRequest, current: &mut RuntimeNpcRead) -> Result<(), CallFailure> {
+        for answer in self.results {
+            match answer.result {
                 QueryResult::Separation(result) => result.bind(binding)?,
                 QueryResult::Bodies(result) => result.bind(binding)?,
                 QueryResult::Boundaries(result) => result.bind(binding)?,
                 QueryResult::History(result) => result.bind(binding)?,
                 QueryResult::HistoricalSpatial(result) => result.bind(binding)?,
+                QueryResult::TradeBasket(result) => {
+                    if let Some(draft) = result.draft {
+                        binding.bind_trade_basket(current, draft).map_err(super::prepare::packet_failure)?;
+                    }
+                }
+                QueryResult::StructuralImpact(result) => result.bind(binding, current)?,
             }
         }
         Ok(())
+    }
+
+    pub(super) fn detail_actions(&self) -> impl Iterator<Item = &str> {
+        self.results.iter().flat_map(|answer| {
+            let trade = match &answer.result {
+                QueryResult::TradeBasket(result) => result.draft.as_ref().map(|draft| draft.action_id()),
+                _ => None,
+            };
+            let impact = match &answer.result {
+                QueryResult::StructuralImpact(result) => Some(result.actions()),
+                _ => None,
+            };
+            trade.into_iter().chain(impact.into_iter().flatten())
+        })
     }
 
     pub(super) fn added_references(&self) -> impl Iterator<Item = &str> {
@@ -197,30 +244,17 @@ impl Answers<'_> {
 
     pub(super) fn extend_references(
         &self,
-        entities: &[String],
-        physical: &[String],
+        groups: [&[String]; 3],
         budget: &ByteBudget,
-    ) -> Result<([Vec<String>; 2], ByteReservation), CallFailure> {
-        let size = |len: usize| len.checked_add(size_of::<String>());
-        let mut bytes = 0_usize;
-        for value in entities
-            .iter()
-            .chain(physical)
-            .map(String::as_str)
-            .chain(self.added_references())
-        {
-            bytes = bytes
-                .checked_add(size(value.len()).ok_or_else(capacity)?)
-                .ok_or_else(capacity)?;
-        }
+    ) -> Result<([Vec<String>; 3], ByteReservation), CallFailure> {
+        let copy_bytes = |sum: usize, value: &str| {
+            sum.checked_add(size_of::<String>())?.checked_add(value.len())
+        };
         let add = self.added_references().count();
-        // Both schema sets may issue the same newly disclosed physical alias.
-        bytes = bytes
-            .checked_add(
-                add.checked_mul(size_of::<String>() + 24)
-                    .ok_or_else(capacity)?,
-            )
-            .ok_or_else(capacity)?;
+        let added_bytes = self.added_references().try_fold(0, copy_bytes)
+            .and_then(|bytes| bytes.checked_mul(groups.len())).ok_or_else(capacity)?;
+        let bytes = groups.iter().flat_map(|group| group.iter())
+            .try_fold(added_bytes, |sum, value| copy_bytes(sum, value)).ok_or_else(capacity)?;
         let custody = budget.reserve(bytes).map_err(super::response_capacity)?;
         let extend = |original: &[String]| -> Result<Vec<String>, CallFailure> {
             let mut result = Vec::new();
@@ -235,7 +269,8 @@ impl Answers<'_> {
             }
             Ok(result)
         };
-        Ok(([extend(entities)?, extend(physical)?], custody))
+        let [entities, physical, attention] = groups;
+        Ok(([extend(entities)?, extend(physical)?, extend(attention)?], custody))
     }
 }
 
@@ -250,6 +285,7 @@ pub(super) fn answer<'a>(
     frame: &super::prepare::ReceivedFrame,
     regions: Option<&Regions>,
     historical: &HistoryReads,
+    mut impact: Option<(usize, impact::ImpactOptions)>,
 ) -> Result<Answers<'a>, CallFailure> {
     if questions.len() as u64 > policy.maximum_queries {
         return Err(CallFailure::Invalid);
@@ -279,7 +315,7 @@ pub(super) fn answer<'a>(
     let encoded_size = |answers: &Answers<'_>| {
         openlegend_simulation::encoding::json_record_len(answers).map_err(|_| CallFailure::Invalid)
     };
-    for query in questions {
+    for (index, query) in questions.iter().enumerate() {
         let fields = query.as_object().ok_or(CallFailure::Invalid)?;
         let field = |id| {
             fields
@@ -291,6 +327,7 @@ pub(super) fn answer<'a>(
             "separation" => QueryResult::Separation(Separation::prepare(
                 binding.received_separation(original, current, field("first")?, field("second")?),
                 reference_scope,
+                original,
             )),
             "near" => QueryResult::Bodies(
                 bodies.near(
@@ -330,6 +367,16 @@ pub(super) fn answer<'a>(
                 reference_scope,
                 frame,
             )?),
+            "structural-impact" => {
+                let mut options = if impact.as_ref().is_some_and(|(selected, _)| *selected == index) {
+                    impact.take().ok_or(CallFailure::Invalid)?.1
+                } else { impact::ImpactOptions::default() };
+                options.limit(&mut remaining);
+                QueryResult::StructuralImpact(options)
+            }
+            "trade-basket" => QueryResult::TradeBasket(trade::answer(
+                query, index, binding, original, current, &mut remaining, budget,
+            )?),
             _ => return Err(CallFailure::Stale("situation-query-family-unavailable")),
         };
         answers.visited = policy.query_visits - remaining;
@@ -341,6 +388,7 @@ pub(super) fn answer<'a>(
                 Some(QueryResult::Boundaries(last)) => last.trim(excess)?,
                 Some(QueryResult::History(last)) => last.trim(excess),
                 Some(QueryResult::HistoricalSpatial(last)) => last.trim(excess)?,
+                Some(QueryResult::StructuralImpact(last)) => last.trim(excess)?,
                 _ => excess,
             };
             if excess != 0 {

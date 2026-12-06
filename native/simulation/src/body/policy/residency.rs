@@ -15,7 +15,8 @@ heap_record!(BodyPolicy {
     remains,
     consumption,
     carrying_concern,
-    background_thinking
+    background_thinking,
+    nourishment_profiles
 });
 heap_record!(LethalReviewPolicy {
     target_controllers,

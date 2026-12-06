@@ -73,15 +73,8 @@ impl<'a> PickupRead<'a> {
     fn observed_name(&self, lot: &GroundLot<'_>) -> Option<&'a JsText> {
         self.observed
             .iter()
-            .find(|fact| Self::same_lot(fact, lot))
+            .find(|fact| lot.matches_observation(fact))
             .map(|fact| &fact.name)
-    }
-
-    fn same_lot(fact: &ObservedPileItem, lot: &GroundLot<'_>) -> bool {
-        fact.portable
-            && fact.id == lot.entity.id
-            && fact.definition_id == lot.definition.pin.id
-            && fact.quantity == lot.lot.quantity as f64
     }
 
     fn inspected_members(&self) -> impl Iterator<Item = (&'a String, &'a JsText)> {
@@ -98,10 +91,11 @@ impl<'a> PickupRead<'a> {
             name,
             quantity: lot.lot.quantity,
             partial_limit: lot.partial_limit(),
+            claim_revision: crate::property::disclosed_claim(lot.entity, &self.actor.id, false),
         };
         let observed = self.observed.iter().filter_map(move |fact| {
             let lot = pickup_lot(self.state, self.pile, &fact.id)?;
-            Self::same_lot(fact, &lot).then(|| named_lot(lot, &fact.name))
+            lot.matches_observation(fact).then(|| named_lot(lot, &fact.name))
         });
         let inspected = self.inspected_members().filter_map(move |(id, name)| {
             let lot = pickup_lot(self.state, self.pile, id)?;
@@ -132,7 +126,14 @@ impl<'a> PickupRead<'a> {
                     .any(|fact| fact.portable && fact.id == id)
                     || self.inspected_members().any(|(known, _)| known == id));
         }
-        self.allows_all(self.lots().count())
+        let mut available = 0;
+        for lot in self.lots() {
+            if lot.claim_revision.is_some() {
+                return false;
+            }
+            available += 1;
+        }
+        self.allows_all(available)
     }
 
     pub(super) fn render<T>(
@@ -165,7 +166,8 @@ impl<'a> PickupRead<'a> {
             label: &policy.pickup_label,
             all_label: &policy.pickup_all_label,
             all_description: &policy.pickup_all_description,
-            all_available: items.len() > 1 && self.allows_all(items.len()),
+            all_available: items.len() > 1 && items.iter().all(|lot| lot.claim_revision.is_none())
+                && self.allows_all(items.len()),
             reason,
             items: &items,
             sequence: self.state.physical.header.sequence,

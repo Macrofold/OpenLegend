@@ -6,7 +6,8 @@ use super::read::admitted_query;
 use super::{PrefixProjection, Store, StoreError, StoreResult, ordinal, sql_ordinal};
 use openlegend_simulation::assembly::gate::AssetGrant;
 use openlegend_simulation::construction_gather::{
-    CompletedHearth, ConstructionEffect, GatheredMaterial, MaterialGrant, MaterialGrants, material_origin_limit,
+    CompletedExposure, CompletedHearth, ConstructionEffect, ConstructionScope, GatheredMaterial, MaterialGrant,
+    MaterialGrants, RetiredExposure, StructuralExposurePolicy, material_origin_limit, structural_exposure_id,
 };
 use openlegend_simulation::encoding::{json_record, sha256_hex};
 use openlegend_simulation::host::ByteReservation;
@@ -22,7 +23,89 @@ const SELECT: &str = "SELECT id,revision,payload FROM auth_construction_grants \
 const LOCK: &str = "SELECT id,revision,payload FROM auth_construction_grants \
     WHERE world_id=$1 AND payload::jsonb->>'actorId'=ANY($2) ORDER BY id FOR UPDATE";
 
+pub(super) fn policy_key(world: &str) -> String {
+    format!("integration:construction-scope:{world}")
+}
+
+pub(super) fn exposure_key(world: &str) -> String {
+    format!("integration:structural-exposure:{world}")
+}
+
+async fn exposure_in(
+    tx: &Transaction<'_>, store: &Store, world: &str, lock: bool,
+) -> StoreResult<Option<StructuralExposurePolicy>> {
+    let key = exposure_key(world);
+    let sql = if lock { "SELECT value FROM meta WHERE key=$1 FOR SHARE" }
+        else { "SELECT value FROM meta WHERE key=$1" };
+    let (_wire, rows) = admitted_query(tx, sql, &[&key], &store.budget).await?;
+    let [row] = rows.as_slice() else { return Err(StoreError::InvalidRecord); };
+    let payload: &str = row.try_get(0)?;
+    let bytes = SqlCell::json_decode_bound(payload).ok_or(StoreError::InvalidRecord)?;
+    let _decode = store.budget.reserve(bytes).map_err(|_| StoreError::Capacity)?;
+    let policy: Option<StructuralExposurePolicy> = serde_json::from_str(payload).map_err(|_| StoreError::InvalidRecord)?;
+    if policy.as_ref().is_some_and(|policy| !policy.valid()) { return Err(StoreError::InvalidRecord); }
+    Ok(policy)
+}
+
+async fn scope_in(tx: &Transaction<'_>, world: &str) -> StoreResult<ConstructionScope> {
+    let row = tx.query_opt("SELECT value FROM meta WHERE key=$1", &[&policy_key(world)]).await?;
+    let body: String = row.ok_or(StoreError::InvalidRecord)?.try_get(0)?;
+    serde_json::from_str(&body).map_err(|_| StoreError::InvalidRecord)
+}
+
 impl Store {
+    /// Cache the approved ordinary selection without reading character
+    /// grants or the existing asset registry during each gameplay choice.
+    pub(crate) async fn opening_construction(
+        self: &Arc<Self>, world: &str,
+    ) -> StoreResult<(ConstructionScope, Option<Arc<MaterialGrants>>)> {
+        let store = Arc::clone(self);
+        let world = world.to_owned();
+        self.read_operational(move |tx| Box::pin(async move {
+            let scope = scope_in(tx, &world).await?;
+            if scope != ConstructionScope::Ordinary { return Ok((scope, None)); }
+            let exposure = exposure_in(tx, &store, &world, false).await?;
+            let bytes = exposure.as_ref().map_or(Some(0), StructuralExposurePolicy::storage_bytes)
+                .and_then(|bytes| bytes.checked_add(size_of::<MaterialGrants>() + 2 * size_of::<usize>()))
+                .ok_or(StoreError::Capacity)?;
+            let funding = store.budget.reserve(bytes).map_err(|_| StoreError::Capacity)?;
+            let materials = MaterialGrants::from_funded(scope, exposure, Vec::new(), None, funding)
+                .map_err(|_| StoreError::Capacity)?;
+            Ok((scope, Some(Arc::new(materials))))
+        })).await
+    }
+
+    /// Copy approved structural authority in the same pinned read as a Lab
+    /// snapshot. Builder grants and separate gate use remain in the source.
+    pub(crate) async fn lab_structural_exposure(
+        &self, tx: &Transaction<'_>, world: &str,
+    ) -> StoreResult<(Option<StructuralExposurePolicy>, Option<StructuralAssetCopy>)> {
+        let Some(policy) = exposure_in(tx, self, world, false).await? else { return Ok((None, None)); };
+        let (_wire, rows) = admitted_query(tx,
+            "SELECT id,revision,payload FROM auth_camp_asset_grants
+             WHERE world_id=$1 AND payload::jsonb->>'kind'='structural-impact' ORDER BY id",
+            &[&world], &self.budget).await?;
+        let mut custody = self.budget.reserve(rows.len().checked_mul(size_of::<AssetGrant>())
+            .ok_or(StoreError::Capacity)?).map_err(|_| StoreError::Capacity)?;
+        let mut grants = Vec::with_capacity(rows.len());
+        for row in rows {
+            let (grant, funding) = decode_asset(self, world, &row)?;
+            custody.merge(funding).map_err(|_| StoreError::Capacity)?;
+            grants.push(grant);
+        }
+        Ok((Some(policy), Some(StructuralAssetCopy { grants, _custody: custody })))
+    }
+
+    pub(crate) async fn install_lab_structural_assets(
+        &self, tx: &Transaction<'_>, world: &str, copy: &StructuralAssetCopy,
+    ) -> StoreResult<()> {
+        for grant in &copy.grants {
+            if !grant.is_current(world, &grant.id, grant.revision) { return Err(StoreError::InvalidRecord); }
+            write_asset(self, tx, world, grant, 0).await?;
+        }
+        Ok(())
+    }
+
     pub(crate) async fn construction_materials(
         self: &Arc<Self>,
         world: &str,
@@ -76,27 +159,37 @@ impl Store {
     async fn read_construction(
         &self, tx: &Transaction<'_>, world: &str, actor: Option<&str>, assembly: Option<&str>,
     ) -> StoreResult<Arc<MaterialGrants>> {
-        let (grants, mut custody) = if assembly.is_some() {
+        let scope = scope_in(tx, world).await?;
+        let exposure = exposure_in(tx, self, world, false).await?;
+        let (grants, mut custody) = if scope == ConstructionScope::Ordinary || assembly.is_some() {
             (Vec::new(), self.budget.reserve(size_of::<MaterialGrants>() + 2 * size_of::<usize>())
                 .map_err(|_| StoreError::Capacity)?)
         } else {
             let (_wire, rows) = admitted_query(tx, SELECT, &[&world, &actor], &self.budget).await?;
             decode(self, world, &rows)?
         };
-        let mut assets = Vec::new();
-        if actor.is_none() {
+        let assets = if actor.is_none() {
+            let mut assets = Vec::new();
+            let kind = (scope == ConstructionScope::Ordinary).then_some("structural-impact");
             let (_wire, rows) = admitted_query(tx,
                 "SELECT id,revision,payload FROM auth_camp_asset_grants
-                 WHERE world_id=$1 AND ($2::text IS NULL OR payload::jsonb->>'assemblyId'=$2) ORDER BY id",
-                &[&world, &assembly], &self.budget).await?;
+                 WHERE world_id=$1 AND ($2::text IS NULL OR payload::jsonb->>'assemblyId'=$2)
+                   AND ($3::text IS NULL OR payload::jsonb->>'kind'=$3) ORDER BY id",
+                &[&world, &assembly, &kind], &self.budget).await?;
             for row in rows {
                 let (grant, funding) = decode_asset(self, world, &row)?;
                 custody.merge(funding).map_err(|_| StoreError::Capacity)?;
                 assets.try_reserve_exact(1).map_err(|_| StoreError::Capacity)?;
                 assets.push(grant);
             }
-        }
-        Ok(Arc::new(MaterialGrants::from_funded(grants, assets, custody)
+            Some(assets)
+        } else {
+            None
+        };
+        let scope_bytes = exposure.as_ref().map_or(Some(0), StructuralExposurePolicy::storage_bytes)
+            .and_then(|bytes| bytes.checked_add(custody.bytes())).ok_or(StoreError::Capacity)?;
+        custody.resize(scope_bytes).map_err(|_| StoreError::Capacity)?;
+        Ok(Arc::new(MaterialGrants::from_funded(scope, exposure, grants, assets, custody)
             .map_err(|_| StoreError::Capacity)?))
     }
 }
@@ -154,6 +247,36 @@ fn decode_asset(
     Ok((grant, custody))
 }
 
+async fn write_asset(
+    store: &Store, tx: &Transaction<'_>, world: &str, grant: &AssetGrant, previous: u64,
+) -> StoreResult<()> {
+    let bytes = openlegend_simulation::encoding::json_record_len(grant)
+        .map_err(|_| StoreError::InvalidRecord)?;
+    let _payload_custody = store.budget.reserve(bytes).map_err(|_| StoreError::Capacity)?;
+    let payload = json_record(grant).map_err(|_| StoreError::InvalidRecord)?;
+    let revision = sql_ordinal(grant.revision)?;
+    let changed = if previous == 0 {
+        tx.execute(
+            "INSERT INTO auth_camp_asset_grants(world_id,id,revision,payload)
+             VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+            &[&world, &grant.id, &revision, &payload],
+        ).await?
+    } else {
+        tx.execute(
+            "UPDATE auth_camp_asset_grants SET revision=$4, payload=$5
+             WHERE world_id=$1 AND id=$2 AND revision=$3",
+            &[&world, &grant.id, &sql_ordinal(previous)?, &revision, &payload],
+        ).await?
+    };
+    if changed == 1 { Ok(()) } else { Err(StoreError::StaleCut) }
+}
+
+
+pub(crate) struct StructuralAssetCopy {
+    grants: Vec<AssetGrant>,
+    _custody: ByteReservation,
+}
+
 pub(crate) struct MaterialGatherProjection<'a, P> {
     pub(crate) store: &'a Store,
     pub(crate) gameplay: P,
@@ -198,7 +321,78 @@ impl<P> MaterialGatherProjection<'_, P> {
         Ok(())
     }
 
+    async fn apply_asset_effect(
+        &self, tx: &Transaction<'_>, world: &str, effect: &ConstructionEffect,
+        policy: Option<&StructuralExposurePolicy>,
+    ) -> StoreResult<()> {
+        match effect {
+            ConstructionEffect::Gate(fact) =>
+                self.lock_gate_grant(tx, world, &fact.grant.id, fact.grant.revision).await,
+            ConstructionEffect::Expose(fact) => self.publish_exposure(tx, world, fact, policy).await,
+            ConstructionEffect::RetireExposure(fact) => self.retire_exposure(tx, world, fact).await,
+            _ => Err(StoreError::InvalidRecord),
+        }
+    }
+
+    async fn locked_asset(
+        &self, tx: &Transaction<'_>, world: &str, id: &str,
+    ) -> StoreResult<Option<(AssetGrant, ByteReservation)>> {
+        let (_wire, rows) = admitted_query(tx,
+            "SELECT id,revision,payload FROM auth_camp_asset_grants WHERE world_id=$1 AND id=$2 FOR UPDATE",
+            &[&world, &id], &self.store.budget).await?;
+        rows.first().map(|row| decode_asset(self.store, world, row)).transpose()
+    }
+
+    async fn publish_exposure(
+        &self, tx: &Transaction<'_>, world: &str, fact: &CompletedExposure,
+        policy: Option<&StructuralExposurePolicy>,
+    ) -> StoreResult<()> {
+        if !policy.is_some_and(|policy| *policy == fact.policy && policy.covers(&fact.footprint)) {
+            return Err(StoreError::StaleCut);
+        }
+        let id = structural_exposure_id(&fact.asset.item_id);
+        let current = self.locked_asset(tx, world, &id).await?;
+        let previous = current.as_ref().map(|(grant, _)| grant);
+        if previous.is_some_and(|grant| grant.same_publication(fact)) {
+            return Ok(());
+        }
+        let bytes = AssetGrant::publication_bytes(world, &id, fact).ok_or(StoreError::Capacity)?;
+        let _grant_custody = self.store.budget.reserve(bytes).map_err(|_| StoreError::Capacity)?;
+        let revision = previous.map_or(0, |grant| grant.revision);
+        let next_revision = revision.checked_add(1).ok_or(StoreError::InvalidRecord)?;
+        let grant = AssetGrant::published_structural(world, next_revision, fact, previous)
+            .filter(|grant| grant.is_current(world, &id, next_revision)).ok_or(StoreError::StaleCut)?;
+        write_asset(self.store, tx, world, &grant, revision).await
+    }
+
+    async fn retire_exposure(
+        &self, tx: &Transaction<'_>, world: &str, fact: &RetiredExposure,
+    ) -> StoreResult<()> {
+        let id = structural_exposure_id(&fact.item_id);
+        let Some((mut grant, _custody)) = self.locked_asset(tx, world, &id).await? else {
+            return Ok(());
+        };
+        let previous = grant.revision;
+        if !grant.retire_exposed_asset(&fact.root_id, &fact.item_id) {
+            return Err(StoreError::StaleCut);
+        }
+        write_asset(self.store, tx, world, &grant, previous).await
+    }
+
     async fn apply_material_grants(&self, tx: &Transaction<'_>, world: &str) -> StoreResult<()> {
+        let exposure = if self.acquisitions.iter().any(|effect|
+            matches!(effect.as_ref(), ConstructionEffect::Expose(_)))
+        {
+            exposure_in(tx, self.store, world, true).await?
+        } else { None };
+        if !self.acquisitions.iter().any(|effect|
+            matches!(effect.as_ref(), ConstructionEffect::Gather(_) | ConstructionEffect::Hearth(_)))
+        {
+            for effect in self.acquisitions {
+                self.apply_asset_effect(tx, world, effect, exposure.as_ref()).await?;
+            }
+            return Ok(());
+        }
         let mut work = self
             .store
             .budget
@@ -229,7 +423,8 @@ impl<P> MaterialGatherProjection<'_, P> {
         let mut actors: Vec<&str> = self
             .acquisitions
             .iter()
-            .map(|fact| fact.actor_id())
+            .filter(|effect| matches!(effect.as_ref(), ConstructionEffect::Gather(_) | ConstructionEffect::Hearth(_)))
+            .map(|effect| effect.actor_id())
             .collect();
         actors.sort_unstable();
         actors.dedup();
@@ -241,12 +436,12 @@ impl<P> MaterialGatherProjection<'_, P> {
         for effect in self.acquisitions {
             let fact = match effect.as_ref() {
                 ConstructionEffect::Gather(fact) => fact,
-                ConstructionEffect::Gate(fact) => {
-                    self.lock_gate_grant(tx, world, &fact.grant.id, fact.grant.revision).await?;
-                    continue;
-                }
                 ConstructionEffect::Hearth(fact) => {
                     self.record_hearth(tx, world, &timeline, fact, &grants).await?;
+                    continue;
+                }
+                asset => {
+                    self.apply_asset_effect(tx, world, asset, exposure.as_ref()).await?;
                     continue;
                 }
             };

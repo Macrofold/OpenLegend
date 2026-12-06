@@ -1074,6 +1074,7 @@ export function commitBoundaryFailure(world: WorldState, rootId: string, changed
     }
     delete component.parts[id];
   }
+  component.loweredIds = [...(component.loweredIds ?? []), ...lowered, ...outputs];
   for (const [id, section] of Object.entries(component.sections))
     if (removed.has(section.kind === 'gate' ? section.gateId : section.panelId))
       delete component.sections[id];
@@ -1650,6 +1651,9 @@ export function commitBoundaryParts(
       if (removed.has(joint.partId) || removed.has(joint.supportId) || removed.has(joint.bindingId))
         delete component.joints[id];
     if (phase.operation === 'remove-boundary-gate') delete component.gates[phase.itemId];
+    const remainingLowered = component.loweredIds?.filter((id) => !removed.has(id));
+    if (remainingLowered?.length) component.loweredIds = remainingLowered;
+    else delete component.loweredIds;
     component.revision++;
     if (phase.operation !== 'reclaim-lowered')
       world.assemblyGeometryRevision = (world.assemblyGeometryRevision ?? 0) + 1;

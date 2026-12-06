@@ -8,9 +8,10 @@ use std::collections::BTreeSet;
 impl PhysicalJournal {
     pub(crate) fn queue_gift_reviews(
         &mut self,
-        state: &mut PhysicalState,
-        inventory: &crate::install::Inventory,
+        world: &mut SimulationState,
     ) -> Result<(), ExecutionError> {
+        let state = &world.physical;
+        let inventory = &world.inventory;
         let through = self.undo.len();
         if through == self.gift_review_through || state.gifts.is_empty() {
             self.gift_review_through = through;
@@ -19,7 +20,7 @@ impl PhysicalJournal {
         let mut requested = BTreeSet::<String>::new();
         let mut scratch = None::<ByteReservation>;
         let mut select = |id: &str| -> Result<(), ExecutionError> {
-            if requested.contains(id) || !state.gifts.can_queue_review(id) {
+            if requested.contains(id) || state.gifts.get(id).is_none_or(|offer| offer.lapsed) {
                 return Ok(());
             }
             let bound = crate::host::retained_size::tree_node_bound::<String, ()>()
@@ -43,9 +44,11 @@ impl PhysicalJournal {
             .get(self.gift_review_through..through)
             .ok_or(ExecutionError::Invariant)?
         {
-            let lot = match undo {
-                Undo::Inventory(edit) if edit.edited_item() || edit.changed_placement() => {
-                    if let Some(item) = state.entities.resolve(edit.child) {
+            match undo {
+                Undo::Inventory(edit) => {
+                    if (edit.edited_item() || edit.changed_placement())
+                        && let Some(item) = state.entities.resolve(edit.child)
+                    {
                         select_changed_stock(
                             state,
                             inventory,
@@ -54,15 +57,15 @@ impl PhysicalJournal {
                             &mut select,
                         )?;
                     }
-                    None
+                    // Owned debits record their enclosing bags here, including
+                    // the ancestors of a consumed lot inside another bag.
+                    for (handle, _) in edit.changed_contents() {
+                        select_changed_contents(state, handle, &mut select)?;
+                    }
                 }
-                Undo::InventoryAvailability(summary) => state
-                    .entities
-                    .resolve(summary.handle)
-                    .filter(|entity| entity.container.is_some())
-                    .map(|entity| entity.id.as_str()),
-                Undo::ItemHoldAdded { id, .. } => state.holds.get(id).map(|hold| hold.item_id()),
-                Undo::ItemHoldEnded { hold, .. } => Some(hold.item_id()),
+                Undo::InventoryAvailability(summary) => {
+                    select_changed_contents(state, summary.handle, &mut select)?;
+                }
                 Undo::Placement { entity, .. } => {
                     if let Some(item) = state
                         .entities
@@ -71,21 +74,16 @@ impl PhysicalJournal {
                     {
                         select_changed_stock(state, inventory, item, true, &mut select)?;
                     }
-                    None
                 }
-                _ => None,
-            };
-            if let Some(offer) = lot.and_then(|id| state.gifts.for_item(id)) {
-                select(&offer.id)?;
+                _ => {}
             }
             let participant = match undo {
                 Undo::Participation { entity, .. }
                 | Undo::RestoreActor { entity, .. }
                 | Undo::BodyRevision { entity, .. }
-                | Undo::BodyLifecycle { entity, .. }
-                | Undo::FinalBlowApprovals { entity, .. }
-                | Undo::Action { entity, .. } => Some(*entity),
-                Undo::Episode(episode) => Some(episode.entity),
+                | Undo::BodyLifecycle { entity, .. } => Some(*entity),
+                // Temporary holds and activity state are checked at settlement.
+                // Neither can revoke a standing offer's custody or participant life.
                 _ => None,
             };
             if let Some(actor) = participant.and_then(|handle| state.entities.resolve(handle)) {
@@ -95,12 +93,36 @@ impl PhysicalJournal {
             }
         }
         for id in requested {
-            self.reserve(size_of::<Undo>() + id.len())?;
-            self.undo.push(Undo::Gift(state.gifts.queue_review(id)?));
+            let Some(offer) = world.physical.gifts.get(&id) else {
+                continue;
+            };
+            if crate::handover::trade_offer_still_held(world, offer) {
+                continue;
+            }
+            self.reserve(2 * (size_of::<Undo>() + id.len()))?;
+            let _copy = self.budget.reserve(crate::handover::GiftState::record_bytes(offer).ok_or(ExecutionError::Capacity)?)?;
+            let mut lapsed = offer.clone();
+            lapsed.lapsed = true;
+            let gifts = &mut world.physical.gifts;
+            self.undo.push(Undo::Gift(gifts.replace(lapsed, &self.budget)?));
+            self.undo.push(Undo::Gift(gifts.queue_review(id)?));
         }
         self.gift_review_through = self.undo.len();
         Ok(())
     }
+}
+
+fn select_changed_contents(
+    state: &PhysicalState,
+    handle: crate::state::EntityHandle,
+    select: &mut impl FnMut(&str) -> Result<(), ExecutionError>,
+) -> Result<(), ExecutionError> {
+    if let Some(bag) = state.entities.resolve(handle).filter(|entity| entity.container.is_some()) {
+        for id in state.gifts.for_item(&bag.id) {
+            select(id)?;
+        }
+    }
+    Ok(())
 }
 
 fn select_changed_stock(
@@ -110,8 +132,8 @@ fn select_changed_stock(
     moved: bool,
     select: &mut impl FnMut(&str) -> Result<(), ExecutionError>,
 ) -> Result<(), ExecutionError> {
-    if let Some(offer) = state.gifts.for_item(&item.id) {
-        select(&offer.id)?;
+    for id in state.gifts.for_item(&item.id) {
+        select(id)?;
     }
     if moved && item.container.is_some() {
         // A child's own placement row can stay the same while its enclosing
@@ -127,7 +149,7 @@ impl CoreMutation<'_> {
     pub(crate) fn queue_gift_reviews(&mut self) -> Result<(), ExecutionError> {
         self.journal
             .physical
-            .queue_gift_reviews(&mut self.state.physical, &self.state.inventory)
+            .queue_gift_reviews(self.state)
     }
 
     pub(crate) fn take_gift_review(&mut self, id: &str) -> Result<bool, ExecutionError> {

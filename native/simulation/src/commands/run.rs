@@ -37,9 +37,10 @@ mod coaching;
 mod respawn;
 mod follow;
 mod hearth;
+mod construction;
 mod gate;
+mod impact;
 pub(crate) use gate::handle_ray as gate_handle_ray;
-mod travel;
 mod typed_plan;
 mod manufacture;
 mod equipment;
@@ -78,11 +79,9 @@ pub(crate) enum CommandAnswer {
     Personal(AcquiredActivityResult),
     EvidenceEnded(crate::reception::EndedCurrentEvidence),
     Display(super::CompletedActivityDisplay),
-    TravelTerms(crate::language::CanonicalJsonAnswer),
 }
 pub(crate) enum CommandStep<'a> {
     Geometry(&'a GeometryQueries),
-    TravelTerms(&'a crate::language::CanonicalJsonRequest),
     Occurrence(StagedOccurrence),
     Personal(&'a PendingActivityResult),
     EndEvidence {
@@ -95,7 +94,6 @@ pub(crate) enum CommandStep<'a> {
 }
 pub(super) enum Progress {
     Geometry,
-    TravelTerms,
     Occurrence(StagedOccurrence),
     Personal,
     EndEvidence,
@@ -131,21 +129,16 @@ enum Phase {
     CookSight,
     FireSight,
     HearthGeometry,
+    BoundaryGeometry,
     GateSight,
     GateRoute,
+    ImpactSight,
+    ImpactRoute,
     DropStanding,
     CoachingSight,
     CoachingBackSight,
     CoachingReach,
     CoachingClose,
-    TravelStartSight,
-    TravelReach,
-    TravelDestination,
-    TravelTerms,
-    TravelEndReception,
-    TravelNotices,
-    TravelChoice,
-    TravelAccept,
     TypedPlan,
     HearthRoutes,
     HearthNavigation,
@@ -218,6 +211,7 @@ pub(crate) struct CommandCursor {
     view_reservation: Option<ByteReservation>,
     display: Option<super::ActivityDisplayCursor>,
     prepared_emission: Option<EventEmissionIntent>,
+    directions_admitted: bool,
     expression:Option<Box<crate::response::expression::ExpressionCursor>>,
     storage_inspection: Option<inspect_storage::PreparedStorage>,
     respawn: Option<Box<respawn::Search>>,
@@ -244,8 +238,11 @@ pub(crate) struct CommandCursor {
     follow: Option<crate::movement::follow::FollowCursor>,
     evasion_path: Option<Box<crate::movement::MotionOperation>>,
     hearth: Option<hearth::PreparedHearth>,
+    closing_feedback: Option<String>,
     gate_storage: Option<ByteReservation>,
-    travel: Option<Box<travel::Consent>>,
+    impact_routes: Option<(Vec<crate::geometry::PlacementStance>, ByteReservation)>,
+    boundary: Option<construction::PendingBoundary>,
+    hearth_review: Option<crate::hearth::MaterialReview>,
     typed_plan_mode: Option<crate::plans::TypedPlan>,
     typed_plan: Option<Box<typed_plan::PreparedWalk>>,
     binding: GeometryBinding,
@@ -260,6 +257,7 @@ pub(crate) struct CommandCursor {
     event: Option<String>,
     after_event: Phase,
     gift_notice: Option<handover::GiftNotice>,
+    refusal_evidence: bool,
     selected_sound: Option<crate::reception::SoundBatch>,
     gift_counterpart_notice: bool,
     pending_release: Option<String>,
@@ -320,9 +318,18 @@ impl CommandCursor {
             }
             CommandStart::Player(bound) => {
                 let (command, canonical) = bound.into_parts();
-                Self::admit(command, Some(canonical), options, binding, budget)
+                let mut cursor = Self::admit(command, Some(canonical), options, binding, budget)?;
+                cursor.directions_admitted = true;
+                Ok(cursor)
             }
         }
+    }
+
+    /// A direct Talk component can pass on an already validated personal
+    /// source. Raw world commands and plans do not receive this admission.
+    pub(crate) fn with_admitted_directions(mut self, admitted: bool) -> Self {
+        self.directions_admitted = admitted;
+        self
     }
 
     pub(crate) fn needs_known_places(&self) -> bool {
@@ -420,6 +427,7 @@ impl CommandCursor {
             view_reservation: None,
             display: None,
             prepared_emission: None,
+            directions_admitted: false,
             expression:None,
             storage_inspection: None,
             respawn: None,
@@ -446,8 +454,11 @@ impl CommandCursor {
             follow: None,
             evasion_path: None,
             hearth: None,
+            closing_feedback: None,
             gate_storage: None,
-            travel: None,
+            impact_routes: None,
+            boundary: None,
+            hearth_review: None,
             typed_plan_mode: None,
             typed_plan: None,
             binding,
@@ -462,6 +473,7 @@ impl CommandCursor {
             event: None,
             after_event: Phase::Tail,
             gift_notice: None,
+            refusal_evidence: false,
             selected_sound: None,
             gift_counterpart_notice: false,
             pending_release: None,
@@ -483,22 +495,13 @@ impl CommandCursor {
         self
     }
 
-    pub(super) fn travel_terms(&self) -> Option<&crate::language::CanonicalJsonRequest> {
-        self.travel.as_ref()?.notice.as_ref()?.canonical_request().ok()
-    }
     pub(super) fn display_cursor(&mut self) -> Option<&mut super::ActivityDisplayCursor> {
         if matches!(self.phase, Phase::TypedPlan) { return self.typed_plan.as_mut()?.display(); }
-        if matches!(self.phase, Phase::TravelChoice | Phase::TravelAccept) {
-            return self.travel.as_mut()?.display();
-        }
         self.display.as_mut()
     }
     pub(super) fn geometry_request(&self) -> Option<&GeometryQueries> {
         if let Some(expression)=&self.expression {return expression.geometry_request();}
         if matches!(self.phase, Phase::TypedPlan) { return self.typed_plan.as_ref()?.geometry(); }
-        if matches!(self.phase, Phase::TravelChoice | Phase::TravelAccept | Phase::TravelEndReception) {
-            return self.travel.as_ref()?.queries();
-        }
         if let Some(release) = &self.ranged_release {
             return release.queries().ok();
         }
@@ -521,12 +524,7 @@ impl CommandCursor {
     /// The coordinator calls this on an operational error before rolling back
     /// its command checkpoint. Operational work already spent is never refunded.
     pub(crate) fn abort(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
-        // The selected travel cursor can still own an ordinary child
-        // preview. Close its nested work meter before this command's meter.
         if let Some(mut child) = self.typed_plan.take() { child.close(core)?; }
-        if let Some(mut child) = self.travel.take() {
-            child.abort(core)?;
-        }
         if let Some(meter) = self.meter.take() {
             core.journal.meters.finish(meter)?;
         }
@@ -540,6 +538,39 @@ impl CommandCursor {
         self.follow = None;
         Ok(())
     }
+    /// The broad Stop applies to current work. An exact single-action
+    /// cancellation and an unrelated suspended plan keep their own scope.
+    fn stop_current_dispatch(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
+        use crate::plans::{PlanControlCursor, PlanControlKind, PlanControlStep};
+        let NativeCommand::Cancel { expected_action_id: None, dismiss_review: false, .. } = &self.command
+        else { return Ok(()) };
+        if self.duplicate || !self.outcome.as_ref().is_some_and(|outcome| outcome.ok) {
+            return Ok(());
+        }
+        let actor = &self.command.envelope().actor_id;
+        let agency = &core.state.physical.entities.get(actor)
+            .and_then(|entity| entity.actor.as_ref()).ok_or(ExecutionError::MissingActor)?.agency;
+        let kind = if agency.plan.as_ref().is_some_and(|plan| {
+            matches!(plan.status, crate::plans::PlanStatus::Active | crate::plans::PlanStatus::Blocked)
+        }) {
+            PlanControlKind::Cancel { summarize: true }
+        } else if self.before_action_id.is_none() && agency.suspended_plan().is_some() {
+            PlanControlKind::DiscardSuspended
+        } else {
+            return Ok(());
+        };
+        let mut cursor = PlanControlCursor::new(actor, kind, &self.budget)?;
+        let mut answer = None;
+        while let PlanControlStep::Personal(pending) = cursor.step(core, answer.take())? {
+            let prepared = crate::experience::prepare_activity_result(core, pending, &self.budget)?;
+            let schema = core.state.installed.schema.clone();
+            answer = Some(crate::experience::acquire_activity_result(core, prepared, &schema)?);
+        }
+        Ok(())
+    }
+
+
+
     fn begin_chosen_work(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
         if self.chosen_work_done {
             return Ok(());
@@ -602,8 +633,16 @@ impl CommandCursor {
             self.gate_display(core)?;
             return Ok(false);
         }
+        if matches!(self.command, NativeCommand::ImpactBoundary { .. }) {
+            self.impact_display(core)?;
+            return Ok(false);
+        }
         if matches!(self.command, NativeCommand::PlaceHearth { .. }) {
             self.prepare_hearth_view(core)?;
+            return Ok(false);
+        }
+        if matches!(self.command, NativeCommand::Construction { .. }) {
+            self.prepare_boundary_view(core)?;
             return Ok(false);
         }
         if matches!(self.command, NativeCommand::TendFire { .. }) {
@@ -855,7 +894,10 @@ impl CommandCursor {
         Ok(())
     }
     fn refuse(&mut self, message: &crate::worlds::InstalledActionMessage) {
-        self.outcome = Some(message.outcome(false));
+        self.refuse_outcome(message.outcome(false));
+    }
+    fn refuse_outcome(&mut self, outcome: Outcome) {
+        self.outcome = Some(outcome);
         self.phase = Phase::Done;
     }
     fn question(
@@ -925,9 +967,6 @@ impl CommandCursor {
                 pending.result()
             } else if matches!(self.phase, Phase::TypedPlan) {
                 self.typed_plan.as_ref().ok_or(ExecutionError::Invariant)?.personal()?
-            } else if matches!(self.phase, Phase::TravelAccept) {
-                self.travel.as_deref().and_then(travel::Consent::acceptance)
-                    .ok_or(ExecutionError::Invariant)?.personal()?
             } else if let Some(body) = &self.downed_exit {
                 body.personal()?
             } else {
@@ -949,9 +988,6 @@ impl CommandCursor {
                 }
             }
             Progress::Occurrence(event) => CommandStep::Occurrence(event),
-            Progress::TravelTerms => CommandStep::TravelTerms(
-                self.travel_terms().ok_or(ExecutionError::Invariant)?,
-            ),
             Progress::Display => {
                 CommandStep::Display(self.display_cursor().ok_or(ExecutionError::Invariant)?)
             }
@@ -976,12 +1012,6 @@ impl CommandCursor {
             if let Some(answer) = answer.take() {
                 match answer {
                     CommandAnswer::Display(completed) => {
-                        if matches!(self.phase, Phase::TravelAccept) {
-                            return self.travel_accept(core, Some(crate::worlds::base_outings::TravelAcceptAnswer::Display(completed)));
-                        }
-                        if matches!(self.phase, Phase::TravelChoice) {
-                            return self.travel_choice(core, Some(super::CommandChoiceAnswer::Display(completed)));
-                        }
                         if self.display.is_none() || self.view.is_some() {
                             return Err(ExecutionError::Invariant);
                         }
@@ -994,22 +1024,13 @@ impl CommandCursor {
                         if self.event.as_deref() != Some(completed.event_id()) {
                             return Err(ExecutionError::UnfinishedOccurrence);
                         }
-                        if matches!(self.phase, Phase::TravelTerms) {
-                            self.link_travel_notice(core, &completed)?;
-                        }
                         self.event = None;
                         self.phase = self.after_event;
-                    }
-                    CommandAnswer::TravelTerms(terms) => {
-                        return self.accept_travel_notice(core, terms);
                     }
                     CommandAnswer::EvidenceEnded(_) => {
                         return Err(ExecutionError::UnfinishedOccurrence);
                     }
                     CommandAnswer::Personal(acquired) => {
-                        if matches!(self.phase, Phase::TravelAccept) {
-                            return self.travel_accept(core, Some(crate::worlds::base_outings::TravelAcceptAnswer::Personal(acquired)));
-                        }
                         let task = self
                             .personal
                             .take()
@@ -1063,19 +1084,7 @@ impl CommandCursor {
                             }
                             return self.drive(core, None);
                         }
-                        if matches!(self.phase, Phase::TravelAccept) {
-                            return self.travel_accept(core, Some(crate::worlds::base_outings::TravelAcceptAnswer::Geometry(answer)));
-                        }
-                        if matches!(self.phase, Phase::TravelChoice) {
-                            return self.travel_choice(core, Some(super::CommandChoiceAnswer::Geometry(answer)));
-                        }
-                        if matches!(self.phase, Phase::TravelEndReception) {
-                            return self.finish_travel_end(core, Some(answer));
-                        }
                         if matches!(self.phase, Phase::CoachingSight | Phase::CoachingBackSight) {return self.coaching_sight(core,answer);}
-                        if matches!(self.phase, Phase::TravelStartSight) {
-                            return self.travel_sight(core, answer);
-                        }
                         if matches!(self.phase, Phase::ContactRoute) {
                             if self.finish_contact_route(core, answer)? {
                                 return Ok(Progress::Geometry);
@@ -1220,10 +1229,11 @@ impl CommandCursor {
                             Phase::RespawnSupport => return self.respawn_supported(core, answer.support),
                             Phase::RespawnStanding => return self.respawn_standing(core, answer.standing),
                             Phase::CoachingReach => return self.coaching_reach(core,answer.sight.pop().ok_or(ExecutionError::Invariant)?),
-                            Phase::TravelReach => return self.travel_reach(core, answer.sight.pop().ok_or(ExecutionError::Invariant)?),
-                            Phase::TravelDestination => return self.travel_destination(core, answer.routes.pop()),
                             Phase::HearthGeometry => return self.hearth_geometry(core, answer),
+                            Phase::BoundaryGeometry => return self.boundary_geometry(core, answer),
                             Phase::GateRoute => return self.gate_route(core, answer),
+                            Phase::ImpactSight => return self.impact_sight(core, answer),
+                            Phase::ImpactRoute => return self.impact_route(core, answer),
                             Phase::DropStanding => return self.finish_drop(core,
                                 answer.standing.pop().ok_or(ExecutionError::Invariant)?,
                             ),
@@ -1328,8 +1338,7 @@ impl CommandCursor {
                         CommandAnswer::EvidenceEnded(value) => {
                             Ok(StatusActivationAnswer::EvidenceEnded(value))
                         }
-                        CommandAnswer::Geometry(_) | CommandAnswer::Display(_)
-                        | CommandAnswer::TravelTerms(_) => {
+                        CommandAnswer::Geometry(_) | CommandAnswer::Display(_) => {
                             Err(ExecutionError::UnfinishedOccurrence)
                         }
                     })
@@ -1420,9 +1429,9 @@ impl CommandCursor {
                     if let Some(mode) = self.preparation_mode
                         && (matches!(
                             self.command,
-                            NativeCommand::Respawn { .. } | NativeCommand::Cancel { .. } | NativeCommand::WithdrawAttempt { .. }
+                            NativeCommand::Respawn { .. } | NativeCommand::Cancel { expected_action_id: None, .. } | NativeCommand::WithdrawAttempt { .. }
                                 | NativeCommand::ConfirmFinalBlow { .. }
-                                | NativeCommand::Equipment { .. } | NativeCommand::Eat { .. }
+                                | NativeCommand::Equipment { .. }
                                 | NativeCommand::Drop { .. } | NativeCommand::TransferItem { .. } | NativeCommand::TransferStock {..}
                                 | NativeCommand::PracticeShot { .. }
                         ) || matches!(self.command, NativeCommand::Handover { .. })
@@ -1561,6 +1570,49 @@ impl CommandCursor {
                                 });
                             return Ok(Progress::Geometry);
                         }
+                        NativeCommand::Monitor { category, envelope } => {
+                            let rule = installed.observation_rules.value().monitor.as_ref();
+                            let choice = super::monitor_category(&installed, category);
+                            let owned = crate::plans::visual_monitor::owns_step(core.state, &self.command);
+                            let Some((rule, choice, name)) =
+                                rule.zip(choice).zip(envelope.purpose.as_ref()).map(|((rule, choice), name)| (rule, choice, name))
+                                    .filter(|_| owned || self.preparation_mode.is_some())
+                            else {
+                                self.refuse(rule.map_or(&ordinary.not_applicable, |rule| &rule.unavailable));
+                                continue;
+                            };
+                            let Some((action, storage)) = crate::plans::visual_monitor::prepare(
+                                core.state, &actor_id, category, &self.budget,
+                            )? else {
+                                self.refuse(&rule.unavailable);
+                                continue;
+                            };
+                            let view_storage = self.budget.reserve(
+                                name.storage_bytes() + choice.label.storage_bytes()
+                                    + rule.category_detail.len() * 2
+                                    + std::mem::size_of::<crate::activity::ActivityFact>(),
+                            )?;
+                            self.view = Some(ActivityView {
+                                name: name.clone(),
+                                facts: vec![crate::activity::ActivityFact {
+                                    name: rule.category_detail.clone().into(),
+                                    value: crate::activity::ActivityDetail::Scalar(
+                                        crate::activity::ActivityScalar::String(choice.label.clone()),
+                                    ),
+                                    critical: true,
+                                    sentence: None,
+                                }],
+                                actor: None,
+                                target: None,
+                                tool: None,
+                                children: None,
+                                result: None,
+                            });
+                            self.view_reservation = Some(view_storage);
+                            self.action = Some(action);
+                            self.action_storage = Some(storage);
+                            self.phase = Phase::Prepared;
+                        }
                         NativeCommand::Cancel {
                             expected_action_id,
                             dismiss_review,
@@ -1592,7 +1644,33 @@ impl CommandCursor {
                                 self.refuse(&ordinary.stale_action);
                                 continue;
                             }
-                            self.phase = Phase::Interrupt;
+                            if self.preparation_mode.is_some() {
+                                let agency = core.state.physical.entities.get(&actor_id)
+                                    .and_then(|entity| entity.actor.as_ref()).map(|actor| &actor.agency);
+                                let can_stop_plan = expected_action_id.is_none() && current.is_none()
+                                    && agency.is_some_and(|agency| {
+                                        agency.suspended_plan().is_some() || agency.plan.as_ref().is_some_and(|plan| {
+                                            matches!(plan.status, crate::plans::PlanStatus::Active | crate::plans::PlanStatus::Blocked)
+                                        })
+                                    });
+                                if current.is_some_and(|action| action.kind != "status-effect") || can_stop_plan {
+                                    self.outcome = Some(ordinary.stopped.outcome(true));
+                                    self.phase = Phase::Done;
+                                } else {
+                                    self.refuse(&ordinary.cannot_cancel);
+                                }
+                                continue;
+                            }
+                            if let Some(episode) = current.and_then(|action| action.coaching_episode_id.as_deref()) {
+                                self.reserve(episode.len())?;
+                                let episode = episode.to_owned();
+                                core.physical().end_coaching(&episode)?;
+                                self.closing_feedback = Some(episode);
+                                self.outcome = Some(ordinary.stopped.outcome(true));
+                                self.phase = Phase::CoachingClose;
+                            } else {
+                                self.phase = Phase::Interrupt;
+                            }
                         }
                         NativeCommand::EncounterPreference { .. } => {
                             self.prepare_encounter_control(core)?;
@@ -1653,6 +1731,14 @@ impl CommandCursor {
                         NativeCommand::OperateGate { .. } => {
                             if self.prepare_gate_sight(core)? { return Ok(Progress::Geometry); }
                         }
+                        NativeCommand::ImpactBoundary { .. } => {
+                            if self.prepare_impact(core)? { return Ok(Progress::Geometry); }
+                        }
+                        NativeCommand::Construction { .. } => {
+                            if self.prepare_boundary(core)? {
+                                return Ok(Progress::Geometry);
+                            }
+                        }
                         NativeCommand::PlaceHearth { .. } => {
                             if self.prepare_hearth(core)? { return Ok(Progress::Geometry); }
                         }
@@ -1712,9 +1798,6 @@ impl CommandCursor {
                             if self.prepare_follow(core)? {
                                 return Ok(Progress::Geometry);
                             }
-                        }
-                        NativeCommand::Outing { .. } => {
-                            if let Some(next) = self.begin_travel(core)? { return Ok(next); }
                         }
                         NativeCommand::InspectActivities { .. } => {
                             if let Some(event) = self.inspect_activities(core, &actor_id)? {
@@ -1867,14 +1950,6 @@ impl CommandCursor {
                     }
                     return Ok(Progress::Geometry);
                 }
-                Phase::TravelNotices => {
-                    if let Some(next) = self.prepare_travel_notice(core)? { return Ok(next); }
-                }
-                // A nested display cursor can yield without an answer while
-                // it prepares more work. Ask its owner for the actual next step.
-                Phase::TravelChoice => return self.travel_choice(core, None),
-                Phase::TravelAccept => return self.travel_accept(core, None),
-                Phase::TravelTerms => return Ok(Progress::TravelTerms),
                 Phase::TypedPlan => return self.typed_walk_step(core, None),
                 Phase::Prepared => {
                     if core
@@ -1903,6 +1978,11 @@ impl CommandCursor {
                     }
                     // A placement preview reaches the same geometry, grant, and
                     // replacement checks without publishing a made-up action ID.
+                    if self.options.preview && matches!(self.command, NativeCommand::Construction { .. }) {
+                        self.outcome = Some(crate::assembly::construction::copy().available.outcome(true));
+                        self.phase = Phase::Done;
+                        continue;
+                    }
                     if self.options.preview && matches!(self.command, NativeCommand::PlaceHearth { .. }) {
                         self.outcome = Some(crate::hearth::messages().available.outcome(true));
                         self.phase = Phase::Done;
@@ -2077,7 +2157,6 @@ impl CommandCursor {
                     self.size_action_storage()?;
                     if let Some(lesson)=self.action.as_ref().and_then(|a|a.coaching_episode_id.as_ref()){
                         let mut episode=core.state.physical.coaching.records.get(lesson).cloned().ok_or(ExecutionError::Invariant)?;
-                        episode.phase=crate::install::LessonPhase::Feedback;
                         episode.actions.insert(actor_id.clone(),action_id.clone());
                         if episode.actions.len()==2 {episode.started_at=Some(core.state.physical.header.sim_time);}
                         core.physical().put_coaching(lesson,Some(episode))?;
@@ -2200,10 +2279,13 @@ impl CommandCursor {
                     let action_id = action.id.clone();
                     let place_hearth = action.is_placing_hearth();
                     let operate_gate = action.is_operating_gate();
+                    let structural_impact = action.is_structural_impact();
+                    let building_boundary = action.is_constructing();
                     let projectile = action.is_projectile_action();
                     let manufacturing = action.is_manufacturing();
                     let guard_heading = action.guard.as_ref().map(|guard| guard.facing);
                     let evasion_repeat = action.evasion.as_ref().map(|evasion| evasion.repeat_at);
+                    let monitor = action.is_visual_monitor();
                     if action.is_cooking() && !self.admit_cook_record(core, &actor_id, &action)? {
                         continue;
                     }
@@ -2228,7 +2310,11 @@ impl CommandCursor {
                         continue;
                     }
                     if place_hearth { core.reserve_hearth_holds(&actor_id)?; }
-                    if operate_gate { core.physical().claim_gate_edit(&actor_id)?; }
+                    if building_boundary { core.reserve_boundary_holds(&actor_id)?; }
+                    if structural_impact { core.reserve_impact_tool(&actor_id)?; }
+                    if operate_gate || building_boundary || structural_impact {
+                        core.physical().claim_structure_edit(&actor_id)?;
+                    }
                     if projectile {
                         self.equip_ranged(core)?;
                         core.reserve_projectile(&actor_id)?;
@@ -2240,7 +2326,12 @@ impl CommandCursor {
                     if let Some(heading) = guard_heading {
                         core.physical().set_heading(&actor_id, heading)?;
                     }
-                    let mut result = ordinary.accepted.outcome(true);
+                    let mut result = if monitor {
+                        installed.observation_rules.value().monitor.as_ref()
+                            .ok_or(ExecutionError::Invariant)?.started.outcome(true)
+                    } else {
+                        ordinary.accepted.outcome(true)
+                    };
                     result.action_id = Some(action_id);
                     self.outcome = Some(result);
                     if let Some(id) = &self.activity_id {
@@ -2330,8 +2421,11 @@ impl CommandCursor {
                         if matches!(self.command, NativeCommand::PracticeShot { .. }) {
                             return self.practice_started(core, &actor_id);
                         }
-                        if matches!(self.command, NativeCommand::Guard { .. } | NativeCommand::OperateGate { .. }) {
-                            // The gate discloses its actual movement at completion.
+                        if matches!(self.command, NativeCommand::Guard { .. } | NativeCommand::OperateGate { .. }
+                            | NativeCommand::Construction { .. } | NativeCommand::ImpactBoundary { .. }
+                            | NativeCommand::Coaching { .. } | NativeCommand::Monitor { .. })
+                        {
+                            // These actions disclose actual effects through their own owners.
                             self.phase = Phase::AfterDeparture;
                             continue;
                         }
@@ -2777,6 +2871,7 @@ impl CommandCursor {
                         &self.command,
                         &core.state.physical.entities,
                         installed.acoustics.value(),
+                        self.directions_admitted,
                     ) {
                         Ok(plan) => plan,
                         Err(problem) => {
@@ -2812,7 +2907,7 @@ impl CommandCursor {
                             .checked_add(bytes)
                             .ok_or(ExecutionError::Capacity)?,
                     )?;
-                    self.prepared_emission = Some(plan.emission());
+                    self.prepared_emission = Some(plan.emission()?);
                     self.outcome =
                         Some(outcome(true, &speech.success.code, &speech.success.message));
                     core.physical().settle_entity(&actor_id)?;
@@ -2893,6 +2988,7 @@ impl CommandCursor {
                         self.phase = Phase::Done;
                         continue;
                     }
+                    self.stop_current_dispatch(core)?;
                     self.begin_chosen_work(core)?;
                     let result = self.outcome.as_ref().ok_or(ExecutionError::Invariant)?;
                     if result.ok
@@ -2968,6 +3064,7 @@ impl CommandCursor {
                                 ..
                             } | NativeCommand::DescriptiveAct { .. }
                         );
+                    let hearth_review = self.hearth_review.take().filter(|_| result.ok && self.options.preview);
                     self.abort(core)?;
                     return Ok(Progress::Complete(super::PendingCommandCompletion::new(
                         core,
@@ -2975,9 +3072,11 @@ impl CommandCursor {
                         &self.command.envelope().id,
                         result,
                         self.finalize,
+                        self.refusal_evidence,
                         exposure,
                         self.options.native_movement.take(),
                         self.strike_review.take(),
+                        hearth_review,
                         &self.budget,
                     )?));
                 }
@@ -2996,10 +3095,12 @@ impl CommandCursor {
                 | Phase::CastLine
                 | Phase::FireSight
                 | Phase::CoachingSight | Phase::CoachingBackSight | Phase::CoachingReach
-                | Phase::TravelStartSight | Phase::TravelReach | Phase::TravelDestination | Phase::TravelEndReception
                 | Phase::GateSight
                 | Phase::GateRoute
+                | Phase::ImpactSight
+                | Phase::ImpactRoute
                 | Phase::HearthGeometry
+                | Phase::BoundaryGeometry
                 | Phase::DropStanding
                 | Phase::HearthRoutes
                 | Phase::HearthNavigation
@@ -3041,16 +3142,13 @@ fn actor_problem(
     if entity.spatial.local_pose.is_some()
         && matches!(command, NativeCommand::Harvest{..} | NativeCommand::Feed { .. } | NativeCommand::Gather { .. }
             | NativeCommand::Fish { .. } | NativeCommand::TendFire { .. }
-            | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::OperateGate { .. } | NativeCommand::Cook { .. }
+            | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Cook { .. }
             | NativeCommand::Craft { .. } | NativeCommand::Equipment { .. } | NativeCommand::Strike { .. }
             | NativeCommand::Guard { .. } | NativeCommand::Ranged { .. } | NativeCommand::PracticeShot { .. })
     {
         let rules = core.state.installed.manifest.ranged_policy.as_ref()
             .and_then(|policy| policy.local_avoidance.as_ref()).ok_or(ExecutionError::Invariant)?;
         return Ok(Some(outcome(false, "posture-held", &rules.posture_held_text)));
-    }
-    if command.envelope().cooperation.is_some() || command.envelope().combat_help_id.is_some() {
-        return Err(ExecutionError::UnsupportedFamily);
     }
     for plan in [actor.agency.plan.as_ref(), actor.agency.suspended_plan()]
         .into_iter()
@@ -3076,9 +3174,8 @@ fn actor_problem(
         return Ok(Some(ordinary.inactive.outcome(false)));
     }
     let release_self = matches!(command,NativeCommand::StatusEffect{target_id,operation:StatusOperation::Deactivate,..}if target_id==&entity.id);
-    let ends_consent = matches!(command,NativeCommand::Coaching {selection,..} if selection.operation.ends()) || matches!(command, NativeCommand::Outing { parameters, .. }
-        if matches!(parameters.value().get("operation").and_then(crate::records::SqlCell::as_str),
-            Some("leave" | "decline")));
+    let ends_trade = matches!(command, NativeCommand::Handover { gift, .. } if gift.handover_operation.ends());
+    let ends_consent = ends_trade || matches!(command,NativeCommand::Coaching {selection,..} if selection.operation.ends());
     if core
         .state
         .installed
@@ -3117,6 +3214,7 @@ fn actor_problem(
         return Ok(Some(ordinary.not_alive.outcome(false)));
     }
     if entity.supported_position().is_none()
+        && !ends_trade
         && !matches!(
             command,
             NativeCommand::Say { .. } | NativeCommand::Teach { .. } | NativeCommand::Cancel { .. }

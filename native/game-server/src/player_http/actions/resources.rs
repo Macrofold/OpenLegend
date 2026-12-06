@@ -32,6 +32,10 @@ pub(super) enum Intent {
     Coaching {command:super::coaching::Command},
     #[serde(rename = "command")]
     Gate { command: super::gate::Command },
+    #[serde(rename = "command")]
+    Impact { command: super::gate::ImpactCommand },
+    #[serde(rename = "command")]
+    Pickup { command: super::pickup::Command },
     Unavailable,
 }
 
@@ -75,6 +79,14 @@ impl Batch {
             choices,
             _funding: funding,
         })
+    }
+
+    pub fn reserve_extra(&mut self, bytes: usize) -> Result<(), RuntimeError> {
+        self._funding.resize(self._funding.bytes().checked_add(
+            bytes.checked_add(2 * size_of::<Choice>()).ok_or(CapacityError)?,
+        ).ok_or(CapacityError)?)?;
+        self.choices.try_reserve(1).map_err(|_| CapacityError)?;
+        Ok(())
     }
 
     pub fn render(self, sequence: u64, budget: &ByteBudget) -> Result<Bytes, RuntimeError> {

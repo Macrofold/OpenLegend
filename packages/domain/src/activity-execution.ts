@@ -15,7 +15,7 @@ import type { Command, Position, WorldState } from './types.js';
 import { worldPosition } from './spatial-state.js';
 import { nativeMovementSpeed } from './worlds/base/actions.js';
 import { distance3D } from '@open-legend/spatial';
-import type { ActorPlan, PlanStep } from './agency.js';
+import type { ActorPlan, PlanStep, StepReasons } from './agency.js';
 import {
   isActivityCommand,
   stopCurrentWork,
@@ -23,6 +23,7 @@ import {
   cancelPlan,
   recordPlanResult,
   resolvePlanCommand,
+  permitsPlanReasons,
   activityCommandSyntax,
   type ActivityCommandSyntax,
 } from './agency.js';
@@ -146,8 +147,7 @@ export interface FiniteActivityControl {
 export type ChosenActivityControl = CountedActivityControl | FiniteActivityControl;
 
 export interface ActivityExecution {
-  cooperation?: import('./cooperation.js').CooperationPurposeBinding;
-  combatHelpId?: string;
+  reasons?: StepReasons;
   /** Origin belongs to this invocation, never to the learned method. */
   humanInitiated?: true;
   /** A personally learned method, or absent for a requested composition. */
@@ -779,10 +779,7 @@ function predicate(
 }
 export function bindActivityCommand(
   node: Extract<ActivityNode, { kind: 'invoke' }>,
-  execution: Pick<
-    ActivityExecution,
-    'bindings' | 'outputs' | 'humanInitiated' | 'combatHelpId' | 'cooperation' | 'request'
-  >,
+  execution: Pick<ActivityExecution, 'bindings' | 'outputs' | 'humanInitiated' | 'request'>,
   actorId: string,
   id: string,
   syntax: ActivityCommandSyntax,
@@ -796,8 +793,6 @@ export function bindActivityCommand(
       ? { chosenPurpose: cloneValue(execution.request.chosenPurpose) }
       : {}),
     ...(execution.humanInitiated ? { humanInitiated: true } : {}),
-    ...(execution.combatHelpId ? { combatHelpId: execution.combatHelpId } : {}),
-    ...(execution.cooperation ? { cooperation: cloneValue(execution.cooperation) } : {}),
   } as Command & Record<string, unknown>;
   for (const [field, value] of Object.entries(node.args)) {
     if (
@@ -806,8 +801,6 @@ export function bindActivityCommand(
         'actorId',
         'type',
         'humanInitiated',
-        'combatHelpId',
-        'cooperation',
         'chosenPurpose',
         '__proto__',
         'constructor',
@@ -844,7 +837,12 @@ export function activityFrontier(
   plan: ActorPlan,
 ): PlanStep | undefined {
   const execution = plan.activity;
-  if (!execution || plan.status !== 'active') return;
+  if (
+    !execution ||
+    plan.status !== 'active' ||
+    !permitsPlanReasons(execution.reasons, entityGet(world.entities, actorId)!.actor!.agency.goals)
+  )
+    return;
   reconcileActivityControl(world, actorId, plan);
   if (plan.status !== 'active') return;
   const method = execution.request
@@ -996,6 +994,7 @@ export function activityFrontier(
           command,
           status: 'queued',
           activityKey: node.key,
+          ...(execution.reasons ? { reasons: cloneValue(execution.reasons) } : {}),
           targetEpisodes: captureActionTargets(world, actorId, [command]),
         };
         // The active frontier remains eight steps; durable experiences hold older
@@ -1027,7 +1026,6 @@ export function startLearnedActivity(
   resume = false,
   permissions: NativeExecutionPermissions = {},
   humanInitiated?: true,
-  combatHelpId?: string,
 ) {
   const actor = entityGet(world.entities, actorId)?.actor;
   const method = acquiredActivities(world, actorId).find((method) => method.id === methodId);
@@ -1079,11 +1077,9 @@ export function startLearnedActivity(
     id,
     // Revisions keep increasing across paused work so stale plan edits never match.
     revision: Math.max(actor.agency.plan?.revision ?? 0, actor.agency.suspended?.revision ?? 0) + 1,
-    goalId: null,
     status: 'active',
     steps: [],
     activity: {
-      ...(combatHelpId ? { combatHelpId } : {}),
       ...(humanInitiated ? { humanInitiated } : {}),
       methodId,
       bindings: cloneValue(bindings),
@@ -1253,8 +1249,6 @@ export function firstRequestedActivityCommand(
     bindings: command.bindings,
     outputs: {},
     humanInitiated: command.humanInitiated,
-    combatHelpId: command.combatHelpId,
-    cooperation: command.cooperation,
     request: { name: command.name, root: command.root, chosenPurpose: command.chosenPurpose },
   };
   return firstActivityCommand(world, command.actorId, `${command.id}:first`, execution, [
@@ -1377,13 +1371,7 @@ function firstActivityCommand(
   id: string,
   execution: Pick<
     ActivityExecution,
-    | 'bindings'
-    | 'outputs'
-    | 'humanInitiated'
-    | 'combatHelpId'
-    | 'cooperation'
-    | 'request'
-    | 'cancelledKeys'
+    'bindings' | 'outputs' | 'humanInitiated' | 'request' | 'cancelledKeys'
   >,
   frames: readonly { node: ActivityNode; iteration: number }[],
 ): Command | import('./types.js').Outcome | null {
@@ -1487,8 +1475,6 @@ export function startRequestedActivity(
     if (!available.ok) return available;
   }
   const execution: ActivityExecution = {
-    ...(command.combatHelpId ? { combatHelpId: command.combatHelpId } : {}),
-    ...(command.cooperation ? { cooperation: cloneValue(command.cooperation) } : {}),
     ...(command.humanInitiated ? { humanInitiated: true } : {}),
     request: {
       name: command.name.trim(),
@@ -1560,7 +1546,6 @@ export function startRequestedActivity(
   actor.agency.plan = {
     id,
     revision: Math.max(current?.revision ?? 0, actor.agency.suspended?.revision ?? 0) + 1,
-    goalId: null,
     status: 'active',
     steps: [],
     activity: execution,

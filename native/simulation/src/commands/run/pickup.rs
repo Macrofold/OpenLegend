@@ -49,6 +49,7 @@ impl CommandCursor {
             target_id,
             item_id,
             quantity,
+            expected_claim_revision,
         } = &self.command
         else {
             return Err(ExecutionError::Invariant);
@@ -68,6 +69,14 @@ impl CommandCursor {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);
         }
+        if item_id.as_deref().and_then(|item| pickup_lot(state, pile, item))
+            .and_then(|lot| crate::property::disclosed_claim(lot.entity, &actor.id, false))
+            .is_some_and(|revision| Some(revision) != *expected_claim_revision)
+        {
+            self.outcome = Some(outcome(false, "review-property", crate::property::review_claim()));
+            self.phase = Phase::Done;
+            return Ok(false);
+        }
         let policy = &state.installed.retained.item_handling_read;
         let funded = self.budget.reserve(
             envelope.id.len() + target_id.len() + item_id.as_deref().map_or(0, str::len) + 32,
@@ -77,6 +86,7 @@ impl CommandCursor {
             target_id.clone(),
             item_id.clone(),
             *quantity,
+            *expected_claim_revision,
             policy.pickup_seconds,
         ));
         self.action_storage = Some(funded);

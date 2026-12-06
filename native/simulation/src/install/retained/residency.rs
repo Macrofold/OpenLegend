@@ -32,7 +32,6 @@ heap_record!(SocialOfferReadMessages {
 });
 heap_record!(SocialOfferReadPolicy {
     id,
-    cooperation,
     messages
 });
 heap_record!(RetainedDefinitions {

@@ -185,11 +185,6 @@ impl ExperienceJournal {
                     source
                         .by_ordinal
                         .insert(before.position, Arc::clone(&before));
-                    replace_completion(
-                        actor,
-                        None,
-                        before.header.completion_event_type.as_deref(),
-                    )?;
                     state.sensory.exchange(None, Some(&before));
                     continue;
                 }
@@ -214,13 +209,7 @@ impl ExperienceJournal {
                         return Err(ExperienceError::InvalidOrdinal);
                     }
                     let current_agreement = current.header.agreement_body;
-                    let current_event = current.header.completion_event_type.clone();
                     state.sensory.exchange(Some(current), Some(&before));
-                    replace_completion(
-                        actor,
-                        current_event.as_deref(),
-                        before.header.completion_event_type.as_deref(),
-                    )?;
                     let source = actor
                         .sources
                         .get_mut(&kind)
@@ -340,18 +329,6 @@ impl ExperienceJournal {
                 .ok_or(ExperienceError::InvalidOrdinal)?;
             adjust_agreements(source, record.header.agreement_body, false)?;
             state.sensory.exchange(Some(&record), None);
-            if let Some(event_type) = &record.header.completion_event_type {
-                let count = actor
-                    .completion_events
-                    .get_mut(event_type)
-                    .ok_or(ExperienceError::InvalidOrdinal)?;
-                *count = count
-                    .checked_sub(1)
-                    .ok_or(ExperienceError::InvalidOrdinal)?;
-                if *count == 0 {
-                    actor.completion_events.remove(event_type);
-                }
-            }
             source.coverage.next_ordinal = undo.next_ordinal;
         }
         if self.undo.is_empty() {
@@ -479,7 +456,6 @@ impl ExperienceJournal {
                 agreement_body_count: 0,
                 current_open_heads_selected: false,
                 sensory_selected: false,
-                unresolved_selected: false,
                 coverage: SourceCoverage {
                     complete: true,
                     next_ordinal: 0,
@@ -612,20 +588,10 @@ impl ExperienceJournal {
         };
         let record = Arc::new(record);
         state.sensory.prepare_exchange(None, Some(&record))?;
-        let header = &record.header;
         let actor = state
             .actors
             .get_mut(&undo.actor_id)
             .ok_or(ExperienceError::ForeignOwner)?;
-        if let Some(event_type) = &header.completion_event_type {
-            let count = actor
-                .completion_events
-                .entry(event_type.clone())
-                .or_insert(0);
-            *count = count
-                .checked_add(1)
-                .ok_or(ExperienceError::InvalidOrdinal)?;
-        }
         let source = actor
             .sources
             .get_mut(&undo.kind)
@@ -690,15 +656,6 @@ impl ExperienceJournal {
         let bytes = (2 * size_of::<ExperienceUndo>())
             .checked_add(record.header.actor_id.len())
             .and_then(|n| n.checked_add(record.header.reference.id.len()))
-            .and_then(|n| {
-                n.checked_add(
-                    before
-                        .header
-                        .completion_event_type
-                        .as_ref()
-                        .map_or(0, String::len),
-                )
-            })
             .and_then(|n| n.checked_add(self.reservation.bytes()))
             .ok_or(ExperienceError::Capacity)?;
         self.reservation
@@ -716,7 +673,6 @@ impl ExperienceJournal {
             before: Arc::clone(before),
         };
         let old_agreement = before.header.agreement_body;
-        let old_event = before.header.completion_event_type.clone();
         let before = Arc::clone(before);
         let record = Arc::new(record);
         state
@@ -726,11 +682,6 @@ impl ExperienceJournal {
             .actors
             .get_mut(&record.header.actor_id)
             .ok_or(ExperienceError::ForeignOwner)?;
-        replace_completion(
-            actor,
-            old_event.as_deref(),
-            record.header.completion_event_type.as_deref(),
-        )?;
         state.sensory.exchange(Some(&before), Some(&record));
         let source = actor
             .sources
@@ -773,14 +724,7 @@ impl ExperienceJournal {
                     .checked_add(crate::host::retained_size::tree_node_bound::<
                         u64,
                         Arc<PersonalSourceRecord>,
-                    >()?)?
-                    .checked_add(
-                        before
-                            .header
-                            .completion_event_type
-                            .as_ref()
-                            .map_or(0, String::len),
-                    )
+                    >()?)
             })
             .ok_or(ExperienceError::Capacity)?;
         self.prepare_undo(bytes)?;
@@ -803,7 +747,6 @@ impl ExperienceJournal {
             return Err(ExperienceError::InvalidOrdinal);
         }
         adjust_agreements(source, before.header.agreement_body, false)?;
-        replace_completion(actor, before.header.completion_event_type.as_deref(), None)?;
         state.sensory.exchange(Some(&before), None);
         self.undo.push(undo);
         Ok(true)
@@ -899,44 +842,6 @@ impl ExperienceJournal {
     ) -> impl Iterator<Item = &'a Arc<PersonalSourceRecord>> {
         self.all_personal_changes().appended(state)
     }
-}
-
-fn replace_completion(
-    actor: &mut PersonalHistory,
-    before: Option<&str>,
-    after: Option<&str>,
-) -> Result<(), ExperienceError> {
-    if before == after {
-        return Ok(());
-    }
-    if before.is_some_and(|event| {
-        actor
-            .completion_events
-            .get(event)
-            .is_none_or(|count| *count == 0)
-    }) || after.is_some_and(|event| {
-        actor.completion_events.get(event).copied().unwrap_or(0) >= MAX_SAFE_INTEGER
-    }) {
-        return Err(ExperienceError::InvalidOrdinal);
-    }
-    if let Some(event) = before {
-        let count = actor
-            .completion_events
-            .get_mut(event)
-            .expect("checked completion count");
-        *count -= 1;
-        if *count == 0 {
-            actor.completion_events.remove(event);
-        }
-    }
-    if let Some(event) = after {
-        if let Some(count) = actor.completion_events.get_mut(event) {
-            *count += 1
-        } else {
-            actor.completion_events.insert(event.to_owned(), 1);
-        }
-    }
-    Ok(())
 }
 
 pub(super) fn adjust_agreements(

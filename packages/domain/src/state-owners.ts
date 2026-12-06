@@ -184,7 +184,7 @@ export function writeState(
     value = prior.value + operation.amount;
   else return { status: 'invalid' };
   try {
-    validateAttributeValue(definition, value, entity.actor);
+    validateAttributeValue(definition, value, entity.actor, world);
   } catch {
     return { status: 'invalid' };
   }

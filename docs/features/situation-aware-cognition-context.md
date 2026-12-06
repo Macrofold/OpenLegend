@@ -162,7 +162,7 @@ Conversely, discoverability cannot disclose hidden capabilities, recipes, locati
 
 ## 7. Compact responses and essential instructions
 
-Preserve the eight logical operation kinds: `appraise`, `talk`, `act`, `think`, `goal`, `plan`, `note` and `name`. Each operation keeps its common metadata and active payload; remove inactive sibling payloads while retaining genuine null meanings within the chosen shape. Use one authoritative schema with closed alternatives that pair each installed activity family with its own parameters. Keep the chosen alternative's declared fields required.
+Preserve the logical operations for speech, action, thought, goals, plans, notes, names, appraisals, attention and remembering. Each operation carries its common metadata and the one chosen payload, including any meaningful null within that payload. Use one authoritative schema with closed alternatives that pair each installed activity family with its own parameters.
 
 Core delivery keeps the `operations` envelope and makes its payloads sparse. If NST is separately delivered, its sole `records` envelope replaces that format while preserving the same logical operations. All affected consumers change together; no competing reader or second envelope remains. [Technical §9](../technical/situation-aware-cognition-context.md#9-compact-response-contract) owns the exact shapes and its [§9.6](../technical/situation-aware-cognition-context.md#96-composition-with-the-selected-public-speech-record-contract) specifies conditional NST integration, including speech ordering and publication barriers. NST delivery is not a core SC prerequisite.
 

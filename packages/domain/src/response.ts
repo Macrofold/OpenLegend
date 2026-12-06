@@ -8,7 +8,6 @@ import {
   finishConstructionPermissionBatch,
   type NativeExecutionPermissions,
 } from './construction-permissions.js';
-import { reconcileCompacts } from './social-compacts.js';
 import {
   currentBodyObservation,
   evidenceCutEligible,
@@ -82,6 +81,10 @@ import {
   cancelPlan,
   changeGoal,
   type GoalChange,
+  type GoalTimingInput,
+  type ObservedGoalCueRequest,
+  validGoalDetailsEdit,
+  validGoalTimingInput,
   type PlannedCommand,
   isActivityCommand,
 } from './agency.js';
@@ -99,7 +102,6 @@ import { appendMemory, canonicalJson, contentLabel, emit, finish, outcome } from
 import { seesEntity } from './perception.js';
 import type { Command, Outcome, Transition, WorldState } from './types.js';
 import type { ActivityNode, ActivityPredicate } from './action-experience.js';
-import { reconcileOutings } from './outings.js';
 import { resolveSemanticCause } from './semantic-opportunities.js';
 import { RESPONSE_LIMITS, RESPONSE_RECEIPT_LIMIT } from './response-settings.js';
 export {
@@ -127,22 +129,22 @@ export interface SituationProposalBinding {
 }
 
 export interface ResponseOperation {
-  observe?: { subjects: string[] } | null;
-  remember?: { sources: string[]; text: string } | null;
-  appraise?: AppraisalChange | null;
-  note?: (Omit<KnowledgeEdit, 'subjectId'> & { subjectId: string | null }) | null;
-  name?: GivenNameEdit | null;
+  observe?: { subjects: string[] };
+  remember?: { sources: string[]; text: string };
+  appraise?: AppraisalChange;
+  note?: Omit<KnowledgeEdit, 'subjectId'> & { subjectId: string | null };
+  name?: GivenNameEdit;
   localId: string;
   requiresAccepted: string[];
-  talk: {
+  talk?: {
     text: string;
     addresseeEntityId: string | null;
     /** Server-derived from the selected permitted reference, never model authority. */
     addresseeRole?: SpeechTargetRole;
     volume: SpeechVolume;
     selfIntroduction?: string | null;
-  } | null;
-  act: {
+  };
+  act?: {
     kind: 'known' | 'expression' | 'proposal' | 'invoke';
     invocation?: ActionInvocation | null;
     /** Proposal-only exact references; see unmetSlots for the admission check. */
@@ -152,10 +154,18 @@ export interface ResponseOperation {
     targetEntityId: string | null;
     description: string | null;
     mode: 'enqueue' | 'replace' | 'interrupt';
-  } | null;
-  think: { text: string; aboutEntityIds: string[] } | null;
-  goal: GoalChange | null;
-  plan: {
+  };
+  think?: {
+    text: string;
+    aboutEntityIds: string[];
+    reviewAfterSeconds?: number | null;
+    reviewEverySeconds?: number | null;
+    observedCue?: ObservedGoalCueRequest | null;
+    timing?: GoalTimingInput | null;
+    skipReview?: boolean | null;
+  };
+  goal?: GoalChange;
+  plan?: {
     mode: 'enqueue' | 'replace' | 'interrupt' | 'cancel';
     expectedRevision: number;
     goalId: string | null;
@@ -163,8 +173,9 @@ export interface ResponseOperation {
       actionId: string | null;
       itemFromStep: number | null;
       useItemAs: 'equip' | 'eat' | null;
+      reasons?: { goalIds: string[]; independent: boolean } | null;
     }[];
-  } | null;
+  };
 }
 export interface ActorResponse {
   operations: ResponseOperation[];
@@ -215,24 +226,22 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
   for (const op of value.operations) {
     if (
       !op ||
-      Object.keys(op).some((key) => !['localId', 'requiresAccepted', ...fields].includes(key)) ||
-      Object.keys(op).length < 7 ||
+      Object.keys(op).length !== 3 ||
+      !Object.hasOwn(op, 'localId') ||
+      !Object.hasOwn(op, 'requiresAccepted') ||
+      typeof op.localId !== 'string' ||
       !/^[a-z][a-z0-9_]{0,23}$/.test(op.localId) ||
       !isSafeRecordId(op.localId) ||
       ids.has(op.localId) ||
       !Array.isArray(op.requiresAccepted) ||
       op.requiresAccepted.length > 16 ||
       new Set(op.requiresAccepted).size !== op.requiresAccepted.length ||
-      op.requiresAccepted.some((id) => !ids.has(id)) ||
-      fields.some(
-        (field) =>
-          (!['note', 'name', 'appraise', 'observe', 'remember'].includes(field) &&
-            !(field in op)) ||
-          (op[field] != null && (typeof op[field] !== 'object' || Array.isArray(op[field]))),
-      ) ||
-      fields.filter((field) => op[field] != null).length !== 1
+      op.requiresAccepted.some((id) => !ids.has(id))
     )
       return false;
+    const field = fields.find((key) => Object.hasOwn(op, key));
+    const payload = field && op[field];
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
     const record = (value: unknown, keys: string[]) =>
       !!value &&
       typeof value === 'object' &&
@@ -242,6 +251,23 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
     const text = (value: unknown) => typeof value === 'string';
     const nullableText = (value: unknown) => value === null || text(value);
     const strings = (value: unknown) => Array.isArray(value) && value.every(text);
+    const observedCue = (cue: ObservedGoalCueRequest | null | undefined) => {
+      if (cue == null) return true;
+      if (typeof cue.repeat !== 'boolean') return false;
+      switch (cue.kind) {
+        case 'next-encounter':
+          return record(cue, ['kind', 'subjectId', 'repeat']) && text(cue.subjectId);
+        case 'condition-change':
+          return record(cue, ['kind', 'conditionId', 'repeat']) && text(cue.conditionId);
+        case 'next-visit':
+          return record(cue, ['kind', 'placeId', 'repeat']) && text(cue.placeId);
+        case 'activity-result':
+          return 'attemptId' in cue
+            ? record(cue, ['kind', 'attemptId', 'repeat']) && isSafeRecordId(cue.attemptId)
+            : record(cue, ['kind', 'activityId', 'repeat']) && isSafeRecordId(cue.activityId);
+      }
+      return false;
+    };
     if (
       op.talk &&
       (!record(op.talk, [
@@ -261,9 +287,24 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
       return false;
     if (
       op.think &&
-      (!record(op.think, ['text', 'aboutEntityIds']) ||
+      (!record(op.think, [
+        'text',
+        'aboutEntityIds',
+        ...(op.think.reviewAfterSeconds !== undefined ? ['reviewAfterSeconds'] : []),
+        ...(op.think.reviewEverySeconds !== undefined ? ['reviewEverySeconds'] : []),
+        ...(op.think.observedCue !== undefined ? ['observedCue'] : []),
+        ...(op.think.timing !== undefined ? ['timing'] : []),
+        ...(op.think.skipReview !== undefined ? ['skipReview'] : []),
+      ]) ||
         !text(op.think.text) ||
-        !strings(op.think.aboutEntityIds))
+        !strings(op.think.aboutEntityIds) ||
+        [op.think.reviewAfterSeconds, op.think.reviewEverySeconds].some(
+          (seconds) => seconds != null && (!Number.isFinite(seconds) || seconds < 1),
+        ) ||
+        (op.think.reviewEverySeconds != null && op.think.reviewAfterSeconds == null) ||
+        !observedCue(op.think.observedCue) ||
+        (op.think.timing != null && !validGoalTimingInput(op.think.timing)) ||
+        (op.think.skipReview != null && typeof op.think.skipReview !== 'boolean'))
     )
       return false;
     if (
@@ -288,11 +329,41 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
       return false;
     if (
       op.goal &&
-      (!record(op.goal, ['operation', 'goalId', 'expectedRevision', 'objective', 'parentId']) ||
+      (!record(op.goal, [
+        'operation',
+        'goalId',
+        'expectedRevision',
+        'objective',
+        ...(op.goal.parentId !== undefined ? ['parentId'] : []),
+        ...(op.goal.reviewAfterSeconds !== undefined ? ['reviewAfterSeconds'] : []),
+        ...(op.goal.reviewEverySeconds !== undefined ? ['reviewEverySeconds'] : []),
+
+        ...(op.goal.basis !== undefined ? ['basis'] : []),
+        ...(op.goal.details !== undefined ? ['details'] : []),
+        ...(op.goal.observedCue !== undefined ? ['observedCue'] : []),
+        ...(op.goal.timing !== undefined ? ['timing'] : []),
+        ...(op.goal.skipReview !== undefined ? ['skipReview'] : []),
+        ...(op.goal.fromThought !== undefined ? ['fromThought'] : []),
+      ]) ||
+        !(op.goal.basis == null || typeof op.goal.basis === 'string') ||
+        !(op.goal.details === undefined || validGoalDetailsEdit(op.goal.details)) ||
+        !observedCue(op.goal.observedCue) ||
+        (op.goal.timing != null && !validGoalTimingInput(op.goal.timing)) ||
+        (op.goal.skipReview != null && typeof op.goal.skipReview !== 'boolean') ||
+        (op.goal.fromThought != null && !isSafeRecordId(op.goal.fromThought)) ||
+        !(
+          op.goal.reviewAfterSeconds == null ||
+          (Number.isFinite(op.goal.reviewAfterSeconds) && op.goal.reviewAfterSeconds > 0)
+        ) ||
+        !(
+          op.goal.reviewEverySeconds == null ||
+          (Number.isFinite(op.goal.reviewEverySeconds) && op.goal.reviewEverySeconds > 0)
+        ) ||
         !['create', 'revise', 'pause', 'resume', 'complete', 'abandon'].includes(
           op.goal.operation,
         ) ||
-        ![op.goal.goalId, op.goal.objective, op.goal.parentId].every(nullableText) ||
+        ![op.goal.goalId, op.goal.objective].every(nullableText) ||
+        !(op.goal.parentId === undefined || nullableText(op.goal.parentId)) ||
         !(
           op.goal.expectedRevision === null ||
           (Number.isSafeInteger(op.goal.expectedRevision) && op.goal.expectedRevision >= 0)
@@ -310,7 +381,16 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
         op.plan.steps.length > 8 ||
         op.plan.steps.some(
           (step, index) =>
-            !record(step, ['actionId', 'itemFromStep', 'useItemAs']) ||
+            !record(step, [
+              'actionId',
+              'itemFromStep',
+              'useItemAs',
+              ...(step.reasons !== undefined ? ['reasons'] : []),
+            ]) ||
+            (step.reasons != null &&
+              (!record(step.reasons, ['goalIds', 'independent']) ||
+                !strings(step.reasons.goalIds) ||
+                typeof step.reasons.independent !== 'boolean')) ||
             (step.actionId !== null
               ? typeof step.actionId !== 'string' ||
                 step.itemFromStep !== null ||
@@ -1100,15 +1180,8 @@ export function commitActorResponse(
         entityGet(input.entities, actorId)!.actor!.planGeneration !== expectedPlan
       )
         components[localId] = outcome(false, 'stale-plan', 'The current task changed.');
-      else if (
-        bound.type === 'outing' &&
-        bound.operation !== 'invite' &&
-        bound.operation !== 'accept' &&
-        bound.operation !== 'work'
-      )
-        command('act', bound);
-      else if (bound.type === 'compose' || bound.type === 'outing') {
-        if (('mode' in bound ? bound.mode : undefined) !== act.mode)
+      else if (bound.type === 'compose') {
+        if (bound.mode !== act.mode)
           components[localId] = outcome(
             false,
             'activity-choices',
@@ -1158,7 +1231,6 @@ export function commitActorResponse(
           'inspect-activities',
           'teach',
           'handover',
-          'outing',
           'transfer-item',
           'cancel',
           'resume-work',
@@ -1358,7 +1430,6 @@ export function commitActorResponse(
           [
             'teach',
             'handover',
-            'outing',
             'transfer-item',
             'cancel',
             'recover',
@@ -1419,7 +1490,7 @@ export function commitActorResponse(
           'The proposed thought exceeds its limits or references unavailable entities.',
         );
       else {
-        appendMemory(world, actorId, {
+        const memoryId = appendMemory(world, actorId, {
           kind: 'episode',
           source: thought.source,
           summary: subjectNarration(actorId, `${thought.summaryPrefix}${op.think.text}`),
@@ -1427,27 +1498,60 @@ export function commitActorResponse(
           importance: thought.importance,
           responseId: id,
         });
-        components[localId] = outcome(true, 'thought', 'Private thought remembered.');
+        const { reviewAfterSeconds: after, reviewEverySeconds: every } = op.think;
+        const earliest = world.simTime + (after ?? 0);
+        const skip = op.think.skipReview === true;
+        let cueUnavailable =
+          !skip && (after != null || op.think.observedCue != null || op.think.timing != null);
+        if (
+          !skip &&
+          memoryId &&
+          after != null &&
+          actor.actor.controller === 'npc' &&
+          Number.isFinite(earliest) &&
+          earliest > world.simTime &&
+          (every == null || (Number.isFinite(earliest + every) && earliest + every > earliest))
+        ) {
+          const tracked = actor.actor.thoughtReviews ?? [];
+          const known = tracked.length
+            ? new Set(world.memories[actorId]?.map((record) => record.id))
+            : undefined;
+          actor.actor.thoughtReviews = [
+            ...tracked.filter((cue) => cue.memoryId !== memoryId && known?.has(cue.memoryId)),
+            { memoryId, firstAt: earliest, ...(every != null ? { everySeconds: every } : {}) },
+          ].sort((a, b) => (a.memoryId === b.memoryId ? 0 : a.memoryId < b.memoryId ? -1 : 1));
+          cueUnavailable = op.think.observedCue != null || op.think.timing != null;
+        }
+        components[localId] = cueUnavailable
+          ? outcome(
+              true,
+              'thought-review-unavailable',
+              'Private thought considered. A requested reminder was unavailable.',
+            )
+          : outcome(true, 'thought', 'Private thought remembered.');
       }
     }
 
     if (op.goal) {
-      const goalId = goalRef(op.goal.goalId),
-        parentId = goalRef(op.goal.parentId);
+      const goalId = goalRef(op.goal.goalId);
+      const parentSupplied = op.goal.parentId !== undefined;
+      const parentId = goalRef(op.goal.parentId ?? null);
       components[localId] =
         actor.actor.controller === 'player'
           ? outcome(false, 'player-intention', 'Player intentions require explicit player input.')
-          : goalId === undefined || parentId === undefined
+          : goalId === undefined || (parentSupplied && parentId === undefined)
             ? outcome(
                 false,
                 'invalid-goal-reference',
                 'Local goal references require an accepted goal dependency.',
               )
             : changeGoal(
+                world,
                 entityGet(world.entities, actorId)!.actor!,
-                { ...op.goal, goalId, parentId },
+                { ...op.goal, goalId, ...(parentSupplied ? { parentId: parentId ?? null } : {}) },
                 `${id}:${localId}`,
                 'actor',
+                world.simTime,
               );
     }
     if (op.plan) {
@@ -1531,10 +1635,6 @@ export function commitActorResponse(
         );
     }
   }
-  // A selected replacement plan is saved before its first physical step. Retire any
-  // superseded trip here so its consent never points at work the actor no longer owns.
-  reconcileOutings(world, events, { changedOnly: true });
-  reconcileCompacts(world, events);
   if (appendOnlyCommands && world.events !== input.events) {
     // All command prefixes were proved; expressions only append. Seal the composed suffix
     // once so intermediate metadata forks do not force durable history to diff the old prefix.

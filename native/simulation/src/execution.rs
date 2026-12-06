@@ -52,6 +52,7 @@ pub(crate) mod gift;
 mod item_holds;
 mod material;
 mod structures;
+pub(crate) use structures::ImpactCompletion;
 pub(crate) use inventory::can_receive_trade_container;
 pub use inventory::CreatorInventory;
 pub(crate) use inventory::creator_inventory;
@@ -63,6 +64,7 @@ pub(crate) use inventory::{EquipmentDecision, EquipmentRequest, equipment_can_eq
 mod participation;
 mod practice;
 mod coaching;
+pub(crate) use coaching::{observed_practice, own_practice, own_releases, witnessed_practice};
 mod rates;
 mod restore;
 mod routes;
@@ -93,6 +95,7 @@ pub(crate) enum ExecutionError {
     UnsupportedFamily,
     InvalidPosition,
     InvalidHealth,
+    HeldNourishmentEnergy { actor_id: String, attribute_id: String, maximum: f64 },
     InvalidCheckpoint,
     UnfinishedOccurrence,
     Identity,
@@ -161,12 +164,12 @@ pub(crate) enum ActionFinish {
 
 struct CandidateFrame {
     material_gather: usize,
-    outings: crate::outings::OutingCheckpoint,
     restore_metadata: usize,
     memory: crate::host::MemoryCheckpoint,
     knowledge: crate::knowledge::KnowledgeCheckpoint,
     learned: usize,
     markers: crate::knowledge::cartography::MarkerCheckpoint,
+    player_journal: usize,
     encounters: crate::events::EncounterCheckpoint,
     appraisals: crate::appraisals::AppraisalCheckpoint,
     cognition: crate::cognition::CognitionCheckpoint,
@@ -199,11 +202,11 @@ pub(crate) struct CandidateCheckpoint {
 /// output, save/host admission and the actual current authority/input checks.
 pub(crate) struct CandidateJournal {
     pub(crate) material_gather: crate::construction_gather::ConstructionGather,
-    pub(crate) outings: crate::outings::OutingJournal,
     pub(crate) restore_metadata: crate::restore::MetadataJournal,
     pub knowledge: crate::knowledge::KnowledgeJournal,
     pub learned: crate::install::LearnedJournal,
     pub markers: crate::knowledge::cartography::MarkerJournal,
+    pub(crate) player_journal: crate::journal::JournalUndo,
     owner: Arc<()>,
     base_cut: u64,
     installed: Arc<crate::simulation::InstalledWorld>,
@@ -233,7 +236,6 @@ pub(crate) struct CandidateJournal {
     root_commands: CommandCheckpoint,
     root_knowledge: crate::knowledge::KnowledgeCheckpoint,
     root_markers: crate::knowledge::cartography::MarkerCheckpoint,
-    root_outings: crate::outings::OutingCheckpoint,
     root_responses: crate::response::ResponseCheckpoint,
     root_recognition: crate::worlds::InstalledRecognitionCheckpoint,
     root_cognition: crate::cognition::CognitionCheckpoint,
@@ -271,6 +273,7 @@ impl CandidateJournal {
         budget: &ByteBudget,
     ) -> Result<(), crate::records::RecordEncodingError> {
         let reception = &state.reception;
+        self.player_journal.encode(&reception.journal, &state.installed.schema, &state.records, output, budget)?;
         self.markers.encode_changes(
             &reception.map_markers, &state.installed.schema, &state.records, output, budget,
         )?;
@@ -388,7 +391,7 @@ impl CandidateJournal {
             return Err(ExecutionError::InvalidCheckpoint);
         }
         self.physical
-            .queue_gift_reviews(&mut state.physical, &state.inventory)?;
+            .queue_gift_reviews(state)?;
         self.physical.settle_agency_memory(&mut state.physical)?;
         Ok(PreparedJournalRelease {
             owner: self.owner.clone(),
@@ -480,8 +483,6 @@ impl CandidateJournal {
         let root_knowledge = knowledge.checkpoint(&state.reception.actor_knowledge);
         let markers = crate::knowledge::cartography::MarkerJournal::default();
         let root_markers = markers.checkpoint();
-        let outings = crate::outings::OutingJournal::new(budget)?;
-        let root_outings = outings.checkpoint(&state.outings);
         let root_commands = commands.checkpoint();
         let responses = crate::response::ResponseJournal::new(budget)?;
         let root_responses = responses.checkpoint();
@@ -515,7 +516,7 @@ impl CandidateJournal {
             knowledge,
             learned: Default::default(),
             markers,
-            outings,
+            player_journal: Default::default(),
             responses,
             acquisitions,
             recognition,
@@ -535,7 +536,6 @@ impl CandidateJournal {
             root_commands,
             root_knowledge,
             root_markers,
-            root_outings,
             root_responses,
             root_recognition,
             sensory_cursor,
@@ -577,12 +577,12 @@ impl CandidateJournal {
         };
         self.frames.push(CandidateFrame {
             material_gather: self.material_gather.checkpoint(),
-            outings: self.outings.checkpoint(&state.outings),
             restore_metadata: self.restore_metadata.checkpoint(),
             memory: self.memory.checkpoint()?,
             knowledge: self.knowledge.checkpoint(&state.reception.actor_knowledge),
             learned: self.learned.checkpoint(),
             markers: self.markers.checkpoint(),
+            player_journal: self.player_journal.checkpoint(),
             encounters,
             appraisals: state.appraisals.checkpoint(),
             cognition: self.cognition.checkpoint(),
@@ -662,8 +662,7 @@ impl CandidateJournal {
             .rollback_to(&mut state.reception.actor_knowledge, frame.knowledge)?;
         self.learned.rollback_to(&mut state.learned_capabilities, frame.learned)?;
         self.markers.rollback_to(&mut state.reception.map_markers, frame.markers)?;
-        self.outings
-            .rollback_to(&mut state.outings, frame.outings)?;
+        self.player_journal.rollback(&mut state.reception.journal, frame.player_journal);
         self.responses
             .rollback_to(&mut state.responses, frame.responses)?;
         self.experience
@@ -732,8 +731,7 @@ impl CandidateJournal {
             .rollback_to(&mut state.reception.actor_knowledge, self.root_knowledge)?;
         self.learned.rollback_to(&mut state.learned_capabilities, 0)?;
         self.markers.rollback_to(&mut state.reception.map_markers, self.root_markers)?;
-        self.outings
-            .rollback_to(&mut state.outings, self.root_outings)?;
+        self.player_journal.rollback(&mut state.reception.journal, 0);
         self.responses
             .rollback_to(&mut state.responses, self.root_responses)?;
         self.experience
@@ -924,7 +922,11 @@ impl CoreMutation<'_> {
             .activity
             .complete_result(&mut self.state.activity, pending, acquired)
             .map_err(ExecutionError::Activity)?;
-        self.physical().set_result_evidence(actor, evidence)
+        self.physical().set_result_evidence(actor, evidence)?;
+        // The pending result was consumed above. An account acquired during
+        // the action (such as the speaker's own words) is equally eligible.
+        let budget = self.journal.byte_budget().clone();
+        crate::plans::receive_activity_result(self, acquired, &budget)
     }
     pub(crate) fn physical(&mut self) -> PhysicalMutation<'_> {
         PhysicalMutation {
@@ -1231,12 +1233,12 @@ enum UndoKey {
     CoachingParticipant(usize,u64),
     AgencyPlaces(usize, u64),
     AgencyPlan(usize, u64),
-    AgencyGoals(usize, u64),
     AgencyIntents(usize, u64),
     AgencySuspended(usize, u64),
     AgencyHistory(usize, u64),
     AgencyRevision(usize, u64),
     PlanGeneration(usize, u64),
+    Nourishment(usize, u64),
     BodyRevision(usize, u64),
     BodyLifecycle(usize, u64),
     FinalBlowApprovals(usize, u64),
@@ -1352,6 +1354,7 @@ struct WindowClock {
 enum Undo {
     Gate(Box<structures::GateUndo>),
     StructureEdit(structures::EditUndo),
+    StructureTopology(structures::TopologyUndo),
     Gift(crate::handover::GiftUndo),
     ProjectileLaunch {
         id: String,
@@ -1373,6 +1376,7 @@ enum Undo {
         before: Option<crate::projectile::ProjectileCrossings>,
         storage: Option<crate::host::ResidentReservation>,
     },
+    ProjectilePracticeWatch { id: String },
     ProjectileRetire {
         position: usize,
         id: String,
@@ -1433,6 +1437,10 @@ enum Undo {
         key: String,
         before: crate::state::PracticeProgress,
     },
+    ThoughtReviews {
+        entity: EntityHandle,
+        before: Vec<crate::plans::thought_reviews::ThoughtReview>,
+    },
     AgencyPlaces {
         entity: EntityHandle,
         before: Option<Vec<crate::state::RememberedPlace>>,
@@ -1445,6 +1453,11 @@ enum Undo {
     AgencyGoals {
         entity: EntityHandle,
         before: crate::state::FundedGoals,
+    },
+    AgencyGoal {
+        entity: EntityHandle,
+        index: usize,
+        before: Option<crate::state::FundedGoal>,
     },
     AgencyIntents {
         entity: EntityHandle,
@@ -1470,6 +1483,11 @@ enum Undo {
     AddedEntity(crate::state::EntityInsertion),
     RemovedPhysicalRoot(Box<crate::state::RemovedPhysicalRoot>),
     Inventory(Box<inventory::InventoryUndo>),
+    Nourishment {
+        entity: EntityHandle,
+        deficit: f64,
+        injury: f64,
+    },
     BodyRevision {
         entity: EntityHandle,
         before: u64,
@@ -2003,6 +2021,11 @@ impl PhysicalJournal {
                     row.flight.encounters = before;
                     row.crossing_storage = storage;
                 }
+                Undo::ProjectilePracticeWatch { id } => {
+                    let row = state.projectiles.flights.get_mut(&id).ok_or(ExecutionError::Invariant)?;
+                    row.flight.practice_watch = None;
+                    row.practice_storage = None;
+                }
                 Undo::ProjectileRetire { position, id, before } => {
                     if state.projectiles.flights.shift_insert(position, id, before).is_some() {
                         return Err(ExecutionError::Invariant);
@@ -2038,6 +2061,9 @@ impl PhysicalJournal {
                 Undo::AgencyGoals { entity, before } => {
                     drop(state.entities.swap_funded_goals(entity, before)?);
                 }
+                Undo::AgencyGoal { entity, index, before } => {
+                    state.entities.restore_funded_goal(entity, index, before)?;
+                }
                 Undo::AgencyIntents { entity, before } => {
                     drop(state.entities.swap_funded_intents(entity, before)?);
                 }
@@ -2048,6 +2074,7 @@ impl PhysicalJournal {
                     state.entities.settle_authored_memory(root, &mut self.reservation, true)?;
                 }
                 Undo::StructureEdit(patch) => patch.restore(state, &mut self.reservation)?,
+                Undo::StructureTopology(patch) => patch.restore(state, &mut self.reservation)?,
                 Undo::CoachingEpisode {id,before,present} => {
                     let removed=crate::install::CoachingState::row_bytes(&id,state.coaching.records.get(&id)).ok_or(ExecutionError::Capacity)?;
                     let added=crate::install::CoachingState::row_bytes(&id,before.as_ref().map(|(_,e)|e)).ok_or(ExecutionError::Capacity)?;
@@ -2107,6 +2134,11 @@ impl PhysicalJournal {
                         *rows = None;
                     }
                     state.participation.settle_restored(&mut self.reservation)?;
+                }
+                Undo::ThoughtReviews { entity, before } => {
+                    state.entities.resolve_mut(entity).and_then(|body| body.actor.as_mut())
+                        .ok_or(ExecutionError::Invariant)?.thought_reviews = before;
+                    state.entities.settle_authored_memory(entity, &mut self.reservation, true)?;
                 }
                 Undo::AgencyPlaces {
                     entity,
@@ -2178,6 +2210,14 @@ impl PhysicalJournal {
                         state.bodies.refresh_ordering(&state.entities)?;
                     }
                     state.bodies.refresh(&state.entities, &id)?;
+                }
+                Undo::Nourishment { entity, deficit, injury } => {
+                    let state = state.entities.resolve_mut(entity)
+                        .and_then(|entity| entity.actor.as_mut())
+                        .and_then(|actor| actor.nourishment.as_mut())
+                        .ok_or(ExecutionError::Invariant)?;
+                    state.deficit_seconds = deficit;
+                    state.injury_progress_seconds = injury;
                 }
                 Undo::BodyRevision { entity, before } => {
                     state
@@ -3683,8 +3723,10 @@ impl PhysicalMutation<'_> {
         };
         let binding_changed = actor.action.as_ref().map(|action| action.id.as_str())
             != action.as_ref().map(|action| action.id.as_str());
-        if binding_changed && actor.action.as_ref().is_some_and(|action| action.is_operating_gate()) {
-            self.set_gate_edit(id, false)?;
+        if binding_changed && actor.action.as_ref()
+            .is_some_and(|action| action.is_operating_gate() || action.is_constructing() || action.is_structural_impact())
+        {
+            self.set_structure_edit(id, false)?;
         }
         let actor = self.state.entities.resolve(handle).and_then(|e| e.actor.as_ref())
             .ok_or(ExecutionError::MissingActor)?;

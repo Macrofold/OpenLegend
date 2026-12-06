@@ -22,12 +22,6 @@ pub(super) fn record_parts_bytes(
         tree_node_bound::<u64, Arc<PersonalSourceRecord>>()?,
         tree_node_bound::<String, u64>()?,
         header.reference.id.len(),
-        if header.completion_event_type.is_some() {
-            tree_node_bound::<String, u64>()?
-                .checked_add(header.completion_event_type.as_ref()?.len())?
-        } else {
-            0
-        },
     ])?;
     heap_sum([
         size_of::<PersonalSourceRecord>(),

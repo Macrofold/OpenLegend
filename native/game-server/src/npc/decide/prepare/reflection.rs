@@ -29,6 +29,8 @@ pub(in crate::npc) struct PreparedReflection {
     pub(in crate::npc) context: Value,
     pub(in crate::npc) subjects: Vec<String>,
     pub(in crate::npc) evidence: Vec<String>,
+    pub(in crate::npc) goals: Vec<String>,
+    pub(in crate::npc) condition_cues: Vec<String>,
     _custody: ByteReservation,
 }
 
@@ -155,11 +157,15 @@ pub(in crate::npc) async fn prepare(
     }
     let current = game
         .world
-        .capture_npc_recall(game.clone(), actor, consumer.as_str(), false)
+        .capture_npc_recall(game.clone(), actor, consumer.as_str(), false, &[])
         .await
         .map_err(CallFailure::World)?;
     let self_facts = current.current_self().map_err(packet_failure)?;
     let self_prompt = self_facts.prompt().ok_or(CallFailure::Invalid)?;
+    let clock = super::PersonalClock {
+        read: &current,
+        day: game.view_policy().world.day_label.as_deref(),
+    };
     let text_bytes = history
         .admitted_bytes()
         .checked_mul(8)
@@ -200,15 +206,15 @@ pub(in crate::npc) async fn prepare(
             source: NpcEntityOrdinal::Body { ordinal },
         });
     }
-    let mut indices: Vec<_> = (0..history.personal.len()).collect();
+    let mut indices: Vec<_> = (0..history.personal().len()).collect();
     indices.sort_by(|left, right| {
-        super::personal_time(&history.personal[*left])
-            .total_cmp(&super::personal_time(&history.personal[*right]))
+        super::personal_time(&history.personal()[*left])
+            .total_cmp(&super::personal_time(&history.personal()[*right]))
             .then_with(|| {
-                history.personal[*left]
+                history.personal()[*left]
                     .value
                     .sequence
-                    .cmp(&history.personal[*right].value.sequence)
+                    .cmp(&history.personal()[*right].value.sequence)
             })
     });
     let mut evidence = Vec::with_capacity(indices.len());
@@ -216,29 +222,34 @@ pub(in crate::npc) async fn prepare(
     let mut remembered = Vec::with_capacity(indices.len());
     let mut cue_handle = None;
     for &ordinal in &indices {
-        let account = &history.personal[ordinal];
-        let (text, at) = personal_description(account)?;
+        let account = &history.personal()[ordinal];
+        let (text, _) = personal_description(account)?;
         let handle = alias(&key, "evidence", ordinal);
         if cue == Some(&account.reference) {
             cue_handle = Some(handle.clone());
         }
-        remembered.push(
-            json!({"reference":handle,"text":text,"at":at,"acquisition":account.value.modality}),
-        );
+        let mut memory = super::describe_experience(clock, account, &text)?;
+        memory["reference"] = json!(handle);
+        remembered.push(memory);
         evidence.push(handle.clone());
         aliases.push(RuntimeReflectionEvidenceAlias {
             alias: handle,
-            inventory: history.ordinal,
+            inventory: history.ordinal(),
             ordinal,
         });
     }
+    let goals = self_prompt.goals.iter().map(|goal| goal.id.clone()).collect();
+    let agency = agency(clock, self_prompt, &current, Some(&history), indices.iter().copied(), budget)?;
+    let condition_cues = agency["conditionCues"].as_array().ok_or(CallFailure::Invalid)?
+        .iter().filter_map(|cue| cue["id"].as_str().map(str::to_owned)).collect();
+
     let name = name_phrase(&self_prompt.observer_name, NameArticle::None, false);
     let mut context = json!({
         "stimulus": reason,
         "identity": identity(self_prompt, &prompt_text(&name), &self_alias),
         "aboutMe": about_me(game, self_prompt)?,
         "body": body_text(self_prompt)?,
-        "agency": agency(self_prompt, &current)?,
+        "agency": agency,
         "feelings": feelings(current.feelings().map_err(packet_failure)?)?,
         "subjects": people,
         "experience": remembered,
@@ -258,7 +269,7 @@ pub(in crate::npc) async fn prepare(
         evidence: indices
             .into_iter()
             .map(|ordinal| NpcPersonalEvidence {
-                inventory: history.ordinal,
+                inventory: history.ordinal(),
                 ordinal,
             })
             .collect(),
@@ -302,6 +313,8 @@ pub(in crate::npc) async fn prepare(
         context,
         subjects,
         evidence,
+        goals,
+        condition_cues,
         _custody: custody,
     })
 }

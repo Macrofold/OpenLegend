@@ -10,12 +10,19 @@ export const HISTORY_TABLES = [
   'history_events',
   'story_narrations',
   'story_event_sources',
+  'npc_goal_reviews',
+
   'history_totals',
 ] as const;
 
 /** Install the current retained history format for both live and stopped producers. */
 export async function initializeHistorySchema(db: Pick<SqlDatabase, 'exec'>): Promise<void> {
   await db.exec(`
+      CREATE TABLE IF NOT EXISTS npc_goal_reviews (
+        world_id TEXT NOT NULL, actor_id TEXT NOT NULL, physical_life BIGINT NOT NULL CHECK(physical_life>=0),
+        payload TEXT NOT NULL, PRIMARY KEY(world_id,actor_id));
+
+
       CREATE TABLE IF NOT EXISTS history_totals (
         world_id TEXT PRIMARY KEY, event_count BIGINT NOT NULL CHECK(event_count>=0));
       CREATE TABLE IF NOT EXISTS story_banners (

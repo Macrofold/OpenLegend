@@ -22,6 +22,7 @@ pub(crate) struct WorldStorage<'a> {
     pub placement_revision: u64,
     pub geometry_revision: u64,
     state: &'a SimulationState,
+    shared_carried: bool,
 }
 
 impl<'a> WorldStorage<'a> {
@@ -44,14 +45,18 @@ impl<'a> WorldStorage<'a> {
             return None;
         };
         let mut root = container;
+        let mut top_level_grant = false;
         for _ in 0..crate::install::inventory_ancestor_limit() {
             if root.retirement.is_some() {
                 return None;
             }
             if let Some(Placement::World { revision, .. }) = root.placement.as_ref() {
-                // Only actual remains open another actor's inventory here. The
-                // observed contact and physical reach still bind that access.
-                if root.actor.is_some() && !super::is_remains_root(root) {
+                // A living carrier exposes only the expressly shared bag
+                // along this path. Ancestor restrictions were checked below.
+                let shared_carried = root.actor.is_some() && !super::is_remains_root(root);
+                if shared_carried
+                    && (root.id == actor.id || !root.actively_participates() || !top_level_grant)
+                {
                     return None;
                 }
                 let permitted = if root.container.is_some() {
@@ -75,15 +80,15 @@ impl<'a> WorldStorage<'a> {
                     placement_revision: *revision,
                     geometry_revision: state.geometry_revision(),
                     state,
+                    shared_carried,
                 });
             }
             if !crate::install::inventory_bag_access(root, &actor.id) {
                 return None;
             }
-            root = state
-                .physical
-                .entities
-                .get(crate::install::inventory_parent(root)?)?;
+            top_level_grant = root.container.as_ref().and_then(|bag| bag.access.as_ref())
+                .is_some_and(|access| access.actors.iter().any(|id| id == &actor.id));
+            root = state.physical.entities.get(crate::install::inventory_parent(root)?)?;
         }
         None
     }
@@ -92,6 +97,13 @@ impl<'a> WorldStorage<'a> {
         std::iter::successors(Some(self.container), |current| {
             crate::install::inventory_parent(current)
                 .and_then(|id| self.state.physical.entities.get(id))
+        })
+    }
+
+    /// Use only public declarations on this already admitted foreign path.
+    pub(crate) fn concerns_source(&self) -> bool {
+        self.ancestry().any(|container| {
+            crate::property::disclosed_claim(container, &self.actor.id, false).is_some()
         })
     }
 
@@ -115,6 +127,16 @@ impl<'a> WorldStorage<'a> {
         require_page: bool,
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
+        // An explicit share can admit this exact bag when the caller has its
+        // reference. The communication, contact and reach owners still gate
+        // disclosure; deposits and withdrawals require a current page.
+        if !require_page
+            && let Some(storage) = Self::selected(state, actor, id)
+            && storage.shared_carried()
+            && crate::install::inventory_parent(storage.container) == Some(&storage.root.id)
+        {
+            return Ok(Some(storage));
+        }
         let Some(prior) = Self::inspected_selection(state, actor) else {
             return Ok(None);
         };
@@ -177,9 +199,14 @@ impl<'a> WorldStorage<'a> {
             });
             (
                 &container.id,
-                container.inventory_revision.unwrap_or_default(),
+                if self.shared_carried && container.id == self.root.id {
+                    0
+                } else {
+                    container.inventory_revision.unwrap_or_default()
+                },
                 placement,
                 container.item.as_ref().map(|item| item.revision),
+                crate::property::disclosed_claim(container, &self.actor.id, false),
                 container.container.as_ref().map(|bag| {
                     (
                         &bag.definition_pin,
@@ -235,6 +262,18 @@ impl<'a> WorldStorage<'a> {
             self.state.installed.retained.item_handling_read.reach,
             budget,
         )
+    }
+
+    pub(crate) fn shared_carried(&self) -> bool {
+        self.shared_carried
+    }
+
+    pub(crate) fn root_revision(&self) -> u64 {
+        if self.shared_carried {
+            self.revision()
+        } else {
+            self.root.inventory_revision.unwrap_or_default()
+        }
     }
 
     pub(crate) fn revision(&self) -> u64 {

@@ -79,8 +79,6 @@ pub(crate) struct InstalledWorld {
     pub ordinary_actions: VerifiedDefinition<crate::worlds::InstalledOrdinaryActionRules>,
     pub fire_care: Option<VerifiedDefinition<crate::fire_care::FireCare>>,
     pub hearth_placement: Option<crate::hearth::InstalledPlacement>,
-    pub travel: bool,
-    pub promises: VerifiedDefinition<crate::worlds::InstalledPromiseRules>,
     pub event_appraisal_rules: VerifiedDefinition<crate::worlds::InstalledEventAppraisalRules>,
     pub observation_rules: VerifiedDefinition<crate::worlds::InstalledObservationRules>,
     pub account_rules: VerifiedDefinition<crate::worlds::InstalledAccountRules>,
@@ -110,11 +108,20 @@ impl InstalledWorld {
         self.movement.speed(
             entity,
             &self.response_profiles,
-            crate::body::scar_factor(
-                self.body_policy.as_ref().map(VerifiedDefinition::value),
-                entity,
-                crate::body::ScarEffect::Movement,
-            ),
+            self.movement_scar_factor(entity),
+        )
+    }
+    /// Read the ordinary installed pace without using the current action's
+    /// evasion or other special locomotion.
+    pub(crate) fn ordinary_walking_speed(&self, entity: &crate::state::Entity) -> Option<f64> {
+        let speed = self.movement.ordinary_speed(entity, self.movement_scar_factor(entity));
+        (speed.is_finite() && speed > 0.0).then_some(speed)
+    }
+    fn movement_scar_factor(&self, entity: &crate::state::Entity) -> f64 {
+        crate::body::scar_factor(
+            self.body_policy.as_ref().map(VerifiedDefinition::value),
+            entity,
+            crate::body::ScarEffect::Movement,
         )
     }
     pub(crate) fn account_law(&self) -> crate::worlds::InstalledAccountLaw<'_> {
@@ -128,6 +135,8 @@ impl InstalledWorld {
             entities: &physical.entities,
             attributes: &self.attributes,
             window: physical.pending_values.as_ref(),
+            body_policy: self.body_policy.as_ref().map(VerifiedDefinition::value),
+            holds: physical.value_holds.as_deref(),
             policy: &self.status_policy,
             sim_time: physical.header.sim_time,
         }
@@ -162,7 +171,6 @@ impl PhysicalState {
 /// metadata. They are not reconstructed from a physical snapshot for reads.
 pub(crate) struct SimulationState {
     pub(crate) witness_motion: Option<crate::time::witness_motion::WitnessProgress>,
-    pub(crate) outings: crate::outings::OutingState,
     pub records: crate::records::RecordLedger,
     pub generation: String,
     pub accepted_cut: u64,

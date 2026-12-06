@@ -15,7 +15,7 @@ pub(crate) use appraisals::PreparedResponseAppraisals;
 pub use appraisals::{AppraisalSelection, AppraisalSourceAlias, PersonalOrdinal};
 mod native;
 pub use native::ResponseConsumer;
-pub(crate) use native::{ResponseNativeGuard, ResponseValidityRoute};
+pub(crate) use native::{ResponseGoalTarget, ResponseNativeGuard, ResponseValidityRoute};
 mod creates;
 pub(crate) use creates::{AppraisalCreatesAnswer, AppraisalCreatesRequest};
 mod offers;
@@ -127,6 +127,8 @@ pub(crate) struct ResponseActionChoice {
     pub handover: Option<crate::handover::NpcHandover>,
     #[serde(skip)]
     pub learned: Option<std::sync::Arc<crate::activity::LearnedSequenceChoice>>,
+    #[serde(skip)]
+    pub owned_portion: Option<crate::capture::LotStamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub purpose: Option<PurposeBinding>,
     pub transition: crate::commands::WorkTransitionMode,
@@ -161,7 +163,7 @@ pub(crate) struct ResponseSemanticCause {
 #[derive(Clone)]
 pub(crate) struct ResponseSituation {
     pub privacy_revision: u64,
-    pub attention_references: IndexMap<String, String>,
+    pub attention_references: IndexMap<String, ResponseAttention>,
     pub retention_references: IndexMap<String, TemporalReceiptLocator>,
     pub receipt_details: IndexMap<String, std::sync::Arc<CapturedTemporalReceipt>>,
     /// Original current-cut or retained personal-source captures, each funded
@@ -170,6 +172,21 @@ pub(crate) struct ResponseSituation {
     pub current_references: IndexMap<String, usize>,
     pub presented: Vec<AttentionPresentation>,
     pub semantic_causes: Option<Vec<ResponseSemanticCause>>,
+}
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub(crate) enum ResponseAttention {
+    Presented(String),
+    /// Ordinal in the original personal read shown in the final detail answer.
+    ReceivedBody(usize),
+}
+impl HeapBytes for ResponseAttention {
+    fn heap_bytes(&self) -> Option<usize> {
+        match self {
+            Self::Presented(key) => key.heap_bytes(),
+            Self::ReceivedBody(_) => Some(0),
+        }
+    }
 }
 #[derive(Clone, PartialEq)]
 pub(crate) enum ResponseObservation {
@@ -245,6 +262,68 @@ impl ResponseBindings {
     pub(crate) fn native_guard(&self) -> Option<&ResponseNativeGuard> {
         self.input.native.as_ref()
     }
+    pub(crate) fn timing_offer(
+        &self, timing: Option<&crate::plans::review_timing::TimingInput>,
+    ) -> Option<((f64, f64), &[crate::experience::PersonalSourceRef])> {
+        let alias = timing?.source.as_deref()?;
+        let offer = self.native_guard()?.thought_references.get(alias)?;
+        if !offer.heard_clock_reading {
+            return None;
+        }
+        let crate::experience::LiteralReference::Time { from, through, .. } = &offer.reference else {
+            return None;
+        };
+        Some(((*from, *through), &offer.support.as_ref()?.sources))
+    }
+    pub(crate) fn timing_walk(
+        &self, state: &crate::simulation::SimulationState, timing: Option<&crate::plans::review_timing::TimingInput>,
+    ) -> Option<f64> {
+        let id = timing?.destination.as_deref()?;
+        self.native_guard()?.remembered_places.as_ref()?.walking_seconds(state, self.actor_id(), id)
+    }
+    pub(super) fn goal_target_current(&self, state: &crate::simulation::SimulationState, id: &str) -> bool {
+        let Some(guard) = self.native_guard() else { return false };
+        let Some(goal) = state.physical.entities.goal_reader(self.actor_id()).and_then(|goals| goals.get(id))
+        else { return false };
+        guard.goal_targets.iter().any(|target| target.id == id && target.revision == goal.revision)
+    }
+
+    pub(crate) fn goal_reviewed_at(&self, edit: &crate::plans::GoalChange) -> Option<f64> {
+        let goal = edit.goal_id.as_ref()?.as_unicode()?;
+        let revision = edit.expected_revision?;
+        self.native_guard()?.goal_targets.iter()
+            .find(|target| target.id == goal && target.revision == revision)?.reviewed_at
+    }
+
+    pub(super) fn cue_was_offered(
+        &self, state: &crate::simulation::SimulationState, cue: &crate::plans::ObservedGoalCueInput,
+    ) -> bool {
+        use crate::plans::ObservedGoalCueInput::{ActivityResult, NextEncounter, ConditionChange, NextVisit, Unavailable};
+        match cue {
+            Unavailable => false,
+            NextEncounter { subject_id, .. } => self.proposal_target_name(subject_id).is_some(),
+            ConditionChange { condition_id, .. } => self.condition_was_offered(condition_id),
+            ActivityResult { attempt_id, activity_id, .. } => self.native_guard().is_some_and(|guard| {
+                match (attempt_id, activity_id) {
+                    (Some(id), None) => guard.own_action.as_deref() == Some(id.as_str()),
+                    (None, Some(id)) => self.input.actions.values().any(|choice| {
+                        choice.invocation.as_ref().and_then(|command| command.get("type"))
+                            .and_then(crate::records::SqlCell::as_str)
+                            .and_then(crate::plans::activity_result_family) == Some(id.as_str())
+                    }),
+                    _ => false,
+                }
+            }),
+            NextVisit { place_id, .. } => self.native_guard().is_some_and(|guard| {
+                let current = state.reception.visible_places.as_ref()
+                    .and_then(|owners| owners.get(self.actor_id()))
+                    .and_then(|places| places.get(place_id));
+                guard.visit_targets.iter().any(|(id, revision)| id == place_id && Some(revision) == current)
+            }),
+        }
+    }
+
+
     pub(crate) fn current_read(&self) -> &AcceptedActorRead {
         &self.input.reads.current
     }
@@ -294,15 +373,16 @@ impl ResponseBindings {
         selected: &str,
         request: &JsText,
     ) -> Option<&crate::state::RememberedPlace> {
-        let place = self.remembered_move(selected, request)?;
-        let actor = state
-            .physical
-            .entities
-            .get(self.actor_id())?
-            .actor
-            .as_ref()?;
-        crate::runtime::RememberedPlaces::entry_current(actor, place).then_some(place)
+        self.input.native.as_ref()?.remembered_places.as_ref()?
+            .get_current(state, self.actor_id(), selected, request)
     }
+    pub(super) fn remembered_direction_current(
+        &self, state: &SimulationState, selected: &str,
+    ) -> Option<&crate::state::RememberedPlace> {
+        self.input.native.as_ref()?.remembered_places.as_ref()?
+            .about_current(state, self.actor_id(), selected)
+    }
+
     pub(crate) fn evidence_ids(&self) -> &[String] {
         &self.input.evidence_ids
     }

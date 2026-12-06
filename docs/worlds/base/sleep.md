@@ -9,8 +9,8 @@ Edit the YAML source and run `pnpm config:generate`; normal dev/start/build comm
 The `wilderness:restorative-rest` definition explicitly reads/writes the registered `wilderness:energy` attribute. It applies to living, conscious, grounded actors with that attribute, including native animals. There is no daily rest quota, accumulated debt or delayed onset.
 
 - Players never activate it automatically. They can choose **Sleep** explicitly when energy is below full.
-- Other eligible actors activate at energy **less than or equal to zero** at any time, or below 70 during the daily 22:00–06:00 game-time window. The default local clock starts at 08:00.
-- Energy increases by `100 / 28800` percentage points per game second while active. Empty-to-full takes eight game hours; smaller deficits take less time. Energy reaching 100 ends the effect.
+- Other eligible actors activate at energy **less than or equal to zero** at any time, or below 70% of the effective Energy range during the daily 22:00–06:00 game-time window. The default local clock starts at 08:00.
+- Energy increases by `100 / 28800` points per game second. Rest ends at the body’s effective maximum. A healthy adult takes eight game hours to go from empty to full. An adult recovering from prolonged hunger may reach their lower ceiling sooner. [Adult human food profile](survival.md#human-food-pacing-target)
 - The separate energy-expenditure definition drains 0.0015 points per game second during work/flight/fleeing, or 0.0005 otherwise, only while restorative rest is inactive.
 - Ending the effect suppresses automatic reactivation for 300 game seconds. Explicit activation remains available during this grace period.
 

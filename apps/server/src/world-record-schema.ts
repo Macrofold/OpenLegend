@@ -228,12 +228,12 @@ export const WORLD_RECORD_SCHEMA: RecordNode = {
       objectState: one('sim_object_state'),
       objectLineage: map('sim_object_lineage'),
       resourceReservations: map('sim_resource_reservations'),
+      itemOffers: { ...map('sim_item_offers'), stablePositions: true, complete: true },
+      issuedItemOffers: { ...map('sim_issued_item_offers'), stablePositions: true, complete: true },
       projectiles: map('sim_projectiles', {
         nearPassObservedLives: map('sim_projectile_passages'),
       }),
       workState: one('sim_work_state', { invocations: map('sim_work_invocations') }),
-      outings: map('activity_outings'),
-      socialCompacts: map('social_compacts'),
       itemDefinitions: map('definition_items'),
       recipes: map('definition_recipes'),
       flightRoutes: map('sim_flight_routes'),
@@ -298,6 +298,13 @@ export const WORLD_RECORD_SCHEMA: RecordNode = {
         ),
       }),
       mapMarkers: actorMaps('mind_map_markers'),
+      playerJournal: {
+        ...map('player_journal_owners', {
+          $: { ...map('player_journal_entries'), unordered: true },
+        }),
+        unordered: true,
+      },
+      playerJournalAccess: { ...map('player_journal_access'), unordered: true },
       // A subject leaving view must not renumber every remaining sight binding.
       // Episode identities fence recognition by key, never by iteration order.
       // docs/performance.md#preserve-order-without-one-global-database-bottleneck
@@ -585,33 +592,23 @@ for (const table of ['mind_memories', 'mind_awareness', 'mind_summaries']) {
             agreement_key: {
               sql: 'TEXT',
               value: (value, _path, world) =>
-                personalAgreementMetadata(world!, value as unknown as Awareness)?.key ?? null,
+                personalAgreementMetadata(value as unknown as Awareness)?.key ?? null,
             },
             agreement_open: {
               sql: 'BIGINT NOT NULL',
               value: (value, _path, world) =>
-                Number(
-                  personalAgreementMetadata(world!, value as unknown as Awareness)?.open ?? false,
-                ),
+                Number(personalAgreementMetadata(value as unknown as Awareness)?.open ?? false),
             },
             agreement_until: {
               sql: 'DOUBLE PRECISION',
               value: (value, _path, world) =>
-                personalAgreementMetadata(world!, value as unknown as Awareness)?.until ?? null,
+                personalAgreementMetadata(value as unknown as Awareness)?.until ?? null,
             },
             agreement_head: { sql: 'BIGINT NOT NULL', value: () => 0 },
           }
         : {}),
       ...(table === 'mind_memories'
         ? {
-            unresolved: {
-              sql: 'BIGINT NOT NULL',
-              value: (value: JsonRecord) =>
-                Number(
-                  (value['kind'] === 'commitment' && !value['resolved']) ||
-                    (value['obligation'] as JsonRecord | undefined)?.['status'] === 'active',
-                ),
-            },
             expires_at: {
               sql: 'DOUBLE PRECISION',
               value: (value) =>

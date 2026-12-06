@@ -12,6 +12,7 @@ import { bodyProfile } from './spatial-state.js';
 import { validateReincarnationPolicy } from './reincarnation.js';
 import { ACTIVITY_LIMITS } from './action-experience.js';
 import { hasRecordFields, isSafeRecordId } from './records.js';
+import { validateNourishmentProfiles, type NourishmentProfile } from './nourishment.js';
 
 export interface MealPolicy {
   conditionId: string;
@@ -52,6 +53,7 @@ export function validateMealPolicy(value: unknown): asserts value is MealPolicy 
 export interface BodyPolicy {
   id: string;
   version: number;
+  nourishmentProfiles?: NourishmentProfile[];
   reincarnation: import('./reincarnation.js').ReincarnationPolicy | null;
   lethalAttackReview: import('./combat-consent.js').LethalReviewPolicy | null;
   evasion: null | {
@@ -150,6 +152,7 @@ export function validateBodyPolicy(
   definitions: AttributeDefinition[],
   statusIds?: Set<string>,
   itemDefinitions?: Record<string, ItemDefinition>,
+  statusDefinitions?: WorldState['statusEffectPolicy']['definitions'],
 ): void {
   if (policy === null) return;
   fields(policy, [
@@ -166,7 +169,10 @@ export function validateBodyPolicy(
     'consumption',
     'carryingConcern',
     'backgroundThinking',
+    ...(policy.nourishmentProfiles !== undefined ? ['nourishmentProfiles'] : []),
   ]);
+  if (policy.nourishmentProfiles !== undefined)
+    validateNourishmentProfiles(policy.nourishmentProfiles, definitions, statusDefinitions);
   validateReincarnationPolicy(policy.reincarnation);
   if (policy.evasion !== null) {
     fields(policy.evasion, [

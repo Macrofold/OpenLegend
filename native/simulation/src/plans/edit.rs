@@ -20,6 +20,10 @@ pub(crate) struct PlanEditInput {
     #[serde(deserialize_with = "deserialize_nullable")]
     pub goal_id: Option<String>,
     #[serde(skip)]
+    pub step_reasons: Option<Vec<Option<StepReasons>>>,
+    #[serde(skip)]
+    pub item_inputs: Option<Vec<Option<String>>>,
+    #[serde(skip)]
     pub watch: Option<AdmittedWatch>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -59,6 +63,8 @@ impl PlanEditCursor {
             input.id.capacity(),
             input.actor_id.capacity(),
             input.goal_id.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            input.step_reasons.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            input.item_inputs.heap_bytes().ok_or(ExecutionError::Capacity)?,
             input
                 .commands
                 .heap_bytes()
@@ -104,10 +110,10 @@ impl PlanEditCursor {
         self.phase = Phase::Done;
         Ok(())
     }
-    fn valid_command(core: &CoreMutation<'_>, command: &NativeCommand) -> bool {
-        super::validation::valid_command(command, &core.state.installed)
-    }
-    fn captured_step(core: &CoreMutation<'_>, command: NativeCommand) -> PlanStep {
+    fn captured_step(
+        core: &CoreMutation<'_>, command: NativeCommand, reasons: Option<StepReasons>,
+        item_from_step: Option<String>,
+    ) -> PlanStep {
         let mut target_episodes = IndexMap::new();
         if let Some(target) = super::command_episode_subject(&command).filter(|target| {
             *target != command.envelope().actor_id
@@ -134,7 +140,9 @@ impl PlanEditCursor {
             activity_key: None,
             id: command.envelope().id.clone(),
             command,
+            item_from_step,
             status: StepStatus::Queued,
+            reasons,
             action_id: None,
             outcome: None,
             result_evidence: None,
@@ -175,7 +183,6 @@ impl PlanEditCursor {
             )?
             .checked_add(
                 self.input.id.len()
-                    + self.input.goal_id.as_ref().map_or(0, String::len)
                     + size_of::<ActorPlan>(),
             )
             .and_then(|bytes| {
@@ -186,6 +193,13 @@ impl PlanEditCursor {
                         .map_or(Some(0), |watch| watch.value.heap_bytes())?,
                 )
             })
+            .ok_or(ExecutionError::Capacity)?;
+        let reasons = self.input.step_reasons.heap_bytes().ok_or(ExecutionError::Capacity)?
+            .checked_add(self.input.goal_id.as_ref().map_or(0, |id| {
+                self.input.commands.len().saturating_mul(id.len() + size_of::<String>())
+            })).ok_or(ExecutionError::Capacity)?;
+        let bound = bound.checked_add(reasons)
+            .and_then(|n| n.checked_add(self.input.item_inputs.heap_bytes()?))
             .ok_or(ExecutionError::Capacity)?;
         let old_len = if append {
             core.state
@@ -214,11 +228,17 @@ impl PlanEditCursor {
         )?;
         let commands = std::mem::take(&mut self.input.commands);
         let mut steps = Vec::with_capacity(commands.len());
-        steps.extend(
-            commands
-                .into_iter()
-                .map(|command| Self::captured_step(core, command)),
-        );
+        let mut reasons = self.input.step_reasons.take().unwrap_or_default().into_iter();
+        let mut inputs = self.input.item_inputs.take().unwrap_or_default().into_iter();
+        for command in commands {
+            let reasons = reasons.next().flatten().or_else(|| {
+                self.input.goal_id.as_ref().map(|id| StepReasons {
+                    goal_ids: vec![id.clone()],
+                    independent: false,
+                })
+            });
+            steps.push(Self::captured_step(core, command, reasons, inputs.next().flatten()));
+        }
         let watched = self.input.watch.take();
         let _watch_storage = if let Some(AdmittedWatch { value, _storage }) = watched {
             if steps.len() != 1 || !matches!(steps[0].command, NativeCommand::Move { .. }) {
@@ -282,7 +302,6 @@ impl PlanEditCursor {
                 activity: None,
                 id: self.input.id.clone(),
                 revision,
-                goal_id: self.input.goal_id.clone(),
                 status: PlanStatus::Active,
                 steps,
             });
@@ -348,17 +367,24 @@ impl PlanEditCursor {
                         self.refuse(&rules.stale_plan)?;
                         continue;
                     }
+                    let goals = core.state.physical.entities.goal_reader(&self.input.actor_id)
+                        .ok_or(ExecutionError::MissingActor)?;
                     if self.input.goal_id.as_ref().is_some_and(|id| {
-                        !id.is_empty()
-                            && !actor
-                                .agency
-                                .goals
-                                .iter()
-                                .any(|goal| goal.id == *id && goal.status == "active")
+                        !id.is_empty() && !goals.get(id).is_some_and(|goal| goal.status == "active")
                     }) {
                         self.refuse(&rules.invalid_goal)?;
                         continue;
                     }
+                    if self.input.step_reasons.as_ref().is_some_and(|reasons| {
+                        reasons.len() != self.input.commands.len()
+                            || reasons.iter().flatten().any(|reason| {
+                                !reason.valid(goals) || !reason.permits(goals, false)
+                            })
+                    }) {
+                        self.refuse(&rules.invalid_goal)?;
+                        continue;
+                    }
+
                     if self.input.commands.is_empty()
                         || self.input.commands.len() as u64 > installed.agency_limits.steps
                     {
@@ -368,11 +394,18 @@ impl PlanEditCursor {
                     // These core families are always trusted Source commands; an
                     // actual item/activity graph or unsupported parameter is never
                     // installed as a frontier to fail later after unrelated effects.
-                    if self
-                        .input
-                        .commands
-                        .iter()
-                        .any(|command| !Self::valid_command(core, command))
+                    let commands = &self.input.commands;
+                    let item_inputs = self.input.item_inputs.as_deref();
+                    if item_inputs.is_some_and(|inputs| inputs.len() != commands.len())
+                        || commands.iter().enumerate().any(|(index, command)| {
+                            match item_inputs.and_then(|inputs| inputs[index].as_deref()) {
+                                Some(from) => !super::previous_item::template(command, from)
+                                    || !commands[..index].iter().any(|prior| {
+                                        prior.envelope().id == from && super::previous_item::can_supply(prior)
+                                    }),
+                                None => !super::validation::valid_command(command, &core.state.installed),
+                            }
+                        })
                     {
                         self.refuse(&rules.invalid_command)?;
                         continue;
@@ -384,9 +417,7 @@ impl PlanEditCursor {
                         super::activity::require_supported_activity(plan)?;
                     }
                     if self.input.commands.iter().any(|command| {
-                        command.envelope().cooperation.is_some()
-                            || command.envelope().combat_help_id.is_some()
-                            || matches!(
+                        matches!(
                                 command,
                                 NativeCommand::StatusEffect {
                                     resting_place_id: Some(_),
@@ -414,7 +445,6 @@ impl PlanEditCursor {
                             .len()
                             .checked_add(self.input.commands.len())
                             .is_none_or(|n| n as u64 > installed.agency_limits.steps)
-                            || (self.input.goal_id.is_some() && self.input.goal_id != plan.goal_id)
                         {
                             self.refuse(&rules.frontier_full)?;
                             continue;

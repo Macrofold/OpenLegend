@@ -9,6 +9,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import { format, resolveConfig } from 'prettier';
 import { initializeCollisionRuntime } from '../packages/spatial/src/rapier.js';
+import { adultMetabolism } from '../packages/domain/src/worlds/base/nourishment.js';
 // Prepare current social policy before domain compilation can import the default
 // opening. The prepared first-playable bundle below uses this same in-memory value.
 const peopleSource: unknown = parse(
@@ -62,6 +63,11 @@ if (
   !Array.isArray(policy.definitions)
 )
   throw new Error('Invalid authored status configuration.');
+const starvationPosition = policy.definitions.findIndex(
+  (definition) => definition?.id === 'wilderness:starvation',
+);
+if (starvationPosition < 0) throw new Error('Missing unassigned starvation policy.');
+policy.definitions.splice(starvationPosition, 0, adultMetabolism());
 
 // Prepare unknown current sources independently. Initializer validation receives
 // these values explicitly; generated data is written only after it succeeds.
@@ -146,6 +152,9 @@ for (const profile of ecology.profiles)
         { field: { target: '$subject', name: 'alive', operator: 'equal', value: true } },
         { field: { target: '$subject', name: 'incapacitated', operator: 'equal', value: false } },
         {
+          field: { target: '$subject', name: 'nourishmentProfileId', operator: 'equal', value: '' },
+        },
+        {
           field: {
             target: '$subject',
             name: 'controllerProfileId',
@@ -183,11 +192,6 @@ const people = compileBasePeopleConfiguration(
     'definition' in method ? method.definition.id : method.id,
   ),
 );
-if (
-  !('cooperationHelpMethodSet' in peopleSource) ||
-  peopleSource.cooperationHelpMethodSet !== 'elementary-survival'
-)
-  throw new Error('The selected cooperation methods need their authored method set.');
 const manufacture = {
   ...manufactureDefinitions,
   opportunities: compileBaseSupplyConfiguration(
@@ -203,9 +207,6 @@ const manufacture = {
     manufactureDefinitions.methods.map((method) =>
       'definition' in method ? method.definition.id : method.id,
     ),
-  ),
-  cooperationHelpMethodRefs: manufactureDefinitions.methods.map((method) =>
-    'definition' in method ? method.definition.id : method.id,
   ),
   people,
   socialOfferPolicy: socialOfferPolicies.firstPlayable,
@@ -287,6 +288,10 @@ const { baseOpeningContentManifest } = await import(
   '../packages/domain/src/worlds/base/opening-content.js'
 );
 validateStatusEffectPolicy(materialWorld, policy);
+materialWorld.statusEffectPolicy = {
+  ...policy,
+  clockOffsetHours: opening.content.clockOffsetHours,
+};
 validateWorldModules(materialWorld);
 // Readiness consumes this exact installed candidate and its actually learned
 // methods. No supplied kit or yesterday's bootstrap recipe can fill a missing row.

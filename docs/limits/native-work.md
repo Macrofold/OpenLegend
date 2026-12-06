@@ -225,6 +225,8 @@ Cognition and maintenance intake select at most 64 ready eligible actors before 
 
 Refresh still traverses the mind roster, but compares identity tokens. It reruns a spatial visibility query only for a character whose own exposure lists, position or item definitions changed. This is a database fan-out bound, not a total CPU bound.
 
+The standalone native server gives a due personal review captured in advance precedence over ordinary work, after urgent and aged work. The existing slot limits still apply. [Personal review scheduling](../technical/goals-and-intentions/cognition.md#give-the-npc-a-chance-to-choose)
+
 **Reason / tradeoff:** Bound simultaneous preparation without losing wakeups or starving later eligible actors. The urgency threshold matches critical condition notices. Aging keeps a stream of urgent work from starving ordinary characters. Both are ordering hints only: they add no concurrency or spending. [ActorWork](../../apps/server/src/actor-work.ts), [director](../../apps/server/src/ai-director.ts); [PF03](../maintainers/performance.md) retains broader scheduling qualification.
 
 ## NW15

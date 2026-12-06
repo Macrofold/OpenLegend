@@ -10,6 +10,7 @@ TSharedPtr<FJsonObject> ReadObject(const TArray<uint8>& Bytes);
 FString WriteObject(const FJsonObject& Object);
 TSharedPtr<const FJsonObject> Apply(const FJsonObject& Current, const FJsonObject& Patch);
 bool ReadRevision(const FJsonObject& Object, const TCHAR* Field, uint64& Revision);
+FString HistoryGeneration(const FString& Epoch);
 bool IsSessionCookie(const FString& Value);
 FString UrlEncode(const FString& Text);
 }

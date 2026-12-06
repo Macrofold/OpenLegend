@@ -402,7 +402,7 @@ fn project_contact(
         .get(&body.kind)
         .unwrap_or(&policy.fallback_body_kind)
         .clone();
-    let trade = if row.actor && row.trade_eligible {
+    let trade = if row.trade_contact {
         Some(trade_summary(
             &row,
             &id,

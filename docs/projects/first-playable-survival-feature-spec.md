@@ -1,12 +1,12 @@
 # First-playable survival, useful making and earned options — feature specification
 
-| Status      | Current progress                                                                                                                                                        | Last updated |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Empty-handed Main reaches tools, camps, fire, storage, chosen meals and a live-created hunting tool; combined verification, comparison and player evidence remain open. | 2026-10-22   |
+| Status      | Current progress                                                                                                                           | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| In progress | Making, camps, chosen meals and a live-created hunting tool are demonstrated. Multi-day food pacing and broader qualification remain open. | 2026-12-04   |
 
 ## Purpose and status
 
-The player should be able to arrive with no equipment, understand how to stay alive, make useful things, choose what kind of camp to build, venture out for something worthwhile and recover from loss. The first meal must be possible without a model, another person's kindness or an item that requires itself to manufacture. Known methods make ordinary competence dependable; invention adds personally useful alternatives.
+The player can learn to feed themselves, make useful things, choose a camp, and venture out for something worthwhile. Losing the starting kit still leaves a viable route back. The first meal must be possible without a model, another person's kindness or an item that requires itself to manufacture. Known methods make ordinary competence dependable; invention adds personally useful alternatives.
 
 This pair completes the survival/material/known-crafting/progression slice of [FPV02](../maintainers/first-playable-validation.md#fpv02--finish-the-necessary-detailed-design-in-existing-owners). It consumes the selected [first-playable target](../worlds/base/playable-openings.md#first-playable-game-target), [gameplay priorities](../repertoires/gameplay-priorities.md), existing bodily/custody/knowledge laws, and the [integrated technical design](first-playable-world-tech-design.md). The selected runtime is connected; remaining combined qualification and acceptance stay open in SV. This design does not establish human enjoyment or independently authorize provider spending.
 
@@ -14,17 +14,17 @@ Research-derived scope intersects **ND06/DG19** for resource supply, **ND07/DG13
 
 The exact resource palette, quantities, recipes, tool effects, arrival values and recovery choices have one owner: [the base-world survival profile](../worlds/base/first-playable-survival.md). The [technical counterpart](first-playable-survival-tech-design.md) identifies the runtime changes. The rest of this document describes why the choices matter and what players must be able to do.
 
-## Starting from the actual build
+## Starting point at the design revision
 
-Source inspection at development base `0543f9ec61301240c5c4ec3cd007063f4f1c25d6` establishes the following relevant baseline, not a new execution test:
+The initial source inspection recorded the following behavior at `0543f9ec61301240c5c4ec3cd007063f4f1c25d6`. The [Main opening](../worlds/base/playable-openings.md#survival-first-arrival) specifies the starting kit for play today.
 
-- Main currently starts the player with cutting tools, food-production materials and an authored canopy kit. Its two near berry patches contain zero berries. Current Main therefore cannot establish survival from empty hands.
+- Main then started the player with cutting tools, food-production materials and an authored canopy kit. Both near berry patches were empty. That build could not establish the bare-hand survival route.
 - Native gathering transfers finite resources. Authored fiber/cord methods now use shared recipe manufacture with retained-tool roles and multiple pinned outputs. The natural material catalogue, actual structural products and place-targeted hearth remain open.
 - Existing installed food preparation, fishing, harvest, fire tending, finite action composition, custody, equipment, recipe-record learning and useful expeditions are reusable owners.
 - The established death continuation uses actual campfires. With no usable campfire it refuses instead of inventing a spawn point. Initial recovery therefore needs a real public rest location and an explicit permission-gated fresh-start path or host assistance when creation is unavailable.
 - Open canopies are implemented, with real posts/cloth/ties, exposure and reclaim. The selected wall/entrance extension consumes the natural components defined here; that extension does not become delivered by linking it.
 
-Keep qualified existing behavior and evidence scoped to their recorded revisions. The current rich supplied-world setup can continue to inform diagnostic presets; it is not a substitute for the ordinary first-playable route.
+Keep qualified existing behavior and evidence scoped to their recorded revisions. That earlier supplied-world setup can still inform diagnostic presets; it is not a substitute for the ordinary first-playable route.
 
 ## Intended experience
 
@@ -32,7 +32,7 @@ Keep qualified existing behavior and evidence scoped to their recorded revisions
 
 The player sees ordinary body meters and nearby recognizable plants and loose materials. Inspecting a berry source offers Gather; inspecting food offers Eat one or an explicit meal quantity with its actual benefit and any wasted excess. A finite selected meal can fill the meter without repeated one-item menu visits; it never eats again automatically. The existing action browser shows the player's familiar methods and meaningful missing prerequisites even when nothing is carried. The player does not have to discover a secret phrase such as “make a primitive cutting implement” to gain a basic action.
 
-Start with full Food and Energy. Choosing five berries as one finite meal restores up to 90 Food, a paper 8 minutes 20 seconds at normal drain, so reading or conversation need not be punctuated by a one-berry click every 100 seconds. Actual intervals and annoyance remain playtest questions. Real food and time laws continue; no scripted “first hunger” incident or hidden immunity changes the rules. Human reading, choosing a direction and applicable generation delay must be included in playtests. A player who pauses to read is using the normal control, not failing the design. Other people may need food and may choose to take public supplies, but a fixed tutorial does not make anyone fetch dinner.
+Start with full Food and Energy. Choosing five berries as one finite meal restores up to 90 Food. The [human food pacing target](../worlds/base/survival.md#human-food-pacing-target) gives a well-fed person time for conversation, travel and missed meals, while sustained deprivation reduces capacity for work. Measure actual intervals between meals and how often eating interrupts a chosen activity. Real food and time laws continue; no scripted “first hunger” incident or hidden immunity changes the rules. Human reading, choosing a direction and applicable generation delay must be included in playtests. A player who pauses to read is using the normal control, not failing the design. Other people may need food and may choose to take public supplies, but a fixed tutorial does not make anyone fetch dinner.
 
 ### Make a workable kit
 
@@ -54,7 +54,7 @@ Camp value is practical and personal: food can be prepared there, supplies can b
 
 Existing Lookout and Riverside workshop remain optional physical destinations. Their spear and method record supply different options; they do not complete a hidden quest or automatically restock. The player can leave, return, bring a friend, share a real object, take the method record away, or find that another visitor took the supplies.
 
-Known manufacture, record learning, live invention, crafting the result and using it are five different events. The interface and saved provenance preserve that distinction. A reliable authored field sling is valuable even if the player never invents. Separately, qualification must show a real supported invention that changes an available option and is useful again, rather than a renamed preselected recipe. The selected hypothesis is a ranged hunting tool before learning that record, using the already supported family and obtainable materials. Compare the best known route and actual remaining need, including generation, reading, travel, manufacture and use; a tiny yield improvement used twice does not establish that promise.
+Known manufacture, record learning, live invention, crafting the result and using it are five different events. The interface and saved provenance preserve that distinction. A reliable authored field sling is valuable even if the player never invents. Separately, qualification must show a real supported invention that changes an available option and is useful again, rather than a renamed preselected recipe. The selected hypothesis is a ranged hunting tool before learning that record, using the already supported family and obtainable materials. Count the starting bow and any arrows still available when comparing the best known route and actual remaining need, including generation, reading, travel, manufacture and use. A tiny yield improvement used twice does not establish that promise.
 
 The game should permit a quiet successful session: make a meal, finish a small camp, improve a tool, share supplies or discover a route. These can matter without a fight or an explicit XP award. The complete first-playable game still requires the separately designed independent animal/human danger, cooperation and meaningful character consequences; this slice does not shrink that target to solitary crafting.
 
@@ -62,7 +62,7 @@ The game should permit a quiet successful session: make a meal, finish a small c
 
 | Situation and knowledge                                         | Player action and real result                                                                                                          | Meaningful failure or alternative                                                                 | Satisfying continuation                                                                                                               |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrives empty-handed; sees a familiar berry patch               | Inspect, approach, collect one berry, decide whether to eat or save it                                                                 | Another person depleted that patch; see the truthful result and use the other near source         | Has a meal and understands one complete source-to-use action                                                                          |
+| Arrives without food and sees a familiar berry patch            | Inspect, approach, collect one berry, decide whether to eat or save it                                                                 | Another person depleted that patch; see the truthful result and use the other near source         | Has a meal and understands one complete source-to-use action                                                                          |
 | Knows how to knap; has one flint and one smooth stone           | Selects the stone as retained hammer; spends flint and work; receives a cutting stone                                                  | Hammer is reserved/removed, input unavailable or work stopped; no fabricated tool                 | Remake with other actual materials, or use a legitimately obtained knife                                                              |
 | Wants a roof but has no prepared kit                            | Gathers, prepares, makes real posts/mat/ties and builds a chosen site                                                                  | Damaged/invalid component, blocked stance, spent material or permission refusal remains explicit  | Build a smaller supported part first, move site or gather another legitimate input                                                    |
 | Wants fish without hunting                                      | Makes a known line using real loose bone, cord and wood; casts at a known reach, then cooks a real catch                               | Cast misses, finite supply is exhausted, path or fire fails                                       | Keep the real line, try another chosen cast/reach, forage or cooperate                                                                |
@@ -108,7 +108,7 @@ Stable detailed work and every unchecked exit remain in [SV](../maintainers/firs
 
 ## Maintained records
 
-- Implementation: [SV01–SV10](../maintainers/first-playable-survival.md), coordinated through [FPV](../maintainers/first-playable-validation.md).
+- Implementation: [Survival delivery](../maintainers/first-playable-survival.md), coordinated through [FPV](../maintainers/first-playable-validation.md).
 - Limits and constraints: [First-playable survival inventory](../limits/first-playable-survival.md).
 - Mechanism: [technical design](first-playable-survival-tech-design.md); selected content: [world profile](../worlds/base/first-playable-survival.md).
 - Existing owners: [items](../worlds/base/items.md), [survival](../worlds/base/survival.md), [death](../worlds/base/player-death.md), [knowledge](../knowledge.md), [action experience](../action-experience.md), [invention](../invention-foundation.md), [construction](editable-shelters-feature-spec.md).

@@ -370,6 +370,14 @@ pub(crate) fn install_physical_meanings(
     }
     let status_policy =
         InstalledStatusPolicy::parse_verified(&status_row.payload, &input.status_policy, budget)?;
+    if let Some(body) = &body_policy
+        && !crate::body::validate_nourishment_installation(
+            body.value(), &attributes, &status_policy,
+            attributes.values().filter(|def| def.value().implementation == "native-health-v1").count() == 1,
+        )
+    {
+        return Err(InstallError::DefinitionBody);
+    }
     let calendar = crate::time::local_clock::fixed_day_pin(status_policy.clock_offset_hours);
     // Work invocation identity uses Source canonicalJson(definition), while
     // the stored policy preserves its authored property order. JSON key order

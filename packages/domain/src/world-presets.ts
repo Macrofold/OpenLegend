@@ -141,6 +141,7 @@ export function createReservoirDemo(
     // Keeping the human family's binding would require a removed world rule.
     delete actor.individualRecognition;
     delete actor.conditions;
+    delete actor.nourishment;
     delete entity.statusEffects;
     if (actor.action?.type === 'status-effect') actor.action = null;
     initializeAttributes(actor, RESERVOIR_DEMO_ATTRIBUTES);

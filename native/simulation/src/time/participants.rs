@@ -95,6 +95,7 @@ fn membership(
         action.is_some_and(|action| {
             action.construction_grant.is_some()
                 || action.gate_work.is_some()
+                || action.is_constructing()
                 || action.boundary_impact.is_some()
                 || action.material_permission.is_some()
         }),

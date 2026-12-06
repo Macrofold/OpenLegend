@@ -3,8 +3,8 @@
 use super::*;
 use crate::{
     authority::now_ms,
-    decision_dispatch::{PreparedCall, ProviderDisclosure, decode_provider},
-    decision_render::provider::{self, Generation, TextResult},
+    decision_dispatch::{PreparedCall, ProviderDisclosure, decode_provider, macrofold_generation_text},
+    decision_render::provider::{self, Generation},
     store::{AttemptRequest, ConversationJob, InferenceClass, JobRequest},
     world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn},
 };
@@ -494,10 +494,7 @@ impl Director {
                 decode_provider(billing, decode_budget.clone(), move |value| {
                     let direct;
                     let text = if billing.is_some() {
-                        match provider::macrofold_text(value).map_err(|_| CallFailure::Invalid)? {
-                            TextResult::Complete(text) => text,
-                            TextResult::Refused => return Err(CallFailure::Invalid),
-                        }
+                        macrofold_generation_text(value)?
                     } else {
                         direct = provider::direct_text(value, &decode_budget)
                             .map_err(|_| CallFailure::Invalid)?;

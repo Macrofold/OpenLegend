@@ -40,6 +40,7 @@ export const BASE_PLAYER_VIEW_RULES = {
   working: 'Working',
   activeState: 'Active state',
   preparingRoute: 'Preparing route',
+  waitingForFeedback: 'Waiting for the other person to choose feedback',
   stopLabel: 'Stop all work',
   noWork: 'No work to stop.',
   pausedAction: 'Resume the world to act.',
@@ -104,7 +105,7 @@ export function basePlayerWorkLabels(input: BasePlayerWorkContext): Record<strin
     strike: labelTarget('strike'),
     'practice-shot': 'Preparing one practice shot',
     coaching: input.waitingForFeedback
-      ? 'Waiting for the other person to choose feedback'
+      ? BASE_PLAYER_VIEW_RULES.waitingForFeedback
       : 'Guided feedback',
     evade: input.evasionLabel ?? 'Moving',
     hunt: labelTarget('hunt'),

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Containers/UnrealString.h"
+#include "Delegates/Delegate.h"
 #include "Math/Vector2D.h"
 #include "Templates/Function.h"
 #include "OpenLegendMenuPage.h"
@@ -25,5 +26,11 @@ bool DismissOpenLegendInventoryLayer(SWidget& Reading);
 /** Opens only a named, currently disclosed container alongside the character’s belongings. */
 bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact);
 
-/** Open the existing trade panel for an item recipient after the controller rechecks the contact. */
-void SetOpenLegendReaderTrade(SWidget& Widget, TFunction<void(const FString&)> OpenTrade);
+/** Open Trade with the chosen carried portion after the controller rechecks the recipient. */
+void SetOpenLegendReaderTrade(SWidget& Widget,
+    TFunction<void(const FString&, TSharedPtr<const FJsonObject>)> OpenTrade);
+void SetOpenLegendReaderTradeEnding(SWidget& Widget, TFunction<bool()> CanEndTrade);
+void SetOpenLegendJournalWriting(SWidget& Widget, TFunction<bool()> CanWrite,
+    TFunction<TSharedPtr<const FJsonObject>()> RetainedCommand);
+void ReportOpenLegendJournalWrite(SWidget& Widget, const TSharedPtr<const FJsonObject>& Command, bool bSaved);
+void OpenOpenLegendPlans(SWidget& Widget, bool bReviewReminder = false);

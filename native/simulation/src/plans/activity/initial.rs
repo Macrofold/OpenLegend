@@ -64,8 +64,7 @@ impl ActivityExecution {
             started_at: None,
         }));
         let value = Self {
-            cooperation: None,
-            combat_help_id: None,
+            reasons: None,
             human_initiated: None,
             method_id: Some(method.id().to_owned()),
             request: None,
@@ -137,8 +136,7 @@ impl ActivityExecution {
             unit_label: label.into(),
         });
         let value = Self {
-            cooperation: None,
-            combat_help_id: None,
+            reasons: None,
             human_initiated: None,
             method_id: None,
             request: Some(RequestedActivity {
@@ -174,7 +172,7 @@ impl ActivityExecution {
         Ok((value, storage))
     }
 
-    /// Source startRequestedActivity initializes this point-bound single leaf
+    /// Source startRequestedActivity initializes this single leaf
     /// with no invocation origin/control/quantity fields. Keep the returned
     /// allocation until RequestedActivityCursor has admitted its owned input.
     /// That cursor remains the complete grammar/current-cut/choice owner.
@@ -215,8 +213,7 @@ impl ActivityExecution {
             started_at: None,
         });
         let value = Self {
-            cooperation: None,
-            combat_help_id: None,
+            reasons: None,
             human_initiated: None,
             method_id: None,
             request: Some(RequestedActivity {
@@ -243,10 +240,9 @@ impl ActivityExecution {
             interrupted: None,
             terminal: None,
         };
-        value.single_invoke()?.movement_point(world)?;
-        // captureActivityTargets traverses actual command entity fields. A
-        // selected movement leaf with only a point role has no entity pin;
-        // other bindings must join that owner instead of receiving empty pins.
+        value.single_invoke()?.argument(world)?;
+        // Neither a point nor an installed observation category identifies an
+        // entity. Any future entity-bound leaf needs actual target episode pins.
         let retained = value
             .heap_bytes()
             .and_then(|n| n.checked_add(size_of::<Self>()))

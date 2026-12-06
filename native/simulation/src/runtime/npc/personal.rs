@@ -3,7 +3,10 @@ use super::{ByteBudget, ByteReservation, RuntimeError, RuntimeNpcRead, failure};
 use crate::{
     capture::NpcHistoricalScope,
     commands::guard_input::{GuardFacing, RecentGuard},
-    experience::{AwarenessSourceBody, PersonalSourceRef, encoded_body_bound},
+    experience::{
+        AwarenessSourceBody, PersonalSourceKind, PersonalSourceRef, acquired_speech,
+        encoded_body_bound,
+    },
     host::CapacityError,
     narration::NativeText,
     reception::{
@@ -17,8 +20,9 @@ use serde::Deserialize;
 use std::{mem::size_of, sync::Arc};
 
 pub struct RuntimeNpcPersonalSources {
-    pub ordinal: usize,
-    pub personal: Vec<RuntimeNpcPersonalSource>,
+    ordinal: usize,
+    personal: Vec<RuntimeNpcPersonalSource>,
+    captures: Arc<Vec<crate::capture::PreparedNpcSources>>,
     pub unavailable_personal: Vec<usize>,
     scope: Arc<NpcHistoricalScope>,
     custody: ByteReservation,
@@ -28,6 +32,7 @@ pub struct RuntimeNpcPersonalSource {
     pub selection: usize,
     pub reference: PersonalSourceRef,
     pub value: RuntimeNpcPersonalFacts,
+    activity_result: bool,
 }
 
 #[derive(Deserialize)]
@@ -50,14 +55,35 @@ pub struct RuntimeNpcPersonalFacts {
     pub content: Option<NativeText>,
     pub summary: Option<JsText>,
     pub literal_references: Option<crate::experience::LiteralReferences>,
-    event_data: Option<GuardCueFacts>,
+    event_data: Option<PersonalEventFacts>,
     exposure: Option<EncounterExposure>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct GuardCueFacts {
+struct PersonalEventFacts {
     target_life: Option<EventScalar>,
+    attribute_id: Option<EventScalar>,
+    definition_version: Option<EventScalar>,
+    spoken_clock_reading: Option<EventScalar>,
+    spoken_clock_through: Option<EventScalar>,
+}
+
+impl RuntimeNpcPersonalFacts {
+    pub fn spoken_clock_reading(&self) -> Option<f64> {
+        match self.event_data.as_ref()?.spoken_clock_reading.as_ref()? {
+            EventScalar::Number(at) => Some(*at),
+            _ => None,
+        }
+    }
+    pub fn spoken_clock_range(&self) -> Option<(f64, f64)> {
+        let from = self.spoken_clock_reading()?;
+        let through = match self.event_data.as_ref()?.spoken_clock_through {
+            Some(EventScalar::Number(at)) => at,
+            _ => from,
+        };
+        Some((from, through))
+    }
 }
 
 /// A recently observed preparation directed at this NPC in their current
@@ -98,6 +124,21 @@ pub struct RuntimeNpcPersonalSpeech {
 }
 
 impl RuntimeNpcPersonalSource {
+    pub fn is_activity_result(&self) -> bool {
+        self.activity_result
+    }
+
+    /// An acquired speech event can establish that someone spoke without
+    /// supplying their words or identity.
+    pub fn is_speech(&self, read: &RuntimeNpcRead) -> bool {
+        self.reference.kind == PersonalSourceKind::Awareness
+            && acquired_speech(
+                self.value.event_type.as_deref(),
+                self.value.speech.is_some(),
+                &read.installed.occurrence_rules.value().speech_event,
+            )
+    }
+
     pub fn thought_place(&self) -> Option<&JsText> {
         if self.reference.kind != crate::experience::PersonalSourceKind::Awareness {
             return None;
@@ -121,24 +162,72 @@ impl RuntimeNpcPersonalSource {
 }
 
 impl RuntimeNpcPersonalSources {
+    pub fn ordinal(&self) -> usize { self.ordinal }
+    /// The displayed rows retain their exact order and identity in this inventory.
+    pub fn personal(&self) -> &[RuntimeNpcPersonalSource] { &self.personal }
+
+
+    /// Reuse the already decoded, actually displayed original. Reflection and
+    /// ordinary recall fitting share the seal on its owning source capture.
+    pub fn remembered_condition<'a>(
+        &'a self, row: usize, read: &RuntimeNpcRead, already_shown: &[&crate::reception::ConditionCue],
+        budget: &ByteBudget,
+    ) -> Result<Option<&'a crate::reception::ConditionCue>, RuntimeError> {
+        let entry = self.personal.get(row).ok_or_else(|| failure("invalid condition evidence"))?;
+        let value = &entry.value;
+        let rules = &read.installed.observation_rules.value().conditions;
+        if entry.reference.kind != crate::experience::PersonalSourceKind::Awareness
+            || value.event_type.as_deref() != Some(rules.event_type.as_str())
+            || value.modality.as_deref() != Some(ExperienceModality::Internal.as_str())
+            || value.trigger_kind.as_deref() != Some(TriggerKind::SelfEvent.as_str())
+        { return Ok(None); }
+        let Some(fields) = &value.event_data else { return Ok(None); };
+        let (Some(EventScalar::Text(id)), Some(EventScalar::Number(version))) =
+            (&fields.attribute_id, &fields.definition_version) else { return Ok(None); };
+        let Some(id) = id.as_unicode() else { return Ok(None); };
+        if already_shown.iter().any(|cue| cue.id == id) { return Ok(None); }
+        let record = &self.captures[self.ordinal].personal[row];
+        let header = record.record.header();
+        if header.evidence_source_id.as_deref() != Some(self.scope.actor_id.as_str())
+            || !header.source_receipt.as_ref().is_some_and(|receipt|
+                receipt.actor_id == self.scope.actor_id && receipt.physical_life == self.scope.physical_life)
+            || read.historical_scope.actor_id != self.scope.actor_id
+            || read.historical_scope.physical_life != self.scope.physical_life
+        { return Ok(None); }
+        if record.condition.get().is_none() {
+            let felt = crate::conditions::remembered_condition(
+                &read.installed, read.nourishment_profile, id, *version, header,
+                record.through.as_ref().map(|parent| &parent.header().reference), budget,
+            );
+            match felt {
+                Ok(Some(felt)) => { let _ = record.condition.set(felt); }
+                Ok(None) | Err(crate::execution::ExecutionError::Capacity) => return Ok(None),
+                Err(error) => return Err(failure(error)),
+            }
+        }
+        Ok(record.condition.get().map(|felt| &felt.cue))
+    }
+
     pub fn admitted_bytes(&self) -> usize {
         self.custody.bytes()
     }
 
-    /// Use only selected evidence already admitted for this request. Missing,
-    /// overheard or third-person preparation has no defensive authority.
+    /// Find the newest selected attack preparation the actor observed as its
+    /// target. Return its row so an offered guard can keep that proof visible.
     pub fn guard_threat(
         &self,
         required: &[usize],
         budget: &ByteBudget,
-    ) -> Result<Option<RuntimeNpcGuardThreat>, CapacityError> {
+    ) -> Result<Option<(usize, RuntimeNpcGuardThreat)>, CapacityError> {
         let life = self.scope.physical_life;
-        let Some((observed_at, source)) = required
+        let Some((row, observed_at, source)) = required
             .iter()
-            .filter_map(|&row| self.personal.get(row))
-            .filter(|row| row.reference.kind == crate::experience::PersonalSourceKind::Awareness)
-            .filter(|row| {
-                let value = &row.value;
+            .filter_map(|&row| self.personal.get(row).map(|source| (row, source)))
+            .filter(|(_, source)| {
+                source.reference.kind == crate::experience::PersonalSourceKind::Awareness
+            })
+            .filter(|(_, source)| {
+                let value = &source.value;
                 value.event_type.as_deref() == Some(ATTACK_CUE_EVENT)
                     && value.modality.as_deref() == Some(ExperienceModality::Observed.as_str())
                     && value.trigger_kind.as_deref() == Some(TriggerKind::DirectedAction.as_str())
@@ -147,22 +236,25 @@ impl RuntimeNpcPersonalSources {
                         Some(EventScalar::Number(target_life)) if *target_life == life as f64
                     )
             })
-            .filter_map(|row| Some((row.value.at?, row.reference.id.as_str())))
-            .filter(|(at, _)| *at <= self.scope.at)
-            .max_by(|(a, _), (b, _)| a.total_cmp(b))
+            .filter_map(|(row, source)| Some((row, source.value.at?, source.reference.id.as_str())))
+            .filter(|(_, at, _)| *at <= self.scope.at)
+            .max_by(|(_, a, _), (_, b, _)| a.total_cmp(b))
         else {
             return Ok(None);
         };
         let custody = budget.reserve(source.len())?;
-        Ok(Some(RuntimeNpcGuardThreat {
-            scope: Arc::clone(&self.scope),
-            threat: RecentGuard {
-                life,
-                observed_at,
-                source: source.to_owned(),
+        Ok(Some((
+            row,
+            RuntimeNpcGuardThreat {
+                scope: Arc::clone(&self.scope),
+                threat: RecentGuard {
+                    life,
+                    observed_at,
+                    source: source.to_owned(),
+                },
+                _custody: custody,
             },
-            _custody: custody,
-        }))
+        )))
     }
 }
 
@@ -256,14 +348,17 @@ impl RuntimeNpcRead {
             .try_reserve_exact(sources.personal.len())
             .map_err(|_| CapacityError)?;
         for source in &sources.personal {
+            let header = source.record.header();
             personal.push(RuntimeNpcPersonalSource {
                 selection: source.selection,
-                reference: source.record.header().reference.clone(),
+                reference: header.reference.clone(),
                 value: serde_json::from_str(source.record.payload()).map_err(failure)?,
+                activity_result: header.is_activity_result(),
             });
         }
         Ok(RuntimeNpcPersonalSources {
             ordinal,
+            captures: Arc::clone(&self.sources),
             personal,
             unavailable_personal: sources.unavailable_personal.clone(),
             scope: Arc::clone(&sources.scope),

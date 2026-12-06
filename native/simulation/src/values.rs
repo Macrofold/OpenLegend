@@ -721,9 +721,6 @@ pub fn retain_segment(
 #[derive(Clone, Debug)]
 pub struct ArithmeticAttributeMeaning {
     pub ordinary_numeric: bool,
-    pub min: f64,
-    pub max: f64,
-    pub thresholds: Vec<f64>,
     pub rates: Vec<ArithmeticRateChoice>,
 }
 
@@ -754,6 +751,15 @@ pub trait NativeValueValidation {
     fn status(&self, entity_id: &str, status_id: &str) -> Option<&StatusInstance>;
     fn invocation(&self, episode: &str) -> Option<&WorkInvocation>;
     fn meaning(&self, entity_id: &str, status_id: &str) -> Option<&ArithmeticMeaning>;
+    fn attribute_range(&self, entity: &str, attribute: &str) -> Option<(f64, f64)>;
+    fn crossed_threshold(
+        &self,
+        entity: &str,
+        attribute: &str,
+        range: (f64, f64),
+        before: f64,
+        after: f64,
+    ) -> bool;
 }
 
 fn rate_choices_match(actual: &[f64], choices: &[ArithmeticRateChoice]) -> bool {
@@ -813,7 +819,7 @@ fn validate_meaning(
                 sign = rate.signum();
             }
         }
-        if !expected.ordinary_numeric || actual.min != expected.min || actual.max != expected.max {
+        if !expected.ordinary_numeric {
             return Err(ValueError::InvalidMeaning);
         }
     }
@@ -903,16 +909,13 @@ pub fn validate_window(
             let AttributeValue::Number(value) = anchor.value else {
                 return Err(fail);
             };
-            let installed = meaning
-                .attributes
-                .get(id)
-                .ok_or(ValueError::InvalidContinuation)?;
             let next = projected_number(value, operation, window.elapsed_seconds, binding.from);
-            if !next.is_finite()
+            if source.attribute_range(&binding.entity_id, id) != Some((operation.min, operation.max))
+                || !next.is_finite()
                 || (next != value
-                    && installed.thresholds.iter().any(|threshold| {
-                        js_min(value, next) <= *threshold && js_max(value, next) >= *threshold
-                    }))
+                    && source.crossed_threshold(
+                        &binding.entity_id, id, (operation.min, operation.max), value, next,
+                    ))
                 || (next != value) != operation.changed
             {
                 return Err(fail);

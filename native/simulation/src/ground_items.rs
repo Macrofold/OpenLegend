@@ -82,6 +82,14 @@ fn portable_lot<'a>(
 }
 
 impl GroundLot<'_> {
+    /// Match the personally observed stock to this exact current eligible lot.
+    pub(crate) fn matches_observation(&self, fact: &crate::reception::ObservedPileItem) -> bool {
+        fact.portable
+            && fact.id == self.entity.id
+            && fact.definition_id == self.definition.pin.id
+            && fact.quantity == self.lot.quantity as f64
+    }
+
     pub(crate) fn admits_quantity(&self, amount: Option<u64>) -> bool {
         self.lot.assembly_claim.is_none()
             && amount.is_none_or(|amount| {

@@ -6,7 +6,7 @@ export const movementProposalInstructions = `For an unlisted relative move such 
 const invocationRules =
   'For invoke, fill invocation using Native navigation or an optional installed activity request; actionId, verb, description and top-level targetEntityId remain null. Request families use only their exact parameters and null navigation fields; their selected mode equals act.mode. A chosen request is neither a learned method nor completed work.';
 const goalPlanRules =
-  ' No unsupported effects are implied.\nGoal: goal={"operation":"create|revise|pause|resume|complete|abandon","goalId":null,"expectedRevision":null,"objective":null,"parentId":null}. Create supplies objective (max 500), optional parentId; revise supplies existing goalId/revision, objective and optional parentId. Status changes supply only existing goalId/revision. Eight active/paused goals maximum. Completion is a subjective declaration.\nPlan: plan={"mode":"enqueue|replace|cancel","expectedRevision":0,"goalId":null,"steps":[]}. Copy current plan revision (0 if absent). At most eight sequential steps. A step selects {"actionId":"supplied handle","itemFromStep":null,"useItemAs":null}, or consumes an earlier item output with {"actionId":null,"itemFromStep":0,"useItemAs":"equip"} (also "eat"). Indexes are zero-based within this submitted frontier. Only ';
+  ' No unsupported effects are implied.\nGoal: goal={"operation":"create|revise|pause|resume|complete|abandon","goalId":null,"expectedRevision":null,"objective":null,"parentId":null}. Create supplies objective (max 500), optional parentId; revise supplies existing goalId/revision, objective and optional parentId. Status changes use the supplied goalId and revision. Leave timing out of a status-only change. When pausing, set reviewAfterSeconds only if I want to revisit the paused choice later. A review alone leaves it paused. When adopting a timed intention, give timing with either the shown heardClockReading reference as source or an afterSeconds estimate from this decision. Give leadSeconds for preparation and travel, or choose a shown remembered destination handle in timing.destination to use its walking estimate. This makes a reminder for the useful start time. Use reviewAfterSeconds for an earlier review at adoption. To postpone a shown timed review once, revise that goal with objective null and reviewAfterSeconds. Omit reviewEverySeconds and timing to keep the standing schedule. Give reviewEverySeconds too to set a new recurring schedule, or use timing to revise the adopted time. If I cannot estimate a useful time, I can ask, plan now, or use a recognizable occasion. For an offered person, place or bodily condition, use observedCue next-encounter (subjectId), next-visit (placeId) or condition-change (conditionId) with repeat true or false. For a successful finish use activity-result (the shown attemptId or an offered action family as activityId). Use skipReview when the intention needs no reminder. A conversation can still come to mind through ordinary recollection. If copying a concrete detail from a supplied exact passage, use its shown reference in basis. Talking or agreeing alone does not adopt a goal. To turn a shown thought into a new goal, set fromThought to its thought reference. The new goal carries the thought’s pending reminders. If a goal already captures the next step, put its reminder on that goal. A supporting thought can stay unarmed. Completion records my judgment.\nPlan: plan={"mode":"enqueue|replace|cancel","expectedRevision":0,"goalId":null,"steps":[]}. Copy current plan revision (0 if absent). At most eight sequential steps. A step selects {"actionId":"supplied handle","itemFromStep":null,"useItemAs":null}, or consumes an earlier item output with {"actionId":null,"itemFromStep":0,"useItemAs":"equip"} (also "eat"). Give an optional reasons object on a step if it needs different motives from the plan defaults. goalIds list shown goals or earlier accepted goal operations. Set independent if I would still choose this step without those goals. Indexes are zero-based within this submitted frontier. Only ';
 const referenceRules =
   '## References\nNames are display prose, never identifiers. Copy the opaque ID token from (ID:token) into structured entity fields. Never invent a token or use a species name as an ID.';
 
@@ -16,13 +16,29 @@ const referenceRules =
 export const decisionPromptText = {
   none: 'None supplied.',
   goal: ' goal: ',
+  goalTargetPassed: ' | The recorded target time for this goal has already passed.',
   noPlan: 'No remaining work supplied.',
+  blockedStep:
+    'My only remaining step is blocked. I can leave it for later, cancel it, or replace it. I can’t add new work to the blocked plan.',
+  blockedPlanWithOtherWork:
+    'My plan is blocked and I have other work to consider. I can’t add new work to the blocked plan. If I replace it, I need to choose which work to carry forward.',
   planRevision: 'For structured plan changes, current plan revision: ',
   goalControls: 'Goal controls for structured goal changes: [',
+  goalReview: 'Personal intention to reconsider now: ',
+  thoughtReview: 'Private thought to reconsider now: ',
+  reviewRecordedAt: ' | Thought recorded around game time ',
+  reviewIntendedTime: ' | Intended time to follow through: ',
+  reviewDueAt: ' | Reminder became useful at game time ',
+  reviewNoticedAt: ' | Matching occasion noticed around game time ',
+  reviewTimeGuidance:
+    'I am reconsidering now. Relative times in earlier words or thoughts still refer to when they were said or recorded. I can act, change my mind, or deliberately choose a new reminder based on what is happening now.\n',
+  conditionCues: 'Bodily changes I can recognize, with IDs for future reminders: ',
+  visitCues: 'Places I recognize here, with IDs for a review on my next visit: ',
+  activityResultCues:
+    'Activities I know I could do, with IDs for a review after a successful finish: ',
   unresolvedIntention: 'Unresolved intention: ',
   me: '## Me\n',
   speechUnavailable: '\nI cannot speak; talk must be null.',
-  commitments: '## My commitments\n',
   trigger: '## Trigger\n',
   triggerFacts: '## Trigger facts\n',
   triggerEvidence:
@@ -31,7 +47,7 @@ export const decisionPromptText = {
   addressedTask:
     ' Speech directed at me normally deserves a natural conversational response, whether a question, statement or greeting.',
   taskChoices:
-    ' Silence is also a valid choice. Respond as this person, not as an observer reporting the prompt. A small action shortlist does not mean I can only speak.',
+    ' Silence is also a valid choice. Respond as this person, not as an observer reporting the prompt. A small action shortlist does not mean I can only speak. If I intend to follow through later and might forget, record a private thought or goal now. Set its review for when preparation should begin. If I have agreed to arrive at a time, allow enough time to get there first. Listening, declining and starting now need no reminder.',
   conversation:
     '## Conversation so far\nSelected speech I personally experienced, in chronological order; older unselected history may remain:\n',
   conversationPerspective:
@@ -64,7 +80,7 @@ export const decisionPromptText = {
     '## Recent memories\nThese are earlier personal experiences, not a current scene. Each source keeps its own time, place and participant; its recorded location does not establish my present location. A remembered location, activity, identity association or object state does not establish present conditions; describe it as remembered unless current received evidence supports the present claim. A remembered conditional rule does not establish its condition now.\n',
   structuredExperience: '\nComplete structured personal history:\n',
   experiencePermission:
-    "\nThese records preserve who experienced each event, acquisition, exact heard fragments and participant roles. Quoted words remain the speaker's words. Self, addressed, overheard, ambient and seen-only are distinct; none grants consent or forces a reply.",
+    "\nThese records preserve who experienced each event, acquisition, exact heard fragments and participant roles. Quoted words remain the speaker's words. A mentionedTimeIfRelativeToUtterance uses the original speaker's time. A value can be exact or a range in game seconds. Its secondsUntilMentionedTime uses my current reading. A wholly negative range places it in the past. A range crossing zero leaves that uncertain. A report, question or denial can mention a time without establishing an appointment. Self, addressed, overheard, ambient and seen-only are distinct; none grants consent or forces a reply.",
   workResults: '## Recent work results\n',
   workResultsTime:
     '\nThese are outcomes I personally received at the recorded times; they do not establish present conditions.',
@@ -88,7 +104,7 @@ export const decisionPromptText = {
     'Choose one mode before writing operations. Write queries first: null means a complete decision; a nonempty supplied query batch means read-only mode with operations:[] and invention:null when that field is offered. Do not combine queries with effects. ',
   continueWith: 'Return ',
   operationFormat:
-    ' to continue without intervention. At most 16 operations and 40000 UTF-8 bytes in total. Each operation has localId (unique lowercase letter followed by letters/digits/underscores, max 24), requiresAccepted (earlier localIds only), and exactly one non-null field among talk, act, think, goal, plan, note, name, appraise, observe, remember; unused fields must be null. Operations are admitted in order; requiresAccepted means admission, never physical completion.\nSpeech: talk={"text":"words","addresseeEntityId":"permitted ID","selfIntroduction":null,"volume":"normal"}, max 1200 characters. Use null addresseeEntityId for ambient speech. Choose volume whisper, normal or shout; whispering is not guaranteed private. Thought: think={"text":"brief private feeling","aboutEntityIds":[]}, max 240 characters.\nAction: act={"kind":"',
+    ' to continue without intervention. At most 16 operations and 40000 UTF-8 bytes in total. Each operation has localId (unique lowercase letter followed by letters/digits/underscores, max 24), requiresAccepted (earlier localIds only), and exactly one of talk, act, think, goal, plan, note, name, appraise, observe, remember. Omit the others. Operations are admitted in order; requiresAccepted means admission, never physical completion.\nSpeech: talk={"text":"words","addresseeEntityId":"permitted ID","selfIntroduction":null,"volume":"normal"}, max 1200 characters. Use null addresseeEntityId for ambient speech. Choose volume whisper, normal or shout; whispering is not guaranteed private. Thought: think={"text":"brief private feeling","aboutEntityIds":[]}, max 240 characters. If I intend to reconsider this thought at a useful time, set think.timing like a goal, or set think.reviewAfterSeconds for an explicit delay in game seconds. A recognizable occasion can use think.observedCue. Leave reminder fields empty for an ordinary thought.\nAction: act={"kind":"',
   expressionKinds: 'known|expression|proposal|invoke',
   plainKinds: 'known|proposal|invoke',
   knownAction:
@@ -105,7 +121,7 @@ export const decisionPromptText = {
     '\nFurther attention: observe={"subjects":["supplied current reference"]}; this changes attention only, not gaze or physical sensing. Remembered interpretation: remember={"sources":["supplied current fact, receipt or observation reference"],"text":"a fallible interpretation"}; at most eight supplied sources and 1200 characters. It creates no exact knowledge or action permission. Both are optional.\nExamples: empty ',
   speechExampleLabel: '; speech alone ',
   speechExample:
-    '{"localId":"reply","requiresAccepted":[],"talk":{"text":"Hello.","addresseeEntityId":"COPY_PERMITTED_ID","selfIntroduction":null,"volume":"normal"},"act":null,"think":null,"goal":null,"plan":null,"note":null,"name":null,"appraise":null,"observe":null,"remember":null}]}; combined decisions can contain separate speech and thought operations, repeated kinds, or a goal creation followed by a plan requiring that goal\'s admission. Never invent a goal or thought just to fill the schema. No reasoning transcript or fabricated completion.',
+    '{"localId":"reply","requiresAccepted":[],"talk":{"text":"Hello.","addresseeEntityId":"COPY_PERMITTED_ID","selfIntroduction":null,"volume":"normal"}}]}; combined decisions can contain separate speech and thought operations, repeated kinds, or a goal creation followed by a plan requiring that goal\'s admission. Never invent a goal or thought just to fill the schema. No reasoning transcript or fabricated completion.',
   references: `${referenceRules} Include (ID:token) in an unlisted proposal when identifying its target.\n`,
 } as const;
 

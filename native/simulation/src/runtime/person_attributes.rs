@@ -66,9 +66,11 @@ impl<'a> PersonAttributes<'a> {
         if !editable(representation) {
             return None;
         }
-        let AttributeSchema::Number { min, max, unit, .. } = &representation.schema else {
+        let AttributeSchema::Number { unit, .. } = &representation.schema else {
             return None;
         };
+        let (min, max) = self.state.installed.status_read(&self.state.physical)
+            .range(Some(self.person), representation)?;
         let anchor = self.person.stored_attributes()?.get(id)?;
         let projected = match self.state.physical.pending_values.as_ref() {
             Some(window) => window.current_attribute(&self.person.id, id, anchor).ok()?,
@@ -81,8 +83,8 @@ impl<'a> PersonAttributes<'a> {
             id: &representation.id,
             name: &representation.name,
             unit,
-            min: *min,
-            max: *max,
+            min,
+            max,
             value,
             revision: projected.revision,
             held: self

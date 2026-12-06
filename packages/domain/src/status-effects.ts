@@ -43,6 +43,8 @@ import { validateStatusEffectPolicy } from './status-effect-validation.js';
 import { TIME_EPSILON } from './simulation-time.js';
 import { statusDefinitionConditions, visitStatusCondition } from './status-condition-references.js';
 import { getOwn, isImmutableData } from './records.js';
+import { resolveNourishment } from './nourishment.js';
+import type { ConditionPolicy } from './conditions.js';
 import type { Entity, WorldState, WorldEvent, Transition } from './types.js';
 
 export type EntityReference = '$subject' | '$source' | '$actionTarget';
@@ -77,6 +79,8 @@ export type StatusCondition =
           | 'nativeResponseActive'
           | 'nativeForagingActive'
           | 'controllerProfileId'
+          | 'nourishmentProfileId'
+          | 'nourishmentPhase'
           | 'kind';
         operator: 'equal' | 'notEqual';
         value: string | boolean;
@@ -219,7 +223,7 @@ export function statusComparisonValue(
   const target = resolve(comparison.target, bindings),
     definition = attributeDefinition(world, comparison.attribute);
   if (!target || !definition || definition.schema.kind !== 'number') return comparison.value;
-  return attributeThreshold(target.actor, definition, comparison.value, comparison.unit);
+  return attributeThreshold(target.actor, definition, comparison.value, comparison.unit, world);
 }
 function compare(
   a: number | string | boolean | undefined,
@@ -245,11 +249,21 @@ function compare(
 export function statusFieldValue(
   entity: Entity,
   name: Extract<StatusCondition, { field: unknown }>['field']['name'],
+  world: WorldState,
 ): number | string | boolean | undefined {
   const actor = entity.actor && readOnlyDraftView(entity.actor);
   if (name === 'controllerProfileId') {
     const pin = actor?.controller === 'native' && nativeForagingState(entity)?.profile;
     return pin ? readOnlyDraftView(pin).id : '';
+  }
+  if (name === 'nourishmentProfileId') return actor?.nourishment?.profileId ?? '';
+  if (name === 'nourishmentPhase') {
+    const profile = resolveNourishment(world.moduleManifest.bodyPolicy?.nourishmentProfiles, actor);
+    if (!profile || !actor?.nourishment) return '';
+    const reserve = readEntityAttribute(world, entity, profile.foodAttributeId);
+    if (typeof reserve !== 'number') return '';
+    if (reserve <= 0) return 'unfed';
+    return actor.nourishment.deficitSeconds > 0 ? 'recovering' : 'fed';
   }
   if (name === 'nativeForagingActive') return nativeForagingActive(entity);
   if (name === 'kind') return entity.kind;
@@ -307,10 +321,11 @@ function prepareCondition(condition: StatusCondition): {
     const c = condition.field;
     immutable &&= Object.isFrozen(c);
     const { target, name, operator, value } = c;
-    matches = (_world, bindings) => {
+    matches = (world, bindings) => {
       const entity = resolve(target, bindings);
       return (
-        !!entity && compare(statusFieldValue(readOnlyDraftView(entity), name), operator, value)
+        !!entity &&
+        compare(statusFieldValue(readOnlyDraftView(entity), name, world), operator, value)
       );
     };
   } else if ('dailyWindow' in condition) {
@@ -1264,6 +1279,9 @@ export function prepareStatusIntegration(
     if (interval.periodic.length || !interval.rates.length || !requirements.linear) return;
     const attributes: Record<string, NativeValueAttribute> = {};
     const values: Array<{ id: string; thresholds: number[]; conditionVersion?: number }> = [];
+    const body = world.moduleManifest.bodyPolicy;
+    const actor = entityGet(world.entities, interval.entityId)?.actor;
+    const nourishment = resolveNourishment(body?.nourishmentProfiles, actor);
     for (const rate of interval.rates) {
       const key = JSON.stringify([rate.targetId, rate.attribute]);
       if (rate.targetId !== interval.entityId || writers.get(key) !== index || net.has(key)) return;
@@ -1277,16 +1295,23 @@ export function prepareStatusIntegration(
           definition.reservoir
         )
           return;
-        const thresholds = statusArithmeticThresholds(definition);
+        const acute =
+          nourishment?.foodAttributeId === definition.id ? nourishment.acuteCondition : undefined;
+        const range = attributeRange(actor, definition, world);
+        const thresholds = statusArithmeticThresholds(definition, acute, range);
+        const conditionVersion = acute
+          ? body?.version
+          : definition.condition
+            ? definition.version
+            : undefined;
         values.push({
           id: definition.id,
           thresholds,
-          ...(definition.condition ? { conditionVersion: definition.version } : {}),
+          ...(conditionVersion !== undefined ? { conditionVersion } : {}),
         });
         attributes[definition.id] = attribute = {
           rates: [],
-          min: definition.schema.min,
-          max: definition.schema.max,
+          ...range,
           changed: true,
         };
       }
@@ -1346,27 +1371,22 @@ function statusArithmeticRequirements(
  * Ordinary numeric attributes have definition-owned ranges; health stays eager. */
 export function statusArithmeticThresholds(
   definition: import('./world-modules.js').AttributeDefinition,
+  condition: ConditionPolicy | undefined = definition.condition,
+  range?: { min: number; max: number },
 ): number[] {
   if (definition.schema.kind !== 'number') throw new Error('Native arithmetic needs a number.');
-  const thresholds = [definition.schema.min, definition.schema.max];
+  const { min, max } = range ?? definition.schema;
+  const thresholds = [min, max];
   if (definition.concern) {
-    const below = attributeThreshold(
-      undefined,
-      definition,
-      definition.concern.below,
-      definition.concern.unit,
-    );
-    thresholds.push(
-      below,
-      Math.min(definition.schema.max, below + (definition.concern.recoveryMargin ?? 0)),
-    );
+    const below =
+      definition.concern.unit === 'fractionOfRange'
+        ? min + definition.concern.below * (max - min)
+        : definition.concern.below;
+    thresholds.push(below, Math.min(max, below + (definition.concern.recoveryMargin ?? 0)));
   }
-  if (definition.condition)
-    for (const band of definition.condition.bands)
-      thresholds.push(
-        band.below,
-        Math.min(definition.schema.max, band.below + definition.condition.recoveryMargin),
-      );
+  if (condition)
+    for (const band of condition.bands)
+      thresholds.push(band.below, Math.min(max, band.below + condition.recoveryMargin));
   return thresholds;
 }
 /** Validate captured operations against their admitted meaning, not today's predicate
@@ -1434,11 +1454,11 @@ export function validateRetainedStatusArithmetic(
       attribute.implementation !== 'number-v1' ||
       attribute.schema.kind !== 'number' ||
       attribute.reservoir ||
-      captured.min !== attribute.schema.min ||
-      captured.max !== attribute.schema.max ||
       new Set(captured.rates.filter((rate) => rate !== 0).map(Math.sign)).size > 1
     )
       fail();
+    const range = attributeRange(entity.actor, attribute, world);
+    if (captured.min !== range.min || captured.max !== range.max) fail();
   }
 }
 export function integrateStatusRates(
@@ -1614,7 +1634,9 @@ export function integrateStatusRates(
     const target = entityGet(world.entities, change.targetId),
       definition = attributeDefinition(world, change.attribute);
     if (!target || !definition || definition.schema.kind !== 'number') continue;
-    const bounds = target.actor ? attributeRange(target.actor, definition) : definition.schema;
+    const bounds = target.actor
+      ? attributeRange(target.actor, definition, world)
+      : definition.schema;
     const range = bounds.max - bounds.min;
     const amount = change.amount * (change.unit === 'fractionOfRange' ? range : 1);
     const cause = interval.definition.lifecycleCause ?? interval.definition.id;
@@ -1678,6 +1700,7 @@ export function admitStatusEffectPolicy(
       input.moduleManifest.definitions,
       new Set(proposed.definitions.map((d) => d.id)),
       input.itemDefinitions,
+      proposed.definitions,
     );
     if (
       input.cognitionPolicy.dream &&

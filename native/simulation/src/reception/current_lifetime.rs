@@ -29,6 +29,18 @@ pub(super) struct CurrentReceptionLifetime {
     reservation: ByteReservation,
 }
 impl CurrentReceptionLifetime {
+    /// Check encounter reminders against the observer's settled evidence.
+    pub(super) fn receive_encounter_cues(
+        &self,
+        core: &mut CoreMutation<'_>,
+        recognition: Option<crate::plans::EncounterRecognition<'_>>,
+        budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        let actor = &self.observer.actor_id;
+        crate::plans::receive_goal_encounters(core, actor, recognition, budget)?;
+        crate::journal::receive_encounters(core, actor, recognition, budget)
+    }
+
     pub(super) fn begin(
         core: &mut CoreMutation<'_>,
         observer: &ObserverLife,

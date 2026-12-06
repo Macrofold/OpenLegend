@@ -274,10 +274,12 @@ export function KnownPlaces({
             <strong>{place.label}</strong>
             <p className="ol-caption">{place.description}</p>
             <p className="ol-caption">
-              Last observed location: {place.locationLabel}, {formatDisplayNumber(place.position.x)}
-              , {formatDisplayNumber(place.position.y)}, {formatDisplayNumber(place.position.z)} m.
+              {place.reportedBy ? 'Reported location' : 'Last observed location'}:{' '}
+              {place.locationLabel}, {formatDisplayNumber(place.position.x)},{' '}
+              {formatDisplayNumber(place.position.y)}, {formatDisplayNumber(place.position.z)} m.
               <br />
-              Last observed <EventTime time={place.time} />
+              {place.reportedBy ? `Report from ${place.reportedBy} about ` : 'Last observed '}
+              <EventTime time={place.time} />
             </p>
             {place.corrected && <p className="ol-caption">Observation corrected</p>}
             <Button
@@ -307,12 +309,15 @@ export function KnownPlaces({
           </h3>
           <p>{inspection.place.description}</p>
           <p className="ol-caption">
-            Last observed location: {inspection.place.locationLabel},{' '}
-            {formatDisplayNumber(inspection.place.position.x)},{' '}
+            {inspection.place.reportedBy ? 'Reported location' : 'Last observed location'}:{' '}
+            {inspection.place.locationLabel}, {formatDisplayNumber(inspection.place.position.x)},{' '}
             {formatDisplayNumber(inspection.place.position.y)},{' '}
             {formatDisplayNumber(inspection.place.position.z)} m.
             <br />
-            Last observed <EventTime time={inspection.place.time} />
+            {inspection.place.reportedBy
+              ? `Report from ${inspection.place.reportedBy} about `
+              : 'Last observed '}
+            <EventTime time={inspection.place.time} />
           </p>
           <Button size="sm" variant="quiet" onPress={() => focus(inspection.place.position)}>
             Focus last-known location
@@ -329,6 +334,14 @@ export function KnownPlaces({
             {inspection.move.label}
           </Button>
           {inspection.move.reason && <p className="ol-caption">{inspection.move.reason}</p>}
+          {!inspection.place.corrected && (
+            <DescribePlace
+              key={inspection.place.sourceId}
+              place={inspection.place}
+              disabled={busy || inspecting || paused}
+              command={command}
+            />
+          )}
           <Button
             size="sm"
             variant="quiet"
@@ -339,6 +352,129 @@ export function KnownPlaces({
           </Button>
         </section>
       )}
+    </div>
+  );
+}
+
+function DescribePlace({
+  place,
+  disabled,
+  command,
+}: {
+  place: KnownPlaceView;
+  disabled: boolean;
+  command(option: ActionOption): Promise<ApiResult>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [speaking, setSpeaking] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string }>();
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const describe = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open) editor.current?.focus();
+  }, [open]);
+
+  async function speak() {
+    const input = editor.current;
+    const utterance = text.trim();
+    if (disabled || speaking || !input || !utterance) return;
+    const indent = text.length - text.trimStart().length;
+    const start = Math.max(0, input.selectionStart - indent);
+    const end = Math.min(utterance.length, input.selectionEnd - indent);
+    const span =
+      start < end && utterance.slice(start, end).trim()
+        ? { start, end }
+        : { start: 0, end: utterance.length };
+    if (utterance.slice(span.start, span.end).trim().length > 160) {
+      setResult({ ok: false, message: 'Select a shorter passage of up to 160 characters.' });
+      return;
+    }
+    setSpeaking(true);
+    setResult(undefined);
+    try {
+      const response = await command({
+        id: 'describe-place',
+        label: 'Say directions',
+        enabled: true,
+        command: {
+          type: 'say',
+          text: utterance,
+          knownPlace: reference(place),
+          directionsSpan: span,
+        },
+      });
+      setResult({
+        ok: response.ok,
+        message: response.ok ? 'Directions spoken.' : response.message,
+      });
+      if (response.ok) {
+        setText('');
+        setOpen(false);
+        requestAnimationFrame(() => describe.current?.focus());
+      }
+    } catch (failure) {
+      setResult({
+        ok: false,
+        message: failure instanceof Error ? failure.message : 'Directions could not be spoken.',
+      });
+    } finally {
+      setSpeaking(false);
+    }
+  }
+
+  return (
+    <div>
+      {!open && (
+        <Button
+          ref={describe}
+          size="sm"
+          variant="quiet"
+          isDisabled={disabled}
+          onPress={() => setOpen(true)}
+        >
+          Describe this place
+        </Button>
+      )}
+      {open && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void speak();
+          }}
+        >
+          <label>
+            Directions to {place.label}
+            <textarea
+              ref={editor}
+              value={text}
+              rows={3}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </label>
+          <p className="ol-caption">
+            Anyone within earshot can hear you. Select the words that identify the place, or use the
+            whole message.
+          </p>
+          <Button size="sm" type="submit" isDisabled={disabled || speaking || !text.trim()}>
+            Say directions
+          </Button>
+          <Button
+            size="sm"
+            variant="quiet"
+            isDisabled={speaking}
+            onPress={() => {
+              setOpen(false);
+              setResult(undefined);
+              requestAnimationFrame(() => describe.current?.focus());
+            }}
+          >
+            Cancel
+          </Button>
+        </form>
+      )}
+      {result && <p role={result.ok ? 'status' : 'alert'}>{result.message}</p>}
     </div>
   );
 }

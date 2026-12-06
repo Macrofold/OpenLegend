@@ -40,7 +40,7 @@ public:
                         if (Choice->Id == Value) return FText::FromString(Choice->Label);
                     return Placeholder;
                 }));
-        ChildSlot[SNew(SComboBox<TSharedPtr<FMenuChoice>>).ComboBoxStyle(&FMenuStyle::Get().Combo)
+        ChildSlot[SAssignNew(Combo, SComboBox<TSharedPtr<FMenuChoice>>).ComboBoxStyle(&FMenuStyle::Get().Combo)
             .ItemStyle(&FMenuStyle::Get().ChoiceRow).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
             .HasDownArrow(!bIcon).ContentPadding(bIcon ? FMargin(1) : FMargin(8, 5)).OptionsSource(&Choices)
             .AccessibleText(FText::FromString(Args._Name)).ToolTip(MakeJadeToolTip(FText::FromString(Args._Name)))
@@ -50,7 +50,11 @@ public:
                 if (Choice) Change(Choice->Id);
             })[Trigger]];
     }
+
+    TSharedPtr<SWidget> FocusControl() const { return Combo; }
+
 private:
     TArray<TSharedPtr<FMenuChoice>> Choices;
+    TSharedPtr<SComboBox<TSharedPtr<FMenuChoice>>> Combo;
 };
 }

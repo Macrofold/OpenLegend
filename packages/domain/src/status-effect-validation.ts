@@ -111,17 +111,30 @@ export function validateStatusCondition(
         'nativeResponseActive',
         'nativeForagingActive',
         'controllerProfileId',
+        'nourishmentProfileId',
+        'nourishmentPhase',
         'kind',
       ].includes(c.name) ||
       !['equal', 'notEqual'].includes(c.operator)
     )
       fail('unsupported field.');
     if (
-      ['controller', 'kind', 'controllerProfileId'].includes(c.name)
+      [
+        'controller',
+        'kind',
+        'controllerProfileId',
+        'nourishmentProfileId',
+        'nourishmentPhase',
+      ].includes(c.name)
         ? typeof c.value !== 'string'
         : typeof c.value !== 'boolean'
     )
       fail('field value type.');
+    if (
+      c.name === 'nourishmentPhase' &&
+      !['', 'fed', 'recovering', 'unfed'].includes(c.value as string)
+    )
+      fail('unsupported nourishment phase.');
   } else if ('dailyWindow' in value) {
     const c = value.dailyWindow;
     object(c, ['target', 'clock', 'start', 'end']);

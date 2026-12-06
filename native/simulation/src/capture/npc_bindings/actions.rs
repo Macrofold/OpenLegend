@@ -39,6 +39,20 @@ pub(crate) fn prepare_ordinary_actions(
             .ok_or_else(invalid)?;
         let command = offer.command.command();
         let handover = offer.command.handover();
+        let owned_portion = if let crate::capture::NpcOfferMeaning::Eat { possession } = offer.meaning
+        {
+            // Higher reconsideration may still be selecting from the original read.
+            Some(
+                catalogue
+                    .activity_facts()
+                    .possessions
+                    .get(possession)
+                    .ok_or_else(invalid)?
+                    .lot,
+            )
+        } else {
+            None
+        };
         let text = command.map(|command| command.source_encoding());
         reserve(
             &mut storage,
@@ -88,6 +102,7 @@ pub(crate) fn prepare_ordinary_actions(
                 invocation,
                 handover: handover.cloned(),
                 learned: offer.command.learned().cloned(),
+                owned_portion,
                 purpose: command.and_then(|command| command.envelope().chosen_purpose.clone()),
                 transition: offer.transition,
                 expected_work: current.work.clone(),

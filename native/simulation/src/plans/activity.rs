@@ -3,7 +3,7 @@
 //! here without inventing a second learned-method normalizer or executor.
 //! Positive installation/execution stays refused until command, acquisition,
 //! current support and receipt consumers join; exact undo is separate authority.
-use crate::commands::{CooperationBinding, PurposeBinding};
+use crate::commands::PurposeBinding;
 use crate::host::ByteBudget;
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::install::InstallError;
@@ -21,7 +21,7 @@ mod initial;
 pub(crate) use bind::bind_pending_invoke;
 pub(crate) use frontier::{
     SingleInvoke, append_invoke, cancel_single_invoke, record_single_result,
-    require_supported_activity, validate_installed_activity,
+    require_supported_activity, supports_single_invoke_command, validate_installed_activity,
 };
 pub(crate) use initial::RequestedActivityInitialError;
 
@@ -33,13 +33,7 @@ pub(crate) struct ActivityExecution {
         deserialize_with = "crate::values::deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cooperation: Option<CooperationBinding>,
-    #[serde(
-        default,
-        deserialize_with = "crate::values::deserialize_present_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub combat_help_id: Option<String>,
+    pub(crate) reasons: Option<super::StepReasons>,
     #[serde(
         default,
         deserialize_with = "crate::values::deserialize_present_option",
@@ -176,8 +170,7 @@ pub(crate) struct ActivityFrame {
 impl HeapBytes for ActivityExecution {
     fn heap_bytes(&self) -> Option<usize> {
         heap_sum([
-            self.cooperation.heap_bytes()?,
-            self.combat_help_id.heap_bytes()?,
+            self.reasons.heap_bytes()?,
             self.method_id.heap_bytes()?,
             self.request.heap_bytes()?,
             self.bindings.heap_bytes()?,
@@ -498,6 +491,13 @@ impl<'a> Grammar<'a> {
     }
 }
 impl ActivityExecution {
+    pub(crate) fn lost_all_reasons(&self) -> bool {
+        self.reasons.as_ref().is_some_and(|reasons| !reasons.has_basis())
+    }
+}
+
+
+impl ActivityExecution {
     pub(crate) fn validate_structure(
         &self,
         limits: &crate::activity::ActivityLimits,
@@ -517,18 +517,10 @@ impl ActivityExecution {
             .map_err(|_| InstallError::Capacity)?;
         if self.human_initiated.is_some_and(|v| !v)
             || self
-                .combat_help_id
-                .as_deref()
-                .is_some_and(|id| !is_safe_record_id(id))
-            || self
                 .method_id
                 .as_deref()
                 .is_some_and(|id| !is_safe_record_id(id))
             || self.request.is_some() == self.method_id.is_some()
-            || self
-                .cooperation
-                .as_ref()
-                .is_some_and(|c| !is_safe_record_id(&c.id) || c.revision == 0)
             || self.serial > limits.expanded_work
             || self.processed > limits.expanded_work
             || self.archived_steps.is_some_and(|n| n > self.serial)

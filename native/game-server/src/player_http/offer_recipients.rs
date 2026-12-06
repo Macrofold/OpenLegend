@@ -2,6 +2,7 @@
 use super::*;
 use openlegend_simulation::{
     encoding::{js_trim, json_record, sha256_hex},
+    handover::TradeRecipientCopy,
     runtime::{
         RuntimeError, RuntimeOfferCursor, RuntimeOfferProblem, RuntimeOfferSelection,
         RuntimeOfferSource,
@@ -9,7 +10,6 @@ use openlegend_simulation::{
     state::Named,
     text::JsText,
 };
-use std::sync::LazyLock;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -51,22 +51,6 @@ struct Page<'a> {
     next: Option<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Words {
-    recipient_location: &'static str,
-    recipient_unavailable: &'static str,
-    recipient_source_changed: &'static str,
-    recipient_page_changed: &'static str,
-}
-
-static WORDS: LazyLock<Words> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(
-        "../../../../packages/domain/src/worlds/base/handover-copy.json"
-    ))
-    .expect("authored gift recipient wording")
-});
-
 pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) -> Response {
     let Ok(_slot) = state.capacity.try_acquire() else {
         return busy();
@@ -102,8 +86,15 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
             &state.authority,
             &selected,
             |session, scope, controlling| {
+                let Some(copy) = session.trade_recipient_copy()? else {
+                    return Ok(refusal(
+                        StatusCode::CONFLICT,
+                        "unavailable",
+                        "Trade is unavailable in this world.",
+                    ));
+                };
                 if !controlling {
-                    return Ok(problem(RuntimeOfferProblem::Unavailable));
+                    return Ok(problem(RuntimeOfferProblem::Unavailable, copy));
                 }
                 let _workspace = budget.reserve(8192)?;
                 let scope_key = scope.key().map_err(RuntimeError::application_refused)?;
@@ -116,7 +107,7 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
                 let cursor = match input.cursor.as_deref() {
                     Some(cursor) => match state.references.open_offer_cursor::<Cursor>(cursor) {
                         Some(cursor) if cursor.context == context => Some(cursor.page),
-                        _ => return Ok(problem(RuntimeOfferProblem::ChangedPage)),
+                        _ => return Ok(problem(RuntimeOfferProblem::ChangedPage, copy)),
                     },
                     None => None,
                 };
@@ -132,7 +123,6 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
                         item: &input.source,
                         query: &query,
                         cursor: cursor.as_ref(),
-                        location: WORDS.recipient_location,
                     },
                     |queries| {
                         spatial.compute(queries, budget)
@@ -142,7 +132,7 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
                     |result, budget| {
                         let result = match result {
                             Ok(page) => page,
-                            Err(reason) => return Ok(problem(reason)),
+                            Err(reason) => return Ok(problem(reason, copy)),
                         };
                         // Only the opaque public contacts leave this fenced read.
                         let _output = budget.reserve(
@@ -163,7 +153,7 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
                                         .map_err(RuntimeError::application_refused)?,
                                     person: body.name,
                                     kind: "recipient",
-                                    location: WORDS.recipient_location,
+                                    location: copy.recipient_location,
                                     fit: if entry.reason.is_some() {
                                         "blocked"
                                     } else {
@@ -213,11 +203,11 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
     }
 }
 
-fn problem(reason: RuntimeOfferProblem<'_>) -> Response {
+fn problem(reason: RuntimeOfferProblem<'_>, copy: &TradeRecipientCopy) -> Response {
     let (code, message) = match reason {
-        RuntimeOfferProblem::Unavailable => ("unavailable", WORDS.recipient_unavailable),
-        RuntimeOfferProblem::ChangedSource => ("stale-source", WORDS.recipient_source_changed),
-        RuntimeOfferProblem::ChangedPage => ("stale-destinations", WORDS.recipient_page_changed),
+        RuntimeOfferProblem::Unavailable => ("unavailable", copy.recipient_unavailable),
+        RuntimeOfferProblem::ChangedSource => ("stale-source", copy.recipient_source_changed),
+        RuntimeOfferProblem::ChangedPage => ("stale-destinations", copy.recipient_page_changed),
         RuntimeOfferProblem::BlockedSource(message) => ("item-unavailable", message),
     };
     refusal(StatusCode::CONFLICT, code, message)

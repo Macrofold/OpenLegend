@@ -25,7 +25,7 @@ impl CommandExposure {
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         let id = match command {
-            NativeCommand::Outing { .. } | NativeCommand::Respawn { .. }
+            NativeCommand::Respawn { .. }
             | NativeCommand::ConfirmFinalBlow { .. } => return Ok(None),
             NativeCommand::StatusEffect { target_id, .. } => target_id,
             NativeCommand::Feed { envelope, .. }
@@ -39,10 +39,13 @@ impl CommandExposure {
             | NativeCommand::Guard { envelope, .. }
             | NativeCommand::Ranged { envelope, .. }
             | NativeCommand::OperateGate { envelope, .. }
+            | NativeCommand::ImpactBoundary { envelope, .. }
             | NativeCommand::PlaceHearth { envelope, .. }
+            | NativeCommand::Construction { envelope, .. }
             | NativeCommand::Cook { envelope, .. }
             | NativeCommand::Craft { envelope, .. }
             | NativeCommand::Move { envelope, .. }
+            | NativeCommand::Monitor { envelope, .. }
             | NativeCommand::Evade { envelope, .. }
             | NativeCommand::Follow { envelope, .. }
             | NativeCommand::Strike { envelope, .. }
@@ -62,7 +65,7 @@ impl CommandExposure {
                     .outward_activity
                     .actions;
                 let exposes_action = matches!(command, NativeCommand::Strike { .. } | NativeCommand::ReleaseStrike { .. } | NativeCommand::Guard { .. } | NativeCommand::Ranged { .. })
-                    || matches!(command, NativeCommand::Feed { .. } | NativeCommand::Gather { .. } | NativeCommand::Fish { .. } | NativeCommand::Cook { .. } | NativeCommand::Craft { .. } | NativeCommand::TendFire { .. } | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::OperateGate { .. } | NativeCommand::Follow { .. })
+                    || matches!(command, NativeCommand::Feed { .. } | NativeCommand::Gather { .. } | NativeCommand::Fish { .. } | NativeCommand::Cook { .. } | NativeCommand::Craft { .. } | NativeCommand::TendFire { .. } | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Follow { .. })
                         && outward.iter().any(|kind| kind == command.kind());
                 if !exposes_action
                     && !entity

@@ -1,7 +1,9 @@
 //! Choose exact accessible origins under one current grant. The caller uses
 //! the same admissible lot predicate as consumption and never combines rights.
 use super::{Definition, Stone};
-use crate::construction_gather::{ConstructionGather, MaterialGrant, MaterialGrantFence};
+use crate::construction_gather::{
+    ConstructionGather, ConstructionScope, MaterialGrant, MaterialGrantFence,
+};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
@@ -13,7 +15,7 @@ use std::mem::size_of;
 
 pub(crate) enum MaterialSelection {
     Ready {
-        grant: MaterialGrantFence,
+        grant: Option<MaterialGrantFence>,
         stones: Vec<Stone>,
         custody: ByteReservation,
     },
@@ -31,7 +33,6 @@ pub(crate) fn select_materials(
     let mut custody = budget.reserve(
         site.surface_id.len() + size_of::<crate::construction_gather::ConstructionSite>(),
     )?;
-    let bounds = super::site::grant_bounds(site, definition);
     let world = &*core.state;
     let actor = world
         .physical
@@ -39,11 +40,23 @@ pub(crate) fn select_materials(
         .get(actor_id)
         .ok_or(ExecutionError::MissingActor)?;
     let authority = &core.journal.material_gather;
+    let scope = authority.scope()?;
+    let bounds = (scope == ConstructionScope::Restricted)
+        .then(|| super::site::grant_bounds(site, definition));
     let mut incomplete = false;
     let transfer = limits();
-    for grant in authority.hearth_grants() {
+    let mut has_claims = false;
+    for allow_claims in [false, true] {
+        if allow_claims && !has_claims { break; }
+        let choices = (scope == ConstructionScope::Ordinary).then_some(None).into_iter()
+            .chain(authority.hearth_grants().map(Some));
+    for grant in choices {
         core.journal.meters.charge(&[(WorkUnit::Candidates, 1)])?;
-        if !grant.permits_hearth(&actor.id, world.physical.header.sim_time, &bounds) {
+        if let Some(grant) = grant
+            && !bounds.as_ref().is_some_and(|bounds| {
+                grant.permits_hearth(&actor.id, world.physical.header.sim_time, bounds)
+            })
+        {
             continue;
         }
         custody.resize(
@@ -72,14 +85,15 @@ pub(crate) fn select_materials(
                 else {
                     return Ok(false);
                 };
-                let Some(origins) = lot.material_origin_ids.as_ref().filter(|origins| {
-                    grant.permits_origins(
+                let origins = lot.material_origin_ids.as_deref().unwrap_or_default();
+                if grant.is_some_and(|grant| {
+                    origins.is_empty() || !grant.permits_origins(
                         origins,
                         lot.material_contribution_ids.as_deref().unwrap_or_default(),
                     )
-                }) else {
+                }) {
                     return Ok(false);
-                };
+                }
                 let previous = actor.actor.as_ref().and_then(|actor| actor.action.as_ref());
                 let released = previous
                     .and_then(|action| action.hearth_work.as_ref())
@@ -98,8 +112,14 @@ pub(crate) fn select_materials(
                 {
                     return Ok(false);
                 }
+                let claim_revision = crate::property::disclosed_claim(entity, &actor.id, true);
+                if claim_revision.is_some() && !allow_claims {
+                    has_claims = true;
+                    return Ok(false);
+                }
                 let bytes = heap_sum([
-                    origins.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                    origins.iter().try_fold(0usize, |bytes, id| bytes.checked_add(id.len()))
+                        .ok_or(ExecutionError::Capacity)?,
                     origins.len() * size_of::<String>(),
                     entity.id.len(),
                 ])
@@ -117,7 +137,8 @@ pub(crate) fn select_materials(
                 stones.push(Stone {
                     item_id: entity.id.clone(),
                     quantity,
-                    origin_ids: origins.clone(),
+                    origin_ids: origins.to_vec(),
+                    claim_revision,
                 });
                 open -= quantity;
                 let at_limit = open != 0 && stones.len() == transfer.moved_lots;
@@ -129,15 +150,16 @@ pub(crate) fn select_materials(
             custody.resize(
                 custody
                     .bytes()
-                    .checked_add(grant.id.len())
+                    .checked_add(grant.map_or(0, |grant| grant.id.len()))
                     .ok_or(ExecutionError::Capacity)?,
             )?;
             return Ok(MaterialSelection::Ready {
-                grant: authority.hearth_fence(grant)?,
+                grant: grant.map(|grant| authority.hearth_fence(grant)).transpose()?,
                 stones,
                 custody,
             });
         }
+    }
     }
     Ok(if incomplete {
         MaterialSelection::Incomplete
@@ -160,18 +182,22 @@ pub(crate) fn current_problem(
     let Some(work) = &action.hearth_work else {
         return Err(ExecutionError::Invariant);
     };
-    let Some(fence) = &action.construction_grant else {
-        return Err(ExecutionError::Invariant);
-    };
     if actor.physical_life().unwrap_or_default() != work.physical_life {
         return Ok(Some(&super::messages().changed));
     }
-    let _bounds = budget.reserve(
-        work.site.surface_id.len() + size_of::<crate::construction_gather::ConstructionSite>(),
-    )?;
-    let bounds = super::site::grant_bounds(&work.site, definition);
-    let Some(grant) = authority.current_hearth_grant(fence, &actor.id, at, &bounds)? else {
-        return Ok(Some(&super::messages().changed));
+    let grant = match (authority.scope()?, action.construction_grant.as_deref()) {
+        (ConstructionScope::Ordinary, None) => None,
+        (ConstructionScope::Restricted, Some(fence)) => {
+            let _bounds = budget.reserve(
+                work.site.surface_id.len() + size_of::<crate::construction_gather::ConstructionSite>(),
+            )?;
+            let bounds = super::site::grant_bounds(&work.site, definition);
+            let Some(grant) = authority.current_hearth_grant(fence, &actor.id, at, &bounds)? else {
+                return Ok(Some(&super::messages().changed));
+            };
+            Some(grant)
+        }
+        _ => return Ok(Some(&super::messages().changed)),
     };
     for (index, stone) in work.stones.iter().enumerate() {
         if !stone_current(world, actor, action, definition, grant, index, stone)? {
@@ -186,7 +212,7 @@ fn stone_current(
     actor: &Entity,
     action: &crate::state::Action,
     definition: &Definition,
-    grant: &MaterialGrant,
+    grant: Option<&MaterialGrant>,
     index: usize,
     stone: &Stone,
 ) -> Result<bool, ExecutionError> {
@@ -205,11 +231,13 @@ fn stone_current(
     let held = world.physical.holds.quantity(&entity.id);
     Ok(own.is_some()
         && lot.definition_pin == definition.input.definition
-        && lot.material_origin_ids.as_ref() == Some(&stone.origin_ids)
-        && grant.permits_origins(
+        && crate::property::disclosed_claim(entity, &actor.id, true)
+            .is_none_or(|revision| Some(revision) == stone.claim_revision)
+        && lot.material_origin_ids.as_deref().unwrap_or_default() == stone.origin_ids.as_slice()
+        && grant.is_none_or(|grant| grant.permits_origins(
             &stone.origin_ids,
             lot.material_contribution_ids.as_deref().unwrap_or_default(),
-        )
+        ))
         && world.physical.holds.matches(
             &actor.id,
             &action.id,
@@ -223,4 +251,43 @@ fn stone_current(
             stone.quantity,
             held.saturating_sub(stone.quantity),
         ))
+}
+
+/// One digest binds this actor, site and the exact surviving materials. The
+/// public review names only the actor's known claimed lots and their sources.
+pub(crate) fn prepare_review(
+    world: &SimulationState, actor: &str, definition: &crate::values::DefinitionPin,
+    site: &SurfacePoint, stones: &[Stone], budget: &ByteBudget,
+) -> Result<(super::MaterialReview, ByteReservation), ExecutionError> {
+    let entities = &world.physical.entities;
+    let person = entities.get(actor).ok_or(ExecutionError::MissingActor)?;
+    let mut custody = budget.reserve(
+        stones.iter().try_fold(1024 + 6 * (
+            actor.len() + world.generation.len() + site.surface_id.len()
+                + definition.id.len() + definition.digest.len()
+        ), |sum, stone| {
+            let entity = entities.get(&stone.item_id)?;
+            let parent = entities.get(crate::install::inventory_parent(entity)?)?;
+            sum.checked_add(stone.heap_bytes()?.checked_mul(8)?)?
+                .checked_add(entity.name.storage_bytes())?
+                .checked_add(parent.name.storage_bytes())?
+                .checked_add(size_of::<super::MaterialReviewLine>())
+        }).ok_or(ExecutionError::Capacity)?
+    )?;
+    let encoded = crate::encoding::json_record(&(
+        "hearth-materials", actor, person.physical_life(), &world.generation, definition, site, stones,
+    )).map_err(|_| ExecutionError::Invariant)?;
+    let digest = crate::encoding::sha256_hex(encoded.as_bytes());
+    let mut materials = Vec::new();
+    for stone in stones.iter().filter(|stone| stone.claim_revision.is_some()) {
+        let entity = entities.get(&stone.item_id).ok_or(ExecutionError::Invariant)?;
+        let parent = crate::install::inventory_parent(entity).and_then(|id| entities.get(id))
+            .ok_or(ExecutionError::Invariant)?;
+        materials.push(super::MaterialReviewLine { name: entity.name.clone(), source: parent.name.clone(),
+            quantity: stone.quantity, concern: crate::property::known_claim() });
+    }
+    let review = super::MaterialReview { digest, materials };
+    drop(encoded);
+    custody.resize(review.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+    Ok((review, custody))
 }

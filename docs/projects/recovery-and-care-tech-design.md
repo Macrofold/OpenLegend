@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                        | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Detailed injury and care design is complete; implementation and experiential qualification remain open. | 2026-10-25   |
+| In progress | Detailed injury and care design is complete; implementation and experiential qualification remain open. | 2026-12-04   |
 
 **Final design review:** 2026-10-25 23:20 UTC.
 
@@ -232,7 +232,7 @@ Before start, admit the entire selected group's real work and representation thr
 5. **Complete:** settle due body effects first, then recheck patient/performer lives, method pin, exact selected injury state with the natural-successor rule, current consent/reach, required location and material claims. Commit only the declared useful care result and its actual material consumption together. Release claims for naturally resolved members without spending them and finish plan/experience evidence through the existing owner.
 6. **End early:** stop remaining work, release unspent claims and patient participation, retain actual elapsed world time and independent world events. The selected methods grant no partial cure or material spend before group completion; no automatic retry or restart occurs.
 
-Routine self-care needs no extra confirmation layer or model call. Apply Pressure must remain useful while bleeding continues, so its symptom pulse does not interrupt it. External trauma and lethal symptoms still can prevent completion. Recovery at camp restores health according to its separate selected eligibility and injury-related work requirement; it does not resolve injuries merely by reaching maximum health. Ordinary food/energy, scars and other conditions keep their own owners.
+Routine self-care needs no extra confirmation layer or model call. Apply Pressure must remain useful while bleeding continues, so its symptom pulse does not interrupt it. External trauma and lethal symptoms still can prevent completion. Recover at camp uses the patient’s [body assessment](../technical/food-and-hunger.md#applying-the-bodys-condition) to require a condition below the starving tier and positive Food and Energy through completion. Use that read at preview, admission and revalidation. Its injury-related work requirement still applies. Restored Health leaves injuries intact. Field treatment and convalescence keep their own prerequisites. Ordinary food/energy, scars and other conditions keep their own owners.
 
 ### 7.3 Helping and doctors
 

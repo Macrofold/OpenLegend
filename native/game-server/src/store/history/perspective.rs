@@ -290,9 +290,12 @@ impl<'a> Perspective<'a> {
         } else {
             event_type.clone()
         };
-        let speech_peer = if event_type_perceived == "speech" {
-            if source.as_deref() == Some(account.actor_id) && target.is_some() {
-                target.clone()
+        let speech_peer = if speech {
+            if source.as_deref() == Some(account.actor_id) {
+                target
+                    .as_ref()
+                    .filter(|target| target.as_str() != account.actor_id)
+                    .cloned()
             } else if target.is_none() || target.as_deref() == Some(account.actor_id) {
                 source.clone()
             } else {

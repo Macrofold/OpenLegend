@@ -54,12 +54,6 @@ import { STOCK_TRANSFER_LIMITS } from './stock-transfer.js';
 import { cloneValue } from './draft.js';
 import { activityManifest } from './world-modules.js';
 
-import {
-  validateCombatHelpReference,
-  recordCooperationOutcome,
-  validateCooperationReference,
-} from './outings.js';
-
 /** Admission bounds, not promises about how much an actor remembers. Historical
  * records can live in the repository after leaving the resident working set.
  * docs/projects/action-experience-tech-design.md#four-records-one-execution-owner
@@ -129,8 +123,6 @@ export interface ActivityView {
 }
 export interface ActivityOccurrence {
   attackExecution?: import('./combat-execution.js').AttackExecutionEvidence;
-  /** Historical purpose attribution; it never requires or recreates live consent. */
-  cooperation?: import('./cooperation.js').CooperationPurposeBinding;
   release?: {
     eventId: string;
     aimTarget?: import('./combat-execution.js').AimPointSubject;
@@ -196,10 +188,7 @@ export function activityRecordingContext(
     bound: !!(
       entry.parentId ||
       entry.methodId ||
-      entry.cooperation ||
-      entry.command.cooperation ||
       entry.command.chosenPurpose ||
-      entry.command.combatHelpId ||
       entry.connections.length ||
       entry.incomplete ||
       entry.revoked ||
@@ -611,12 +600,7 @@ export function prepareActivity(
   parentId?: string,
 ): { record: ActivityOccurrence; existing: boolean } | Outcome {
   // A learned success may reproduce the physical action, never a human's one-attack consent.
-  const {
-    humanInitiated: _human,
-    combatHelpId: _help,
-    cooperation: _cooperation,
-    ...recordable
-  } = command;
+  const { humanInitiated: _human, ...recordable } = command;
   command = recordable;
   if (
     ['strike', 'hunt', 'aim', 'shoot-once', 'release-shot', 'release-strike'].includes(
@@ -667,7 +651,6 @@ export function prepareActivity(
     }
   }
   const record: ActivityOccurrence = {
-    ...(_cooperation ? { cooperation: cloneValue(_cooperation) } : {}),
     ...(('manualExecution' in command && command.manualExecution) ||
     ('aimPoint' in command && command.aimPoint) ||
     command.type === 'release-strike' ||
@@ -937,7 +920,6 @@ export function endActivity(
   if ('targetId' in entry.command && entry.command.targetId !== undefined)
     endOwnOffense(world, actorId, entry.command.targetId, actionId);
   applyActivityResult(world, entry, result);
-  recordCooperationOutcome(world, actorId, entry);
   for (const output of entry.outputs) {
     const sources = (world.actionExperience.items[output.itemId] ??= []);
     if (sources.length < ACTIVITY_LIMITS.links)
@@ -1569,11 +1551,6 @@ export function validateActionExperience(world: WorldState): void {
     for (const entry of entries) {
       resident++;
       if (
-        (entry.cooperation !== undefined &&
-          (!hasRecordFields(entry.cooperation, ['id', 'revision']) ||
-            !isSafeRecordId(entry.cooperation.id) ||
-            !Number.isSafeInteger(entry.cooperation.revision) ||
-            entry.cooperation.revision < 1)) ||
         !isSafeRecordId(entry.id) ||
         ids.has(entry.id) ||
         entry.actorId !== actorId ||
@@ -1813,8 +1790,6 @@ function validateExecution(
   const state = world.actionExperience,
     simTime = world.simTime;
   exactFields(execution, [
-    'cooperation',
-    'combatHelpId',
     'humanInitiated',
     'methodId',
     'request',
@@ -1837,7 +1812,6 @@ function validateExecution(
     'terminal',
   ]);
   if (
-    (execution.combatHelpId !== undefined && !isSafeRecordId(execution.combatHelpId)) ||
     (execution.humanInitiated !== undefined && execution.humanInitiated !== true) ||
     !validActionTargets(execution.targetEpisodes) ||
     !execution.bindings ||
@@ -1849,10 +1823,6 @@ function validateExecution(
     Array.isArray(execution.outputs)
   )
     throw new Error('Invalid saved activity execution shape.');
-  if (plan.status === 'active' || plan.status === 'blocked') {
-    validateCombatHelpReference(world, actorId, execution);
-    validateCooperationReference(world, actorId, execution);
-  }
   {
     const method = execution.request
       ? undefined

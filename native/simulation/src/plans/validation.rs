@@ -39,15 +39,21 @@ pub(crate) fn valid_command(
     command: &NativeCommand,
     world: &crate::simulation::InstalledWorld,
 ) -> bool {
-    if command
-        .envelope()
-        .cooperation
-        .as_ref()
-        .is_some_and(|b| b.revision == 0)
-    {
-        return false;
-    }
     match command {
+        NativeCommand::Monitor { category, .. } => {
+            crate::commands::monitor_category(world, category).is_some()
+        }
+        NativeCommand::Construction { plan, .. } => {
+            let (id, version, digest) = plan.family();
+            plan.valid() && world.retained.structures.get(id).is_some_and(|entry| {
+                entry.pin.version == version && entry.pin.digest == digest
+                    && matches!(entry.rules, crate::assembly::family::FamilyRules::Boundary(_))
+            })
+        }
+        NativeCommand::PlaceHearth { definition, site, review_digest, .. } => {
+            review_digest.is_none() && crate::hearth::valid_plan(definition, site)
+                && world.retained.hearths.get(&definition.id).is_some_and(|meaning| &meaning.pin == definition)
+        }
         NativeCommand::Move { destination, .. } | NativeCommand::Evade { destination, .. } => {
             [destination.x, destination.y, destination.z]
                 .iter()
@@ -172,22 +178,24 @@ pub(crate) fn valid_command(
             target_id,
             volume,
             public_appeal,
+            directions,
             ..
         } => {
             !text.trim_is_empty()
                 && public_appeal.is_none()
+                && directions.is_none()
                 && (text.units_len() as u64) <= world.speech_action.value().maximum_characters
                 && target_id.as_ref().is_none_or(|id| is_safe_record_id(id))
                 && volume
                     .as_ref()
                     .is_none_or(|v| world.acoustics.value().volume(v).is_some())
         }
+        NativeCommand::ImpactBoundary { intent, grant, .. } => intent.valid() && grant.is_some(),
         NativeCommand::Eat { item_id, .. } => is_safe_record_id(item_id),
         NativeCommand::Gather {target_id,tool,..}=>is_safe_record_id(target_id) && tool.item_id.as_deref().is_none_or(is_safe_record_id),
         NativeCommand::TransferStock{request,..}=>request.definition.is_valid() && request.source!=request.destination &&
             is_safe_record_id(&request.source) && is_safe_record_id(&request.destination) && request.quantity>0,
-        NativeCommand::Outing { .. }
-        | NativeCommand::EncounterPreference { .. }
+        NativeCommand::EncounterPreference { .. }
         | NativeCommand::Handover { .. }
         | NativeCommand::Feed { .. }
         | NativeCommand::Drop { .. }
@@ -206,7 +214,6 @@ pub(crate) fn valid_command(
         | NativeCommand::LearnRecord { .. }
         | NativeCommand::DescriptiveAct { .. }
         | NativeCommand::OperateGate { .. }
-        | NativeCommand::PlaceHearth { .. }
         | NativeCommand::TreatScar { .. }
         | NativeCommand::Teach { .. }
         | NativeCommand::Respawn { .. }
@@ -224,6 +231,7 @@ fn step(
     if step.activity_key.as_ref().is_some_and(|key| {
         !crate::values::is_safe_record_text(key)
             || !(crate::worlds::base_request_forms::work::step_supported(&step.command)
+                || super::activity::supports_single_invoke_command(&step.command)
                 || step.command.is_learned_leaf())
     }) {
         return Err(InstallError::UnsupportedFamily("activity graph plan step"));
@@ -231,7 +239,11 @@ fn step(
     if !is_safe_record_id(&step.id)
         || step.command.envelope().id != step.id
         || step.command.envelope().actor_id != actor
-        || !valid_command(&step.command, world)
+        || match step.item_from_step.as_deref() {
+            Some(from) => !super::previous_item::template(&step.command, from)
+                || step.activity_key.is_some() || step.watch.is_some(),
+            None => !valid_command(&step.command, world),
+        }
         || !valid_evidence(step.result_evidence.as_ref(), actor)
         || (step.status == StepStatus::Running
             && !step
@@ -252,21 +264,48 @@ fn step(
     {
         return Err(InstallError::CurrentFormat);
     }
-    // These reference-bearing consent families have no admitted selected writer.
-    // Refuse their actual data before any command can treat them as authorization.
-    if step.command.envelope().cooperation.is_some()
-        || step.command.envelope().combat_help_id.is_some()
-    {
-        return Err(InstallError::UnsupportedFamily(
-            "plan cooperation or combat consent",
-        ));
-    }
     if matches!(&step.command,NativeCommand::StatusEffect{resting_place_id,resting_bay,..}if resting_place_id.is_some()||resting_bay.is_some())
     {
         return Err(InstallError::UnsupportedFamily("rest-place plan binding"));
     }
     Ok(())
 }
+// Every path stops at a resolved node. The second pass marks its own path
+// without recursion or an independent stack proportional to chain depth.
+fn validate_goal_parents(
+    rows: &[crate::state::Goal],
+    goals: crate::state::GoalRead<'_>,
+    budget: &crate::host::ByteBudget,
+) -> Result<(), InstallError> {
+    let _workspace = budget.reserve(rows.len()).map_err(|_| InstallError::Capacity)?;
+    let mut mark = vec![0u8; rows.len()];
+    let parent = |index: usize| -> Result<Option<usize>, InstallError> {
+        rows[index].parent_id.as_deref().map(|id| {
+            let position = goals.position(id).ok_or(InstallError::CurrentFormat)?;
+            if !matches!(rows[position].status.as_str(), "active" | "paused") {
+                return Err(InstallError::CurrentFormat);
+            }
+            Ok(position)
+        }).transpose()
+    };
+    for start in 0..mark.len() {
+        let mut current = Some(start);
+        while let Some(index) = current {
+            match mark[index] {
+                0 => { mark[index] = 1; current = parent(index)?; }
+                1 => return Err(InstallError::CurrentFormat),
+                _ => break,
+            }
+        }
+        let mut current = Some(start);
+        while let Some(index) = current.filter(|&index| mark[index] == 1) {
+            mark[index] = 2;
+            current = parent(index)?;
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn validate_installation(
     state: &crate::simulation::SimulationState,
     budget: &crate::host::ByteBudget,
@@ -284,29 +323,36 @@ pub(crate) fn validate_installation(
         };
         let agency = &actor.agency;
         let limits = &world.agency_limits;
+        if let Some(action) = actor.action.as_ref().filter(|action| action.is_visual_monitor()) {
+            super::visual_monitor::validate_installed(state, entity, action)?;
+        }
         attempts::validate_installed(&agency.attempts, limits)?;
         if !valid_evidence(agency.last_result_evidence.as_ref(), id)
-            || agency.goals.len() as u64
-                > limits
-                    .goals
-                    .checked_add(limits.goal_history)
-                    .ok_or(InstallError::CurrentFormat)?
             || agency.history.len() as u64 > limits.history
         {
             return Err(InstallError::CurrentFormat);
         }
-        if agency
-            .goals
-            .iter()
-            .filter(|g| matches!(g.status.as_str(), "active" | "paused"))
-            .count() as u64
-            > limits.goals
-        {
-            return Err(InstallError::CurrentFormat);
-        }
-        for (index, goal) in agency.goals.iter().enumerate() {
+        let goals = physical.entities.goal_reader(id).ok_or(InstallError::CurrentFormat)?;
+        for goal in &agency.goals {
             if !is_safe_record_id(&goal.id)
-                || agency.goals[..index].iter().any(|g| g.id == goal.id)
+                || !super::goals::valid_goal_support(goal)
+                || goal.review_while_paused && (goal.status != "paused" || goal.review_at.is_none())
+                || goal.review_at.is_some_and(|at| !at.is_finite() || at < 0.0)
+                || goal.timing.is_some_and(|timing| !timing.valid())
+                || goal.review_every_seconds.is_some_and(|every| {
+                    !every.is_finite() || every <= 0.0 || goal.first_review_at().is_none_or(|at|
+                        !(at + every).is_finite() || at + every <= at)
+                })
+                || goal.deferred_review.is_some_and(|cue| {
+                    goal.first_review_at().zip(goal.review_every_seconds).is_none_or(|(first, every)| {
+                        !cue.valid(first, every, physical.header.sim_time)
+                    })
+                })
+                || goal.observed_cue.as_ref().is_some_and(|cue|
+                    !cue.valid_saved(physical.header.sim_time, physical.header.sequence))
+                || matches!(goal.status.as_str(), "completed" | "abandoned")
+                    && (goal.review_at.is_some() || goal.parent_id.is_some() || goal.observed_cue.is_some() || goal.timing.is_some())
+                || goal.details.as_ref().is_some_and(|details| !details.valid())
                 || goal.objective.trim_is_empty()
                 || goal.objective.units_len() > 500
                 || !matches!(
@@ -326,21 +372,8 @@ pub(crate) fn validate_installation(
             {
                 return Err(InstallError::CurrentFormat);
             }
-            let mut parent = goal.parent_id.as_deref();
-            let mut depth = 0;
-            while let Some(parent_id) = parent {
-                depth += 1;
-                if parent_id == goal.id || depth > agency.goals.len() {
-                    return Err(InstallError::CurrentFormat);
-                }
-                let parent_goal = agency
-                    .goals
-                    .iter()
-                    .find(|g| g.id == parent_id)
-                    .ok_or(InstallError::CurrentFormat)?;
-                parent = parent_goal.parent_id.as_deref();
-            }
         }
+        validate_goal_parents(&agency.goals, goals, budget)?;
         if let Some(places) = &agency.places {
             if places.len() as u64 > limits.places {
                 return Err(InstallError::CurrentFormat);
@@ -376,6 +409,9 @@ pub(crate) fn validate_installation(
             .flatten()
         {
             if let Some(activity) = &plan.activity {
+                if activity.reasons.as_ref().is_some_and(|reasons| !reasons.valid(goals)) {
+                    return Err(InstallError::CurrentFormat);
+                }
                 activity.validate_structure(
                     activity_limits,
                     physical.header.sim_time,
@@ -390,9 +426,6 @@ pub(crate) fn validate_installation(
                 || !valid_evidence(plan.result_evidence.as_ref(), id)
                 || (plan.steps.is_empty() && plan.activity.is_none())
                 || plan.steps.len() as u64 > limits.steps
-                || plan.goal_id.as_ref().is_some_and(|goal| {
-                    !goal.is_empty() && !agency.goals.iter().any(|g| g.id == *goal)
-                })
                 || plan
                     .steps
                     .iter()
@@ -404,6 +437,21 @@ pub(crate) fn validate_installation(
             }
             for (index, entry) in plan.steps.iter().enumerate() {
                 if plan.steps[..index].iter().any(|s| s.id == entry.id) {
+                    return Err(InstallError::CurrentFormat);
+                }
+                if matches!(entry.status, StepStatus::Queued | StepStatus::Running | StepStatus::Blocked)
+                    && entry.item_from_step.as_ref().is_some_and(|from| {
+                        !plan.steps[..index].iter().any(|prior| {
+                            prior.id == *from && super::previous_item::can_supply(&prior.command)
+                        })
+                    })
+                {
+                    return Err(InstallError::CurrentFormat);
+                }
+                if entry.reasons.as_ref().is_some_and(|reason| {
+                    !reason.valid(goals)
+                        || matches!(entry.status, StepStatus::Queued | StepStatus::Blocked) && !reason.has_basis()
+                }) {
                     return Err(InstallError::CurrentFormat);
                 }
                 if entry

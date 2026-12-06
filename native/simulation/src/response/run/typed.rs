@@ -324,24 +324,14 @@ impl TypedGroundingCursor {
     }
     fn original_place(&self) -> Option<&crate::state::RememberedPlace> {
         let item = &self.items[self.index];
-        self.places
-            .as_ref()?
-            .get(item.remembered.as_deref()?, &item.description)
+        self.places.as_ref()?.get(item.remembered.as_deref()?, &item.description)
     }
 
     fn prepare_remembered(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
-        let selected = self.original_place().filter(|original| {
-            // Same actor/life and permission are checked by the response
-            // owner. Never replace the original point with later sight.
-            core.state
-                .physical
-                .entities
-                .get(&self.actor)
-                .and_then(|entity| entity.actor.as_ref())
-                .is_some_and(|actor| {
-                    crate::runtime::RememberedPlaces::entry_current(actor, original)
-                })
-        });
+        let item = &self.items[self.index];
+        // Never replace the recorded point with a later sighting or report.
+        let selected = self.places.as_ref().zip(item.remembered.as_deref())
+            .and_then(|(places, id)| places.get_current(core.state, &self.actor, id, &item.description));
         let Some(selected) = selected else {
             let reason = movement_display::remembered_unavailable();
             self.grow("blocked".len() + reason.len())?;

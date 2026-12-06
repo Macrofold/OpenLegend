@@ -1,7 +1,7 @@
 import type { ActivityView } from '../../action-experience.js';
 import type { AttributeView } from '../../world-modules.js';
 import type { Position } from '../../types.js';
-import { formatObservedBodyHealth } from './hunting.js';
+import { formatObservedBodyHealth } from './body-health-view.js';
 import { describeAttack, type StrikeDefinition } from '../../strikes.js';
 import { FOLLOW_RULES } from './navigation.js';
 import display from './config/ordinary-activity-display.json' with { type: 'json' };

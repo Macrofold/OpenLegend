@@ -4,7 +4,9 @@ use super::{Inspection, LabOperator, LabRuntime};
 use crate::{
     access_http::{access_failure, refusal},
     authority::{AccessError, Capability},
-    decision_dispatch::{CallFailure, ProviderDisclosure, decode_provider_bound},
+    decision_dispatch::{
+        CallFailure, ProviderDisclosure, decode_provider_bound, macrofold_generation_text,
+    },
     decision_render::provider,
     player_http::diagnostics::comparison_source,
     store::{StoreError, diagnostics::SavedStageCapture},
@@ -245,12 +247,7 @@ async fn run(lab: Arc<LabRuntime>, op: LabOperator, input: Request) -> Response 
                         } else if shared {
                             crate::wire::encode(v,b"",b"",&parse).map_err(|_|CallFailure::DecodeBusy)?
                         } else if billing.is_some() {
-                            match provider::macrofold_text(v).map_err(|_| CallFailure::Invalid)? {
-                                provider::TextResult::Refused => return Err(CallFailure::Invalid),
-                                provider::TextResult::Complete(value) => {
-                                    encode_text(value, &parse)?
-                                }
-                            }
+                            encode_text(macrofold_generation_text(v)?, &parse)?
                         } else {
                             encode_text(
                                 &provider::direct_text(v, &parse)

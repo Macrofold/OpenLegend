@@ -2,7 +2,6 @@ import { createBaseDiagnosticWorld } from '../../packages/domain/src/worlds/base
 import type { WorldCreationAccounts } from '../../packages/domain/src/invention-attribution.js';
 import { installFixedTransform } from '../../packages/domain/src/declarations.js';
 import { learnRecipe } from '../../packages/domain/src/knowledge.js';
-import { recipeMechanicalPin } from '../../packages/domain/src/invention-families.js';
 import { validateSocialOfferPolicy } from '../../packages/domain/src/social-offer-policy.js';
 import socialOffers from '../../packages/domain/src/worlds/base/config/social-offers.generated.json' with { type: 'json' };
 import type { WorldState } from '../../packages/domain/src/types.js';
@@ -60,9 +59,5 @@ export function installFixtureMultiOutputMethod(
     { source: 'authored-world', profile: { ...world.profile } },
   ).recipe;
   learnRecipe(world, actorId, recipe.id, 'authored', `${id}:learned`);
-  world.socialOfferPolicy!.cooperation!.helpMethods = [
-    ...(world.socialOfferPolicy!.cooperation!.helpMethods ?? []),
-    recipeMechanicalPin(recipe),
-  ];
   return recipe;
 }

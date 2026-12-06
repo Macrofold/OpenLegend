@@ -123,6 +123,21 @@ pub(crate) fn set_attention_focus(
     Ok(true)
 }
 
+/// Borrow this observer's existing attention key for a received source.
+/// A held body selection must still have its exact visual annotation even
+/// when another sense currently tracks the same source.
+pub(crate) fn attention_key_for_contact<'a>(
+    reception: &'a ReceptionState,
+    observer: &str,
+    target: &str,
+    lease: Option<&str>,
+) -> Option<&'a String> {
+    owner(reception, observer)?.attention.as_ref()?.annotations.iter().find_map(|(key, annotation)| {
+        (annotation.source_id == target && lease.is_none_or(|id| annotation.lease_id == id))
+            .then_some(key)
+    })
+}
+
 /// Select the annotation for an already resolved current body contact. This
 /// does not refresh the contact, and copies only the key needed by the edit.
 pub(crate) fn set_player_attention_target(
@@ -134,14 +149,7 @@ pub(crate) fn set_player_attention_target(
     let Some(target) = target else {
         return set_attention_focus(core, observer, &[], budget);
     };
-    let Some(key) = owner(&core.state.reception, observer)
-        .and_then(|owner| owner.attention.as_ref())
-        .and_then(|attention| {
-            attention.annotations.iter().find_map(|(key, annotation)| {
-                (annotation.source_id == target).then_some(key)
-            })
-        })
-    else {
+    let Some(key) = attention_key_for_contact(&core.state.reception, observer, target, None) else {
         return Ok(false);
     };
     let _selected_key = budget.reserve(key.len())?;
@@ -220,9 +228,10 @@ pub(crate) fn acknowledge_semantic_cause(
     qualitative_revision: &str,
     severity: f64,
 ) -> Result<(), ExecutionError> {
-    let Some(state) =
-        owner(&core.state.reception, observer).and_then(|owner| owner.attention.as_ref())
-    else {
+    let Some(received) = owner(&core.state.reception, observer) else {
+        return Ok(());
+    };
+    let Some(state) = received.attention.as_ref() else {
         return Ok(());
     };
     let Some(latch) = state
@@ -232,20 +241,27 @@ pub(crate) fn acknowledge_semantic_cause(
     else {
         return Ok(());
     };
-    let candidates = build_candidates(
-        &core.state.physical,
-        &core.state.reception,
-        &core.state.installed,
-        &core.state.experience,
-        observer,
-        state,
-        Some(&[&latch.anchor_key]),
-        &mut core.journal.current,
-    )?;
-    if candidates
-        .get(&latch.anchor_key)
-        .is_none_or(|candidate| candidate.description_revision != qualitative_revision)
-    {
+    let revision_matches = if latch.anchor_key == SELF_RELATION_KEY {
+        // Self has no received body annotation. Its description is the exact
+        // life of the observer whose attention owns this latch.
+        let _revision = core.journal.byte_budget().reserve(64)?;
+        self_relation_revision(received.life)? == qualitative_revision
+    } else {
+        let candidates = build_candidates(
+            &core.state.physical,
+            &core.state.reception,
+            &core.state.installed,
+            &core.state.experience,
+            observer,
+            state,
+            Some(&[&latch.anchor_key]),
+            &mut core.journal.current,
+        )?;
+        candidates
+            .get(&latch.anchor_key)
+            .is_some_and(|candidate| candidate.description_revision == qualitative_revision)
+    };
+    if !revision_matches {
         return Ok(());
     }
     crate::execution::PhysicalMutation {
@@ -257,6 +273,6 @@ pub(crate) fn acknowledge_semantic_cause(
         key,
         qualitative_revision,
         severity,
-        Some(&state.annotations),
+        &state.latches,
     )
 }

@@ -221,6 +221,18 @@ Exact captures, source digests, callbacks and query plan remain private at `/Use
 
 Source inclusion alone proves neither use nor lack of use. A character can keep an association private or remain silent. The actual broad-history profile below deliberately uses neutral cues and reports unexamined sources rather than claiming successful recall of a benchmark target.
 
+### Dense recall and ordinary replies
+
+A signed native conversation used a controlled opening with 320 eligible authored memories. The listener received the actual addressed message. The request to rate memories included eight guaranteed entries and offered 289 optional ones. A loopback judge rated every optional entry above the existing threshold. The earlier server built one prompt from the entire set, exceeded its context allowance and refused before a routing judgment or reply. This stresses selection after broad approval. The loopback ratings establish which inputs were eligible for selection.
+
+The matching build kept the addressed message, all eight guaranteed memories and 126 of the 289 approved optional memories in both routing and generation. The player heard one reply and the original command receipt identified it. The ordinary embedding, attention, routing and generation stages each ran once. The actual generation prompt was 97,135 UTF-8 bytes. Preparation reused the same captured sources to fit the prompt. The comparison establishes the signed result at this workload. [Representative cost qualification](../maintainers/cognition-context.md#sc16--qualify-focused-context-and-whole-decision-cost)
+
+A separate ranking check rated a woodland hazard near the end of the candidate list at .99 and an unrelated bowl at .1. Both final prompts included the hazard and omitted the bowl. The player heard the reply once. With ordinary recall volume, an independent timed review still included the original invitation and offered the remembered destination. The signed world recorded Ada at the post while the player was away. [Independent-walk evidence](personal-intentions.md#independent-walks-after-a-private-reminder)
+
+The large-source control included a 54,484-byte authored memory rated .999 and a short memory rated .995. Both final prompts skipped the large optional memory, kept the short one and preserved the required sources. The reply reached the player once. Making the same large memory guaranteed kept it intact through attention. The server then refused at the required context limit before routing or producing speech. One embedding and one attention request had already settled in that control.
+
+Separate signed cancellation and shutdown checks held the foreground embedding response after its headers. One used Cancel and the other stopped the listener immediately. Both recorded one dispatched request with an uncertain outcome, kept its simulated reserve, and applied no reply or action. Each listener released its reservations. All calls used the loopback fixture at $0.
+
 ## Hierarchical choices
 
 Player and NPC consumers share installed forms, scoped entity/definition/literal role readers and dependency-aware parameter frontiers. A native selected binding retains exact terms, mode, method/output ownership and current preconditions. Tests cover no-mode forms, learned multi-output methods, dependent domains, known destinations, stale references and independent choices. Browser interaction results are recorded with final checks below.

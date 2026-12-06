@@ -22,6 +22,7 @@ pub struct RestoreGrant {
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub actor_id: Option<String>,
     pub account_id: String,
+    pub can_play: bool,
 }
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -306,6 +307,7 @@ pub(crate) fn begin_restore_metadata(
             .any(|b| !is_safe_record_id(&b.actor_id) || !is_safe_record_id(&b.account_id))
         || input.world_grants.iter().any(|b| {
             !is_safe_record_id(&b.account_id)
+                || (b.can_play && b.actor_id.is_none())
                 || b.actor_id.as_ref().is_some_and(|id| {
                     !is_safe_record_id(id)
                         || core
@@ -398,6 +400,26 @@ pub(crate) fn begin_restore_metadata(
                 core.settle_numeric_prediction()?;
             }
             core.physical().reconcile_actor_access(actor, true)?;
+        }
+    }
+    if core.state.reception.journal.is_some() {
+        // A checkpoint's bindings identify possible Journal owners. Only
+        // the current grant for the exact pair can resume matching for one.
+        let count = input.world_grants.iter().filter(|grant| grant.can_play).count();
+        let _play_storage = budget.reserve(
+            map_storage::<&str, &str>(count).ok_or(ExecutionError::Capacity)?,
+        )?;
+        let mut play = IndexMap::new();
+        play.try_reserve_exact(count).map_err(|_| ExecutionError::Capacity)?;
+        for grant in input.world_grants.iter().filter(|grant| grant.can_play) {
+            let actor = grant.actor_id.as_deref().ok_or_else(invalid)?;
+            if play.insert(actor, grant.account_id.as_str()).is_some() {
+                return Err(invalid());
+            }
+        }
+        for (actor, account) in &next {
+            let can_play = play.get(actor.as_str()).copied() == Some(account.as_str());
+            crate::journal::set_access(core, account, actor, can_play, budget)?;
         }
     }
     if next != core.state.administration.authorship.player_account_ids {

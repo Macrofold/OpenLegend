@@ -1,0 +1,42 @@
+# Goals, intentions and making plans together
+
+| Status      | Current progress                                                                                                                                                                            | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Saved intentions, default reminders, Journal and exchange are connected. The [evidence](../../verification/personal-intentions.md) tracks live follow-through and full episodes separately. | 2026-12-04   |
+
+Ask someone to show you a spring tomorrow. They might pack early, forget until they see you, or never have meant to come. You might choose them again because, when you got lost, they came back for you.
+
+People should be able to pursue unusual aims alone or together, remember what matters in time to act, and change their minds. Everyday coordination should be dependable enough to be worth trying. Disagreement, failure and uncertainty can give the player interesting choices.
+
+A **goal** is an intention someone chooses to keep pursuing. A **plan** is a way to pursue it. A **commitment** is something they believe they have undertaken. An **expectation** is what they think may happen. Each can change independently.
+
+## How the pieces fit
+
+1. [Personal intentions](intentions.md). What a person notices, remembers and values shapes what they consider. A reminder can bring an errand to mind in time. Each person still chooses what to do. The player retains control of their character.
+2. [Making plans together](cooperation.md). People can ask, promise, misunderstand, help and disappoint each other. Each can form a different understanding of the same conversation. No declaration alone directs another person's actions.
+3. [Property, permission and exchange](property-and-exchange.md). An attempt succeeds or fails according to actual circumstances and the world's rules. Others learn through their own evidence. **Immediate item exchange guarantees both sides together or neither**, so ordinary barter never depends on who hands something over first.
+4. [The personal Journal](journal.md). Help the player find their own plans, evidence and uncertainties. Eight pieces of wood at the house can be a fact while who delivered them and whether twelve were promised remain disputed. Players can act without maintaining a list.
+5. [Play scenarios and acceptance](play-scenarios.md). Distinguish an unheard request, a forgotten intention, a missed chance, a deliberate refusal and a failed attempt. Judge whether company changes play and whether people can follow through without repeated prompting.
+
+Understanding a request, remembering to act and authorizing a transfer are separate problems. Giving each activity official terms could simplify tracking, but would settle disputed meanings and favor familiar errands over unusual requests. Improve understanding and recall across activities. Let the Journal help the player follow along.
+
+These chapters govern ordinary life across activities. Examples assume the relevant people and capabilities exist. Use each world's senses, time, vocabulary and laws. If an act, object or institution has a special effect, establish its cause, reach, duration and who can learn about it.
+
+## Decisions and open questions
+
+| Question                                                                   | Status                              | What would settle it                                                                                                                                             |
+| -------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Do people remember in time amid distraction?                               | Open play question                  | Compare quiet, competing and missed opportunities across different errands. Investigate perception, memory, timing, judgment and ability separately.             |
+| Is company worthwhile? Does the Journal help without giving too much away? | Open player evaluation              | Observe uncoached choices, failure, return after an absence and a solo alternative. Check whether players distinguish evidence from guesses.                     |
+| Do particular duties need more tracking?                                   | Deferred                            | First identify a recurring difficulty that ordinary recall or a clearer Journal cannot solve. Tracking can help without settling a dispute or compelling action. |
+| What about law, binding rituals or guaranteed future delivery?             | Separate design if a world needs it | Define the specific benefit and means of enforcement. Preserve the possibility of breaking a social rule wherever physically possible.                           |
+
+## Maintained records
+
+- **Design scope.** [DG02 and DG06](../../maintainers/needs-design.md#dg02--one-resident-who-follows-through), [ND09 immediate exchange](../../maintainers/needs-design.md#nd09--negotiated-barter-currency-and-durable-commercial-promises-inside-a-world) and [ND10 informal cooperation](../../maintainers/needs-design.md#nd10--persistent-groups-shared-ownership-and-in-world-institutions).
+
+- **Experience and evidence.** [What people notice and remember](../noticing-and-remembering/README.md), [speech and hearing](../../hearing-and-speech.md), [conversation](../../narration-and-conversations.md), [compelling characters](../../projects/compelling-characters-feature-spec.md), [readable promises](../../projects/readable-promises-feature-spec.md), [situations](../situation-aware-cognition-context.md), [knowledge](../../knowledge.md) and [action experience](../../action-experience.md).
+- **Connected play.** [People and cooperation](../../projects/first-playable-cooperation-feature-spec.md), [shelters](../../projects/editable-shelters-feature-spec.md), [bundled social life](../../worlds/base/social.md), [player experience](../unreal-player/README.md) and the distinct [personal Journal edition](../../projects/personal-journal-feature-spec.md). [Durable agreements](../../projects/durable-agreements-feature-spec.md) and [shared equipment and institutions](../../projects/shared-equipment-and-institutions-feature-spec.md) explore more specialized settings.
+- **Research and alternatives.** [Agency and planning, especially R09](../../../archive/02-research/agency-cognition-and-planning.md#r09--implementation-intentions-connect-an-intention-to-a-cue) motivates connecting a personal cue to a future choice. [Attention research](../../projects/attention-and-scenes-research.md) informs differences between witnesses. [Research on agreements](../../projects/durable-agreements-feature-spec.md#13-research) examines delay, real delivery, changed goods and the social value of promises. These motivate questions for play. They establish no success rate. See also [psychology](../../repertoires/psychology-behavior.md), [relationships](../../repertoires/relationships.md) and [gameplay priorities](../../repertoires/gameplay-priorities.md).
+- **Related technical reading.** [Goals and intentions](../../technical/goals-and-intentions/README.md), [agency](../../agent-agency.md), [memory](../../memory-architecture.md), [attention and scenes](../../projects/attention-and-scenes-tech-design.md), [decision context](../../technical/situation-aware-cognition-context.md), [speech and social perception](../../projects/speech-and-social-perception-tech-design.md), [earlier formal activities](../../projects/first-playable-cooperation-tech-design.md) and [save and return](../../save-and-load.md).
+- **Delivery and constraints.** [Personal agency work](../../maintainers/agent-agency.md#ag14--personal-intentions-and-remembering-to-act), [cooperation and player evidence](../../maintainers/first-playable-cooperation.md), [character experience](../../maintainers/character-experience.md), [cooperation limits](../../limits/first-playable-cooperation.md), [memory limits](../../limits/memory.md) and [bundled world limits](../../limits/base-world.md).

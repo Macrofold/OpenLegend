@@ -48,7 +48,7 @@ Scope/dependencies: [Interests](../../memory-architecture.md#selection-signals-a
 
 ### D54 — Need crossings and persistent critical needs create recurring opportunities, without compulsory fresh thoughts or paid calls
 
-[Embodied survival](../../projects/embodied-survival-tech-design.md#body-descriptions-and-transition-lifecycle) implements descriptive bands below 40/30/20/10, a two-point notification rearm margin and provisional simulated-hour critical reminders below 20 following chat approval. Production cadence/habituation and speed/capacity policy under real-time spending limits remain open; these opportunities never prescribe food actions.
+[Embodied survival](../../projects/embodied-survival-tech-design.md#body-descriptions-and-transition-lifecycle) implements descriptive bands below 40/30/20/10, a two-point notification rearm margin and provisional simulated-hour critical reminders below 20 following chat approval. For the [multi-day adult profile](../../technical/food-and-hunger.md), D54 is settled. Changes the person can feel can bring hunger to mind. Staying below 20 alone schedules no further review. Broader cadence, habituation and capacity decisions remain open for other policies. No need crossing selects a food action.
 
 Scope/dependencies: [Needs/reminders](../../memory-architecture.md), F66, EPR04/AG07. Original decision status: **partly agreed**.
 

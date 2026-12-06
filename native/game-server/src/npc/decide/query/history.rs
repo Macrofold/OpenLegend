@@ -152,7 +152,7 @@ impl HistoryReads {
                 let mut storage = budget
                     .reserve(row_bound)
                     .map_err(super::super::response_capacity)?;
-                let data = value::row(&selected, frame, scope, inventory, ordinal)?;
+                let data = value::row(&selected, original, frame, scope, inventory, ordinal)?;
                 let encoded = json_record_len(&data).map_err(|_| CallFailure::Invalid)?;
                 let charge = encoded
                     .checked_add(usize::from(!entries.is_empty()))

@@ -34,6 +34,7 @@ impl DecisionPolicy {
         fields: &Value,
         actions: &[OfferedAction<'_>],
         choose: bool,
+        coarse_sight: Option<&Value>,
         budget: &ByteBudget,
     ) -> Result<BoundAttention, RenderError> {
         let template = &self.action_attention[usize::from(choose)];
@@ -53,7 +54,7 @@ impl DecisionPolicy {
                     .saturating_add(2048),
                 usize::saturating_add,
             );
-        let custody = budget.reserve(bytes).map_err(|_| RenderError::Capacity)?;
+        let mut custody = budget.reserve(bytes).map_err(|_| RenderError::Capacity)?;
         let context = fields
             .as_object()
             .ok_or(RenderError::Contract)?
@@ -70,7 +71,11 @@ impl DecisionPolicy {
             .as_str()
             .ok_or(RenderError::Contract)?;
         let mut questions = Map::new();
-        let mut state = serde_json::json!({"decisionContext":context,"attentionPolicy":template.policy,"candidates":{}});
+        let mut state = Value::Object(Map::from_iter([
+            ("decisionContext".into(), Value::Object(context)),
+            ("attentionPolicy".into(), Value::String(template.policy.clone())),
+            ("candidates".into(), Value::Object(Map::new())),
+        ]));
         let mut size = RequestFit::new(&state, self.judgment_characters)?;
         for action in actions {
             let label = format!("Option {}", questions.len() + 1);
@@ -85,6 +90,22 @@ impl DecisionPolicy {
                 .ok_or(RenderError::Contract)?
                 .insert(label, candidate);
             questions.insert(action.id.to_owned(), question);
+        }
+        if let Some(sight) = coarse_sight {
+            // Give the installed questions and their existing candidates first
+            // claim on both limits. This evidence adds no choices of its own.
+            let addition = units(sight)?.saturating_add("coarseSight".len() + 4);
+            if size.state + size.longest + addition <= size.limits[1]
+                && size.request + addition <= size.limits[0]
+                && custody.resize(custody.bytes().saturating_add(tree_bytes(sight) + 128)).is_ok()
+            {
+                state["coarseSight"] = sight.clone();
+            }
+        }
+        // Select and fit the same questions and sight evidence before dropping
+        // form details. A smaller rating packet must not add more questions.
+        if let Some(menu) = state["decisionContext"].get_mut("activityRequests") {
+            compact_activity_forms(menu);
         }
         Ok(BoundAttention {
             state,
@@ -152,6 +173,33 @@ impl DecisionPolicy {
 
     pub(crate) fn recall_includes(&self, score: Option<f64>) -> bool {
         score.is_some_and(|score| score >= self.recall_threshold)
+    }
+}
+
+/// An action rating selects from bound choices. Keep authored literal
+/// alternatives and scoped choices while removing the remaining form details.
+fn compact_activity_forms(menu: &mut Value) {
+    let Some(requests) = menu.get_mut("requests").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for request in requests {
+        let Some(fields) = request.get_mut("fields").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        fields.retain(|_, field| {
+            let Some(details) = field.as_object_mut() else {
+                return false;
+            };
+            if !details
+                .get("choices")
+                .and_then(Value::as_array)
+                .is_some_and(|choices| !choices.is_empty())
+            {
+                return false;
+            }
+            details.retain(|key, _| key == "choices");
+            true
+        });
     }
 }
 

@@ -276,7 +276,7 @@ impl NpcCandidateCursor {
         if matches!(
             step.status,
             crate::plans::StepStatus::Queued | crate::plans::StepStatus::Running
-        ) {
+        ) && ActivityDisplayCursor::supports(&step.command) {
             // Preparation clones only this actual selected command and funds
             // that clone before any target/name/display lookup.
             let _copy = self

@@ -60,7 +60,7 @@ impl DueGifts {
             let gifts = &core.state.physical.gifts;
             let at = core.state.physical.header.sim_time;
             let (retained, ending) = if let Some(offer) = gifts.next_due(at) {
-                (Arc::clone(offer), Ending::Expiry)
+                (Arc::clone(offer), if offer.offer.lapsed { Ending::Lapse } else { Ending::Expiry })
             } else {
                 let Some((review, _)) = &mut self.review else {
                     return Ok(None);
@@ -132,6 +132,9 @@ impl DueGifts {
         budget: &ByteBudget,
     ) -> Result<GiftStep, ExecutionError> {
         self.prepare_review(core, budget)?;
+        if answer.is_none() {
+            core.expire_gift_issuances()?;
+        }
         match answer {
             Some(GiftAnswer::Occurrence(answer))
                 if self
@@ -234,6 +237,9 @@ impl DueGifts {
                 }
             };
             current.party += 1;
+            if receiver == &offer.offerer_id {
+                core.end_gift_issuance(&offer.id)?;
+            }
             let event =
                 stage_gift_notice(core, offer, &known.descriptions, receiver, kind, messenger)?;
             let custody = budget.reserve(event.id.len())?;

@@ -12,7 +12,7 @@ mod intent_storage;
 mod inventory;
 pub(crate) use inventory::{
     ContainerState, DeclaredOwner, Individuality, ItemLot, ItemRetirement, LineageKind,
-    ObjectLineage,
+    ObjectLineage, OwnershipDisclosure,
 };
 mod recorded_surface_point;
 pub use recorded_surface_point::RecordedSurfacePoint;
@@ -29,7 +29,7 @@ pub(crate) use action_storage::{
     FundedStrikeMotion,
 };
 pub(crate) use agency::AgencyOrder;
-pub(crate) use goal_storage::FundedGoals;
+pub(crate) use goal_storage::{FundedGoal, FundedGoals, GoalRead};
 use indexmap::IndexMap;
 pub(crate) use intent_storage::FundedIntents;
 pub(crate) use residency::FundedForaging;
@@ -411,6 +411,30 @@ pub struct Participation {
     pub return_anchor: Option<SurfacePoint>,
 }
 
+/// A person's own interpretation and ordering of their aim.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GoalDetails {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub importance: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<crate::text::JsText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conditions: Option<crate::text::JsText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub progress: Option<crate::text::JsText>,
+}
+
+impl GoalDetails {
+    pub(crate) fn valid(&self) -> bool {
+        self.importance.is_none_or(|importance| (0.0..=10.0).contains(&importance))
+            && [&self.reason, &self.conditions, &self.progress].into_iter().flatten()
+                .all(|text| !text.trim_is_empty() && text.units_len() <= 500)
+    }
+}
+
+
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Goal {
@@ -418,6 +442,8 @@ pub struct Goal {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub revision: u64,
     pub objective: crate::text::JsText,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<GoalDetails>,
     pub status: String,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub parent_id: Option<String>,
@@ -425,7 +451,31 @@ pub struct Goal {
     pub source_id: String,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub completion: Option<String>,
+    /// Absolute game time for a personally chosen reconsideration. The
+    /// scheduler checks it without advancing or completing the goal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_at: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_every_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub review_while_paused: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) timing: Option<crate::plans::review_timing::AdoptedTiming>,
+    #[serde(default, deserialize_with = "crate::values::deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) deferred_review: Option<crate::plans::review_timing::DeferredReview>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) observed_cue: Option<crate::plans::ObservedGoalCue>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) support: Vec<GoalSupport>,
 }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct GoalSupport {
+    pub source: crate::experience::PersonalSourceRef,
+    pub parts: u8,
+}
+crate::host::retained_size::heap_record!(GoalSupport { source });
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -533,6 +583,12 @@ pub struct Action {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
+    pub(crate) monitor: Option<Box<crate::plans::visual_monitor::MonitorWork>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub feeding: Option<Box<crate::native_response::ResourceFeeding>>,
     #[serde(
         default,
@@ -546,18 +602,6 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) attack_observers: Option<crate::reception::combat_observation::AttackObservers>,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_present_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub cooperation: Option<UnconvertedField>,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_present_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub combat_help_id: Option<UnconvertedField>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -599,7 +643,7 @@ pub struct Action {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub assembly_phase: Option<UnconvertedField>,
+    pub(crate) assembly_phase: Option<Box<crate::assembly::construction::BoundaryWork>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -617,7 +661,7 @@ pub struct Action {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub boundary_impact: Option<UnconvertedField>,
+    pub boundary_impact: Option<Box<crate::assembly::impact::ImpactWork>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -738,6 +782,12 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub quantity: Option<u64>,
+    #[serde(
+        default,
+        deserialize_with = "crate::values::deserialize_present_safe_integer",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expected_claim_revision: Option<u64>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -881,6 +931,7 @@ impl Action {
             || self.is_manufacturing()
             || self.is_guard()
             || self.is_coaching()
+            || self.is_visual_monitor()
             || self.kind == "status-effect"
     }
 
@@ -898,6 +949,9 @@ impl Action {
             || self.is_projectile_action()
             || self.is_following()
             || self.is_placing_hearth()
+            || self.is_operating_gate()
+            || self.is_constructing()
+            || self.is_structural_impact()
     }
 
     /// Only an ordinary approaching move may retain a private motion sample
@@ -963,6 +1017,23 @@ impl Action {
         self.kind == "cook" && self.food_preparation.is_some()
     }
 
+    pub(crate) fn is_structural_impact(&self) -> bool {
+        self.kind == "impact-boundary" && self.boundary_impact.is_some() && self.destination.is_some()
+    }
+
+    pub(crate) fn impact_boundary(
+        id: String, stance: SurfacePoint, work: crate::assembly::impact::ImpactWork, seconds: f64,
+    ) -> Self {
+        let mut action = Self::native_action(id, "impact-boundary", "working");
+        action.target_id = Some(work.intent.assembly_id.clone());
+        action.item_id = Some(work.intent.tool_id.clone());
+        action.destination = Some(stance.into());
+        action.boundary_impact = Some(Box::new(work));
+        action.remaining_seconds = seconds;
+        action.total_seconds = seconds;
+        action
+    }
+
     pub(crate) fn is_operating_gate(&self) -> bool {
         self.kind == "operate-gate" && self.gate_work.is_some() && self.destination.is_some()
     }
@@ -978,18 +1049,34 @@ impl Action {
         action
     }
 
+    pub(crate) fn is_constructing(&self) -> bool {
+        self.kind == "assemble" && self.assembly_phase.is_some() && self.destination.is_some()
+    }
+
+    pub(crate) fn construct(
+        id: String, stance: SurfacePoint, work: crate::assembly::construction::BoundaryWork, seconds: f64,
+    ) -> Self {
+        let mut action = Self::native_action(id, "assemble", "working");
+        action.target_id = work.plan.root().map(str::to_owned);
+        action.destination = Some(stance.into());
+        action.assembly_phase = Some(Box::new(work));
+        action.remaining_seconds = seconds;
+        action.total_seconds = seconds;
+        action
+    }
+
     pub(crate) fn is_placing_hearth(&self) -> bool {
-        self.kind == "place-hearth" && self.hearth_work.is_some() && self.construction_grant.is_some()
+        self.kind == "place-hearth" && self.hearth_work.is_some()
     }
 
     pub(crate) fn place_hearth(
         id: String, destination: SurfacePoint, binding: crate::hearth::Binding,
-        grant: crate::construction_gather::MaterialGrantFence, seconds: f64,
+        grant: Option<crate::construction_gather::MaterialGrantFence>, seconds: f64,
     ) -> Self {
         let mut action = Self::native_action(id, "place-hearth", "working");
         action.destination = Some(destination.into());
         action.hearth_work = Some(Box::new(binding));
-        action.construction_grant = Some(Box::new(grant));
+        action.construction_grant = grant.map(Box::new);
         action.total_seconds = seconds;
         action.remaining_seconds = seconds;
         action
@@ -1124,8 +1211,6 @@ impl Action {
                 && !(self.is_ranged_attack()
                     && self.target_id.is_some()
                     && self.target_life.is_some()))
-            || self.cooperation.is_some()
-            || self.combat_help_id.is_some()
             || ((self.evasion.is_some() || self.kind == "evade") && !self.is_evading())
             || (matches!(self.kind.as_str(), "practice-shot" | "aim" | "shoot-once" | "hunt")
                 || self.ranged.is_some() || self.competence_pin.is_some() && !self.is_coaching() || self.ranged_policy_pin.is_some()
@@ -1137,15 +1222,18 @@ impl Action {
                 != (self.weapon_item_id.is_some() && self.is_natural_contact()))
             || self.attack_execution.is_some() && !(self.kind == "aim" || self.is_natural_contact())
             || (self.coaching_episode_id.is_some() || self.kind=="coaching") && !self.is_coaching()
-            || self.assembly_phase.is_some()
+            || (self.assembly_phase.is_some() || self.kind == "assemble") && !self.is_constructing()
             || self.assembly_exit_pending.is_some()
             || (self.gate_work.is_some() || self.kind == "operate-gate") && !self.is_operating_gate()
-            || self.boundary_impact.is_some()
+            || (self.boundary_impact.is_some() || self.kind == "impact-boundary") && !self.is_structural_impact()
             || self.hearth_work.is_some() != self.is_placing_hearth()
-            || self.construction_grant.is_some() != self.is_placing_hearth()
+            || (self.construction_grant.is_some() && !self.is_placing_hearth())
             || ((self.kind == "place-hearth") != self.is_placing_hearth())
             || self.assembly_corner.is_some()
             || (self.material_permission.is_some() && !self.is_gathering())
+            || self.expected_claim_revision.is_some_and(|revision| {
+                revision == 0 || !self.is_picking_up() || self.item_id.is_none()
+            })
             || self.material_origin_ids.is_some()
             || self.material_contribution_ids.is_some()
             || (!self.is_natural_contact() && !self.is_ranged_attack()
@@ -1164,7 +1252,13 @@ impl Action {
             || self.transferred.is_some()
             || self.quantity.is_some_and(|n| n == 0 || !self.is_picking_up())
             || self.recipe_id.is_some() != self.is_manufacturing()
-            || (self.item_id.is_some() && !(self.is_gathering() || self.is_casting() || self.is_picking_up() || self.is_tending_fire() || self.is_guard()))
+            || (self.item_id.is_some()
+                && !(self.is_gathering()
+                    || self.is_casting()
+                    || self.is_picking_up()
+                    || self.is_tending_fire()
+                    || self.is_guard()
+                    || self.is_structural_impact()))
             || self.heat_id.is_some() != self.is_cooking()
             || self.fire_operation.is_some() != self.is_tending_fire()
             || self.fire_guard.is_some()
@@ -1173,11 +1267,10 @@ impl Action {
     // never calls this constructor to fill missing fields in an imported action.
     fn native_action(id: String, kind: &str, stage: &str) -> Self {
         Self {
+            monitor: None,
             feeding: None,
             gathering: None,
             attack_observers: None,
-            cooperation: None,
-            combat_help_id: None,
             evasion: None,
             ranged: None,
             attack_execution: None,
@@ -1208,6 +1301,7 @@ impl Action {
             follow: None,
             transferred: None,
             quantity: None,
+            expected_claim_revision: None,
             recipe_id: None,
             item_id: None,
             weapon_item_id: None,
@@ -1235,6 +1329,19 @@ impl Action {
             resource_definition: None,
             consumed: Vec::new(),
         }
+    }
+    pub(crate) fn is_visual_monitor(&self) -> bool {
+        self.kind == "monitor" && self.monitor.is_some()
+    }
+    pub(crate) fn visual_monitor(
+        terms: crate::plans::visual_monitor::MonitorWork,
+        seconds: f64,
+    ) -> Self {
+        let mut action = Self::native_action(String::new(), "monitor", "working");
+        action.monitor = Some(Box::new(terms));
+        action.remaining_seconds = seconds;
+        action.total_seconds = seconds;
+        action
     }
     pub(crate) fn status_effect(episode: String, definition_id: String) -> Self {
         let mut action = Self::native_action(episode, "status-effect", "working");
@@ -1307,12 +1414,14 @@ impl Action {
         pile: String,
         item: Option<String>,
         quantity: Option<u64>,
+        expected_claim_revision: Option<u64>,
         seconds: f64,
     ) -> Self {
         let mut action = Self::native_action(id, "pickup", "working");
         action.target_id = Some(pile);
         action.item_id = item;
         action.quantity = quantity;
+        action.expected_claim_revision = expected_claim_revision;
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
         action
@@ -1455,6 +1564,10 @@ pub enum AttackModeNoticeKind {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ActorState {
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) nourishment: Option<crate::body::NourishmentState>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) thought_reviews: Vec<crate::plans::thought_reviews::ThoughtReview>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -2020,7 +2133,7 @@ struct EntitySlot {
     entity: Option<Entity>,
     order: String,
     action_storage: Option<action_storage::ActionStorage>,
-    goal_storage: Option<crate::host::ResidentReservation>,
+    goal_storage: Option<goal_storage::GoalStorage>,
     intent_storage: Option<crate::host::ResidentReservation>,
     metadata_storage: Option<residency::EntityMetadata>,
 }
@@ -2090,6 +2203,9 @@ impl EntityStore {
             .counts();
         let metadata_storage =
             Some(residency::EntityMetadata::new(&entity, budget).map_err(|_| ExecutionError::Capacity)?);
+        let goal_storage = entity.actor.as_ref()
+            .map(|actor| goal_storage::GoalStorage::new(&actor.agency.goals, budget))
+            .transpose()?;
         self.slots.try_reserve(1).map_err(|_| ExecutionError::Capacity)?;
         let previous = self.next_insertion;
         let renumbered = if self.next_insertion == MAX_SAFE_INTEGER {
@@ -2156,7 +2272,7 @@ impl EntityStore {
             entity: Some(entity),
             order,
             action_storage: None,
-            goal_storage: None,
+            goal_storage,
             intent_storage: None,
             metadata_storage,
         });

@@ -159,8 +159,7 @@ function dueOwners<T>(deadline: (entries: T[]) => number) {
 const rawDelay = EXPERIENCE_LIMITS.rawHours * 3600 + 60;
 const memoryDue = dueOwners<WorldState['memories'][string][number]>((entries) => {
   let at = Infinity;
-  for (const entry of entries)
-    if (entry.kind !== 'commitment' || entry.resolved) at = Math.min(at, entry.at + rawDelay);
+  for (const entry of entries) at = Math.min(at, entry.at + rawDelay);
   return at;
 });
 const awarenessDue = dueOwners<NonNullable<WorldState['experience']>['awareness'][string][number]>(
@@ -339,8 +338,11 @@ export function selectMemoryAwarenessResidency(
   const placements: Placement[] = [];
   for (const [actorId] of objectIndexEntriesAtLeast(memoryDue.read(memories), -world.simTime)) {
     const entries = memories[actorId]!;
-    const retained = compactResidentRows(cutoff, entries, previous?.memories[actorId], (entry) =>
-      entry.kind === 'commitment' && !entry.resolved ? Infinity : entry.at,
+    const retained = compactResidentRows(
+      cutoff,
+      entries,
+      previous?.memories[actorId],
+      (entry) => entry.at,
     );
     if (retained !== entries) {
       if (memories === world.memories) memories = { ...memories };

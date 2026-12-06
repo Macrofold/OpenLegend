@@ -179,6 +179,7 @@ impl<'a, 'request> BodyQueryRead<'a, 'request> {
         let reference = old_alias
             .map(str::to_owned)
             .unwrap_or_else(|| prepare::alias(self.scope, "scene-body", ordinal));
+        let time = |at| prepare::presented_time(self.original, at);
         Ok(BodyRow {
             reference,
             ordinal,
@@ -187,6 +188,7 @@ impl<'a, 'request> BodyQueryRead<'a, 'request> {
                 Separation::prepare(
                     self.original.received_near_pair(anchor, ordinal),
                     self.scope,
+                    self.original,
                 )
             }),
             support: if anchor.is_none() {
@@ -205,10 +207,10 @@ impl<'a, 'request> BodyQueryRead<'a, 'request> {
                     self.frame.heading,
                     facet.body.position,
                 ),
-                value_measured_from: facet.value_measured_from,
-                value_measured_through: facet.value_measured_through,
-                value_acquired_at: facet.value_acquired_at,
-                confirmed_through: facet.confirmed_through,
+                value_measured_from: time(facet.value_measured_from),
+                value_measured_through: time(facet.value_measured_through),
+                value_acquired_at: time(facet.value_acquired_at),
+                confirmed_through: time(facet.confirmed_through),
                 kind: &facet.body.kind,
                 appearance: &facet.body.appearance,
                 radius: facet.body.radius,
@@ -298,10 +300,10 @@ pub(super) struct BodyRow<'a> {
 struct BodyFacts<'a> {
     label: &'a JsText,
     relative: prepare::RelativeBody,
-    value_measured_from: f64,
-    value_measured_through: f64,
-    value_acquired_at: f64,
-    confirmed_through: f64,
+    value_measured_from: prepare::PresentedTime,
+    value_measured_through: prepare::PresentedTime,
+    value_acquired_at: prepare::PresentedTime,
+    confirmed_through: prepare::PresentedTime,
     kind: &'a str,
     appearance: &'a JsText,
     radius: f64,

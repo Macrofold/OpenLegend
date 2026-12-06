@@ -1,4 +1,3 @@
-import { ConstructionCooperation } from './construction-cooperation';
 import { LoadingIndicator } from '../design-system/loading';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -79,7 +78,6 @@ export function Construction(props: ConstructionProps) {
     command: props.command,
     onResolved(result, request) {
       const input = request.command;
-      if (input && typeof input === 'object' && 'type' in input && input.type === 'outing') return;
       const plan =
         input &&
         typeof input === 'object' &&
@@ -1097,20 +1095,6 @@ function AssemblyConstruction({
                             </p>
                           )}
                       </details>
-                      <ConstructionCooperation
-                        view={view}
-                        cooperation={data.cooperation}
-                        plan={review?.key === key ? review.plan : undefined}
-                        ready={
-                          canCommand &&
-                          !view.clock.paused &&
-                          !readError &&
-                          !unsupportedPoint &&
-                          review?.key === key &&
-                          !!review.result.ok
-                        }
-                        operations={operations}
-                      />
                       <div className="ol-actions">
                         <Button
                           busy={busy}

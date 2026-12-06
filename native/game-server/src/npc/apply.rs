@@ -54,6 +54,13 @@ pub(super) async fn apply(
     if *cancellation.borrow() {
         return Err(CallFailure::Cancelled);
     }
+    // A detail must still use its exact registered revision in the real
+    // response. Other decisions do not query construction authority.
+    let materials = if let Some(root) = ticket.impact_root() {
+        Some(tokio::time::timeout_at(deadline, game.store.gate_authority(game.world_id(), root))
+            .await.map_err(|_| CallFailure::Stale("decision-deadline"))?
+            .map_err(|error| CallFailure::World(error.into()))?)
+    } else { None };
     let _ordinary = tokio::time::timeout_at(deadline, saves.enter_ordinary())
         .await
         .map_err(|_| CallFailure::Stale("decision-deadline"))?;
@@ -94,12 +101,12 @@ pub(super) async fn apply(
                 if let Some((authority, scope)) = &begin_permit {
                     authority.current(scope, Capability::Play, true, |_, _| ())?;
                 }
-                match session.npc_response_application(&ticket)? {
+                match session.npc_response_application(&ticket, Some(&draft))? {
                     Ok(lease) => drop(lease),
                     Err(reason) => return Ok(ApplicationStart::Existing(Applied::Stale(reason))),
                 }
                 Ok(ApplicationStart::Candidate(
-                    session.begin_npc_response_owned(&ticket, draft, false)?,
+                    session.begin_npc_response_owned(&ticket, draft, false, materials)?,
                 ))
             },
             move |question| {

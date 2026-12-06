@@ -2,6 +2,8 @@
 //! life, custody, conditions and receiving changes keep their semantic owners.
 
 mod policy;
+mod nourishment;
+pub(crate) use nourishment::*;
 mod reincarnation;
 pub(crate) use policy::*;
 pub(crate) use reincarnation::*;

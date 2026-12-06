@@ -7,18 +7,20 @@ use openlegend_simulation::{
     reception::{
         ObservationFrame, ObservedLocation, ReceivedLocationSample, SensoryFacet, SpeechSegment,
     },
-    runtime::RuntimeRecentReceipt,
+    runtime::{RuntimeNpcRead, RuntimeRecentReceipt},
     state::Point,
 };
 use serde_json::{Value, json};
 
 pub(super) fn row(
     selected: &RuntimeRecentReceipt<'_>,
+    original: &RuntimeNpcRead,
     decision: &prepare::ReceivedFrame,
     scope: &str,
     inventory: usize,
     ordinal: usize,
 ) -> Result<Value, CallFailure> {
+    let clock = |at| prepare::presented_time(original, at);
     let receipt = selected.receipt();
     let reference = super::reference(scope, inventory, ordinal);
     let subject = |track: &str| {
@@ -28,15 +30,15 @@ pub(super) fn row(
     };
     let mut facets = Vec::with_capacity(receipt.facets.len());
     for (field, value) in receipt.facets.iter().zip(selected.values()) {
-        let presented = project_value(value, decision, receipt.header.change);
+        let presented = project_value(value, decision, receipt.header.change, clock);
         let mut facet = json!({
             "ordinal": field.member_index,
             "role": field.clock.role,
-            "asOf": field.clock.as_of,
-            "measuredFrom": field.clock.measured_from,
-            "measuredThrough": field.clock.measured_through,
-            "acquiredAt": field.clock.acquired_at,
-            "confirmedThrough": field.clock.confirmed_through,
+            "asOf": clock(field.clock.as_of),
+            "measuredFrom": clock(field.clock.measured_from),
+            "measuredThrough": clock(field.clock.measured_through),
+            "acquiredAt": clock(field.clock.acquired_at),
+            "confirmedThrough": field.clock.confirmed_through.map(clock),
             "value": presented,
         });
         if let Some(frame) = &field.pose_frame {
@@ -50,7 +52,7 @@ pub(super) fn row(
     let mut row = json!({
         "reference":reference,
         "subject":subject(&receipt.header.subject),
-        "acquiredAt":receipt.at,
+        "acquiredAt":clock(receipt.at),
         "change":receipt.header.change,
         "facets":facets,
     });
@@ -66,13 +68,15 @@ pub(super) fn row(
         );
     }
     if let Some(gap) = &receipt.header.coverage_gap {
-        row["coverageGap"] = json!(gap);
+        row["coverageGap"] = json!({"from":clock(gap.from),"through":clock(gap.through)});
     }
     if let Some(at) = receipt.header.availability_at {
-        row["availabilityAt"] = json!(at);
+        row["availabilityAt"] = json!(clock(at));
     }
     if let Some(availability) = &receipt.header.availability {
-        row["availability"] = json!(availability);
+        row["availability"] = json!(availability.iter().map(|group| {
+            json!({"reason":group.reason,"at":clock(group.at),"fields":group.fields})
+        }).collect::<Vec<_>>());
     }
     Ok(row)
 }
@@ -139,14 +143,17 @@ fn location(frame: &prepare::ReceivedFrame, observed: &ObservedLocation) -> Valu
     }
 }
 
-fn motion_sample(frame: &prepare::ReceivedFrame, sample: &ReceivedLocationSample) -> Value {
+fn motion_sample(
+    frame: &prepare::ReceivedFrame, sample: &ReceivedLocationSample,
+    clock: impl Fn(f64) -> prepare::PresentedTime,
+) -> Value {
     json!({
         "location":location(frame, &sample.location),
         "acquisitionFrame":observed_frame(frame, &sample.frame),
-        "measuredFrom":sample.measured_from,
-        "measuredThrough":sample.measured_through,
-        "acquiredAt":sample.acquired_at,
-        "confirmedThrough":sample.confirmed_through,
+        "measuredFrom":clock(sample.measured_from),
+        "measuredThrough":clock(sample.measured_through),
+        "acquiredAt":clock(sample.acquired_at),
+        "confirmedThrough":clock(sample.confirmed_through),
     })
 }
 
@@ -154,6 +161,7 @@ fn project_value(
     value: MaterializedTemporalValue<'_>,
     frame: &prepare::ReceivedFrame,
     change: openlegend_simulation::received::TemporalChange,
+    clock: impl Fn(f64) -> prepare::PresentedTime + Copy,
 ) -> Value {
     match value {
         MaterializedTemporalValue::Body { body, .. } => {
@@ -180,8 +188,8 @@ fn project_value(
             SensoryFacet::ObservedMotion { earlier, later, .. },
         )) => json!({
             "kind":"observed-motion",
-            "earlier":motion_sample(frame, earlier),
-            "later":motion_sample(frame, later),
+            "earlier":motion_sample(frame, earlier, clock),
+            "later":motion_sample(frame, later, clock),
         }),
         MaterializedTemporalValue::Other(ReceivedValueFragment::Sensory(
             SensoryFacet::SurfacePatch { patch },

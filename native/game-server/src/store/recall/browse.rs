@@ -15,10 +15,10 @@ use openlegend_simulation::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+mod conversation;
 mod evidence;
 mod inspection;
 mod person_editor;
-pub(crate) mod promises;
 pub(crate) mod trade;
 
 pub(crate) const EVIDENCE_PAGE: usize = 10;
@@ -91,7 +91,7 @@ const SELECT: &str = "
                 WHERE m.world_id=r.world_id AND m.actor_id=r.actor_id AND m.id=r.record_id)
             WHEN 'summary' THEN (SELECT payload FROM mind_summaries m
                 WHERE m.world_id=r.world_id AND m.actor_id=r.actor_id AND m.id=r.record_id)
-        END END
+        END END, (r.linguistic=1)
     FROM recall_sources r
     WHERE r.world_id=$1 AND r.actor_id=$2 AND r.eligible=1 AND r.at<=$3
       AND (r.source_kind<>'awareness' OR r.at<$3 OR r.sequence<=$4)
@@ -108,6 +108,7 @@ impl Store {
         mut before: Option<MemoryPosition>,
         search: Option<MemorySearch>,
         thoughts: bool,
+        speech_only: bool,
     ) -> StoreResult<MemoryPage> {
         let budget = self.budget.clone();
         self.read_operational(move |tx| {
@@ -123,7 +124,7 @@ impl Store {
                 let mut custody = budget.reserve(4096).map_err(|_| StoreError::Capacity)?;
                 let mut references = Vec::with_capacity(PAGE);
                 let mut last_match = None;
-                let mut remaining = if thoughts || search.is_some() {
+                let mut remaining = if thoughts || speech_only || search.is_some() {
                     SCAN
                 } else {
                     PAGE
@@ -154,6 +155,9 @@ impl Store {
                     for row in rows.iter().take(count) {
                         let family: &str = row.try_get(2)?;
                         let kind = decode_kind(family)?;
+                        if speech_only && !row.try_get::<_, bool>(7)? {
+                            continue;
+                        }
                         if thoughts
                             && (kind != PersonalSourceKind::Memory
                                 || row.try_get::<_, Option<&str>>(4)? != Some("self_thought"))
@@ -220,7 +224,7 @@ impl Store {
                     }
                     remaining -= count;
                 };
-                let scan_limited = limited && (thoughts || selected_text);
+                let scan_limited = limited && (thoughts || speech_only || selected_text);
                 let next = if scan_limited {
                     before
                 } else if limited {

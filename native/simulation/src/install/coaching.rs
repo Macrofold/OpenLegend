@@ -4,28 +4,11 @@ use super::{InstallError, RowImport, WorldChildren, physical::PhysicalDefinition
 use crate::execution::ExecutionError;
 use crate::host::retained_size::{HeapBytes, heap_record, map_storage};
 use crate::host::{ByteBudget, ByteReservation, ResidentReservation};
-use crate::state::{EntityStore, ReleaseSupport};
+use crate::state::{Action, EntityStore, ReleaseSupport};
 use crate::values::DefinitionPin;
 use crate::work::WorkBook;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum LessonPhase {
-    Requested,
-    Observing,
-    Feedback,
-}
-impl LessonPhase {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Requested => "requested",
-            Self::Observing => "observing",
-            Self::Feedback => "feedback",
-        }
-    }
-}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -34,15 +17,14 @@ pub(crate) struct CoachingEpisode {
     pub learner_id: String,
     pub coach_id: String,
     pub pin: DefinitionPin,
-    pub phase: LessonPhase,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub observed: Option<ReleaseSupport>,
+    pub initiator_id: String,
+    #[serde(deserialize_with = "crate::values::deserialize_safe_integer")]
+    pub learner_life: u64,
+    #[serde(deserialize_with = "crate::values::deserialize_safe_integer")]
+    pub coach_life: u64,
+    pub observed: ReleaseSupport,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observation_event_id: Option<String>,
-    /// A real witnessed release is pending until the same projectile terminates
-    /// within the coach’s sight. Feedback cannot use pending evidence.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending: Option<PendingObservation>,
     pub actions: IndexMap<String, String>,
     /// The two independent ordinary action receipts may finish on different
     /// simulation slices. An earned outcome remains exact until both close.
@@ -58,28 +40,14 @@ pub(crate) enum Settlement {
     Completed,
     Interrupted,
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct PendingObservation {
-    pub action_id: String,
-    pub projectile_id: String,
-    pub target_id: String,
-    pub release: ReleaseSupport,
-}
-heap_record!(PendingObservation {
-    action_id,
-    projectile_id,
-    target_id,
-    release
-});
 heap_record!(CoachingEpisode {
     id,
     learner_id,
     coach_id,
+    initiator_id,
     pin,
     observed,
     observation_event_id,
-    pending,
     actions
 });
 
@@ -93,6 +61,16 @@ impl CoachingEpisode {
             None
         }
     }
+    pub(crate) fn life(&self, actor: &str) -> Option<u64> {
+        if actor == self.learner_id {
+            Some(self.learner_life)
+        } else if actor == self.coach_id {
+            Some(self.coach_life)
+        } else {
+            None
+        }
+    }
+
     fn valid(
         &self,
         entities: &EntityStore,
@@ -109,39 +87,22 @@ impl CoachingEpisode {
                 .get(&self.pin.id)
                 .is_some_and(|d| d.pin() == &self.pin && d.value().practice.is_some())
             && work.invocation(&self.id).is_some_and(|w| {
-                w.actor_id == self.learner_id
+                w.actor_id == self.initiator_id
                     && w.module_id == self.pin.id
                     && w.definition_pin == self.pin
             })
+            && self.partner(&self.initiator_id).is_some()
             && ids.iter().all(|id| {
-                actor(id).is_some_and(|a| a.coaching_episode_id.as_ref() == Some(&self.id))
+                let active = self.started_at.is_some() || self.initiator_id == id.as_str();
+                actor(id).is_some_and(|a| !active || a.coaching_episode_id.as_ref() == Some(&self.id))
             })
-            && self.pending.as_ref().is_none_or(|s| {
-                self.phase == LessonPhase::Observing
-                    && self.observed.is_none()
-                    && [
-                        &s.action_id,
-                        &s.target_id,
-                        &s.projectile_id,
-                        &s.release.event_id,
-                        &s.release.occurrence_id,
-                    ]
-                    .into_iter()
-                    .all(|id| crate::values::is_safe_record_id(id))
-            })
-            && (self.observation_event_id.is_some() == self.observed.is_some())
-            && self
-                .observation_event_id
-                .as_deref()
-                .is_none_or(crate::values::is_safe_record_id)
+            && self.observation_event_id.as_deref().is_none_or(crate::values::is_safe_record_id)
+            && (self.started_at.is_none() || self.observation_event_id.is_some())
+            && (self.initiator_id != self.coach_id || self.observation_event_id.is_some())
+            && crate::values::is_safe_record_id(&self.observed.event_id)
+            && crate::values::is_safe_record_id(&self.observed.occurrence_id)
             && self.settlement.is_none_or(|s| {
-                self.phase == LessonPhase::Feedback
-                    && !self.actions.is_empty()
-                    && (s != Settlement::Completed || self.started_at.is_some())
-            })
-            && self.observed.as_ref().is_none_or(|s| {
-                crate::values::is_safe_record_id(&s.event_id)
-                    && crate::values::is_safe_record_id(&s.occurrence_id)
+                !self.actions.is_empty() && (s != Settlement::Completed || self.started_at.is_some())
             })
             && self.actions.iter().all(|(id, action)| {
                 self.partner(id).is_some_and(|other| {
@@ -159,11 +120,8 @@ impl CoachingEpisode {
             && self
                 .started_at
                 .is_none_or(|at| at.is_finite() && at >= 0. && at <= now)
-            && match self.phase {
-                LessonPhase::Requested => self.observed.is_none() && self.actions.is_empty(),
-                LessonPhase::Observing => self.actions.is_empty(),
-                LessonPhase::Feedback => self.observed.is_some() && !self.actions.is_empty(),
-            }
+            && !self.actions.is_empty()
+            && (self.settlement.is_some() || self.actions.contains_key(&self.initiator_id))
     }
 }
 
@@ -175,6 +133,17 @@ pub(crate) struct CoachingState {
 }
 
 impl CoachingState {
+    /// Coaching shares the ordinary work stage. The timer cannot progress
+    /// until both people have chosen to take part, unless the action is closing.
+    pub(crate) fn action_waits_for_feedback(&self, action: &Action) -> bool {
+        action.is_coaching()
+            && !action
+                .coaching_episode_id
+                .as_deref()
+                .and_then(|id| self.records.get(id))
+                .is_some_and(|episode| episode.started_at.is_some() || episode.settlement.is_some())
+    }
+
     pub(crate) fn install(
         import: &mut RowImport,
         children: &mut WorldChildren,
@@ -275,13 +244,7 @@ impl CoachingState {
         state: &crate::simulation::SimulationState,
     ) -> Result<(), InstallError> {
         for lesson in state.physical.coaching.records.values() {
-            let release = lesson
-                .observed
-                .as_ref()
-                .or_else(|| lesson.pending.as_ref().map(|p| &p.release));
-            let Some(release) = release else {
-                continue;
-            };
+            let release = &lesson.observed;
             let family = &state
                 .installed
                 .attributes
@@ -305,27 +268,11 @@ impl CoachingState {
                 Ok(_) | Err(crate::activity::ActivityError::Unavailable) => (),
                 Err(_) => return Err(InstallError::CurrentFormat),
             }
-            if let Some(pending) = &lesson.pending {
-                let flight = &state
-                    .physical
-                    .projectiles
-                    .flights
-                    .get(&pending.projectile_id)
-                    .ok_or(InstallError::CurrentFormat)?
-                    .flight;
-                if !flight.practice
-                    || flight.action_id != pending.action_id
-                    || flight.source_id != lesson.learner_id
-                    || flight.target_id.as_deref() != Some(&pending.target_id)
-                {
-                    return Err(InstallError::CurrentFormat);
-                }
-            }
             if let Some(witness) = &lesson.observation_event_id
                 && let Ok(record) = state.occurrences.original(witness)
             {
                 let e = record.event();
-                if e.event_type!="coaching-observed" || e.actor_id.as_deref()!=Some(&lesson.learner_id) || e.target_id.as_deref()!=Some(&lesson.coach_id)
+                if e.event_type!="coaching-observed" || e.actor_id.as_deref()!=Some(&lesson.learner_id) || !e.audience.contains(&lesson.coach_id)
                     || !e.data.as_ref().and_then(|values| values.get("observedShotEventId")).is_some_and(|v| matches!(v,crate::reception::EventScalar::Text(id) if id.as_unicode()==Some(release.event_id.as_str()))) { return Err(InstallError::CurrentFormat); }
             }
         }

@@ -79,6 +79,8 @@ First slice: a bounded plain-text note on an already supported carrier, with wri
 
 ## 6. Agreements, obligations and fictional institutions
 
+Apply the formal terms and settlement discussion here and in §11.3 only to actual transactions or separately selected world mechanisms. [Goals and intentions](features/goals-and-intentions/README.md) governs ordinary promises, plans, disputes and social claims. Their meaning and fulfillment can differ between people.
+
 Preserve the existing memory-linked commitment/obligation owner. It describes attributed or personal commitments today; it is not already a multi-party settlement engine. Extend it only when accepted offers/terms have an actual consumer. Do not install a second mutable promise store in the graph layer.
 
 An agreement revision identifies parties/roles, exact proposed terms, deadlines in the appropriate fictional clock, involved item/resource refs, evidence/acceptance requirements, amendment rules, termination and permitted disclosures. Distinguish proposal, communicated offer, each party's actual acceptance, effective agreement, fulfilled/breached/disputed/expired state and release. One party cannot approve another's role or unilaterally erase jointly accepted terms.

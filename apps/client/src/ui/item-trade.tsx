@@ -1,6 +1,11 @@
 import { useSimulationClock, GameDeadline, EventTime } from './event-time';
-import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
-import { useTradeDraft, type TradeDraft, type TradeDraftLot } from '../trade-drafts';
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps } from 'react';
+import {
+  hideRequestedLot,
+  useTradeDraft,
+  type TradeDraft,
+  type TradeDraftLot,
+} from '../trade-drafts';
 import type {
   ActionOption,
   ApiResult,
@@ -18,7 +23,7 @@ import { InventoryQuantity, exactQuantity } from './inventory-controls';
 import { InventoryCollection } from './inventory-collection';
 import { useInventoryCollection } from './use-inventory-collection';
 import { ConversationThread } from './conversation';
-import type { InventoryCommandRecovery } from './use-inventory-command';
+import type { InventoryCommandOperations, InventoryCommandRecovery } from './use-inventory-command';
 import { postContactRead } from '../api';
 import { LoadingIndicator } from '../design-system/loading';
 import './inventory.css';
@@ -36,18 +41,9 @@ type TradeContext = Pick<
 > & {
   player: Pick<
     GameView['player'],
-    | 'id'
-    | 'inventoryRevision'
-    | 'inventoryReadRevision'
-    | 'canUseInventory'
-    | 'portrait'
-    | 'position'
-    | 'supportSurfaceId'
+    'id' | 'inventoryRevision' | 'inventoryReadRevision' | 'canUseInventory' | 'portrait'
   >;
-  entities: Array<
-    Pick<GameView['entities'][number], 'id' | 'portrait'> &
-      Partial<Pick<GameView['entities'][number], 'position' | 'supportSurfaceId'>>
-  >;
+  entities: Array<Pick<GameView['entities'][number], 'id' | 'portrait'>>;
 };
 const entry = (lot: TradeLotView, quantity = String(lot.quantity)): TradeDraftLot => ({
   lot,
@@ -60,44 +56,214 @@ const pins = ({ lot, quantity }: TradeDraftLot) => ({
   placementRevision: lot.placementRevision,
   expectedContentsRevision: lot.contentsRevision,
 });
-const fromInventory = (item: InventoryItemView): TradeLotView => ({
-  id: item.id,
-  icon: item.icon,
-  art: item.art,
-  name: item.name,
-  label: item.name,
-  description: item.description,
-  quantity: item.group?.representativeAvailableQuantity ?? item.availableQuantity ?? item.quantity,
-  revision: item.revision,
-  placementRevision: item.placementRevision,
-  contentsRevision: item.container?.revision,
-  whole: !!item.container || !!item.individual,
-});
+const sameReviewedLot = (left: TradeLotView, right: TradeLotView) =>
+  left.id === right.id &&
+  left.revision === right.revision &&
+  left.placementRevision === right.placementRevision &&
+  left.contentsRevision === right.contentsRevision;
+
+const comparedOffer = (lot: TradeLotView | undefined) =>
+  lot && JSON.stringify([lot.revision, lot.placementRevision, lot.contentsRevision]);
+
+function recheckRequestedLot(
+  row: TradeDraftLot,
+  current: TradeLotView | undefined,
+  disclosureEpoch: string | undefined,
+): TradeDraftLot {
+  if (row.needsReview) return row;
+  if (current && !sameReviewedLot(row.lot, current)) return hideRequestedLot(row, true);
+  if (
+    disclosureEpoch &&
+    row.disclosureEpoch === disclosureEpoch &&
+    (!current || current.quantity === row.lot.quantity)
+  )
+    return row;
+  return disclosureEpoch && current
+    ? { ...row, lot: current, disclosureEpoch }
+    : hideRequestedLot(row);
+}
+
+const unavailableRequest = 'Choose this requested item again or remove it.';
+
+export function tradeLotFromInventory(item: InventoryItemView): TradeLotView {
+  const quantity = item.group?.representativeQuantity ?? item.quantity;
+  const transferable =
+    item.group?.representativeAvailableQuantity ?? item.availableQuantity ?? quantity;
+  return {
+    id: item.id,
+    icon: item.icon,
+    art: item.art,
+    name: item.name,
+    label: item.name,
+    description: item.description,
+    quantity,
+    ...(transferable < quantity ? { transferQuantity: transferable } : {}),
+    revision: item.revision,
+    placementRevision: item.placementRevision,
+    contentsRevision: item.container?.revision,
+    whole: !!item.container || !!item.individual,
+    unitValue: item.unitValue,
+  };
+}
+
+type Side = 'give' | 'receive';
+type Baskets = Record<Side, TradeDraftLot[]>;
+const sides: Side[] = ['give', 'receive'];
+const termSignature = (item: TradeDraftLot) =>
+  JSON.stringify([
+    item.quantity,
+    item.lot.revision,
+    item.lot.placementRevision,
+    item.lot.contentsRevision,
+    item.lot.label,
+    item.lot.description,
+    item.lot.unitValue,
+  ]);
+
+/** Compare only the terms already displayed to this viewer. Keep the button
+ * mounted while a newly keyed outline plays its own presentation animation. */
+function useTradeChanges(
+  scope: string,
+  identity: string,
+  baskets: Baskets,
+  read: ItemTradeView,
+  offerRevision: number | undefined,
+) {
+  const { lines, revision } = useMemo(() => {
+    const lines = new Map(
+      sides.flatMap((side) =>
+        baskets[side].map(
+          (item) =>
+            [
+              JSON.stringify([side, item.lot.id]),
+              { id: item.lot.id, label: item.lot.label, signature: termSignature(item) },
+            ] as const,
+        ),
+      ),
+    );
+    return {
+      lines,
+      revision: JSON.stringify([...lines].map(([key, { signature }]) => [key, signature])),
+    };
+  }, [baskets]);
+  const [last, setLast] = useState(() => ({
+    scope,
+    identity,
+    revision,
+    lines,
+    read,
+    offerRevision,
+    serial: 0,
+    marks: new Map<string, number>(),
+    removed: undefined as
+      | { serial: number; labels: Array<{ id: string; label: string }>; withheld: boolean }
+      | undefined,
+  }));
+  if (
+    last.scope === scope &&
+    last.identity === identity &&
+    last.revision === revision &&
+    last.read === read &&
+    last.offerRevision === offerRevision
+  )
+    return last;
+  const serial = last.serial + 1;
+  const same = last.scope === scope;
+  const reread = last.read !== read;
+  const labelStillShown = ({ id, label }: { id: string; label: string }) => {
+    const matches = (lot: TradeLotView) => lot.id === id && lot.label === label;
+    return read.ownLots.some(matches) || read.knownLots.some(matches);
+  };
+  const marks = new Map<string, number>();
+  if (same)
+    for (const [key, line] of lines) {
+      if (last.lines.get(key)?.signature !== line.signature) marks.set(key, serial);
+      else if (last.marks.has(key)) marks.set(key, last.marks.get(key)!);
+    }
+  let removed: typeof last.removed;
+  if (same && last.identity === identity) {
+    const missing = [...last.lines].filter(([key]) => !lines.has(key)).map(([, line]) => line);
+    if (missing.length) {
+      // A newly revised offer may name its immediately preceding displayed
+      // terms. An unchanged revision supplies no new authority for hidden rows.
+      const revised = last.offerRevision !== offerRevision;
+      const labels = missing.filter(
+        (line) => line.label && (!reread || revised || labelStillShown(line)),
+      );
+      removed = { serial, labels, withheld: labels.length < missing.length };
+    } else if (last.removed && last.revision === revision && last.offerRevision === offerRevision) {
+      const labels = reread ? last.removed.labels.filter(labelStillShown) : last.removed.labels;
+      removed = {
+        ...last.removed,
+        labels,
+        withheld: last.removed.withheld || labels.length < last.removed.labels.length,
+      };
+    }
+  }
+  const next = { scope, identity, revision, lines, read, offerRevision, serial, marks, removed };
+  setLast(next);
+  return next;
+}
+
+function higherEstimate(baskets: Baskets): Side | undefined {
+  if (!baskets.give.length || !baskets.receive.length) return undefined;
+  let unit: string | undefined;
+  function total(items: TradeDraftLot[]) {
+    let amount = 0;
+    for (const { lot, quantity } of items) {
+      const estimate = lot.unitValue;
+      const count = exactQuantity(quantity, lot.quantity);
+      if (
+        !estimate?.unit ||
+        (unit !== undefined && unit !== estimate.unit) ||
+        !Number.isFinite(estimate.amount) ||
+        estimate.amount < 0 ||
+        count === undefined
+      )
+        return undefined;
+      unit = estimate.unit;
+      amount += estimate.amount * count;
+    }
+    return Number.isFinite(amount) ? amount : undefined;
+  }
+  const give = total(baskets.give);
+  const receive = total(baskets.receive);
+  if (give === undefined || receive === undefined) return undefined;
+  if (receive < 0.7 * give) return 'give';
+  if (give < 0.7 * receive) return 'receive';
+  return undefined;
+}
 
 /** One selected pane owns its details. Same-owner refresh keeps the draft and
  * reading position; only current permitted results enable native submission. */
 export function ItemTrade(
-  props: Omit<ComponentProps<typeof ItemTradeDetails>, 'trade'> & {
+  props: Omit<ComponentProps<typeof ItemTradeDetails>, 'trade' | 'draftState' | 'tradeCurrent'> & {
     trade: ItemTradeSummary;
   },
 ) {
-  const { trade, view, connected, visible = true } = props;
+  const { trade, view, connected, ownItemId, visible = true } = props;
+  const draftState = useTradeDraft('open-legend:action-draft:trade:' + trade.scope, trade.offers, {
+    keys: props.inventoryRequestKeys,
+    scope: trade.scope,
+  });
+  const ownDraftItemIds = [...new Set(draftState.draft?.give.map((row) => row.lot.id))].sort();
   const available = visible && connected;
   const [availability, setAvailability] = useState({ available, revision: 0 });
   if (availability.available !== available)
     setAvailability({ available, revision: availability.revision + 1 });
   const [refresh, setRefresh] = useState(0);
   const privacy = JSON.stringify([trade.scope, view.historyEpoch, view.access?.scope]);
-  const target = view.entities.find((entity) => entity.id === trade.personId);
+  // This detail read shows holdings and personally received terms while the
+  // signed contact is present. The command owner checks reach at execution.
   const key = JSON.stringify([
     privacy,
     trade.revision,
+    trade.personName,
+    ownItemId,
+    ownDraftItemIds,
     view.player.inventoryRevision,
+    ownDraftItemIds.length ? view.player.inventoryReadRevision.details[1] : undefined,
     view.player.canUseInventory,
-    view.player.position,
-    view.player.supportSurfaceId,
-    target?.position,
-    target?.supportSurfaceId,
     availability.revision,
     refresh,
   ]);
@@ -114,7 +280,7 @@ export function ItemTrade(
     const controller = new AbortController();
     void postContactRead<{ ok: boolean; trade?: ItemTradeView; message?: string }>(
       '/api/trade',
-      { personId: trade.personId },
+      { personId: trade.personId, ownItemId, ownDraftItemIds },
       [trade.personId],
       controller.signal,
     )
@@ -167,7 +333,13 @@ export function ItemTrade(
         </p>
       )}
       {displayed?.trade && (
-        <ItemTradeDetails {...props} trade={displayed.trade} connected={!!current} />
+        <ItemTradeDetails
+          key={privacy}
+          {...props}
+          trade={displayed.trade}
+          draftState={draftState}
+          tradeCurrent={!!current}
+        />
       )}
     </>
   );
@@ -175,13 +347,16 @@ export function ItemTrade(
 
 function ItemTradeDetails({
   trade,
+  draftState,
   view,
-  connected,
+  connected: inventoryConnected,
+  tradeCurrent: connected,
   command,
   selected,
   initialQuantity,
-  inventoryRequestKeys,
   recovery,
+  endingRecovery,
+  inventoryBusy = false,
   onNegotiationTarget,
   onClose,
   onChooseRecipient,
@@ -189,23 +364,28 @@ function ItemTradeDetails({
   showHeading = true,
 }: {
   trade: ItemTradeView;
+  draftState: ReturnType<typeof useTradeDraft>;
   visible?: boolean;
   showHeading?: boolean;
   view: TradeContext;
   connected: boolean;
+  tradeCurrent: boolean;
   command(action: ActionOption): Promise<ApiResult>;
   selected?: TradeLotView;
+  /** Exact own stock selected at the Inventory entry, even if its old display is stale. */
+  ownItemId?: string;
   initialQuantity?: string;
   inventoryRequestKeys: string[];
   recovery: InventoryCommandRecovery;
+  endingRecovery: InventoryCommandOperations;
+  inventoryBusy?: boolean;
   onNegotiationTarget?(target: TradeNegotiationTarget, clear?: boolean): void;
   onClose?(): void;
   onChooseRecipient?(): void;
 }) {
-  const simTime = useSimulationClock().seconds;
+  const { seconds: simTime, paused } = useSimulationClock();
   const fieldId = useId(),
     labels = trade.labels;
-  const draftKey = 'open-legend:action-draft:trade:' + trade.scope;
   const {
     draft,
     reviewed,
@@ -220,12 +400,14 @@ function ItemTradeDetails({
     start,
     isCurrent,
     finish,
-  } = useTradeDraft(draftKey, trade.offers, { keys: inventoryRequestKeys, scope: trade.scope });
+  } = draftState;
   const [message, setMessage] = useState('');
   const [chosenOffer, setChosenOffer] = useState<string>();
   const [inventoryChoice, setInventoryChoice] = useState<InventoryItemView>();
   const [editingLot, setEditingLot] = useState<{ side: 'give' | 'receive'; id: string }>();
+  const [reviewCurrent, setReviewCurrent] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
+  const disclosureEpoch = view.historyEpoch;
   const alive = useRef(true),
     workspace = useRef<HTMLElement>(null),
     negotiation = useRef<HTMLDivElement>(null);
@@ -246,7 +428,7 @@ function ItemTradeDetails({
       view.player.canUseInventory,
     ]),
     visible,
-    connected,
+    connected: inventoryConnected,
     expectedRootId: view.player.id,
   });
   useEffect(() => {
@@ -276,51 +458,124 @@ function ItemTradeDetails({
       );
   }, [trade.offers, reviewed, setReviewed]);
   const prior = draft?.prior && trade.offers.find((offer) => offer.id === draft.prior!.id);
-  const stale = !!draft?.prior && (!prior || prior.revision !== draft.prior.revision);
   const offer =
+    prior ??
     trade.offers.find((value) => value.id === chosenOffer) ??
     trade.offers.find((value) => value.incoming) ??
     trade.offers[0];
+  const stale =
+    !!draft && (draft.prior ? !prior || prior.revision !== draft.prior.revision : !!offer);
+  const requested = useMemo(() => {
+    if (!draft) return [];
+    const reviewedOffer = !stale && prior?.incoming ? prior.receive : [];
+    return draft.receive.map((row) => {
+      // A fresh, exact visible term may independently support the selection.
+      // Missing from a compact view does not mean the item was removed.
+      const lot =
+        reviewedOffer.find((lot) => lot.id === row.lot.id) ??
+        trade.knownLots.find((lot) => lot.id === row.lot.id);
+      const alreadyCompared =
+        row.disclosureEpoch === disclosureEpoch &&
+        lot &&
+        !sameReviewedLot(row.lot, lot) &&
+        comparedOffer(lot) === row.comparedOffer;
+      return recheckRequestedLot(row, alreadyCompared ? undefined : lot, disclosureEpoch);
+    });
+  }, [draft, disclosureEpoch, prior, stale, trade.knownLots]);
+  useEffect(() => {
+    if (draft?.receive.some((row, index) => row !== requested[index]))
+      setDraft((value) => (value === draft ? { ...value, receive: requested } : value));
+  }, [draft, requested, setDraft]);
+  const requestIsAuthorized = (row: TradeDraftLot) =>
+    !!disclosureEpoch && row.disclosureEpoch === disclosureEpoch;
+  function recheckDisclosedChoices(lots: TradeLotView[]) {
+    if (!draft) return;
+    const receive = draft.receive.map((row) => {
+      const known = lots.find((lot) => lot.id === row.lot.id);
+      return known ? recheckRequestedLot(row, known, disclosureEpoch) : row;
+    });
+    if (draft.receive.some((row, index) => row !== receive[index]))
+      setDraft((value) => (value === draft ? { ...value, receive } : value));
+  }
+  const editingDraft = !!draft && !reviewCurrent;
   const changed =
     !!offer && reviewed[offer.id] !== undefined && reviewed[offer.id] !== offer.revision;
-  const blocked =
-    !connected ||
+  const writeBlocked =
+    inventoryBusy ||
     pending ||
     !!recovery.pending ||
     !!inventoryReceipt ||
     inventoryReadBlocked ||
     uncertain;
-  const validLot = (value: TradeDraftLot) => {
-    const amount = exactQuantity(value.quantity, value.lot.quantity);
-    return amount !== undefined && (!value.lot.whole || amount === value.lot.quantity);
+  const blocked = !connected || writeBlocked;
+  const transferBlocked = blocked || !view.player.canUseInventory;
+  const ownStock = useMemo(() => {
+    const lots = new Map<string, TradeLotView>();
+    if (stock.current)
+      for (const item of stock.page?.items ?? []) lots.set(item.id, tradeLotFromInventory(item));
+    for (const lot of trade.ownLots) lots.set(lot.id, lot);
+    for (const lot of trade.reviewedOwnLots) lots.set(lot.id, lot);
+    return lots;
+  }, [stock.current, stock.page, trade.ownLots, trade.reviewedOwnLots]);
+  // Only the accepted read for this exact basket can establish that an
+  // offered item is no longer available, regardless of the inventory page.
+  const ownReviewed = useMemo(
+    () => new Set(trade.reviewedOwnLots.map((lot) => lot.id)),
+    [trade.reviewedOwnLots],
+  );
+  const ownLotUnavailable = (lot: TradeLotView) => connected && !ownReviewed.has(lot.id);
+  function ownLotChanged(lot: TradeLotView) {
+    const current = ownStock.get(lot.id);
+    return !!current && !sameReviewedLot(lot, current);
+  }
+  const ownLimits = (lot: TradeLotView): TradeLotView => {
+    const current = ownStock.get(lot.id);
+    return current &&
+      sameReviewedLot(lot, current) &&
+      (current.quantity !== lot.quantity || current.transferQuantity !== lot.transferQuantity)
+      ? { ...lot, quantity: current.quantity, transferQuantity: current.transferQuantity }
+      : lot;
   };
+  function validLot(value: TradeDraftLot, lot: TradeLotView, transferable: boolean) {
+    const amount = exactQuantity(
+      value.quantity,
+      transferable ? (lot.transferQuantity ?? lot.quantity) : lot.quantity,
+    );
+    return amount !== undefined && (!lot.whole || amount === lot.quantity);
+  }
+  const giveUnavailable = draft?.give.some((row) => ownLotUnavailable(row.lot));
+  const giveChanged = draft?.give.some((row) => ownLotChanged(row.lot));
+  const givesNeedReview = giveUnavailable || giveChanged;
+  const canShowGive = (row: TradeDraftLot) => validLot(row, ownLimits(row.lot), false);
+  const canTransferGive = (row: TradeDraftLot) => validLot(row, ownLimits(row.lot), true);
+  const giveHeld = draft?.give.some((row) => canShowGive(row) && !canTransferGive(row));
   const valid =
     !!draft?.give.length &&
-    [...draft.give, ...draft.receive].every(validLot) &&
+    !givesNeedReview &&
+    draft.give.every(canTransferGive) &&
+    requested.every((row) => requestIsAuthorized(row) && validLot(row, row.lot, false)) &&
     draft.give.length + draft.receive.length <= trade.maximumLots &&
     (!draft.constructionUse || draft.give.length === 1) &&
     (!trade.giftOnly || (!draft.prior && !draft.receive.length && !draft.constructionUse));
   function draftFrom(value?: ItemTradeView['offers'][number]): TradeDraft {
     return {
       give:
-        value?.give.map((lot) => entry(lot)) ??
-        (selected ? [entry(selected, initialQuantity)] : []),
-      receive: value?.receive.map((lot) => entry(lot)) ?? [],
+        value?.give.map((lot) => entry(ownLimits(lot), String(lot.quantity))) ??
+        (selected ? [entry(ownLimits(selected), initialQuantity)] : []),
+      receive: value?.receive.map((lot) => ({ ...entry(lot), disclosureEpoch })) ?? [],
       ...(value ? { prior: { id: value.id, revision: value.revision } } : {}),
       ...(value?.constructionUse ? { constructionUse: value.constructionUse } : {}),
     };
   }
   function begin(value?: ItemTradeView['offers'][number]) {
+    setReviewCurrent(false);
     setDraft(draftFrom(value));
     setEditingLot(undefined);
     setMessage('');
   }
-  function add(
-    lot: TradeLotView,
-    side: 'give' | 'receive',
-    quantity = String(lot.whole ? lot.quantity : 1),
-  ) {
-    if (blocked) return;
+  function add(lot: TradeLotView, side: 'give' | 'receive', quantity?: string) {
+    const canEdit = side === 'give' ? inventoryConnected : connected;
+    if (!canEdit || writeBlocked || reviewCurrent) return;
     const current = draft ?? draftFrom(offer);
     if (
       !current[side].some((item) => item.lot.id === lot.id) &&
@@ -336,11 +591,31 @@ function ItemTradeDetails({
       // dropping its other basket or creating a competing offer.
       const next = value ?? current;
       const has = next[side].some((item) => item.lot.id === lot.id);
+      const previousOffer = !stale && prior?.incoming ? prior.receive : [];
+      const fromRead =
+        side === 'receive'
+          ? {
+              lot,
+              disclosureEpoch,
+              comparedOffer: comparedOffer(
+                previousOffer.find((entry) => entry.id === lot.id) ??
+                  trade.knownLots.find((entry) => entry.id === lot.id),
+              ),
+              needsReview: undefined,
+            }
+          : { lot };
       return {
         ...next,
         [side]: has
-          ? next[side].map((item) => (item.lot.id === lot.id ? { ...item, lot } : item))
-          : [...next[side], entry(lot, quantity)],
+          ? next[side].map((item) =>
+              item.lot.id === lot.id
+                ? { ...item, ...fromRead, quantity: quantity ?? item.quantity }
+                : item,
+            )
+          : [
+              ...next[side],
+              { ...entry(lot, quantity ?? String(lot.whole ? lot.quantity : 1)), ...fromRead },
+            ],
       };
     });
   }
@@ -352,30 +627,21 @@ function ItemTradeDetails({
     slot?.focus({ preventScroll: true });
   }
   function refreshDraft() {
-    const current = [
-      ...trade.ownLots,
-      ...(stock.current ? (stock.page?.items.map(fromInventory) ?? []) : []),
-    ];
     setDraft((value) =>
       value
         ? {
             ...value,
             give: value.give.map((item) => ({
               ...item,
-              lot: current.find((lot) => lot.id === item.lot.id) ?? item.lot,
+              lot: ownStock.get(item.lot.id) ?? item.lot,
             })),
-            receive: value.receive.map((item) => ({
-              ...item,
-              lot: trade.knownLots.find((lot) => lot.id === item.lot.id) ?? item.lot,
-            })),
-            ...(prior ? { prior: { id: prior.id, revision: prior.revision } } : {}),
           }
         : value,
     );
     stock.refresh();
   }
   async function send(action: ActionOption) {
-    if (!connected || !action.enabled) return;
+    if (transferBlocked || !action.enabled) return;
     const attempt = start();
     if (!attempt) return;
     setMessage('');
@@ -427,14 +693,14 @@ function ItemTradeDetails({
     if (!draft || !valid || stale) return;
     void send({
       id: 'trade-draft-' + trade.personId,
-      label: draft.prior ? labels.counter : labels.offer,
-      enabled: !blocked,
+      label: 'Agree',
+      enabled: !transferBlocked,
       command: {
         type: 'handover',
         handoverOperation: draft.prior ? 'counter' : 'offer',
         targetId: trade.personId,
-        offeredItems: draft.give.map(pins),
-        requestedItems: draft.receive.map(pins),
+        offeredItems: draft.give.map((row) => pins({ ...row, lot: ownLimits(row.lot) })),
+        requestedItems: requested.map(pins),
         ...(draft.constructionUse ? { constructionUse: draft.constructionUse.terms } : {}),
         ...(draft.prior
           ? { offerId: draft.prior.id, expectedOfferRevision: draft.prior.revision }
@@ -442,17 +708,56 @@ function ItemTradeDetails({
       },
     });
   }
-  const displayEntries = (side: 'give' | 'receive') =>
-    draft
-      ? draft[side]
-      : ((side === 'give' ? offer?.give : offer?.receive)?.map((lot) => entry(lot)) ?? []);
+  function showItems() {
+    if (!draft?.give.length || givesNeedReview || !draft.give.every(canShowGive)) return;
+    void send({
+      id: 'trade-show-' + trade.personId,
+      label: 'Show items',
+      enabled: !transferBlocked,
+      command: {
+        type: 'handover',
+        handoverOperation: 'show',
+        targetId: trade.personId,
+        offeredItems: draft.give.map((row) => pins({ ...row, lot: ownLimits(row.lot) })),
+      },
+    });
+  }
+  const baskets = useMemo(
+    () =>
+      (editingDraft && draft ? { give: draft.give, receive: requested } : undefined) ?? {
+        give: offer?.give.map((lot) => entry(lot)) ?? [],
+        receive: offer?.receive.map((lot) => entry(lot)) ?? [],
+      },
+    [editingDraft, draft, offer, requested],
+  );
+  const changes = useTradeChanges(
+    JSON.stringify([
+      trade.scope,
+      view.access?.scope,
+      view.historyEpoch,
+      view.player.inventoryReadRevision.disclosure,
+    ]),
+    JSON.stringify(
+      editingDraft ? ['draft', draft?.prior?.id, draft?.prior?.revision] : ['offer', offer?.id],
+    ),
+    baskets,
+    trade,
+    editingDraft ? undefined : offer?.revision,
+  );
+  const higherSide = useMemo(
+    () => (editingDraft && givesNeedReview ? undefined : higherEstimate(baskets)),
+    [baskets, editingDraft, givesNeedReview],
+  );
   const editing =
-    editingLot && displayEntries(editingLot.side).find((item) => item.lot.id === editingLot.id);
+    editingLot && baskets[editingLot.side].find((item) => item.lot.id === editingLot.id);
+  const editingUnavailable =
+    !!editing && editingDraft && editingLot?.side === 'receive' && !requestIsAuthorized(editing);
+  const editingStock = editing && editingLot?.side === 'give' ? ownLimits(editing.lot) : undefined;
   const counterpartPortrait = view.entities.find(
     (person) => person.id === trade.personId,
   )?.portrait;
-  const lotRows = (side: 'give' | 'receive') => {
-    const entries = displayEntries(side);
+  const lotRows = (side: Side) => {
+    const entries = baskets[side];
     return (
       <section
         className="ol-trade-basket"
@@ -466,31 +771,66 @@ function ItemTradeDetails({
           />
           <span>{side === 'give' ? labels.give : labels.receive}</span>
         </h4>
+        {!editingDraft && offer && (
+          <p className="ol-trade-agreement">
+            {side === 'give'
+              ? offer.incoming
+                ? 'Review and agree'
+                : 'You agreed'
+              : offer.incoming
+                ? `${trade.personName} agreed`
+                : 'Awaiting agreement'}
+          </p>
+        )}
         <ul>
-          {entries.map((item) => (
-            <li key={item.lot.id}>
-              <TextTooltip text={item.lot.label}>
-                <Button
-                  className="ol-trade-slot"
-                  variant="quiet"
-                  aria-label={`${item.lot.label}, ${item.quantity}`}
-                  aria-pressed={editingLot?.side === side && editingLot.id === item.lot.id}
-                  disabled={pending}
-                  onPress={() => setEditingLot({ side, id: item.lot.id })}
-                >
-                  <ItemIllustration
-                    art={item.lot.art}
-                    icon={item.lot.icon}
-                    label={item.lot.name}
-                    size={40}
-                    fallbackSize={24}
-                    nativeSize
-                  />
-                  <span className="ol-trade-slot-quantity">{item.quantity}</span>
-                </Button>
-              </TextTooltip>
-            </li>
-          ))}
+          {entries.map((item) => {
+            const hidden = editingDraft && side === 'receive' && !requestIsAuthorized(item);
+            if (hidden)
+              return (
+                <li key={item.lot.id}>
+                  <Button
+                    className="ol-trade-slot"
+                    variant="quiet"
+                    aria-label="Requested item needs review"
+                    aria-pressed={editingLot?.side === side && editingLot.id === item.lot.id}
+                    disabled={pending}
+                    onPress={() => setEditingLot({ side, id: item.lot.id })}
+                  >
+                    Review
+                  </Button>
+                </li>
+              );
+            const mark = changes.marks.get(JSON.stringify([side, item.lot.id]));
+            return (
+              <li key={item.lot.id}>
+                <TextTooltip text={item.lot.label}>
+                  <Button
+                    className="ol-trade-slot"
+                    variant="quiet"
+                    aria-label={`${item.lot.label}, ${item.quantity}${mark === undefined ? '' : ', changed'}`}
+                    aria-pressed={editingLot?.side === side && editingLot.id === item.lot.id}
+                    disabled={pending}
+                    onPress={() => setEditingLot({ side, id: item.lot.id })}
+                  >
+                    <ItemIllustration
+                      art={item.lot.art}
+                      icon={item.lot.icon}
+                      label={item.lot.name}
+                      size={40}
+                      fallbackSize={24}
+                      nativeSize
+                    />
+                    <span className="ol-trade-slot-quantity">{item.quantity}</span>
+                    {mark !== undefined && (
+                      <span key={mark} aria-hidden="true" className="ol-trade-change-outline">
+                        <span className="ol-trade-change-label">Changed</span>
+                      </span>
+                    )}
+                  </Button>
+                </TextTooltip>
+              </li>
+            );
+          })}
           {Array.from({ length: Math.max(0, 10 - entries.length) }, (_, index) => (
             <li key={`empty-${index}`} className="ol-trade-slot-empty" aria-hidden="true" />
           ))}
@@ -546,10 +886,10 @@ function ItemTradeDetails({
             onNavigate={stock.navigate}
             onSelect={(item) => {
               setInventoryChoice(item);
-              add(fromInventory(item), 'give');
+              add(ownLimits(tradeLotFromInventory(item)), 'give');
             }}
             onContextMenu={(item) => setInventoryChoice(item)}
-            onQuickMove={(item) => add(fromInventory(item), 'give')}
+            onQuickMove={(item) => add(ownLimits(tradeLotFromInventory(item)), 'give')}
             onDragStart={(_item, event) => event.preventDefault()}
             onDragEnd={() => undefined}
             onDrop={(event) => event.preventDefault()}
@@ -568,15 +908,17 @@ function ItemTradeDetails({
             <Button
               size="sm"
               variant="quiet"
-              disabled={blocked}
-              onPress={() => add(selected, 'give', initialQuantity ?? String(selected.quantity))}
+              disabled={blocked || reviewCurrent}
+              onPress={() =>
+                add(ownLimits(selected), 'give', initialQuantity ?? String(selected.quantity))
+              }
             >
-              Add {selected.label} to your offer
+              Use {initialQuantity ?? selected.quantity} × {selected.label} in your offer
             </Button>
           )}
         </div>
         <div className="ol-trade-deal">
-          {trade.offers.length > 1 && (
+          {trade.offers.length > 1 && !draft && (
             <label htmlFor={fieldId + '-offer'}>
               Proposal
               <select
@@ -587,9 +929,9 @@ function ItemTradeDetails({
                   setDraft(undefined);
                 }}
               >
-                {trade.offers.map((value) => (
+                {trade.offers.map((value, index) => (
                   <option key={value.id} value={value.id}>
-                    {value.incoming ? labels.incoming : labels.waiting} · {value.id}
+                    {value.incoming ? labels.incoming : labels.waiting} · {index + 1}
                   </option>
                 ))}
               </select>
@@ -599,10 +941,32 @@ function ItemTradeDetails({
             {lotRows('give')}
             {lotRows('receive')}
           </div>
+          {baskets.give.length > 0 && baskets.receive.length === 0 && (
+            <p className="ol-caption">You’re offering a gift. You receive no items.</p>
+          )}
+          {baskets.receive.length > 0 && baskets.give.length === 0 && !editingDraft && (
+            <p className="ol-caption">This is a gift for you.</p>
+          )}
+          {changes.removed && (
+            <p key={changes.removed.serial} className="ol-trade-change-note" role="status">
+              {!!changes.removed.labels.length &&
+                `These terms no longer include ${changes.removed.labels.map(({ label }) => label).join(', ')}. `}
+              {changes.removed.withheld &&
+                (changes.removed.labels.length
+                  ? 'Another removed item is unavailable.'
+                  : 'An item was removed from these terms.')}
+            </p>
+          )}
+          {higherSide && !(editingDraft && givesNeedReview) && (
+            <p className="ol-trade-value-warning" role="status">
+              The estimated values differ by more than 30%.{' '}
+              {higherSide === 'give' ? 'Your side' : 'Their side'} is estimated higher.
+            </p>
+          )}
           {editing && editingLot && (
             <section
               className="ol-trade-lot-editor"
-              aria-label={editing.lot.label}
+              aria-label={editingUnavailable ? 'Requested item needs review' : editing.lot.label}
               onKeyDown={(event) => {
                 if (
                   event.key !== 'Escape' ||
@@ -615,28 +979,39 @@ function ItemTradeDetails({
                 closeLotEditor();
               }}
             >
-              <strong>{editing.lot.label}</strong>
-              <p className="ol-caption">{editing.lot.description}</p>
-              {draft ? (
+              {!editingUnavailable && (
                 <>
-                  <InventoryQuantity
-                    label={`${editingLot.side === 'give' ? labels.giveQuantity : labels.receiveQuantity}: ${editing.lot.label}`}
-                    value={editing.quantity}
-                    maximum={editing.lot.quantity}
-                    disabled={pending || editing.lot.whole}
-                    onChange={(quantity) =>
-                      setDraft((value) =>
-                        value
-                          ? {
-                              ...value,
-                              [editingLot.side]: value[editingLot.side].map((item) =>
-                                item.lot.id === editing.lot.id ? { ...item, quantity } : item,
-                              ),
-                            }
-                          : value,
-                      )
-                    }
-                  />
+                  <strong>{editing.lot.label}</strong>
+                  <p className="ol-caption">{editing.lot.description}</p>
+                </>
+              )}
+              {editingDraft ? (
+                <>
+                  {!editingUnavailable && (
+                    <InventoryQuantity
+                      label={`${editingLot.side === 'give' ? labels.giveQuantity : labels.receiveQuantity}: ${editing.lot.label}`}
+                      value={editing.quantity}
+                      maximum={editingStock?.quantity ?? editing.lot.quantity}
+                      disabled={pending || editing.lot.whole}
+                      onChange={(quantity) =>
+                        setDraft((value) =>
+                          value
+                            ? {
+                                ...value,
+                                [editingLot.side]: value[editingLot.side].map((item) =>
+                                  item.lot.id === editing.lot.id ? { ...item, quantity } : item,
+                                ),
+                              }
+                            : value,
+                        )
+                      }
+                    />
+                  )}
+                  {editingStock?.transferQuantity !== undefined && (
+                    <p className="ol-caption">
+                      {editingStock.transferQuantity} available to transfer.
+                    </p>
+                  )}
                   {editing.lot.whole && <p className="ol-caption">{labels.whole}</p>}
                   <Button
                     variant="quiet"
@@ -655,7 +1030,7 @@ function ItemTradeDetails({
                       setEditingLot(undefined);
                     }}
                   >
-                    Remove {editing.lot.name}
+                    {editingUnavailable ? 'Remove requested item' : `Remove ${editing.lot.name}`}
                   </Button>
                 </>
               ) : (
@@ -666,7 +1041,7 @@ function ItemTradeDetails({
               </Button>
             </section>
           )}
-          {draft && !trade.giftOnly && (
+          {editingDraft && !trade.giftOnly && (
             <details
               className="ol-trade-request-details"
               open={requestsOpen}
@@ -680,10 +1055,11 @@ function ItemTradeDetails({
                 visible={visible && requestsOpen}
                 disabled={blocked}
                 add={(lot) => add(lot, 'receive')}
+                onRead={recheckDisclosedChoices}
               />
             </details>
           )}
-          {draft?.constructionUse && (
+          {editingDraft && draft?.constructionUse && (
             <p>
               {draft.constructionUse.detail.replaceAll(
                 '{minutes}',
@@ -693,7 +1069,7 @@ function ItemTradeDetails({
               )}
             </p>
           )}
-          {!!trade.contributionChoices?.length && draft && (
+          {!!trade.contributionChoices?.length && editingDraft && draft && (
             <details className="ol-trade-use">
               <summary>Material use</summary>
               {trade.contributionChoices.map((choice) => (
@@ -735,19 +1111,51 @@ function ItemTradeDetails({
               )}
             </details>
           )}
-          {offer && !draft && (
+          {offer && !editingDraft && changed && (
             <p role="status" className="ol-caption">
-              {changed ? labels.changed : offer.incoming ? labels.incoming : labels.waiting}
+              {labels.changed}
             </p>
           )}
-          {draft?.constructionUse && draft.give.length !== 1 && (
+          {offer && !editingDraft && Number.isFinite(offer.expiresAt) && (
+            <GameDeadline at={offer.expiresAt} />
+          )}
+          {offer && draft && !stale && (
+            <p className="ol-caption">Your edits replace the current offer when you agree.</p>
+          )}
+          {editingDraft && draft?.constructionUse && draft.give.length !== 1 && (
             <p role="status">
               Material-use permission applies to one offered item. Remove that permission to offer
               several items.
             </p>
           )}
           <div className="ol-actions ol-trade-decision">
-            {draft ? (
+            {reviewCurrent && draft ? (
+              <>
+                <Button
+                  variant="primary"
+                  disabled={blocked || !offer}
+                  onPress={() => {
+                    if (!offer) return;
+                    setDraft({ ...draft, prior: { id: offer.id, revision: offer.revision } });
+                    setReviewCurrent(false);
+                    setEditingLot(undefined);
+                  }}
+                >
+                  Keep edits
+                </Button>
+                <Button
+                  variant="quiet"
+                  disabled={pending}
+                  onPress={() => {
+                    setDraft(undefined);
+                    setReviewCurrent(false);
+                    setEditingLot(undefined);
+                  }}
+                >
+                  Discard edits
+                </Button>
+              </>
+            ) : draft ? (
               <>
                 <Button variant="quiet" disabled={!connected || pending} onPress={refreshDraft}>
                   {labels.refresh}
@@ -755,57 +1163,99 @@ function ItemTradeDetails({
                 <Button
                   variant="primary"
                   busy={pending}
-                  disabled={blocked || !valid || stale}
+                  disabled={transferBlocked || !valid || stale}
                   onPress={submit}
                 >
-                  {draft.prior ? labels.counter : labels.offer}
+                  Agree
                 </Button>
+                {draft.give.length > 0 && (
+                  <Button
+                    variant="quiet"
+                    disabled={transferBlocked || givesNeedReview || !draft.give.every(canShowGive)}
+                    onPress={showItems}
+                  >
+                    Show items
+                  </Button>
+                )}
+                {stale && offer && (
+                  <Button
+                    variant="quiet"
+                    disabled={blocked}
+                    onPress={() => {
+                      setReviewCurrent(true);
+                      setEditingLot(undefined);
+                    }}
+                  >
+                    Review current offer
+                  </Button>
+                )}
                 <Button variant="quiet" disabled={pending} onPress={() => setDraft(undefined)}>
                   Cancel edits
                 </Button>
               </>
             ) : (
               <>
-                {changed && (
-                  <Button
-                    variant="quiet"
-                    disabled={blocked}
-                    onPress={() =>
-                      offer && setReviewed((value) => ({ ...value, [offer.id]: offer.revision }))
-                    }
-                  >
-                    {labels.review}
-                  </Button>
-                )}
-                {offer?.actions.map((action) => (
-                  <div key={action.id}>
-                    <Button
-                      variant={action.command.handoverOperation === 'accept' ? 'primary' : 'quiet'}
-                      disabled={
-                        blocked ||
-                        !action.enabled ||
-                        (changed && action.command.handoverOperation === 'accept')
-                      }
-                      onPress={() => void send(action)}
-                    >
-                      {action.label}
-                    </Button>
-                    {action.reason && <p className="ol-caption">{action.reason}</p>}
-                  </div>
-                ))}
+                {offer?.actions.map((action) => {
+                  const end =
+                    action.command.handoverOperation === 'withdraw' ||
+                    action.command.handoverOperation === 'decline';
+                  return (
+                    <div key={action.id}>
+                      <Button
+                        variant={
+                          action.command.handoverOperation === 'accept' ? 'primary' : 'quiet'
+                        }
+                        disabled={
+                          !action.enabled ||
+                          (end ? !connected || !!endingRecovery.pending : transferBlocked)
+                        }
+                        onPress={() => void (end ? endingRecovery.dispatch(action) : send(action))}
+                      >
+                        {action.command.handoverOperation === 'accept' ? 'Agree' : action.label}
+                      </Button>
+                      {action.reason && <p className="ol-caption">{action.reason}</p>}
+                    </div>
+                  );
+                })}
                 {offer && !trade.giftOnly && (
                   <Button variant="quiet" disabled={blocked} onPress={() => begin(offer)}>
-                    {labels.counter}
+                    Edit offer
                   </Button>
                 )}
-                <Button variant="quiet" disabled={blocked} onPress={() => begin()}>
-                  {labels.newOffer}
-                </Button>
+                {!offer && (
+                  <Button variant="quiet" disabled={blocked} onPress={() => begin()}>
+                    Start trade
+                  </Button>
+                )}
               </>
             )}
           </div>
-          {stale && <p role="status">{labels.draftChanged}</p>}
-          {offer?.constructionUse && !draft && (
+          {paused && (editingDraft || offer?.incoming) && (
+            <p className="ol-caption">Resume the world to show items or agree to a trade.</p>
+          )}
+          {editingDraft && giveChanged && (
+            <p role="status" className="ol-caption">
+              Your selected items changed. Choose <strong>{labels.refresh}</strong> to check the
+              quantities.
+            </p>
+          )}
+          {editingDraft && giveUnavailable && (
+            <p role="status" className="ol-caption">
+              An item you selected is unavailable. Remove it or choose another item.
+            </p>
+          )}
+          {editingDraft && giveHeld && (
+            <p className="ol-caption">
+              Reduce the offered quantity to what’s available for transfer, or show the items.
+            </p>
+          )}
+          {editingDraft && requested.some((row) => !requestIsAuthorized(row)) && (
+            <p role="status" className="ol-caption">
+              {unavailableRequest}
+            </p>
+          )}
+          {stale && !reviewCurrent && <p role="status">{labels.draftChanged}</p>}
+          {offer?.constructionUse && !editingDraft && (
             <details>
               <summary>Agreed material use</summary>
               <p>
@@ -829,6 +1279,7 @@ function ItemTradeDetails({
           {/* The shared command/receipt area owns its result; keep independent local feedback. */}
           {message && message !== recovery.message && <p role="status">{message}</p>}
           <TradeCommandStatus recovery={recovery} connected={connected} />
+          <TradeCommandStatus recovery={endingRecovery} connected={connected} />
           {uncertain && (
             <Button variant="quiet" disabled={!connected || pending} onPress={refreshDraft}>
               {labels.review}
@@ -874,12 +1325,14 @@ function TradeDisclosurePicker({
   connected,
   disabled,
   add,
+  onRead,
 }: {
   trade: ItemTradeView;
   visible: boolean;
   connected: boolean;
   disabled: boolean;
   add(lot: TradeLotView): void;
+  onRead(lots: TradeLotView[]): void;
 }) {
   const id = useId();
   const [query, setQuery] = useState('');
@@ -892,6 +1345,8 @@ function TradeDisclosurePicker({
   const key = JSON.stringify([context, cursor, refresh]);
   const available = visible && connected;
   const current = useRef<string | null>(null);
+  const readChoices = useRef(onRead);
+  readChoices.current = onRead;
   current.current = available ? key : null;
   useEffect(() => {
     if (!available) return;
@@ -913,6 +1368,7 @@ function TradeDisclosurePicker({
             if (!result.ok)
               throw new Error(result.message ?? 'Remembered trade items are unavailable.');
             setRead({ key, value: result });
+            readChoices.current(result.items);
           })
           .catch((error) => {
             if (!abort.signal.aborted && current.current === key)
@@ -928,7 +1384,8 @@ function TradeDisclosurePicker({
   }, [key, available]);
   const result = read?.key === key ? read : undefined;
   const rows = result?.value?.items ?? [];
-  const options = choice && !rows.some((lot) => lot.id === choice.id) ? [choice, ...rows] : rows;
+  const currentChoice = choice && (rows.find((lot) => lot.id === choice.id) ?? choice);
+  const options = currentChoice && !rows.includes(currentChoice) ? [currentChoice, ...rows] : rows;
   const loading = available && !result;
   return (
     <div className="ol-trade-request">
@@ -947,7 +1404,7 @@ function TradeDisclosurePicker({
       <label htmlFor={id + '-choice'}>{trade.labels.receive}</label>
       <select
         id={id + '-choice'}
-        value={choice?.id ?? ''}
+        value={currentChoice?.id ?? ''}
         disabled={disabled}
         onChange={(event) => setChoice(options.find((lot) => lot.id === event.target.value))}
       >
@@ -961,8 +1418,8 @@ function TradeDisclosurePicker({
       <Button
         size="sm"
         variant="quiet"
-        disabled={disabled || !choice}
-        onPress={() => choice && add(choice)}
+        disabled={disabled || !currentChoice}
+        onPress={() => currentChoice && add(currentChoice)}
       >
         Add requested item
       </Button>
@@ -1033,20 +1490,74 @@ export function TradeCommandStatus({
               ? 'Sending this trade request…'
               : recovery.pending.status === 'checking'
                 ? 'Checking the original trade result…'
-                : 'The original trade request needs its result checked before trading again.'}
+                : recovery.pending.accepted
+                  ? 'Waiting for the save.'
+                  : 'Check the original result before trading again.'}
           </p>
           <Button
             variant="quiet"
             disabled={!connected || recovery.pending.status !== 'unknown'}
             onPress={() => void recovery.check()}
           >
-            {recovery.pending.request
-              ? 'Check original trade result'
-              : 'Read retained trade request'}
+            {recovery.pending.accepted
+              ? 'Check save'
+              : recovery.pending.request
+                ? 'Check original trade result'
+                : 'Read retained trade request'}
           </Button>
         </>
       )}
       {recovery.message && <p role="status">{recovery.message}</p>}
     </section>
+  );
+}
+
+/** An exact ending can use the viewer's remembered terms without a live contact. */
+export function RememberedTradeOffers({
+  view,
+  recovery,
+  connected,
+}: {
+  view: GameView;
+  recovery: InventoryCommandOperations;
+  connected: boolean;
+}) {
+  const offers = view.player.itemOffers ?? [];
+  if (!offers.length && !recovery.pending && !recovery.message) return null;
+  return (
+    <details className="ol-plan-card">
+      <summary>Trade offers</summary>
+      {offers.map((offer, index) => {
+        const label = offer.incoming ? 'Decline' : 'Withdraw';
+        const enabled = connected && !!view.access?.controlling && !recovery.pending;
+        return (
+          <article className="ol-plan-card" key={offer.id}>
+            <strong>
+              {offer.incoming ? 'Offer to you' : 'Your offer'}
+              {offers.length > 1 ? ` ${index + 1}` : ''}
+            </strong>
+            {!!offer.give.length && <p>You give {offer.give.join(', ')}</p>}
+            {!!offer.receive.length && <p>You receive {offer.receive.join(', ')}</p>}
+            <GameDeadline at={offer.expiresAt} />
+            <Button
+              size="sm"
+              variant="quiet"
+              disabled={!enabled}
+              onPress={() =>
+                void recovery.dispatch({
+                  id: 'remembered-offer-' + offer.id,
+                  label,
+                  enabled,
+                  command: offer.command,
+                })
+              }
+            >
+              {label}
+            </Button>
+          </article>
+        );
+      })}
+      <TradeCommandStatus recovery={recovery} connected={connected} />
+    </details>
   );
 }

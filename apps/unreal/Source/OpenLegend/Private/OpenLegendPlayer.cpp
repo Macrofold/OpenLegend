@@ -36,6 +36,7 @@
 #include "OpenLegendPlaces.h"
 #include "OpenLegendReading.h"
 #include "OpenLegendTrade.h"
+#include "TimerManager.h"
 #include "Slate/SceneViewport.h"
 #include "Widgets/SViewport.h"
 #include "Widgets/Input/SButton.h"
@@ -164,6 +165,8 @@ void AOpenLegendPlayer::EndPlay(const EEndPlayReason::Type Reason)
         if (QuickSlots && QuickSlots.Get() != &SNullWidget::NullWidget.Get()) DismissOpenLegendQuickSlotPicker(*QuickSlots);
     }
     ReleaseInput();
+    ClearBoundaryBuildPresentation();
+    if (BoundaryBuildOutline) BoundaryBuildOutline->DestroyComponent();
     SaveCameraPreferences();
     if (Attack) Attack->Cancel();
     if (auto* Owner = Session())
@@ -592,6 +595,7 @@ void AOpenLegendPlayer::ApplyView()
         Outcome.Reset();
         ++BuildRequest;
         BuildDefinition.Reset();
+        ClearBoundaryBuildPresentation();
         bPickingBuildSite = false;
         if (BuildChoices) BuildChoices->ClearChildren();
         ReplyWords.Reset();
@@ -610,12 +614,15 @@ void AOpenLegendPlayer::ApplyView()
     }
     UpdateAllowanceScope(View);
     if (bScopeChanged && View && MenuPage == EOpenLegendMenuPage::Building) ReadBuildChoices();
+    else UpdateBoundaryBuildView(View);
     UpdateDeathNotice(View);
     UpdateRecentSpeech(View);
     ApplyReplyJobs(View);
     if (!View)
     {
         bSending = false;
+        for (auto* Pending : {&StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt})
+            Pending->bBusy = Pending->bSubmitting = false;
         return;
     }
     const bool bRestore = !bCheckedReceipt && !Receipt && !bRetainingReceipt;
@@ -625,6 +632,7 @@ void AOpenLegendPlayer::ApplyView()
         ReceiptTimeline = Timeline;
         ReceiptOwner = String(Access, TEXT("commandRecoveryScope"));
     }
+    if (bScopeChanged || bRestore) RestoreCommandReceipts(View);
     if (bScopeChanged && Receipt && !bRetainingReceipt)
     {
         ShowOutcome(TEXT("A previous request may have finished. Check its result."));
@@ -640,8 +648,18 @@ void AOpenLegendPlayer::ApplyView()
     if (bChoosingContact && MenuPage == EOpenLegendMenuPage::InView) RefreshContactChoices(View);
     if (CatalogueKey.IsSet() && !CatalogueIsCurrent(View))
     {
-        ClearSelection(true);
-        ShowOfferMessage(TEXT("Actions changed. Open Actions again."));
+        // Trade refreshes its own signed terms. An expired action list must
+        // not release the current, still-permitted trade participant.
+        if (MenuPage == EOpenLegendMenuPage::Actions && IsTradeOpen())
+        {
+            InvalidateOfferCatalogue();
+            if (Choices) Choices->ClearChildren();
+        }
+        else
+        {
+            ClearSelection(true);
+            ShowOfferMessage(TEXT("Actions changed. Open Actions again."));
+        }
     }
     if (!Target.IsEmpty())
     {
@@ -1015,15 +1033,25 @@ bool AOpenLegendPlayer::SelectionIsCurrent(uint64 Generation) const
     return Generation == SelectionGeneration && !Target.IsEmpty() && Scene && Scene->CurrentContact(Target);
 }
 
-void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
+bool AOpenLegendPlayer::IsTradeOpen() const
+{
+    return TradePanel && TradePanel.Get() != &SNullWidget::NullWidget.Get() && IsOpenLegendTradeOpen(*TradePanel);
+}
+
+void AOpenLegendPlayer::InvalidateOfferCatalogue()
 {
     ++SelectionGeneration;
-    ++ComposerGeneration;
-    bChoosingContact = false;
     CatalogueKey.Reset();
     CatalogueContacts.Reset();
     CheckedCatalogueView.Reset();
     CatalogueEntityRows.Reset();
+}
+
+void AOpenLegendPlayer::ClearSelection(bool bKeepUnaddressedDraft)
+{
+    InvalidateOfferCatalogue();
+    ++ComposerGeneration;
+    bChoosingContact = false;
     if (bKeepUnaddressedDraft && bComposerOpen && !DraftTarget.IsEmpty() && Composer && !Composer->GetText().IsEmpty())
     {
         SaveComposerDraft();
@@ -1160,7 +1188,7 @@ bool AOpenLegendPlayer::OffersAreCurrent(uint64 Generation)
         && (CatalogueKey.IsSet() ? CatalogueIsCurrent(Owner->GetView()) : bGroundContext || bSelfContext || SelectionIsCurrent(Generation));
 }
 
-void AOpenLegendPlayer::OpenOffers(const FString& Contact)
+void AOpenLegendPlayer::OpenOffers(const FString& Contact, bool bFocusSearch)
 {
     const auto TargetBody = Scene ? Scene->CurrentContact(Contact) : nullptr;
     if (!Session() || !TargetBody) return;
@@ -1178,10 +1206,10 @@ void AOpenLegendPlayer::OpenOffers(const FString& Contact)
     TargetRevision = String(TargetBody, TEXT("contextActionRevision"));
     auto Context = MakeShared<FJsonObject>();
     Context->SetStringField(TEXT("targetId"), Contact);
-    RequestOffers(MoveTemp(Context));
+    RequestOffers(MoveTemp(Context), bFocusSearch);
 }
 
-void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
+void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context, bool bFocusSearch)
 {
     auto* Owner = Session();
     const auto RequestView = Owner ? Owner->GetView() : nullptr;
@@ -1235,6 +1263,9 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context)
     const auto Offers = MakeOpenLegendActionList({}, Current,
         [Weak, Current](FObject Choice) { if (Current()) Weak->RunWorldChoice(Choice); }, true);
     Choices->AddSlot().AutoHeight()[Offers];
+    // Keyboard selection closes the focused contact list. Transfer focus while
+    // mounting these actions so the later reply cannot move it again.
+    if (bFocusSearch) FocusOpenLegendActionSearch(*Offers);
     const auto ShowError = [Offers](const FString& Reason) {
         SetOpenLegendActionListResult(*Offers, {},
             Reason.IsEmpty() ? FString(TEXT("Could not load actions. Try opening them again.")) : Reason);
@@ -1312,11 +1343,24 @@ void AOpenLegendPlayer::ShowOfferMessage(const FString& Message)
 
 bool AOpenLegendPlayer::CanSubmitCommand() const
 {
-    return Steering.CanControl() && !bSending && !bRetainingReceipt && (!Receipt || ReceiptHandle.IsExpired());
+    return Steering.CanControl() && !bSending && !bRetainingReceipt && !JournalReceipt.bSubmitting && !TradeReceipt.bSubmitting
+        && (!Receipt || ReceiptHandle.IsExpired());
 }
 
 bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId)
 {
+    const auto Kind = String(Command, TEXT("type"));
+    const auto Handover = String(Command, TEXT("handoverOperation"));
+    if (Kind == TEXT("handover") && (Handover == TEXT("withdraw") || Handover == TEXT("decline"))
+        && !String(Command, TEXT("offerId")).IsEmpty() && NumberOr(Command, TEXT("expectedOfferRevision"), -1.) >= 0.)
+        return SendReceiptCommand(EOpenLegendReceiptGroup::TradeEnding, MoveTemp(Command), CommandId);
+    if (Kind == TEXT("handover"))
+        return SendReceiptCommand(EOpenLegendReceiptGroup::Trade, MoveTemp(Command), CommandId);
+    if (Kind == TEXT("cancel") && (!String(Command, TEXT("expectedWork")).IsEmpty() ||
+        !String(Command, TEXT("expectedActionId")).IsEmpty()))
+        return SendReceiptCommand(EOpenLegendReceiptGroup::Stop, MoveTemp(Command), CommandId);
+    if (Kind == TEXT("goal") || Kind == TEXT("journal"))
+        return SendReceiptCommand(EOpenLegendReceiptGroup::Journal, MoveTemp(Command), CommandId);
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
     if (!View || !CanSubmitCommand() || ExpireReceipt()) return false;
@@ -1330,6 +1374,192 @@ bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FSt
     SubmittedDraft.Reset();
     if (String(Command, TEXT("type")) == TEXT("say")) SubmittedDraft = DraftRevision;
     return SubmitRetainedRequest(View, TEXT("/api/command"), Receipt);
+}
+
+AOpenLegendPlayer::FCommandReceipt& AOpenLegendPlayer::CommandReceipt(EOpenLegendReceiptGroup Group)
+{
+    return Group == EOpenLegendReceiptGroup::Stop ? StopReceipt
+        : Group == EOpenLegendReceiptGroup::Journal ? JournalReceipt
+        : Group == EOpenLegendReceiptGroup::Trade ? TradeReceipt : TradeEndingReceipt;
+}
+
+const AOpenLegendPlayer::FCommandReceipt& AOpenLegendPlayer::CommandReceipt(EOpenLegendReceiptGroup Group) const
+{
+    return Group == EOpenLegendReceiptGroup::Stop ? StopReceipt
+        : Group == EOpenLegendReceiptGroup::Journal ? JournalReceipt
+        : Group == EOpenLegendReceiptGroup::Trade ? TradeReceipt : TradeEndingReceipt;
+}
+
+FObject AOpenLegendPlayer::StopChoice() const
+{
+    const auto View = Session() ? Session()->GetView() : nullptr;
+    for (const auto& Entry : Array(Object(View, TEXT("player")), TEXT("controls")))
+    {
+        const auto Choice = Record(Entry);
+        if (String(Object(Choice, TEXT("command")), TEXT("type")) == TEXT("cancel")) return Choice;
+    }
+    return nullptr;
+}
+
+bool AOpenLegendPlayer::CanSendReceiptCommand(EOpenLegendReceiptGroup Group) const
+{
+    return Steering.CanControl() && !CommandReceipt(Group).Body
+        && ((Group != EOpenLegendReceiptGroup::Journal && Group != EOpenLegendReceiptGroup::Trade) || CanSubmitCommand());
+}
+
+bool AOpenLegendPlayer::ReceiptOwnerMatches(const FCommandReceipt& Pending, const FObject& View) const
+{
+    return View && SameWireText(Pending.Timeline, String(View, TEXT("saveTimeline")))
+        && SameWireText(Pending.Owner, String(Object(View, TEXT("access")), TEXT("commandRecoveryScope")));
+}
+
+bool AOpenLegendPlayer::CanCheckReceipt(EOpenLegendReceiptGroup Group) const
+{
+    const auto& Pending = CommandReceipt(Group);
+    const auto View = Session() ? Session()->GetView() : nullptr;
+    return Pending.Body && !Pending.bBusy && ReceiptOwnerMatches(Pending, View);
+}
+
+void AOpenLegendPlayer::RestoreCommandReceipts(const FObject& View)
+{
+    auto* Owner = Session();
+    if (!Owner || !View) return;
+    for (const auto Group : {EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
+        EOpenLegendReceiptGroup::TradeEnding, EOpenLegendReceiptGroup::Journal})
+    {
+        auto& Pending = CommandReceipt(Group);
+        if (Pending.Body && !ReceiptOwnerMatches(Pending, View))
+        {
+            UOpenLegendSession::ClearPendingReceipt(Pending.Handle);
+            Pending = {};
+        }
+        if (Pending.Body) continue;
+        FString Route;
+        if (Owner->LoadPendingReceipt(Route, Pending.Body, Pending.Handle, Group))
+        {
+            Pending.Owner = String(Object(View, TEXT("access")), TEXT("commandRecoveryScope"));
+            Pending.Timeline = String(View, TEXT("saveTimeline"));
+        }
+    }
+}
+
+bool AOpenLegendPlayer::SendReceiptCommand(EOpenLegendReceiptGroup Group, TSharedPtr<FJsonObject> Command, const FString& Id)
+{
+    auto* Owner = Session();
+    const auto View = Owner ? Owner->GetView() : nullptr;
+    if (!View || !CanSendReceiptCommand(Group)) return false;
+    const auto Access = Object(View, TEXT("access"));
+    const FString Epoch = String(View, TEXT("commandEpoch"));
+    if (Epoch.IsEmpty()) return false;
+    auto& Pending = CommandReceipt(Group);
+    Pending.Body = MakeShared<FJsonObject>();
+    Pending.Body->SetStringField(TEXT("commandId"), Id.IsEmpty() ? NewId() : Id);
+    Pending.Body->SetStringField(TEXT("commandEpoch"), Epoch);
+    Pending.Body->SetObjectField(TEXT("command"), MoveTemp(Command));
+    Pending.Owner = String(Access, TEXT("commandRecoveryScope"));
+    Pending.Timeline = String(View, TEXT("saveTimeline"));
+    Pending.bBusy = true;
+    Pending.bSubmitting = true;
+    const auto Body = Pending.Body;
+    const FString Scope = String(Access, TEXT("scope"));
+    if (Owner->StorePendingReceiptAsync(TEXT("/api/command/receipt"), *Body,
+        [Weak = TWeakObjectPtr(this), Body, Scope, Epoch, Group](FOpenLegendReceiptHandle Handle)
+        {
+            if (auto* Self = Weak.Get())
+            {
+                auto& Current = Self->CommandReceipt(Group);
+                if (Current.Body == Body)
+                {
+                    auto* Session = Self->Session();
+                    const auto Now = Session ? Session->GetView() : nullptr;
+                    const bool bCurrent = Self->ReceiptOwnerMatches(Current, Now) && Self->Steering.CanControl()
+                        && SameWireText(Scope, String(Object(Now, TEXT("access")), TEXT("scope")))
+                        && SameWireText(Epoch, String(Now, TEXT("commandEpoch")));
+                    if (bCurrent && !Handle.IsExpired())
+                    {
+                        Current.Handle = MoveTemp(Handle);
+                        if (Session->Send(TEXT("/api/command"), Body, [Weak, Body, Scope, Group](int32 Status, FObject Result)
+                        {
+                            if (auto* Player = Weak.Get(); Player && Player->CommandReceipt(Group).Body == Body)
+                            {
+                                if (SameWireText(Scope, Player->SelectionScope)) Player->FinishReceiptCommand(Group, Status, Result, false);
+                                else Player->CommandReceipt(Group).bBusy = Player->CommandReceipt(Group).bSubmitting = false;
+                            }
+                        })) return;
+                        UOpenLegendSession::ClearPendingReceipt(Current.Handle);
+                    }
+                    Current = {};
+                    if (bCurrent) Self->ShowOutcome(TEXT("Could not send the request. Try again."));
+                }
+            }
+            UOpenLegendSession::ClearPendingReceipt(Handle);
+        }, Group)) return true;
+    Pending = {};
+    ShowOutcome(TEXT("Could not keep the request for recovery. Try again."));
+    return false;
+}
+
+void AOpenLegendPlayer::CheckReceipt(EOpenLegendReceiptGroup Group)
+{
+    if (!CanCheckReceipt(Group)) return;
+    auto& Pending = CommandReceipt(Group);
+    Pending.bBusy = Session()->Send(TEXT("/api/command/receipt"), Pending.Body,
+        [Weak = TWeakObjectPtr(this), Body = Pending.Body, Group](int32 Status, FObject Result)
+        {
+            if (auto* Self = Weak.Get(); Self && Self->CommandReceipt(Group).Body == Body)
+                Self->FinishReceiptCommand(Group, Status, Result, true);
+        });
+}
+
+void AOpenLegendPlayer::FinishReceiptCommand(EOpenLegendReceiptGroup Group, int32 Status, const FObject& Result, bool bLookup)
+{
+    auto& Pending = CommandReceipt(Group);
+    Pending.bBusy = false;
+    Pending.bSubmitting = false;
+    if (!ReceiptOwnerMatches(Pending, Session() ? Session()->GetView() : nullptr)) return;
+    if (bLookup && (Status != 200 || !SameWireText(String(Result, TEXT("scope")), SelectionScope)))
+    {
+        ShowOutcome(TEXT("The original result is still unconfirmed."));
+        return;
+    }
+    const FString State = String(Result, TEXT("status"));
+    const FString Code = String(Result, TEXT("code"));
+    const FString Message = String(Result, TEXT("message"));
+    if (Status == 0 || Status >= 500 || !Result || (bLookup ? State != TEXT("resolved") && State != TEXT("expired") :
+        Code == TEXT("unconfirmed") || Code == TEXT("expired") || Code == TEXT("idempotency-conflict")))
+    {
+        ShowOutcome(Message.IsEmpty() ? TEXT("The original result is still unconfirmed.") : Message);
+        return;
+    }
+    const FObject Resolved = bLookup && State == TEXT("resolved") ? Object(Result, TEXT("result")) : Result;
+    if (Group != EOpenLegendReceiptGroup::Stop && Bool(Resolved, TEXT("ok"))
+        && (!bLookup || String(Result, TEXT("saveStatus")) != TEXT("saved")))
+    {
+        const bool bFirstAcceptance = !Pending.bAccepted;
+        Pending.bAccepted = true;
+        ShowOutcome(TEXT("Accepted. Waiting for the save."));
+        if (bFirstAcceptance && !bLookup)
+        {
+            // The ordinary save normally lands within a second. Try a single
+            // scoped read and leave the existing result button for slower saves.
+            FTimerHandle Check;
+            GetWorldTimerManager().SetTimer(Check, FTimerDelegate::CreateWeakLambda(this, [this, Body = Pending.Body, Group]
+            {
+                if (CommandReceipt(Group).Body == Body) CheckReceipt(Group);
+            }), 1.5f, false);
+        }
+        return;
+    }
+    const FString Summary = String(Resolved, TEXT("message"));
+    ShowOutcome(Summary.IsEmpty() ? TEXT("The original result is still unconfirmed.") : Summary);
+    const auto JournalCommand = Group == EOpenLegendReceiptGroup::Journal ? Object(Pending.Body, TEXT("command")) : nullptr;
+    if (Group == EOpenLegendReceiptGroup::Stop && Attack && Resolved)
+        Attack->AcceptCommandResult(Pending.Body, Status, Resolved);
+    UOpenLegendSession::ClearPendingReceipt(Pending.Handle);
+    Pending = {};
+    if (JournalCommand && ReadingPanel
+        && ReadingPanel.Get() != &SNullWidget::NullWidget.Get())
+        ReportOpenLegendJournalWrite(*ReadingPanel, JournalCommand, Bool(Resolved, TEXT("ok")));
 }
 
 void AOpenLegendPlayer::SuspendSpeechDraft()

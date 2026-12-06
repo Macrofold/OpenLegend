@@ -174,8 +174,6 @@ pub(crate) fn bind_npc(
         CommandHeaders {
             id: id.to_owned(),
             actor_id: actor_id.to_owned(),
-            cooperation: None,
-            combat_help_id: None,
             human_initiated: None,
             purpose: None,
             chosen_purpose: None,

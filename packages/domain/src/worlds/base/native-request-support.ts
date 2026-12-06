@@ -48,7 +48,11 @@ export interface Role {
 export interface Form {
   id: string;
   type: Command['type'];
-  descriptor(world: ActivityRequestDefinitionScope, actor?: { world: WorldState; id: string }, binding?: true): ActivityRequestDescriptor;
+  descriptor(
+    world: ActivityRequestDefinitionScope,
+    actor?: { world: WorldState; id: string },
+    binding?: true,
+  ): ActivityRequestDescriptor;
   roles: Readonly<Record<string, Role>>;
   bind(world: WorldState, actorId: string, id: string, args: Arguments): Command | Outcome;
 }
@@ -295,6 +299,8 @@ function validArgument(
       Number(value) <= (meaning.maximum ?? Number.MAX_SAFE_INTEGER)
     );
   if (meaning.type === 'choice') return meaning.choices.some((choice) => choice.value === value);
+  if (meaning.type === 'mode')
+    return value === 'enqueue' || value === 'replace' || value === 'interrupt';
   if (meaning.type !== 'entity' && meaning.type !== 'definition') return false;
   return (
     isSafeRecordId(value) &&

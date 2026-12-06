@@ -96,11 +96,13 @@ pub(crate) struct PendingResultMemory {
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ResultMemoryDraft {
+struct ResultMemoryDraft<'a> {
     kind: &'static str,
     source: &'static str,
     importance: f64,
     activity_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    activity_observation: Option<&'a crate::reception::ObservationFactKey>,
     #[serde(skip_serializing_if = "Option::is_none")]
     event_type: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -177,7 +179,6 @@ pub(crate) fn prepare_activity_result(
         crate::activity::ActivityStatus::Blocked => "blocked",
         _ => return Err(ActivityError::InvalidStructure.into()),
     };
-    let now = core.state.physical.header.sim_time;
     let text_bound = crate::activity::activity_record_text_bound(&entry.view)
         .map_err(|_| ResultAcquisitionError::Encoding)?;
     let fact_heap = entry
@@ -198,7 +199,6 @@ pub(crate) fn prepare_activity_result(
         .map_err(|_| ExperienceError::Capacity)?;
     let exact = crate::activity::activity_record_text(&entry.view)
         .map_err(|_| ResultAcquisitionError::Encoding)?;
-    let time = json_record(&now).map_err(|_| ResultAcquisitionError::Encoding)?;
     let mut names = IndexMap::new();
     names.insert(
         actor_id.to_owned(),
@@ -209,7 +209,7 @@ pub(crate) fn prepare_activity_result(
         },
     );
     let mut description =
-        crate::text::JsText::from(format!(" action {status} at simulation time {time}: "));
+        crate::text::JsText::from(format!(" action {status}. "));
     description.push_text(&exact);
     let narration = Narration {
         parts: vec![
@@ -261,6 +261,7 @@ pub(crate) fn prepare_activity_result(
             .recording
             .action_result_importance,
         activity_id: occurrence_id.to_owned(),
+        activity_observation: entry.monitor_sighting.as_ref().map(|sighting| &sighting.source),
         speaker_id: event_type.as_ref().map(|_| actor_id.to_owned()),
         event_type,
         summary: account.text,
@@ -311,8 +312,8 @@ pub(crate) fn acquire_activity_result(
     schema: &RecordSchema,
 ) -> Result<AcquiredActivityResult, ResultAcquisitionError> {
     let now = core.state.physical.header.sim_time;
-    match plan {
-        ActivityResultAcquisition::Complete(acquired) => Ok(acquired),
+    Ok(match plan {
+        ActivityResultAcquisition::Complete(acquired) => acquired,
         ActivityResultAcquisition::Recent(pending) => {
             let locator = super::receipt::append_personal_receipt(
                 core,
@@ -329,14 +330,14 @@ pub(crate) fn acquire_activity_result(
                 "Required personal result could not be received.",
             ))?;
 
-            Ok(completed(
+            completed(
                 &pending.actor_id,
                 &pending.occurrence_id,
                 Some(ResultEvidence::Recent {
                     subject: pending.occurrence_id.clone(),
                     receipt: locator,
                 }),
-            ))
+            )
         }
         ActivityResultAcquisition::Memory(pending) => {
             let evidence = acquire_memory(core, pending.admission, schema)?.map(|id| {
@@ -345,13 +346,13 @@ pub(crate) fn acquire_activity_result(
                     id,
                 }
             });
-            Ok(completed(
+            completed(
                 &pending.actor_id,
                 &pending.occurrence_id,
                 evidence,
-            ))
+            )
         }
-    }
+    })
 }
 
 fn input(

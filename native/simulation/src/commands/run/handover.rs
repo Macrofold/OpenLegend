@@ -2,11 +2,11 @@
 //! recipient can move the offered lot. The same operation prepares previews.
 use super::*;
 use crate::{
-    execution::gift::{GiftMessenger, gift_narration, gift_terms, stage_gift_notice},
+    execution::gift::{GiftMessenger, describe_gift_lots, gift_narration, gift_terms, stage_gift_notice, stage_shown_goods},
     handover::{
-        GiftDescription, GiftDescriptions, GiftLot, GiftOffer, GiftOperation, ProposalWindow,
-        gift_participant, prepare_trade_lot, trade_lot_current, trade_offer_current,
-        trade_offer_receivable,
+        GiftDescriptions, GiftLot, GiftOffer, GiftOperation, GiftPresentation, ProposalWindow,
+        gift_participant, handover_contact, prepare_shown_lot, prepare_trade_lot, trade_lot_current,
+        trade_offer_current, trade_offer_receivable,
     },
     worlds::base_handover::GIFT_COPY as copy,
 };
@@ -18,6 +18,30 @@ impl NativeCommand {
         actor: &str,
         id: String,
         choice: &crate::handover::NpcHandover,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        if choice.unproven_counter().is_some() {
+            return Err(ExecutionError::Invariant);
+        }
+        Self::npc_handover_command(actor, id, choice, false, budget)
+    }
+
+    /// Check what the proposer can give before the server reads the other
+    /// side's disclosure. This synthetic offer is used only as a preview.
+    pub(crate) fn npc_counter_stock_preview(
+        actor: &str,
+        id: String,
+        choice: &crate::handover::NpcHandover,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        Self::npc_handover_command(actor, id, choice, true, budget)
+    }
+
+    fn npc_handover_command(
+        actor: &str,
+        id: String,
+        choice: &crate::handover::NpcHandover,
+        give_only: bool,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
         use crate::handover::NpcHandover;
@@ -53,16 +77,19 @@ impl NativeCommand {
             .ok_or(ExecutionError::Capacity)?,
         )?;
         let gift = match choice {
-            NpcHandover::Reply { source, accept } => crate::handover::GiftIntent {
-                handover_operation: if *accept {
-                    GiftOperation::Accept
-                } else {
-                    GiftOperation::Decline
-                },
+            NpcHandover::Reply { source, operation } => crate::handover::GiftIntent {
+                handover_operation: *operation,
                 offered_items: None,
                 requested_items: None,
                 offer_id: Some(source.id.clone()),
                 expected_offer_revision: Some(source.revision),
+            },
+            NpcHandover::Show { lot, .. } => crate::handover::GiftIntent {
+                handover_operation: GiftOperation::Show,
+                offered_items: Some(vec![lot.selection()]),
+                requested_items: None,
+                offer_id: None,
+                expected_offer_revision: None,
             },
             NpcHandover::Offer { lot, .. } => crate::handover::GiftIntent {
                 handover_operation: GiftOperation::Offer,
@@ -80,16 +107,33 @@ impl NativeCommand {
                 offer_id: None,
                 expected_offer_revision: None,
             },
-            NpcHandover::Counter { terms, lot } => {
+            NpcHandover::Basket { offered, requested, .. } => crate::handover::GiftIntent {
+                handover_operation: GiftOperation::Offer,
+                offered_items: Some(offered.iter().map(GiftLot::selection).collect()),
+                requested_items: Some(requested.clone()),
+                offer_id: None,
+                expected_offer_revision: None,
+            },
+            NpcHandover::Counter { terms, lot, .. } => {
                 let mut offered = Vec::with_capacity(terms.offered.len() + 1);
                 offered.extend(terms.offered.iter().cloned());
                 offered.push(lot.selection());
-                crate::handover::GiftIntent {
-                    handover_operation: GiftOperation::Counter,
-                    offered_items: Some(offered),
-                    requested_items: Some(terms.requested.clone()),
-                    offer_id: Some(terms.source.id.clone()),
-                    expected_offer_revision: Some(terms.source.revision),
+                if give_only {
+                    crate::handover::GiftIntent {
+                        handover_operation: GiftOperation::Offer,
+                        offered_items: Some(offered),
+                        requested_items: Some(Vec::new()),
+                        offer_id: None,
+                        expected_offer_revision: None,
+                    }
+                } else {
+                    crate::handover::GiftIntent {
+                        handover_operation: GiftOperation::Counter,
+                        offered_items: Some(offered),
+                        requested_items: Some(terms.requested.clone()),
+                        offer_id: Some(terms.source.id.clone()),
+                        expected_offer_revision: Some(terms.source.revision),
+                    }
                 }
             }
         };
@@ -112,19 +156,15 @@ impl NativeCommand {
                 target_id: target,
                 gift: &gift,
             },
-            if gift.handover_operation == GiftOperation::Counter {
-                9
-            } else {
-                7
-            },
+            5 + usize::from(gift.offered_items.is_some())
+                + usize::from(gift.requested_items.is_some())
+                + usize::from(gift.offer_id.is_some()) * 2,
         )
         .map_err(|_| ExecutionError::Invariant)?;
         Ok(Self::Handover {
             envelope: CommandHeaders {
                 id,
                 actor_id: actor.to_owned(),
-                cooperation: None,
-                combat_help_id: None,
                 human_initiated: None,
                 purpose: None,
                 chosen_purpose: None,
@@ -135,12 +175,19 @@ impl NativeCommand {
     }
 }
 
-pub(super) struct GiftNotice {
-    offer: GiftOffer,
-    kind: &'static str,
-    verb: &'static str,
-    observers: Vec<String>,
-    descriptions: GiftDescriptions,
+pub(super) enum GiftNotice {
+    Offer {
+        offer: GiftOffer,
+        kind: &'static str,
+        verb: &'static str,
+        observers: Vec<String>,
+        descriptions: GiftDescriptions,
+        settlement: Option<Vec<String>>,
+    },
+    Show {
+        presentation: GiftPresentation,
+        observers: Vec<String>,
+    },
 }
 
 impl CommandCursor {
@@ -156,7 +203,7 @@ impl CommandCursor {
         core: &mut CoreMutation<'_>,
     ) -> Result<bool, ExecutionError> {
         let NativeCommand::Handover {
-            target_id, gift, ..
+            envelope, target_id, gift,
         } = &self.command
         else {
             return Err(ExecutionError::Invariant);
@@ -166,48 +213,41 @@ impl CommandCursor {
             self.gift_refusal("not-visible", copy.choose_person)?;
             return Ok(false);
         }
-        if gift.handover_operation != GiftOperation::Offer {
-            let row = gift
-                .offer_id
-                .as_deref()
-                .and_then(|id| core.state.physical.gifts.get(id));
-            if row.is_none()
-                && matches!(gift.handover_operation, GiftOperation::Decline | GiftOperation::Withdraw)
-            {
-                self.phase = Phase::GiftApply;
-                return Ok(false);
-            }
-            let Some(row) = row.filter(|offer| {
-                if gift.handover_operation == GiftOperation::Counter {
-                    offer.party(self.actor_id()) && offer.party(target_id)
-                } else if gift.handover_operation == GiftOperation::Withdraw {
-                    offer.offerer_id == self.actor_id() && offer.recipient_id == *target_id
-                } else {
-                    offer.recipient_id == self.actor_id() && offer.offerer_id == *target_id
-                }
-            }) else {
-                self.gift_refusal("no-offer", copy.unavailable)?;
-                return Ok(false);
-            };
+        let op = gift.handover_operation;
+        if !matches!(op, GiftOperation::Offer | GiftOperation::Show) {
+            let (id, revision) = gift.offer_id.as_deref()
+                .zip(gift.expected_offer_revision)
+                .ok_or(ExecutionError::Invariant)?;
             let received = crate::handover::ReceivedGifts::from_player(
-                core.state,
-                self.actor_id(),
-                &self.budget,
+                core.state, self.actor_id(), &self.budget,
             )?;
-            if !received.contains_revision(&row.id, row.revision) {
-                self.gift_refusal("no-offer", copy.unavailable)?;
+            let known = received.find(id, revision).filter(|known| {
+                let offer = &known.offer;
+                match op {
+                    GiftOperation::Counter => offer.party(self.actor_id()) && offer.party(target_id),
+                    GiftOperation::Withdraw => offer.offerer_id == self.actor_id() && offer.recipient_id == *target_id,
+                    GiftOperation::Accept | GiftOperation::Decline =>
+                        offer.recipient_id == self.actor_id() && offer.offerer_id == *target_id,
+                    _ => false,
+                }
+            });
+            if known.is_none() {
+                let recovery = op == GiftOperation::Withdraw
+                    && envelope.human_initiated == Some(true)
+                    && core.state.physical.gifts.issued(
+                        self.actor_id(), id, revision, core.state.physical.header.sim_time,
+                    ).is_some_and(|issuance| issuance.target == *target_id);
+                if recovery {
+                    self.phase = Phase::GiftApply;
+                } else {
+                    self.gift_refusal("no-offer", copy.unavailable)?;
+                }
                 return Ok(false);
             }
-            if gift.expected_offer_revision != Some(row.revision) {
-                self.gift_refusal("stale-offer", copy.changed)?;
-                return Ok(false);
-            }
-            if matches!(
-                gift.handover_operation,
-                GiftOperation::Accept | GiftOperation::Counter
-            ) && core.state.physical.header.sim_time >= row.expires_at
-            {
-                self.gift_refusal("expired", copy.expired)?;
+            // The remembered authorization also resolves an attempted own
+            // ending when the other person's current consent is unavailable.
+            if op.ends() && core.state.physical.entities.get(target_id).is_none() {
+                self.phase = Phase::GiftApply;
                 return Ok(false);
             }
         }
@@ -219,7 +259,12 @@ impl CommandCursor {
             self.gift_refusal("not-visible", copy.choose_person)?;
             return Ok(false);
         };
-        let ready = gift_participant(core.state, owner)? && gift_participant(core.state, target)?;
+        if op == GiftOperation::Show && !handover_contact(target) {
+            self.gift_refusal("not-visible", copy.choose_person)?;
+            return Ok(false);
+        }
+        let ready = gift_participant(core.state, owner)?
+            && (op == GiftOperation::Show || gift_participant(core.state, target)?);
         if !ready {
             if let GiftOperation::Withdraw | GiftOperation::Decline = gift.handover_operation {
                 self.phase = Phase::GiftApply;
@@ -292,9 +337,15 @@ impl CommandCursor {
             .finish(answer)
             .map_err(|_| ExecutionError::Invariant)?;
         let op = gift.handover_operation;
-        if sight.seen(other) != Some(true) {
+        let seen = sight.seen(other) == Some(true);
+        if reverse && op == GiftOperation::Show {
+            self.gift_counterpart_notice = seen;
+            self.phase = Phase::GiftApply;
+            return self.drive(core, None);
+        }
+        if !seen {
             match op {
-                GiftOperation::Offer | GiftOperation::Counter => {
+                GiftOperation::Show | GiftOperation::Offer | GiftOperation::Counter => {
                     self.gift_refusal("not-visible", copy.choose_person)?
                 }
                 GiftOperation::Accept => self.gift_refusal("not-visible", copy.mutual_sight)?,
@@ -302,7 +353,7 @@ impl CommandCursor {
             }
             return self.drive(core, None);
         }
-        if !reverse && !op.proposes() {
+        if !reverse && !op.proposes() && op != GiftOperation::Show {
             self.gift_sight(core, true)?;
             return Ok(Progress::Geometry);
         }
@@ -345,7 +396,12 @@ impl CommandCursor {
                     copy.offer_reach
                 },
             )?;
-        } else if gift.handover_operation == GiftOperation::Accept && !self.options.preview {
+        } else if gift.handover_operation == GiftOperation::Show {
+            self.gift_sight(core, true)?;
+            return Ok(Progress::Geometry);
+        } else if gift.handover_operation == GiftOperation::Accept && !self.options.preview
+            && self.preparation_mode.is_none()
+        {
             self.gift_hearing(core, false)?;
             return Ok(Progress::Geometry);
         } else {
@@ -473,9 +529,48 @@ impl CommandCursor {
         let pending = &state.physical.gifts;
         let op = gift.handover_operation;
         let preview = self.options.preview || self.preparation_mode.is_some();
-        let prior = gift.offer_id.as_deref().and_then(|id| pending.get(id));
-        if prior.is_none() && matches!(op, GiftOperation::Decline | GiftOperation::Withdraw) {
-            return self.end_received_gift(core, preview);
+        if op == GiftOperation::Show {
+            return self.apply_show(core, preview);
+        }
+        let prior_id = gift.offer_id.as_deref().zip(gift.expected_offer_revision);
+        let remembered = if prior_id.is_some() && (preview || op == GiftOperation::Withdraw) {
+            Some(crate::handover::ReceivedGifts::from_player(state, owner, &self.budget)?)
+        } else {
+            None
+        };
+        if op == GiftOperation::Withdraw && envelope.human_initiated == Some(true)
+            && let Some((id, revision)) = prior_id
+            && remembered.as_ref().is_some_and(|read| !read.contains_revision(id, revision))
+        {
+            let possible = pending.issued(owner, id, revision, at)
+                .is_some_and(|issuance| issuance.target == *target_id);
+            if !possible {
+                self.gift_refusal("no-offer", copy.unavailable)?;
+                return Ok(None);
+            }
+            let active = pending.get(id).is_some_and(|offer| {
+                offer.revision == revision && offer.offerer_id == owner
+                    && offer.recipient_id == *target_id && !offer.lapsed
+            });
+            if !preview {
+                if active {
+                    core.finish_gift(id)?;
+                }
+                core.end_gift_issuance(id)?;
+            }
+            self.outcome = Some(outcome(true, "offer-own-ending", copy.own_ending_receipt));
+            self.phase = Phase::Done;
+            return Ok(None);
+        }
+        let prior = prior_id.and_then(|(id, revision)| {
+            if preview {
+                remembered.as_ref()?.find(id, revision).map(|known| &known.offer)
+            } else {
+                pending.get(id).filter(|row| row.revision == revision && !row.lapsed)
+            }
+        });
+        if prior.is_none() && prior_id.is_some() {
+            return self.finish_remembered_gift(core, preview, op.ends());
         }
         let _selection = self.budget.reserve(
             gift.retained_text_bytes()
@@ -492,7 +587,6 @@ impl CommandCursor {
                 .requested_items
                 .as_deref()
                 .ok_or(ExecutionError::Invariant)?;
-            let window = ProposalWindow::new(state, owner, prior, policy);
             let mut own = Vec::with_capacity(offered.len());
             for selected in offered {
                 let lot = match prepare_trade_lot(state, owner, selected) {
@@ -502,10 +596,6 @@ impl CommandCursor {
                         return Ok(None);
                     }
                 };
-                if window.item_busy(state, &selected.item_id) {
-                    self.gift_refusal("already-offered", copy.already_offered)?;
-                    return Ok(None);
-                }
                 own.push(lot);
             }
             let mut wanted = Vec::with_capacity(requested.len());
@@ -514,42 +604,31 @@ impl CommandCursor {
                 .trade_evidence
                 .as_ref()
                 .filter(|proof| proof.current(state, owner, target_id));
-            let previous = prior.map(|offer| {
-                if offer.offerer_id == *target_id {
-                    &offer.offered
+            let previous = prior.filter(|offer| offer.offerer_id == *target_id)
+                .map(|offer| offer.offered.as_slice());
+            let current = if preview {
+                None
+            } else {
+                proof.map(|read| read.current_disclosures(state, requested, &self.budget))
+                    .transpose()?.flatten()
+            };
+            for (position, selected) in requested.iter().enumerate() {
+                let matches = |lot: &&GiftLot| selected.matches_disclosure(lot);
+                let disclosed = if preview {
+                    proof.and_then(|read| read.lot(&selected.item_id))
                 } else {
-                    &offer.requested
-                }
-            });
-            for selected in requested {
-                let disclosed = proof
-                    .and_then(|read| read.lot(&selected.item_id))
-                    .or_else(|| {
-                        previous.and_then(|lots| {
-                            lots.iter().find(|lot| lot.item_id == selected.item_id)
-                        })
-                    });
-                let Some(disclosed) = disclosed.filter(|lot| {
-                    selected.quantity <= lot.quantity
-                        && (!lot.whole || selected.quantity == lot.quantity)
-                        && selected
-                            .expected_revision
-                            .is_none_or(|value| value == lot.revision)
-                        && selected
-                            .placement_revision
-                            .is_none_or(|value| value == lot.placement_revision)
-                        && selected
-                            .expected_contents_revision
-                            .is_none_or(|value| Some(value) == lot.contents_revision)
-                }) else {
+                    current.as_ref().and_then(|read| read.lot(position, &selected.item_id))
+                };
+                let disclosed = disclosed
+                    .filter(matches)
+                    .or_else(|| previous?.iter().find(matches));
+                let Some(disclosed) = disclosed else {
                     self.gift_refusal("offer-lapsed", copy.reciprocal_unavailable)?;
                     return Ok(None);
                 };
                 let mut next = disclosed.clone();
                 next.quantity = selected.quantity;
-                if !trade_lot_current(state, target_id, &next, true)
-                    || window.item_busy(state, &next.item_id)
-                {
+                if !preview && !trade_lot_current(state, target_id, &next, true) {
                     self.gift_refusal("offer-lapsed", copy.reciprocal_unavailable)?;
                     return Ok(None);
                 }
@@ -562,8 +641,11 @@ impl CommandCursor {
                     .clone()
                     .take(position)
                     .any(|other| other.item_id == lot.item_id);
-                let mut parent = entities
-                    .get(&lot.item_id)
+                // In a preview only the sender's own inventory ancestry is
+                // known. The exact command checks the complete arrangement.
+                let mut parent = (!preview || position < own.len())
+                    .then(|| entities.get(&lot.item_id))
+                    .flatten()
                     .and_then(crate::install::inventory_parent);
                 let mut overlaps = false;
                 while let Some(id) = parent {
@@ -578,7 +660,9 @@ impl CommandCursor {
                     return Ok(None);
                 }
             }
-            if let Some((code, message)) = window.recipient_problem(target_id, policy) {
+            if !preview && let Some((code, message)) =
+                ProposalWindow::new(state, owner, prior, policy).recipient_problem(target_id, policy)
+            {
                 let mut refusal = outcome(false, code, "");
                 refusal.message = message.clone();
                 self.outcome = Some(refusal);
@@ -602,12 +686,17 @@ impl CommandCursor {
                 requested: wanted,
                 created_at: at,
                 expires_at,
+                lapsed: false,
             }
         } else {
             let row = prior.ok_or(ExecutionError::Invariant)?;
             let exact = !row.requested.is_empty();
+            let owner_cannot_pay = row.requested.iter().any(|lot| {
+                !trade_lot_current(state, owner, lot, true)
+            });
             if op == GiftOperation::Accept
-                && !(trade_offer_current(state, row) && trade_offer_receivable(state, row))
+                && (owner_cannot_pay || (!preview
+                    && !(trade_offer_current(state, row) && trade_offer_receivable(state, row))))
             {
                 self.gift_refusal(
                     "offer-lapsed",
@@ -626,48 +715,13 @@ impl CommandCursor {
             self.phase = Phase::Done;
             return Ok(None);
         }
-        let description_bound = offer
-            .lots()
-            .try_fold(0usize, |bytes, lot| {
-                let definition = state.installed.retained.items.get(&lot.definition_pin.id)?;
-                bytes
-                    .checked_add(lot.item_id.capacity())?
-                    .checked_add(lot.definition_pin.id.capacity())?
-                    .checked_add(lot.definition_pin.digest.capacity())?
-                    .checked_add(definition.named.name.heap_bytes()?.checked_mul(4)?)?
-                    .checked_add(definition.description.heap_bytes()?.checked_mul(4)?)?
-                    .checked_add(384)
-            })
-            .ok_or(ExecutionError::Capacity)?;
-        self._reservation.resize(
-            self._reservation
-                .bytes()
-                .checked_add(description_bound)
-                .ok_or(ExecutionError::Capacity)?,
-        )?;
-        let describe = |lots: &[GiftLot]| -> Result<Vec<GiftDescription>, ExecutionError> {
-            lots.iter()
-                .map(|lot| {
-                    let item = state
-                        .installed
-                        .retained
-                        .items
-                        .get(&lot.definition_pin.id)
-                        .filter(|item| item.pin == lot.definition_pin)
-                        .ok_or(ExecutionError::Invariant)?;
-                    Ok(GiftDescription {
-                        name: item.named.name.clone(),
-                        description: item.description.clone().unwrap_or_default(),
-                    })
-                })
-                .collect()
-        };
         let descriptions = GiftDescriptions {
-            offered: describe(&offer.offered)?,
-            requested: describe(&offer.requested)?,
+            offered: describe_gift_lots(state, &offer.offered, &mut self._reservation)?,
+            requested: describe_gift_lots(state, &offer.requested, &mut self._reservation)?,
         };
         let mut offer = offer;
         let (kind, verb, code, message) = match op {
+            GiftOperation::Show => return Err(ExecutionError::Invariant),
             GiftOperation::Offer => ("item-offered", "offered", "offered", copy.proposed),
             GiftOperation::Counter => ("item-offered", "revised", "offered", copy.proposed),
             GiftOperation::Accept => (
@@ -694,14 +748,23 @@ impl CommandCursor {
 
         let target = target_id.clone();
         let owner = owner.to_owned();
+        let mut settlement = None;
         if op == GiftOperation::Offer {
             offer.id = core.physical().allocate("offer")?.id;
             core.add_gift(offer.clone())?;
+            core.record_gift_issuance(&offer)?;
         } else if op == GiftOperation::Counter {
             core.replace_gift(offer.clone())?;
+            core.record_gift_issuance(&offer)?;
         } else {
             if op == GiftOperation::Accept {
-                let Some(item) = core.transfer_handover_lots(&offer)? else {
+                // The existing command checkpoint funds the move records until
+                // both private events and the receipt have been staged.
+                let move_bytes = offer.lots().count().checked_mul(
+                    size_of::<String>() + 6 * crate::values::MAX_RECORD_ID_UNITS,
+                ).ok_or(ExecutionError::Capacity)?;
+                self.reserve(move_bytes)?;
+                let Some(moved) = core.transfer_handover_lots(&offer)? else {
                     self.gift_refusal(
                         "offer-lapsed",
                         if offer.requested.is_empty() {
@@ -712,24 +775,29 @@ impl CommandCursor {
                     )?;
                     return Ok(None);
                 };
-                accepted.item_id = Some(item);
+                accepted.item_id = moved.first().cloned();
+                settlement = Some(moved);
             }
             core.finish_gift(&offer.id)?;
         }
-        let counterpart_holds = self.gift_counterpart_notice
+        let counterpart_holds = op.ends() && self.gift_counterpart_notice
             && crate::handover::ReceivedGifts::from_player(core.state, &target, &self.budget)?
                 .contains_revision(&offer.id, offer.revision);
-        let observers = if op.proposes() || counterpart_holds {
+        if op == GiftOperation::Withdraw || op == GiftOperation::Accept || counterpart_holds {
+            core.end_gift_issuance(&offer.id)?;
+        }
+        let observers = if op.proposes() || op == GiftOperation::Accept || counterpart_holds {
             vec![target.clone(), owner.clone()]
         } else {
             vec![owner.clone()]
         };
-        self.gift_notice = Some(GiftNotice {
+        self.gift_notice = Some(GiftNotice::Offer {
             offer,
             kind,
             verb,
             observers,
             descriptions,
+            settlement,
         });
         self.outcome = Some(accepted);
         let event = core.stage_event(EventEmissionIntent {
@@ -752,13 +820,77 @@ impl CommandCursor {
         Ok(Some(event))
     }
 
-    /// Let a participant close the exact offer they still remember. The
-    /// record describes their own choice and does not discover the other
-    /// person's ending or alter anyone's stock.
-    fn end_received_gift(
+    fn apply_show(
         &mut self,
         core: &mut CoreMutation<'_>,
         preview: bool,
+    ) -> Result<Option<StagedOccurrence>, ExecutionError> {
+        let NativeCommand::Handover { envelope, target_id, gift } = &self.command else {
+            return Err(ExecutionError::Invariant);
+        };
+        let selections = gift.offered_items.as_deref().ok_or(ExecutionError::Invariant)?;
+        let _selection = self.budget.reserve(
+            gift.retained_text_bytes().checked_mul(6)
+                .and_then(|bytes| bytes.checked_add(4096))
+                .ok_or(ExecutionError::Capacity)?,
+        )?;
+        let mut offered = Vec::with_capacity(selections.len());
+        for selection in selections {
+            match prepare_shown_lot(core.state, &envelope.actor_id, selection) {
+                Ok(lot) => offered.push(lot),
+                Err((code, message)) => {
+                    self.gift_refusal(code, message)?;
+                    return Ok(None);
+                }
+            }
+        }
+        if preview {
+            self.outcome = Some(outcome(true, "available", copy.no_transfer));
+            self.phase = Phase::Done;
+            return Ok(None);
+        }
+        let source = envelope.actor_id.clone();
+        let target = target_id.clone();
+        let at = core.state.physical.header.sim_time;
+        let event = core.stage_event(EventEmissionIntent {
+            event_type: "item-shown".into(),
+            text: EmissionText::Narration(gift_narration(&source, copy.show_witness.into())),
+            audience: AudienceSelection::Physical,
+            source_id: Some(source.clone()),
+            target_id: Some(target.clone()),
+            data: None,
+            scope: EventScope::External,
+            origin: None,
+            exposure: None,
+        })?;
+        self.reserve(event.id.len() + _selection.bytes())?;
+        let mut observers = vec![source.clone()];
+        if self.gift_counterpart_notice {
+            observers.push(target.clone());
+        }
+        self.gift_notice = Some(GiftNotice::Show {
+            presentation: GiftPresentation {
+                id: event.id.clone(),
+                offerer_id: source,
+                recipient_id: target,
+                offered,
+                created_at: at,
+            },
+            observers,
+        });
+        self.outcome = Some(outcome(true, "items-shown", copy.shown));
+        self.event = Some(event.id.clone());
+        self.after_event = Phase::GiftPrivate;
+        Ok(Some(event))
+    }
+
+    /// Record an actor's own ending or knowledge that an attempted revision
+    /// is unusable. Neither outcome describes the counterpart's conduct.
+    fn finish_remembered_gift(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        preview: bool,
+        ends: bool,
     ) -> Result<Option<StagedOccurrence>, ExecutionError> {
         self.reserve(copy.own_ending_receipt.len() * 2 + 128)?;
         let NativeCommand::Handover {
@@ -774,31 +906,46 @@ impl CommandCursor {
                 let offer = &known.offer;
                 match gift.handover_operation {
                     GiftOperation::Withdraw => offer.offerer_id == *owner && offer.recipient_id == *target_id,
-                    GiftOperation::Decline => offer.recipient_id == *owner && offer.offerer_id == *target_id,
-                    GiftOperation::Accept | GiftOperation::Offer | GiftOperation::Counter => false,
+                    GiftOperation::Decline | GiftOperation::Accept =>
+                        offer.recipient_id == *owner && offer.offerer_id == *target_id,
+                    GiftOperation::Counter => offer.party(owner) && offer.party(target_id),
+                    _ => false,
                 }
             });
         let Some(remembered) = remembered else {
             self.gift_refusal("no-offer", copy.unavailable)?;
             return Ok(None);
         };
-        const KIND: &str = "offer-own-ending";
-        self.outcome = Some(outcome(true, KIND, copy.own_ending_receipt));
+        let (kind, code, message, messenger) = if ends {
+            ("offer-own-ending", "offer-own-ending", copy.own_ending_receipt,
+                GiftMessenger::OwnEnding { target: target_id })
+        } else {
+            ("offer-unavailable", "no-offer", copy.unavailable,
+                GiftMessenger::Unavailable { target: target_id })
+        };
+        self.outcome = Some(outcome(ends, code, message));
         if preview {
             self.phase = Phase::Done;
             return Ok(None);
+        }
+        if gift.handover_operation == GiftOperation::Withdraw
+            && core.state.physical.gifts.issued(owner, &remembered.offer.id,
+                remembered.offer.revision, core.state.physical.header.sim_time).is_some()
+        {
+            core.end_gift_issuance(&remembered.offer.id)?;
         }
         let event = stage_gift_notice(
             core,
             &remembered.offer,
             &remembered.descriptions,
             owner,
-            KIND,
-            GiftMessenger::OwnEnding { target: target_id },
+            kind,
+            messenger,
         )?;
         self.reserve(event.id.len())?;
         self.event = Some(event.id.clone());
         self.after_event = Phase::Tail;
+        self.refusal_evidence = !ends;
         Ok(Some(event))
     }
 
@@ -815,23 +962,24 @@ impl CommandCursor {
             return Err(ExecutionError::Invariant);
         };
         let notice = self.gift_notice.as_mut().ok_or(ExecutionError::Invariant)?;
-        let Some(observer) = notice.observers.pop() else {
+        let observers = match notice {
+            GiftNotice::Offer { observers, .. } | GiftNotice::Show { observers, .. } => observers,
+        };
+        let Some(observer) = observers.pop() else {
             self.gift_notice = None;
             self.phase = Phase::Tail;
             return Ok(None);
         };
-        let event = stage_gift_notice(
-            core,
-            &notice.offer,
-            &notice.descriptions,
-            &observer,
-            notice.kind,
-            GiftMessenger::Person {
-                source: &envelope.actor_id,
-                target: target_id,
-                verb: notice.verb,
-            },
-        )?;
+        let event = match notice {
+            GiftNotice::Offer { offer, descriptions, kind, verb, settlement, .. } => stage_gift_notice(
+                core, offer, descriptions, &observer, *kind, GiftMessenger::Person {
+                    source: &envelope.actor_id, target: target_id, verb: *verb,
+                    settlement: settlement.as_deref().map(|moved| (&envelope.id[..], moved)),
+                },
+            )?,
+            GiftNotice::Show { presentation, .. } =>
+                stage_shown_goods(core, presentation, &observer, &mut self._reservation)?,
+        };
         self.reserve(event.id.len())?;
         self.event = Some(event.id.clone());
         self.after_event = Phase::GiftPrivate;

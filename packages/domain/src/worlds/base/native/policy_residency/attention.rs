@@ -9,7 +9,6 @@ heap_record!(AccountRules {
     optional_events,
     routine_command_type,
     routine_running_events,
-    routine_commitment_events,
     routine_arrival_event,
     completed_code,
     cancelled_code,
@@ -22,7 +21,6 @@ heap_record!(AccountRules {
 });
 heap_record!(PrivacyOutcomes {
     source,
-    commitment,
     forgotten,
     correction_rejected,
     corrected

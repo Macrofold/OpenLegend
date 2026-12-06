@@ -1,18 +1,18 @@
 //! The one selected invocation binds through the existing command codec.
 //! This constructs transport, not a second physical or permission executor.
 use super::ActivityExecution;
+use super::frontier::SingleArgument;
 use crate::activity::LearnedLeaf;
-use crate::commands::{CooperationBinding, NativeCommand, PurposeBinding};
+use crate::commands::{NativeCommand, PurposeBinding};
 use crate::execution::ExecutionError;
 use crate::host::{ByteBudget, ByteReservation};
-use crate::records::SqlCell;
 use crate::simulation::SimulationState;
 use crate::text::JsText;
 use serde::Serialize;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct BoundMove<'a> {
+struct BoundInvoke<'a> {
     id: &'a str,
     actor_id: &'a str,
     #[serde(rename = "type")]
@@ -22,11 +22,8 @@ struct BoundMove<'a> {
     chosen_purpose: Option<&'a PurposeBinding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     human_initiated: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    combat_help_id: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cooperation: Option<&'a CooperationBinding>,
-    destination: &'a SqlCell,
+    #[serde(flatten)]
+    argument: SingleArgument<'a>,
 }
 
 pub(crate) fn bind_pending_invoke(
@@ -55,8 +52,8 @@ pub(crate) fn bind_pending_invoke(
         };
     }
     let invocation = execution.single_invoke()?;
-    let destination = invocation.movement_point(world)?;
-    let command = BoundMove {
+    let argument = invocation.argument(world)?;
+    let command = BoundInvoke {
         id,
         actor_id: actor,
         family: invocation.family,
@@ -66,9 +63,7 @@ pub(crate) fn bind_pending_invoke(
             .as_ref()
             .and_then(|r| r.chosen_purpose.as_ref()),
         human_initiated: execution.human_initiated,
-        combat_help_id: execution.combat_help_id.as_deref(),
-        cooperation: execution.cooperation.as_ref(),
-        destination,
+        argument,
     };
     // Source bindActivityCommand creates these exact fields in this order.
     // Decode only the new finite command, never the saved activity AST again.
@@ -93,7 +88,7 @@ pub(crate) fn bind_pending_invoke(
     )?;
     let command: NativeCommand =
         serde_json::from_str(&encoded).map_err(|_| ExecutionError::UnsupportedFamily)?;
-    if !matches!(command, NativeCommand::Move { .. }) {
+    if !argument.matches(&command) {
         return Err(ExecutionError::UnsupportedFamily);
     }
     drop(encoded);

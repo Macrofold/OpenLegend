@@ -97,10 +97,9 @@ enum Active {
         input: PlanEditInput,
     },
     Plan(PlanEditCursor),
-    Learned(RequestedActivityCursor),
+    RequestedActivity(RequestedActivityCursor),
     Control {
         cursor: PlanControlCursor,
-        discard: bool,
     },
     Invocation(InvocationCursor),
     Expression(ExpressionCursor),
@@ -125,7 +124,7 @@ pub(crate) struct ResponseCursor {
     candidate: CandidateKey,
     protected: bool,
     checkpoint: Option<CandidateCheckpoint>,
-    learned_child: Option<CandidateCheckpoint>,
+    activity_child: Option<CandidateCheckpoint>,
     canonical: Option<CanonicalJsonRequest>,
     source_check: Option<crate::capture::NpcSourcesCursor>,
     appraisal_creates: Option<AppraisalCreatesRequest>,
@@ -149,6 +148,8 @@ pub(crate) struct ResponseCursor {
     resolve_attempt: bool,
     reconsider_choice: bool,
     reconsiderable_refusal: bool,
+    review_walk: bool,
+    settle_review: bool,
     budget: ByteBudget,
     reservation: Option<ByteReservation>,
     working: Option<ByteReservation>,
@@ -162,6 +163,7 @@ impl ResponseCursor {
         candidate: CandidateKey,
         protected: bool,
         reconsider_choice: bool,
+        review_walk: bool,
         budget: &ByteBudget,
     ) -> Result<Self, CommandOperationError> {
         if !is_safe_record_id(id)
@@ -257,7 +259,7 @@ impl ResponseCursor {
             candidate,
             protected,
             checkpoint: Some(checkpoint),
-            learned_child: None,
+            activity_child: None,
             canonical,
             source_check,
             appraisal_creates,
@@ -281,6 +283,8 @@ impl ResponseCursor {
             resolve_attempt: false,
             reconsider_choice,
             reconsiderable_refusal: false,
+            review_walk,
+            settle_review: false,
             budget: budget.clone(),
             reservation: Some(reservation),
             working: None,
@@ -325,11 +329,11 @@ impl ResponseCursor {
             match active {
                 Active::Command(cursor) => cursor.abort(core)?,
                 Active::Choice { cursor, .. } => cursor.abort(core)?,
-                Active::Learned(cursor) => cursor.abort(core)?,
+                Active::RequestedActivity(cursor) => cursor.abort(core)?,
                 _ => {}
             }
         }
-        if let Some(child) = self.learned_child.take() {
+        if let Some(child) = self.activity_child.take() {
             core.journal.rollback_to(core.state, child)?;
         }
         if let Some(checkpoint) = self.checkpoint.take() {
@@ -360,6 +364,22 @@ impl ResponseCursor {
         core: &mut CoreMutation<'_>,
         result: ComponentResult,
     ) -> Result<(), ExecutionError> {
+        if result.outcome.ok
+            && let Some((id, _)) = self.bindings.native_guard()
+                .and_then(|guard| guard.single_review_goal.as_ref())
+            && let Some(op) = self.response.operation(self.index)
+        {
+            let bound_plan = op.kind == ResponseKind::Plan
+                && op.data.get("goalId").and_then(SqlCell::as_str) == Some(id.as_str())
+                && op.data.get("mode").and_then(SqlCell::as_str) != Some("cancel")
+                && op.data.get("steps").and_then(SqlCell::as_array).is_some_and(|steps| {
+                    steps.iter().any(|step| step.get("reasons").is_none_or(|reasons| {
+                        reasons.is_null() || reasons.get("goalIds").and_then(SqlCell::as_array)
+                            .is_some_and(|goals| goals.iter().any(|goal| goal.as_str() == Some(id.as_str())))
+                    }))
+                });
+            self.settle_review |= bound_plan || self.review_walk && op.kind == ResponseKind::Act;
+        }
         if self.resolve_attempt && result.outcome.ok {
             let op = self
                 .response
@@ -429,7 +449,6 @@ impl ResponseCursor {
     ) -> Result<Progress, CommandOperationError> {
         if changed {
             core.reconcile_coaching()?;
-            crate::experience::advance_commitments(core, &self.events, &self.budget)?;
             core.state.physical.header.native_interval = None;
             core.state.physical.header.sequence = core
                 .state
@@ -700,11 +719,11 @@ impl ResponseCursor {
                     self.active = Some(Active::Plan(PlanEditCursor::new(input, &self.budget)?));
                 }
             }
-            ActionIntent::Learned { input, _funding } => {
+            ActionIntent::RequestedActivity { input, _funding } => {
                 let binding = Self::binding(core, self.candidate)?;
                 let cursor = RequestedActivityCursor::new(input, binding, &self.budget)?;
-                self.learned_child = Some(core.journal.checkpoint(core.state)?);
-                self.active = Some(Active::Learned(cursor));
+                self.activity_child = Some(core.journal.checkpoint(core.state)?);
+                self.active = Some(Active::RequestedActivity(cursor));
             }
             ActionIntent::CancelPlan => {
                 self.active = Some(Active::Control {
@@ -713,7 +732,6 @@ impl ResponseCursor {
                         PlanControlKind::Cancel { summarize: true },
                         &self.budget,
                     )?,
-                    discard: false,
                 })
             }
             ActionIntent::Invoke => {
@@ -986,6 +1004,14 @@ impl ResponseCursor {
     }
 
     fn finish(&mut self, core: &mut CoreMutation<'_>) -> Result<Progress, CommandOperationError> {
+        // A response's own deferred cleanup cannot stale a later explicit
+        // edit in that same response. A new goal revision owns its own cues.
+        if self.settle_review
+            && let Some((id, revision)) = self.bindings.native_guard()
+                .and_then(|guard| guard.single_review_goal.as_ref())
+        {
+            crate::plans::settle_goal_review(core, self.bindings.actor_id(), id, *revision, &self.budget)?;
+        }
         let accepted = self.components.values().filter(|o| o.ok).count();
         let rejected = self.components.len() - accepted;
         let result = if self.components.is_empty() {
@@ -1142,7 +1168,7 @@ impl ResponseCursor {
                     .or_else(|| match self.active.as_ref()? {
                         Active::Choice { cursor, .. } => cursor.geometry_request(),
                         Active::Invocation(cursor) => cursor.geometry_request(),
-                        Active::Learned(cursor) => cursor.geometry_request(),
+                        Active::RequestedActivity(cursor) => cursor.geometry_request(),
                         Active::Expression(cursor) => cursor.geometry_request(),
                         _ => None,
                     })
@@ -1156,7 +1182,7 @@ impl ResponseCursor {
                         Some(Active::Choice { cursor, .. }) => {
                             cursor.display_cursor().ok_or(ExecutionError::Invariant)?
                         }
-                        Some(Active::Learned(cursor)) => {
+                        Some(Active::RequestedActivity(cursor)) => {
                             cursor.display_cursor().ok_or(ExecutionError::Invariant)?
                         }
                         _ => return Err(ExecutionError::Invariant.into()),
@@ -1351,6 +1377,8 @@ impl ResponseCursor {
                         .and_then(|choice| choice.handover.as_ref())
                         .and_then(crate::handover::NpcHandover::trade_evidence)
                         .cloned();
+                    let directions_admitted = self.response.operation(self.index)
+                        .is_some_and(|operation| operation.kind == ResponseKind::Talk);
                     let cursor = CommandCursor::new(
                         command,
                         body,
@@ -1363,7 +1391,7 @@ impl ResponseCursor {
                         },
                         Self::binding(core, self.candidate)?,
                         &self.budget,
-                    )?;
+                    )?.with_admitted_directions(directions_admitted);
                     self.active = Some(Active::Command(CommandOperation::from_cursor(
                         core,
                         cursor,
@@ -1475,6 +1503,8 @@ impl ResponseCursor {
                                         mode: crate::plans::PlanMode::Enqueue,
                                         expected_revision: 0,
                                         goal_id: None,
+                                        step_reasons: None,
+                                        item_inputs: None,
                                         watch: None,
                                     };
                                     let input = std::mem::replace(input, placeholder);
@@ -1495,7 +1525,7 @@ impl ResponseCursor {
                             });
                         }
                     }
-                    Active::Learned(cursor) => {
+                    Active::RequestedActivity(cursor) => {
                         let mut reply = match answer.take() {
                             Some(ResponseAnswer::Geometry(value)) => {
                                 Some(RequestedActivityAnswer::Geometry(value))
@@ -1540,14 +1570,14 @@ impl ResponseCursor {
                                         let outcome = outcome.clone();
                                         core.journal.rollback_to(
                                             core.state,
-                                            self.learned_child
+                                            self.activity_child
                                                 .take()
                                                 .ok_or(ExecutionError::Invariant)?,
                                         )?;
                                         ComponentResult { outcome, storage }
                                     } else {
                                         let child = self
-                                            .learned_child
+                                            .activity_child
                                             .take()
                                             .ok_or(ExecutionError::Invariant)?;
                                         core.journal.keep(core.state, child)?;
@@ -1600,7 +1630,7 @@ impl ResponseCursor {
                             }
                         }
                     }
-                    Active::Control { cursor, discard } => {
+                    Active::Control { cursor } => {
                         if answer.is_some() {
                             return Err(ExecutionError::InvalidCheckpoint.into());
                         }
@@ -1630,15 +1660,6 @@ impl ResponseCursor {
                                                 storage,
                                             },
                                         )?;
-                                    } else if !*discard {
-                                        self.active = Some(Active::Control {
-                                            cursor: PlanControlCursor::new(
-                                                self.bindings.actor_id(),
-                                                PlanControlKind::DiscardSuspended,
-                                                &self.budget,
-                                            )?,
-                                            discard: true,
-                                        });
                                     } else {
                                         let result=self.result(true,"cancelled","Future dispatch cancelled; goals and spent resources retained.")?;
                                         self.store(core, result)?;
@@ -1689,7 +1710,10 @@ impl ResponseCursor {
                                         } else {
                                             self.begin_intent(
                                                 core,
-                                                ActionIntent::Learned { input, _funding },
+                                                ActionIntent::RequestedActivity {
+                                                    input,
+                                                    _funding,
+                                                },
                                             )?;
                                         }
                                     }
@@ -1847,13 +1871,9 @@ impl ResponseCursor {
                     let thought = actions::decode::<Thought>(op.data)?;
                     let result = remember_thought(
                         core,
-                        self.bindings.actor_id(),
                         &self.id,
                         &thought,
-                        &self.bindings.input.entity_ids,
-                        self.bindings
-                            .native_guard()
-                            .map(|native| native.thought_references.as_ref()),
+                        &self.bindings,
                         &self.budget,
                     )?;
                     self.store(core, ComponentResult::from_parts(result.into_parts()))?;
@@ -1873,27 +1893,51 @@ impl ResponseCursor {
                             "Player intentions require explicit player input.",
                         )?
                     } else {
+                        let offered = |id: &str| self.bindings.goal_target_current(core.state, id);
                         let goal = actions::goal_ref(
                             op.data.get("goalId").ok_or(ExecutionError::Invariant)?,
                             op.requires_accepted,
                             &self.components,
+                            offered,
                         );
-                        let parent = actions::goal_ref(
-                            op.data.get("parentId").ok_or(ExecutionError::Invariant)?,
-                            op.requires_accepted,
-                            &self.components,
-                        );
+                        let parent = op.data.get("parentId").map_or(Some(None), |value| {
+                            actions::goal_ref(value, op.requires_accepted, &self.components, offered).map(Some)
+                        });
                         if let Some((goal, parent)) = goal.zip(parent) {
                             let mut change: crate::plans::GoalChange = actions::decode(op.data)?;
                             change.goal_id = goal;
                             change.parent_id = parent;
+                            let unoffered_cue = change.observed_cue.as_ref().and_then(Option::as_ref)
+                                .is_some_and(|cue| !self.bindings.cue_was_offered(core.state, cue));
+                            let inherited = self.bindings.uncited_goal_evidence(&change, &self.budget)?;
+                            let support = change.basis.as_deref().and_then(|alias| {
+                                self.bindings.native_guard()?.thought_references.get(alias)?
+                                    .support.as_ref().map(|support| support.sources.as_slice())
+                            }).or_else(|| inherited.as_ref().map(|(evidence, _)| evidence.as_slice()));
+                            let walking_seconds = self.bindings.timing_walk(core.state, change.timing.as_ref());
+                            let promotion = change.from_thought.as_deref().and_then(|id| {
+                                self.bindings.native_guard()?.thought_targets.iter()
+                                    .find(|(target, _, _, _)| target == id)
+                                    .map(|(_, revision, timer, observed)| (revision.as_str(), *timer, *observed))
+                            });
                             ComponentResult::from_parts(
-                                crate::plans::change_goal(
+                                crate::plans::change_with_support(
                                     core,
                                     self.bindings.actor_id(),
                                     &change,
                                     &format!("{}:{}", self.id, op.local_id),
                                     "actor",
+                                    crate::plans::GoalGrounding {
+                                        sources: support,
+                                        considered_at: self.bindings.native_guard().map(|guard| guard.decision_at),
+                                        reviewed_at: self.bindings.goal_reviewed_at(&change),
+                                        cue_unavailable: unoffered_cue,
+                                        condition_origin: change.observed_cue.as_ref().and_then(Option::as_ref)
+                                            .and_then(|cue| self.bindings.condition_origin(cue.condition_id()?)),
+                                        timing_offer: self.bindings.timing_offer(change.timing.as_ref()),
+                                        walking_seconds,
+                                        promotion,
+                                    },
                                     &self.budget,
                                 )?
                                 .into_parts(),

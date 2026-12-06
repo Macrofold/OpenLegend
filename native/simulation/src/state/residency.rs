@@ -64,7 +64,9 @@ impl EntityMetadata {
             values: status::ValueStorage::new(entity, budget)?,
             authored: {
                 let bytes = authored::bytes(entity).ok_or(ExecutionError::Capacity)?;
-                if entity.actor.is_some() {
+                // Assembly topology can grow in the same candidate that installs
+                // its root. Immutable records stay pinned until settlement.
+                if entity.actor.is_some() || entity.assembly.is_some() {
                     budget.reserve_backing(bytes)?
                 } else {
                     budget.reserve_record(bytes)?
@@ -175,6 +177,7 @@ fn operational_bytes(entity: &Entity) -> Result<usize, ExecutionError> {
                 .capacity()
                 .checked_add(actor.inventory_inspection.heap_bytes()?)?
                 .checked_add(actor.pending_death.heap_bytes()?)?
+                .checked_add(actor.nourishment.heap_bytes()?)?
                 .checked_add(actor.final_blow_approvals.heap_bytes()?)?
                 .checked_add(actor.attack_mode_notice.heap_bytes()?)?
                 .checked_add(actor.encounters.heap_bytes()?)

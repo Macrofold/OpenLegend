@@ -2,6 +2,32 @@
 //! neither searches a later active action nor manufactures personal evidence.
 use super::*;
 impl ActivityJournal {
+    pub(crate) fn record_monitor_sighting(
+        &mut self,
+        state: &mut ActivityState,
+        actor: &str,
+        action_id: &str,
+        sighting: crate::plans::visual_monitor::MonitorSighting,
+    ) -> Result<(), ActivityError> {
+        let entry = state.occurrence_for(actor, action_id)?.ok_or(ActivityError::InvalidStructure)?;
+        if !matches!(entry.command, NativeCommand::Monitor { .. })
+            || entry.status != ActivityStatus::Running
+            || entry.monitor_sighting.is_some()
+            || !sighting.valid_for(actor, entry.at, None)
+        {
+            return Err(ActivityError::InvalidStructure);
+        }
+        self.reserve(sighting.heap_bytes().and_then(|n| n.checked_add(size_of_val(&sighting)))
+            .ok_or(ActivityError::Capacity)? + entry.id.len())?;
+        let id = entry.id.clone();
+        self.record_before(state, actor, &id)?;
+        state.collections.get_mut(actor)
+            .and_then(|owner| owner.records.get_mut(&id))
+            .ok_or(ActivityError::InvalidStructure)?
+            .occurrence.monitor_sighting = Some(Box::new(sighting));
+        self.settle_record(state, actor, &id)
+    }
+
     pub(crate) fn link_event(
         &mut self,
         state: &mut ActivityState,

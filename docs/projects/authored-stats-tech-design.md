@@ -1,8 +1,8 @@
 # Authored stats — scoped sling competence technical design
 
-| Status      | Current progress                                                                                                                              | Last updated |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Sling practice and initial coaching are delivered; delayed-flight coaching observation, human appreciation and broader stat work remain open. | 2026-10-16   |
+| Status      | Current progress                                                                                                                                      | Last updated |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Initial practice and coaching are delivered, with independent lesson choices, outcome verification, player appreciation and broader stats still open. | 2026-12-03   |
 
 **Alignment updated:** 2026-10-14T08:14:37Z.
 
@@ -32,9 +32,9 @@ Safe clearance uses current geometry plus living bodies along the firing segment
 
 ## Voluntary finite coaching
 
-The learner's request identifies a coach and the exact installed competence revision. The coach's own accept/decline command supplies the second consent. A request schedules no shot, speech or future attendance. Each participant can occupy at most one unfinished episode. Public refusal text does not reveal the coach's private value or progress.
+Use [ordinary conversation and chosen feedback](../technical/goals-and-intentions/social.md#instruction-that-actually-consumes-two-peoples-time). The delivered invitation and reply identify the pair and competence revision before observation. Remove that prerequisite. Preserve exact identities, the installed competence revision and one active feedback activity per participant. Refusal reveals no private progress.
 
-The accepted episode requires the coach to perceive the learner's action and its visible result through the current observation owner. A remembered story, prior shot or fixture assertion is insufficient. **Current integration gap:** the release bridge calls `observeCoachedRelease` before projectile contact, stores release support and enables feedback immediately. Feedback admission/completion validates that support and the participants, but does not establish the coach's later observation of the projectile outcome. The installed observation message therefore claims a result too early. [PC04](../maintainers/practical-competence.md#pc04--voluntary-coaching) owns reconciliation with the delayed outcome; the October 6 direct-outcome qualification cannot close it.
+The coach must observe the qualifying action and its actual result. Preserve that evidence through the ordinary observation owner. [PC04](../maintainers/practical-competence.md#pc04--voluntary-coaching) distinguishes earlier TypeScript timing from the Rust path and tracks remaining verification.
 
 After the required observation, each participant separately selects feedback. The first selection is explicit cancellable waiting for the other person's choice; no unchosen activity is queued. Both feedback actions belong to one native-work allocation, and its validator checks their episode, participant and pinned-rule ownership on save/reopen. Once both choose, both occupy the feedback activity for its authored duration. Completion rechecks participation, observation support, communication/reach and practiced coach eligibility. Replacement, withdrawal, departure or loss of requirements ends the episode without completed coaching credit; released shots survive.
 
@@ -50,7 +50,7 @@ Progress storage is bounded by the installed finite thresholds. Active episodes 
 
 1. Install the world-authored definition, derived typed state, exact mechanism recognition and correction hook; validate starting support and current-format state.
 2. Integrate ordinary-hunt release evidence and later-shot accuracy; add the actual inert target, pure action admission and finish-or-cancel practice lifecycle.
-3. Integrate finite request/accept/decline/withdraw and separately chosen feedback, event-time observation, interruption and completion.
+3. Verify independent observation, separate choices to give or receive feedback, withdrawal, interruption and completion.
 4. Connect server admission, private projection, action catalogue, NPC context and existing character/action UI; retain recipe teaching and learned activities under their current owners.
 5. Exercise a disposable native scenario through downstream callers: ordinary beginner hunting; six independent releases; three plus completed coaching; missing/declining coach; interrupted feedback; mixed hunts/practice; blocked release; repeated requests; different tools/unsupported bows; correction with and without independent support; save during windup/feedback and reopening. Compare exact projectiles, random state and material results.
 6. Obtain separate live NPC choice evidence through ordinary cognition, including a sensible refusal/alternative; record costs and uncertainty. Fixtures establish accounting/lifecycle only. Inspect UI interaction and relevant failure states. Run changed-file formatting, TypeScript and build checks plus selected existing native checks.

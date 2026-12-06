@@ -106,7 +106,7 @@ impl Worktree<'_> {
         reply: &OwnedWorkspaceReply,
     ) -> Result<(T, openlegend_simulation::host::ByteReservation), CallFailure> {
         if !(200..300).contains(&reply.status) {
-            return Err(CallFailure::Refused(reply.status));
+            return Err(CallFailure::Refused(Some(reply.status)));
         }
         let source = std::str::from_utf8(&reply.bytes).map_err(|_| CallFailure::Invalid)?;
         let bytes = json_tree_allocation_bound(source).ok_or(CallFailure::Invalid)?;
@@ -265,7 +265,7 @@ impl Worktree<'_> {
         };
         if (400..500).contains(&reply.status) {
             self.clear_pending(binding).await?;
-            return Err(CallFailure::Refused(reply.status));
+            return Err(CallFailure::Refused(Some(reply.status)));
         }
         let (accepted, _storage): (FileOperation, _) = self.decode(&reply)?;
         if accepted.id.is_empty() || accepted.id.len() > 256 {

@@ -137,11 +137,13 @@ heap_record!(AttributeComparison {
     unit,
     rounding
 });
+heap_record!(ConditionCue { id, name });
 heap_record!(AttributeView {
     body_health,
     change_feedback,
     meaning,
     condition,
+    condition_cue_override,
     id,
     version,
     name,

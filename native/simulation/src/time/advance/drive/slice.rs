@@ -477,7 +477,7 @@ impl AdvanceCursor {
             .ok_or_else(invalid)?
             .working
             .iter()
-            .any(|(handle, id)| {
+            .any(|(handle, work)| {
                 core.state
                     .physical
                     .entities
@@ -485,9 +485,9 @@ impl AdvanceCursor {
                     .and_then(|entity| entity.actor.as_ref())
                     .and_then(|actor| actor.action.as_ref())
                     .is_some_and(|action| {
-                        action.id == *id
+                        action.id == work.id
                             && action.kind != "status-effect"
-                            && action.remaining_seconds <= self.seconds + epsilon
+                            && action.remaining_seconds <= self.seconds * work.rate + epsilon
                     })
             });
         let mechanics = self.mechanics.as_ref().ok_or_else(invalid)?;
@@ -543,7 +543,6 @@ impl AdvanceCursor {
                 ends_at: mechanics.ends_at,
             });
         core.reconcile_coaching()?;
-        advance_commitments(core, self.events(), budget)?;
         core.sync_sensory_changes()?;
         if events != self.event_count()
             || core

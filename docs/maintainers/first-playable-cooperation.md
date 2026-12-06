@@ -1,14 +1,16 @@
 # First-playable people and cooperation — implementation work
 
-**Status: runtime connected; integrated, independent-character and player qualification open, 2026-10-19.** The [feature specification](../projects/first-playable-cooperation-feature-spec.md), [technical design](../projects/first-playable-cooperation-tech-design.md), [authored people](../worlds/base/first-playable-people.md) and [limits](../limits/first-playable-cooperation.md) define this scope. [FPV](first-playable-validation.md) coordinates the complete game; [CE](character-experience.md) retains ordinary-life and independent-character quality. This tracker owns only new cooperation/cast work and must not duplicate SPK/CTR/SH/AC's existing tasks.
-
-Parent design coverage: DG02/DG06 and [ND10](needs-design.md#nd10--persistent-groups-shared-ownership-and-in-world-institutions). ND09 commerce, ND04 personality development and full institutions remain broader work, not hidden prerequisites. Design is settled for this first-playable slice; an unchecked task means delivery/evidence remains, not permission to script a successful interaction.
+The [four residents and their opportunities](../projects/first-playable-cooperation-feature-spec.md) use [personal goals and cooperation](../features/goals-and-intentions/README.md). Delivery, independent behavior and player acceptance remain open. This covers the first-playable part of DG02, DG06 and [ND10](needs-design.md#nd10--persistent-groups-shared-ownership-and-in-world-institutions). Wider commerce, institutions and personality development have separate owners.
 
 ## Dependency order and handoff contract
 
-CP01 and CP02 establish the authored data and exact consent. CP03 provides the shared independent-work binding before CP04–CP06 connect specific activities. CP07 can proceed after CP02 through existing combat/cancellation owners. CP08 integrates the user/agent surfaces as each slice becomes available. CP09 protects lifecycle/privacy/performance; CP10 qualifies complete independent behavior and player value after dependencies pass. Keep immediate authority, privacy, saving and committed-effect checks; consolidate wider qualification after connected implementation stabilizes.
+**Implementation and qualification in progress.** Follow the [implementation order](../technical/goals-and-intentions/README.md#implementation-order). Separate Trade before deleting shared readers. Start AG14 personal decisions independently and coordinate with BW17 on replacing promise recognition. Carry each change through CP08 controls and CP09 continuation before relying on it in CP10.
 
-At coherent delivery checkpoints, update implemented work, actual evidence and remaining limits in these checks and their project status tables. Existing accurate CE/SPK/CTR/SH tasks remain open until their own evidence passes. No generated traces, private saves, provider keys or fabricated successful dialogue are committed as verification.
+Use the CP01 cast and [personal intentions](agent-agency.md#ag14--personal-intentions-and-remembering-to-act) in the activities below. Check disclosure, control, saved work and actual transfers as each activity becomes playable. CP09 covers wider privacy, continuity and cost. CP10 connects independent behavior and player value to [character experience](character-experience.md) and [whole-game acceptance](first-playable-validation.md).
+
+The earlier formal invitations and compacts provide evidence about individual actions. Their shared status, enrollment and cancellation rules no longer define ordinary cooperation. Immediate item exchanges still require exact consent. Where a structured offer remains available, verify that both participants can review the actual proposed terms and expiry before accepting a change.
+
+Keep delivery, evidence and remaining limits current here and in the project status tables. Related speech, character, conflict and shelter checks need their own evidence. Keep private saves, credentials and generated traces out of Git. Never supply invented dialogue as evidence.
 
 ## CP01 — Preserve and author four distinct people
 
@@ -32,216 +34,127 @@ native checks do not close those gates.
 
 ## CP02 — Exact local proposals and shared offer admission
 
-**Owners:** `outings.ts`/`outing-index.ts`, current handover offer admission, installed social policy, authenticated command transport and receipts. **Dependencies:** CP01's profile definitions; existing SPK/recognition and account/control boundaries. **Design:** [consent](../projects/first-playable-cooperation-tech-design.md#exact-consent-and-cancellation), [CPL02/CPL04](../limits/first-playable-cooperation.md#cpl02--pending-offers-and-finite-deadlines).
+- [ ] Separate [handover](../technical/goals-and-intentions/exchange.md) from mixed social policy, evidence and views. Coordinate selected-world rules and storage with [BW20](base-world.md#bw20--consent-aware-handover). Support independent bids, final packing, private outcomes for both parties and recovery. Check player and NPC decline and withdrawal after separation. Cover retained gifts, counters, both sides of the first disclosure and stale authority. Check two-sided Agree, changed rows and the advisory value difference when a world supplies comparable prices.
 
-- [x] Implement the finite typed guide/help/hunt terms, pending state, exact replies and receipt recovery; proposals require actual local reception and grant no work, custody or other actor's acceptance.
-- [x] Use one authored 7,200-game-second offer lifetime for the selected first-playable gift/barter/travel/help/compact families. Preserve deliberately different installed world profiles; remove duplicated numeric fallbacks in consumers.
-- [x] Enforce shared outgoing/incoming pending admission and one live pair/kind before allocation/evidence/provider work. Return neutral inbox-capacity failures; no queue/eviction.
-- [x] Implement revision-bound counterproposals, accepted-term replacement and expiry with truthful causes. Pending amendment expiry/refusal leaves previously accepted terms/work intact.
-- [ ] Verify identical receipt replay, conflicting replay, changed terms/item/life, hidden references, local reception loss, expiry versus deliberate refusal, alternate world defaults and existing travel/trade regressions.
+- [ ] Compare a [spoken proposal](../features/goals-and-intentions/cooperation.md), answer and revision that each participant clearly hears, partly hears or misses. Preserve each person's understanding through later conversation, travel and refusal. A private change must stay private until someone learns of it.
+- [ ] Let players and NPCs [show goods](../features/goals-and-intentions/property-and-exchange.md#agreeing-to-the-exact-exchange) without offering a gift. Start with strangers. Let both review exact terms for gifts and barter. Require fresh assent to changes. Distinguish expiry from refusal. Check changed goods or participants, hidden references, lost contact, different world defaults, and matching versus conflicting retries. An invalid transfer must leave stock, work and costs unchanged.
 
-**Exit:** commands from players and NPCs can offer/review/accept/decline exact current terms, and every refused attempt preserves costs/work/stock. Existing outgoing cap alone is not sufficient.
+The [earlier formal offers](../projects/first-playable-cooperation-tech-design.md#exact-consent-and-cancellation) in `outings.ts` and `outing-index.ts` shared [deadlines and inbox admission](../limits/first-playable-cooperation.md#cpl02--pending-offers-and-finite-deadlines) with gifts, travel and combat help. The installed profile supplied the lifetime once across activities, with neutral refusals at capacity. Controlled checks covered exact replies, amendments, preserved work on refusal or expiry, clock display without renewal, and permission withdrawal while paused. Native checks, PostgreSQL restoration and browser controls covered shared admission without paid calls. The separate native identity-index checks did not establish PostgreSQL identity coverage.
 
-Shared installed pending lifetimes and outgoing/incoming admission are connected
-for existing gift, travel and combat-help offers. Native cross-family admission,
-current PostgreSQL restoration and production browser checks pass with zero paid
-calls. Timed controls use the current public clock without renewing reviewed
-terms; paused construction-permission withdrawal works through ordinary controls.
-Guide, preparation, carrying, construction help, hunting and compacts now connect
-exact proposals, independent chosen work, amendments and finite endings. Gifts
-and older travel/help controls read personally received terms instead of live
-membership; unseen withdrawal cannot disclose the other person's current choice.
-Received item descriptions survive definition changes; source forgetting or
-correction removes derived trade knowledge. Gift privacy and actual basket
-custody/current PostgreSQL pass; changed travel, combined controls and lifecycle
-qualification remain open before CP08/CP09 close. Artificial separated
-identity-index checks are native-only evidence, not PostgreSQL identity coverage.
+Current native checks cover exact revised consent, reciprocal custody, receipt recovery, paused withdrawal and showing the exact quantity during work that blocks transfer. [Trade authority](../verification/personal-intentions.md#trade-authority) · [Held-stock comparison](../verification/personal-intentions.md#showing-stock-in-use)
+
+The NPC menu can Show beside a full pending offer without changing its terms or custody. Lost reach still prevents presentation. An NPC can revise its own reciprocal offer using a valid original disclosure outside the ordinary suggestions. A newer disclosure that no longer covers the requested quantity removes the revision choice. [Signed NPC Trade comparisons](../verification/personal-intentions.md#scripted-npc-trade-choices)
+
+The player Trade entry and Inventory recipient picker use permitted living contacts. The contact panel can Show held stock. The Inventory shortcut for choosing a recipient still starts from a transferable quantity.
+
+Earlier gift, travel and help views used personally received terms. CP09 must check whether an unseen withdrawal can still be inferred from a disappearing entry or a delayed view. Received item descriptions survived definition changes, and correcting or forgetting a source removed the corresponding Trade knowledge. Actual basket custody and gift privacy passed PostgreSQL checks. Combined controls and continuation remain under CP08–09.
 
 ## CP03 — Independent chosen work and truthful endings
 
-**Owners:** current goals/plans, activity execution, action occurrences, outings and participation. **Dependencies:** CP02 and the existing prospective-action/CTR busy-context work. **Design:** [finite episodes](../projects/first-playable-cooperation-tech-design.md#finite-episode-record-and-commands).
+- [ ] Move useful participation into [ordinary work](../technical/goals-and-intentions/social.md). With AG14, preserve separate reasons for continuing, voluntary starts, stops and real joint participation. As each family moves, remove its shared gates, lifecycle, commands and authoring inputs through the last consumer. Keep practical instruction with PC04.
 
-- [x] Bind accepted cooperative purpose to each actor's independently selected work, with exactly owned goal/plan/activity references. Accepting starts no walk, attack, gathering or preparation.
-- [x] Offer continue/interrupt/replace/separate-work choices with their real consequences and ordinary current prerequisites; unrelated conversation changes cannot invalidate physical purpose.
-- [x] Close on exact conclusion/completion/deadline/withdrawal/unavailability causes. Cancel only still-owned unfinished work and unspent claims; preserve completed materials, recovery and released effects.
-- [x] Atomically detach any irreversible still-active phase from live episode ownership before deleting the terminal agreement; preserve its ordinary physical owner and historical attribution. Save/restore before it finishes must retain no dangling consent dependency or future agreed step.
-- [x] Permit exact own decline/leave during deliberate manual pause while preserving maintenance/storage/absence/control holds. Exercise ending after current work has already finished or stopped.
-- [ ] Verify a participant changing priorities, finishing a partial phase, dying or departing, and a genuinely independent activity surviving cleanup. Record one personal experience per source, not a duplicate plan narrative.
+- [ ] Follow a change of priority, partial completion, departure and death through ongoing work. Explain the effects before a person chooses to stop. Verify that a person can continue, interrupt, replace or leave work as circumstances permit. Preserve independent activities, spent materials, recovery and consequences already in motion. A change in someone else's plans cannot cancel work remotely. Unrelated conversation cannot invalidate ongoing work.
+- [ ] Repeat across different activities. Resume after saving during an irreversible step. Check what each person learns, with one personal account per source. Preserve control and storage restrictions during pause and return.
 
-**Exit:** a purpose can influence ordinary choices and end safely without compelling either actor or corrupting another owner's ongoing work.
+The [earlier formal activities](../projects/first-playable-cooperation-tech-design.md#finite-episode-record-and-commands) linked consent to particular steps. Acceptance started no work. Native checks covered guiding, individual arrival, unseen withdrawal, refusal of a change and a shorter deadline. Two separately chosen crafts supplied a two-item request.
 
-Native guide and preparation checks pass actual selected work, individual arrival,
-unseen withdrawal, amendment refusal and an alternate short deadline. PostgreSQL
-preserves exact current terms and personal evidence. Two separately chosen crafts
-complete a two-item request from actual output records. Withdrawal after materials
-are spent detaches the continuing craft; PostgreSQL restoration finishes it without
-reviving consent. These are controlled software checks, not independent willingness.
-Mixed queued work, committed crafting beside independent travel, suspended work, manual-pause withdrawal and idle accepted save/reopen now pass. Cancelled cooperative steps remain cancelled while the remaining independent work reaches a terminal list; a fresh queued list does not retain the ended steps. The actual work projection and PostgreSQL consequences agree. Death before work and after material debit, plus own ending after completed/stopped work, also pass complete PostgreSQL continuation without unearned output or revived work. Wider activity-family, personal-record deduplication and independent-choice qualification remains open; CP03 is not closed. See the [grouped lifecycle evidence](../verification/first-playable-world/2026/2026-10-24-control-and-recovery-review.md#mixed-cooperative-work-and-idle-restoration--october-20).
+[Controlled continuation](../verification/first-playable-world/2026/2026-10-24-control-and-recovery-review.md#mixed-cooperative-work-and-idle-restoration--october-20) preserved terms, evidence and independent queued, paused or active work in PostgreSQL. Withdrawal after spending materials let the craft finish. Unwanted steps stayed cancelled. The checks included manual-pause withdrawal under control, maintenance, storage and presence restrictions, reopening an idle agreement, ending after work stopped and death before or after material use. The displayed results matched storage, without extra goods or revived work.
+
+A signed native cooking plan reopened after using a raw ingredient, finished one meal and ate that exact new portion. The older meal remained in stock and the independent walk continued. A separate comparison showed that replacing an NPC's chosen walk brings the exact cancellation into a fresh decision without replaying the original reminder. [Independent work evidence](../verification/personal-intentions.md#work-with-more-than-one-reason) · [Replacement comparison](../verification/personal-intentions.md#continuing-useful-work-after-a-new-sighting)
 
 ## CP04 — Grounded guidance and practical preparation
 
-**Owners:** selected guide/help families, known-place/knowledge, existing recipe manufacture and action-result owner. **Dependencies:** CP03, survival resources/known methods. **Design:** [help/guides](../projects/first-playable-cooperation-tech-design.md#help-guides-and-hunts).
+- [ ] Make directions, choosing a destination, following, waiting and searching usable independently of paired travel. Bind received clues to the observer and allow correction. Check [remembered travel](../technical/goals-and-intentions/social.md#travel-guidance-and-finding-one-another) with a marker moved unseen.
 
-- [x] Offer only a personally known fixed place or supported known recipe/quantity. Mark remembered place/stock uncertainty and preserve attributed guidance rather than fabricate a witnessed discovery.
-- [x] Connect guiding to separately chosen native movement, real body routes and actual individual arrivals; separation grants no hidden companion/target coordinates.
-- [x] Count actual selected-purpose committed outputs in the declared unit for preparation completion; preserve multi-output side products and truthful partial results. Saying “done” cannot complete a task.
-- [x] Keep method advice in ordinary speech and exact method-record learning; a conversation is not implicit recipe installation.
-- [ ] Qualify useful guide arrival and actual preparation, plus a lost guide, blocked route, unknown method, unavailable stock and changed definition. Compare the whole operation with walking/making alone.
+- [ ] Follow a spoken request through independent guidance and useful preparation. Compare what was asked, what the helper understood, what actually happened and what each person thought was enough.
+- [ ] Check useful arrival and preparation, a lost guide, blocked route, unknown method, unavailable stock and changed definition. Compare the full effort and result with walking or making alone. Include an unfamiliar request. Keep advice distinct from learning through an actual method record.
 
-**Exit:** someone can provide useful guidance or actually prepare a selected result, with valid stopping and failure. No new generalized teaching system or arbitrary prose executor is required.
+The [earlier structured activities](../projects/first-playable-cooperation-tech-design.md#help-guides-and-hunts) used personally known places and recipes. They distinguished remembered places from present conditions, advice from learning, and separate walks and arrivals from hidden tracking. Preparation counted actual outputs in the requested unit, including partial results, and preserved side products.
+
+Two signed players confirmed exact spoken directions, stale-source refusal and a separate received place. A matched walk still reached the spoken point after the marker was removed unseen. Only the traveler who found the marker there learned it firsthand. A follower stopped on losing sight and retained the last sighting through two different unseen turns. Travel after a marker is relocated, independent guidance and choosing how to find the guide again remain open. [Spoken directions](../verification/personal-intentions.md#spoken-directions)
 
 ## CP05 — Carrying and camp contribution through exact custody
 
-**Owners:** handover, item placement, ordinary transport, camp phase/grant/assembly owner. **Dependencies:** CP03, existing gift/barter, camp construction SH delivery. **Design:** [help/guides](../projects/first-playable-cooperation-tech-design.md#help-guides-and-hunts), [camp phases](../projects/editable-shelters-tech-design.md#11-first-playable-camp-construction-and-defense).
+- [ ] With SH08, replace social permission checks on ordinary materials, sites, gates and tools with actual access and deliberate source choices. Check separately protected grants, reviewed structural exposure and custody through completion or interruption.
 
-- [x] Carry terms bind one exact offered object and permitted destination; ordinary acceptance actually transfers possession before transport, and ordinary put/drop completes it.
-- [x] Show that this is actual custody transfer and voluntary transport, with no implied loan lien or remote retrieval right. Failed handover leaves the work unstarted/blocked, never an invisible carried object.
-- [x] Bind camp help to the reviewed phase and one complete grant for the exact inputs/outputs. Reuse all origin checks, real geometry, admission, serialization and interruption behavior.
-- [ ] Qualify helpers working on different assemblies and refusal of conflicting edits on one assembly. No aid multiplier or automatic use of another's tools/materials.
-- [ ] Verify disappeared/changed item, insufficient carrying/container capacity, blocked destination, revoked material grant, partial construction and save/reopen mid-task.
+- [ ] Follow a real handover through transport and placement, including a container. Test refusal, missing or changed goods, insufficient capacity, blocked arrival and saving midway. Someone can keep a borrowed item. A promise alone transfers nothing.
+- [ ] Discover and make an actual contribution through Build. Let helpers work on separate assemblies and attempt conflicting edits on one assembly. Check partial work and return. Keep real materials, geometry, support, competing work and usable exits.
+- [ ] Compare withdrawn social permission with loss of actual access during work. Check how hearing or missing an objection affects an NPC's choice and how a witness treats them later. Where a gate or service really enforces a grant, check its revocation during preparation. Apply [property and permission](../features/goals-and-intentions/property-and-exchange.md) to the [camp](../projects/editable-shelters-tech-design.md#11-first-playable-camp-construction-and-defense).
 
-**Exit:** actual objects travel and actual construction changes under the existing owners; acceptance and friendship alone grant neither.
+Signed Watchpost checks covered an NPC focusing on the exposed pile, reviewing the exact visible claim and taking all six stones. If the player took the lot while Ada’s choice was held, her old choice became stale. A private claim supplied no warning and left the same physical pickup available. A dynamic public claim change, other work families and representative preparation cost remain open. [Ground pickup comparison](../verification/rivals-and-contested-ground.md#reviewing-ground-supplies-at-the-watchpost)
 
-Controlled carrying now passes separate gift acceptance, exact whole-lot custody,
-refusal of an early drop, actual travel, PostgreSQL continuation and real destination
-placement. Withdrawal preserves goods already received. Construction help binds
-one actually reviewed phase and one complete current grant; acceptance starts no
-work, and explicit chosen work installs the actual part after PostgreSQL restore.
-Missing/revoked grants preserve stock. Full Build discovery, container delivery,
-concurrent grant changes and independent contribution remain open.
+Controlled carrying transferred an exact lot through a separate gift acceptance, refused an early drop, survived PostgreSQL reopening and reached actual placement. Withdrawal left received goods in hand. Earlier construction controls required one complete grant for the chosen phase, inputs and outputs. Acceptance started no work. A separate controlled choice installed the part after restore. Missing or revoked grants preserved stock.
 
-Agreed construction previews receive both current building and gate-use grants.
-In a controlled earned-camp check, closing the last wall gap reaches actual work
-when the occupants retain a permitted gate exit; omitting gate permission blocks
-construction before installation. Queue acceptance alone does not qualify that
-exit. Cooperation choices reuse personally known destinations within each read.
-
-Construction-help discovery considers complete material grants independently and
-preserves candidates spanning separately permitted phases. Identical plans compile
-once against all current grants. A controlled two-grant repair on the earned camp
-finds the valid material pair, rejects the incomplete grant and reaches the normal
-native compiler. [Final review](../verification/first-playable-world/2026/2026-10-24-construction-and-movement-review.md#final-construction-review-and-completion-audit--october-21)
-records the evidence; independent willingness and broader scale remain open.
+In the earned camp, closing the wall gap required a permitted gate exit when work actually began. A queued request alone proved insufficient. The [two-grant repair](../verification/first-playable-world/2026/2026-10-24-construction-and-movement-review.md#final-construction-review-and-completion-audit--october-21) selected the complete material pair, rejected the incomplete grant and reached the normal compiler. Discovery reused known destinations and compiled identical plans once while considering grants independently.
 
 ## CP06 — Useful independent hunting and actual sharing
 
-**Owners:** cooperation purpose, ordinary perception/travel/combat, remains/harvesting, handover and action records. **Dependencies:** CP03, survival yield/weapon routes, CTR and danger/ranging behavior. **Design:** [hunt journey](../projects/first-playable-cooperation-feature-spec.md#hunting-and-sharing-something-real).
+- [ ] Complete [the whole outing](../features/goals-and-intentions/play-scenarios.md#a-whole-outing-with-tavin) in **windowed packaged Unreal**. Before either person sees a deer for this outing, use Speak to invite Tavin to meet later. Let ordinary life intervene. Reconnect after a final reply and before the meeting. Give him time to prepare and act without a second invitation, assigned goal or reminder. Record what he independently does that helps with a [live deer](../projects/first-playable-cooperation-feature-spec.md#hunting-and-sharing-something-real) and what difference it makes. Harvest that animal, offer an exact portion through Inventory and Trade, confirm Tavin accepts and receives it, and cook retained meat at the built camp. Reopen and account for the goods. Ask what each participant contributed and whether the player would choose that company again. Retrying the same exchange must never duplicate a share.
+- [ ] Record refusals, changes of mind and a missed meeting. Ask afterward and compare the explanation with what that person could remember. Repeat with wood gathering. Compare a changed meeting place heard clearly, heard in part and missed entirely.
+- [ ] Follow a moving deer as only one hunter loses sight. Check each person's later search and account before and after a report. Let someone witness the ending alone. Preserve independent alternatives, including waiting and leaving. Never weaken, place or direct the animal to force success.
+- [ ] Exercise interrupted and competing harvest, a third actor, a declined share and an effect already in flight when someone leaves. Count each portion once. No automatic division, automatic title or disclosure of unseen stock.
 
-- [x] Bind one quarry life observed when proposed, known meeting place, exact deadline and explicit no-guaranteed-yield terms. Permit acceptance after ordinary sight loss during reading/reply using separately remembered locations; current pursuit/strikes retain their own observation requirements. Do not spawn, weaken, lure by script or grant a hidden route for that quarry.
-- [x] Make each hunter's actual valid independent tactics available, including guarding, different approaches, waiting, withdrawing and walking to their own last observed point. Omitted alternatives cannot force cooperation success.
-- [x] Reuse real hit/recovery/flight/remains/harvest semantics. Do not award a shared kill or resource twice, create a new universal carcass title or equate matching species with the same quarry.
-- [x] Surface actual available yields for existing exact gift/trade after harvesting. No future-loot escrow, automatic fair-share algorithm or unseen inventory disclosure.
-- [ ] Qualify native success and failure, lost sight, duplicate/contending harvest, a third independent actor, decline of a share and committed projectile after withdrawal. Natural willingness/usefulness remains CP10.
+**What has been demonstrated.** In `docs/verification/voluntary-outings.md` on `codex/unreal-gameplay` at `88d390341`, Tavin heard a spoken invitation, agreed and recalled the place and time when asked after reconnect. The reply checks stopped before his next independent decision or the meeting. A separate transfer of control prevented a pending reply from taking effect. The windowed approach reached Speak. Earlier checks demonstrated controlled harvesting, an exact transfer through signed requests, keyboard opening of the Inventory offer and cooking in the package separately. None establishes the complete journey from that revision's `docs/features/making-plans-together.md`.
 
-**Exit:** two independently controlled participants can make a useful actual contribution to a hunt and divide real available goods, without a scripted role or guaranteed result.
+In a signed Main replay, a supplies errand took both people out of sight of every live deer before a hunt invitation. Later the player saw three deer and Tavin saw one of them in a new sighting. In a scripted comparison, Tavin stopped following before accepting an invitation to the Mending Clearing. After a cold restart his private reminder came up once, and he reached the clearing through an independent walk. The player then joined him through Known Places. Both saw each other at the clearing, and Tavin answered why he came using his memory of the original invitation. The full packaged outing, useful hunting contribution and sharing remain open. [Signed rendezvous](../verification/personal-intentions.md#remembered-walk-after-stopping-earlier-work)
 
-Native hunt invitations bind the actual observed animal life, each person's own
-encounter reference and a known meeting place. Personal records omit the other
-hunter's labels and encounters. Ordinary attack/movement options have explicit
-cooperative alternatives; accepting starts no action or goal. Actual participant
-travel verifies sight loss, amendment acceptance without a hidden position, a
-finite walk to one's own last sighting and refusal of unseen following. Current PostgreSQL restoration preserves actual admitted partial hunting work,
-exact quarry life and current control fences. A controlled human stance verifies
-that leaving cancels an unreleased native knife strike while preserving
-completed-strike recovery. The latest ordinary-quarry bow attempt stops before
-release when the quarry leaves firing range; earlier successful fixture evidence
-does not qualify this changed path. Useful cooperative hunting, its bound
-released-flight withdrawal case and harvest contention remain open. Preserve the
-failure rather than weakening the quarry or forcing either participant's tactic.
-Independent willingness remains CP10.
+In a separate signed opening, Tavin chose to inspect a region and reported where he saw a deer. The player's own hearing record kept his words. Their only deer Follow choice still targeted a different animal they personally saw. They could walk toward the clearing while the reported animal stayed out of sight. In the reverse case, Tavin heard the player's report and could choose to walk to a clearing he personally knew. His decision received the report as speech and offered no pursuit of the unseen deer. The two later spotted a different deer through separate sighting episodes. The local decisions were scripted.
+
+A [matched replay from after the meeting](../verification/personal-intentions.md#physical-observations-after-the-meeting) verified that Tavin's decision could connect an exact physical observation to a permitted current reference. [A separate sighting replay](../verification/personal-intentions.md#a-brief-sighting-while-looking-for-deer) brought his broad view of a living deer into a decision without giving him a pursuit target. The silent outings still need timely independent consideration and a useful contribution.
+
+Earlier invitations named an observed animal, meeting place, deadline and uncertain yield. Each hunter kept their own encounter reference and labels private. Acceptance started no action or goal. Controlled checks preserved each person's last sighting through amendment, allowed a walk to that point, refused unseen following, and restored partial work, animal identity and control in PostgreSQL. In a controlled case leaving cancelled a pending strike while recovery from a completed strike continued. In the ordinary bow attempt the animal moved out of range before release. The earlier successful fixture cannot establish that case.
 
 ## CP07 — Revocable alliance, ceasefire and after-conflict evidence
 
-**Stand-alone Rust gap.** Basic outing invitations and replies are implemented. The signed player commands and views for proposing, revising, answering and ending alliances and ceasefires still need Rust support. Earlier agreement evidence below applies to Main's existing game.
+- [x] Use ordinary conversation for restraint and offer a separate **Stop** during interruptible work. In a signed scripted comparison, Ada heard the same ceasefire request twice. She declined the first time and kept walking. The second time she said she would stop and chose **Stop** in the same reply. The running walk recorded one cancellation and her separately motivated step stayed queued.
 
-**Owners:** focused `social-compacts.ts`, existing receipt/knowledge/event/attack cancellation and authority owners. **Dependencies:** CP02, CP03 cleanup, CTR current threats and ordinary permissions. **Design:** [compact contract](../projects/first-playable-cooperation-tech-design.md#mutual-alliances-and-finite-ceasefires).
+- [ ] Try an alliance and a truce through [ordinary communication](../features/goals-and-intentions/cooperation.md#alliances-ceasefires-and-reconciliation). Include a counterproposal, refusal, private withdrawal, an unheard change, absence or death, renewed cooperation and a later refusal. Friendship grants no control, property or inherited enemies.
+- [ ] Let each participant choose restraint promptly, including during mixed or queued work and after returning from pause. Distinguish assent, an actual choice to stop, a continuing effect of an earlier act and a new deliberate breach. Compare what partial witnesses and uninformed allies believe and whether anyone seeks repair or reconciliation.
 
-- [x] Add exact pair/revision/terms/assent and selected lifetime records for alliance and ceasefire. Do not replace these separate meanings with a friendship score, party membership or blanket grant.
-- [x] Ceasefire acceptance atomically cancels only each signer's still-cancellable unlaunched attacks on the other. Preserve released attacks/recovery/costs and show relevant known risk.
-- [x] New deliberate admissible harm ends that actor's ceasefire assent in the same transaction; inadmissible previews and already released contact do not falsely become new betrayal.
-- [x] Keep unilateral withdrawal authoritative but private until actual permitted communication/perception or a scoped failed continuation; stale remembered status cannot reveal remote death, work or location.
-- [ ] Qualify counterproposal, refusal, manual-pause withdrawal, exact receipt replay, absence/death, later renewed consent and no inherited permission from friendship. No compelled apology/forgiveness/restraint or global ally hostility.
-
-**Exit:** mutual intent and actual conduct can matter in later interpretation without replacing personal agency or granting authority.
-
-Native compact checks pass exact local wire binding, mutual alliance assent without
-forced goals/work, refusal of replacement terms preserving the alliance, ceasefire
-acceptance stopping an unreleased knife attack, exact receipt replay, inadmissible
-harm preserving assent and a deliberate admitted attack ending only ceasefire
-assent. Distant withdrawal does not update the counterpart's personal account; that
-person can still end their own remembered participation. Current full types pass.
-Replacement acceptance and PostgreSQL restoration now pass, including exact
-per-party evidence references, in owned database
-`3569a4399b2b47c391a6fef6e0b8a834` (closed). A real crafted bow/arrow check passes
-identical released flight and contact across ceasefire acceptance and withdrawal;
-old contact preserves newly accepted assent. Mixed/queued work, wider lifecycle,
-browser and independent behavior remain open. The initial ordinary choices and received-term
-panel are connected; this is not completed CP07/CP08 qualification.
+The [earlier compact checks](../projects/first-playable-cooperation-tech-design.md#mutual-alliances-and-finite-ceasefires) covered exact assent, refused and accepted revisions, replay, distant withdrawal, personal evidence and PostgreSQL restoration (closed database `3569a4399b2b47c391a6fef6e0b8a834`). The `social-compacts.ts` checks included local command binding and type checking. Refusing a replacement left the alliance intact. A distant withdrawal left the other person free to end their own remembered participation. Alliance acceptance assigned no work. Truce acceptance cancelled a pending strike. Only a new admitted hostile act ended the acting person's assent. The crafted bow case showed unchanged flight and contact across acceptance and withdrawal. Later contact preserved renewed assent. The stand-alone Rust server lacked those formal controls in this comparison. The spoken truce leaves stopping to each person.
 
 ## CP08 — Shared player, NPC and creator surfaces
 
-**Owners:** existing server context/choice assembly, protocol, person actions, Character/Promises, chat and gift/trade UI. **Dependencies:** CP02–CP07 delivered incrementally; existing UI handbook/SPK/context ownership. **Design:** [shared disclosure](../projects/first-playable-cooperation-tech-design.md#shared-evidence-ai-and-player-disclosure).
+- [ ] Replace formal invitations and compact controls with conversation and actual actions across player, NPC, creator, Lab and supported tool paths. Connect [private plans](../technical/goals-and-intentions/player.md) and Trade. Remove obsolete shortcuts, projections, examples and generated bindings.
 
-- [x] Use one terms/detail component with who/what/deadline/risk/actual material effects, readable known status, revise/decline/leave and links to permitted own outcomes.
-- [x] NPC choices contain exact consequences, current body/identity/goals, received terms and required experience. Explicitly preserve decline, no reply, continued separate work and unknown outcomes.
-- [x] Deliver actual acceptance once through the existing director's evidence/dependency handling so the accepting actor can independently choose its next action; no second player request, polling loop, combined new decision envelope or compulsory action.
-- [x] Keep present people separate from remembered people, private terms from public visible interaction and accepted agreement from completed effects. Recheck privacy/control/evidence fences after asynchronous reads.
-- [x] Preserve drafts/focus/selection on stale terms, refresh and reconnect; expose truthful no-offers/loading/unavailable/error/unknown-receipt states. No raw native IDs or coordinate entry in ordinary play.
-- [x] Exercise keyboard/focus, long names/terms, narrow layout, output withholding, permission loss and current-format reopening through actual controls. The received gift/access checks and [compact/cooperation matrix](../verification/first-playable-world/2026/2026-10-24-final-controls-and-continuation.md#agreement-focus-and-exact-request-recovery--october-22) cover these paths; shared safety instructions remain separate from persona text.
+- [ ] Exercise the [personal Journal](../features/goals-and-intentions/journal.md) and ordinary conversation. Complete permitted person and place filters, grouping and possible conflicts across approximate times. Compare what players, NPCs and authorized observers can learn. Include partial evidence, silence, separate work and real outcomes. Show NPCs their own circumstances, current goals, known terms, consequences and alternatives. Deliver a received reply once and allow independent reconsideration without another player request or polling. Keep shared safety guidance separate from persona text.
+- [ ] In packaged Unreal, open Trade from Inventory with the selected stack. Edit terms and refresh unrelated stock and offers. Keep the draft, selection and focus. Check [stop and withdrawal](../technical/goals-and-intentions/player.md#keep-stop-and-withdrawal-usable) during an unresolved command and after a pause longer than receipt retention. Reconnect without revealing an unseen ending. Flag changed quantities or unavailable items even after editing. Review both sides, send, answer and continue unrelated play while recovering an uncertain result without repeating the transfer. Check keyboard use, long terms, narrow layouts, reconnect, access loss and truthful empty, waiting and error states. Verify that ordinary controls expose the choices without internal identifiers or raw coordinate entry. Identify the client and scenario for each result.
 
-**Exit:** each new native choice is discoverable and understandable through ordinary player and resident paths, not only a developer endpoint.
+[Earlier browser checks](../verification/first-playable-world/2026/2026-10-24-final-controls-and-continuation.md#agreement-focus-and-exact-request-recovery--october-22) covered the gift and access controls, formal proposals, withdrawal, alliance and truce acceptance, guidance without automatic work, endings during manual pause and PostgreSQL reopening. Keyboard acceptance with long names and terms passed at 390×844 and 390×600 with 130% UI scale. A stale acceptance started nothing. The recipient could review and accept the new terms with focus preserved. Reload recovered an uncertain request without repeating the transfer. Missing browser storage blocked dispatch.
 
-Build's actual Main construction-help controls now preview and send a finite proposal through scoped native admission. Dropped reads expire without enabling Send, retry preserves the selection, and an existing pair offer blocks another proposal. This corrects a missing HTTP consumer; it does not qualify independent acceptance or the complete CP08 matrix. See the [connected browser evidence](../verification/first-playable-world/2026/2026-10-24-control-and-recovery-review.md#building-preview-continuity-and-proposal-integration--october-20).
+[Build in the browser](../verification/first-playable-world/2026/2026-10-24-control-and-recovery-review.md#building-preview-continuity-and-proposal-integration--october-20) previewed and sent a formal proposal. A failed or stale preview kept Send unavailable and preserved the selection for retry. An existing offer to the same person blocked another. The earlier [disclosure design](../projects/first-playable-cooperation-tech-design.md#shared-evidence-ai-and-player-disclosure) also provided shared term details, personal outcomes and separate NPC choices without forcing a response. These checks leave packaged controls and independent choices open.
 
-Received terms now preserve keyboard focus and retain exact unknown requests
-across reload. Actual receipt recovery reads the original result without repeating
-its transfer; unavailable browser storage prevents dispatch. Narrow keyboard use
-also passes the [connected agreement check](../verification/first-playable-world/2026/2026-10-24-final-controls-and-continuation.md#agreement-focus-and-exact-request-recovery--october-22).
-The compact/cooperation matrix also passes ordinary proposal/withdrawal, exact
-alliance/ceasefire acceptance, guide acceptance without automatic work, original-
-receipt recovery, manual-pause endings and actual PostgreSQL server reopening.
-Long names/terms and keyboard acceptance pass at390×844/390×600 through the
-actual130% UI setting. A held acceptance also refuses genuinely revised terms without starting work or
-resending; the recipient can explicitly accept the new terms with focus retained.
-Earlier Build checks cover failed/stale preview reads and preserved drafts.
-Independent willingness is not inferred from these controlled checks.
+Current Chrome checks cover off-page Journal saves, draft preservation after memory correction, edits during parent completion, withdrawn Trade disclosures and applying the exact Inventory quantity to a Trade draft. Packaged Unreal checks cover saving a note after memory correction and applying the chosen Inventory quantity to an existing Trade draft by keyboard. Signed Mac and Chrome players showed stock, countered from both sides and settled the exact final offer once with the value warning visible. The Mac draft and quantity focus survived pause and resume. The signed Mac plan search passed. A two-player signed server check armed, triggered and dismissed a private Journal reminder on actual recognition. Packaged play still needs the off-page note edit, plan saves with a filtered-out parent and after parent completion, and Trade disclosure correction. Reconnect and broader layout checks remain under the walkthrough above. Recovery can look up dispatched Unreal commands. Retaining unsent Unreal drafts across process restarts remains open. [Journal](../verification/personal-intentions.md#private-journal) · [Trade](../verification/personal-intentions.md#trade-authority)
+
+Browser and Slate retain one unsent plan and one private note in the running client while the same owner renews access. Reads and selections refresh under the new token. Signed Chrome confirmed same-owner return, isolation from a second tab, and draft loss on sign-out, character change or withdrawal of Play. Packaged Slate hid both drafts when a second signed session took control and restored their exact text when the original client took it back. Saving the note left the plan unsent. [Private Journal evidence](../verification/personal-intentions.md#private-journal)
+
+Signed Chrome shows both ends of an estimated spoken time in linked and nearby speech. Signed packaged Mac play confirmed the range, an exact time and a turn without a reading in nearby speech. [Clock evidence](../verification/personal-intentions.md#private-journal)
+
+[Private reminder eligibility](../technical/goals-and-intentions/player.md#4-remind-the-player-without-running-their-character) follows Play and character binding changes. Signed checks covered ordinary disconnect, unrelated capability changes, timed and recognized encounter reminders, same-time grant changes, rebinding, and save and restart while suspended. [Reminder evidence](../verification/personal-intentions.md#reminder-eligibility-during-loss-of-play-access)
+
+- [ ] Measure the protected grant transition separately from steady-state play at different armed-note counts.
+
+Signed Chrome flags changed or unavailable owned draft lines, including additional stacks outside the stock suggestions. It keeps the unsent quantity and accepts further edits while the read catches up. An unrelated stock change kept the draft usable. Packaged Unreal preserved the entered quantity after an off-page stack changed and explained when a stack had to be removed. **Browse inventory** kept an existing line and let the player add a separate selection for the same recipient. [Trade evidence](../verification/personal-intentions.md#trade-authority)
 
 ## CP09 — Current-format continuation, privacy and bounded work
 
-Accepted alliances now retain their exact personally received terms through
-ordinary history eviction and partial database recovery. Current-source indexes
-track source forgetting/correction without consulting unseen live assent. Actual
-acceptance, unseen withdrawal, own ending and source-revocation checks pass in the
-[requested review](../verification/first-playable-world/2026/2026-10-24-integrated-implementation-review.md#requested-complete-implementation-review--october-20);
-independent character, broader performance and participant acceptance remain open.
+The [current-format checks](../verification/personal-intentions.md) show a private timed decision surviving restart, and an exact two-account Trade with stale consent refusal and once-only receipt recovery. Two NPCs also kept their separate meeting reminders when reopening the same world before and after both arrived. Neither reminder became visible to the other NPC or the player. [Meeting restart](../verification/personal-intentions.md#a-meeting-arranged-by-two-npcs)
 
-Character-selected material contributions now preserve exact permission effects
-through response admission and the enclosing service transaction. Controlled
-native offer → chosen accept → one-unit transfer → one grant → unchanged replay
-passes actual PostgreSQL storage, alongside rollback and sibling-material refusal.
-Nested selected/confirmed gate work also retains current permissions. See the
-[requested full implementation review](../verification/first-playable-world/2026/2026-10-24-integrated-implementation-review.md#requested-complete-implementation-review--october-20).
-These checks do not establish independent consent or close the broader lifecycle,
-performance and participant criteria below.
+For an NPC Trade response held after review, the native proposal checks newly received disclosures at application. A narrower disclosure blocks a request that exceeds it. Showing another lot or still covering the requested amount leaves the proposal usable. The signed cases kept the original source and both inventories intact. [Held Trade comparisons](../verification/personal-intentions.md#scripted-npc-trade-choices)
 
-**Owners:** canonical record tree, validation, storage, participant/pair/deadline indexes and exact admission. **Dependencies:** CP02–CP08. **Design:** [persistence/performance](../projects/first-playable-cooperation-tech-design.md#persistence-definitions-and-performance).
+- [ ] Complete the [save and removal checks](../technical/goals-and-intentions/README.md#commit-invalidate-and-reopen) per family. Verify fresh installation, current format, rollback, earlier restore, access loss and late callbacks. Audit remaining readers of obsolete facts. Run the [isolated experiments](../technical/goals-and-intentions/README.md#experiments) with each change, recording rejected variants and remaining evidence here or with AG14.
 
-- [x] Persist and validate current records, definitions, deadlines/lives and owned work bidirectionally; rebuild derived indexes and reject malformed phase/reference combinations before installation.
-- [x] Verify restore during partial help/hunt/ceasefire, accepted inactive cooperation awaiting reconnect, terminal evidence after live record removal, corrected/forgotten private evidence and revoked control/grants. No seeding, duplicate gifts or paid replay on restore. [Current actual SQL restoration](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#finite-work-and-cooperation-restoration--october-22) covers these cases; ordinary hunt success, independent willingness and broader performance remain separate gates.
-- [x] Measure cold and warm actual command/context/projection paths, six incoming offers concentrated on one actor, unrelated large inventory/history, independently increased live density and many accepted acquaintances. Report examined/hydrated records, latency, memory and model-call counts. [Declared current growth cases](../benchmarks/first-playable/2026/2026-10-24-cooperation-and-browser-cost.md#concentrated-cooperation-growth-and-offer-previews--october-22) include exact durable acceptances and bounded body reads; they do not qualify broader capacity or retained memory.
-- [x] Demonstrate no whole-world per-tick relationship scan, model poll or whole-history hydration. A required-work failure reports incomplete work; it cannot choose arbitrarily or silently omit terms.
-- [x] Exercise a materially different construct/charge-station profile and omitted cooperation family across availability, execution, UI wording and restoration.
+- [ ] Check delayed player views and NPC choices across a personally received change, an unseen change, expiry, corrected or forgotten evidence, lost control and reopening. Reveal only current permitted evidence. Check suggestions, private packing uncertainty and known blockers as well as replies. Distinguish unknown, rejected, accepted and saved results across lost acknowledgment and crash. Preserve work, deadlines and once-only effects across return.
+- [ ] Compare short, long and gift-only histories through actual player reads and NPC decisions, including any remaining guide or help notices. Count records visited and decoded, including any read after an exact match. Measure latency, memory and model calls. Include revoked sources, unrelated actors and cold and warm reads. Preserve separate measurements of responsiveness, inventory growth, nearby crowds and concentrated offers. Distinguish measured cost from repeated work visible in source.
+- [ ] Use a materially different world to check timing, vocabulary, permissions and unavailable activities through play and restoration.
 
-**Exit:** lifecycle/privacy correctness and actual caller work are qualified for declared workloads. This does not establish unmeasured population capacity or enjoyment.
+The earlier [storage and performance checks](../projects/first-playable-cooperation-tech-design.md#persistence-definitions-and-performance) established the following results.
 
-Native outing and gift/trade continuation now select existing indexed participants,
-items, custodians, affected contribution sources and due deadlines. Complete
-world/event comparisons retain the full-check result while unchanged advances
-inspect zero agreements; compacts already use changed participants and deadlines.
-[Current caller evidence](../benchmarks/first-playable/2026/2026-10-24-native-preparation-and-publication.md#native-relationship-selection-and-safe-publication--october-22)
-qualifies this selection, not broader SQL scan cost, capacity or retained memory.
-
-The contrasting constructed-body/station/cell case passes native availability, actual guide travel, finite committed manufacture, omitted-family refusal and complete partial cold continuation. Actual production-browser checks also pass its charge/integrity display, station/cell wording, recorded guidance, withdrawal and omitted-family controls. The action list now refreshes received-agreement changes, including changes initiated in another panel. The guide-only profile also passes native proposal/revision and cold projection, plus actual browser refresh without cell-help choices; separately supplied namespace-containing choice keys stay distinct. Accepted-term amendment keys also retain their purpose ordering: the actual refresh/retrieval/attention-binding path keeps ordinary eating available under unchanged input bounds. This is a no-provider coverage fixture, not independent choice. The concentrated six-offer case now includes independent inventory/history, nearby-person and accepted-alliance growth through actual projection, native choices, full native-only decision preparation and durable acceptance. Offer previews avoid discarded transfers and notices after shared admission. Complete preparation still reaches seconds. Bounded reads and six-second continuation pass; SQL scan attribution, broader capacity and retained memory remain open. No independent willingness is inferred. See [current growth evidence](../benchmarks/first-playable/2026/2026-10-24-cooperation-and-browser-cost.md#concentrated-cooperation-growth-and-offer-previews--october-22). See the [connected control evidence](../verification/first-playable-world/2026/2026-10-24-control-and-recovery-review.md#alternate-world-controls-and-agreement-menu-freshness--october-20) and [native continuation evidence](../verification/first-playable-world/2026/2026-10-24-connected-world-qualification.md#combined-busy-work-and-alternate-world-contracts--october-20).
+- [Personal evidence and access](../verification/first-playable-world/2026/2026-10-24-integrated-implementation-review.md#requested-complete-implementation-review--october-20). Alliance terms survived eviction and partial recovery. The checks covered personal acceptance and ending. Revocation and correction followed each person's sources without consulting unseen assent. A controlled choice transferred one unit and granted access once even on replay in PostgreSQL. Rollback, rejection of the wrong material and nested gate permissions also passed.
+- [PostgreSQL restoration](../verification/first-playable-world/2026/2026-10-24-repair-survival-and-restoration.md#finite-work-and-cooperation-restoration--october-22). The earlier formal activities preserved partial help, hunts and truces, idle accepted work, deadlines, participants and personal endings after the live record was removed. Restoration covered lost grants and control, forgotten evidence and return without reseeding, duplicate gifts or paid replay. The implementation validated definitions and work links, rejected invalid phases and references, and rebuilt indexes.
+- [Participant selection](../benchmarks/first-playable/2026/2026-10-24-native-preparation-and-publication.md#native-relationship-selection-and-safe-publication--october-22). Using affected people, items, sources and due deadlines matched the full comparison. Unchanged advances examined no agreements. No whole-world relationship scan, model poll or full history read was required per tick. Incomplete required work must remain visible.
+- [Cold and warm growth cases](../benchmarks/first-playable/2026/2026-10-24-cooperation-and-browser-cost.md#concentrated-cooperation-growth-and-offer-previews--october-22). Six offers to one person, larger unrelated inventories and histories, nearby crowds and more alliances exercised actual projection, native choices, full decision preparation without a provider and durable acceptance. Previews avoided discarded transfers and notices. Reads stayed bounded in those cases and six-second continuation passed, but complete preparation still took seconds. Database scan cost, retained memory and broader capacity remain open.
+- [Alternate world controls](../verification/first-playable-world/2026/2026-10-24-control-and-recovery-review.md#alternate-world-controls-and-agreement-menu-freshness--october-20) and [continuation](../verification/first-playable-world/2026/2026-10-24-connected-world-qualification.md#combined-busy-work-and-alternate-world-contracts--october-20). The constructed-body profile covered guide travel, station and cell wording, charge and integrity displays, finite manufacturing, withdrawal and reopening partial work. Omitting the activity removed its choices. A guide-only profile also supported revision, cold reads and browser refresh. Cross-panel updates, distinct namespaced choices and ordinary eating alongside amended terms survived the controlled checks. They used no live provider.
 
 ## CP10 — Whole episodes and player value
 
@@ -249,15 +162,15 @@ The contrasting constructed-body/station/cell case passes native availability, a
 
 - [ ] Predeclare bounded ordinary-path episodes and record every attempt, independent choice, refusal, delay, useful effect, stopping point and actual provider cost; retain contrary behavior rather than rerunning until compliant.
 - [ ] Observe each selected person outside direct player instruction and across competing needs/interests. Establish distinguishable conduct, natural variation, coherent refusal, voluntary useful aid and stopping when the reason changes.
-- [ ] Complete at least one useful guide/preparation/carry/build/hunt/share/ceasefire episode using native capabilities; separate controlled capability proof from independently chosen behavior.
+- [ ] Apply the [play criteria](../features/goals-and-intentions/play-scenarios.md) to useful guiding, preparation, carrying, building, hunting, sharing and truce journeys. Separate controlled capability proof from independent choice.
 - [ ] Observe uncoached players choosing whom to approach, understanding terms/risks, benefiting from cooperation versus the solo route, recalling a particular shared occurrence and making a later choice affected by it.
 - [ ] Retain confusion, repetitive begging, excessive administration, impossible timing, wasted supplies, model stalls and meaningless friendship claims as failures to fix. Apply existing shared spending/release requirements; fixtures cannot qualify natural language, independent behavior or safety.
-- [ ] Reconcile CP/CE/FPV evidence and project tables; no “Completed” project status until actual agreed implementation and required verification pass.
+- [ ] Follow the [handoff requirements](#dependency-order-and-handoff-contract). Reconcile CP/CE/FPV evidence and project tables; no “Completed” project status until actual agreed implementation and required verification pass.
 
 **Exit:** the connected first-playable contains people and shared activity players can understand and value. A native green check or entertaining quotation alone cannot close this work.
 
 ## Maintained records
 
-- Design: [Feature](../projects/first-playable-cooperation-feature-spec.md), [technical design](../projects/first-playable-cooperation-tech-design.md), [world profile](../worlds/base/first-playable-people.md).
-- Limits and constraints: [CPL01–CPL08](../limits/first-playable-cooperation.md).
+- Design: [Feature](../projects/first-playable-cooperation-feature-spec.md), [technical design](../technical/goals-and-intentions/README.md), [world profile](../worlds/base/first-playable-people.md).
+- Limits and constraints: [CPL01–CPL09](../limits/first-playable-cooperation.md).
 - Existing owners: [CE](character-experience.md), [SPK](speech-and-social-perception.md), [CTR](combat-and-threat-responses.md), [SH](editable-shelters.md), [FPV](first-playable-validation.md), [needs-design register](needs-design.md).

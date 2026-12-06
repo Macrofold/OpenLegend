@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     execution::gift::{append_gift_exchange, append_gift_lots},
     handover::{
-        CounterTerms, GiftDisclosure, GiftLot, GiftSource, NpcHandover, ProposalWindow,
+        CounterTerms, GiftDisclosure, GiftLot, GiftOperation, GiftSource, NpcHandover,
         ReceivedGifts, gift_participant,
     },
     narration::{NameArticle, name_phrase},
@@ -13,6 +13,7 @@ use crate::{
 };
 use std::sync::Arc;
 
+pub(crate) mod basket;
 mod exchange;
 
 impl NpcCandidateCursor {
@@ -27,46 +28,48 @@ impl NpcCandidateCursor {
             return Ok(None);
         }
         let received = ReceivedGifts::from_player(core.state, &actor.id, &self.budget)?;
-        for (gift, reference) in received.npc_incoming(&actor.id) {
-            let Some(body) = self.targets.iter().find_map(|target| {
-                (target.visible && target.alive && target.id == gift.offer.offerer_id)
-                    .then_some(target.body)
-            }) else {
-                continue;
-            };
-            let person = self
-                .description_context
-                .as_ref()
-                .and_then(|read| read.named_body(body))
-                .ok_or(ExecutionError::Invariant)?;
+        for (gift, reference) in received.npc_known() {
+            let outgoing = actor.id == gift.offer.offerer_id;
+            let other_id = if outgoing { &gift.offer.recipient_id } else { &gift.offer.offerer_id };
+            let body = self.targets.iter().find_map(|target| {
+                (target.visible && target.alive && target.id == *other_id).then_some(target.body)
+            });
+            let person = body.and_then(|body| self.description_context.as_ref()?.named_body(body));
             let _person_work = self.budget.reserve(
-                casting::text_bound([&person.name])?
+                person.as_ref().map(|read| casting::text_bound([&read.name])).transpose()?
+                    .unwrap_or_default()
                     .checked_add(256)
                     .ok_or(ExecutionError::Capacity)?,
             )?;
-            let person = name_phrase(person, NameArticle::Definite, false);
-            for accept in [true, false] {
+            let person = person.map(|p| name_phrase(p, NameArticle::Definite, false))
+                .unwrap_or_else(|| GIFT_COPY.remembered_person.into());
+            let operations: &[_] = if outgoing {
+                &[GiftOperation::Withdraw]
+            } else if body.is_some() {
+                &[GiftOperation::Accept, GiftOperation::Decline]
+            } else {
+                &[GiftOperation::Decline]
+            };
+            for &operation in operations {
                 let (source, mut custody) = GiftSource::prepare(gift, reference, &self.budget)?;
                 let (id, id_custody) = self.id(&[
-                    if accept {
-                        "accept-gift:"
-                    } else {
-                        "decline-gift:"
+                    match operation {
+                        GiftOperation::Accept => "accept-gift:",
+                        GiftOperation::Decline => "decline-gift:",
+                        GiftOperation::Withdraw => "withdraw-gift:",
+                        _ => return Err(ExecutionError::Invariant),
                     },
                     &gift.offer.id,
                 ])?;
                 custody.merge(id_custody)?;
                 let (description, description_custody) =
-                    describe_gift(gift, &person, accept, &self.budget)?;
+                    describe_gift(gift, &person, operation, &self.budget)?;
                 custody.merge(description_custody)?;
                 self.append(PreparedNpcOffer {
                     description: Some(description),
                     id,
                     meaning: NpcOfferMeaning::Handover { body },
-                    command: PreparedNpcInstruction::Handover(NpcHandover::Reply {
-                        source,
-                        accept,
-                    }),
+                    command: PreparedNpcInstruction::Handover(NpcHandover::Reply { source, operation }),
                     transition: WorkTransitionMode::Continue,
                     temporary: None,
                     next_at: None,
@@ -81,15 +84,17 @@ impl NpcCandidateCursor {
 fn describe_gift(
     gift: &GiftDisclosure,
     person: &JsText,
-    accept: bool,
+    operation: GiftOperation,
     budget: &ByteBudget,
 ) -> Result<(JsText, ByteReservation), ExecutionError> {
     let copy = &*GIFT_COPY;
-    let template = match (accept, gift.offer.requested.is_empty()) {
-        (true, true) => copy.reply_accept_gift,
-        (false, true) => copy.reply_decline_gift,
-        (true, false) => copy.reply_accept_trade,
-        (false, false) => copy.reply_decline_trade,
+    let template = match (operation, gift.offer.requested.is_empty()) {
+        (GiftOperation::Accept, true) => copy.reply_accept_gift,
+        (GiftOperation::Decline, true) => copy.reply_decline_gift,
+        (GiftOperation::Accept, false) => copy.reply_accept_trade,
+        (GiftOperation::Decline, false) => copy.reply_decline_trade,
+        (GiftOperation::Withdraw, _) => copy.reply_withdraw,
+        _ => return Err(ExecutionError::Invariant),
     };
     let described = gift
         .descriptions
@@ -129,7 +134,7 @@ fn describe_gift(
         }
         Ok(())
     })?;
-    if accept {
+    if operation == GiftOperation::Accept {
         for item in described {
             if !item.description.is_empty() {
                 description.push_str(" ");
@@ -150,6 +155,7 @@ fn describe_gift(
 /// offer before it can enter the model's catalogue.
 pub(super) struct GiftProposals {
     recipients: Vec<ProposalRecipient>,
+    show: Option<GiftLot>,
     lots: Vec<ProposalLot>,
     received: Option<ReceivedGifts>,
     counters: Vec<CounterOption>,
@@ -160,11 +166,17 @@ pub(super) struct GiftProposals {
 struct ProposalRecipient {
     target: usize,
     fresh_allowed: bool,
+    can_counter: bool,
+}
+
+impl ProposalRecipient {
+    fn can_propose(&self) -> bool {
+        self.fresh_allowed || self.can_counter
+    }
 }
 
 struct ProposalLot {
     lot: GiftLot,
-    fresh_allowed: bool,
 }
 
 struct CounterOption {
@@ -198,7 +210,6 @@ impl NpcCandidateCursor {
         let mut from = point;
         from.y += crate::status::effective_body_profile(actor, &self.budget)?.interaction_height;
         let reach = state.installed.retained.item_handling_read.reach;
-        let window = ProposalWindow::new(state, &self.actor, None, policy);
         let possible = |target: &Target| {
             let mut to = target.observed;
             to.y += target.interaction_height;
@@ -226,7 +237,6 @@ impl NpcCandidateCursor {
         )?;
         let mut recipients = Vec::with_capacity(capacity);
         let mut rays = Vec::with_capacity(capacity);
-        let mut any_open = false;
         for (index, target) in self.targets.iter().enumerate() {
             let Some(ray) = possible(target) else {
                 continue;
@@ -236,26 +246,28 @@ impl NpcCandidateCursor {
                 .entities
                 .get(&target.id)
                 .ok_or(ExecutionError::Invariant)?;
-            if gift_participant(state, person)? {
-                let fresh_allowed = window.recipient_problem(&target.id, policy).is_none();
-                recipients.push(ProposalRecipient {
-                    target: index,
-                    fresh_allowed,
-                });
-                rays.push(ray);
-                any_open |= fresh_allowed
-                    || received
-                        .npc_revisions(&self.actor)
-                        .any(|revision| revision.counterpart == target.id);
-            }
-        }
-        if !any_open {
-            return Ok(());
+            let can_act = gift_participant(state, person)?;
+            let fresh_allowed = can_act
+                && (!policy.one_pending_per_pair
+                    || received.with_party(&target.id).next().is_none());
+            let can_counter = can_act
+                && received
+                    .npc_revisions(&self.actor)
+                    .any(|revision| revision.counterpart == target.id);
+            // Showing uses the same reach query but requires no available
+            // offer slot or ability to handle goods on the recipient's side.
+            recipients.push(ProposalRecipient {
+                target: index,
+                fresh_allowed,
+                can_counter,
+            });
+            rays.push(ray);
         }
         let mut queries = GeometryQueries::new(self.binding(core)?);
         queries.sight = rays;
         self.gift_proposals = Some(GiftProposals {
             recipients,
+            show: None,
             lots: Vec::new(),
             received: Some(received),
             counters: Vec::new(),
@@ -284,8 +296,8 @@ impl NpcCandidateCursor {
             .take()
             .ok_or(ExecutionError::Invariant)?;
         let from = queries.sight.first().ok_or(ExecutionError::Invariant)?.from;
-        // Closest eligible contacts win the shortlist. Within it, preserve
-        // the original body order when offering terms to the provider.
+        // Keep contacts who can exchange within the existing shortlist. Use
+        // remaining places for presentations, with nearest contacts first.
         let mut direct = answer.sight.into_iter();
         prepared.recipients.retain(|_| direct.next() == Some(true));
         let distance = |index: usize| {
@@ -293,8 +305,9 @@ impl NpcCandidateCursor {
             (point.x - from.x).hypot(point.z - from.z)
         };
         prepared.recipients.sort_unstable_by(|a, b| {
-            distance(a.target)
-                .total_cmp(&distance(b.target))
+            b.can_propose()
+                .cmp(&a.can_propose())
+                .then_with(|| distance(a.target).total_cmp(&distance(b.target)))
                 .then_with(|| a.target.cmp(&b.target))
         });
         prepared
@@ -302,30 +315,26 @@ impl NpcCandidateCursor {
             .truncate(GIFT_COPY.nearest_proposal_recipients);
         prepared
             .recipients
-            .sort_unstable_by_key(|subject| subject.target);
+            .sort_unstable_by_key(|subject| (!subject.can_propose(), subject.target));
         let state = &*core.state;
-        let policy = state
-            .installed
-            .retained
-            .social_offer_read
-            .as_ref()
-            .ok_or(ExecutionError::Invariant)?;
-        let window = ProposalWindow::new(state, &self.actor, None, policy);
         let received = prepared.received.take().ok_or(ExecutionError::Invariant)?;
-        let mut has_counter = false;
-        prepared.recipients.retain(|subject| {
-            let id = &self.targets[subject.target].id;
-            let can_counter = received
-                .npc_revisions(&self.actor)
-                .any(|revision| revision.counterpart == id);
-            has_counter |= can_counter;
-            subject.fresh_allowed || can_counter
-        });
         if !prepared.recipients.is_empty() {
-            prepared.prepare_stock(state, &self.actor, &window, has_counter, &self.budget)?;
+            let propose = prepared
+                .recipients
+                .iter()
+                .any(ProposalRecipient::can_propose);
+            prepared.prepare_stock(state, &self.actor, propose, &self.budget)?;
         }
-        if !prepared.lots.is_empty() {
-            if has_counter {
+        if prepared.show.is_none() {
+            prepared.recipients.retain(ProposalRecipient::can_propose);
+        }
+        if prepared.show.is_some() || !prepared.lots.is_empty() {
+            if !prepared.lots.is_empty()
+                && prepared
+                    .recipients
+                    .iter()
+                    .any(|subject| subject.can_counter)
+            {
                 prepared.prepare_counters(&received, &self.actor, &self.targets, &self.budget)?;
             }
             self.stage = Enumerate::GiftProposal(0, 0, 0);
@@ -349,20 +358,30 @@ impl NpcCandidateCursor {
         if target_index == prepared.recipients.len()
             || prepared.completed >= GIFT_COPY.resident_proposals
         {
-            self.stage = Enumerate::Follow(0, 0);
+            // Trade preparation can add choices while work is in progress.
+            // Resume the same Stop stage as preparation without Trade.
+            self.stage = Enumerate::Stop;
             self.gift_proposals = None;
             return Ok(());
         }
         let recipient = &prepared.recipients[target_index];
         let target = &self.targets[recipient.target];
-        let stock = &prepared.lots[lot_index];
-        let lot = &stock.lot;
-        let counter = prepared
+        let initial_show = lot_index == 0 && prepared.show.is_some();
+        let show = initial_show && counter_index == 0;
+        let lot = if show {
+            prepared.show.as_ref().ok_or(ExecutionError::Invariant)?
+        } else {
+            &prepared.lots[lot_index].lot
+        };
+        let counter = (!show).then(|| prepared
             .counters
             .iter()
             .filter(|option| option.target == recipient.target)
-            .nth(counter_index);
-        self.stage = if counter.is_some() {
+            .nth(counter_index - usize::from(initial_show)))
+            .flatten();
+        self.stage = if show && (prepared.lots.is_empty() || !recipient.can_propose()) {
+            Enumerate::GiftProposal(target_index + 1, 0, 0)
+        } else if show || counter.is_some() {
             Enumerate::GiftProposal(target_index, lot_index, counter_index + 1)
         } else if lot_index + 1 == prepared.lots.len() {
             Enumerate::GiftProposal(target_index + 1, 0, 0)
@@ -386,7 +405,7 @@ impl NpcCandidateCursor {
             {
                 return Ok(());
             }
-        } else if !(recipient.fresh_allowed && stock.fresh_allowed) {
+        } else if !show && !recipient.fresh_allowed {
             return Ok(());
         }
         let definition = state
@@ -402,13 +421,25 @@ impl NpcCandidateCursor {
                 .and_then(|bytes| bytes.checked_add(target.id.len()))
                 .ok_or(ExecutionError::Capacity)?,
         )?;
-        let (handover, id, description) = if let Some(counter) = counter {
+        let (handover, id, description) = if show {
+            let named = self.description_context.as_ref()
+                .and_then(|read| read.named_body(target.body))
+                .ok_or(ExecutionError::Invariant)?;
+            (
+                NpcHandover::Show { recipient: target.id.clone(), lot: lot.clone() },
+                self.id(&["show:", &lot.item_id, ":", &quantity, ":", &target.id])?,
+                describe_proposal(
+                    &quantity, &definition.named.name, ProposalCopy::Show { named }, &self.budget,
+                )?,
+            )
+        } else if let Some(counter) = counter {
             let source = &counter.terms.source;
             let revision = source.revision.to_string();
             (
                 NpcHandover::Counter {
                     terms: Arc::clone(&counter.terms),
                     lot: lot.clone(),
+                    evidence: None,
                 },
                 self.id(&[
                     if counter.terms.offered.is_empty() {
@@ -459,12 +490,21 @@ impl NpcCandidateCursor {
         };
         custody.merge(id.1)?;
         custody.merge(description.1)?;
-        let command = NativeCommand::npc_handover(
-            &self.actor,
-            preparation_id.to_owned(),
-            &handover,
-            &self.budget,
-        )?;
+        let command = if handover.unproven_counter().is_some() {
+            NativeCommand::npc_counter_stock_preview(
+                &self.actor,
+                preparation_id.to_owned(),
+                &handover,
+                &self.budget,
+            )?
+        } else {
+            NativeCommand::npc_handover(
+                &self.actor,
+                preparation_id.to_owned(),
+                &handover,
+                &self.budget,
+            )?
+        };
         let command_custody = self
             .budget
             .reserve(command.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
@@ -475,7 +515,7 @@ impl NpcCandidateCursor {
             PreparedNpcOffer {
                 description: Some(description.0),
                 id: id.0,
-                meaning: NpcOfferMeaning::Handover { body: target.body },
+                meaning: NpcOfferMeaning::Handover { body: Some(target.body) },
                 command: PreparedNpcInstruction::Handover(handover),
                 transition: WorkTransitionMode::Continue,
                 temporary: None,
@@ -499,7 +539,9 @@ impl GiftProposals {
             received.npc_revisions(actor).filter_map(|revision| {
                 let target = recipients
                     .iter()
-                    .find(|subject| targets[subject.target].id == revision.counterpart)?
+                    .find(|subject| {
+                        subject.can_counter && targets[subject.target].id == revision.counterpart
+                    })?
                     .target;
                 Some((revision, target))
             })
@@ -551,8 +593,7 @@ impl GiftProposals {
         &mut self,
         state: &crate::simulation::SimulationState,
         actor: &str,
-        window: &ProposalWindow<'_>,
-        has_counter: bool,
+        propose: bool,
         budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
         use crate::handover::GiftSelection;
@@ -597,18 +638,18 @@ impl GiftProposals {
                 best.insert(index, (non_food, entity));
             }
         }
-        let count = best.len().checked_mul(2).ok_or(ExecutionError::Capacity)?;
+        let count = if propose {
+            best.len().checked_mul(2).ok_or(ExecutionError::Capacity)?
+        } else {
+            0
+        };
         let allocation = count
             .checked_mul(size_of::<ProposalLot>())
             .ok_or(ExecutionError::Capacity)?;
         let mut custody = budget.reserve(allocation)?;
         let mut lots = Vec::with_capacity(count);
-        for (_, entity) in best {
+        'stock: for (_, entity) in best {
             let item = entity.item.as_ref().ok_or(ExecutionError::Invariant)?;
-            let fresh_allowed = !window.item_busy(state, &entity.id);
-            if !fresh_allowed && !has_counter {
-                continue;
-            }
             let definition = items
                 .get(&item.definition_pin.id)
                 .ok_or(ExecutionError::Invariant)?;
@@ -636,11 +677,24 @@ impl GiftProposals {
             };
             for quantity in choices.into_iter().flatten() {
                 selection.quantity = quantity;
-                let mut backing = budget.reserve(heap_bound)?;
-                if let Ok(lot) = crate::handover::prepare_trade_lot(state, actor, &selection) {
-                    backing.resize(lot.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
-                    custody.merge(backing)?;
-                    lots.push(ProposalLot { lot, fresh_allowed });
+                if self.show.is_none() {
+                    let mut backing = budget.reserve(heap_bound)?;
+                    if let Ok(lot) = crate::handover::prepare_shown_lot(state, actor, &selection) {
+                        backing.resize(lot.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                        custody.merge(backing)?;
+                        self.show = Some(lot);
+                        if !propose {
+                            break 'stock;
+                        }
+                    }
+                }
+                if propose {
+                    let mut backing = budget.reserve(heap_bound)?;
+                    if let Ok(lot) = crate::handover::prepare_trade_lot(state, actor, &selection) {
+                        backing.resize(lot.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                        custody.merge(backing)?;
+                        lots.push(ProposalLot { lot });
+                    }
                 }
             }
         }
@@ -651,6 +705,7 @@ impl GiftProposals {
 }
 
 enum ProposalCopy<'a> {
+    Show { named: &'a crate::state::Named },
     Gift {
         named: &'a crate::state::Named,
         minutes: f64,
@@ -669,6 +724,7 @@ fn describe_proposal(
 ) -> Result<(JsText, ByteReservation), ExecutionError> {
     let copy = &*GIFT_COPY;
     let (template, extra, existing_give) = match words {
+        ProposalCopy::Show { named } => (copy.show_description, &named.name, None),
         ProposalCopy::Gift { named, .. } => (copy.gift_description, &named.name, None),
         ProposalCopy::Counter { prior, receive } => {
             let template = if receive.is_empty() {
@@ -691,7 +747,7 @@ fn describe_proposal(
     )?;
     let mut result = fill_terms(template, |part, text| {
         match (part, &words) {
-            ("person", ProposalCopy::Gift { named, .. }) => {
+            ("person", ProposalCopy::Gift { named, .. } | ProposalCopy::Show { named }) => {
                 text.push_text(&name_phrase(named, NameArticle::Definite, false))
             }
             ("minutes", ProposalCopy::Gift { minutes, .. }) => {

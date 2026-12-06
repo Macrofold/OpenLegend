@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                                     | Last updated |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Animals feed, hunt and regroup in Main; support-loss/save checks pass, with independent human travel, combined performance and player evidence open. | 2026-10-25   |
+| In progress | Animals feed, hunt and regroup in Main; support-loss/save checks pass, with independent human travel, combined performance and player evidence open. | 2026-12-03   |
 
 **Implementation reference recorded:** `2026-10-22T06:52:16Z` (combined branch implementation/review). **Last used:** 2026-10-25 22:19:26 UTC.
 
@@ -50,7 +50,7 @@ The forager compiler receives typed profiles and returns a fixed set of bound ru
 
 ## Metabolism and diet integration
 
-The current `wilderness:metabolism` status applies −0.003 to every conscious actor with fullness. Merely binding fullness to animals and adding another rate would double-deplete them. RW01 replaces that single applicability with disjoint conditions and generates the three animal rates from ecology.yaml through the existing status-effect operators. Human/default fullness stays −0.003; prey, wolf and bear get exactly their one selected rate. All retain the existing conscious requirement: alive and not incapacitated. No native controller also decrements food.
+The current `wilderness:metabolism` status applies −0.003 to every conscious actor with fullness. Merely binding fullness to animals and adding another rate would double-deplete them. RW01 replaces that single applicability with disjoint conditions and generates the three animal rates from ecology.yaml through the existing status-effect operators. The installed human rate is −0.003. Its [multi-day target](../worlds/base/survival.md#human-food-pacing-target) applies independently. Prey, wolf and bear get exactly their one selected rate. All retain the existing conscious requirement: alive and not incapacitated. No native controller also decrements food.
 
 Add the narrow read-only status field `controllerProfileId`, returning the installed native controller's exact profile ID or the empty string when no native profile is installed. It is derived from the authoritative profile pin, never a writable species flag or private belief. Register/validate the field through existing condition preparation, authoring schemas and current-format validators. World YAML compares this field with its authored profile IDs; shared status code contains no wolf/bear names or rates. The default metabolism's condition excludes the exact installed animal profiles; each new animal metabolism requires its own profile, fullness and the existing conscious condition. On a permitted profile change reconcile old effect applicability before another time interval, so an eligible conscious actor has exactly one active depletion effect. An actor that is dead or incapacitated correctly has none. Existing zero-fullness starvation remains shared and unchanged.
 
@@ -107,7 +107,7 @@ For each of Kest and Orin, prepare at most eight optional candidate reasons/plac
 
 The existing director remains the only paid-call owner. Arrival, an actual changed shortage, new perceived camp/person, offer, harm or completed trip can refresh a decision through existing salience/dependency rules. Do not generate a call for every unchanged hunger sample or position update. Food crossing uses a threshold state so an unchanged shortage does not trigger repeatedly. No automatic paid retry or higher budget is introduced. Provider refusal/failure/late stale result remains technical state, not the character deciding to be hostile or hungry.
 
-CP's help/hunt/guide outings and revocable alliance/ceasefire records are consumed through their exact owners. Independent human combat follows CTR's retained explicit threat response. Ordinary speech requires SPK's actual audibility and evidence; a ceasefire offer is not accepted by generating compatible-sounding prose. Shared journey context is a read-only join of independently accessible records, consistent with the attention/scene design; it never merges minds or creates joint authority.
+Use [personal cooperation](../technical/goals-and-intentions/social.md) for help, hunting, guidance, alliances and restraint. Independent responses follow CTR. Speech requires SPK audibility and evidence. Stopping actual work needs a separate choice. Each person's journey context joins only their own accessible records.
 
 ## Permissions and private information
 

@@ -8,8 +8,9 @@ use crate::{
     boot::CurrentServer,
     decision_dispatch::{
         CallFailure, DecisionDispatch, PreparedCall, ProviderDisclosure, decode_provider,
+        macrofold_generation_text,
     },
-    decision_render::provider::{self, Generation, TextResult},
+    decision_render::provider::{self, Generation},
     live_save::LiveSaves,
     recall_maintenance::{self, ConsolidationOutcome, PublicationConsent},
     store::{
@@ -456,14 +457,9 @@ pub(super) async fn collect(
                 stopped.clone(),
                 decode_provider(billing, decode_budget.clone(), move |response| {
                     if billing.is_some() {
-                        match provider::macrofold_text(response)
-                            .map_err(|_| CallFailure::Invalid)?
-                        {
-                            TextResult::Refused => Err(CallFailure::Invalid),
-                            TextResult::Complete(text) => {
-                                prompt::decode(text, &decode_budget, interpreting)
-                            }
-                        }
+                        prompt::decode(
+                            macrofold_generation_text(response)?, &decode_budget, interpreting,
+                        )
                     } else {
                         let text = provider::direct_text(response, &decode_budget)
                             .map_err(|_| CallFailure::Invalid)?;

@@ -305,8 +305,11 @@ pub(super) fn reason(
         .context
         .offers
         .iter()
-        .try_fold(0.0_f64, |best, offer| {
-            Some(best.max(rated.predicate(&offer.id)?))
+        .try_fold(0.0_f64, |best, offer| match rated.predicate(&offer.id) {
+            Some(value) => Some(best.max(value)),
+            // The existing question fitter can omit optional remembered walks.
+            None if offer.remembered_walk => Some(best),
+            None => None,
         })?;
     Some(if best >= 0.5 {
         Reason::SemanticEscalation
@@ -429,7 +432,7 @@ pub(super) async fn reconsider_rejected(
     // further rating, relevance, embedding or interpretation.
     let context = game
         .cognition
-        .action_attention(&prepared.context.fields, &[], true, game.host.budget())
+        .action_attention(&prepared.context.fields, &[], true, prepared.context.coarse_sight_rows()?, game.host.budget())
         .map_err(generation_failure)?;
     run(
         game,
@@ -475,11 +478,12 @@ pub(super) async fn run(
         reason: Reason,
         #[serde(skip_serializing_if = "Option::is_none")]
         rejected: Option<&'a str>,
-        decision_context: &'a Value,
+        decision_context: indexmap::IndexMap<&'a str, &'a Value>,
         attention_policy: &'a Value,
         choices: indexmap::IndexMap<&'a str, &'a str>,
     }
     let native_offers = &prepared.context.offers;
+    let remembered_places = native_offers.iter().any(|offer| offer.remembered_walk);
     let alias_bytes = native_offers
         .iter()
         .map(|offer| offer.id.len() + 384)
@@ -487,10 +491,26 @@ pub(super) async fn run(
     let choices_custody = budget
         .reserve(8192 + alias_bytes)
         .map_err(super::response_capacity)?;
+    // Keep the higher choice input and its size limit independent of the
+    // small-model projection. Borrow the original permitted form in place.
+    let full_activity_requests = prepared.context.fields.get("activityRequests");
+    let decision_context = rated_context.state["decisionContext"]
+        .as_object()
+        .ok_or(CallFailure::Invalid)?
+        .iter()
+        .map(|(field, value)| {
+            let value = if field == "activityRequests" {
+                full_activity_requests.unwrap_or(value)
+            } else {
+                value
+            };
+            (field.as_str(), value)
+        })
+        .collect();
     let input = ChoiceContext {
         reason,
         rejected: rejected.as_ref().map(|value| value.choice.code.as_ref()),
-        decision_context: &rated_context.state["decisionContext"],
+        decision_context,
         attention_policy: &rated_context.state["attentionPolicy"],
         choices: native_offers
             .iter()
@@ -534,6 +554,7 @@ pub(super) async fn run(
             eligible,
             clock: clock.clone(),
             rejected: rejected.map(|value| value.choice),
+            remembered_places,
         },
     )?;
     drop(schema);
@@ -619,19 +640,20 @@ pub(super) async fn respond(
     // The existing response renderer binds only allowed operations and aliases.
     // No paid action rating, relevance lookup or secondary inference follows
     // the decision to use the higher route.
-    let offered_bytes = prepared
+    let offers = prepared
         .context
         .offers
-        .len()
+        .iter()
+        .filter(|offer| !offer.remembered_walk);
+    let offered_bytes = offers
+        .clone()
+        .count()
         .checked_mul(size_of::<OfferedAction>())
         .ok_or(CallFailure::ContextLimit)?;
     let offered_custody = budget
         .reserve(offered_bytes)
         .map_err(super::response_capacity)?;
-    let mut offered = prepared
-        .context
-        .offers
-        .iter()
+    let mut offered = offers
         .map(|offer| OfferedAction {
             id: &offer.id,
             description: &offer.caption,
@@ -639,17 +661,23 @@ pub(super) async fn respond(
         .collect::<Vec<_>>();
     let actions = game
         .cognition
-        .fit_prompt_actions(&mut offered, prepared.route.remaining())
+        .fit_prompt_actions(&mut offered, prepared.generation_remaining)
         .map_err(generation_failure)?
         .is_some();
     prepared.context.fields["situationQueries"] = false.into();
-    let (prompt, bound) = prepared
-        .context
-        .render_response(game, &offered, actions, None, None)?;
-    drop(offered);
-    drop(offered_custody);
+    prepared.prepare_remembered_places(game).await?;
     const WRAPPER: &str = " For answers.q0 emit status, then reason, then value. Use status answered, reason null, and the structured character response as value. If you cannot give a supported answer, use status abstained, an allowed reason, and value null.";
     let instructions_bytes = game.cognition.response_instructions.len() + WRAPPER.len();
+    let (prompt, bound) = prepared.context.render_response(
+        game,
+        &offered,
+        actions,
+        None,
+        prepared.ticket.remembered_move_choices(),
+        Some(INPUT_BYTES.saturating_sub(instructions_bytes)),
+    )?;
+    drop(offered);
+    drop(offered_custody);
     let instructions_custody = budget
         .reserve(instructions_bytes)
         .map_err(super::response_capacity)?;
@@ -672,6 +700,7 @@ pub(super) async fn respond(
             eligible,
             clock: clock.clone(),
             rejected: None,
+            remembered_places: bound.discloses_remembered_places(),
         },
     )?;
     drop(schema);
@@ -768,6 +797,7 @@ struct HigherInput<'a> {
     eligible: Instant,
     clock: DelayedDecisionClock,
     rejected: Option<RefusedChoice>,
+    remembered_places: bool,
 }
 
 struct HigherCall {
@@ -850,7 +880,7 @@ fn prepare_call(
             speaker: work.permit.clone(),
             discovery: None,
             stage_capture: None,
-            remembered_places: false,
+            remembered_places: input.remembered_places,
         },
         dispatch_by,
         clock: input.clock.clone(),

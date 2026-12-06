@@ -103,7 +103,6 @@ impl AdvanceCursor {
             EventDestination::Recovery | EventDestination::Appraisal
             | EventDestination::Territorial
             | EventDestination::Flight => {}
-            EventDestination::Travel => self.travel.as_mut().ok_or_else(invalid)?.link_notice(core, &receipt)?,
         }
         self.retain(EventBatch::Event {
             event,
@@ -486,6 +485,7 @@ impl AdvanceCursor {
                                 core.journal.keep(core.state, child)?;
                             } else {
                                 core.journal.rollback_to(core.state, child)?;
+                                self.read_only_navigation_wait = blocked;
                             }
                             self.outcome = Some(outcome(
                                 true,
@@ -708,9 +708,6 @@ impl AdvanceCursor {
                             budget,
                         )?));
                     } else {
-                        if self.phase == Phase::StatusStart {
-                            advance_commitments(core, &[], budget)?;
-                        }
                         self.phase = if self.phase == Phase::StatusStart {
                             Phase::ActorCondition
                         } else {
@@ -1297,6 +1294,11 @@ impl AdvanceCursor {
                 Phase::SenseStart | Phase::SenseEnd => {
                     let destination = self.phase;
                     if destination == Phase::SenseEnd && !self.boundary_recorded {
+                        if self.mechanics.as_ref().is_some_and(|forecast| {
+                            forecast.next_personal_review <= core.state.physical.header.sim_time
+                        }) {
+                            self.publication_requested = true;
+                        }
                         let changed = self.mechanical_change(core, true)?
                             || self.event_count() != self.slice_events;
                         let shared = self
@@ -1339,7 +1341,7 @@ impl AdvanceCursor {
                     self.phase = if destination == Phase::SenseStart {
                         Phase::Predict
                     } else {
-                        Phase::Travel
+                        Phase::Continue
                     };
                     self.perception = Some(PerceptionCursor::prepare(
                         core,
@@ -1479,34 +1481,6 @@ impl AdvanceCursor {
                 Phase::Endpoint => {
                     self.begin_endpoint(core, budget)?;
                 }
-                Phase::Travel => {
-                    // Run after ordinary endpoint receiving, so arrival and
-                    // company are based on accepted results, not predictions.
-                    if self.travel.is_none() {
-                        if answer.is_some() {
-                            return Err(invalid().into());
-                        }
-                        self.travel = SettleTravel::new(core, self.candidate, budget)?;
-                    }
-                    if let Some(travel) = self.travel.as_mut() {
-                        let input = match answer.take() {
-                            None => None,
-                            Some(AdvanceAnswer::TravelTerms(value)) => Some(TravelAnswer::Terms(value)),
-                            Some(AdvanceAnswer::Geometry(value)) => Some(TravelAnswer::Geometry(value)),
-                            _ => return Err(invalid().into()),
-                        };
-                        match travel.step(core, input, budget)? {
-                            TravelStep::Terms => return Ok(Progress::TravelTerms),
-                            TravelStep::Geometry => return Ok(Progress::Geometry),
-                            TravelStep::Occurrence(value) => {
-                                self.stage_event(core, value, EventDestination::Travel, budget)?;
-                                return Ok(Progress::Event);
-                            }
-                            TravelStep::Complete => self.travel = None,
-                        }
-                    }
-                    self.phase = Phase::Continue;
-                }
                 Phase::Continue => {
                     if let Some(mut progress) = self.witness_progress.take() {
                         if let Some(check) = self.witness_check.take() {
@@ -1529,12 +1503,12 @@ impl AdvanceCursor {
                             return Ok(Progress::Geometry);
                         }
                     }
-                    // Source settles the complete endpoint's commitments after
-                    // its remains and receiving occurrences, before continuing.
-                    advance_commitments(core, self.events(), budget)?;
+                    let review_due = self.mechanics.as_ref().is_some_and(|forecast| {
+                        forecast.next_personal_review <= core.state.physical.header.sim_time
+                    });
                     let changed = self.mechanical_change(core, true)?
                         || self.event_count() != self.slice_events;
-                    if changed
+                    if review_due || changed
                         || self
                             .mechanics
                             .as_ref()
@@ -1546,6 +1520,7 @@ impl AdvanceCursor {
                         || self.intervals >= self.max_intervals
                         || self.motion_slices >= 4096
                         || self.publication_requested
+                        || review_due
                         || self.navigation_blocked
                     {
                         Phase::Publish
@@ -1569,6 +1544,7 @@ impl AdvanceCursor {
                     }
                     return Ok(Progress::Complete(CompletedAdvance {
                         outcome: self.outcome.take().ok_or_else(invalid)?,
+                        read_only_navigation_wait: self.read_only_navigation_wait,
                         navigation: std::mem::take(&mut self.navigation),
                         entity_routes_pending: self.entity_routes_pending,
                         continuation: self.continuation.take(),

@@ -677,9 +677,6 @@ impl PreparedConsolidation {
             .iter()
             .map(|i| Arc::clone(&self.sources[*i].record))
             .collect();
-        if before.iter().any(|r| r.header.unresolved_commitment) {
-            return Err(ExecutionError::InvalidCheckpoint);
-        }
         let mut support_ids = IndexSet::new();
         let mut places_changed = false;
         for record in before.iter().chain(additions.iter()) {
@@ -809,7 +806,6 @@ impl PreparedConsolidation {
                 agreement_body_count: 0,
                 current_open_heads_selected: false,
                 sensory_selected: false,
-                unresolved_selected: false,
                 coverage: SourceCoverage {
                     complete: true,
                     next_ordinal: rows.len() as u64,

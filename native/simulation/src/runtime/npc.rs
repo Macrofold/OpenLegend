@@ -1,7 +1,10 @@
 //! Detached NPC first-person facts retain their actual native evidence owner.
 //! Reading these facts grants neither an executable response nor a current
 //! source lease; the context producer must bind those independently.
+mod impact;
+pub use impact::{RuntimeNpcImpactDraft, RuntimeNpcImpactRead};
 mod trade;
+pub use trade::{RuntimeNpcTradeDraft, NpcTradeLine, NpcTradeSelection};
 
 use super::*;
 use crate::appraisals::AppraisalScope;
@@ -12,7 +15,7 @@ use crate::capture::{
 use crate::host::PublicationLease;
 use crate::simulation::{AcceptedActorRead, ActorReadError};
 use std::mem::size_of;
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 mod bindings;
 mod held_sources;
@@ -43,7 +46,7 @@ pub(super) use held_sources::HeldReceiptRegistry;
 pub(crate) use held_sources::HeldSourceProof;
 pub use origin::{RuntimeNpcDecisionFrame, RuntimeNpcDecisionOrigin};
 pub use personal::{RuntimeNpcGuardThreat, RuntimeNpcPersonalSource, RuntimeNpcPersonalSources};
-pub use presentation::{RuntimeNpcObservedBody, RuntimeNpcPresentedBody, RuntimeNpcThoughtObject};
+pub use presentation::{RuntimeNpcCoarseSighting, RuntimeNpcObservedBody, RuntimeNpcPresentedBody, RuntimeNpcThoughtObject};
 pub use queries::{
     RuntimeNpcBoundaryFact, RuntimeNpcHistoricalPose, RuntimeNpcSeparation,
     RuntimeNpcSeparationEvidence,
@@ -58,8 +61,15 @@ pub struct RuntimeNpcPublication {
 pub struct RuntimeNpcOffer<'a> {
     pub native_id: &'a str,
     pub description: Option<&'a crate::text::JsText>,
+    pub activity_family: Option<&'static str>,
     pub no_intervention: bool,
     pub transition: &'static str,
+}
+
+pub struct RuntimeNpcRememberedMove<'a> {
+    pub id: &'a str,
+    pub request: &'a crate::text::JsText,
+    pub walking_seconds: Option<u64>,
 }
 
 pub struct NpcChoiceRecovery {
@@ -71,6 +81,8 @@ pub struct NpcChoiceRecovery {
 
 pub struct RuntimeNpcRead {
     installed: Arc<crate::simulation::InstalledWorld>,
+    nourishment_profile: Option<usize>,
+    clock_resolution: Option<f64>,
     pub(super) read: Arc<AcceptedActorRead>,
     own: Option<RuntimeNpcSelf>,
     pub(super) serial: u64,
@@ -81,6 +93,8 @@ pub struct RuntimeNpcRead {
     required_notes: Option<Box<knowledge::RequiredNotes>>,
     preparation: Option<PreparedNpcRead>,
     action_catalogue: Option<RuntimeNpcActionCatalogue>,
+    // The accepted read, unlike its first response ticket, survives a query.
+    remembered_places: OnceLock<Option<Arc<remembered_places::RememberedPlaces>>>,
     intent_ids: Vec<String>,
     pub(super) work_generation: u64,
     pub(super) host_generation: u64,
@@ -236,7 +250,7 @@ impl NativeWorldSession {
         alias: &str,
         code: &str,
     ) -> Result<Box<NpcChoiceRecovery>, RuntimeError> {
-        self.npc_response_application(&ticket)?.map_err(stale)?;
+        self.npc_response_application(&ticket, None)?.map_err(stale)?;
         let state = &self.session.accepted().map_err(failure)?.state;
         let concrete = state
             .responses
@@ -366,44 +380,46 @@ impl NativeWorldSession {
         &self,
         ticket: &RuntimeNpcResponseTicket,
     ) -> Result<Result<RuntimeNpcPublication, &'static str>, RuntimeError> {
-        self.npc_response_authority(ticket, true, false)
+        self.npc_response_authority(ticket, true, false, false)
     }
 
-    /// Prepare the optional actor-owned sightings only for the actual direct
-    /// generation. The ticket funds this accepted cut through prompt use and
-    /// the selected action. Conversation evidence has its separate older cut.
+    /// Capture the optional actor-owned destinations immediately before
+    /// generation. Their funding and IDs survive a read-only continuation.
+    /// Conversation evidence has its separate older cut.
     pub fn prepare_npc_remembered_places(
         &self,
         ticket: &RuntimeNpcResponseTicket,
     ) -> Result<(), RuntimeError> {
         self.require_active()?;
         ticket.require_prepared()?;
-        if !self.npc_host_current(&ticket.current) || ticket.remembered_places.get().is_some() {
+        if !self.npc_host_current(&ticket.current) || ticket.current.remembered_places.get().is_some()
+        {
             return Ok(());
         }
         let state = &self.session.accepted().map_err(failure)?.state;
         let cut = &ticket.current.historical_scope;
-        let Some(actor) = state
+        let Some((entity, actor)) = state
             .physical
             .entities
             .get(ticket.actor_id())
-            .and_then(|entity| entity.actor.as_ref())
-            .filter(|actor| actor.alive && actor.physical_life.unwrap_or(0) == cut.physical_life)
+            .and_then(|entity| entity.actor.as_ref().map(|actor| (entity, actor)))
+            .filter(|(_, actor)| actor.alive && actor.physical_life.unwrap_or(0) == cut.physical_life)
         else {
             return Ok(());
         };
-        match remembered_places::RememberedPlaces::capture(
+        let places = match remembered_places::RememberedPlaces::capture(
+            state,
+            ticket.actor_id(),
+            entity,
             actor,
             ticket.current.serial,
             &self.budget,
         ) {
-            Ok(Some(places)) => {
-                let _ = ticket.remembered_places.set(places);
-            }
-            Ok(None) => {}
-            Err(error) if error.is_capacity() => {}
+            Ok(places) => places,
+            Err(error) if error.is_capacity() => None,
             Err(error) => return Err(error),
-        }
+        };
+        let _ = ticket.current.remembered_places.set(places);
         Ok(())
     }
 
@@ -414,7 +430,7 @@ impl NativeWorldSession {
         ticket: &RuntimeNpcResponseTicket,
         remembered_places: bool,
     ) -> Result<Result<RuntimeNpcPublication, &'static str>, RuntimeError> {
-        self.npc_response_authority(ticket, true, remembered_places)
+        self.npc_response_authority(ticket, true, remembered_places, false)
     }
 
     /// Applying an answer checks the selected gift at the consent writer.
@@ -422,8 +438,9 @@ impl NativeWorldSession {
     pub fn npc_response_application(
         &self,
         ticket: &RuntimeNpcResponseTicket,
+        draft: Option<&RuntimeNpcOperations>,
     ) -> Result<Result<RuntimeNpcPublication, &'static str>, RuntimeError> {
-        self.npc_response_authority(ticket, false, false)
+        self.npc_response_authority(ticket, false, false, draft.is_some_and(|draft| draft.remembered_walk))
     }
 
     fn npc_response_authority(
@@ -431,6 +448,7 @@ impl NativeWorldSession {
         ticket: &RuntimeNpcResponseTicket,
         disclosure: bool,
         remembered_places: bool,
+        chosen_from_review: bool,
     ) -> Result<Result<RuntimeNpcPublication, &'static str>, RuntimeError> {
         use crate::response::ResponseValidityRoute;
         self.require_active()?;
@@ -442,14 +460,27 @@ impl NativeWorldSession {
         }
         let state = &self.session.accepted().map_err(failure)?.state;
         let actor_id = &ticket.current.read.perception.actor_id;
+        if let Some(own) = ticket.current.own.as_ref().and_then(RuntimeNpcSelf::prompt) {
+            if !own.thought_reviews_current(state, actor_id) {
+                return Ok(Err("native-response-private-thought"));
+            }
+            if disclosure && !own.goals_current(state, actor_id) {
+                return Ok(Err("native-response-personal-goals"));
+            }
+            if !disclosure && !own.reviewed_goals_current(state, actor_id, chosen_from_review) {
+                return Ok(Err("native-response-required-goal-review"));
+            }
+        }
+
+
         if remembered_places
-            && !ticket.remembered_places.get().is_some_and(|places| {
+            && !ticket.current.remembered_places.get().and_then(Option::as_ref).is_some_and(|places| {
                 state
                     .physical
                     .entities
                     .get(actor_id)
                     .and_then(|entity| entity.actor.as_ref())
-                    .is_some_and(|actor| places.labels_current(actor))
+                    .is_some_and(|actor| places.labels_current(state, actor_id, actor))
             })
         {
             return Ok(Err("native-response-remembered-place"));
@@ -483,6 +514,11 @@ impl NativeWorldSession {
             .any(|source| !source.scope.still_permitted(state))
         {
             return Ok(Err("native-response-additional-history"));
+        }
+        if disclosure && ticket.bindings.remembered_conditions.iter().any(|felt| {
+            !felt.still_installed(state, actor_id)
+        }) {
+            return Ok(Err("native-response-remembered-condition"));
         }
         if disclosure {
             for choice in ticket
@@ -525,6 +561,8 @@ impl NativeWorldSession {
                     choice
                         .trade_evidence()
                         .is_some_and(|evidence| !evidence.current(state, actor_id, choice.target()))
+                    || choice.is_basket() && choice.offered_lots().iter().any(|lot|
+                        !crate::handover::trade_lot_current(state, actor_id, lot, true))
                 })
         {
             return Ok(Err("native-response-trade-disclosure"));
@@ -662,12 +700,13 @@ impl NativeWorldSession {
         actor: &str,
         consumer: &str,
         stage_capture: bool,
+        reviewing: &[String],
     ) -> Result<RuntimeNpcRead, RuntimeError> {
         self.read_npc_with_presentation(
             actor,
             consumer,
             &[],
-            Some(RuntimeNpcSelfSelection::Prompt),
+            Some(RuntimeNpcSelfSelection::Prompt(reviewing)),
             stage_capture,
         )
     }
@@ -694,7 +733,7 @@ impl NativeWorldSession {
         actor_id: &str,
         consumer: &str,
         required_appraisals: &[AppraisalScope],
-        selection: Option<RuntimeNpcSelfSelection>,
+        selection: Option<RuntimeNpcSelfSelection<'_>>,
         stage_capture: bool,
     ) -> Result<RuntimeNpcRead, RuntimeError> {
         self.require_active()?;
@@ -729,7 +768,7 @@ impl NativeWorldSession {
         .map_err(failure)?;
         historical_scope.stage_capture = stage_capture && consumer == "chat";
         let stage_cut = if historical_scope.stage_capture
-            && matches!(selection, Some(RuntimeNpcSelfSelection::Prompt))
+            && matches!(selection, Some(RuntimeNpcSelfSelection::Prompt(_)))
         {
             stage_history::StageCut::capture(&simulation.state, actor_id)
         } else {
@@ -739,13 +778,18 @@ impl NativeWorldSession {
         let reference_facts =
             crate::capture::NpcReferenceFacts::capture(&simulation.state, &read, &self.budget)
                 .map_err(failure)?;
-        let actor = simulation
+        let entity = simulation
             .state
             .physical
             .entities
-            .get(actor_id)
-            .and_then(|entity| entity.actor.as_ref())
-            .ok_or_else(|| failure("NPC actor disappeared"))?;
+            .get(actor_id).ok_or_else(|| failure("NPC actor disappeared"))?;
+        let actor = entity.actor.as_ref().ok_or_else(|| failure("NPC actor disappeared"))?;
+        let mut clock_resolution = simulation.state.installed.time_rules.personal_clock_seconds(entity);
+        if clock_resolution.is_some()
+            && simulation.state.installed.capabilities.capability_blocked(Some(entity), "actions").map_err(failure)?
+        {
+            clock_resolution = None;
+        }
         let attempts = &actor.agency.attempts;
         let intent_bytes = attempts.iter().try_fold(
             attempts
@@ -779,11 +823,23 @@ impl NativeWorldSession {
             )
             .map_err(failure)?;
         let intent_ids = attempts.iter().map(|attempt| attempt.id.clone()).collect();
+        let mut own = read.take_npc_self();
+        if let (Some(RuntimeNpcSelfSelection::Prompt(reviewing)), Some(own)) = (selection, &mut own)
+            && !reviewing.is_empty()
+        {
+            own.capture_thought_reviews(&simulation.state, actor_id, reviewing, &self.budget)
+                .map_err(failure)?;
+        }
         self.next_read_serial = serial;
         Ok(RuntimeNpcRead {
-            own: read.take_npc_self(),
+            own,
             read: Arc::new(read),
             installed: Arc::clone(&simulation.state.installed),
+            nourishment_profile: actor.nourishment.as_ref().and_then(|state| {
+                simulation.state.installed.body_policy.as_ref()?.value().nourishment_profiles.iter()
+                    .position(|profile| profile.id == state.profile_id)
+            }),
+            clock_resolution,
             serial,
             history,
             historical_scope,
@@ -792,6 +848,7 @@ impl NativeWorldSession {
             required_notes: None,
             preparation: None,
             action_catalogue: None,
+            remembered_places: OnceLock::new(),
             intent_ids,
             work_generation,
             host_generation: self.session.operational_generation(),
@@ -911,6 +968,11 @@ impl NativeWorldSession {
             }
             SessionStep::NpcSources(sources) => {
                 read.candidate_key = None;
+                if let Some(own) = read.own.as_mut() {
+                    let state = &self.session.accepted().map_err(failure)?.state;
+                    own.attach_cold_thought_reviews(state, &read.read.perception.actor_id, &sources, &self.budget)
+                        .map_err(failure)?;
+                }
                 self.retain_npc_sources(read, sources)?;
                 RuntimeNpcPreparationStep::Complete
             }
@@ -1040,6 +1102,48 @@ impl NativeWorldSession {
 }
 
 impl RuntimeNpcRead {
+    pub fn clock_offset_hours(&self) -> f64 {
+        self.installed.status_policy.clock_offset_hours
+    }
+
+    /// Format time from this captured actor's grant. Native source fences
+    /// and the scheduler continue to use the exact cut.
+    pub fn personal_time_range(&self, at: f64) -> Option<(f64, f64)> {
+        super::personal_time_bounds(at, self.clock_resolution?, self.clock_offset_hours())
+    }
+
+    /// Admit exact cold thought identities for a selected review. When all
+    /// thoughts are resident this adds no store request.
+    pub fn cold_thought_review_sources(
+        &self, budget: &ByteBudget,
+    ) -> Result<Option<(crate::capture::NpcSourceSelection, ByteReservation)>, RuntimeError> {
+        let Some(prompt) = self.own.as_ref().and_then(|own| own.prompt())
+            .filter(|prompt| !prompt.cold_due_thoughts.is_empty()) else { return Ok(None); };
+        let references = &prompt.cold_due_thoughts;
+        let size = references.iter().try_fold(0usize, |size, reference| {
+            size.checked_add(size_of::<crate::capture::NpcPersonalSelection>())?
+                .checked_add(reference.id.len())?.checked_add(reference.revision.len())
+        }).ok_or(CapacityError)?;
+        let custody = budget.reserve(size)?;
+        Ok(Some((crate::capture::NpcSourceSelection {
+            personal: references.iter().cloned().map(|reference| crate::capture::NpcPersonalSelection {
+                reference, through: None,
+            }).collect(),
+            receipts: Vec::new(), consolidation_job: None,
+        }, custody)))
+    }
+
+    /// Lend the funded remembered labels and opaque selectors across a read-only
+    /// reply continuation. The reply ticket rechecks the labels at dispatch and
+    /// the chosen location before moving. No new world read is needed here.
+    pub fn remembered_move_choices(
+        &self,
+    ) -> impl ExactSizeIterator<Item = RuntimeNpcRememberedMove<'_>> {
+        remembered_places::RememberedPlaces::choices(
+            self.remembered_places.get().and_then(Option::as_deref),
+        )
+    }
+
     /// Retain the exact approved page's sources through decision dispatch,
     /// the optional query continuation and final effects.
     pub fn retain_activity_inspection(&mut self, read: super::RuntimeActivityInspection) {
@@ -1106,6 +1210,19 @@ impl RuntimeNpcRead {
             .ok_or_else(|| failure("Typed NPC self is unavailable"))
     }
 
+    /// Bind the captured goals shown as active reasons in this review.
+    pub fn bind_goal_reviews(
+        &mut self,
+        reviews: &[ScheduleGoalReview],
+        only_reason: bool,
+    ) -> Result<(), RuntimeError> {
+        self.own
+            .as_mut()
+            .ok_or_else(|| failure("Typed NPC self is unavailable"))?
+            .bind_goal_reviews(reviews, only_reason)
+            .map_err(failure)
+    }
+
     /// Take the originating pose with its custody. Its other evidence remains
     /// available to the ticket through the original immutable read.
     pub fn take_origin_frame(&mut self) -> Result<Arc<RuntimeNpcDecisionFrame>, RuntimeError> {
@@ -1140,6 +1257,9 @@ impl RuntimeNpcRead {
             .map(|offer| RuntimeNpcOffer {
                 native_id: &offer.id,
                 description: offer.description.as_ref(),
+                activity_family: offer.command.command().and_then(|command| {
+                    crate::plans::activity_result_family(command.kind())
+                }),
                 no_intervention: !offer.command.has_command(),
                 transition: match offer.transition {
                     WorkTransitionMode::Continue => "continue",
@@ -1149,6 +1269,20 @@ impl RuntimeNpcRead {
                 },
             }))
     }
+
+    /// Scan the captured offers for a guard using the supplied recent threat.
+    /// A guard directed at a visible person uses its own body reference.
+    pub fn offers_recent_guard(&self) -> bool {
+        self.candidates().is_some_and(|candidates| {
+            candidates.offers().iter().any(|offer| {
+                matches!(
+                    &offer.meaning,
+                    crate::capture::npc_candidates::NpcOfferMeaning::Guard { body: None, .. }
+                )
+            })
+        })
+    }
+
     /// Preparation adds a finite product to the same read. Re-encoding its
     /// immutable base would make every retained formatter pin another copy.
     pub fn candidates_packet(&self, budget: &ByteBudget) -> Result<RuntimeJson, RuntimeError> {

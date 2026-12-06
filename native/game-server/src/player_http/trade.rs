@@ -3,26 +3,23 @@
 use super::*;
 use crate::player_references::PlayerReferences;
 use openlegend_simulation::{
-    handover::{GiftDescription, GiftLot, GiftOperation, GiftRead},
+    handover::{GiftDescription, GiftLot, GiftOperation, GiftRead, GiftReadLot, trade_lot_limit},
     runtime::RuntimeError,
     text::JsText,
+    values::is_safe_record_id,
 };
 use serde_json::value::RawValue;
 use std::sync::LazyLock;
 
 pub(super) mod disclosures;
 
-static LABELS: LazyLock<Box<RawValue>> = LazyLock::new(|| {
-    RawValue::from_string(
-        include_str!("../../../../packages/domain/src/worlds/base/handover-copy.json").to_owned(),
-    )
-    .expect("bundled trade labels")
-});
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct TradeRequest {
     person_id: String,
+    own_item_id: Option<String>,
+    #[serde(default)]
+    own_draft_item_ids: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -32,7 +29,11 @@ struct Lot<'a, Label = &'a JsText> {
     name: &'a JsText,
     label: Label,
     description: &'a JsText,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unit_value: Option<&'a openlegend_simulation::handover::TradeUnitValue>,
     quantity: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    transfer_quantity: Option<u64>,
     revision: u64,
     placement_revision: u64,
     whole: bool,
@@ -52,6 +53,7 @@ struct TradeView<'a> {
     person_name: &'a JsText,
     labels: &'a RawValue,
     own_lots: Vec<Lot<'a>>,
+    reviewed_own_lots: Vec<Lot<'a>>,
     known_lots: Vec<Lot<'a>>,
     offers: Vec<Offer<'a>>,
 }
@@ -70,7 +72,7 @@ struct Offer<'a> {
 #[serde(rename_all = "camelCase")]
 struct Action<'a> {
     id: String,
-    label: &'static str,
+    label: &'a str,
     enabled: bool,
     command: Reply<'a>,
 }
@@ -90,6 +92,7 @@ impl<'a, Label> Lot<'a, Label> {
         lot: &'a GiftLot,
         name: &'a JsText,
         description: &'a JsText,
+        unit_value: Option<&'a openlegend_simulation::handover::TradeUnitValue>,
         label: Label,
     ) -> Self {
         Self {
@@ -97,7 +100,9 @@ impl<'a, Label> Lot<'a, Label> {
             name,
             label,
             description,
+            unit_value,
             quantity: lot.quantity,
+            transfer_quantity: None,
             revision: lot.revision,
             placement_revision: lot.placement_revision,
             whole: lot.whole,
@@ -112,8 +117,27 @@ fn term<'a>(lot: &'a GiftLot, description: &'a GiftDescription) -> Lot<'a> {
         lot,
         &description.name,
         &description.description,
+        description.unit_value.as_ref(),
         &description.name,
     )
+}
+
+fn owned<'a>(lot: &GiftReadLot<'a>) -> Lot<'a> {
+    static EMPTY: LazyLock<JsText> = LazyLock::new(JsText::default);
+    Lot {
+        id: lot.item.id,
+        name: &lot.item.named.name,
+        label: &lot.item.named.name,
+        description: lot.description.unwrap_or(&EMPTY),
+        unit_value: lot.item.unit_value,
+        quantity: lot.item.quantity,
+        transfer_quantity: (lot.transfer_quantity != lot.item.quantity).then_some(lot.transfer_quantity),
+        revision: lot.item.revision,
+        placement_revision: lot.item.placement_revision,
+        whole: lot.whole,
+        contents_revision: lot.contents_revision,
+        capacity: lot.item.container.as_ref().map(|container| container.capacity),
+    }
 }
 
 fn render(
@@ -124,18 +148,9 @@ fn render(
     read: GiftRead<'_>,
     budget: &ByteBudget,
 ) -> Result<Response, RuntimeError> {
-    #[derive(Deserialize)]
-    struct ReplyLabels {
-        accept: &'static str,
-        decline: &'static str,
-        withdraw: &'static str,
-    }
-    static REPLY_LABELS: LazyLock<ReplyLabels> =
-        LazyLock::new(|| serde_json::from_str(LABELS.get()).expect("bundled trade labels"));
     const INCOMING: [GiftOperation; 2] = [GiftOperation::Accept, GiftOperation::Decline];
     const OUTGOING: [GiftOperation; 1] = [GiftOperation::Withdraw];
-    static EMPTY: LazyLock<JsText> = LazyLock::new(JsText::default);
-    let body = read.counterpart;
+    let body = &read.counterpart;
     let scope = references
         .trade_draft(
             body.subject,
@@ -146,7 +161,8 @@ fn render(
     let bytes = read
         .owned
         .len()
-        .checked_mul(size_of::<Lot>())
+        .checked_add(read.reviewed_owned.len())
+        .and_then(|lots| lots.checked_mul(size_of::<Lot>()))
         .and_then(|bytes| {
             read.offers.iter().try_fold(bytes, |bytes, row| {
                 let known = row.disclosed;
@@ -162,41 +178,13 @@ fn render(
         })
         .ok_or(openlegend_simulation::host::CapacityError)?;
     let _projection = budget.reserve(bytes)?;
-    let own_lots = read
-        .owned
-        .iter()
-        .map(|lot| Lot {
-            id: lot.item.id,
-            name: &lot.item.named.name,
-            label: &lot.item.named.name,
-            description: lot.description.unwrap_or(&EMPTY),
-            quantity: lot.item.available_quantity,
-            revision: lot.item.revision,
-            placement_revision: lot.item.placement_revision,
-            whole: lot.whole,
-            contents_revision: lot.contents_revision,
-            capacity: lot
-                .item
-                .container
-                .as_ref()
-                .map(|container| container.capacity),
-        })
-        .collect();
-    let known_lots = read
-        .offers
-        .iter()
-        .flat_map(|row| {
-            let known = row.disclosed;
-            let (lots, descriptions) = if known.offer.recipient_id == actor {
-                (&known.offer.offered, &known.descriptions.offered)
-            } else {
-                (&known.offer.requested, &known.descriptions.requested)
-            };
-            lots.iter()
-                .zip(descriptions)
-                .map(|(lot, description)| term(lot, description))
-        })
-        .collect();
+    let known_lots = read.offers.iter().filter_map(|row| {
+        let known = row.disclosed;
+        (known.offer.recipient_id == actor).then_some(known)
+    }).flat_map(|known| {
+        known.offer.offered.iter().zip(&known.descriptions.offered)
+            .map(|(lot, description)| term(lot, description))
+    }).collect();
     let offers = read
         .offers
         .iter()
@@ -232,11 +220,12 @@ fn render(
                 actions: operations
                     .iter()
                     .map(|operation| {
-                        let (label, id) = match operation {
-                            GiftOperation::Accept => (REPLY_LABELS.accept, "accept"),
-                            GiftOperation::Decline => (REPLY_LABELS.decline, "decline"),
-                            GiftOperation::Withdraw => (REPLY_LABELS.withdraw, "withdraw"),
-                            GiftOperation::Offer | GiftOperation::Counter => {
+                        let label = read.reply_label(*operation).expect("a reply has a selected action label");
+                        let id = match operation {
+                            GiftOperation::Accept => "accept",
+                            GiftOperation::Decline => "decline",
+                            GiftOperation::Withdraw => "withdraw",
+                            GiftOperation::Offer | GiftOperation::Counter | GiftOperation::Show => {
                                 unreachable!("a reply cannot propose terms")
                             }
                         };
@@ -266,13 +255,14 @@ fn render(
     let view = Answer {
         ok: true,
         trade: TradeView {
-            maximum_lots: openlegend_simulation::handover::trade_lot_limit(),
+            maximum_lots: trade_lot_limit(),
             gift_only: false,
             scope,
             person_id: &input.person_id,
             person_name: &body.name.name,
-            labels: &LABELS,
-            own_lots,
+            labels: read.labels,
+            own_lots: read.owned.iter().map(owned).collect(),
+            reviewed_own_lots: read.reviewed_owned.iter().map(owned).collect(),
             known_lots,
             offers,
         },
@@ -305,6 +295,14 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
     if !crate::npc::valid_request_id(&input.person_id) {
         return missing();
     }
+    if input.own_item_id.as_deref().is_some_and(|id| !is_safe_record_id(id)) {
+        return request_error();
+    }
+    if input.own_draft_item_ids.len() > trade_lot_limit()
+        || input.own_draft_item_ids.iter().any(|id| !is_safe_record_id(id))
+    {
+        return request_error();
+    }
     match state
         .game
         .world
@@ -320,6 +318,8 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
                 let result = session.with_player_gift_trade(
                     &scope.account_id,
                     &scope.actor_id,
+                    input.own_item_id.as_deref().filter(|_| controlling),
+                    if controlling { &input.own_draft_item_ids } else { &[] },
                     |body| {
                         references
                             .contact(

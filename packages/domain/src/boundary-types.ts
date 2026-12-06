@@ -226,6 +226,7 @@ export interface BoundaryComponent {
   joints: Record<string, BoundaryJoint>;
   sections: Record<string, BoundarySection>;
   gates: Record<string, BoundaryGate>;
+  loweredIds?: string[];
   activeEdit?: { actorId: string; invocationId: string };
   retired?: { at: number; cause: string };
 }

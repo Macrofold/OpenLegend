@@ -6,10 +6,14 @@ import { hasRecordFields, isSafeRecordId } from '../../records.js';
 import { definitionPin } from '../../world-modules.js';
 import { supportedPosition } from '../../spatial-state.js';
 import type { WorldCreationAccounts } from '../../invention-attribution.js';
-import type { OpeningReadiness, WorldOpeningIdentities } from '../../world-creation.js';
+import type {
+  InitialWorldPreparation,
+  OpeningReadiness,
+  WorldOpeningIdentities,
+} from '../../world-creation.js';
 import type { NavigationResult } from '@open-legend/spatial';
 import type { WorldState } from '../../types.js';
-import { createWorld, baseWorldInitialConstructionSeeds } from './world.js';
+import { createWorld } from './world.js';
 import {
   BASE_OPENING_PROFILE,
   prepareBaseInitialWorldState,
@@ -105,6 +109,17 @@ export function buildBaseMainWorld(
     entityGet(world.entities, candidate.residentId)?.name !== 'Ada'
   )
     throw new Error('The starting person identity collides with an authored scenario.');
+  const exposure = prepared.opening.construction;
+  const boundary = world.assemblyFamilies?.[exposure.boundaryFamily];
+  if (
+    exposure.structuralExposure &&
+    (boundary?.implementation !== 'grounded-panel-boundary' ||
+      !boundary.damage ||
+      !world.map.spatial?.surfaces.some((surface) => surface.id === exposure.site.surfaceId))
+  )
+    throw new Error(
+      'The selected structural exposure needs its actual boundary family and support.',
+    );
   prepareBaseInitialWorldState(world);
   return {
     world,
@@ -126,8 +141,12 @@ export function buildBaseMainWorld(
       })),
       { accountId: accounts.playerAccountId, actorId: candidate.playerId, role: 'player' as const },
     ],
-    constructionSeeds: baseWorldInitialConstructionSeeds(world, candidate.playerId, prepared),
-  };
+    constructionScope: 'ordinary',
+    ...(exposure.structuralExposure && boundary
+      ? { structuralExposure: { family: definitionPin(boundary), site: { ...exposure.site } } }
+      : {}),
+    constructionSeeds: [],
+  } satisfies InitialWorldPreparation;
 }
 
 export function checkBaseMainWorldReadiness(

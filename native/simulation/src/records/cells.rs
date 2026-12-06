@@ -27,12 +27,19 @@ impl SqlCell {
         use std::mem::size_of;
 
         let shape = JsonAllocationShape::read(source).ok()?;
-        let member = map_storage::<String, Self>(1)?.max(map_storage::<JsText, Self>(1)?);
+        let map_bytes = |capacity| {
+            Some(map_storage::<String, Self>(capacity)?.max(map_storage::<JsText, Self>(capacity)?))
+        };
+        let member = map_bytes(1)?;
+        // An unhinted IndexMap holds at least three entries after the first
+        // insertion. A one-member object otherwise funds only one entry.
+        let singleton_growth = map_bytes(3)?.checked_sub(member)?;
         // Account separately for dense arrays, object carriers and the text
         // decoder's temporary buffers. Text size alone misses dense numerics.
         heap_sum([
             shape.array_items.checked_mul(4 * size_of::<Self>())?,
             shape.members.checked_mul(member)?,
+            shape.singleton_objects.checked_mul(singleton_growth)?,
             shape
                 .strings
                 .checked_mul(8 * size_of::<u16>() + 2 * size_of::<usize>())?,

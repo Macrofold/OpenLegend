@@ -59,7 +59,7 @@ pub(super) struct CapturedPlayerBody {
     pub(super) attention_preference: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) communication_id: Option<String>,
-    pub(super) trade_eligible: bool,
+    pub(super) trade_contact: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(super) gift_heads: Vec<crate::handover::GiftHead>,
 }
@@ -88,7 +88,7 @@ impl CapturedPlayerBody {
 pub(super) struct PlayerReadScope<'a> {
     state: &'a SimulationState,
     pub(super) actor: &'a crate::state::Entity,
-    gifts: crate::handover::ReceivedGifts,
+    pub(super) gifts: crate::handover::ReceivedGifts,
     attention: BTreeMap<&'a str, bool>,
     _reservation: ByteReservation,
 }
@@ -205,9 +205,15 @@ impl<'a> PlayerReadScope<'a> {
                     hostile_revision: read.binding.hostile_revision,
                 }),
                 encounter_family: encounter.as_ref().map(|read| read.family),
-                coaching: own.coaching_episode_id.as_ref().and_then(|id|self.state.physical.coaching.records.get(id)).map(|e|(
-                    e.id.clone(),e.phase.as_str(),e.observed.is_some(),e.actions.contains_key(&self.actor.id)
-                )),
+                coaching: own.coaching_episode_id.as_ref()
+                    .and_then(|id| self.state.physical.coaching.records.get(id))
+                    .filter(|episode| episode.learner_id == id || episode.coach_id == id)
+                    .map(|episode| (
+                        episode.id.clone(),
+                        if episode.started_at.is_some() { "working" } else { "waiting" },
+                        episode.observation_event_id.is_some(),
+                        episode.actions.contains_key(&self.actor.id),
+                    )),
                 combat_ready: own.combat_ready_at.unwrap_or(0.0)
                     > self.state.physical.header.sim_time,
                 ranged_ready: encounter.and_then(|read| read.held.map(|shot| shot.ready)),
@@ -217,8 +223,11 @@ impl<'a> PlayerReadScope<'a> {
             gift_heads: self.gifts.with_party(id).map(|gift| crate::handover::GiftHead {
                 id: gift.offer.id.clone(), revision: gift.offer.revision,
             }).collect(),
-            trade_eligible: self.state.installed.retained.social_offer_read.is_some()
-                && crate::handover::gift_participant(self.state, target)?,
+            // This body already has a current direct observation grant.
+            // Opening Trade also serves Show and must not expose the other
+            // actor's current ability to carry goods or take an action.
+            trade_contact: self.state.installed.retained.social_offer_read.is_some()
+                && crate::handover::handover_contact(target),
         };
         reservation.resize(captured.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         Ok((captured, reservation))
@@ -247,6 +256,7 @@ pub(super) struct OwnPlayerView<'a> {
     pub melee_source: Option<super::PlayerMeleeSource<'a>>,
     pub knowledge_revision: u64,
     pub agency: &'a crate::state::ActorAgency,
+    pub goals_stamp: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub practice: Option<&'a indexmap::IndexMap<String, crate::state::PracticeProgress>>,
     pub practice_records: &'a [super::practice::PracticeRecord<'a>],
@@ -276,6 +286,8 @@ pub(super) struct OwnPlayerView<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct CapturedPlayerPerception {
+    #[serde(skip)]
+    pub(super) item_offers: Option<std::sync::Arc<crate::handover::CapturedTradeOffers>>,
     pub trade_terms: &'static str,
     pub current_place_label: Option<crate::text::JsText>,
     #[serde(skip_serializing_if = "Option::is_none")]

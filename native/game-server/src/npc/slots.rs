@@ -208,7 +208,7 @@ impl Slots {
     }
 
     pub(super) fn available(&self, actor: &str) -> Result<bool, StoreError> {
-        self.available_for_background(actor, true)
+        self.with_background_availability(|available| available(actor, true))
     }
 
     /// Advisory availability for a directed Send. The actual POST owns
@@ -228,19 +228,22 @@ impl Slots {
         }
     }
 
-    pub(super) fn available_for_background(
+    /// Share one view of slot availability during a synchronous selection
+    /// pass. The caller releases the lock before preparing a decision, and
+    /// actual admission checks the live slots again.
+    pub(super) fn with_background_availability<T>(
         &self,
-        actor: &str,
-        urgent: bool,
-    ) -> Result<bool, StoreError> {
+        select: impl FnOnce(&dyn Fn(&str, bool) -> bool) -> T,
+    ) -> Result<T, StoreError> {
         let active = self
             .active
             .lock()
             .map_err(|_| StoreError::WriterUnavailable)?;
-        Ok(!active.closed
-            && active.by_actor.len() < self.maximum
-            && !active.by_actor.contains_key(actor)
-            && (urgent || !active.has_waiting_send(actor)))
+        let has_capacity = !active.closed && active.by_actor.len() < self.maximum;
+        Ok(select(&|actor, urgent| {
+            has_capacity && !active.by_actor.contains_key(actor)
+                && (urgent || !active.has_waiting_send(actor))
+        }))
     }
 
     pub(super) async fn stop(&self) -> Result<(), StoreError> {

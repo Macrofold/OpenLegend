@@ -70,7 +70,7 @@ impl DecisionPolicy {
         }
         if matches!(
             offer.meaning,
-            Meaning::Handover { .. } | Meaning::PublicAppeal | Meaning::OutingReply
+            Meaning::Handover { .. } | Meaning::PublicAppeal
         ) {
             return Ok(JsText::default());
         }
@@ -82,6 +82,7 @@ impl DecisionPolicy {
             | Meaning::EquippedStrike { body, .. }
             | Meaning::Ranged { body }
             | Meaning::Fish { body }
+            | Meaning::Pickup { body }
             | Meaning::Cook { body }
             | Meaning::FireCare { body } => Some(body),
             Meaning::Status { body, .. } | Meaning::Guard { body, .. } => body,
@@ -95,7 +96,8 @@ impl DecisionPolicy {
             Meaning::Learned { .. } => return Err(WorldError::ProviderKind),
             Meaning::Activities => text(&words["activities"])?.to_owned(),
             Meaning::Inspection => text(&words["inspection"])?.to_owned(),
-            Meaning::PublicAppeal | Meaning::OutingReply => return Err(WorldError::ProviderKind),
+            Meaning::Stop => "Stop my current action. Any effects already released can finish.".into(),
+            Meaning::PublicAppeal => return Err(WorldError::ProviderKind),
             Meaning::ActivityPage { page } => {
                 openlegend_simulation::activity::inspection_next_label(page)
                     .ok_or(WorldError::ProviderKind)?
@@ -154,8 +156,9 @@ impl DecisionPolicy {
                 String::new()
             }
             // Their core actions supplied an installed activity description.
-            Meaning::Fish { .. } | Meaning::Cook { .. } | Meaning::FireCare { .. }
-            | Meaning::Ranged { .. }
+            Meaning::Fish { .. } | Meaning::Pickup { .. } | Meaning::Cook { .. } | Meaning::Eat { .. }
+            | Meaning::FireCare { .. }
+            | Meaning::Ranged { .. } | Meaning::StructuralImpact
             | Meaning::Handover { .. } => String::new(),
         };
         if let Some(temporary) = &offer.temporary {
@@ -168,7 +171,7 @@ impl DecisionPolicy {
                 ],
             ));
         }
-        if input.has_action() && offer.has_command {
+        if input.has_action() && offer.has_command && !matches!(offer.meaning, Meaning::Stop) {
             let mode = match offer.transition {
                 WorkTransitionMode::Continue => "continue",
                 WorkTransitionMode::Enqueue => "enqueue",
@@ -185,6 +188,7 @@ impl DecisionPolicy {
                 | Meaning::EquippedStrike { .. }
                 | Meaning::Ranged { .. }
                 | Meaning::Fish { .. }
+                | Meaning::Pickup { .. }
                 | Meaning::Cook { .. }
                 | Meaning::FireCare { .. }
         ) && target.visible

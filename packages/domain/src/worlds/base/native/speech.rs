@@ -129,7 +129,7 @@ impl PublicAppeal {
                         Ok(entity.item.as_ref().is_some_and(|item| {
                             item.definition_pin.id == self.item_definition
                                 && item.quantity > state.physical.holds.quantity(&entity.id)
-                                && state.physical.gifts.for_item(&entity.id).is_none()
+                                && state.physical.gifts.for_item(&entity.id).next().is_none()
                         }))
                     },
                 )
@@ -145,6 +145,7 @@ pub(crate) struct SpeechPlan<'a> {
     target_role: Option<SpeechTargetRole>,
     self_introduction: Option<&'a crate::text::JsText>,
     public_appeal: Option<&'a PublicAppeal>,
+    directions: Option<&'a crate::speech::SpokenDirections>,
     utterance_id: &'a str,
     volume: SpeechVolume,
     acoustics: &'a AcousticPolicy,
@@ -219,6 +220,7 @@ impl SpeechAction {
         command: &'a NativeCommand,
         entities: &EntityStore,
         acoustics: &'a AcousticPolicy,
+        directions_admitted: bool,
     ) -> Result<SpeechPlan<'a>, &'a SpeechOutcome> {
         let NativeCommand::Say {
             envelope,
@@ -227,6 +229,7 @@ impl SpeechAction {
             target_role,
             self_introduction,
             public_appeal,
+            directions,
             volume,
         } = command
         else {
@@ -239,7 +242,9 @@ impl SpeechAction {
             return Err(&self.no_speech);
         }
         let trimmed = text.borrowed().trimmed();
-        if trimmed.is_empty() || text.units_len() as u64 > self.maximum_characters {
+        if trimmed.is_empty() || text.units_len() as u64 > self.maximum_characters
+            || directions.as_ref().is_some_and(|value| !directions_admitted || !value.valid(trimmed))
+        {
             return Err(&self.invalid_speech);
         }
         let volume = acoustics
@@ -276,6 +281,7 @@ impl SpeechAction {
                 .map(|_| target_role.unwrap_or(SpeechTargetRole::Body)),
             self_introduction: self_introduction.as_ref().filter(|name| !name.is_empty()),
             public_appeal,
+            directions: directions.as_deref(),
             utterance_id: &envelope.id,
             volume,
             acoustics,
@@ -295,18 +301,28 @@ impl SpeechPlan<'_> {
     pub(crate) fn heap_bound(&self) -> Option<usize> {
         heap_sum([
             size_of::<EventEmissionIntent>(), 3 * size_of::<NarrationPart>(),
-            map_storage::<String, EventScalar>(8 + usize::from(self.public_appeal.is_some()))?,
+            map_storage::<String, EventScalar>(8 + usize::from(self.public_appeal.is_some()) + usize::from(self.directions.is_some()))?,
             self.rule.event_type.len(), self.source_id.len().checked_mul(2)?,
             self.text.storage_bound()?.checked_mul(2)?, ": ".len(), self.target_id.map_or(0, str::len),
             self.self_introduction.map_or(0, crate::text::JsText::storage_bytes), self.utterance_id.len(),
             self.acoustics.id.len(), "remembered".len(), "whisper".len(),
             self.public_appeal.map_or(0, |appeal| "publicAppeal".len() + appeal.id.len()),
+            self.directions.map_or(Some(0), |directions| {
+                crate::encoding::json_record_len(directions).ok()?.checked_add("directions".len())
+            })?,
             "texttargetRoleselfIntroductionutteranceIdvolumeacousticPolicyIdacousticPolicyVersionsourceLevelDbSplAt1m".len(),
         ])
     }
-    pub(crate) fn emission(&self) -> EventEmissionIntent {
+    pub(crate) fn emission(&self) -> Result<EventEmissionIntent, crate::execution::ExecutionError> {
         let volume = self.volume.id();
-        let mut data = IndexMap::with_capacity(8 + usize::from(self.public_appeal.is_some()));
+        let mut data = IndexMap::with_capacity(
+            8 + usize::from(self.public_appeal.is_some()) + usize::from(self.directions.is_some())
+        );
+        if let Some(directions) = self.directions {
+            let encoded = crate::encoding::json_record(directions)
+                .map_err(|_| crate::execution::ExecutionError::Invariant)?;
+            data.insert("directions".to_owned(), EventScalar::Text(encoded.into()));
+        }
         data.insert(
             "text".to_owned(),
             EventScalar::Text(self.text.to_owned().into()),
@@ -356,7 +372,7 @@ impl SpeechPlan<'_> {
             "sourceLevelDbSplAt1m".to_owned(),
             EventScalar::Number(self.acoustics.source_level(self.volume)),
         );
-        EventEmissionIntent {
+        Ok(EventEmissionIntent {
             event_type: self.rule.event_type.clone(),
             text: EmissionText::Narration(Narration {
                 parts: vec![
@@ -376,7 +392,7 @@ impl SpeechPlan<'_> {
             scope: EventScope::External,
             origin: None,
             exposure: None,
-        }
+        })
     }
 }
 

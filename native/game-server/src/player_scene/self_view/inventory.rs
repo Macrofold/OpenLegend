@@ -30,6 +30,8 @@ pub(super) struct ItemBinding {
     art: Option<PublicArt>,
     #[serde(skip_serializing_if = "Option::is_none")]
     container: Option<OwnedContainer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unit_value: Option<openlegend_simulation::handover::TradeUnitValue>,
 }
 
 #[derive(Serialize, PartialEq)]
@@ -79,6 +81,7 @@ pub(super) fn prepare(
                 .as_ref()
                 .map_or(0, String::len),
             value.icon.map_or(0, str::len),
+            value.unit_value.map_or(0, |value| value.unit.len()),
         ])?;
     }
     for port in ports {
@@ -118,6 +121,7 @@ pub(super) fn prepare(
             icon: item.icon.map(str::to_owned),
             art: item_art.get(item.definition_id).cloned(),
             container: item.container,
+            unit_value: item.unit_value.cloned(),
         })
         .collect();
     let equipment = ports

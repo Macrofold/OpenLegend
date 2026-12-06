@@ -20,8 +20,7 @@ impl ActivityExecution {
     /// an inverse must restore even an execution shape not yet executable.
     pub(crate) fn clone_for_undo(&self) -> Self {
         Self {
-            cooperation: self.cooperation.clone(),
-            combat_help_id: self.combat_help_id.clone(),
+            reasons: self.reasons.clone(),
             human_initiated: self.human_initiated,
             method_id: self.method_id.clone(),
             request: self.request.as_ref().map(request),

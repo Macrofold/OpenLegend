@@ -5,6 +5,8 @@ use crate::knowledge::{KnowledgeEdit, KnowledgeEditCursor, NoteIdentity};
 use crate::reception::{KnowledgeSubject, ObserverSubject};
 use crate::text::JsText;
 
+pub use crate::plans::GoalChange;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct KnowledgeInput {
@@ -16,7 +18,179 @@ struct KnowledgeInput {
     text: JsText,
 }
 
+/// A selected archived reference still goes through the exact history read
+/// before disclosure. Current withdrawal should also suppress the link itself.
+fn journal_source_eligible(
+    state: &crate::simulation::SimulationState,
+    actor: &str,
+    source: &crate::experience::PersonalSourceRef,
+) -> bool {
+    let Some(owned) = state.experience.actor(actor) else { return false };
+    if owned.privacy.revoked(&source.id) {
+        return false;
+    }
+    let Ok(Some(collection)) = state.experience.optional_collection(actor, source.kind) else {
+        return false;
+    };
+    match collection.resident_record(&source.id) {
+        Some(record) => {
+            let header = record.header();
+            header.reference == *source
+                && header.expires_at.is_none_or(|time| time > state.physical.header.sim_time)
+                && !header.privacy_dependencies.iter().any(|id| owned.privacy.revoked(id))
+        }
+        None => !collection.coverage().complete,
+    }
+}
+
+
+
 impl NativeWorldSession {
+    /// Read private goals through the actual account-to-actor binding. The
+    /// callback retains no native record across the read boundary.
+    pub fn with_player_journal<T>(
+        &self,
+        account: &str,
+        actor: &str,
+        after: Option<(usize, &str)>,
+        goal_after: Option<(usize, u64)>,
+        filter: &crate::journal::JournalFilter<'_>,
+        consume: impl FnOnce(
+            crate::journal::JournalSlice<'_, crate::state::Goal>, u64,
+            crate::journal::JournalSlice<'_, crate::journal::JournalEntry>, &str,
+            Option<&crate::journal::JournalEntry>,
+            &dyn Fn(&crate::experience::PersonalSourceRef) -> bool,
+        ) -> T,
+    ) -> Result<Option<T>, RuntimeError> {
+        let accepted = self.session.accepted().map_err(failure)?;
+        accepted.require_player_read(account, actor).map_err(failure)?;
+        let entities = &accepted.state.physical.entities;
+        let person = entities.get(actor).and_then(|entity| entity.actor.as_ref())
+            .ok_or_else(|| failure("Character unavailable."))?;
+        let revision = entities.goal_reader(actor).ok_or_else(|| failure("Character unavailable."))?.stamp();
+        let goals = &person.agency.goals;
+        let end = match goal_after {
+            Some((end, stamp)) if stamp == revision && end <= goals.len() => end,
+            Some(_) => return Ok(None),
+            None => goals.len(),
+        };
+        let _search_scratch = (!filter.query.is_empty())
+            .then(|| self.budget.reserve(32_768)).transpose().map_err(failure)?;
+        let journal = &accepted.state.reception.journal;
+        let due = if after.is_none() && filter.query.is_empty() && filter.from.is_none() && filter.before.is_none() {
+            let privacy = accepted.state.experience.actor(actor).map(|reader| &reader.privacy);
+            journal.view(account, actor, accepted.state.physical.header.sim_time, person.physical_life.unwrap_or(0), privacy)
+                .map_err(failure)?.and_then(|(_, entry, _)| entry)
+        } else { None };
+        journal.with_page(account, actor, after, filter, |entries, notes_revision| {
+            let goals = crate::journal::journal_slice(end, |index| &goals[index],
+                |goal| filter.matches(&goal.objective, goal.review_at) || goal.details.as_ref().is_some_and(|details| {
+                    [&details.reason, &details.conditions, &details.progress].into_iter().flatten()
+                        .any(|text| filter.matches(text, goal.review_at))
+                }));
+            let visible = |source: &crate::experience::PersonalSourceRef| {
+                journal_source_eligible(&accepted.state, actor, source)
+            };
+            let pinned = due.filter(|entry| !entries.rows().any(|listed| listed.id == entry.id));
+            consume(goals, revision, entries, notes_revision, pinned, &visible)
+        }).map_err(failure)
+    }
+
+    /// Resolve only a link on this account's exact Journal entry revision.
+    /// The history reader must still prove and disclose the original source.
+    pub fn with_player_journal_source<T>(
+        &self,
+        account: &str,
+        actor: &str,
+        id: &str,
+        revision: u64,
+        index: usize,
+        read: impl FnOnce(&crate::experience::PersonalSourceRef) -> T,
+    ) -> Result<Option<T>, RuntimeError> {
+        let accepted = self.session.accepted().map_err(failure)?;
+        accepted.require_player_read(account, actor).map_err(failure)?;
+        let state = &accepted.state;
+        let source = state.reception.journal.source(account, actor, id, revision, index).map_err(failure)?;
+        let source = source.filter(|source| {
+            journal_source_eligible(state, actor, source)
+        });
+        Ok(source.map(read))
+    }
+
+
+
+    /// Read or recheck the exact consequences of a deliberately chosen status change.
+    pub fn with_player_goal_impact<T>(
+        &self,
+        account: &str,
+        actor: &str,
+        change: &GoalChange,
+        disclose: impl FnOnce(crate::plans::GoalImpact<'_>) -> T,
+    ) -> Result<Option<T>, RuntimeError> {
+        let accepted = self.session.accepted().map_err(failure)?;
+        accepted.require_player_read(account, actor).map_err(failure)?;
+        let entities = &accepted.state.physical.entities;
+        let person = entities.get(actor)
+            .and_then(|entity| entity.actor.as_ref())
+            .ok_or_else(|| failure("Character unavailable."))?;
+        let goals = entities.goal_reader(actor).ok_or_else(|| failure("Character unavailable."))?;
+        crate::plans::goal_impact(actor, &accepted.state.generation, person, goals, change, &self.budget)
+            .map(|impact| impact.map(disclose))
+            .map_err(failure)
+    }
+
+
+
+    /// The authenticated caller supplies the current person resolved from the
+    /// signed view. Native admission still requires personal recognition.
+    pub fn begin_player_journal_edit(
+        &mut self,
+        account: &str,
+        actor: &str,
+        operation: &str,
+        edit: &crate::journal::JournalEdit,
+        source: Option<&crate::experience::PersonalSourceRef>,
+        encounter_subject: Option<&str>,
+    ) -> Result<CandidateKey, RuntimeError> {
+        self.require_active()?;
+        self.session.accepted().map_err(failure)?
+            .require_player_read(account, actor).map_err(failure)?;
+        let cursor = KnowledgeEditCursor::journal(
+            account, actor, operation, edit, source, encounter_subject, &self.budget,
+        ).map_err(failure)?;
+        self.session.begin_personal_edit(cursor).map_err(failure)
+    }
+
+    /// The protected host supplies an exact bound account and its newly
+    /// admitted Play grant. Publish the reminder change with the grant write.
+    pub fn begin_journal_access_change(
+        &mut self,
+        account: String,
+        actor_id: String,
+        can_play: bool,
+    ) -> Result<CandidateKey, RuntimeError> {
+        self.require_active()?;
+        self.session.accepted().map_err(failure)?
+            .require_player_read(&account, &actor_id).map_err(failure)?;
+        let cursor = KnowledgeEditCursor::journal_access(account, actor_id, can_play, &self.budget).map_err(failure)?;
+        self.session.begin_personal_edit(cursor).map_err(failure)
+    }
+
+    pub fn begin_player_goal(
+        &mut self,
+        account: &str,
+        actor: &str,
+        operation: &str,
+        change: &GoalChange,
+        source: Option<&crate::experience::PersonalSourceRef>,
+    ) -> Result<CandidateKey, RuntimeError> {
+        self.require_active()?;
+        self.session.accepted().map_err(failure)?
+            .require_player_read(account, actor).map_err(failure)?;
+        let cursor = KnowledgeEditCursor::goal(actor, operation, change, source, &self.budget)
+            .map_err(failure)?;
+        self.session.begin_personal_edit(cursor).map_err(failure)
+    }
     /// Apply a deliberate focus to the host's already resolved current
     /// contact. The ordinary personal edit owns rollback and publication.
     pub fn begin_player_focus(

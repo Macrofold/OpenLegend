@@ -11,11 +11,8 @@ import { ConditionStatuses } from './gildmoss-hud';
 import { EventTime, GameDeadline } from './event-time';
 import './character-sheet.css';
 import { PersonKnowledge } from './diagnostics';
-import { Promises } from './promises';
-import { captionScope } from '../speech-captions';
 import { PerceivedEventText } from './perceived-event-text';
 import type { CommandDispatcher } from '../command-request';
-import { OutingStatus } from './outing-status';
 import { GodCharacterActions, type GodCharacterControls } from './god-character-actions';
 import { playerEntity } from '../entity-view';
 import { sightDetailTime } from '@open-legend/protocol';
@@ -766,14 +763,6 @@ export function EntityDetail({
             )}
           </div>
           <div className="ol-person-column">
-            <Section title="Commitments">
-              <Promises
-                key={captionScope(view)}
-                personId={entity.communicationReference ?? entity.id}
-                visible={visible && personTab === 'overview'}
-                revision={view.historyRevision}
-              />
-            </Section>
             <PersonKnowledge
               entity={entity}
               view={view}
@@ -954,7 +943,6 @@ export function Character({
               onToggle={(event) => setActionsOpen(event.currentTarget.open)}
             >
               <summary>Actions and abilities</summary>
-              <OutingStatus view={view} connected={connected} command={command} />
               <ActionAttempts
                 key={`${view.access?.privateDraftScope}:${view.worldId}:${view.saveTimeline}:${view.player.id}`}
                 view={view}
@@ -965,6 +953,7 @@ export function Character({
                 chooseSubject={chooseActionSubject}
                 clearSubject={clearActionSubject}
                 openActivity={openActivity}
+                stopWork={command}
                 visible={visible && section === 'condition' && actionsOpen}
               >
                 {!!view.player.practice?.length && (

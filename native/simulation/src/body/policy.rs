@@ -30,6 +30,8 @@ pub(crate) struct BodyPolicy {
     pub consumption: Option<ConsumptionPolicy>,
     #[serde(deserialize_with = "deserialize_nullable")]
     pub carrying_concern: Option<CarryingConcern>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub nourishment_profiles: Vec<super::NourishmentProfile>,
     pub background_thinking: BackgroundThinking,
 }
 

@@ -17,6 +17,8 @@ pub struct RuntimeHearthCatalogue<'a> {
     suggested: Option<SurfacePoint>,
     #[serde(skip_serializing_if = "Option::is_none")]
     label: Option<&'a crate::text::JsText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    boundary_label: Option<&'a str>,
     choices: Vec<HearthChoice<'a>>,
 }
 
@@ -153,6 +155,7 @@ impl NativeWorldSession {
                 .then(|| &crate::hearth::messages().missing_grant),
             suggested,
             label: host.map(|host| &host.label),
+            boundary_label: crate::runtime::construction::boundary_label(&installed.retained, &self.budget)?,
             choices,
         })
     }

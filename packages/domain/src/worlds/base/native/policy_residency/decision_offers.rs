@@ -35,8 +35,6 @@ heap_record!(Discovery {source,source_field});
 heap_record!(ActivityChoiceHost {
     pin,
     own_supply_request,
-    travel_request,
-    combat_request,
     hands,
     visible_warning,
     own_label

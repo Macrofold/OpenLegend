@@ -11,7 +11,15 @@ export function inventoryCommandStorageKey(
   worldId: string,
   actorId: string,
   timeline?: string,
-  task?: 'construction' | 'hearth' | 'work-batch' | 'attack' | 'trade',
+  task?:
+    | 'construction'
+    | 'hearth'
+    | 'work-batch'
+    | 'attack'
+    | 'trade'
+    | 'plans'
+    | 'stop'
+    | 'trade-ending',
 ) {
   return recoveryScope
     ? `open-legend:inventory-command:${JSON.stringify([recoveryScope, worldId, actorId, timeline, ...(task ? [task] : [])])}`

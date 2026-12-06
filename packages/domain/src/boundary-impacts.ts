@@ -335,7 +335,7 @@ export function completeBoundaryImpact(
     'structure-impact-detail',
     subjectNarration(actor, `${details.family.damage!.pastTense}.`),
     actor,
-    work.intent.itemId,
+    work.intent.assemblyId,
     {
       itemId: work.intent.itemId,
       integrityDefinition: details.definition.id,

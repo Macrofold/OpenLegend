@@ -3,6 +3,7 @@ use super::*;
 use crate::player_http::actions::ContactCommand;
 use crate::player_references::ResolvedContact;
 use openlegend_simulation::capture::EncounterPreference;
+use openlegend_simulation::runtime::NativeWorldSession;
 
 pub(super) struct AcceptedContactChoice {
     pub(super) contact: ResolvedContact,

@@ -25,6 +25,8 @@ struct ReadRoot<'a> {
     revision: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     location: Option<&'a JsText>,
+    #[serde(rename = "propertyNotice", skip_serializing_if = "Option::is_none")]
+    property_notice: Option<&'static str>,
     #[serde(flatten, skip_serializing_if = "Option::is_none")]
     packing: Option<InventoryContainer>,
 }
@@ -207,6 +209,7 @@ impl PlayerScenePolicy {
                 art: self.observed.item_art.get(item.lot.definition_id),
                 category: item.category,
                 description: item.description.unwrap_or(&blank),
+                property_notice: item.property_notice,
                 material_condition: item.material_condition,
                 tags: item.properties,
                 actions,
@@ -251,6 +254,7 @@ impl PlayerScenePolicy {
             name: &inspected.container_name,
             revision: inspected.revision,
             location: (contact != root_contact).then_some(&read.root_name.name),
+            property_notice: read.property_notice,
             packing: read.packing,
         };
         let path = [
@@ -259,6 +263,7 @@ impl PlayerScenePolicy {
                 name: read.root_name,
                 revision: read.root_revision,
                 location: None,
+                property_notice: None,
                 packing: None,
             },
             selected,

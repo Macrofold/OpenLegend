@@ -10,7 +10,6 @@ import {
 } from './opening-content.js';
 import { installBaseSupplyOpportunities } from './supply-config.js';
 import { installBaseEcology, baseEcologyReservations } from './ecology.js';
-import { recipeMechanicalPin } from '../../invention-families.js';
 import { BASE_SOCIAL_OFFERS } from './social-offer-config.js';
 import { BASE_PERSON_ROLES } from './people-config.js';
 import { BASE_WORK_ACTIVITY_HOST } from './work-activity.js';
@@ -73,6 +72,7 @@ import { definitionPin } from '../../world-modules.js';
 import { DEFAULT_ATTRIBUTES, PERCEPTION, FOCUS } from './attributes.js';
 import { DEFAULT_SENSES } from '../../perception.js';
 import { BASE_BODY_POLICY } from './body-policy.js';
+import { ADULT_NOURISHMENT } from './nourishment.js';
 import { baseCognitionPolicy } from './cognition.js';
 import { initializeAttributes, createModuleManifest } from '../../world-modules.js';
 import { SLING_TARGET, SLING_HANDLING } from './practical-competence.js';
@@ -80,7 +80,6 @@ import { setStartingPractice } from '../../practical-competence.js';
 import { activityHostPin, STOCK_ACTIVITY_HOST } from '../../activity-hosts.js';
 import { BASE_FIRE_ACTIVITY_HOST } from './fire-activity.js';
 import { BASE_CAMP_ACTIVITY_HOST } from './camp-activity.js';
-import { BASE_OUTING_HOST } from './outing.js';
 import { BASE_CANOPY_ACTIVITY_HOST } from './canopies.js';
 import {
   BASE_WORLD_PRESENTATION,
@@ -259,6 +258,11 @@ export function createActor(
       energyDefinition.schema.min +
       ((energyDefinition.schema.max - energyDefinition.schema.min) * energy) / 100;
   initializeAttributes(actor, meters, initial);
+  const nourishment = world.moduleManifest.bodyPolicy?.nourishmentProfiles?.find(
+    ({ id }) => id === ADULT_NOURISHMENT.id,
+  );
+  if (nourishment)
+    actor.nourishment = { profileId: nourishment.id, deficitSeconds: 0, injuryProgressSeconds: 0 };
   return actor;
 }
 
@@ -322,7 +326,6 @@ export function createFreshBaseWorld(
         BASE_FIRE_ACTIVITY_HOST,
         ...(prepared ? [BASE_MEAL_ACTIVITY_HOST, BASE_WORK_ACTIVITY_HOST] : []),
         BASE_CAMP_ACTIVITY_HOST,
-        BASE_OUTING_HOST,
         BASE_CANOPY_ACTIVITY_HOST,
       ].map(activityHostPin),
       BASE_RANGED_POLICY,
@@ -863,14 +866,6 @@ function buildBaseWorld(
         );
     }
     if (prepared) {
-      const cooperation = world.socialOfferPolicy?.cooperation;
-      if (cooperation?.families.includes('help')) {
-        cooperation.helpMethods = prepared.cooperationHelpMethodRefs.map((sourceId) => {
-          const id = installedMethods.get(sourceId);
-          if (!id) throw new Error('A cooperative method is not installed.');
-          return recipeMechanicalPin(world.recipes[id]!);
-        });
-      }
       const bindings = personBindings,
         knownBindings = new Map(Object.entries(bindings));
       for (const role of BASE_PERSON_ROLES) {

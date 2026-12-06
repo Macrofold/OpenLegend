@@ -359,7 +359,7 @@ function* sourceRows(
       value['eventType'] ?? null,
       value[kind === 'summary' ? 'to' : 'at'],
       value['importance'],
-      value['kind'] === 'commitment' && !value['resolved'] ? 1 : 0,
+      0,
       0,
       value['sequence'] ?? 0,
       typeof sourceText === 'string' ? sqlSearchText(sourceText) : sourceText,
@@ -949,7 +949,7 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
              OR alias_id IN (SELECT source_id FROM forgotten) OR alias_id IN (SELECT source_id FROM corrected)))
           UPDATE recall_sources AS r SET eligible=CASE WHEN
             r.id NOT IN (SELECT source_id FROM forgotten) AND (r.event_id IS NULL OR r.event_id NOT IN (SELECT source_id FROM forgotten))
-            AND (r.source_kind<>'memory' OR ((r.memory_kind='impression' OR r.memory_kind='commitment' OR (r.memory_kind='episode' AND r.acquisition<>'inferred'))
+            AND (r.source_kind<>'memory' OR ((r.memory_kind='impression' OR (r.memory_kind='episode' AND r.acquisition<>'inferred'))
               AND (r.memory_kind<>'episode' OR r.event_id IS NULL OR r.event_id NOT IN (SELECT id FROM aware))))
             AND (r.source_kind<>'summary' OR r.id NOT IN (SELECT derived_id FROM invalid_summaries))
             THEN 1 ELSE 0 END WHERE r.world_id=? AND r.actor_id=? AND r.id>=? AND r.id<=?`,

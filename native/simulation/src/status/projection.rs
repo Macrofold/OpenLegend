@@ -7,7 +7,8 @@ use crate::install::VerifiedDefinition;
 use crate::narration::{
     GrammaticalPerson, NarrationPart, TemplateBinding, narration_template, render_narration_parts,
 };
-use crate::reception::{AttributeDisplay, AttributeKnowledge, AttributeView, ChangeFeedback};
+use crate::reception::{AttributeDisplay, AttributeKnowledge, AttributeView, ChangeFeedback, ConditionCue};
+use crate::simulation::SimulationState;
 use crate::state::{BodyProfile, Named};
 use serde::ser::{SerializeSeq, Serializer};
 use std::borrow::Cow;
@@ -108,15 +109,14 @@ impl AttributeProjection {
     }
 }
 fn threshold(
-    entity: &Entity,
-    d: &AttributeDefinition,
+    range: Option<(f64, f64)>,
     value: f64,
     unit: Option<&str>,
 ) -> Result<f64, ProjectionError> {
     match unit {
         None => Ok(value),
         Some("fractionOfRange") => {
-            let (min, max) = attribute_range(Some(entity), d).ok_or(ValueError::InvalidMeaning)?;
+            let (min, max) = range.ok_or(ValueError::InvalidMeaning)?;
             Ok(min + value * (max - min))
         }
         _ => Err(ValueError::InvalidMeaning.into()),
@@ -126,6 +126,7 @@ pub(crate) fn attribute_concern_active(
     entity: &Entity,
     d: &AttributeDefinition,
     value: &AttributeValue,
+    range: Option<(f64, f64)>,
 ) -> Result<bool, ProjectionError> {
     let (Some(concern), AttributeValue::Number(value)) = (&d.concern, value) else {
         return Ok(false);
@@ -136,7 +137,7 @@ pub(crate) fn attribute_concern_active(
             .and_then(|values| values.get(&d.id))
             .is_some_and(|state| state.concern_active == Some(true))
     } else {
-        *value < threshold(entity, d, concern.below, concern.unit.as_deref())?
+        *value < threshold(range, concern.below, concern.unit.as_deref())?
     })
 }
 fn critical(
@@ -144,12 +145,13 @@ fn critical(
     d: &AttributeDefinition,
     value: &AttributeValue,
     predicate: Option<&AttributeCriticalPredicate>,
+    range: Option<(f64, f64)>,
 ) -> Result<bool, ProjectionError> {
     let Some(predicate) = predicate else {
         return Ok(false);
     };
     let AttributeCriticalPredicate::Compare { compare } = predicate else {
-        return attribute_concern_active(entity, d, value);
+        return attribute_concern_active(entity, d, value, range);
     };
     let AttributeValue::Number(value) = value else {
         return Ok(false);
@@ -165,7 +167,7 @@ fn critical(
     } else {
         *value
     };
-    let cutoff = threshold(entity, d, compare.value, compare.unit.as_deref())?;
+    let cutoff = threshold(range, compare.value, compare.unit.as_deref())?;
     match compare.operator.as_str() {
         "lessThan" => Ok(compared < cutoff),
         "lessThanOrEqual" => Ok(compared <= cutoff),
@@ -192,6 +194,7 @@ fn capture_inputs(
     definitions: &Catalog,
     window: Option<&NativeValueWindow>,
     audience: AttributeAudience,
+    owner: Option<&StatusRead<'_>>,
     budget: &ByteBudget,
 ) -> Result<(Vec<AttributeInput>, ByteReservation), ProjectionError> {
     let count = if entity.actor.is_some() {
@@ -254,10 +257,10 @@ fn capture_inputs(
                 read_attribute(entity, d, window)?
             };
             let Some(value) = value else { continue };
-            let range = if matches!(d.schema, AttributeSchema::Number { .. }) {
-                attribute_range(Some(entity), d).map(|(min, max)| AttributeRange { min, max })
+            let range = if let Some(read) = owner {
+                read.range(Some(entity), d)
             } else {
-                None
+                attribute_range(Some(entity), d)
             };
             let state = AttributeInputState {
                 revision: actor
@@ -268,9 +271,9 @@ fn capture_inputs(
                     .or_else(|| current.as_ref().map(|state| state.revision))
                     .or_else(|| actor.body.as_ref().map(|body| body.revision))
                     .unwrap_or(0),
-                range,
-                critical: critical(entity, d, &value, d.critical.as_ref())?,
-                editor_critical: critical(entity, d, &value, d.editor_critical.as_ref())?,
+                range: range.map(|(min, max)| AttributeRange { min, max }),
+                critical: critical(entity, d, &value, d.critical.as_ref(), range)?,
+                editor_critical: critical(entity, d, &value, d.editor_critical.as_ref(), range)?,
                 value,
             };
             inputs.push(AttributeInput {
@@ -298,6 +301,7 @@ pub(crate) fn capture_public_attribute_projection(
         definitions,
         window,
         AttributeAudience::Public,
+        None,
         budget,
     )?;
     let bytes = crate::encoding::json_record_len(&ProjectionKey(&inputs))
@@ -385,6 +389,7 @@ fn render_inputs(
     inputs: &[AttributeInput],
     definitions: &Catalog,
     entity: Option<&Entity>,
+    nourishment: Option<(&crate::body::NourishmentProfile, &crate::body::NourishmentState)>,
     audience: AttributeAudience,
     budget: &ByteBudget,
 ) -> Result<AttributeProjection, ProjectionError> {
@@ -415,7 +420,8 @@ fn render_inputs(
         ])?;
         if audience == AttributeAudience::Owner {
             let entity = entity.ok_or(ValueError::MissingEntity)?;
-            bytes = sum([bytes, d.meaning.as_ref().map_or(0, String::len)])?;
+            let meaning = crate::body::attribute_meaning(d, nourishment.map(|(profile, _)| profile));
+            bytes = sum([bytes, meaning.map_or(0, str::len)])?;
             if let Some(policy) = &d.condition {
                 if matches!(input.state.value, AttributeValue::Number(_)) {
                     let maximum = policy
@@ -426,6 +432,25 @@ fn render_inputs(
                         .max()
                         .unwrap_or(0);
                     bytes = sum([bytes, template_bound_length(maximum, entity)?])?;
+                }
+            }
+            if let Some((profile, current)) = nourishment {
+                if d.id == profile.food_attribute_id {
+                    let label = profile.acute_condition.bands.iter().map(|band| band.text.len())
+                        .chain(std::iter::once(profile.acute_condition.clear_text.len()))
+                        .max().unwrap_or(0);
+                    bytes = sum([bytes, template_bound_length(label, entity)?])?;
+                }
+                if d.id == profile.energy_attribute_id {
+                    let tier = profile.tier(current.deficit_seconds);
+                    if tier.minimum_deficit_seconds > 0.0 {
+                        bytes = sum([
+                            bytes,
+                            profile.metabolic_status_id.len(),
+                            profile.deficit_condition_label.len(),
+                            own_template_bound(&tier.description, entity)?,
+                        ])?;
+                    }
                 }
             }
             if let Some(concern) = &d.concern {
@@ -477,10 +502,12 @@ fn render_inputs(
             editor_critical_comparison: None,
             meaning: None,
             condition: None,
+            condition_cue_override: None,
             concern: None,
         };
         if audience == AttributeAudience::Owner {
             let entity = entity.ok_or(ValueError::MissingEntity)?;
+            let range = input.state.range.map(|range| (range.min, range.max));
             if let Some(AttributeCriticalPredicate::Compare { compare }) = &d.editor_critical {
                 row.editor_critical_comparison = Some(crate::reception::AttributeComparison {
                     operator: match compare.operator.as_str() {
@@ -493,37 +520,36 @@ fn render_inputs(
                     } else {
                         crate::reception::ComparisonRounding::None
                     },
-                    value: threshold(entity, d, compare.value, compare.unit.as_deref())?,
+                    value: threshold(range, compare.value, compare.unit.as_deref())?,
                     unit: None,
                 });
             }
-            row.meaning = d
-                .meaning
-                .as_ref()
-                .filter(|meaning| !meaning.is_empty())
-                .cloned();
-            if let (Some(policy), AttributeValue::Number(value)) =
-                (&d.condition, &input.state.value)
+            row.meaning = crate::body::attribute_meaning(d, nourishment.map(|(profile, _)| profile))
+                .map(str::to_owned);
+            let condition = if let Some((profile, _)) = nourishment
+                .filter(|(profile, _)| d.id == profile.food_attribute_id)
             {
-                let severity = policy
-                    .bands
-                    .iter()
-                    .filter(|band| {
-                        if band.inclusive == Some(true) {
-                            *value <= band.below
-                        } else {
-                            *value < band.below
-                        }
-                    })
-                    .count();
-                let template = if severity > 0 {
-                    &policy.bands[severity - 1].text
-                } else {
-                    &policy.clear_text
-                };
+                Some((profile.acute_condition.bands.as_slice(), profile.acute_condition.clear_text.as_str()))
+            } else {
+                d.condition.as_ref().map(|policy| (policy.bands.as_slice(), policy.clear_text.as_str()))
+            };
+            if let (Some((bands, clear)), AttributeValue::Number(value)) = (condition, &input.state.value) {
+                let severity = crate::conditions::band_severity(bands, *value);
+                let template = bands.get(severity.wrapping_sub(1) as usize)
+                    .map_or(clear, |band| band.text.as_str());
                 row.condition = Some(own_text(template, entity));
             }
-            if attribute_concern_active(entity, d, &input.state.value)? {
+            if let Some((profile, current)) = nourishment.filter(|(profile, _)| d.id == profile.energy_attribute_id) {
+                let tier = profile.tier(current.deficit_seconds);
+                if tier.minimum_deficit_seconds > 0.0 {
+                    row.condition = Some(own_text(&tier.description, entity));
+                    row.condition_cue_override = Some(ConditionCue {
+                        id: profile.metabolic_status_id.clone(),
+                        name: profile.deficit_condition_label.clone(),
+                    });
+                }
+            }
+            if attribute_concern_active(entity, d, &input.state.value, range)? {
                 row.concern = Some(own_text(
                     &d.concern.as_ref().ok_or(ValueError::InvalidMeaning)?.text,
                     entity,
@@ -552,6 +578,7 @@ pub(crate) fn project_public_attribute_projection(
         &projection.inputs,
         definitions,
         None,
+        None,
         AttributeAudience::Public,
         budget,
     )
@@ -563,8 +590,23 @@ pub(crate) fn project_attributes(
     audience: AttributeAudience,
     budget: &ByteBudget,
 ) -> Result<AttributeProjection, ProjectionError> {
-    let (inputs, _reservation) = capture_inputs(entity, definitions, window, audience, budget)?;
-    render_inputs(&inputs, definitions, Some(entity), audience, budget)
+    let (inputs, _reservation) = capture_inputs(entity, definitions, window, audience, None, budget)?;
+    render_inputs(&inputs, definitions, Some(entity), None, audience, budget)
+}
+
+pub(crate) fn project_own_attributes(
+    entity: &Entity,
+    state: &SimulationState,
+    budget: &ByteBudget,
+) -> Result<AttributeProjection, ProjectionError> {
+    let read = state.installed.status_read(&state.physical);
+    let definitions = &state.installed.attributes;
+    let (inputs, _reservation) = capture_inputs(
+        entity, definitions, state.physical.pending_values.as_ref(),
+        AttributeAudience::Owner, Some(&read), budget,
+    )?;
+    let nourishment = crate::body::nourishment_profile(&state.installed, entity);
+    render_inputs(&inputs, definitions, Some(entity), nourishment, AttributeAudience::Owner, budget)
 }
 
 /// Installed LocalPose is a separate physical family; accepted commands cannot

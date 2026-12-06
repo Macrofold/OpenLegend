@@ -117,8 +117,9 @@ impl ActorAgency {
                         map.serialize_entry("lastResultEvidence", value)?;
                     }
                 }
-                Field::Revision => map.serialize_entry("revision", revision)?,
-                Field::Goals => map.serialize_entry("goals", goals)?,
+                Field::Revision if include_saved_fields => map.serialize_entry("revision", revision)?,
+                Field::Goals if include_saved_fields => map.serialize_entry("goals", goals)?,
+                Field::Revision | Field::Goals => {}
                 Field::Plan => map.serialize_entry("plan", plan)?,
                 Field::Suspended => {
                     if let Some(value) = suspended {

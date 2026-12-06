@@ -16,31 +16,11 @@ import type { Command } from './types.js';
 /** Family parameters exclude the trusted command envelope. Keep unknown family
  * fields so each owning strict validator still refuses unsupported parameters. */
 type OperationFields<C extends Command> = C extends Command
-  ? Omit<
-      C,
-      | 'id'
-      | 'actorId'
-      | 'type'
-      | 'purpose'
-      | 'chosenPurpose'
-      | 'humanInitiated'
-      | 'combatHelpId'
-      | 'cooperation'
-    >
+  ? Omit<C, 'id' | 'actorId' | 'type' | 'purpose' | 'chosenPurpose' | 'humanInitiated'>
   : never;
 export function nativeOperationFields<C extends Command>(command: C): OperationFields<C>;
 export function nativeOperationFields(command: Command) {
-  const {
-    id,
-    actorId,
-    type,
-    purpose,
-    chosenPurpose,
-    humanInitiated,
-    combatHelpId,
-    cooperation,
-    ...fields
-  } = command;
+  const { id, actorId, type, purpose, chosenPurpose, humanInitiated, ...fields } = command;
   return fields;
 }
 
@@ -164,7 +144,10 @@ const invocationFields: Partial<
     ],
   },
   'practice-shot': { required: ['targetId'], optional: ['weaponItemId', 'ammoItemId'] },
-  coaching: { required: ['targetId', 'attributeId', 'operation'], optional: ['episodeId'] },
+  coaching: {
+    required: ['targetId', 'attributeId', 'operation'],
+    optional: ['episodeId', 'practiceAttemptId'],
+  },
   'treat-scar': { required: ['targetId', 'scarId'] },
   cook: { required: ['preparationId', 'preparationVersion', 'preparationDigest', 'heatId'] },
   fish: { required: ['targetId', 'itemId'] },
@@ -241,6 +224,8 @@ export function activityInvocationFields(
   command: Command['type'],
   args: Record<string, ActivityArgument> | undefined,
 ): { required: string[]; optional?: string[] } | undefined {
+  // The standalone installed request uses this leaf without making it learnable.
+  if (command === 'monitor') return { required: ['category'] };
   const implementation = args?.implementation;
   if (
     command === 'assemble' &&
@@ -347,7 +332,7 @@ export function nativeBindingKind(field: string): 'object' | 'place' | 'text' | 
   if (entityFields.has(field) || isNativeInputField(field) || isManufactureToolField(field))
     return 'object';
   if (field === 'destination') return 'place';
-  if (field === 'text') return 'text';
+  if (field === 'text' || field === 'category') return 'text';
 }
 export function nativeOutputBinding(field: string): boolean {
   return (

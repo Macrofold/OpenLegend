@@ -11,10 +11,9 @@ use crate::{
 use openlegend_simulation::{
     encoding::{json_record, sha256_hex},
     identity::MAX_SAFE_INTEGER,
-    text::JsText,
 };
 use openlegend_world_host::pool::HostError;
-use std::{mem::size_of, sync::LazyLock};
+use std::mem::size_of;
 
 const QUERY_UNITS: usize = 160;
 
@@ -122,17 +121,18 @@ async fn read(
     let issuer = state.references.clone();
     let budget = state.game.host.budget().clone();
     let capture_contact = contact.to_owned();
-    let (view, cut, person) = world
+    let (view, cut, (person, template)) = world
         .capture_recollections_with(
             state.authority.clone(),
             selected.clone(),
             selected.scope.actor_id.clone(),
             move |session, scope| {
-                Ok(issuer.resolve_contact(session, scope, &capture_contact, &budget)?)
+                let contact = issuer.resolve_contact(session, scope, &capture_contact, &budget)?;
+                Ok((contact, session.trade_disclosure_label()?))
             },
         )
         .await?;
-    let Some(person) = person else {
+    let (Some(person), Some(template)) = (person, template) else {
         return Ok(ReadPage::ContactChanged);
     };
     let scope = selected
@@ -189,7 +189,7 @@ async fn read(
                             .as_unicode()
                             .ok_or(StoreError::InvalidRecord)?
                             .len()
-                            + disclosed_label().len()
+                            + template.len()
                             + 32,
                     )
                     .ok_or(StoreError::Capacity)?,
@@ -241,7 +241,9 @@ async fn read(
                             &row.lot,
                             &row.name,
                             &row.description,
+                            row.unit_value.as_ref(),
                             label(
+                                template,
                                 row.name.as_unicode().expect("trade text from PostgreSQL"),
                                 *number,
                             ),
@@ -273,25 +275,9 @@ fn page_offset(offset: u64, examined: usize) -> Result<u64, StoreError> {
         .ok_or(StoreError::Capacity)
 }
 
-fn disclosed_label() -> &'static str {
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Label {
-        disclosed_lot: &'static str,
-    }
-    static LABEL: LazyLock<Label> = LazyLock::new(|| {
-        serde_json::from_str(super::LABELS.get()).expect("bundled trade disclosure label")
-    });
-    LABEL.disclosed_lot
-}
-
-fn label(name: &str, number: u64) -> String {
-    let (opening, after_name) = disclosed_label()
-        .split_once("{name}")
-        .expect("disclosed lot template has a name");
-    let (middle, ending) = after_name
-        .split_once("{number}")
-        .expect("disclosed lot template has a number");
+fn label(template: &str, name: &str, number: u64) -> String {
+    let (opening, after_name) = template.split_once("{name}").expect("disclosed lot template has a name");
+    let (middle, ending) = after_name.split_once("{number}").expect("disclosed lot template has a number");
     format!("{opening}{name}{middle}{number}{ending}")
 }
 

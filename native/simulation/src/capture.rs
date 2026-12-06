@@ -52,7 +52,6 @@ pub(crate) use npc_references::NpcReferenceFacts;
 mod npc_history;
 pub(crate) use npc_history::{NpcHistoricalScope, NpcHistoryPrefix};
 mod npc_sources;
-pub(crate) use npc_sources::movement_terms_from_record;
 pub use npc_sources::RuntimeKnownPlaceWitness;
 pub use npc_sources::{
     NpcArchivedSourceRow, NpcPersonalSelection, NpcPersonalSourceRow, NpcReceiptSelection,
@@ -60,11 +59,11 @@ pub use npc_sources::{
 };
 pub(crate) use npc_sources::{
     CapturedNpcReceipt, NpcPersonalScope, NpcSourcesAnswer, NpcSourcesCursor, NpcSourcesRequest,
-    PreparedKnownPlaceSources, PreparedMovementTerms, PreparedNpcSources,
+    PreparedKnownPlaceSources, PreparedNpcSources,
 };
 mod npc_selection;
 pub(crate) use npc_selection::NpcObservationSelection;
-mod npc_candidates;
+pub(crate) mod npc_candidates;
 pub use npc_candidates::{
     NpcActivityChoice, NpcActivityFacts, NpcDescriptionOffer, NpcDescriptionSubject,
     NpcDescriptionsRequest, NpcGuardTool, NpcOfferMeaning,
@@ -255,10 +254,20 @@ impl CapturedActorPerception {
         ))
     }
 
+    pub(crate) fn item_offers(&self) -> Option<&Arc<crate::handover::CapturedTradeOffers>> {
+        self.player.as_ref()?.item_offers.as_ref()
+    }
+
     pub(crate) fn attention_presentations(&self) -> &[crate::attention::AttentionPresentation] {
         self.npc_current
             .as_ref()
             .map_or(&[], |current| current.attention.entries.as_slice())
+    }
+
+    pub(crate) fn attention_body_sources(&self) -> &[(usize, String, String)] {
+        self.npc_current
+            .as_ref()
+            .map_or(&[], |current| current.attention.body_sources.as_slice())
     }
     pub(crate) fn write_json(
         &self,
@@ -302,8 +311,39 @@ pub(crate) fn capture_actor_perception(
     state: &SimulationState,
     actor_id: &str,
     purpose: ActorReadPurpose,
+    include_item_offers: bool,
     budget: &ByteBudget,
 ) -> Result<CapturedActorPerception, ExecutionError> {
+    let selection = if include_item_offers { TradeSelection::Summaries } else { TradeSelection::NoRows };
+    Ok(capture_perception(state, actor_id, purpose, selection, budget)?.0)
+}
+
+enum TradeSelection {
+    NoRows,
+    Summaries,
+    Terms,
+}
+
+/// The Trade workspace borrows the same accepted read that established the
+/// contact. It takes the funded terms rather than preparing awareness twice.
+pub(crate) fn capture_trade_perception(
+    state: &SimulationState,
+    actor_id: &str,
+    budget: &ByteBudget,
+) -> Result<(CapturedActorPerception, crate::handover::ReceivedGifts), ExecutionError> {
+    let (perception, gifts) = capture_perception(
+        state, actor_id, ActorReadPurpose::PlayerView, TradeSelection::Terms, budget,
+    )?;
+    Ok((perception, gifts.ok_or(ExecutionError::Invariant)?))
+}
+
+fn capture_perception(
+    state: &SimulationState,
+    actor_id: &str,
+    purpose: ActorReadPurpose,
+    trade_selection: TradeSelection,
+    budget: &ByteBudget,
+) -> Result<(CapturedActorPerception, Option<crate::handover::ReceivedGifts>), ExecutionError> {
     let observer = state
         .physical
         .entities
@@ -628,7 +668,7 @@ pub(crate) fn capture_actor_perception(
         current,
         budget,
     )?;
-    let player = player
+    let player_projection = player
         .as_ref()
         .map(|player| {
             // A heading describes this permitted physical cut. Remembered
@@ -662,12 +702,22 @@ pub(crate) fn capture_actor_perception(
             )?;
             Ok::<_, ExecutionError>(CapturedPlayerPerception {
                 trade_terms: "none",
+                item_offers: if matches!(trade_selection, TradeSelection::Summaries) {
+                    player.gifts.capture_player_offers(state, actor_id, budget)?
+                } else {
+                    None
+                },
                 current_place_label: nearest.map(|place| place.label.clone()),
                 weather: player.actor.world_position().and_then(|point| state.local_weather(point)),
             })
         })
         .transpose()?;
-    Ok(CapturedActorPerception {
+    let trade = if matches!(trade_selection, TradeSelection::Terms) {
+        player.map(|read| read.gifts)
+    } else {
+        None
+    };
+    Ok((CapturedActorPerception {
         world_id: state.physical.header.id.clone(),
         actor_id: actor_id.to_owned(),
         at: state.physical.header.sim_time,
@@ -685,9 +735,9 @@ pub(crate) fn capture_actor_perception(
             max_bytes: policy.max_bytes,
         }),
         npc_current,
-        player,
+        player: player_projection,
         _reservation: reservation,
-    })
+    }, trade))
 }
 
 #[derive(Serialize)]
@@ -775,6 +825,10 @@ pub(crate) struct OwnActorProduct<'a> {
     player: Option<OwnPlayerView<'a>>,
     #[serde(skip)]
     movement: (&'a crate::simulation::InstalledWorld, &'a crate::state::Entity),
+    #[serde(skip)]
+    goals: Option<crate::state::GoalRead<'a>>,
+    #[serde(skip)]
+    visible_place_ids: Option<&'a indexmap::IndexMap<String, u64>>,
 }
 
 /// Prepare the first-person section once for either bridge output or direct
@@ -787,7 +841,7 @@ pub(crate) fn with_actor_self<T>(
     consume: impl FnOnce(&OwnActorProduct<'_>, &ByteBudget) -> Result<T, ExecutionError>,
 ) -> Result<T, ExecutionError> {
     use crate::status::{
-        AttributeAudience, effective_body_profile, project_attributes, project_status_effects,
+        AttributeAudience, effective_body_profile, project_own_attributes, project_status_effects,
     };
     let entity = state
         .physical
@@ -799,11 +853,9 @@ pub(crate) fn with_actor_self<T>(
     if private && (!entity.has_memory() || actor.controller != "npc") {
         return Err(ExecutionError::UnsupportedFamily);
     }
-    let attributes = project_attributes(
+    let attributes = project_own_attributes(
         entity,
-        &state.installed.attributes,
-        state.physical.pending_values.as_ref(),
-        AttributeAudience::Owner,
+        &state,
         budget,
     )?;
     let statuses = project_status_effects(
@@ -898,6 +950,11 @@ pub(crate) fn with_actor_self<T>(
     } else {
         None
     };
+    let work_rate = if let Some(action) = actor.action.as_ref().filter(|action| action.stage == "working") {
+        crate::movement::work_rate::work_rate(state, entity, &action.kind)?
+    } else {
+        1.0
+    };
     let player_metadata = if private {
         None
     } else {
@@ -957,9 +1014,10 @@ pub(crate) fn with_actor_self<T>(
             target_id: action.target_id.as_deref(),
             definition_id: action.definition_id.as_deref(),
             attribute_id: action.attribute_id.as_deref(),
-            total_seconds: action.total_seconds,
-            remaining_seconds: action.remaining_seconds,
+            total_seconds: action.total_seconds / work_rate,
+            remaining_seconds: action.remaining_seconds / work_rate,
             preparing_navigation: action.navigation.is_some(),
+            waiting_for_feedback: state.physical.coaching.action_waits_for_feedback(action),
             guard_label: action.guard.as_ref().and_then(|guard| {
                 crate::contact::guard::current_profile(&state.physical, &state.installed, entity, action)
                     .map(|profile| profile.phase_label(guard.phase))
@@ -1038,6 +1096,8 @@ pub(crate) fn with_actor_self<T>(
                 .map(OwnNpcMapLabels),
         }),
         movement: (&state.installed, entity),
+        goals: private.then(|| state.physical.entities.goal_reader(actor_id)).flatten(),
+        visible_place_ids: private.then(|| state.reception.visible_places.as_ref()?.get(actor_id)).flatten(),
         player: if private {
             None
         } else {
@@ -1063,6 +1123,7 @@ pub(crate) fn with_actor_self<T>(
                     .copied()
                     .unwrap_or(0),
                 agency: &actor.agency,
+                goals_stamp: state.physical.entities.goal_reader(actor_id).map_or(0, |goals| goals.stamp()),
                 practice: actor.practice.as_ref(),
                 practice_records: &practice_records,
                 participation: actor.participation.as_ref(),

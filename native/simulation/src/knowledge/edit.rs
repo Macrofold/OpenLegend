@@ -13,19 +13,54 @@ pub(crate) struct KnowledgeEdit {
     pub expected_revision: i64,
     pub text: JsText,
 }
+/// Exact accepted personal edit, without copying its private writing.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PlansChangeReceipt {
+    Goal { id: String, revision: u64, status: String },
+    Note { id: String, revision: Option<u64> },
+}
+
+impl PlansChangeReceipt {
+    fn bytes(&self) -> usize {
+        match self {
+            Self::Goal { id, status, .. } => id.capacity() + status.capacity(),
+            Self::Note { id, .. } => id.capacity(),
+        }
+    }
+}
+
+
+
 pub(crate) struct CompletedKnowledgeEdit {
     pub(crate) events: Vec<crate::events::WorldEvent>,
     outcome: Outcome,
+    pub(crate) plans_change: Option<PlansChangeReceipt>,
+    journal_access_change: bool,
     storage: ByteReservation,
 }
 impl CompletedKnowledgeEdit {
     pub(super) fn from_parts(outcome: Outcome, storage: ByteReservation) -> Self {
         Self {
             outcome,
+            plans_change: None,
+            journal_access_change: false,
             storage,
             events: Vec::new(),
         }
     }
+    pub(crate) fn with_plans_change(
+        mut self,
+        change: PlansChangeReceipt,
+    ) -> Result<Self, ExecutionError> {
+        self.storage.resize(self.storage.bytes().checked_add(change.bytes())
+            .ok_or(ExecutionError::Capacity)?)?;
+        self.plans_change = Some(change);
+        Ok(self)
+    }
+
+
+
     pub(crate) fn include_event(
         &mut self,
         event: crate::events::CompletedEvent,
@@ -59,6 +94,11 @@ impl CompletedKnowledgeEdit {
     pub(crate) fn outcome(&self) -> &Outcome {
         &self.outcome
     }
+
+    pub(crate) fn requires_protected_save(&self) -> bool {
+        self.journal_access_change && self.outcome.ok
+    }
+
     pub(crate) fn into_parts(self) -> (Outcome, ByteReservation) {
         (self.outcome, self.storage)
     }
@@ -97,9 +137,20 @@ enum PrivateEdit {
         new: bool,
     },
     Author(crate::runtime::PersonAuthorChange),
-    Promise(crate::experience::PromiseAmendment),
     Focus(Option<String>),
     Marker(super::cartography::MapMarkerEdit),
+    Journal {
+        account: String,
+        request: String,
+        edit: crate::journal::JournalEdit,
+        source: Option<crate::experience::PersonalSourceRef>,
+    },
+    JournalAccess { account: String, can_play: bool },
+    Goal {
+        id: String,
+        change: crate::plans::GoalChange,
+        source: Option<crate::experience::PersonalSourceRef>,
+    },
     Note {
         edit: KnowledgeEdit,
         permitted: bool,
@@ -121,6 +172,10 @@ pub(crate) struct KnowledgeEditCursor {
     _storage: ByteReservation,
 }
 impl KnowledgeEditCursor {
+    pub(crate) fn changes_journal_access(&self) -> bool {
+        matches!(self.edit, PrivateEdit::JournalAccess { .. })
+    }
+
     pub(crate) fn condition_subject(
         &self,
         installed: &crate::simulation::InstalledWorld,
@@ -191,23 +246,6 @@ impl KnowledgeEditCursor {
         })
     }
 
-    pub(crate) fn promise(
-        actor_id: String,
-        edit: crate::experience::PromiseAmendment,
-        budget: &ByteBudget,
-    ) -> Result<Self, ExecutionError> {
-        let storage = budget.reserve(
-            heap_sum([size_of::<Self>(), actor_id.capacity(), edit.input_bytes()])
-                .ok_or(ExecutionError::Capacity)?,
-        )?;
-        Ok(Self {
-            actor_id,
-            edit: PrivateEdit::Promise(edit),
-            done: false,
-            _storage: storage,
-        })
-    }
-
     pub(crate) fn new(
         actor_id: String,
         edit: KnowledgeEdit,
@@ -272,6 +310,75 @@ impl KnowledgeEditCursor {
         })
     }
 
+    pub(crate) fn journal(
+        account: &str,
+        actor: &str,
+        request: &str,
+        edit: &crate::journal::JournalEdit,
+        source: Option<&crate::experience::PersonalSourceRef>,
+        encounter_subject: Option<&str>,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let storage = budget.reserve(size_of::<Self>() + account.len() + actor.len()
+            + request.len() + edit.bytes()
+            + encounter_subject.map_or(0, str::len)
+            + source.map_or(Some(0), HeapBytes::heap_bytes).ok_or(ExecutionError::Capacity)?)?;
+        let mut edit = edit.clone();
+        if let Some(Some(selection)) = &mut edit.observe_encounter {
+            selection.subject_id = encounter_subject.ok_or(ExecutionError::Invariant)?.to_owned();
+        }
+        Ok(Self {
+            actor_id: actor.to_owned(),
+            edit: PrivateEdit::Journal {
+                account: account.to_owned(),
+                request: request.to_owned(),
+                edit,
+                source: source.cloned(),
+            },
+            done: false,
+            _storage: storage,
+        })
+    }
+
+    pub(crate) fn journal_access(account: String, actor_id: String, can_play: bool, budget: &ByteBudget)
+        -> Result<Self, ExecutionError>
+    {
+        let storage = budget.reserve(size_of::<Self>() + account.capacity() + actor_id.capacity())?;
+        Ok(Self { actor_id, edit: PrivateEdit::JournalAccess { account, can_play }, done: false, _storage: storage })
+    }
+
+    pub(crate) fn goal(
+        actor: &str,
+        request: &str,
+        change: &crate::plans::GoalChange,
+        source: Option<&crate::experience::PersonalSourceRef>,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let id = crate::encoding::json_record_digest(&(actor, request))
+            .map_err(|_| ExecutionError::Invariant)?;
+        let storage = budget.reserve(heap_sum([
+            size_of::<Self>(),
+            actor.len(),
+            id.len() + "player-goal:".len(),
+            change.goal_id.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            change.objective.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            change.details.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            change.parent_id.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            change.basis.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            source.map_or(Some(0), HeapBytes::heap_bytes).ok_or(ExecutionError::Capacity)?,
+        ]).ok_or(ExecutionError::Capacity)?)?;
+        Ok(Self {
+            actor_id: actor.to_owned(),
+            edit: PrivateEdit::Goal {
+                id: format!("player-goal:{id}"),
+                change: change.clone(),
+                source: source.cloned(),
+            },
+            done: false,
+            _storage: storage,
+        })
+    }
+
     pub(crate) fn nickname(
         actor_id: String,
         contact: String,
@@ -319,29 +426,41 @@ impl KnowledgeEditCursor {
             PrivateEdit::Author(change) => {
                 super::author::apply(core, &self.actor_id, change, budget)
             }
-            PrivateEdit::Promise(edit) => {
-                crate::experience::amend_owned_promise(core, &self.actor_id, edit, budget).and_then(
-                    |changed| {
-                        if changed {
-                            result(
-                                true,
-                                "commitment-updated",
-                                "Native obligation updated.",
-                                budget,
-                            )
-                        } else {
-                            result(
-                                false,
-                                "commitment-rejected",
-                                "Stale or unsupported obligation change.",
-                                budget,
-                            )
-                        }
-                    },
-                )
-            }
             PrivateEdit::Focus(contact) => {
                 edit_focus(core, &self.actor_id, contact.as_deref(), budget)
+            }
+            PrivateEdit::Journal { account, request, edit, source } => {
+                crate::journal::edit(core, account, &self.actor_id, request, edit, source.as_ref(), budget)
+            }
+            PrivateEdit::JournalAccess { account, can_play } => {
+                crate::journal::set_access(core, account, &self.actor_id, *can_play, budget)
+                    .and_then(|()| result(true, "journal-access-updated", "Journal updated.", budget))
+                    .map(|mut done| {
+                        // The grant transaction still needs a protected prefix
+                        // even when there is no Journal note to change.
+                        done.journal_access_change = true;
+                        done
+                    })
+            }
+            PrivateEdit::Goal { id, change, source } => {
+                let support = source.as_ref().map(std::slice::from_ref);
+                let (outcome, storage) = crate::plans::change_with_support(
+                    core, &self.actor_id, change, id, "player",
+                    crate::plans::GoalGrounding { sources: support, ..Default::default() },
+                    budget,
+                )?.into_parts();
+                let accepted = outcome.ok.then(|| {
+                    let id = outcome.goal_id.as_deref()?;
+                    core.state.physical.entities.goal_reader(&self.actor_id)?.get(id)
+                }).flatten();
+                let result = CompletedKnowledgeEdit::from_parts(outcome, storage);
+                if let Some(goal) = accepted {
+                    result.with_plans_change(PlansChangeReceipt::Goal {
+                        id: goal.id.clone(), revision: goal.revision, status: goal.status.clone(),
+                    })
+                } else {
+                    Ok(result)
+                }
             }
             PrivateEdit::Marker(edit) => {
                 super::cartography::edit_marker(core, &self.actor_id, edit, budget)
@@ -494,7 +613,7 @@ fn edit_focus(
     result(true, "attention-selected", message, budget)
 }
 
-pub(super) fn result(
+pub(crate) fn result(
     ok: bool,
     code: &str,
     message: &str,

@@ -627,7 +627,8 @@ fn prepare_awareness_observation(
         position_at_observation: position,
         forward_at_observation: heading.then_some(observer.spatial.heading),
     };
-    if let Some(EncounterExposure::Place { point, .. }) = &event.exposure {
+    let location_exposure = if awareness.speech.is_some() { &awareness.exposure } else { &event.exposure };
+    if let Some(EncounterExposure::Place { point, .. }) = location_exposure {
         values.push(SensoryFacet::Location {
             location: ObservedLocation::Point {
                 point: ObservedPoint::Surface(point.clone()),
@@ -789,7 +790,23 @@ fn prepare_awareness_observation(
             } else {
                 FacetRole::Direct
             };
-            facet(value, event.at, role)
+            let direction_time = if role == FacetRole::Testimony && awareness.speech.is_some() {
+                awareness.event_data.as_ref().and_then(|data| data.get("directionsObservedAt"))
+                    .and_then(|value| match value {
+                        crate::reception::EventScalar::Number(at) => Some(*at),
+                        _ => None,
+                    })
+                    .filter(|at| at.is_finite() && *at >= 0. && *at <= event.at)
+            } else {
+                None
+            };
+            let mut received = facet(value, event.at, role);
+            if let Some(at) = direction_time {
+                received.as_of = at;
+                received.measured_from = at;
+                received.measured_through = at;
+            }
+            received
         })
         .collect();
     Ok(Some(PreparedAwarenessObservation {

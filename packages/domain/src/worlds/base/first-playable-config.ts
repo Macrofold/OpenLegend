@@ -80,7 +80,6 @@ export interface BaseResourceSource {
 export interface PreparedBaseMaterialWorld {
   ecology: import('./ecology-config.js').BaseEcologyConfiguration;
   opportunities: import('./supply-config.js').BaseSupplyConfiguration;
-  cooperationHelpMethodRefs: string[];
   socialOfferPolicy: import('../../social-offer-policy.js').SocialOfferPolicy;
   people: import('./people-config.js').BasePeopleConfiguration;
   opening: BaseOpeningGeometry;

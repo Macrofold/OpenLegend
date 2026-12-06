@@ -9,7 +9,7 @@ use crate::values::{DefinitionPin, deserialize_safe_integer, is_safe_record_id};
 use indexmap::IndexMap;
 mod materials;
 pub(crate) mod site;
-pub(crate) use materials::{MaterialSelection, current_problem, select_materials};
+pub(crate) use materials::{MaterialSelection, current_problem, prepare_review, select_materials};
 use serde::{Deserialize, Serialize};
 
 pub(crate) fn valid_plan(pin: &DefinitionPin, site: &SurfacePoint) -> bool {
@@ -133,6 +133,32 @@ pub(crate) struct Stone {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub quantity: u64,
     pub origin_ids: Vec<String>,
+    #[serde(default, deserialize_with = "crate::values::deserialize_present_safe_integer", skip_serializing_if = "Option::is_none")]
+    pub claim_revision: Option<u64>,
+}
+
+/// Player review of actual selected known claimed material, retained only
+/// by the rollback-only preview. The physical effect binds the same digest.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MaterialReview {
+    pub digest: String,
+    pub materials: Vec<MaterialReviewLine>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MaterialReviewLine {
+    pub name: crate::text::JsText,
+    pub source: crate::text::JsText,
+    pub quantity: u64,
+    pub concern: &'static str,
+}
+heap_record!(MaterialReview { digest, materials });
+heap_record!(MaterialReviewLine { name, source });
+
+pub fn valid_review(review: &str) -> bool {
+    review.len() == 64 && review.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 impl PlacedHearth {
@@ -189,6 +215,7 @@ pub(crate) struct Messages {
     pub blocked: crate::worlds::InstalledActionMessage,
     pub occupied: crate::worlds::InstalledActionMessage,
     pub scan_incomplete: crate::worlds::InstalledActionMessage,
+    pub missing_material: crate::worlds::InstalledActionMessage,
     pub permission: crate::worlds::InstalledActionMessage,
     pub stance: crate::worlds::InstalledActionMessage,
     pub changed: crate::worlds::InstalledActionMessage,
@@ -271,9 +298,8 @@ pub(crate) fn valid_saved(
     actor: &crate::state::Entity,
     action: &crate::state::Action,
 ) -> bool {
-    let (Some(work), Some(grant), Some(stance)) = (
+    let (Some(work), Some(stance)) = (
         action.hearth_work.as_ref(),
-        action.construction_grant.as_ref(),
         action.destination.as_ref(),
     ) else {
         return false;
@@ -292,8 +318,9 @@ pub(crate) fn valid_saved(
         || action.total_seconds != definition.work_seconds
         || !matches!(action.stage.as_str(), "working" | "approaching")
         || (action.stage == "working" && (!action.path.is_empty() || action.navigation.is_some()))
-        || !is_safe_record_id(&grant.id)
-        || grant.revision == 0
+        || action.construction_grant.as_ref().is_some_and(|grant| {
+            !is_safe_record_id(&grant.id) || grant.revision == 0
+        })
         || !is_safe_record_id(&work.site.surface_id)
         || !finite(work.site.point())
         || !finite(work.point)
@@ -315,7 +342,7 @@ pub(crate) fn valid_saved(
     for (index, stone) in work.stones.iter().enumerate() {
         if !is_safe_record_id(&stone.item_id)
             || stone.quantity == 0
-            || stone.origin_ids.is_empty()
+            || (action.construction_grant.is_some() && stone.origin_ids.is_empty())
             || work.stones[..index]
                 .iter()
                 .any(|other| other.item_id == stone.item_id)
@@ -342,7 +369,7 @@ pub(crate) fn valid_saved(
             return false;
         };
         if lot.definition_pin != definition.input.definition
-            || lot.material_origin_ids.as_ref() != Some(&stone.origin_ids)
+            || lot.material_origin_ids.as_deref().unwrap_or_default() != stone.origin_ids.as_slice()
         {
             return false;
         }

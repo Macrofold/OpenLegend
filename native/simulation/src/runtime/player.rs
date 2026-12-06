@@ -370,7 +370,8 @@ pub struct RuntimePlayerRead {
     clock: RuntimeClock,
     view_source: Option<RuntimePlayerViewSource>,
     narrator: Option<RuntimeNarratorFence>,
-    outings: Option<crate::outings::view::PreparedOutings>,
+    pub journal_reminder: Option<super::JournalReminder>,
+    pub journal_revision: Option<String>,
     _custody: ByteReservation,
 }
 
@@ -435,6 +436,7 @@ pub struct RuntimeGatherOffer<'a> {
     pub bare_hand_quantity: u64,
     pub menu_yield: u64,
     pub work_seconds: f64,
+    pub estimated_work_seconds: f64,
     pub can_act: bool,
     pub paused: bool,
     pub name: &'a crate::text::JsText,
@@ -452,14 +454,9 @@ struct GatheringActor<'a> {
 }
 
 fn gathering_actor<'a>(
-    state: &'a crate::simulation::SimulationState,
-    actor: &'a str,
+    state: &crate::simulation::SimulationState,
+    entity: &'a crate::state::Entity,
 ) -> Result<GatheringActor<'a>, RuntimeError> {
-    let entity = state
-        .physical
-        .entities
-        .get(actor)
-        .ok_or_else(|| failure("missing gather actor"))?;
     let available = entity.actively_participates()
         && entity
             .actor
@@ -471,7 +468,7 @@ fn gathering_actor<'a>(
         .capability_blocked(Some(entity), "actions")
         .map_err(failure)?;
     Ok(GatheringActor {
-        id: actor,
+        id: &entity.id,
         life: entity.physical_life(),
         can_act: available && !blocked,
     })
@@ -500,6 +497,7 @@ fn gather_menu_offer<'a>(
     quantity: u64,
     actor: GatheringActor<'_>,
     amount: u64,
+    work_rate: f64,
 ) -> RuntimeGatherOffer<'a> {
     RuntimeGatherOffer {
         target: body.source_id,
@@ -508,6 +506,7 @@ fn gather_menu_offer<'a>(
         bare_hand_quantity: source.base_yield,
         menu_yield: amount.min(quantity),
         work_seconds: source.stock.work_seconds,
+        estimated_work_seconds: source.stock.work_seconds / work_rate,
         can_act: actor.can_act,
         paused: state.physical.header.paused,
         name: &body.name.name,
@@ -573,6 +572,7 @@ pub struct RuntimePickupLot<'a> {
     pub name: &'a crate::text::JsText,
     pub quantity: u64,
     pub partial_limit: Option<u64>,
+    pub claim_revision: Option<u64>,
 }
 
 pub struct RuntimeFishOffer<'a> {
@@ -948,6 +948,15 @@ impl NativeWorldSession {
         )
     }
 
+    pub fn player_stop_reference(&self, account: &str, actor: &str) -> Result<String, RuntimeError> {
+        let accepted = self.session.accepted().map_err(failure)?;
+        accepted.require_player_read(account, actor).map_err(failure)?;
+        let entity = accepted.state.physical.entities.get(actor).ok_or_else(|| failure("Character unavailable."))?;
+        let body = entity.actor.as_ref().ok_or_else(|| failure("Character unavailable."))?;
+        crate::plans::stop_reference(actor, body.physical_life, body.action.as_ref().map(|action| action.id.as_str()), &body.agency)
+            .map_err(failure)
+    }
+
     pub fn player_input(&self, input: &[u8]) -> Result<RuntimeJson, RuntimeError> {
         self.require_active()?;
         let _decode = decode_preparation(input, &self.budget)?;
@@ -1036,34 +1045,123 @@ impl NativeWorldSession {
     /// Visit one currently permitted counterpart and its originally received
     /// gift terms. The same synchronous lease also protects the player's
     /// own direct stock. The callback encodes or funds any retained result.
+    /// Resolve only a participant's remembered role and exact revision.
+    /// Ending terms never authorizes a current-body read or physical transfer.
+    pub fn handover_end_target(
+        &self,
+        account: &str,
+        actor: &str,
+        gift: &crate::handover::GiftIntent,
+    ) -> Result<Option<(String, ByteReservation)>, RuntimeError> {
+        use crate::handover::{GiftOperation, ReceivedGifts};
+        self.require_active()?;
+        let simulation = self.session.accepted().map_err(failure)?;
+        simulation.require_player_read(account, actor).map_err(failure)?;
+        let received = ReceivedGifts::from_player(&simulation.state, actor, &self.budget)
+            .map_err(failure)?;
+        let Some((id, revision)) = gift.offer_id.as_deref().zip(gift.expected_offer_revision)
+        else {
+            return Ok(None);
+        };
+        let Some(known) = received.find(id, revision) else {
+            let possible = (gift.handover_operation == GiftOperation::Withdraw)
+                .then(|| simulation.state.physical.gifts.issued(
+                    actor, id, revision, simulation.state.physical.header.sim_time,
+                )).flatten();
+            return possible.map(|issued| {
+                let storage = self.budget.reserve(issued.target.len())?;
+                Ok((issued.target.clone(), storage))
+            }).transpose();
+        };
+        let offer = &known.offer;
+        let target = match gift.handover_operation {
+            GiftOperation::Withdraw if offer.offerer_id == actor => &offer.recipient_id,
+            GiftOperation::Decline if offer.recipient_id == actor => &offer.offerer_id,
+            _ => return Ok(None),
+        };
+        let storage = self.budget.reserve(target.len())?;
+        Ok(Some((target.clone(), storage)))
+    }
+
+    /// Read the bounded suggestions and the draft's exact owned lots in one
+    /// accepted cut. Resolve off-page lots through their accessible owner
+    /// chains. The borrowed results expire with this read.
     pub fn with_player_gift_trade<T>(
         &self,
         account: &str,
         actor: &str,
+        own_item_id: Option<&str>,
+        own_draft_item_ids: &[String],
         mut matches: impl FnMut(&crate::capture::PlayerObservedBody<'_>) -> bool,
         consume: impl FnOnce(crate::handover::GiftRead<'_>, &ByteBudget) -> Result<T, RuntimeError>,
     ) -> Result<Option<T>, RuntimeError> {
         use crate::handover::{
-            GiftRead, GiftReadLot, GiftReadOffer, ReceivedGifts, trade_offer_current,
-            trade_offer_receivable,
+            GiftRead, GiftReadLot, GiftReadOffer, check_transferable_lot, showable_definition,
+            trade_lot_current,
         };
+
+        fn project<'a>(
+            state: &'a crate::simulation::SimulationState,
+            actor: &str,
+            entity: &'a crate::state::Entity,
+            accessible: bool,
+        ) -> Result<Option<GiftReadLot<'a>>, crate::execution::ExecutionError> {
+            let Ok(definition) = showable_definition(state, entity) else {
+                return Ok(None);
+            };
+            let item = crate::install::project_owned(
+                &state.installed.retained,
+                actor,
+                entity,
+                accessible,
+                state.physical.holds.quantity(&entity.id),
+            )?;
+            let available = item.available_quantity;
+            let transfer_quantity = if available > 0
+                && check_transferable_lot(state, actor, entity, definition, available).is_ok()
+            {
+                available
+            } else {
+                0
+            };
+            Ok(Some(GiftReadLot {
+                item,
+                description: definition.description.as_ref(),
+                transfer_quantity,
+                whole: !crate::execution::partitionable_stock(entity, definition),
+                contents_revision: entity.container.as_ref()
+                    .map(|_| entity.inventory_revision.unwrap_or_default()),
+            }))
+        }
+
+        fn exact<'a>(
+            state: &'a crate::simulation::SimulationState,
+            actor: &str,
+            id: &str,
+        ) -> Result<Option<GiftReadLot<'a>>, crate::execution::ExecutionError> {
+            let Some(entity) = crate::install::owned_item_ancestry(&state.physical, actor, id, |_| {})? else {
+                return Ok(None);
+            };
+            project(state, actor, entity, crate::install::accessible_bag(entity, actor))
+        }
+
         self.require_active()?;
         let simulation = self.session.accepted().map_err(failure)?;
         let _lease = self.session.fence().begin_publication().map_err(failure)?;
         let state = &simulation.state;
+        let Some(policy) = state.installed.retained.social_offer_read.as_ref() else { return Ok(None) };
         let mut consume = Some(consume);
         let mut result = None;
         simulation
-            .visit_accepted_player_contacts(account, actor, &self.budget, |body| {
-                if !body.trade_eligible || !matches(&body) {
+            .visit_player_trade(account, actor, &self.budget, |body, gifts| {
+                if !body.trade_contact || !matches(&body) {
                     return false;
                 }
                 result = Some((|| {
-                    let gifts =
-                        ReceivedGifts::from_player(state, actor, &self.budget).map_err(failure)?;
-                    let count = crate::worlds::base_handover::GIFT_COPY.candidate_lots;
+                    let count = policy.copy().candidate_lots;
                     let bytes = count
-                        .checked_mul(size_of::<GiftReadLot>())
+                        .checked_add(own_draft_item_ids.len())
+                        .and_then(|lots| lots.checked_mul(size_of::<GiftReadLot>()))
                         .and_then(|bytes| {
                             bytes.checked_add(
                                 gifts
@@ -1082,53 +1180,37 @@ impl NativeWorldSession {
                             actor,
                             actor,
                             &mut |entity, accessible| {
-                                let Some(lot) = &entity.item else {
-                                    return Ok(false);
-                                };
-                                let held = state.physical.holds.quantity(&entity.id);
-                                let Ok(definition) = crate::handover::transferable_lot(
-                                    state,
-                                    actor,
-                                    entity,
-                                    lot.quantity.saturating_sub(held),
-                                ) else {
-                                    return Ok(false);
-                                };
-                                let item = crate::install::project_owned(
-                                    &state.installed.retained,
-                                    actor,
-                                    entity,
-                                    accessible,
-                                    held,
-                                )?;
-                                owned.push(GiftReadLot {
-                                    item,
-                                    description: definition.description.as_ref(),
-                                    whole: !crate::execution::partitionable_stock(
-                                        entity, definition,
-                                    ),
-                                    contents_revision: entity
-                                        .container
-                                        .as_ref()
-                                        .map(|_| entity.inventory_revision.unwrap_or_default()),
-                                });
+                                owned.extend(project(state, actor, entity, accessible)?);
                                 Ok(owned.len() == count)
                             },
                         )
                         .map_err(failure)?;
+                    if let Some(id) = own_item_id.filter(|id| !owned.iter().any(|lot| lot.item.id == *id))
+                        && let Some(lot) = exact(state, actor, id).map_err(failure)?
+                    {
+                        if owned.len() == count {
+                            owned.pop();
+                        }
+                        owned.push(lot);
+                    }
+                    let mut reviewed_owned = Vec::with_capacity(own_draft_item_ids.len());
+                    for (index, id) in own_draft_item_ids.iter().enumerate() {
+                        if own_draft_item_ids[..index].contains(id) {
+                            continue;
+                        }
+                        if let Some(lot) = owned.iter().find(|lot| lot.item.id == id) {
+                            reviewed_owned.push(*lot);
+                        } else {
+                            reviewed_owned.extend(exact(state, actor, id).map_err(failure)?);
+                        }
+                    }
                     let other = body.source_id;
                     let all = gifts
                         .with_party(other)
                         .map(|disclosed| {
                             let can_accept = disclosed.offer.recipient_id == actor
-                                && state.physical.gifts.get(&disclosed.offer.id).is_some_and(
-                                    |current| {
-                                        current.revision == disclosed.offer.revision
-                                            && current.expires_at > state.physical.header.sim_time
-                                            && trade_offer_current(state, current)
-                                            && trade_offer_receivable(state, current)
-                                    },
-                                );
+                                && disclosed.offer.requested.iter()
+                                    .all(|lot| trade_lot_current(state, actor, lot, true));
                             GiftReadOffer {
                                 disclosed,
                                 can_accept,
@@ -1139,7 +1221,10 @@ impl NativeWorldSession {
                         GiftRead {
                             counterpart: body,
                             owned: &owned,
+                            reviewed_owned: &reviewed_owned,
                             offers: &all,
+                            labels: policy.labels(),
+                            copy: policy.copy(),
                         },
                         &self.budget,
                     )
@@ -1148,6 +1233,14 @@ impl NativeWorldSession {
             })
             .map_err(failure)?;
         result.transpose()
+    }
+
+    /// The currently installed exchange family owns remembered-lot wording.
+    pub fn trade_disclosure_label(&self) -> Result<Option<&'static str>, RuntimeError> {
+        self.require_active()?;
+        let accepted = self.session.accepted().map_err(failure)?;
+        Ok(accepted.state.installed.retained.social_offer_read.as_ref()
+            .map(|policy| policy.copy().disclosed_lot))
     }
 
     /// Match a signed current contact without reading remembered people.
@@ -1289,7 +1382,9 @@ impl NativeWorldSession {
                 };
                 let encode = encode.take().expect("one selected source");
                 result = (|| {
-                    let actor = gathering_actor(state, actor)?;
+                    let entity = state.physical.entities.get(actor)
+                        .ok_or_else(|| failure("missing gather actor"))?;
+                    let actor = gathering_actor(state, entity)?;
                     let mut amount = gathering.base_yield;
                     if let Some(item) = equipment {
                         let Some((_, count)) = crate::gathering::exact_tool(
@@ -1313,8 +1408,10 @@ impl NativeWorldSession {
                         })
                         .map_err(failure)?;
                     }
+                    let rate = crate::movement::work_rate::work_rate(state, entity, "gather")
+                        .map_err(failure)?;
                     encode(RuntimeResourceOffer::Gather(gather_menu_offer(
-                        state, &body, gathering, quantity, actor, amount,
+                        state, &body, gathering, quantity, actor, amount, rate,
                     )))
                     .map(Some)
                 })()
@@ -1783,12 +1880,6 @@ impl NativeWorldSession {
         let view_source = app_view
             .then(|| capture_view_source(&self.session, state, actor, &read, &self.budget))
             .transpose()?;
-        let outings = if app_view && state.installed.travel && state.outings.has_rows() {
-            crate::outings::view::PreparedOutings::prepare(state, actor, &self.budget)
-                .map_err(failure)?
-        } else {
-            None
-        };
         let binding = GeometryBinding::new(
             CandidateKey {
                 id: 0,
@@ -1800,15 +1891,29 @@ impl NativeWorldSession {
         );
         let preparation = PlayerControlPreparation::prepare(state, actor, binding, &self.budget)
             .map_err(failure)?;
+        let journal_view = if app_view {
+            let life = state.physical.entities.get(actor).and_then(|person| person.physical_life()).unwrap_or(0);
+            let privacy = state.experience.actor(actor).map(|history| &history.privacy);
+            state.reception.journal.view(account, actor, clock.at, life, privacy).map_err(failure)?
+        } else { None };
+        let (journal_revision, due, other_due) = journal_view.map_or(
+            (None, None, false), |(revision, due, more)| (Some(revision), due, more),
+        );
+
         let custody = self
             .budget
             .reserve(
                 size_of::<RuntimePlayerRead>()
                     .checked_add(account.len())
                     .and_then(|n| n.checked_add(actor.len()))
+                    .and_then(|n| n.checked_add(due.map_or(0, |entry| {
+                        entry.id.len() + if entry.encounter_reminder().is_some() { 64 } else { 0 }
+                    })))
+                    .and_then(|n| n.checked_add(journal_revision.map_or(0, str::len)))
                     .ok_or_else(|| failure("capacity"))?,
             )
             .map_err(failure)?;
+        let journal_reminder = due.and_then(|entry| entry.reminder(clock.at, other_due));
         self.next_read_serial = serial;
         let (preparation, controls) = if preparation.queries().is_empty() {
             (
@@ -1830,7 +1935,8 @@ impl NativeWorldSession {
                 clock,
                 view_source,
                 narrator: None,
-                outings,
+                journal_reminder,
+                journal_revision: journal_revision.map(str::to_owned),
                 _custody: custody,
             },
             prepared,
@@ -1864,13 +1970,6 @@ impl NativeWorldSession {
             {
                 return Ok(None);
             }
-        }
-        if read
-            .outings
-            .as_ref()
-            .is_some_and(|values| !values.current(&simulation.state, &read.actor))
-        {
-            return Ok(None);
         }
         if let Some(narrator) = &read.narrator {
             let recent = state
@@ -1956,10 +2055,8 @@ impl NativeWorldSession {
     }
 }
 impl RuntimePlayerRead {
-    /// The application takes the independently funded view. The same read
-    /// retains only its exact source/consent proof until disclosure.
-    pub fn take_outings(&mut self) -> Option<crate::outings::view::OutingViews> {
-        self.outings.as_mut()?.views.take()
+    pub fn item_offers(&self) -> Option<Arc<crate::handover::CapturedTradeOffers>> {
+        self.read.perception.item_offers().cloned()
     }
 
     /// The exact accepted owner for a host control preview prepared after
@@ -2149,7 +2246,7 @@ fn capture_view_source(
             storage.inspection(budget).map_err(failure)?.map(|page| {
                 (
                     storage.root.id.as_str(),
-                    storage.root.inventory_revision.unwrap_or_default(),
+                    storage.root_revision(),
                     storage.container.id.as_str(),
                     page,
                 )

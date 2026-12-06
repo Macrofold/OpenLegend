@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                            | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Build qualification, participant sessions and findings remain open in the delivery tracker. | 2026-12-03   |
+| In progress | Build qualification, participant sessions and findings remain open in the delivery tracker. | 2026-12-04   |
 
 **Design origin:** [DG03 / ND26](../maintainers/needs-design.md#dg03--a-useful-demo-and-early-audience-learning). **Work owner:** [FPV01–FPV09](../maintainers/first-playable-validation.md). The [world specification](../worlds/base/playable-openings.md#first-playable-game-target) owns the required game, [gameplay priorities](../repertoires/gameplay-priorities.md) owns selection, and this plan owns how to learn from a named build. Applicable authorization, [verification/spending rules](../../.agents/rules/verification.md) and service requirements govern execution.
 
@@ -18,7 +18,7 @@ Use early partial tests to resolve specific uncertainties while the complete exp
 
 Pin the actual implementation revision and use the [capability map](../maintainers/first-playable-validation.md#required-capability-and-owner-map). Reuse valid owner evidence; distinguish missing design, undelivered behavior, unqualified integration and missing player evidence.
 
-Record the selected activity, source requirements, available capabilities, remaining prerequisite tasks and decision the test will inform. Reuse the shared Main initializer. Earlier supplied-kit evidence and the isolated Solo ground support labeled component checks; complete-world acceptance uses the selected empty-handed Main and its actual camp-and-conflict paths.
+Record the selected activity, source requirements, available capabilities, remaining prerequisite tasks and decision the test will inform. Reuse the shared Main initializer. Earlier supplied-kit evidence and the isolated Solo ground support labeled component checks; complete-world acceptance uses the [ordinary Main opening](../worlds/base/playable-openings.md#survival-first-arrival) and its actual camp-and-conflict paths.
 
 **Output:** a named build, a worthwhile test question and explicit missing coverage under FPV01. A participant session must not rely on unfinished dependencies arriving during play.
 
@@ -112,8 +112,8 @@ Full acceptance follows the [world's complete target](../worlds/base/playable-op
 
 The implementation branch was
 `codex/implement-complete-first-playable` in
-`/Users/mzw/.codex/worktrees/214c/OpenLegend`. Pin its final qualified commit and
-production build before a session. The [earlier delivery/evidence record](../verification/first-playable-world/2026/2026-10-24-residents-and-cooperation.md#complete-main-and-personal-agreement-integration)
+`/Users/mzw/.codex/worktrees/214c/OpenLegend`. Pin the qualified commit and production build that offer the selected
+opening before a session. The [earlier delivery/evidence record](../verification/first-playable-world/2026/2026-10-24-residents-and-cooperation.md#complete-main-and-personal-agreement-integration)
 keeps remaining software, performance, independent-behavior and Ada acceptance
 gaps explicit. This packet schedules nothing, recruits nobody and grants no
 additional provider allowance.
@@ -121,8 +121,8 @@ additional provider allowance.
 Use the ordinary `wilderness` preset and seed 73 through the normal production
 server and browser entry, on a fresh operator-owned disposable test database and
 save directory. The expected opening is 128 × 112 metres, day 1 08:00, full
-player needs and empty inventory, with cold wayside/southern hearths and the
-relocated Watchpost. Confirm these through ordinary entry and the current
+player needs and the [ordinary starting equipment](../worlds/base/playable-openings.md#survival-first-arrival),
+with no carried food, cold wayside/southern hearths and the relocated Watchpost. Confirm these through ordinary entry and the current
 manifest; do not substitute a stocked feature fixture. Keep the chosen models,
 operator controls, effective simulation speed, active model allowances and
 remaining uncertain commitments in the session record. A zero-provider
@@ -153,7 +153,7 @@ retains the earlier settings, costs, continuation and failures.
 
 Give this short brief, then let the participant choose:
 
-> You have arrived empty handed beside an old resting hearth. Find a way to live
+> You have arrived beside an old resting hearth. Find a way to live
 > here and make somewhere worth returning to. You can make useful things, meet
 > people, explore or keep to yourself. Other inhabitants make their own choices.
 > There is no required order or perfect camp. You may pause, ask for help or stop.

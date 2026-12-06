@@ -9,8 +9,9 @@ use crate::host::{ByteBudget, ByteReservation};
 use crate::install::PersonalEvidencePreparationSettings;
 use crate::reception::{
     EncounterExposure, EvidenceFamily, EvidenceSource, ObservationContribution, ObservationOrigin,
-    ObservedLocation, SensoryFacet, SourceRevision,
+    ObservedLocation, ObservedPoint, SensoryFacet, SourceRevision,
 };
+use crate::state::SurfacePoint;
 use crate::text::JsText;
 use std::mem::size_of;
 
@@ -64,6 +65,7 @@ struct PlaceCapsuleOwner {
 pub struct PreparedKnownPlaceEvidence {
     capsules: Vec<Arc<PlaceCapsuleOwner>>,
     labels: IndexMap<JsText, Vec<usize>>,
+    destinations: Vec<usize>,
     bytes: u64,
     _reservation: crate::host::ResidentReservation,
 }
@@ -82,6 +84,13 @@ pub(super) struct KnownPlacePreparation {
 }
 
 impl KnownPlaceCapsule {
+    pub(crate) fn exact_surface_point(&self) -> Option<&SurfacePoint> {
+        match &self.location {
+            ObservedLocation::Point { point: ObservedPoint::Surface(point), error_radius: 0. } => Some(point),
+            _ => None,
+        }
+    }
+
     fn validate(&self) -> Result<(), ExperienceError> {
         if self.place_id.is_empty()
             || self.label.trim_is_empty()
@@ -115,6 +124,25 @@ impl PreparedKnownPlaceEvidence {
             .flatten()
             .map(|index| &self.capsules[*index].value)
     }
+    /// Borrow the latest exact supported points from the prepared actor index.
+    /// Decision menus can take a bounded prefix without rescanning place history.
+    pub(crate) fn recent_destinations(&self) -> impl Iterator<Item = &KnownPlaceCapsule> {
+        self.destinations.iter().rev().map(|index| &self.capsules[*index].value)
+    }
+
+    /// Recheck an offered point without scanning every acquisition of its label.
+    /// One observation can supply several facts, so still compare exact evidence.
+    pub(crate) fn contains_destination(&self, expected: &KnownPlaceCapsule) -> bool {
+        let at = self.destinations.partition_point(|index| {
+            self.capsules[*index].value.observed_order < expected.observed_order
+        });
+        self.destinations[at..]
+            .iter()
+            .map(|index| &self.capsules[*index].value)
+            .take_while(|present| present.observed_order == expected.observed_order)
+            .any(|present| present == expected)
+    }
+
     pub fn bytes(&self) -> u64 {
         self.bytes
     }
@@ -123,13 +151,17 @@ impl PreparedKnownPlaceEvidence {
         bytes: u64,
         budget: &ByteBudget,
     ) -> Result<Self, ExperienceError> {
-        let key_bytes = capsules
+        let (key_bytes, destination_count) = capsules
             .iter()
-            .try_fold(0usize, |bytes, capsule| {
-                bytes.checked_add(capsule.value.label.storage_bytes())
+            .try_fold((0usize, 0usize), |(bytes, count), capsule| {
+                Some((
+                    bytes.checked_add(capsule.value.label.storage_bytes())?,
+                    count + usize::from(capsule.value.exact_surface_point().is_some()),
+                ))
             })
             .ok_or(ExperienceError::Capacity)?;
         let upper = heap_sum([
+            destination_count.checked_mul(size_of::<usize>()).ok_or(ExperienceError::Capacity)?,
             size_of::<Self>() + 2 * size_of::<usize>(),
             capsules
                 .capacity()
@@ -156,13 +188,20 @@ impl PreparedKnownPlaceEvidence {
         labels
             .try_reserve(capsules.len())
             .map_err(|_| ExperienceError::Capacity)?;
+        let mut destinations = Vec::new();
+        destinations.try_reserve_exact(destination_count).map_err(|_| ExperienceError::Capacity)?;
         for (index, capsule) in capsules.iter().enumerate() {
+            if capsule.value.exact_surface_point().is_some() {
+                destinations.push(index);
+            }
             labels
                 .entry(capsule.value.label.clone())
                 .or_default()
                 .push(index);
         }
+        destinations.sort_unstable_by_key(|index| capsules[*index].value.observed_order);
         let actual = heap_sum([
+            destinations.heap_bytes().ok_or(ExperienceError::Capacity)?,
             size_of::<Self>() + 2 * size_of::<usize>(),
             capsules
                 .capacity()
@@ -177,6 +216,7 @@ impl PreparedKnownPlaceEvidence {
         Ok(Self {
             capsules,
             labels,
+            destinations,
             bytes,
             _reservation: budget
                 .adopt_record(reservation)

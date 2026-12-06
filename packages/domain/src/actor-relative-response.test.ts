@@ -46,13 +46,11 @@ const relative: ActionInvocation = {
 const response: ActorResponse = {
   operations: [
     {
-      act: null, goal: null, plan: null, think: null,
       localId: 'voice',
       requiresAccepted: [],
       talk: { text: 'Still walking.', addresseeEntityId: null, volume: 'normal' },
     },
     {
-      talk: null, goal: null, plan: null, think: null,
       localId: 'step',
       requiresAccepted: [],
       act: {
@@ -98,7 +96,9 @@ function commit(world: WorldState, capturedActorFrame?: string, reply = response
     {},
     undefined,
     {},
-    {}, undefined, {},
+    {},
+    undefined,
+    {},
     capturedActorFrame,
   );
 }
@@ -215,12 +215,18 @@ describe('generated actor-relative movement binding', () => {
     // a command when the response explicitly chose to enqueue it.
     for (const kind of ['known', 'proposal'] as const) {
       const selected: Command = {
-        type: 'outing',
+        type: 'compose',
         actorId: PLAYER_ID,
-        id: 'mismatched-outing',
-        operation: 'invite',
-        recipientId: NPC_ID,
-        destination: { x: 19, y: 0, z: 13, surfaceId: 'terrain' },
+        id: 'mismatched-compose',
+        name: 'Ask for a walk',
+        bindings: {},
+        root: {
+          kind: 'invoke',
+          key: 'ask',
+          name: 'Ask for a walk',
+          command: 'say',
+          args: { text: { literal: 'Would you like to go for a walk?' } },
+        },
         mode: 'replace',
       };
       const reply = structuredClone(response);
@@ -256,7 +262,7 @@ describe('generated actor-relative movement binding', () => {
                   verdict: 'exact',
                   supported: ['Invite them for a walk.'],
                   omitted: [],
-                  reason: 'The native invitation expresses the requested walk.',
+                  reason: 'The selected utterance invites the other person for a walk.',
                 },
               },
             ]

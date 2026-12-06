@@ -35,18 +35,10 @@ pub(crate) fn invitable_actor<'a>(
 
 pub(crate) struct ParticipationState {
     pub(super) exposures: Option<IndexMap<String, f64>>,
-    // These closed facts come from complete current owners. Positive social
-    // records are refused until their real reconciliation producers are joined.
-    _compacts_present: bool,
     budget: ByteBudget,
     storage: ResidentReservation,
 }
 impl ParticipationState {
-    /// Installation consumes the separate compact owner and refuses positive
-    /// members. Outings now have their own still-closed canonical owner.
-    pub(crate) fn require_closed_social(&self) {
-        let _presence = self._compacts_present;
-    }
     pub(crate) fn exposures(&self) -> Option<&IndexMap<String, f64>> {
         self.exposures.as_ref()
     }

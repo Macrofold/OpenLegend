@@ -230,7 +230,7 @@ try {
   const seed = new PostgresDatabase(database.href);
   const tokens: string[] = [];
   try {
-    await writeOpeningRecords(seed, initial);
+    await writeOpeningRecords(seed, initial, { constructionScope: 'ordinary' });
     await seed.transaction(async () => {
       const authority = new AuthorityRepository(seed);
       for (const binding of bindings) {

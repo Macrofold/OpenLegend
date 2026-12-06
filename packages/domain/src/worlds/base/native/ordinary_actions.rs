@@ -95,7 +95,6 @@ pub(crate) struct OrdinaryActionRules {
     pub version: u64,
     pub plan: plan_rules::PlanRules,
     pub harvest_seconds:f64,
-    pub travel: super::base_outings::TravelRules,
     pub participation: ParticipationRules,
     pub audience_milestone: AudienceMilestone,
     pub natural_contact: NaturalContactText,

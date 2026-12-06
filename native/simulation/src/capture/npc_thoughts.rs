@@ -48,6 +48,10 @@ pub enum NpcThoughtOrdinal {
         ordinal: usize,
         segment: usize,
     },
+    ClockReading {
+        inventory: usize,
+        ordinal: usize,
+    },
     Inherited {
         inventory: usize,
         ordinal: usize,
@@ -67,6 +71,7 @@ pub(crate) struct ThoughtOffer {
     pub reference: LiteralReference,
     pub support: Option<Arc<ThoughtSupport>>,
     pub passage: Option<JsText>,
+    pub heard_clock_reading: bool,
 }
 heap_record!(ThoughtOffer { reference, passage });
 
@@ -116,9 +121,17 @@ struct SourceFacts {
     summary: Option<JsText>,
     exposure: Option<EncounterExposure>,
     speech: Option<SpeechFacts>,
+    event_data: Option<ClockFacts>,
     literal_references: Option<LiteralReferences>,
     #[serde(skip)]
     support: Option<Arc<ThoughtSupport>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ClockFacts {
+    spoken_clock_reading: Option<crate::reception::EventScalar>,
+    spoken_clock_through: Option<crate::reception::EventScalar>,
 }
 
 #[derive(Deserialize)]
@@ -256,6 +269,7 @@ pub(super) fn prepare(
             | NpcThoughtOrdinal::Quotation {
                 inventory, ordinal, ..
             }
+            | NpcThoughtOrdinal::ClockReading { inventory, ordinal }
             | NpcThoughtOrdinal::Inherited {
                 inventory, ordinal, ..
             } => Some((*inventory, *ordinal)),
@@ -403,6 +417,21 @@ pub(super) fn prepare(
                 };
                 (&generated, Some(passage.borrowed()))
             }
+            NpcThoughtOrdinal::ClockReading { .. } => {
+                let (header, facts) = source.ok_or_else(invalid)?;
+                let Some(crate::reception::EventScalar::Number(at)) = facts.event_data
+                    .as_ref().and_then(|event| event.spoken_clock_reading.as_ref())
+                else { return Err(invalid()); };
+                if header.reference.kind != PersonalSourceKind::Awareness || facts.speech.is_none() {
+                    return Err(invalid());
+                }
+                let through = match facts.event_data.as_ref().and_then(|event| event.spoken_clock_through.as_ref()) {
+                    Some(crate::reception::EventScalar::Number(through)) => *through,
+                    _ => *at,
+                };
+                generated = LiteralReference::Time { from: *at, through, calendar: installed.calendar.clone() };
+                (&generated, None)
+            }
             NpcThoughtOrdinal::Inherited { reference, .. } => {
                 let (_, facts) = source.ok_or_else(invalid)?;
                 let annotations = facts.literal_references.as_ref().ok_or_else(invalid)?;
@@ -451,6 +480,7 @@ pub(super) fn prepare(
             reference: reference.clone(),
             support: source.and_then(|(_, facts)| facts.support.clone()),
             passage: passage.map(|text| text.to_owned()),
+            heard_clock_reading: matches!(selected.source, NpcThoughtOrdinal::ClockReading { .. }),
         };
         if offers.insert(selected.alias.clone(), offer).is_some() {
             return Err(invalid());

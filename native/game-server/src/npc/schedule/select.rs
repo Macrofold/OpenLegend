@@ -1,11 +1,11 @@
 //! Interpret an original accepted intake read. The record and cue identities
 //! used here are still validated by the native owner before model admission.
 use super::SchedulingPolicy;
-use crate::store::ThoughtRead;
+use crate::store::{ReviewContext, ThoughtRead};
 use openlegend_simulation::{
     encoding::{hex_bytes, write_json_record},
     experience::PersonalSourceKind,
-    runtime::{NpcScheduleCause, NpcScheduleFacts as Facts, ScheduleBodyInput, ScheduleEvidence},
+    runtime::{MAX_SCHEDULE_GOAL_REVIEWS, NpcScheduleCause, NpcScheduleFacts as Facts, RetainedGoalReviews, ScheduleBodyInput, ScheduleEvidence, ScheduleGoalReview as GoalReview},
     text::JsText,
 };
 use serde::Serialize;
@@ -20,6 +20,7 @@ pub(super) struct Inspection {
 pub(super) struct Proposal {
     pub(super) references: Vec<(PersonalSourceKind, String)>,
     pub(super) next_at: f64,
+    pub(super) personal_review_at: Option<f64>,
     pub(super) fingerprint: String,
     pub(super) semantic_revision: String,
     pub(super) opportunity: String,
@@ -30,6 +31,10 @@ pub(super) struct Proposal {
     pub(super) reflection_cue: Option<usize>,
     pub(super) causes: Vec<usize>,
     pub(super) review_key: Option<String>,
+    pub(super) goal_reviews: Vec<GoalReview>,
+    pub(super) review_context: Option<ReviewContext>,
+    pub(super) retained_goal_reviews: RetainedGoalReviews,
+    pub(super) retained_unsubmitted_reviews: RetainedGoalReviews,
     pub(super) discovery: Option<u64>,
     pub(super) handled_through: u64,
     pub(super) more: bool,
@@ -37,6 +42,8 @@ pub(super) struct Proposal {
     pub(super) waiting_for_save: Option<u64>,
     pub(super) capacity_at: Option<u64>,
 }
+
+
 
 type ReadResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -89,7 +96,8 @@ impl Inspection {
             unseen.extend(eligible());
             handled_through = group[0].sequence();
         }
-        let waiting_for_save = first_unserved.filter(|&sequence| sequence > facts.durable_sequence);
+        let waiting_for_save = first_unserved.filter(|&sequence| sequence > facts.durable_sequence)
+            .into_iter().chain(facts.pending_goal_evidence).min();
         let more = first_unserved.is_some() && capacity_at.is_none();
         let urgent = facts
             .interruptions
@@ -113,7 +121,17 @@ impl Inspection {
         let previous = &prior.cursor;
         let blocked = facts.blocked_plan.as_ref();
         let mut review = review(facts, policy);
+        if !facts.actions_blocked || facts.next_goal_review > facts.at {
+            review.next_at = review.next_at.min(facts.next_goal_review);
+        }
+
         let blocks = facts.actions_blocked;
+        // The native minimum can also represent due overflow. Only an
+        // actual future personal review can grant a later ranking hint.
+        let personal_review_at = (!blocks
+            && facts.next_goal_review.is_finite()
+            && facts.next_goal_review > facts.at)
+            .then_some(facts.next_goal_review);
         let protection = blocks.then(|| {
             let labels = facts.protection_labels.join(", ");
             if labels.is_empty() {
@@ -162,6 +180,34 @@ impl Inspection {
             .map_or(blocked.is_some(), |revision| revision != &semantic_revision);
         let new_review = review.key.is_some() && review.key != previous.review_key;
         let causes = causes.collect::<Vec<_>>();
+        let mut due = facts.goal_reviews.clone();
+        // A lost route may follow genuinely new evidence or a new cue. An
+        // older opportunity's own consumed evidence must never reopen it.
+        let distinct = !due.is_empty()
+            || previous.reviewed_goals.last_unsubmitted.as_ref().is_some_and(|prior| {
+                prior.fingerprint != semantic_revision
+                    || unseen.iter().any(|item| item.sequence() > prior.evidence_through)
+            });
+        if distinct {
+            let room = MAX_SCHEDULE_GOAL_REVIEWS - due.len();
+            let mut remaining = room;
+            for (index, review) in facts.deferred_goal_reviews.iter().enumerate() {
+                let same_step = |other: &GoalReview| other.id == review.id && other.thought == review.thought;
+                if facts.deferred_goal_reviews[..index].iter().any(same_step) {
+                    continue;
+                }
+                let group = || facts.deferred_goal_reviews[index..].iter().filter(|other| same_step(other));
+                let count = group().count();
+                if count <= remaining {
+                    due.extend(group().cloned());
+                    remaining -= count;
+                }
+            }
+        }
+        let review_context = (!due.is_empty()).then(|| ReviewContext {
+            fingerprint: semantic_revision.clone(),
+            evidence_through: handled_through,
+        });
         let discovery = if let Some(interval) = facts.discovery_interval
             && policy.discovery
             && unseen.is_empty()
@@ -169,6 +215,7 @@ impl Inspection {
             && causes.is_empty()
             && !changed
             && !new_review
+            && due.is_empty()
         {
             if self.at() < discovery_at {
                 // Only a real optional cue earns a later inspection. Evidence,
@@ -186,14 +233,17 @@ impl Inspection {
             evidence: unseen.iter().map(|item| item.event()).collect(),
             native_causes: &causes,
             review: review.key.as_deref().filter(|_| new_review),
+            goal_reviews: &due,
             discovery,
         })?;
+        let has_reopened_review = distinct && due.len() > facts.goal_reviews.len();
         let available = (!unseen.is_empty()
             || !causes.is_empty()
             || changed
             || new_review
+            || !due.is_empty()
             || discovery.is_some())
-            && previous.attempted_opportunity.as_deref() != Some(opportunity.as_str());
+            && (has_reopened_review || previous.attempted_opportunity.as_deref() != Some(opportunity.as_str()));
         let text = if let Some(protection) = protection {
             protection.into()
         } else if let Some(item) = lead {
@@ -202,6 +252,10 @@ impl Inspection {
                 text.push_text(summary);
             }
             text
+        } else if !due.is_empty() && due.iter().all(|review| review.thought) {
+            "It is time to reconsider a private thought.".into()
+        } else if !due.is_empty() {
+            "It is time to reconsider a personal intention.".into()
         } else if !causes.is_empty() {
             "I notice a newly supported change in nearby physical relations.".into()
         } else if discovery.is_some() {
@@ -217,6 +271,7 @@ impl Inspection {
                 .map(|item| (item.kind, item.id().to_owned()))
                 .collect(),
             next_at: review.next_at,
+            personal_review_at,
             fingerprint,
             semantic_revision,
             evidence: lead.map(|item| item.event().to_owned()),
@@ -227,6 +282,10 @@ impl Inspection {
                 && blocks
                 && previous.skipped_opportunity.as_deref() != Some(opportunity.as_str()),
             review_key: review.key,
+            goal_reviews: due,
+            review_context,
+            retained_goal_reviews: facts.retained_goal_reviews.clone(),
+            retained_unsubmitted_reviews: facts.retained_unsubmitted_reviews.clone(),
             discovery,
             opportunity,
             text,
@@ -329,6 +388,8 @@ struct OpportunityIdentity<'a> {
     evidence: Vec<&'a str>,
     native_causes: &'a [NpcScheduleCause<'a>],
     review: Option<&'a str>,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    goal_reviews: &'a [GoalReview],
     #[serde(skip_serializing_if = "Option::is_none")]
     discovery: Option<u64>,
 }

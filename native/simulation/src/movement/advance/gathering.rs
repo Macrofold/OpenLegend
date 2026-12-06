@@ -47,9 +47,10 @@ impl MoveAdvanceCursor {
             return Ok(Progress::Complete);
         }
         let epsilon = core.state.installed.time_epsilon;
-        if action.remaining_seconds > self.seconds + epsilon {
+        let earned = self.seconds * self.work_rate;
+        if action.remaining_seconds > earned + epsilon {
             core.physical()
-                .advance_timed_work(&self.actor_id, id, self.seconds, epsilon)?;
+                .advance_timed_work(&self.actor_id, id, earned, epsilon)?;
             self.phase = Phase::Done;
             return Ok(Progress::Complete);
         }
@@ -105,7 +106,7 @@ impl MoveAdvanceCursor {
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         if !core
             .physical()
-            .advance_timed_work(&self.actor_id, id, self.seconds, epsilon)?
+            .advance_timed_work(&self.actor_id, id, earned, epsilon)?
         {
             return Err(ExecutionError::Invariant);
         }

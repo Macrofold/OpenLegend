@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     assembly::gate::{GateRead, GateWork, Side},
-    construction_gather::MaterialGrantFence,
+    construction_gather::{ConstructionScope, MaterialGrantFence},
     geometry::SightRay,
     state::Entity,
     worlds::base_gate_use::copy,
@@ -81,11 +81,8 @@ impl CommandCursor {
             return self.drive(core, None);
         }
         let gate = intent.read(core.state).ok_or(ExecutionError::Invariant)?;
-        if core
-            .journal
-            .material_gather
-            .gate_grant(core.state, &gate, intent, None)?
-            .is_none()
+        if core.journal.material_gather.scope()? == ConstructionScope::Restricted
+            && core.journal.material_gather.gate_grant(core.state, &gate, intent, None)?.is_none()
         {
             self.refuse(&copy().permission);
             return self.drive(core, None);
@@ -153,11 +150,17 @@ impl CommandCursor {
             return Err(ExecutionError::Invariant);
         };
         let gate = intent.read(core.state).ok_or(ExecutionError::Invariant)?;
-        let grant = core
-            .journal
-            .material_gather
-            .gate_grant(core.state, &gate, intent, None)?
-            .ok_or(ExecutionError::Invariant)?;
+        let scope = core.journal.material_gather.scope()?;
+        let grant = match scope {
+            ConstructionScope::Ordinary => None,
+            ConstructionScope::Restricted => {
+                let Some(grant) = core.journal.material_gather.gate_grant(core.state, &gate, intent, None)? else {
+                    self.refuse(&copy().permission);
+                    return self.drive(core, None);
+                };
+                Some(grant)
+            }
+        };
         let actor = core
             .state
             .physical
@@ -228,7 +231,7 @@ impl CommandCursor {
             envelope.id.len(),
             64,
             stance.surface_id.len(),
-            grant.id.len(),
+            grant.map_or(0, |grant| grant.id.len()),
             intent.heap_bytes().ok_or(ExecutionError::Capacity)?,
             path.heap_bytes().ok_or(ExecutionError::Capacity)?,
             navigation.heap_bytes().ok_or(ExecutionError::Capacity)?,
@@ -243,10 +246,8 @@ impl CommandCursor {
             position: gate.gate.position,
             barred: gate.gate.barred,
             side,
-            grant: MaterialGrantFence {
-                id: grant.id.clone(),
-                revision: grant.revision,
-            },
+            scope,
+            grant: grant.map(|grant| MaterialGrantFence { id: grant.id.clone(), revision: grant.revision }),
         };
         let mut action = Action::operate_gate(envelope.id.clone(), stance, work, seconds);
         if !at_handle || navigation.is_some() {

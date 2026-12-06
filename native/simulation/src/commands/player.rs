@@ -1,6 +1,5 @@
 //! The authorized browser handler passes its already-decoded command input.
 
-use super::outings_input::PlayerTravelIntent;
 pub use crate::execution::{OwnedArrangement, OwnedMove, OwnedStockSelection};
 use super::{
     CommandEncoding, CommandEnvelope, CommandHeaders, NativeCommand, SpeechTargetRole,
@@ -8,6 +7,7 @@ use super::{
 };
 use crate::encoding::json_record;
 use crate::gathering::{GatheringMode, ToolChoice};
+use crate::host::retained_size::HeapBytes;
 use crate::state::SurfacePoint;
 use crate::text::JsText;
 use crate::values::DefinitionPin;
@@ -56,7 +56,6 @@ pub enum RuntimePlayerCommand<'a> {
         until: Option<f64>,
         complete: Option<bool>,
     },
-    Travel(PlayerTravelIntent<'a>),
     Respawn,
     Cancel(Option<&'a str>),
     DismissStrikeReview,
@@ -84,6 +83,7 @@ pub enum RuntimePlayerCommand<'a> {
         target: Option<(&'a str, SpeechTargetRole)>,
         volume: Option<SpeechVolume>,
         public_appeal: Option<&'a str>,
+        directions: Option<&'a crate::speech::SpokenDirections>,
     },
     DirectedSpeech {
         text: &'a JsText,
@@ -105,7 +105,9 @@ pub enum RuntimePlayerCommand<'a> {
         inputs: &'a IndexMap<String, String>,
     },
     OperateGate(&'a crate::assembly::gate::GateIntent),
-    PlaceHearth { definition: &'a DefinitionPin, site: &'a SurfacePoint },
+    ImpactBoundary(&'a crate::assembly::impact::ImpactIntent),
+    PlaceHearth { definition: &'a DefinitionPin, site: &'a SurfacePoint, review_digest: Option<&'a str> },
+    Construction(&'a crate::assembly::construction::BoundaryPlan),
     TreatScar { target: &'a str, scar: &'a str },
     Guard {
         item: &'a str,
@@ -134,11 +136,11 @@ pub enum RuntimePlayerCommand<'a> {
         ammunition: Option<&'a str>,
     },
     TendFire { target: &'a str, operation: crate::fire_care::FireOperation, item: Option<&'a str> },
-    Pickup { target: &'a str, item: Option<&'a str>, quantity: Option<u64> },
+    Pickup { target: &'a str, item: Option<&'a str>, quantity: Option<u64>, expected_claim_revision: Option<u64> },
     Drop { item: &'a str, quantity: u64 },
     DropGroup { item: &'a str, group: &'a OwnedStockSelection },
     LearnRecord(&'a super::RecipeRecordSelection),
-    Coaching {target:&'a str,life:u64,attribute:&'a str,op:super::CoachingOperation,episode:Option<&'a str>},
+    Coaching { target: &'a str, life: u64, attribute: &'a str, op: super::CoachingOperation, episode: Option<&'a str>, attempt: Option<&'a str> },
     Teach { target: &'a str, life: u64, recipe: &'a str },
     Express {verb:&'a str,target:Option<&'a str>},
     InspectItem { item: &'a str, container: &'a str, expected_revision: u64 },
@@ -174,7 +176,6 @@ impl RuntimePlayerCommand<'_> {
                 target, definition, weapon, ..
             } => target.len() + definition.len() + weapon.map_or(0, str::len),
             Self::Follow { target, .. } => target.len(),
-            Self::Travel(intent) => intent.text_bytes(),
             Self::Cancel(action) => action.map_or(0, str::len),
             Self::EncounterPreference(_, selected) => selected.target_id.len() + selected.episode.as_ref().map_or(0, String::len),
             Self::DismissStrikeReview | Self::Respawn => 0,
@@ -194,7 +195,11 @@ impl RuntimePlayerCommand<'_> {
             }
             Self::Handover { target, gift, .. } => target.len() + gift.retained_text_bytes(),
             Self::OperateGate(intent) => intent.assembly_id.len() + intent.item_id.len() + intent.family_id.len() + intent.family_digest.len(),
-            Self::PlaceHearth { definition, site } => definition.id.len() + definition.digest.len() + site.surface_id.len(),
+            Self::ImpactBoundary(intent) => intent.assembly_id.len() + intent.item_id.len() + intent.tool_id.len()
+                + intent.family_id.len() + intent.family_digest.len(),
+            Self::PlaceHearth { definition, site, review_digest } =>
+                definition.id.len() + definition.digest.len() + site.surface_id.len() + review_digest.map_or(0, str::len),
+            Self::Construction(plan) => plan.heap_bytes().unwrap_or(usize::MAX),
             Self::TreatScar { target, scar } => target.len() + scar.len(),
             Self::Guard { item, facing, .. } => item.len() + facing.text_bytes(),
             Self::RangedStart { target, weapon, ammunition, .. } =>
@@ -210,11 +215,13 @@ impl RuntimePlayerCommand<'_> {
                 text,
                 target,
                 public_appeal,
+                directions,
                 ..
             } => {
                 text.storage_bytes()
                     + target.map_or(0, |(id, _)| id.len())
                     + public_appeal.map_or(0, str::len)
+                    + directions.map_or(0, |place| place.point.surface_id.len() + 192)
             }
             Self::DirectedSpeech { text, target, .. } => text.storage_bytes() + target.len(),
             Self::Status { target, definition, .. } => target.len() + definition.len(),
@@ -224,7 +231,7 @@ impl RuntimePlayerCommand<'_> {
             }
             Self::LearnRecord(record) => record.item_id.len() + record.record_pin.id.len() + record.record_pin.digest.len(),
             Self::Express{verb,target}=> verb.len()+target.map_or(0,str::len),
-            Self::Coaching { target,attribute,episode,.. }=>target.len()+attribute.len()+episode.map_or(0,str::len),
+            Self::Coaching { target, attribute, episode, attempt, .. } => target.len() + attribute.len() + episode.map_or(0,str::len) + attempt.map_or(0,str::len),
             Self::Teach { target, recipe, .. } => target.len() + recipe.len(),
             Self::InspectItem { item, container, .. } => item.len() + container.len(),
             Self::InspectStorage { root, after, expected_scope, .. } => root.len() + after.map_or(0, str::len) + expected_scope.map_or(0, crate::text::JsText::storage_bytes),
@@ -286,17 +293,28 @@ impl RuntimePlayerCommand<'_> {
                 digest: preparation_digest.into(),
             }, inputs);
         }
-        if let Self::Travel(intent) = self {
-            return intent.bind(id, actor, true);
-        }
         if let Self::OperateGate(intent) = self {
             let record = json_record(&serde_json::json!({
                 "id": id, "actorId": actor, "type": "operate-gate", "humanInitiated": true, "gate": intent,
             }))?;
             return Ok((serde_json::from_str(&record)?, record));
         }
-        if let Self::PlaceHearth { definition, site } = self {
-            return bind_hearth(id, actor, definition, site);
+        if let Self::ImpactBoundary(intent) = self {
+            let record = json_record(&serde_json::json!({
+                "id": id, "actorId": actor, "type": "impact-boundary", "humanInitiated": true,
+                "boundaryImpact": intent,
+            }))?;
+            return Ok((super::impact_input(&record)?, record));
+        }
+        if let Self::Construction(plan) = self {
+            let record = json_record(&serde_json::json!({
+                "id": id, "actorId": actor, "type": "construction",
+                "humanInitiated": true, "constructionPlan": plan,
+            }))?;
+            return Ok((super::construction_input(&record)?, record));
+        }
+        if let Self::PlaceHearth { definition, site, review_digest } = self {
+            return bind_hearth(id, actor, definition, site, review_digest);
         }
         if let Self::TreatScar { target, scar } = self {
             return bind_scar_treatment(id, actor, target, scar);
@@ -348,7 +366,9 @@ impl RuntimePlayerCommand<'_> {
             let json=crate::encoding::json_record(&data)?;
             return Ok((super::express_input(&json)?,json));
         }
-        if let Self::Coaching {target,life,attribute,op,episode}=self {return super::coaching::player(id,actor,target,life,attribute,op,episode);}
+        if let Self::Coaching { target, life, attribute, op, episode, attempt } = self {
+            return super::coaching::player(id, actor, target, life, attribute, op, episode, attempt);
+        }
         if let Self::Teach { target, life, recipe } = self {
             return bind_teaching(player_headers(id, actor), target, life, recipe);
         }
@@ -385,6 +405,8 @@ impl RuntimePlayerCommand<'_> {
             #[serde(skip_serializing_if = "Option::is_none")]
             placement_revision: Option<u64>,
             #[serde(skip_serializing_if = "Option::is_none")]
+            expected_claim_revision: Option<u64>,
+            #[serde(skip_serializing_if = "Option::is_none")]
             quantity: Option<u64>,
             #[serde(skip_serializing_if = "Option::is_none")]
             gathering_mode: Option<GatheringMode>,
@@ -400,6 +422,8 @@ impl RuntimePlayerCommand<'_> {
             volume: Option<SpeechVolume>,
             #[serde(skip_serializing_if = "Option::is_none")]
             public_appeal: Option<&'a str>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            directions: Option<&'a crate::speech::SpokenDirections>,
         }
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
@@ -429,6 +453,10 @@ impl RuntimePlayerCommand<'_> {
             placement_revision: Option<u64>,
             #[serde(skip_serializing_if = "Option::is_none")]
             public_appeal: Option<&'a str>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            directions: Option<&'a crate::speech::SpokenDirections>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            expected_claim_revision: Option<u64>,
             #[serde(skip_serializing_if = "Option::is_none")]
             quantity: Option<u64>,
             #[serde(skip_serializing_if = "Option::is_none")]
@@ -471,7 +499,9 @@ impl RuntimePlayerCommand<'_> {
             | Self::PracticeShot { .. }
             | Self::TendFire { .. }
             | Self::OperateGate(..)
+            | Self::ImpactBoundary(..)
             | Self::PlaceHearth { .. }
+            | Self::Construction(_)
             | Self::LearnRecord(_)
             | Self::Express {..}
             | Self::Coaching { .. }
@@ -481,7 +511,6 @@ impl RuntimePlayerCommand<'_> {
             | Self::InspectStorage { .. }
             | Self::Follow { .. }
             | Self::Handover { .. }
-            | Self::Travel(_)
             | Self::TransferItem(_)
             | Self::MoveGroup(..)
             | Self::DropGroup { .. }
@@ -504,23 +533,29 @@ impl RuntimePlayerCommand<'_> {
             Self::Drop { quantity, .. } => Some(quantity),
             _ => None,
         };
+        let expected_claim_revision = match self {
+            Self::Pickup { expected_claim_revision, .. } => expected_claim_revision,
+            _ => None,
+        };
         let (recipe_id, tools) = match self {
             Self::Craft { recipe, tools } => (Some(recipe), tools),
             _ => (None, None),
         };
-        let (text, target_role, volume, public_appeal) = match self {
+        let (text, target_role, volume, public_appeal, directions) = match self {
             Self::Say {
                 text,
                 target,
                 volume,
                 public_appeal,
+                directions,
             } => (
                 Some(text),
                 target.map(|(_, role)| role),
                 volume,
                 public_appeal,
+                directions,
             ),
-            _ => (None, None, None, None),
+            _ => (None, None, None, None, None),
         };
         let headers = player_headers(id, actor);
         let unsafe_id = |id: &str| !crate::values::is_safe_record_id(id);
@@ -528,9 +563,12 @@ impl RuntimePlayerCommand<'_> {
             || recipe_id.is_some_and(unsafe_id)
             || item_id.is_some_and(unsafe_id)
             || public_appeal.is_some_and(unsafe_id)
+            || directions.is_some_and(|place| text.is_none_or(|text| !place.valid(text.borrowed().trimmed())))
             || (matches!(self, Self::Gather { .. } | Self::Fish { .. } | Self::Pickup { .. })
                 && target_id.is_some_and(unsafe_id))
             || (matches!(self, Self::Pickup { .. }) && quantity.is_some() && item_id.is_none())
+            || expected_claim_revision.is_some_and(|revision| revision == 0
+                || revision > crate::identity::MAX_SAFE_INTEGER || item_id.is_none())
             || tools.is_some_and(|tools| !crate::manufacturing::valid_tool_selection(tools))
             || destination
                 .is_some_and(|point| ![point.x, point.y, point.z].iter().all(|n| n.is_finite()))
@@ -558,6 +596,7 @@ impl RuntimePlayerCommand<'_> {
                 expected_revision,
                 placement_revision,
                 quantity,
+                expected_claim_revision,
                 gathering_mode,
                 recipe_id,
                 tools,
@@ -565,6 +604,7 @@ impl RuntimePlayerCommand<'_> {
                 text,
                 volume,
                 public_appeal,
+                directions,
             },
             4 + [
                 destination.is_some(),
@@ -577,10 +617,12 @@ impl RuntimePlayerCommand<'_> {
                 expected_revision.is_some(),
                 placement_revision.is_some(),
                 quantity.is_some(),
+                expected_claim_revision.is_some(),
                 text.is_some(),
                 target_role.is_some(),
                 volume.is_some(),
                 public_appeal.is_some(),
+                directions.is_some(),
             ]
             .into_iter()
             .filter(|value| *value)
@@ -596,12 +638,14 @@ impl RuntimePlayerCommand<'_> {
             }),
             expected_action_id,
             expected_revision,
+            expected_claim_revision,
             gathering_mode,
             human_initiated: true,
             id,
             item_id,
             placement_revision,
             public_appeal,
+            directions,
             quantity,
             recipe_id,
             target_id,
@@ -658,16 +702,19 @@ impl RuntimePlayerCommand<'_> {
                 target,
                 volume,
                 public_appeal,
-            } => bound_speech(envelope, text, target, volume, public_appeal),
+                directions,
+            } => bound_speech(envelope, text, target, volume, public_appeal, directions),
             Self::Pickup {
                 target,
                 item,
                 quantity,
+                expected_claim_revision,
             } => NativeCommand::Pickup {
                 envelope,
                 target_id: target.into(),
                 item_id: item.map(str::to_owned),
                 quantity,
+                expected_claim_revision,
             },
             Self::Drop { item, quantity } => NativeCommand::Drop {
                 envelope,
@@ -689,7 +736,9 @@ impl RuntimePlayerCommand<'_> {
             | Self::PracticeShot { .. }
             | Self::TendFire { .. }
             | Self::OperateGate(..)
+            | Self::ImpactBoundary(..)
             | Self::PlaceHearth { .. }
+            | Self::Construction(_)
             | Self::LearnRecord(_)
             | Self::Express {..}
             | Self::Coaching { .. }
@@ -699,7 +748,6 @@ impl RuntimePlayerCommand<'_> {
             | Self::InspectStorage { .. }
             | Self::Follow { .. }
             | Self::Handover { .. }
-            | Self::Travel(_)
             | Self::TransferItem(_)
             | Self::MoveGroup(..)
             | Self::DropGroup { .. }
@@ -770,6 +818,7 @@ fn bind_directed_speech(
         Some((target, role)),
         Some(volume),
         None,
+        None,
     );
     Ok((command, signature))
 }
@@ -781,9 +830,7 @@ impl NativeCommand {
             || (matches!(self, Self::Cook { .. } | Self::Eat { .. })
                 && envelope.purpose.is_some()
                 && envelope.chosen_purpose.is_none()
-                && envelope.human_initiated.is_none()
-                && envelope.cooperation.is_none()
-                && envelope.combat_help_id.is_none())
+                && envelope.human_initiated.is_none())
     }
 
     /// The selected learned frontier uses ordinary, untargeted speech. These
@@ -798,10 +845,9 @@ impl NativeCommand {
                 target_role: None,
                 volume: None,
                 self_introduction: None,
+                directions: None,
                 public_appeal: None,
             } if envelope.chosen_purpose.is_none()
-                && envelope.cooperation.is_none()
-                && envelope.combat_help_id.is_none()
                 && envelope.human_initiated.is_none() =>
             {
                 Some((envelope.purpose.as_ref()?, text))
@@ -836,7 +882,7 @@ impl NativeCommand {
         };
         let retained = leaf.text.heap_bytes().ok_or(ExecutionError::Capacity)?;
         let (envelope, mut storage) = learned_envelope(&input.command, &input, 5, retained, budget)?;
-        let command = bound_speech(envelope, leaf.text, None, None, None);
+        let command = bound_speech(envelope, leaf.text, None, None, None, None);
         storage.resize(command.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         Ok((command, storage))
     }
@@ -957,6 +1003,7 @@ fn bound_speech(
     target: Option<(&str, SpeechTargetRole)>,
     volume: Option<SpeechVolume>,
     public_appeal: Option<&str>,
+    directions: Option<&crate::speech::SpokenDirections>,
 ) -> NativeCommand {
     NativeCommand::Say {
         envelope,
@@ -964,6 +1011,7 @@ fn bound_speech(
         target_id: target.map(|(id, _)| id.to_owned()),
         target_role: target.map(|(_, role)| role),
         self_introduction: None,
+        directions: directions.cloned().map(Box::new),
         public_appeal: public_appeal.map(str::to_owned),
         volume: volume.map(|value| value.id().to_owned()),
     }
@@ -1088,7 +1136,8 @@ fn bind_gift(
     };
     let encoding = CommandEncoding::from_ordered(
         &input,
-        6 + usize::from(gift.offered_items.is_some()) * 2
+        6 + usize::from(gift.offered_items.is_some())
+            + usize::from(gift.requested_items.is_some())
             + usize::from(gift.offer_id.is_some()) * 2,
     )?;
     Ok((
@@ -1314,8 +1363,6 @@ fn player_headers(id: &str, actor: &str) -> CommandHeaders {
     CommandHeaders {
         id: id.to_owned(),
         actor_id: actor.to_owned(),
-        cooperation: None,
-        combat_help_id: None,
         human_initiated: Some(true),
         purpose: None,
         chosen_purpose: None,
@@ -1583,7 +1630,7 @@ fn bind_fire(
 }
 
 fn bind_hearth(
-    id: &str, actor: &str, definition: &DefinitionPin, site: &SurfacePoint,
+    id: &str, actor: &str, definition: &DefinitionPin, site: &SurfacePoint, review_digest: Option<&str>,
 ) -> Result<(NativeCommand, String), serde_json::Error> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -1598,11 +1645,14 @@ fn bind_hearth(
         destination: SignaturePoint<'a>,
         human_initiated: bool,
         id: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        review_digest: Option<&'a str>,
         #[serde(rename = "type")]
         kind: &'static str,
     }
     let headers = player_headers(id, actor);
     if !headers.valid() || !crate::hearth::valid_plan(definition, site)
+        || review_digest.is_some_and(|digest| !crate::hearth::valid_review(digest))
         || !crate::values::is_safe_record_id(&crate::item_holds::hearth_hold_id(id, 0))
     {
         return Err(serde::de::Error::custom("Invalid hearth placement binding."));
@@ -1611,12 +1661,13 @@ fn bind_hearth(
         actor_id: actor, definition_digest: &definition.digest, definition_id: &definition.id,
         definition_version: definition.version,
         destination: SignaturePoint { surface_id: &site.surface_id, x: site.x, y: site.y, z: site.z },
-        human_initiated: true, id, kind: "place-hearth",
+        human_initiated: true, id, review_digest, kind: "place-hearth",
     };
     let signature = json_record(&operation)?;
-    let encoding = CommandEncoding::from_ordered(&operation, 8)?;
+    let encoding = CommandEncoding::from_ordered(&operation, 8 + usize::from(review_digest.is_some()))?;
     Ok((NativeCommand::PlaceHearth {
         envelope: headers.envelope(encoding), definition: definition.clone(), site: site.clone(),
+        review_digest: review_digest.map(str::to_owned),
     }, signature))
 }
 

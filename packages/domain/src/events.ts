@@ -48,7 +48,6 @@ import {
 } from './experience.js';
 import { hasMemory } from './living.js';
 import { finishTransitionWorld, cloneValue, appendEvents, readOnlyDraftView } from './draft.js';
-import { recordSpokenPromise, advanceCommitments } from './commitments.js';
 import { nextId } from './data.js';
 import { MIND_LIMITS, byteCount } from './mind.js';
 import { selectedSocialPolicy } from './social-policy.js';
@@ -171,9 +170,10 @@ export function emitObservedOccurrence(
   text: string | Narration,
   observers: string[],
   source: Entity,
-  targetId: string,
+  targetId: string | undefined,
   data: WorldEvent['data'],
   origin: WorldEvent['origin'],
+  scope: 'external' | 'private' = 'external',
 ): WorldEvent {
   return recordEvent(
     world,
@@ -184,7 +184,7 @@ export function emitObservedOccurrence(
     source,
     targetId,
     data,
-    'external',
+    scope,
     undefined,
     undefined,
     origin,
@@ -680,19 +680,13 @@ function recordEvent(
   // emits its next occurrence. Receipt and retained-history order stay causal.
   acquireNativeResponseEvent(world, event, events);
   for (const cue of acquired) if (cue.sound) acquireNativeSound(world, cue, events);
-  // Control notices are not occurrences characters can appraise, promise on or fulfil.
-  if (scope !== 'system') {
-    appraiseEvent(world, event);
-    recordSpokenPromise(world, event);
-    advanceCommitments(world, [event]);
-  }
+  if (scope !== 'system') appraiseEvent(world, event);
   return event;
 }
 /** Reconcile consequences before another operation in the same owned transaction.
  * Compound native work can retain this ordering without publishing an intermediate world. */
 export function reconcileTransition(world: WorldState, events: WorldEvent[]): void {
   reconcileCoaching(world, events);
-  advanceCommitments(world, events);
 }
 /** Complete one admitted command's semantic/event boundary. Publication is separate
  * so a private native command can remain in its owning advance's working draft. */

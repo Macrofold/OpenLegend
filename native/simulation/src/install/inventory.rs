@@ -69,6 +69,7 @@ pub(super) struct ItemDefinitionFields {
     pub icon: Option<String>,
     pub gather_label: Option<crate::text::JsText>,
     description: Option<crate::text::JsText>,
+    unit_value: Option<crate::handover::TradeUnitValue>,
     #[serde(default)]
     properties: Vec<crate::text::JsText>,
     ammunition: Option<crate::projectile::Ammunition>,
@@ -180,6 +181,7 @@ pub(crate) struct ItemDefinitionRead {
     pub icon: Option<String>,
     pub gather_label: Option<crate::text::JsText>,
     pub description: Option<crate::text::JsText>,
+    pub unit_value: Option<crate::handover::TradeUnitValue>,
     pub properties: Vec<crate::text::JsText>,
     pub category: &'static str,
     pub(crate) nutrition: Option<f64>,
@@ -221,6 +223,7 @@ impl ItemDefinitionRead {
         };
         if pin.id != key
             || !pin.is_valid()
+            || value.unit_value.as_ref().is_some_and(|value| !value.valid())
             || value.recipe_record.as_ref().is_some_and(|record| !record.method.is_valid())
             || !crate::narration::valid_name_parts(
                 &value.name,
@@ -325,6 +328,7 @@ impl ItemDefinitionRead {
             icon: value.icon,
             gather_label: value.gather_label,
             description: value.description,
+            unit_value: value.unit_value,
             properties: value.properties,
             category,
             nutrition: value.nutrition,
@@ -417,6 +421,7 @@ heap_record!(ItemDefinitionRead {
     icon,
     gather_label,
     description,
+    unit_value,
     properties,
     ranged_weapon,
     execution,
@@ -502,6 +507,8 @@ pub struct OwnedItem<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub unit_value: Option<&'a crate::handover::TradeUnitValue>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub container: Option<OwnedContainer>,
     #[serde(skip)]
     pub equipment_ports: &'a [String],
@@ -516,6 +523,7 @@ pub struct InventoryDetail<'a> {
     pub item: OwnedItem<'a>,
     pub category: &'static str,
     pub description: Option<&'a crate::text::JsText>,
+    pub property_notice: Option<&'static str>,
     pub properties: &'a [crate::text::JsText],
     pub material_condition: Option<MaterialCondition<'a>>,
     pub equipment_ports: Option<&'a [String]>,
@@ -1001,6 +1009,7 @@ pub(crate) fn project_owned<'a>(
         individual: lot.individuality == Individuality::Individual,
         named: &definition.named,
         icon: definition.icon.as_deref().filter(|icon| !icon.is_empty()),
+        unit_value: definition.unit_value.as_ref(),
         container: definition
             .container
             .as_ref()
@@ -1081,19 +1090,19 @@ pub(super) fn install_inventory(
                 .map_err(|_| InstallError::CurrentFormat)?;
             exposure.prepare_insert(material, budget).map_err(|_| InstallError::Capacity)?;
             exposure.insert(entities.handle(id).ok_or(InstallError::CurrentFormat)?, material);
-            if let Some(structure) = &parent.assembly {
-                // Structural parts are attached at a single physical slot. They
-                // aren't equipped possessions, so never enter bag/hand indexes.
+            let equipped = if let Some(structure) = &parent.assembly {
+                // A physical part keeps direct custody for reclaim, but never
+                // enters the equipped attachment index or owned inventory.
                 structure.installed_part(entities, parent_id, id).ok_or(InstallError::CurrentFormat)?;
-                continue;
-            }
-            if !(parent.actor.is_some() || parent.kind == pile_kind || parent.container.is_some())
-                || parent.retirement.is_some()
-            {
-                return Err(InstallError::CurrentFormat);
-            }
-            validate_ancestors(entities, entity)?;
-            let equipped = if let Some(Placement::Attached {
+                false
+            } else {
+                if !(parent.actor.is_some() || parent.kind == pile_kind || parent.container.is_some())
+                    || parent.retirement.is_some()
+                {
+                    return Err(InstallError::CurrentFormat);
+                }
+                validate_ancestors(entities, entity)?;
+                if let Some(Placement::Attached {
                 port_id,
                 slot,
                 local,
@@ -1144,9 +1153,10 @@ pub(super) fn install_inventory(
                 {
                     return Err(InstallError::CurrentFormat);
                 }
-                true
-            } else {
-                false
+                    true
+                } else {
+                    false
+                }
             };
             let extra = if children.contains_key(parent_id) {
                 0

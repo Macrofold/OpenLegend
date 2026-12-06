@@ -108,7 +108,6 @@ pub(crate) struct MaintenanceCapture {
     world: String,
     generation: String,
     body_fence: String,
-    obligations: String,
     pub(crate) mind_revision: u64,
     pub(crate) inner_revision: Option<u64>,
     packet: Option<MaintenancePacket>,
@@ -240,23 +239,6 @@ pub(crate) fn dream_status<'a>(
     actor: &str,
 ) -> Option<(&'a str, f64, f64)> {
     dream(state, actor).map(|d| (d.episode, d.elapsed_seconds, d.after_seconds))
-}
-struct Obligations<'a>(Option<&'a PersonalSourceCollection>);
-impl Serialize for Obligations<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut out = serializer.serialize_seq(None)?;
-        for record in self
-            .0
-            .into_iter()
-            .flat_map(|c| c.records())
-            .filter(|record| record.header().unresolved_commitment)
-        {
-            let body: &RawValue =
-                serde_json::from_str(record.payload()).map_err(serde::ser::Error::custom)?;
-            out.serialize_element(body)?;
-        }
-        out.end()
-    }
 }
 fn memories<'a>(
     state: &'a SimulationState,
@@ -463,12 +445,7 @@ impl MaintenanceCapture {
             .as_ref()
             .and_then(|m| m.get(id))
             .map(|inner| inner.revision);
-        let memory = memories(state, id)?;
-        if memory.is_some_and(|memory| !memory.complete_current_obligations()) {
-            return Err(ExecutionError::UnsupportedFamily);
-        }
         let (body_fence, body_storage) = encode(&body_fence(&state.installed, actor)?, budget)?;
-        let (obligations, obligation_storage) = encode(&Obligations(memory), budget)?;
         let mut storage = budget.reserve(
             size_of::<Self>()
                 + 2 * size_of::<usize>()
@@ -477,7 +454,6 @@ impl MaintenanceCapture {
                 + request.actor_id.capacity(),
         )?;
         storage.merge(body_storage)?;
-        storage.merge(obligation_storage)?;
         let packet = if with_packet {
             let (values, values_storage) = queue_values(state, id, budget)?;
             let (dependencies, dependency_storage) = dependencies(state, id, budget)?;
@@ -502,14 +478,12 @@ impl MaintenanceCapture {
                 mind_revision: u64,
                 inner_world_revision: Option<u64>,
                 last_dream_episode: Option<&'a str>,
-                active_obligations_digest: String,
                 values: &'a [String],
                 dependency_token: &'a str,
                 enrolled: bool,
                 #[serde(skip_serializing_if = "Option::is_none")]
                 resident_pressure: Option<bool>,
             }
-            let digest_storage = budget.reserve(64)?;
             let packet = Packet {
                 world_id: &state.physical.header.id,
                 generation: &state.generation,
@@ -536,7 +510,6 @@ impl MaintenanceCapture {
                 mind_revision: mind.revision,
                 inner_world_revision: inner_revision,
                 last_dream_episode: mind.last_dream_episode.as_deref(),
-                active_obligations_digest: crate::encoding::sha256_hex(obligations.as_bytes()),
                 values: &values,
                 dependency_token: &dependencies,
                 enrolled: actor.alive
@@ -554,7 +527,6 @@ impl MaintenanceCapture {
                     .transpose()?,
             };
             let (packet, packet_storage) = encode(&packet, budget)?;
-            drop(digest_storage);
             storage.merge(packet_storage)?;
             storage.merge(values_storage)?;
             storage.merge(dependency_storage)?;
@@ -571,7 +543,6 @@ impl MaintenanceCapture {
             world: state.physical.header.id.clone(),
             generation: state.generation.clone(),
             body_fence,
-            obligations,
             mind_revision: mind.revision,
             inner_revision,
             packet,
@@ -633,21 +604,6 @@ impl MaintenanceCapture {
             })
             && json_record_eq(&body_fence(&state.installed, actor)?, &self.body_fence)
                 .map_err(|_| ExecutionError::Invariant)?)
-    }
-    pub(crate) fn obligations_current(
-        &self,
-        state: &SimulationState,
-    ) -> Result<bool, ExecutionError> {
-        // Source's host separately checks its captured obligations. The old
-        // inner revision belongs to publishInnerWorld's actual revision check;
-        // a newer workspace does not mean selected source access was withdrawn.
-        Ok(self.world == state.physical.header.id
-            && self.generation == state.generation
-            && json_record_eq(
-                &Obligations(memories(state, &self.request.actor_id)?),
-                &self.obligations,
-            )
-            .map_err(|_| ExecutionError::Invariant)?)
     }
     pub(crate) fn files(
         &self,

@@ -45,6 +45,27 @@ impl StructureScene {
     }
     /// Reuse every unaffected group's shapes. Older candidate/read references
     /// keep their immutable pieces and their component's allocation alive.
+    pub(crate) fn first_edit(
+        base: u64, root: &Entity, entities: &EntityStore,
+        definitions: &RetainedDefinitions, budget: &ByteBudget,
+    ) -> Result<Arc<Self>, InstallError> {
+        let revision = base.checked_add(1)
+            .filter(|revision| *revision <= crate::identity::MAX_SAFE_INTEGER)
+            .ok_or(InstallError::CurrentFormat)?;
+        let assembly = root.assembly.as_deref().ok_or(InstallError::CurrentFormat)?;
+        let shape = RootShapes::prepare(root, assembly, entities, definitions, budget)?
+            .ok_or(InstallError::CurrentFormat)?;
+        let bound = map_storage::<String, Arc<RootShapes>>(2)
+            .and_then(|storage| storage.checked_add(root.id.len() + size_of::<Self>() + 2 * size_of::<usize>()))
+            .ok_or(InstallError::Capacity)?;
+        let funding = budget.reserve(bound).map_err(|_| InstallError::Capacity)?;
+        Self::validate_covers(&shape.covers, std::iter::empty())?;
+        let mut roots = IndexMap::with_capacity(1);
+        roots.insert(root.id.clone(), shape);
+        Ok(Arc::new(Self { revision, roots, _storage: budget.adopt_record(funding)
+            .map_err(|_| InstallError::Capacity)? }))
+    }
+
     pub(crate) fn after_edit(
         &self,
         root: &Entity,

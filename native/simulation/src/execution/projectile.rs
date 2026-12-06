@@ -104,6 +104,31 @@ impl PhysicalMutation<'_> {
         Ok(())
     }
 
+    /// Attach only actual personal release witnesses to this exact flight.
+    /// The flight holds the scope until impact; each later sight test can refuse.
+    pub(crate) fn set_practice_watch(
+        &mut self,
+        id: &str,
+        watch: crate::projectile::PracticeWatch,
+        mut custody: ByteReservation,
+    ) -> Result<(), ExecutionError> {
+        let row = self.state.projectiles.flights.get_mut(id).ok_or(ExecutionError::Invariant)?;
+        if row.flight.practice_watch.is_some() || row.practice_storage.is_some() {
+            return Err(ExecutionError::Invariant);
+        }
+        let bytes = watch.heap_bytes().and_then(|bytes| {
+            bytes.checked_add(size_of::<crate::projectile::PracticeWatch>())
+        }).ok_or(ExecutionError::Capacity)?;
+        custody.resize(bytes)?;
+        let storage = self.journal.budget.adopt_record(custody)?;
+        self.journal.reserve(size_of::<Undo>() + id.len())?;
+        self.journal.undo.try_reserve(1).map_err(|_| ExecutionError::Capacity)?;
+        self.journal.undo.push(Undo::ProjectilePracticeWatch { id: id.into() });
+        row.flight.practice_watch = Some(Box::new(watch));
+        row.practice_storage = Some(storage);
+        Ok(())
+    }
+
     pub(crate) fn set_projectile_progress(
         &mut self,
         id: &str,
@@ -187,6 +212,9 @@ impl PhysicalMutation<'_> {
             .ok_or(ExecutionError::Invariant)?;
         self.journal.budget.retain_record(&flight.resident)?;
         if let Some(storage) = &flight.crossing_storage {
+            self.journal.budget.retain_record(storage)?;
+        }
+        if let Some(storage) = &flight.practice_storage {
             self.journal.budget.retain_record(storage)?;
         }
         flight

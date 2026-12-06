@@ -67,34 +67,6 @@ struct BodyFields<'a> {
     summary: JsText,
     kind: &'a str,
     source: &'a str,
-    #[serde(borrow, skip_serializing_if = "Option::is_none")]
-    obligation: Option<Obligation<'a>>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Obligation<'a> {
-    revision: u64,
-    status: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    due_at: Option<f64>,
-    #[serde(borrow, skip_serializing_if = "Option::is_none")]
-    completion: Option<Completion<'a>>,
-    evidence_id: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    fulfilled_by: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    fulfilled_at: Option<f64>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Completion<'a> {
-    event_type: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    target_id: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    definition_id: Option<&'a str>,
 }
 
 #[derive(Serialize)]

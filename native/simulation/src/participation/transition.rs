@@ -99,23 +99,31 @@ pub(crate) enum ParticipationOperation {
 
 pub(crate) enum AssignmentDeparture {
     Invite(String),
-    RebindFrom,
-    RebindTo(String),
+    RebindFrom(String),
+    RebindTo { account: String, can_play: bool },
 }
 
 impl AssignmentDeparture {
     fn account(&self) -> Option<&str> {
         match self {
-            Self::Invite(account) | Self::RebindTo(account) => Some(account),
-            Self::RebindFrom => None,
+            Self::Invite(account) | Self::RebindTo { account, .. } => Some(account),
+            Self::RebindFrom(_) => None,
+        }
+    }
+
+    fn journal_access(&self) -> Option<(&str, bool)> {
+        match self {
+            Self::Invite(_) => None,
+            Self::RebindFrom(account) => Some((account, false)),
+            Self::RebindTo { account, can_play } => Some((account, *can_play)),
         }
     }
 
     fn permitted(&self, core: &CoreMutation<'_>, actor_id: &str) -> bool {
         match self {
             Self::Invite(_) => invitable_actor(core.state, actor_id).is_some(),
-            Self::RebindFrom => true,
-            Self::RebindTo(account) => {
+            Self::RebindFrom(_) => true,
+            Self::RebindTo { account, .. } => {
                 core.state
                     .physical
                     .entities
@@ -219,7 +227,7 @@ impl ParticipationCursor {
                 attempt_id,
             } => attempt_id
                 .capacity()
-                .checked_add(assignment.account().map_or(0, str::len))
+                .checked_add(assignment.account().or_else(|| assignment.journal_access().map(|(owner, _)| owner)).map_or(0, str::len))
                 .ok_or(ExecutionError::Capacity)?,
             _ => 0,
         };
@@ -254,7 +262,7 @@ impl ParticipationCursor {
     ) -> Result<(), ExecutionError> {
         let ParticipationOperation::SettleDeparture {
             attempt_id,
-            assignment: AssignmentDeparture::RebindTo(account),
+            assignment: AssignmentDeparture::RebindTo { account, .. },
         } = &request.operation
         else {
             return Err(ExecutionError::Invariant);
@@ -760,6 +768,11 @@ impl ParticipationCursor {
                     // Eligibility and any required return-standing check have
                     // succeeded. Refusals and no-op returns never reach this.
                     self.materialize_edit(core)?;
+                    if let ParticipationOperation::SettleDeparture { assignment, .. } = &self.request.operation
+                        && let Some((account, can_play)) = assignment.journal_access()
+                    {
+                        crate::journal::set_access(core, account, &self.request.actor_id, can_play, budget)?;
+                    }
                     if matches!(self.request.operation, ParticipationOperation::BeginExit { .. } | ParticipationOperation::SettleDeparture { .. }) {
                         core.physical().clear_personal_encounters(&self.request.actor_id)?;
                     }
@@ -1093,7 +1106,6 @@ impl ParticipationCursor {
                 Phase::Finalize => {
                     if self.finalize {
                         core.reconcile_coaching()?;
-                        crate::experience::advance_commitments(core, &self.events, budget)?;
                         core.state.physical.header.native_interval = None;
                         core.state.physical.header.sequence = core
                             .state

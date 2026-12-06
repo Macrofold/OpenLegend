@@ -102,6 +102,7 @@ pub(crate) enum OwnedMoveError {
     Depth,
     NoPackingLoad,
     StockIncomplete,
+    ReviewProperty,
     InsufficientStock,
     PersonalMinimum,
     Material {

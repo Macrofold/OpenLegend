@@ -114,7 +114,7 @@ impl ConstructionSite {
             && self.min_z <= self.max_z
     }
 
-    fn covers(&self, site: &Self) -> bool {
+    pub(crate) fn covers(&self, site: &Self) -> bool {
         self.surface_id == site.surface_id
             && self.min_x <= site.min_x
             && self.max_x >= site.max_x
@@ -214,14 +214,50 @@ impl MaterialGrant {
 /// Independently funded read from operational authority, scoped to one writer
 /// and either one authenticated actor or one protected time offer.
 pub struct MaterialGrants {
+    scope: ConstructionScope,
+    structural_exposure: Option<StructuralExposurePolicy>,
     grants: Vec<MaterialGrant>,
-    camp_assets: Vec<crate::assembly::gate::AssetGrant>,
+    camp_assets: Option<Vec<crate::assembly::gate::AssetGrant>>,
     _custody: ByteReservation,
 }
 
+/// Selected by the host at opening approval. Checkpoint state and grant
+/// contents cannot choose a scope.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ConstructionScope {
+    Ordinary,
+    Restricted,
+}
+
+/// The site and family are approved independently of a builder and survive
+/// control changes. No grant can broaden this opening-owned exposure.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StructuralExposurePolicy {
+    pub family: DefinitionPin,
+    pub site: ConstructionSite,
+}
+heap_record!(StructuralExposurePolicy { family, site });
+impl StructuralExposurePolicy {
+    pub fn valid(&self) -> bool {
+        self.family.is_valid() && self.site.valid()
+    }
+    pub fn storage_bytes(&self) -> Option<usize> {
+        self.heap_bytes()
+    }
+    pub fn covers(&self, footprint: &ConstructionSite) -> bool {
+        self.site.covers(footprint)
+    }
+}
+
 impl MaterialGrants {
+    pub fn ordinary(&self) -> bool {
+        self.scope == ConstructionScope::Ordinary
+    }
+
     pub(crate) fn hearth_available(&self, actor: &str, at: f64) -> bool {
-        self.grants.iter().any(|grant| grant.actor_id == actor
+        self.ordinary() || self.grants.iter().any(|grant| grant.actor_id == actor
             && grant.permits_hearth(actor, at, &grant.site))
     }
 
@@ -231,14 +267,21 @@ impl MaterialGrants {
             .then_some((grant.id.as_str(), grant.revision, grant.revoked)))
     }
 
+    pub fn structural_exposure(&self) -> Option<&StructuralExposurePolicy> {
+        self.structural_exposure.as_ref()
+    }
+
     pub fn from_funded(
+        scope: ConstructionScope,
+        structural_exposure: Option<StructuralExposurePolicy>,
         grants: Vec<MaterialGrant>,
-        camp_assets: Vec<crate::assembly::gate::AssetGrant>,
+        camp_assets: Option<Vec<crate::assembly::gate::AssetGrant>>,
         mut custody: ByteReservation,
     ) -> Result<Self, crate::host::CapacityError> {
         let bytes = heap_sum([
             size_of::<Self>() + 2 * size_of::<usize>(),
             grants.heap_bytes().ok_or(crate::host::CapacityError)?,
+            structural_exposure.heap_bytes().ok_or(crate::host::CapacityError)?,
             camp_assets.heap_bytes().ok_or(crate::host::CapacityError)?,
         ])
         .ok_or(crate::host::CapacityError)?;
@@ -247,6 +290,8 @@ impl MaterialGrants {
         }
         custody.resize(bytes)?;
         Ok(Self {
+            scope,
+            structural_exposure,
             grants,
             camp_assets,
             _custody: custody,
@@ -275,6 +320,8 @@ pub enum ConstructionEffect {
     Gather(GatheredMaterial),
     Hearth(CompletedHearth),
     Gate(CompletedGate),
+    Expose(CompletedExposure),
+    RetireExposure(RetiredExposure),
 }
 
 impl ConstructionEffect {
@@ -283,8 +330,29 @@ impl ConstructionEffect {
             Self::Gather(fact) => &fact.actor_id,
             Self::Hearth(fact) => &fact.actor_id,
             Self::Gate(fact) => &fact.actor_id,
+            Self::Expose(fact) => &fact.actor_id,
+            Self::RetireExposure(fact) => &fact.actor_id,
         }
     }
+}
+
+pub struct CompletedExposure {
+    pub actor_id: String,
+    pub root_id: String,
+    pub footprint: ConstructionSite,
+    pub policy: StructuralExposurePolicy,
+    pub asset: crate::assembly::gate::GrantedAsset,
+    _custody: ByteReservation,
+}
+pub struct RetiredExposure {
+    pub actor_id: String,
+    pub root_id: String,
+    pub item_id: String,
+    _custody: ByteReservation,
+}
+
+pub fn structural_exposure_id(item: &str) -> String {
+    format!("structural-impact:{item}")
 }
 
 pub struct CompletedGate {
@@ -360,10 +428,17 @@ pub(crate) struct PreparedGrantFences {
 }
 
 impl ConstructionGather {
+    pub(crate) fn scope(&self) -> Result<ConstructionScope, ExecutionError> {
+        self.input.as_ref().map(|input| input.scope)
+            .ok_or(ExecutionError::ConstructionGatherNeedsAuthority)
+    }
+
     pub(crate) fn for_advance(input: Option<Arc<MaterialGrants>>) -> Self {
         Self {
             checked: true,
-            protected: input.is_some(),
+            protected: input.as_ref().is_some_and(|authority| {
+                !authority.ordinary() || authority.camp_assets.is_some()
+            }),
             input,
             ..Self::default()
         }
@@ -394,11 +469,16 @@ impl ConstructionGather {
         state: &crate::simulation::SimulationState,
         gate: &crate::assembly::gate::GateRead<'_>,
         intent: &crate::assembly::gate::GateIntent,
-        prior: Option<&MaterialGrantFence>,
+        prior: Option<&crate::assembly::gate::GateWork>,
     ) -> Result<Option<&'a crate::assembly::gate::AssetGrant>, ExecutionError> {
-        let contracts = self.input.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        let authority = self.input.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        if prior.is_some_and(|work| work.scope != authority.scope) {
+            return Ok(None);
+        }
+        let assets = authority.camp_assets.as_deref()
+            .ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
         Ok(gate.permitted(&state.physical.header.id, &state.physical.entities,
-            intent, &contracts.camp_assets, prior))
+            intent, assets, prior.and_then(|work| work.grant.as_ref())))
     }
 
     pub(crate) fn record_gate(
@@ -412,6 +492,126 @@ impl ConstructionGather {
         self.reserve_effect_slot(budget)?;
         self.effects.push(Arc::new(ConstructionEffect::Gate(CompletedGate {
             actor_id: actor.to_owned(), grant: grant.clone(), _custody: custody,
+        })));
+        Ok(())
+    }
+
+    pub(crate) fn structural_grant<'a>(
+        &'a self,
+        state: &crate::simulation::SimulationState,
+        root_id: &str,
+        item_id: &str,
+        footprint: &ConstructionSite,
+    ) -> Result<Option<&'a crate::assembly::gate::AssetGrant>, ExecutionError> {
+        let authority = self.input.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        let Some(policy) = authority.structural_exposure() else { return Ok(None) };
+        let assets = authority.camp_assets.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        let Some((family, item)) = structural_part(state, root_id, item_id, footprint) else {
+            return Ok(None);
+        };
+        if policy.family != *family || !policy.site.covers(footprint)
+            || self.effects.iter().any(|effect| match effect.as_ref() {
+                ConstructionEffect::Expose(exposure) => exposure.asset.item_id == item_id,
+                ConstructionEffect::RetireExposure(retired) => retired.item_id == item_id,
+                _ => false,
+            })
+        {
+            return Ok(None);
+        }
+        Ok(assets.iter().find(|grant|
+            grant.permits_structural(state, root_id, item_id, family, footprint, item)))
+    }
+
+    /// Register an actual installed part under the independent reviewed site.
+    /// An unrelated structure remains physically present and protected.
+    pub(crate) fn record_structural_exposure(
+        &mut self,
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        root_id: &str,
+        item_id: &str,
+        footprint: &ConstructionSite,
+        budget: &ByteBudget,
+    ) -> Result<bool, ExecutionError> {
+        let authority = self.input.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        let Some(policy) = authority.structural_exposure() else { return Ok(false) };
+        let Some((family, item)) = structural_part(state, root_id, item_id, footprint) else {
+            return Ok(false);
+        };
+        if policy.family != *family || !policy.site.covers(footprint) {
+            return Ok(false);
+        }
+        let Some(origins) = &item.material_origin_ids else { return Ok(false) };
+        if origins.is_empty() || origins.len() > material_origin_limit() {
+            return Err(ExecutionError::Invariant);
+        }
+        // Ordinary frames without protected authority roll back and re-enter
+        // through the host's existing protected construction completion.
+        if !self.protected {
+            return Err(ExecutionError::ConstructionGatherNeedsAuthority);
+        }
+        let bytes = heap_sum([
+            size_of::<ConstructionEffect>() + 2 * size_of::<usize>(),
+            actor.len(), root_id.len(), item_id.len(), footprint.surface_id.len(),
+            item.definition_pin.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            origins.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            policy.heap_bytes().ok_or(ExecutionError::Capacity)?,
+        ]).ok_or(ExecutionError::Capacity)?;
+        let custody = budget.reserve(bytes)?;
+        let effect = CompletedExposure {
+            actor_id: actor.to_owned(),
+            root_id: root_id.to_owned(),
+            footprint: footprint.clone(),
+            policy: policy.clone(),
+            asset: crate::assembly::gate::GrantedAsset {
+                item_id: item_id.to_owned(), definition: item.definition_pin.clone(), origin_ids: origins.clone(),
+            },
+            _custody: custody,
+        };
+        self.reserve_effect_slot(budget)?;
+        self.effects.push(Arc::new(ConstructionEffect::Expose(effect)));
+        Ok(true)
+    }
+
+    /// Use the prepared actual attachment to decide whether reclaim can affect
+    /// the approved registry. Ordinary work elsewhere keeps the fast path.
+    pub(crate) fn record_current_structural_retirement(
+        &mut self, state: &crate::simulation::SimulationState, actor: &str,
+        root: &str, item: &str, budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        let authority = self.input.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        let Some(policy) = authority.structural_exposure() else { return Ok(()); };
+        let Some((_, support)) = state.physical.entities.get(root)
+            .filter(|entity| entity.assembly.as_ref().is_some_and(|assembly| *assembly.family() == policy.family))
+            .and_then(|entity| entity.world_support()) else { return Ok(()); };
+        if support != policy.site.surface_id { return Ok(()); }
+        let Some(bounds) = state.physical.structures.as_ref()
+            .and_then(|scene| scene.root(root).iter().find(|shape| shape.id == item))
+            .map(|shape| &shape.bounds) else { return Ok(()); };
+        let _site = budget.reserve(support.len())?;
+        let footprint = ConstructionSite {
+            surface_id: support.into(), min_x: bounds.min.x, max_x: bounds.max.x,
+            min_z: bounds.min.z, max_z: bounds.max.z,
+        };
+        if policy.covers(&footprint) && structural_part(state, root, item, &footprint).is_some() {
+            self.record_structural_retirement(actor, root, item, budget)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn record_structural_retirement(
+        &mut self, actor: &str, root_id: &str, item_id: &str, budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        let authority = self.input.as_deref().ok_or(ExecutionError::ConstructionGatherNeedsAuthority)?;
+        if authority.structural_exposure().is_none() { return Ok(()) }
+        if !self.protected {
+            return Err(ExecutionError::ConstructionGatherNeedsAuthority);
+        }
+        let custody = budget.reserve(size_of::<ConstructionEffect>() + 2 * size_of::<usize>()
+            + actor.len() + root_id.len() + item_id.len())?;
+        self.reserve_effect_slot(budget)?;
+        self.effects.push(Arc::new(ConstructionEffect::RetireExposure(RetiredExposure {
+            actor_id: actor.into(), root_id: root_id.into(), item_id: item_id.into(), _custody: custody,
         })));
         Ok(())
     }
@@ -442,7 +642,8 @@ impl ConstructionGather {
             .iter()
             .filter_map(|effect| match effect.as_ref() {
                 ConstructionEffect::Gather(fact) => Some(fact),
-                ConstructionEffect::Hearth(_) | ConstructionEffect::Gate(_) => None,
+                ConstructionEffect::Hearth(_) | ConstructionEffect::Gate(_)
+                    | ConstructionEffect::Expose(_) | ConstructionEffect::RetireExposure(_) => None,
             })
             .filter(|effect| {
                 effect.grants.iter().any(|fence| fence.id == grant.id)
@@ -588,6 +789,12 @@ impl ConstructionGather {
         &mut self, actor: &str, at: f64, action: &crate::state::Action,
         hearth_id: &str, definition: &crate::hearth::Definition, budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
+        if self.scope()? == ConstructionScope::Ordinary {
+            if action.construction_grant.is_some() {
+                return Err(ExecutionError::Invariant);
+            }
+            return Ok(());
+        }
         if !self.protected { return Err(ExecutionError::ConstructionGatherNeedsAuthority); }
         let work = action.hearth_work.as_ref().ok_or(ExecutionError::Invariant)?;
         let grant = action.construction_grant.as_ref().ok_or(ExecutionError::Invariant)?;
@@ -618,6 +825,23 @@ impl ConstructionGather {
     }
 }
 
+fn structural_part<'a>(
+    state: &'a crate::simulation::SimulationState, root_id: &str, item_id: &str,
+    footprint: &ConstructionSite,
+) -> Option<(&'a DefinitionPin, &'a crate::state::ItemLot)> {
+    use crate::assembly::{Assembly, BoundaryRole};
+    let root = state.physical.entities.get(root_id)?;
+    let (_, support) = root.world_support()?;
+    let structure = root.assembly.as_deref()?;
+    let Assembly::Boundary { family, parts, retired: None, .. } = structure else { return None };
+    let role = parts.get(item_id)?.role;
+    if !footprint.valid() || footprint.surface_id != support || role == BoundaryRole::Binding {
+        return None;
+    }
+    let (installed, _) = structure.installed_part(&state.physical.entities, root_id, item_id)?;
+    Some((family, installed.item.as_ref()?))
+}
+
 impl PreparedGrantFences {
     pub(crate) fn into_binding(self, definition: &DefinitionPin) -> MaterialPermissionBinding {
         MaterialPermissionBinding {
@@ -636,7 +860,9 @@ pub(crate) fn has_bound_work(state: &crate::simulation::SimulationState) -> bool
             body.actor
                 .as_ref()
                 .and_then(|actor| actor.action.as_ref())
-                .is_some_and(|action| action.material_permission.is_some() || action.is_placing_hearth() || action.is_operating_gate())
+                .is_some_and(|action| action.material_permission.is_some() || action.is_placing_hearth()
+                    || action.is_structural_impact()
+                    || action.gate_work.as_deref().is_some_and(|gate| gate.scope == ConstructionScope::Restricted))
         })
 }
 
@@ -667,12 +893,23 @@ pub(crate) fn reconcile(
             };
             crate::hearth::current_problem(core.state, &core.journal.material_gather, owner, action,
                 &meaning.definition, core.state.physical.header.sim_time, budget)?.map(Refusal::Hearth)
-        } else if let Some(work) = action.gate_work.as_deref() {
-            let Some(gate) = work.intent.read(core.state) else {
-                return Err(ExecutionError::Invariant.into());
-            };
-            core.journal.material_gather.gate_grant(core.state, &gate, &work.intent, Some(&work.grant))?
-                .is_none().then_some(Refusal::Gate)
+        } else if let Some(work) = action.boundary_impact.as_deref() {
+            let ready = crate::assembly::impact::ready(core.state, &owner.id, &work.intent,
+                Some((&action.id, work)), budget)?;
+            let current = if let Some(ready) = ready {
+                let _contact = budget.reserve(ready.target.surface.id.len())?;
+                crate::assembly::impact::current_grant(
+                    core.state, &core.journal.material_gather, &ready.target, Some(&work.grant),
+                )?.is_some()
+            } else { false };
+            (!current).then_some(Refusal::Changed)
+        } else if let Some(work) = action.gate_work.as_deref()
+            .filter(|work| work.scope == ConstructionScope::Restricted)
+        {
+            let current = if let Some(gate) = work.intent.read(core.state) {
+                core.journal.material_gather.gate_grant(core.state, &gate, &work.intent, Some(work))?.is_some()
+            } else { false };
+            (!current).then_some(Refusal::Gate)
         } else {
             None
         };

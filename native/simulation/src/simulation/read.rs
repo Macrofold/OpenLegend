@@ -56,6 +56,28 @@ impl Simulation {
         self.visit_accepted_player_contacts(account, actor, budget, matching)
     }
 
+    /// Withhold trade terms unless the active owner and a scoped contact match.
+    /// One permitted read supplies both current contacts and their remembered terms.
+    pub(crate) fn visit_player_trade(
+        &self,
+        account: &str,
+        actor: &str,
+        budget: &ByteBudget,
+        mut matching: impl FnMut(
+            crate::capture::PlayerObservedBody<'_>,
+            &crate::handover::ReceivedGifts,
+        ) -> bool,
+    ) -> Result<bool, ActorReadError> {
+        self.require_player_owner(account, actor)?;
+        let (perception, gifts) = crate::capture::capture_trade_perception(&self.state, actor, budget)?;
+        for contact in crate::capture::PlayerPerception::new(&perception)?.bodies() {
+            if matching(contact.ok_or(ExecutionError::Invariant)?, &gifts) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// Borrow permitted contacts at the caller's already fenced accepted cut.
     /// The saved account binding still applies inside a disclosure lease.
     pub(crate) fn visit_accepted_player_contacts(
@@ -67,7 +89,7 @@ impl Simulation {
     ) -> Result<bool, ActorReadError> {
         self.require_player_owner(account, actor)?;
         let perception =
-            capture_actor_perception(&self.state, actor, ActorReadPurpose::PlayerView, budget)?;
+            capture_actor_perception(&self.state, actor, ActorReadPurpose::PlayerView, false, budget)?;
         for contact in crate::capture::PlayerPerception::new(&perception)?.bodies() {
             if matching(contact.ok_or(ExecutionError::Invariant)?) {
                 return Ok(true);
@@ -330,6 +352,9 @@ impl Simulation {
             || read.perception.actor_id != actor_id
             || read.perception.world_id != self.state.physical.header.id
             || read.perception.evidence.generation() != self.state.generation
+            || read.perception.item_offers().is_some_and(|offers| {
+                !offers.permitted(&self.state, actor_id, &self.state.generation)
+            })
         {
             return Ok(false);
         }
@@ -397,7 +422,7 @@ impl Simulation {
         &self,
         actor_id: &str,
         required_appraisals: &[crate::appraisals::AppraisalScope],
-        selection: Option<RuntimeNpcSelfSelection>,
+        selection: Option<RuntimeNpcSelfSelection<'_>>,
         budget: &ByteBudget,
     ) -> Result<AcceptedActorRead, ActorReadError> {
         self.require_accepted_read()?;
@@ -518,7 +543,9 @@ impl Simulation {
                 (None, None)
             };
         let (own, prepared) = with_actor_self(state, actor_id, purpose, budget, prepare)?;
-        let perception = capture_actor_perception(state, actor_id, purpose, budget)?;
+        let perception = capture_actor_perception(
+            state, actor_id, purpose, matches!(purpose, ActorReadPurpose::PlayerView), budget,
+        )?;
         let appraisals = if let ActorReadPurpose::NpcDecision { bridge, .. } = purpose {
             Some(crate::appraisals::capture_actor_appraisals(
                 state,

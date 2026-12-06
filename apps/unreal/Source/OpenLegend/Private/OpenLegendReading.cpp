@@ -46,7 +46,7 @@ namespace
 {
 using namespace OpenLegend;
 
-enum class EReading { Closed, Character, Skills, Inventory, Events, Journal, Memories, Commitments, Notes, People, Places, Map, ObjectHistory, Activity };
+enum class EReading { Closed, Character, Skills, Inventory, Events, Journal, Memories, Plans, Notes, People, Places, Map, ObjectHistory, Activity };
 enum class ECharacterSection { Condition, Attributes, Mind };
 
 const TArray<FMenuChoice>& EventCategories()
@@ -85,6 +85,22 @@ struct FReadKey
             && Disclosure.Equals(Other.Disclosure, ESearchCase::CaseSensitive) && Details == Other.Details
             && SameWireText(Action, Other.Action) && SameWireText(Support, Other.Support) && Stock == Other.Stock
             && bCanUseInventory == Other.bCanUseInventory && bItemArt == Other.bItemArt && bPaused == Other.bPaused;
+    }
+};
+
+struct FJournalDraftOwner
+{
+    FString Scope, World, Timeline, Actor;
+
+    bool IsValid() const
+    {
+        return !Scope.IsEmpty() && !World.IsEmpty() && !Timeline.IsEmpty() && !Actor.IsEmpty();
+    }
+
+    bool operator==(const FJournalDraftOwner& Other) const
+    {
+        return SameWireText(Scope, Other.Scope) && SameWireText(World, Other.World)
+            && SameWireText(Timeline, Other.Timeline) && SameWireText(Actor, Other.Actor);
     }
 };
 
@@ -129,12 +145,14 @@ public:
     SLATE_BEGIN_ARGS(SInventoryAmount) : _Initial(1) {}
         SLATE_ARGUMENT(uint64, Maximum)
         SLATE_ARGUMENT(uint64, Initial)
+        SLATE_EVENT(FSimpleDelegate, OnChanged)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& Args)
     {
         Maximum = Args._Maximum;
         Amount = Args._Initial;
+        OnChanged = Args._OnChanged;
         const auto& Style = FMenuStyle::Get();
         static const FSliderStyle Slider = [&Style] {
             const FSlateRoundedBoxBrush Track(FLinearColor::Transparent, 2.f);
@@ -158,7 +176,7 @@ public:
                     SAssignNew(Entry, SEditableTextBox).Style(&Style.Field).Font(Style.Eyebrow(10.5f))
                     .Justification(ETextJustify::Center).SelectAllTextWhenFocused(true)
                     .AccessibleText(FText::FromString(TEXT("Quantity"))).Text(FText::FromString(LexToString(*Amount)))
-                    .OnTextChanged_Lambda([this](const FText& Text) { Amount = Parse(Text); })]]
+                    .OnTextChanged_Lambda([this](const FText& Text) { SetAmount(Parse(Text)); })]]
                 + SHorizontalBox::Slot().AutoWidth()[Step(true)]
                 + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(8, 0)[
                     SNew(STextBlock).Font(Style.Body(9.75f)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
@@ -210,14 +228,22 @@ private:
     }
 
     float Fraction() const { return Maximum > 1 ? float(double(Amount.Get(1) - 1) / double(Maximum - 1)) : 0.f; }
+    void SetAmount(TOptional<uint64> Next)
+    {
+        if (Amount == Next) return;
+        Amount = Next;
+        OnChanged.ExecuteIfBound();
+    }
+
     void Write(uint64 NewAmount)
     {
-        Amount = NewAmount;
+        SetAmount(NewAmount);
         Entry->SetText(FText::FromString(LexToString(NewAmount)));
     }
 
     uint64 Maximum = 0;
     TOptional<uint64> Amount;
+    FSimpleDelegate OnChanged;
     TSharedPtr<SEditableTextBox> Entry;
 };
 
@@ -562,7 +588,7 @@ public:
         CharacterSheet = SNew(SBox);
         LayoutFigure();
         const auto ReadTools = MakeRecordTools();
-        const auto HasRecordTools = [this] { return Selected == EReading::Events || Selected == EReading::Memories; };
+        const auto HasRecordTools = [this] { return Selected == EReading::Events || (Selected == EReading::Memories && !ShowsMemoryDetail()); };
         const auto ReadStatus = [&](TAttribute<EVisibility> Visibility) {
             return SNew(STextBlock).TextStyle(&Style.Label).ColorAndOpacity(Style.Muted).AutoWrapText(true)
                 .Text_Lambda([this] { return ReadError.IsEmpty() ? Status : ReadError; }).Visibility(Visibility);
@@ -626,6 +652,7 @@ public:
         Rows = SNew(SVerticalBox);
         const auto ReadRows = bBagReader ? StaticCastSharedRef<SWidget>(Rows.ToSharedRef())
             : StaticCastSharedRef<SWidget>(SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(8)
                 + SScrollBox::Slot()[Rows.ToSharedRef()]);
         ListPane = SNew(SBox).MaxDesiredHeight_Lambda([this] {
             return bBagReader ? FOptionalSize() : FOptionalSize(Selected == EReading::Inventory ? 448.f : 640.f);
@@ -645,6 +672,7 @@ public:
                 .Visibility_Lambda([this] { return bJournal && Selected == EReading::Events
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[SNew(SImage).Image(&Style.Divider)]]
             + SOverlay::Slot().Padding(ReadingInset)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(8)
                 + SScrollBox::Slot()[SAssignNew(Detail, SBox)]]
             + SOverlay::Slot().VAlign(VAlign_Top).Padding(ReadingInset)[SNew(STextBlock).TextStyle(&Style.Label)
                 .ColorAndOpacity(Style.Muted).AutoWrapText(true)
@@ -653,6 +681,7 @@ public:
         LayoutRecords();
         Columns = SNew(SResponsiveGridPanel, 12).ColumnGutter(6).RowGutter(4);
         const auto Body = SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+            .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(8)
             + SScrollBox::Slot()[Columns.ToSharedRef()];
         if (bBagReader) Scroll = Body;
         ChildSlot[SNew(SOverlay)
@@ -765,9 +794,20 @@ private:
                 + SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)[SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet)
                     .Visibility_Lambda([this] { return Selected == EReading::Memories ? EVisibility::Visible : EVisibility::Collapsed; })
                     .TextStyle(&Style.Label).Text_Lambda([this] {
-                        return FText::FromString(bMemoryThoughts ? TEXT("Include thoughts: on") : TEXT("Include thoughts: off"));
+                        return FText::FromString(bMemoryThoughts ? TEXT("Private thoughts only: on") : TEXT("Private thoughts only: off"));
                     }).OnClicked_Lambda([this] {
-                        bMemoryThoughts = !bMemoryThoughts; ReloadFirst(); return FReply::Handled();
+                        bMemoryThoughts = !bMemoryThoughts;
+                        if (bMemoryThoughts) bMemorySpeechOnly = false;
+                        ReloadFirst(); return FReply::Handled();
+                    })]
+                + SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)[SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet)
+                    .Visibility_Lambda([this] { return Selected == EReading::Memories ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .TextStyle(&Style.Label).Text_Lambda([this] {
+                        return FText::FromString(bMemorySpeechOnly ? TEXT("Remembered speech only: on") : TEXT("Remembered speech only: off"));
+                    }).OnClicked_Lambda([this] {
+                        bMemorySpeechOnly = !bMemorySpeechOnly;
+                        if (bMemorySpeechOnly) bMemoryThoughts = false;
+                        ReloadFirst(); return FReply::Handled();
                     })]];
     }
 
@@ -775,11 +815,137 @@ private:
     bool LoadsOnOpen() const
     {
         return Selected == EReading::Journal || Selected == EReading::Inventory
-            || Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::ObjectHistory || Selected == EReading::Activity;
+            || Selected == EReading::Memories || Selected == EReading::Plans || Selected == EReading::ObjectHistory || Selected == EReading::Activity;
     }
 
 public:
-    TFunction<void(const FString&)> OpenTrade;
+    TFunction<void(const FString&, FObject)> OpenTrade;
+    TFunction<bool()> CanEndTrade;
+    TFunction<void()> FindConversation;
+    TFunction<FObject()> RetainedJournalCommand;
+    TFunction<void(const FString&)> AddJournalSource;
+    TFunction<void(const TSharedPtr<FJsonObject>&)> ReadJournalLink;
+    TFunction<void()> ReturnToPlans;
+
+    void ChooseJournalSource(const FString& Source)
+    {
+        JournalSource = Source;
+        if (bMounted && PlansPage) RenderPlans();
+    }
+
+    void ReviewJournalReminder()
+    {
+        bIncludeHiddenPlans = true;
+        ActiveRead = 0;
+        SearchPlans(true);
+    }
+
+    void ChooseJournalLink(TSharedPtr<FJsonObject> Link, bool bPreferSpeech)
+    {
+        if (!ShowsMemoryDetail() && !Link && (!bPreferSpeech || bMemorySpeechOnly)) return;
+        if (bPreferSpeech)
+        {
+            bMemorySpeechOnly = true;
+            bMemoryThoughts = false;
+        }
+        JournalLink = MoveTemp(Link);
+        ConversationSource.Reset();
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        JournalLinkScope = String(Object(View, TEXT("access")), TEXT("scope"));
+        JournalLinkEpoch = String(View, TEXT("historyEpoch"));
+        ActiveRead = 0;
+        Invalidate();
+        bRefresh = true;
+        if (bMounted && Selected == EReading::Memories) ViewChangedNow();
+    }
+
+    bool ShowsMemoryDetail() const { return JournalLink || !ConversationSource.IsEmpty(); }
+
+    void ShowNearbySpeech(const FString& Source)
+    {
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        if (!View || Selected != EReading::Memories || ActiveRead) return;
+        ConversationSource = Source;
+        JournalLinkScope = String(Object(View, TEXT("access")), TEXT("scope"));
+        JournalLinkEpoch = String(View, TEXT("historyEpoch"));
+        ReloadFirst();
+    }
+
+    void JournalWriteResult(const FObject& Command, bool bSaved)
+    {
+        if (Selected != EReading::Plans) return;
+        ViewChangedNow();
+        if (bJournalReadDenied || !JournalDraftOwner || Key.Scope.IsEmpty()) return;
+        if (bSaved && SameWireText(JournalSource, String(Command, TEXT("journalSource")))) JournalSource.Reset();
+        const auto Goal = Object(Command, TEXT("goal"));
+        const auto Note = Object(Command, TEXT("journal"));
+        const FString Objective = String(Goal, TEXT("objective"));
+        if (!Objective.IsEmpty())
+        {
+            const double First = NumberOr(Goal, TEXT("reviewAfterSeconds"), 0.);
+            const double Every = NumberOr(Goal, TEXT("reviewEverySeconds"), 0.);
+            const auto ReviewField = Goal->TryGetField(TEXT("reviewAfterSeconds"));
+            const bool bClearedReview = ReviewField && ReviewField->IsNull();
+            const bool bSentParent = Goal->HasField(TEXT("parentId"));
+            if (bSaved && bEditingPlan && SameWireText(PlanText.TrimStartAndEnd(), Objective)
+                && FMath::IsNearlyEqual(FCString::Atod(*PlanReviewMinutes) * 60., First)
+                && FMath::IsNearlyEqual(FCString::Atod(*PlanReviewRepeats) * 60., Every)
+                && bClearPlanReview == bClearedReview
+                && bPlanParentEdited == bSentParent && (!bSentParent || SameWireText(PlanParent, String(Goal, TEXT("parentId"))))
+                && MatchesGoalDetails(Object(Goal, TEXT("details")))
+                && MatchesJournalWrite(PlanBeingEdited, Goal, TEXT("goalId"))) ClearPlanEdit();
+            else if (!bSaved && !bEditingPlan)
+            {
+                bEditingPlan = true;
+                PlanText = Objective;
+                bPlanTextEdited = true;
+                PlanBeingEdited = JournalWriteTarget(Goal, TEXT("goalId"));
+                bPlanNeedsCurrentRow = PlanBeingEdited.IsValid();
+                PlanReviewMinutes = First > 0. ? FString::SanitizeFloat(First / 60.) : FString();
+                PlanReviewRepeats = Every > 0. ? FString::SanitizeFloat(Every / 60.) : FString();
+                bClearPlanReview = bClearedReview;
+                PlanParent = String(Goal, TEXT("parentId"));
+                bPlanParentEdited = bSentParent;
+                PlanDetailInputs.Reset();
+                if (const auto Details = Object(Goal, TEXT("details")))
+                    for (const auto& Property : Details->Values)
+                    {
+                        const FString Field(*Property.Key);
+                        PlanDetailInputs.Add(Field, GoalDetailText(Details, *Field));
+                    }
+            }
+        }
+        FString Text;
+        if (Note && Note->TryGetStringField(TEXT("text"), Text))
+        {
+            const double Delay = NumberOr(Note, TEXT("remindAfterSeconds"), 0.);
+            const double Every = NumberOr(Note, TEXT("repeatSeconds"), 0.);
+            const auto Encounter = Object(Note, TEXT("observeEncounter"));
+            const auto Mode = Encounter ? ENoteReminder::Encounter : Delay > 0. ? ENoteReminder::Timed : ENoteReminder::Keep;
+            const FString Subject = String(Encounter, TEXT("subjectId"));
+            const bool bSameTiming = Mode != ENoteReminder::Timed ||
+                (FMath::IsNearlyEqual(FCString::Atod(*PrivateNoteMinutes) * 60., Delay)
+                    && FMath::IsNearlyEqual(FCString::Atod(*PrivateNoteRepeats) * 60., Every));
+            const bool bSameEncounter = Mode != ENoteReminder::Encounter ||
+                (SameWireText(PrivateNoteSubject, Subject) && bRepeatNoteEncounter == Bool(Encounter, TEXT("repeat")));
+            if (bSaved && bEditingPrivateNote && SameWireText(PrivateNoteText.TrimStartAndEnd(), Text)
+                && PrivateNoteReminder == Mode && bSameTiming && bSameEncounter
+                && MatchesJournalWrite(PrivateNoteTarget, Note, TEXT("entryId"))) ClearPrivateNote();
+            else if (!bSaved && !bEditingPrivateNote)
+            {
+                bEditingPrivateNote = true;
+                PrivateNoteText = Text;
+                bPrivateNoteTextEdited = true;
+                bNeedsPrivateNoteText = false;
+                PrivateNoteMinutes = Delay > 0. ? FString::SanitizeFloat(Delay / 60.) : FString();
+                PrivateNoteRepeats = Every > 0. ? FString::SanitizeFloat(Every / 60.) : FString();
+                PrivateNoteReminder = Mode;
+                bRepeatNoteEncounter = Bool(Encounter, TEXT("repeat"));
+                PrivateNoteTarget = JournalWriteTarget(Note, TEXT("entryId"));
+            }
+        }
+        if (bMounted && PlansPage) RenderPlans();
+    }
 
     TSharedRef<SWidget> InstallInventoryWindows(TFunction<FVector2D()> Bounds, TFunction<double()> TopInset,
         TFunction<double()> BottomInset)
@@ -1084,6 +1250,7 @@ public:
         if (!bMounted) return true;
         if (!OpenAuxiliary(EReading::Closed)) return false;
         bMounted = false;
+        ClearGoalImpact();
         ResetTransfer();
         SWidget::Invalidate(EInvalidateWidgetReason::Visibility);
         for (auto& Entry : Bags) Entry.ReaderView->Suspend();
@@ -1317,6 +1484,7 @@ private:
     {
         if (!ActiveRead && IsPaged() && !Key.Scope.IsEmpty())
         {
+            if (Selected == EReading::Plans && !bOlder) { PlanAfter.Reset(); GoalAfter.Reset(); }
             if (Selected == EReading::Events && !bOlder && !FilteredEvents())
             {
                 Invalidate();
@@ -1362,6 +1530,7 @@ private:
     void Invalidate()
     {
         ++Revision;
+        ClearGoalImpact();
         InventoryPageId = InventoryPageRevision = 0;
         PresentedInventory.Reset();
         InventoryTiles.Reset();
@@ -1390,6 +1559,8 @@ private:
         ReadRegion->ShowImmediately();
         InventoryPath->ClearChildren();
         Rows->ClearChildren();
+        PlanTrade.Reset();
+        LastPlanOffers.Reset();
         Scroll->ScrollToStart();
     }
 
@@ -1399,21 +1570,86 @@ private:
         InventorySearch->SetText(FText::GetEmpty());
     }
 
+    void ClearJournalDrafts()
+    {
+        JournalDraftOwner.Reset();
+        ClearPlanEdit();
+        ClearPrivateNote();
+        PlanSearchText.Reset();
+        PlanDayText.Reset();
+        PlanQuery.Reset();
+        PlanFrom.Reset();
+        PlanBefore.Reset();
+        bIncludeHiddenPlans = false;
+    }
+
+    void UpdateJournalDraftOwner(const FObject& View, const FObject& Access, const FReadKey& Next)
+    {
+        // A reconnect gap proves nothing about ownership. The read is cleared below.
+        if (!View && Session.IsValid() && Session->IsViewTemporarilyUnavailable()) return;
+        FJournalDraftOwner Owner{String(Access, TEXT("privateDraftScope")), String(View, TEXT("worldId")),
+            Next.Timeline, Next.Actor};
+        const bool bBoundOwner = !Next.Scope.IsEmpty() && Owner.IsValid()
+            && SameWireText(String(Access, TEXT("actorId")), Owner.Actor);
+        if (bBoundOwner && JournalDraftOwner && *JournalDraftOwner == Owner) return;
+        ClearJournalDrafts();
+        if (bBoundOwner) JournalDraftOwner = MoveTemp(Owner);
+    }
+
+    void WithdrawJournalRead(bool bNewReadScope)
+    {
+        // Keep the exact write address for off-page edits. The new page
+        // supplies current details and fresh contact choices.
+        PlanBeingEdited = JournalWriteTarget(PlanBeingEdited, TEXT("id"), TEXT("revision"));
+        bPlanNeedsCurrentRow = PlanBeingEdited.IsValid();
+        PrivateNoteTarget = JournalWriteTarget(PrivateNoteTarget, TEXT("id"), TEXT("revision"));
+        PlanEditor.Reset();
+        PrivateNoteEditor.Reset();
+        ClearPrivateNotePerson();
+        if (bNewReadScope)
+        {
+            // Re-read an untouched note and require a fresh parent selection.
+            if (PrivateNoteTarget && !bPrivateNoteTextEdited) { PrivateNoteText.Reset(); bNeedsPrivateNoteText = true; }
+            if (!PlanParent.IsEmpty())
+            {
+                PlanParent.Reset();
+                bPlanParentEdited = false;
+            }
+        }
+        PlanAfter.Reset();
+        GoalAfter.Reset();
+        JournalSource.Reset();
+        PlansPage.Reset();
+        PlanReminder.Reset();
+    }
+
     void ViewChangedNow()
     {
         if (Selected == EReading::Closed) return;
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
         const auto Player = Object(View, TEXT("player"));
+        const auto Access = Object(View, TEXT("access"));
         FString Disclosure;
         FReadKey Next;
-        Next.Scope = String(Object(View, TEXT("access")), TEXT("scope"));
+        Next.Scope = String(Access, TEXT("scope"));
         Next.Timeline = String(View, TEXT("saveTimeline"));
         Next.Actor = String(Player, TEXT("id"));
-        if (Selected == EReading::Journal || Selected == EReading::Events || Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::Activity)
+        if (Selected == EReading::Journal || Selected == EReading::Events || Selected == EReading::Memories || Selected == EReading::Plans || Selected == EReading::Activity)
         {
             Next.Epoch = String(View, TEXT("historyEpoch"));
             // The history epoch includes the private disclosure revision.
             if (Selected == EReading::Journal) Next.Revision = String(View, TEXT("historyRevision"));
+            if (Selected == EReading::Plans)
+                Next.Revision = String(Player, TEXT("goalsRevision")) + TEXT("/") + String(Player, TEXT("journalRevision"));
+            if (Selected == EReading::Memories && ShowsMemoryDetail())
+            {
+                if (!SameWireText(JournalLinkScope, Next.Scope) || !SameWireText(JournalLinkEpoch, Next.Epoch))
+                {
+                    JournalLink.Reset();
+                    ConversationSource.Reset();
+                }
+                else Next.Revision = String(Player, TEXT("journalRevision")) + TEXT("/") + String(Player, TEXT("memoryRevision"));
+            }
         }
         else if (Selected == EReading::Inventory || Selected == EReading::ObjectHistory)
         {
@@ -1444,10 +1680,21 @@ private:
             Next.bItemArt = IsInstalledArtRelease(Object(View, TEXT("presentationRelease")));
             Next.bPaused = Bool(Object(View, TEXT("clock")), TEXT("paused"));
         }
+        const bool bSameReadOwner = Next.SameOwner(Key);
+        const bool bSameReadEpoch = SameWireText(Next.Epoch, Key.Epoch);
+        if (Selected == EReading::Plans)
+        {
+            // Each Journal section owns its reader and read key. Hiding Plans
+            // keeps this mode subscribed, so access loss still clears its draft.
+            if (!View || !bSameReadOwner) UpdateJournalDraftOwner(View, Access, Next);
+            if (!bSameReadOwner || !bSameReadEpoch)
+                WithdrawJournalRead(!bSameReadOwner || !SameWireText(OpenLegendWire::HistoryGeneration(Next.Epoch),
+                    OpenLegendWire::HistoryGeneration(Key.Epoch)));
+        }
         if (!(Next == Key))
         {
-            if (!Next.SameOwner(Key) || Next.Epoch != Key.Epoch) { Sources[0].Reset(); Sources[1].Reset(); }
-            if (!Next.SameOwner(Key))
+            if (!bSameReadOwner || !bSameReadEpoch) { Sources[0].Reset(); Sources[1].Reset(); }
+            if (!bSameReadOwner)
             {
                 CloseAllBags();
                 ResetCharacter();
@@ -1456,16 +1703,23 @@ private:
                 RecordQuery.Reset(); RecordSearch->SetText(FText::GetEmpty()); EventCategory.Reset(); EventAt.Reset(); InventoryFilter.Reset(); InventorySort.Reset();
                 ResetInventorySearch();
             }
-            const bool bJournalAppend = Selected == EReading::Journal && Next.SameOwner(Key)
-                && Next.Epoch.Equals(Key.Epoch, ESearchCase::CaseSensitive);
+            const bool bJournalAppend = Selected == EReading::Journal && bSameReadOwner && bSameReadEpoch;
             const bool bRefreshBelongings = Selected == EReading::Inventory && InventoryContainer.IsEmpty()
-                && Next.SameOwner(Key) && SameWireText(Next.Disclosure, Key.Disclosure) && Next.bItemArt == Key.bItemArt;
+                && bSameReadOwner && SameWireText(Next.Disclosure, Key.Disclosure) && Next.bItemArt == Key.bItemArt;
+            const bool bRefreshPlans = Selected == EReading::Plans && bSameReadOwner && bSameReadEpoch;
+            if (Selected == EReading::Plans) ClearGoalImpact();
             Key = MoveTemp(Next);
             // An ordinary append must not move the reader or start another database read.
             // A changed history epoch withdraws every retained private page immediately.
             if (!bJournalAppend)
             {
                 if (bRefreshBelongings) RefreshInventory();
+                else if (bRefreshPlans && PlansPage)
+                {
+                    PlanAfter.Reset();
+                    GoalAfter.Reset();
+                    ++Revision; bRefresh = true;
+                }
                 else
                 {
                     Invalidate();
@@ -1490,6 +1744,21 @@ private:
         else
         {
             if (Selected == EReading::Journal) UpdateCurrentStory(View);
+            if (Selected == EReading::Plans)
+            {
+                const auto Reminder = Object(Player, TEXT("journalReminder"));
+                if (!SameWireText(String(Reminder, TEXT("id")), String(PlanReminder, TEXT("id")))
+                    || NumberOr(Reminder, TEXT("revision"), -1.) != NumberOr(PlanReminder, TEXT("revision"), -1.)
+                    || NumberOr(Reminder, TEXT("occurrence"), -1.) != NumberOr(PlanReminder, TEXT("occurrence"), -1.)
+                    || NumberOr(Reminder, TEXT("missed"), 0.) != NumberOr(PlanReminder, TEXT("missed"), 0.)
+                    || Bool(Reminder, TEXT("otherDue")) != Bool(PlanReminder, TEXT("otherDue"))
+                    || !SameWireText(String(Reminder, TEXT("occurrenceKey")), String(PlanReminder, TEXT("occurrenceKey"))))
+                {
+                    PlanReminder = Reminder;
+                    if (PlansPage) RenderPlans();
+                }
+                RenderPlanTrade(View);
+            }
             if (bRefresh && !ActiveRead) Request(false);
         }
     }
@@ -1998,7 +2267,7 @@ private:
         else
         {
             for (const TCHAR* Field : {TEXT("alive"), TEXT("statusEffects"), TEXT("action"), TEXT("activity"),
-                    TEXT("hasWork"), TEXT("scars"), TEXT("outings"), TEXT("actionAttempts")})
+                    TEXT("hasWork"), TEXT("scars"), TEXT("actionAttempts")})
                 Fields.Add(Player->TryGetField(Field));
         }
         if (Fields == CharacterFields) return;
@@ -2069,24 +2338,6 @@ private:
             TextLine(String(Activity, TEXT("reason")));
         }
         const auto Contents = SNew(SVerticalBox);
-        for (const auto& Entry : Array(Player, TEXT("outings")))
-        {
-            const auto Outing = Record(Entry);
-            Contents->AddSlot().AutoHeight()[SText(String(Outing, TEXT("description")))];
-            for (const auto& Value : Array(Outing, TEXT("choices")))
-            {
-                const auto Choice = Record(Value);
-                const auto Command = Object(Choice, TEXT("command"));
-                if (!Command) continue;
-                Contents->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
-                    .Text(FText::FromString(String(Choice, TEXT("label")))).ToolTip(MakeJadeToolTip(FText::FromString(String(Choice, TEXT("description")))))
-                    .IsEnabled_Lambda([this] { return SubmitCommand && CanSubmitCommand && CanSubmitCommand(); })
-                    .OnClicked_Lambda([this, Command] {
-                        if (SubmitCommand && CanSubmitCommand && CanSubmitCommand()) SubmitCommand(MakeShared<FJsonObject>(*Command));
-                        return FReply::Handled();
-                    })];
-            }
-        }
         for (const auto& Value : Array(Player, TEXT("actionAttempts")))
         {
             const auto Attempt = Record(Value);
@@ -2106,6 +2357,1015 @@ private:
             .HeaderContent()[SText(TEXT("Actions and abilities"))].BodyContent()[Contents]];
         CharacterSupplement->AddSlot().AutoHeight()[
             SNew(SBox).HeightOverride(1)[SNew(SImage).Image(&FMenuStyle::Get().Divider)]];
+    }
+
+    TSharedRef<SWidget> PlanButton(const FString& Text, TFunction<void()> Use, bool bWrite, bool bTradeEnd = false)
+    {
+        const auto& Style = FMenuStyle::Get();
+        return SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
+            .Text(FText::FromString(Text)).ContentPadding(FMargin(8, 4))
+            .IsEnabled_Lambda([this, bWrite, bTradeEnd] {
+                const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+                if (bTradeEnd) return CanEndTrade && CanEndTrade();
+                return !ActiveRead && !GoalImpactRead &&
+                    (!bWrite || (ReadError.IsEmpty() && CanSubmitCommand && Bool(Object(View, TEXT("access")), TEXT("controlling"))
+                        && CanSubmitCommand()));
+            })
+            .OnClicked_Lambda([Use = MoveTemp(Use)] { Use(); return FReply::Handled(); });
+    }
+
+    static bool EndedPlan(const FObject& Goal)
+    {
+        const auto Status = String(Goal, TEXT("status"));
+        return Status == TEXT("completed") || Status == TEXT("abandoned");
+    }
+
+    static bool PlanReviewScheduled(const FObject& Goal)
+    {
+        const auto Status = String(Goal, TEXT("status"));
+        return Status == TEXT("active") || (Status == TEXT("paused") && Bool(Goal, TEXT("reviewWhilePaused")));
+    }
+
+    static bool MatchesJournalWrite(const FObject& Target, const FObject& Edit, const TCHAR* IdField)
+    {
+        return SameWireText(String(Target, TEXT("id")), String(Edit, IdField))
+            && NumberOr(Target, TEXT("revision"), -1.) == NumberOr(Edit, TEXT("expectedRevision"), -1.);
+    }
+
+    static FObject JournalWriteTarget(const FObject& Edit, const TCHAR* IdField,
+        const TCHAR* RevisionField = TEXT("expectedRevision"))
+    {
+        const auto Id = String(Edit, IdField);
+        if (Id.IsEmpty()) return nullptr;
+        const auto Target = MakeShared<FJsonObject>();
+        Target->SetStringField(TEXT("id"), Id);
+        Target->SetNumberField(TEXT("revision"), NumberOr(Edit, RevisionField, -1.));
+        return Target;
+    }
+
+    static FString GoalDetailText(const FObject& Details, const TCHAR* Field)
+    {
+        double Value;
+        return SameWireText(Field, TEXT("importance")) && Number(Details, Field, Value)
+            ? FString::SanitizeFloat(Value) : String(Details, Field);
+    }
+
+    bool MatchesGoalDetails(const FObject& Submitted) const
+    {
+        if (!Submitted) return PlanDetailInputs.IsEmpty();
+        if (Submitted->Values.Num() != PlanDetailInputs.Num()) return false;
+        for (const auto& Input : PlanDetailInputs)
+        {
+            const auto Sent = Submitted->TryGetField(Input.Key);
+            const auto Text = Input.Value.TrimStartAndEnd();
+            if (!Sent) return false;
+            if (SameWireText(Input.Key, TEXT("importance")) && !Text.IsEmpty())
+            {
+                double Raw, Value;
+                if (!LexTryParseString(Raw, *Text) || !Sent->TryGetNumber(Value) || Raw != Value) return false;
+            }
+            else if (!SameWireText(Text, GoalDetailText(Submitted, *Input.Key))) return false;
+        }
+        return true;
+    }
+
+    bool WriteGoalDetails(FJsonObject& Edit)
+    {
+        if (PlanDetailInputs.IsEmpty()) return true;
+        const auto Details = MakeShared<FJsonObject>();
+        for (const auto& Input : PlanDetailInputs)
+        {
+            const auto Text = Input.Value.TrimStartAndEnd();
+            if (Text.IsEmpty()) Details->SetField(Input.Key, MakeShared<FJsonValueNull>());
+            else if (SameWireText(Input.Key, TEXT("importance")))
+            {
+                double Importance;
+                if (!LexTryParseString(Importance, *Text) || !FMath::IsFinite(Importance) || Importance < 0. || Importance > 10.)
+                {
+                    Status = FText::FromString(TEXT("Choose an importance from 0 to 10."));
+                    return false;
+                }
+                Details->SetNumberField(Input.Key, Importance);
+            }
+            else Details->SetStringField(Input.Key, Text);
+        }
+        Edit.SetObjectField(TEXT("details"), Details);
+        return true;
+    }
+
+    void RenderGoalDetails(const FObject& Goal, bool bEdit)
+    {
+        const auto Details = Object(Goal, TEXT("details"));
+        if (!bEdit && !Details) return;
+        const auto Fields = SNew(SVerticalBox);
+        const auto& Style = FMenuStyle::Get();
+        static const TPair<const TCHAR*, const TCHAR*> Descriptions[] = {
+            {TEXT("reason"), TEXT("Reason")},
+            {TEXT("conditions"), TEXT("Conditions")}, {TEXT("progress"), TEXT("Progress")},
+            {TEXT("importance"), TEXT("Importance (0–10)")},
+        };
+        for (const auto& Description : Descriptions)
+        {
+            const auto Field = Description.Key;
+            const auto Label = Description.Value;
+            const auto Existing = GoalDetailText(Details, Field);
+            if (bEdit)
+            {
+                const auto* Draft = PlanDetailInputs.Find(Field);
+                Fields->AddSlot().AutoHeight()[SNew(SEditableTextBox).Style(&Style.Field)
+                    .Text(FText::FromString(Draft ? *Draft : Existing)).HintText(FText::FromString(Label))
+                    .AccessibleText(FText::FromString(Label)).OnTextChanged_Lambda([this, Field](const FText& Text) {
+                        PlanDetailInputs.Add(Field, Text.ToString());
+                    })];
+            }
+            else if (!Existing.IsEmpty())
+                Fields->AddSlot().AutoHeight()[SNew(STextBlock).AutoWrapText(true)
+                    .Text(FText::FromString(FString(Label) + TEXT(" · ") + Existing))];
+        }
+        if (Fields->NumSlots()) Rows->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
+            .HeaderContent()[SText(TEXT("Details"))].BodyContent()[Fields]];
+    }
+
+    void BeginPlan(const FObject& Goal)
+    {
+        bEditingPlan = true;
+        PlanBeingEdited = Goal;
+        PlanText = String(Goal, TEXT("objective"));
+        bPlanTextEdited = false;
+        bPlanNeedsCurrentRow = false;
+        PlanParent.Reset();
+        bPlanParentEdited = false;
+        PlanReviewMinutes.Reset();
+        PlanReviewRepeats.Reset();
+        bClearPlanReview = false;
+        PlanDetailInputs.Reset();
+        RenderPlans();
+        if (PlanEditor) FSlateApplication::Get().SetKeyboardFocus(PlanEditor, EFocusCause::SetDirectly);
+    }
+
+    void ClearPlanEdit()
+    {
+        bEditingPlan = false;
+        PlanEditor.Reset();
+        PlanText.Reset();
+        bPlanTextEdited = false;
+        bPlanNeedsCurrentRow = false;
+        PlanBeingEdited.Reset();
+        PlanParent.Reset();
+        bPlanParentEdited = false;
+        PlanReviewMinutes.Reset();
+        PlanReviewRepeats.Reset();
+        bClearPlanReview = false;
+        PlanDetailInputs.Reset();
+    }
+
+    FObject FindPlan(const FString& Id) const
+    {
+        if (Id.IsEmpty()) return nullptr;
+        for (const auto& Value : Array(PlansPage, TEXT("goals")))
+        {
+            const auto Goal = Record(Value);
+            if (SameWireText(String(Goal, TEXT("id")), Id)) return Goal;
+        }
+        return nullptr;
+    }
+
+    bool HasCurrentPlansPage() const
+    {
+        return PlansPage && !bRefresh && !ActiveRead && ReadError.IsEmpty();
+    }
+
+    bool WriteJournalTiming(FJsonObject& Edit, const FString& Minutes, const FString& Repeats,
+        const TCHAR* FirstField, const TCHAR* RepeatField)
+    {
+        double First = 0., Every = 0.;
+        if ((!Minutes.IsEmpty() && (!LexTryParseString(First, *Minutes) || !FMath::IsFinite(First * 60.) || First <= 0.))
+            || (!Repeats.IsEmpty() && (First <= 0. || !LexTryParseString(Every, *Repeats) || !FMath::IsFinite(Every * 60.) || Every <= 0.)))
+        {
+            Status = FText::FromString(TEXT("Use positive numbers and choose a first time before adding repeats."));
+            return false;
+        }
+        if (First > 0.)
+        {
+            Edit.SetNumberField(FirstField, First * 60.);
+            if (Every > 0.) Edit.SetNumberField(RepeatField, Every * 60.);
+            else Edit.SetField(RepeatField, MakeShared<FJsonValueNull>());
+        }
+        return true;
+    }
+
+    static bool DraftTargetChanged(const FObject& Target, const FObject& Listed)
+    {
+        // A page only proves revisions of entries it includes. The command checks the exact target.
+        return Target && Listed && NumberOr(Target, TEXT("revision"), -1.) != NumberOr(Listed, TEXT("revision"), -2.);
+    }
+
+    void KeepPlanEdits(const FObject& Reviewed)
+    {
+        if (bPlanNeedsCurrentRow && !HasCurrentPlansPage()) return;
+        const auto Current = FindPlan(String(PlanBeingEdited, TEXT("id")));
+        if (!Current || EndedPlan(Current) || !SameWireText(String(Reviewed, TEXT("id")), String(Current, TEXT("id")))
+            || DraftTargetChanged(Reviewed, Current)) return;
+        if (bPlanNeedsCurrentRow)
+        {
+            // The older version can include withdrawn text even after editing.
+            bPlanTextEdited = false;
+            PlanDetailInputs.Reset();
+            PlanParent.Reset();
+            bPlanParentEdited = false;
+            JournalSource.Reset();
+        }
+        PlanBeingEdited = Current;
+        if (!bPlanTextEdited) PlanText = String(Current, TEXT("objective"));
+        bPlanNeedsCurrentRow = false;
+        RenderPlans();
+    }
+
+    void SendPlan(const TCHAR* Action, const FObject& Goal)
+    {
+        if (!PlansPage || ActiveRead || GoalImpactRead || !CanSubmitCommand()) return;
+        if (GoalImpact) { ClearGoalImpact(); RenderPlans(); }
+        const bool bChangingText = FCString::Strcmp(Action, TEXT("create")) == 0 || FCString::Strcmp(Action, TEXT("revise")) == 0;
+        if (bChangingText && Goal && bPlanNeedsCurrentRow) return;
+        const FString Text = PlanText.TrimStartAndEnd();
+        if (bChangingText && (Text.IsEmpty() || Text.Len() > 500))
+        {
+            Status = FText::FromString(TEXT("Describe your plan in 1 to 500 characters."));
+            return;
+        }
+        if (bChangingText && Goal)
+        {
+            const auto Current = FindPlan(String(PlanBeingEdited, TEXT("id")));
+            if ((Current && EndedPlan(Current)) || DraftTargetChanged(Goal, Current))
+            {
+                Status = FText::FromString(TEXT("The plan has changed. Review it before saving."));
+                return;
+            }
+        }
+        const auto Edit = MakeShared<FJsonObject>();
+        Edit->SetStringField(TEXT("operation"), Action);
+        Edit->SetField(TEXT("goalId"), MakeShared<FJsonValueNull>());
+        Edit->SetField(TEXT("expectedRevision"), MakeShared<FJsonValueNull>());
+        Edit->SetField(TEXT("objective"), MakeShared<FJsonValueNull>());
+        if (Goal)
+        {
+            Edit->SetStringField(TEXT("goalId"), String(Goal, TEXT("id")));
+            Edit->SetNumberField(TEXT("expectedRevision"), NumberOr(Goal, TEXT("revision"), -1));
+        }
+        if (bChangingText)
+        {
+            Edit->SetStringField(TEXT("objective"), Text);
+            if (bPlanParentEdited)
+            {
+                if (PlanParent.IsEmpty()) Edit->SetField(TEXT("parentId"), MakeShared<FJsonValueNull>());
+                else Edit->SetStringField(TEXT("parentId"), PlanParent);
+            }
+            if (bClearPlanReview)
+            {
+                Edit->SetField(TEXT("reviewAfterSeconds"), MakeShared<FJsonValueNull>());
+                Edit->SetField(TEXT("reviewEverySeconds"), MakeShared<FJsonValueNull>());
+            }
+            else if (!WriteJournalTiming(*Edit, PlanReviewMinutes.TrimStartAndEnd(), PlanReviewRepeats.TrimStartAndEnd(),
+                TEXT("reviewAfterSeconds"), TEXT("reviewEverySeconds"))) return;
+            if (!WriteGoalDetails(*Edit)) return;
+        }
+        const auto Command = MakeShared<FJsonObject>();
+        Command->SetStringField(TEXT("type"), TEXT("goal"));
+        Command->SetObjectField(TEXT("goal"), Edit);
+        if (bChangingText && !JournalSource.IsEmpty()) Command->SetStringField(TEXT("journalSource"), JournalSource);
+        if (SameWireText(Action, TEXT("pause")) || SameWireText(Action, TEXT("complete")) || SameWireText(Action, TEXT("abandon")))
+        {
+            PreviewPlanChange(Command, Edit, String(Goal, TEXT("objective")));
+            return;
+        }
+        SubmitCommand(Command);
+    }
+
+    void ClearGoalImpact()
+    {
+        if (GoalImpactRead) Status = FText::GetEmpty();
+        GoalImpactRead = 0;
+        GoalImpact.Reset();
+        ImpactCommand.Reset();
+        ImpactObjective.Reset();
+    }
+
+    void PreviewPlanChange(const TSharedPtr<FJsonObject>& Command, const TSharedPtr<FJsonObject>& Edit, const FString& Objective)
+    {
+        auto* Owner = Session.Get();
+        if (!Owner) return;
+        const auto Body = MakeShared<FJsonObject>();
+        Body->SetStringField(TEXT("actorId"), Key.Actor);
+        Body->SetObjectField(TEXT("previewGoal"), Edit);
+        const uint64 Read = ++ReadSequence;
+        GoalImpactRead = Read;
+        Status = FText::FromString(TEXT("Checking what this plan will affect…"));
+        if (!Owner->Send(TEXT("/api/journal"), Body,
+            [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Read, Command, Objective](int32 Code, FObject Page)
+            {
+                const auto Reader = Weak.Pin();
+                if (!Reader || Reader->GoalImpactRead != Read) return;
+                Reader->GoalImpactRead = 0;
+                if (!Reader->bMounted || !Reader->CanSubmitCommand()) { Reader->Status = FText::GetEmpty(); return; }
+                const FObject Impact = Object(Page, TEXT("impact"));
+                const auto Reference = String(Impact, TEXT("reference"));
+                if (Code != 200 || !Bool(Page, TEXT("ok")) || Reference.IsEmpty())
+                {
+                    const auto Message = String(Page, TEXT("message"));
+                    Reader->Status = FText::FromString(Message.IsEmpty() ? TEXT("Could not check what this plan will affect.") : Message);
+                    return;
+                }
+                Reader->Status = FText::GetEmpty();
+                Command->SetStringField(TEXT("expectedGoalImpact"), Reference);
+                if (Array(Impact, TEXT("steps")).IsEmpty()) Reader->SubmitCommand(Command);
+                else
+                {
+                    Reader->GoalImpact = Impact;
+                    Reader->ImpactCommand = Command;
+                    Reader->ImpactObjective = Objective;
+                    Reader->RenderPlans();
+                }
+            }))
+        {
+            GoalImpactRead = 0;
+            Status = FText::FromString(TEXT("Could not check what this plan will affect."));
+        }
+    }
+
+    void BeginPrivateNote(const FObject& Note)
+    {
+        ClearPrivateNote();
+        bEditingPrivateNote = true;
+        PrivateNoteTarget = Note;
+        PrivateNoteText = String(Note, TEXT("text"));
+        RenderPlans();
+        if (PrivateNoteEditor) FSlateApplication::Get().SetKeyboardFocus(PrivateNoteEditor, EFocusCause::SetDirectly);
+    }
+
+    void ClearPrivateNotePerson()
+    {
+        if (const auto Menu = PrivateNotePersonMenu.Pin()) Menu->SetIsOpen(false);
+        PrivateNotePersonMenu.Reset();
+        PrivateNoteSubject.Reset();
+        PrivateNoteSubjectName.Reset();
+    }
+
+    void ClearPrivateNote()
+    {
+        ClearPrivateNotePerson();
+        bEditingPrivateNote = false;
+        PrivateNoteTarget.Reset();
+        PrivateNoteText.Reset();
+        bPrivateNoteTextEdited = false;
+        bNeedsPrivateNoteText = false;
+        PrivateNoteMinutes.Reset();
+        PrivateNoteRepeats.Reset();
+        PrivateNoteReminder = ENoteReminder::Keep;
+        bRepeatNoteEncounter = false;
+        PrivateNoteEditor.Reset();
+    }
+
+    FObject CurrentPrivateNote() const
+    {
+        const auto Id = String(PrivateNoteTarget, TEXT("id"));
+        for (const auto& Value : Array(PlansPage, TEXT("entries")))
+        {
+            const auto Note = Record(Value);
+            if (SameWireText(String(Note, TEXT("id")), Id)) return Note;
+        }
+        return nullptr;
+    }
+
+    static bool IsEncounterPerson(const FObject& Contact)
+    {
+        return String(Contact, TEXT("kind")) == TEXT("actor")
+            && String(Object(Contact, TEXT("observation")), TEXT("kind")) == TEXT("current");
+    }
+
+    FObject EncounterPerson(const FString& Id) const
+    {
+        if (Id.IsEmpty()) return nullptr;
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        for (const auto& Value : Array(View, TEXT("entities")))
+        {
+            const auto Contact = Record(Value);
+            if (SameWireText(String(Contact, TEXT("id")), Id) && IsEncounterPerson(Contact)) return Contact;
+        }
+        return nullptr;
+    }
+
+    TSharedRef<SWidget> MakeEncounterPersonMenu()
+    {
+        const auto& Style = FMenuStyle::Get();
+        // Read eligible contacts on opening and check again on selection.
+        // An open note does not subscribe to live sight changes just for this menu.
+        const auto Menu = SNew(SMenuAnchor).Method(EPopupMethod::UseCurrentWindow).Placement(MenuPlacement_BelowAnchor)
+            .OnGetMenuContent_Lambda([this]() -> TSharedRef<SWidget> {
+                const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+                const auto Scope = String(Object(View, TEXT("access")), TEXT("scope"));
+                const auto Choices = SNew(SVerticalBox);
+                for (const auto& Value : Array(View, TEXT("entities")))
+                {
+                    const auto Contact = Record(Value);
+                    if (!IsEncounterPerson(Contact)) continue;
+                    const auto Id = String(Contact, TEXT("id"));
+                    Choices->AddSlot().AutoHeight()[PlanButton(String(Contact, TEXT("name")), [this, Scope, Id] {
+                        if (const auto Menu = PrivateNotePersonMenu.Pin()) Menu->SetIsOpen(false);
+                        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+                        if (!bEditingPrivateNote || PrivateNoteReminder != ENoteReminder::Encounter
+                            || !SameWireText(Scope, String(Object(View, TEXT("access")), TEXT("scope")))) return;
+                        const auto Current = EncounterPerson(Id);
+                        if (!Current)
+                        {
+                            Status = FText::FromString(TEXT("Bring the selected person into view before saving."));
+                            return;
+                        }
+                        PrivateNoteSubject = Id;
+                        PrivateNoteSubjectName = String(Current, TEXT("name"));
+                    }, false)];
+                }
+                if (!Choices->NumSlots()) Choices->AddSlot().AutoHeight()[SText(TEXT("Bring someone into view to set this reminder."))];
+                return SNew(SJadePane).Padding(FMargin(8))[SNew(SBox).MaxDesiredHeight(280)[
+                    SNew(SScrollBox) + SScrollBox::Slot()[Choices]]];
+            });
+        PrivateNotePersonMenu = Menu;
+        const TWeakPtr<SMenuAnchor> Weak = Menu;
+        Menu->SetContent(SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
+            .AccessibleText(FText::FromString(TEXT("Choose a person in view")))
+            .Text_Lambda([this] { return FText::FromString(PrivateNoteSubjectName.IsEmpty()
+                ? FString(TEXT("Choose a person in view")) : PrivateNoteSubjectName); })
+            .OnClicked_Lambda([Weak] {
+                if (const auto Anchor = Weak.Pin()) Anchor->SetIsOpen(!Anchor->IsOpen(), true);
+                return FReply::Handled();
+            }));
+        return Menu;
+    }
+
+    void SendPrivateNote(const FObject& Note, const TCHAR* Change, double ExactSelection = -1., const FString& OccurrenceKey = {})
+    {
+        if (!PlansPage || ActiveRead || !CanSubmitCommand || !CanSubmitCommand() || !SubmitCommand) return;
+        const bool bWrite = FCString::Strcmp(Change, TEXT("save")) == 0;
+        const bool bRemove = FCString::Strcmp(Change, TEXT("remove")) == 0;
+        const bool bLinkOnly = FCString::Strcmp(Change, TEXT("link")) == 0;
+        auto Edit = MakeShared<FJsonObject>();
+        if (Note)
+        {
+            Edit->SetStringField(TEXT("entryId"), String(Note, TEXT("id")));
+            Edit->SetNumberField(TEXT("expectedRevision"), NumberOr(Note, TEXT("revision"), -1));
+        }
+        if (bWrite)
+        {
+            if (bNeedsPrivateNoteText)
+            {
+                Status = FText::FromString(TEXT("Find this note before saving, or enter replacement text."));
+                return;
+            }
+            const FString Text = PrivateNoteText.TrimStartAndEnd();
+            const FString Minutes = PrivateNoteMinutes.TrimStartAndEnd();
+            const FString Repeats = PrivateNoteRepeats.TrimStartAndEnd();
+            if (PrivateNoteReminder == ENoteReminder::Timed)
+            {
+                if (Minutes.IsEmpty())
+                {
+                    Status = FText::FromString(TEXT("Set the reminder time before saving."));
+                    return;
+                }
+                if (!WriteJournalTiming(*Edit, Minutes, Repeats, TEXT("remindAfterSeconds"), TEXT("repeatSeconds"))) return;
+            }
+            else if (PrivateNoteReminder == ENoteReminder::Encounter)
+            {
+                if (!EncounterPerson(PrivateNoteSubject))
+                {
+                    Status = FText::FromString(TEXT("Choose a person who is in view."));
+                    return;
+                }
+                const auto Condition = MakeShared<FJsonObject>();
+                Condition->SetStringField(TEXT("subjectId"), PrivateNoteSubject);
+                Condition->SetBoolField(TEXT("repeat"), bRepeatNoteEncounter);
+                Edit->SetObjectField(TEXT("observeEncounter"), Condition);
+            }
+            else if (Text.IsEmpty() && JournalSource.IsEmpty() && !Object(Note, TEXT("encounterReminder"))
+                && !NoteHasTime(Note))
+            {
+                Status = FText::FromString(TEXT("Write a note or choose a reminder."));
+                return;
+            }
+            if (Text.Len() > 2000)
+            {
+                Status = FText::FromString(TEXT("Keep the note to 2,000 characters."));
+                return;
+            }
+            Edit->SetStringField(TEXT("text"), Text);
+        }
+        else if (bRemove) Edit->SetBoolField(TEXT("remove"), true);
+        else if (SameWireText(Change, TEXT("dismiss")))
+        {
+            Edit->SetNumberField(TEXT("occurrence"), ExactSelection);
+            if (!OccurrenceKey.IsEmpty()) Edit->SetStringField(TEXT("occurrenceKey"), OccurrenceKey);
+        }
+        else if (SameWireText(Change, TEXT("unlink"))) Edit->SetNumberField(TEXT("removeLink"), ExactSelection);
+        else if (SameWireText(Change, TEXT("hide"))) Edit->SetBoolField(TEXT("hidden"), !Bool(Note, TEXT("hidden")));
+        else if (!bLinkOnly) Edit->SetField(Object(Note, TEXT("encounterReminder"))
+            ? TEXT("observeEncounter") : TEXT("remindAfterSeconds"), MakeShared<FJsonValueNull>());
+        const auto Command = MakeShared<FJsonObject>();
+        Command->SetStringField(TEXT("type"), TEXT("journal"));
+        Command->SetObjectField(TEXT("journal"), Edit);
+        if ((bLinkOnly || bWrite) && !JournalSource.IsEmpty()) Command->SetStringField(TEXT("journalSource"), JournalSource);
+        SubmitCommand(Command);
+    }
+
+    static bool NoteHasTime(const FObject& Note)
+    {
+        double Time;
+        return Number(Note, TEXT("remindAt"), Time);
+    }
+
+    void RenderPrivateNotes(bool bCanEdit, const TMap<double, int32>& SharedTimes)
+    {
+        const auto& Style = FMenuStyle::Get();
+        Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 0)[Heading(TEXT("Private notes and reminders"))];
+        AddLine(TEXT("Only you can read these. They don’t change what your character knows."));
+        if (Bool(PlanReminder, TEXT("otherDue"))) AddLine(TEXT("More than one reminder is due."));
+        if (bEditingPrivateNote && bCanEdit)
+        {
+            const auto Newer = CurrentPrivateNote();
+            const bool bStale = DraftTargetChanged(PrivateNoteTarget, Newer);
+            if (bNeedsPrivateNoteText && Newer && !bStale)
+            {
+                PrivateNoteText = String(Newer, TEXT("text"));
+                bNeedsPrivateNoteText = false;
+            }
+            const auto Target = Newer && !bStale ? Newer : PrivateNoteTarget;
+            Rows->AddSlot().AutoHeight().Padding(0, 4)[SAssignNew(PrivateNoteEditor, SEditableTextBox)
+                .Style(&Style.Field).Text(FText::FromString(PrivateNoteText))
+                .HintText(FText::FromString(TEXT("Private note"))).AccessibleText(FText::FromString(TEXT("Private note")))
+                .OnTextChanged_Lambda([this](const FText& Text) {
+                    if (SameWireText(PrivateNoteText, Text.ToString())) return;
+                    PrivateNoteText = Text.ToString();
+                    bPrivateNoteTextEdited = true;
+                    bNeedsPrivateNoteText = false;
+                })];
+            const bool bHasReminder = NoteHasTime(Target) || Object(Target, TEXT("encounterReminder"));
+            TArray<FMenuChoice> ReminderModes{
+                {TEXT("keep"), bHasReminder ? TEXT("Keep current reminder") : TEXT("No reminder")},
+                {TEXT("timed"), TEXT("After some time")}, {TEXT("encounter"), TEXT("Next recognized encounter")},
+            };
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[SNew(SMenuChoice).Name(TEXT("Reminder"))
+                .Options(MoveTemp(ReminderModes)).Current([this] {
+                    return FString(PrivateNoteReminder == ENoteReminder::Timed ? TEXT("timed")
+                        : PrivateNoteReminder == ENoteReminder::Encounter ? TEXT("encounter") : TEXT("keep"));
+                }).Change([this](FString Value) {
+                    const auto Mode = Value == TEXT("timed") ? ENoteReminder::Timed
+                        : Value == TEXT("encounter") ? ENoteReminder::Encounter : ENoteReminder::Keep;
+                    if (Mode == PrivateNoteReminder) return;
+                    PrivateNoteReminder = Mode;
+                    RenderPlans();
+                })];
+            if (PrivateNoteReminder == ENoteReminder::Timed)
+            {
+                Rows->AddSlot().AutoHeight()[SNew(SEditableTextBox).Style(&Style.Field)
+                    .Text(FText::FromString(PrivateNoteMinutes))
+                    .HintText(FText::FromString(TEXT("Remind me in (game minutes)")))
+                    .AccessibleText(FText::FromString(TEXT("Remind me in game minutes")))
+                    .OnTextChanged_Lambda([this](const FText& Text) { PrivateNoteMinutes = Text.ToString(); })];
+                Rows->AddSlot().AutoHeight()[SNew(SEditableTextBox).Style(&Style.Field)
+                    .Text(FText::FromString(PrivateNoteRepeats))
+                    .HintText(FText::FromString(TEXT("Repeat every (game minutes, optional)")))
+                    .AccessibleText(FText::FromString(TEXT("Repeat every (game minutes, optional)")))
+                    .OnTextChanged_Lambda([this](const FText& Text) { PrivateNoteRepeats = Text.ToString(); })];
+            }
+            else if (PrivateNoteReminder == ENoteReminder::Encounter)
+            {
+                Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[MakeEncounterPersonMenu()];
+                TArray<FMenuChoice> Frequencies{{TEXT("once"), TEXT("Once")}, {TEXT("repeat"), TEXT("Repeat on later encounters")}};
+                Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[SNew(SMenuChoice).Name(TEXT("Encounter reminder frequency"))
+                    .Options(MoveTemp(Frequencies)).Current([this] { return FString(bRepeatNoteEncounter ? TEXT("repeat") : TEXT("once")); })
+                    .Change([this](FString Value) { bRepeatNoteEncounter = Value == TEXT("repeat"); })];
+            }
+            const auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 4.f));
+            if (bStale)
+            {
+                AddLine(TEXT("The note changed while you were editing."));
+                if (Newer)
+                {
+                    AddLine(String(Newer, TEXT("text")));
+                    Buttons->AddSlot()[PlanButton(TEXT("Keep edits for the current version"), [this, Newer] {
+                        PrivateNoteTarget = Newer;
+                        if (!bPrivateNoteTextEdited) PrivateNoteText = String(Newer, TEXT("text"));
+                        bNeedsPrivateNoteText = false;
+                        RenderPlans();
+                    }, true)];
+                }
+            }
+            else
+                Buttons->AddSlot()[PlanButton(TEXT("Save note"), [this] { SendPrivateNote(PrivateNoteTarget, TEXT("save")); }, true)];
+            Buttons->AddSlot()[PlanButton(TEXT("Cancel edits"), [this] { ClearPrivateNote(); RenderPlans(); }, false)];
+            Rows->AddSlot().AutoHeight()[Buttons];
+        }
+        else if (bCanEdit && PlanAfter.IsEmpty())
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Write a note"), [this] { BeginPrivateNote(nullptr); }, true)];
+
+        const auto& Entries = Array(PlansPage, TEXT("entries"));
+        if (PlansPage && Entries.IsEmpty() && PlansFiltered()) AddLine(TEXT("No private notes match on this page."));
+        for (const auto& Value : Entries)
+        {
+            const auto Note = Record(Value);
+            if (!Note) continue;
+            AddLine(String(Note, TEXT("text")));
+            if (Bool(Note, TEXT("hidden"))) AddLine(TEXT("Hidden"));
+            const auto At = GameTime(Note, TEXT("remindAt"));
+            const auto Encounter = Object(Note, TEXT("encounterReminder"));
+            const double Every = NumberOr(Note, TEXT("repeatSeconds"), 0.);
+            const bool bDue = PlanReminder && SameWireText(String(Note, TEXT("id")), String(PlanReminder, TEXT("id")))
+                && NumberOr(Note, TEXT("revision"), -1.) == NumberOr(PlanReminder, TEXT("revision"), -2.);
+            if (Encounter) AddLine(bDue ? TEXT("Encounter reminder due") : Bool(Encounter, TEXT("repeat"))
+                ? TEXT("Reminds you at recognized encounters") : TEXT("Reminds you at the next recognized encounter"));
+            if (!At.IsEmpty())
+            {
+                const double DueAt = NumberOr(Note, TEXT("remindAt"), 0.);
+                Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                    .Text_Lambda([this, DueAt, At] {
+                        const auto Clock = Object(Session.IsValid() ? Session->GetView() : nullptr, TEXT("clock"));
+                        const bool bDue = NumberOr(Clock, TEXT("seconds"), -1.) >= DueAt;
+                        return FText::FromString((bDue ? TEXT("Reminder due ") : TEXT("Reminder ")) + At);
+                    })];
+                if (SharedTimes.FindRef(DueAt) > 1) AddLine(TEXT("Shares this time with another entry on this page"));
+            }
+            if (Every > 0.) AddLine(TEXT("Repeats every ") + FText::AsNumber(Every / 60.).ToString() + TEXT(" game minutes"));
+            const auto Missed = bDue ? NumberOr(PlanReminder, TEXT("missed"), 0.) : 0.;
+            if (Missed > 0.) AddLine(TEXT("Earlier reminders missed ") + FText::AsNumber(Missed).ToString());
+            const auto& Links = Array(Note, TEXT("linkSlots"));
+            if (ReadJournalLink) for (int32 AtLink = 0; AtLink < Links.Num(); ++AtLink)
+            {
+                const auto& LinkValue = Links[AtLink];
+                double Slot;
+                if (!LinkValue || !LinkValue->TryGetNumber(Slot)) continue;
+                const auto Link = MakeShared<FJsonObject>();
+                Link->SetStringField(TEXT("id"), String(Note, TEXT("id")));
+                Link->SetNumberField(TEXT("revision"), NumberOr(Note, TEXT("revision"), -1.));
+                Link->SetNumberField(TEXT("index"), Slot);
+                const auto LinkActions = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 4.f));
+                LinkActions->AddSlot()[PlanButton(Links.Num() == 1 ? FString(TEXT("Read linked memory"))
+                    : FString::Printf(TEXT("Read linked memory %d"), AtLink + 1), [this, Link] { ReadJournalLink(Link); }, false)];
+                if (bCanEdit) LinkActions->AddSlot()[PlanButton(Links.Num() == 1 ? FString(TEXT("Remove link"))
+                    : FString::Printf(TEXT("Remove link %d"), AtLink + 1), [this, Note, Slot] { SendPrivateNote(Note, TEXT("unlink"), Slot); }, true)];
+                Rows->AddSlot().AutoHeight()[LinkActions];
+            }
+            if (!bCanEdit) continue;
+            const auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 4.f));
+            if (!bEditingPrivateNote && !JournalSource.IsEmpty())
+                Buttons->AddSlot()[PlanButton(TEXT("Link selected memory"), [this, Note] { SendPrivateNote(Note, TEXT("link")); }, true)];
+            if (!bEditingPrivateNote)
+                Buttons->AddSlot()[PlanButton(TEXT("Edit note"), [this, Note] { BeginPrivateNote(Note); }, true)];
+            if (bDue)
+                Buttons->AddSlot()[PlanButton(TEXT("Dismiss reminder"), [this, Note, Occurrence = NumberOr(PlanReminder, TEXT("occurrence"), -1.),
+                    OccurrenceKey = String(PlanReminder, TEXT("occurrenceKey"))] {
+                    SendPrivateNote(Note, TEXT("dismiss"), Occurrence, OccurrenceKey);
+                }, true)];
+            if (!At.IsEmpty() || Encounter) Buttons->AddSlot()[PlanButton(Every > 0. || Bool(Encounter, TEXT("repeat"))
+                ? TEXT("Stop reminders") : TEXT("Remove reminder"),
+                [this, Note] { SendPrivateNote(Note, TEXT("stop")); }, true)];
+            Buttons->AddSlot()[PlanButton(Bool(Note, TEXT("hidden")) ? TEXT("Show note") : TEXT("Hide note"),
+                [this, Note] { SendPrivateNote(Note, TEXT("hide")); }, true)];
+            Buttons->AddSlot()[SNew(SMenuDisclosure).InitiallyCollapsed(true).HeaderContent()[SText(TEXT("Delete note"))]
+                .BodyContent()[PlanButton(TEXT("Delete this note"), [this, Note] { SendPrivateNote(Note, TEXT("remove")); }, true)]];
+            Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Buttons];
+        }
+        if (!PlanAfter.IsEmpty())
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Recent notes"), [this] {
+                PlanAfter.Reset(); Request(false);
+            }, false)];
+        const auto Next = String(PlansPage, TEXT("next"));
+        if (!Next.IsEmpty())
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(PlansFiltered() ? TEXT("Search older notes") : TEXT("Older notes"), [this, Next] {
+                PlanAfter = Next; Request(false);
+            }, false)];
+    }
+
+    bool PlansFiltered() const { return !PlanQuery.IsEmpty() || PlanFrom.IsSet(); }
+
+    void SearchPlans(bool bClear = false)
+    {
+        if (ActiveRead || Key.Scope.IsEmpty()) return;
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        const auto Clock = Object(View, TEXT("clock"));
+        const auto Query = bClear ? FString() : PlanSearchText.TrimStartAndEnd();
+        const auto Day = bClear ? FString() : PlanDayText.TrimStartAndEnd();
+        TOptional<double> Start, End;
+        if (!Day.IsEmpty())
+        {
+            int32 ParsedDay;
+            if (!LexTryParseString(ParsedDay, *Day) || ParsedDay < 1)
+            {
+                Status = FText::FromString(TEXT("Choose a valid scheduled day."));
+                return;
+            }
+            const double Midnight = (static_cast<double>(ParsedDay) - 1.) * 86400.
+                - NumberOr(Clock, TEXT("offsetHours"), 0.) * 3600.;
+            if (Midnight + 86400. <= 0.)
+            {
+                Status = FText::FromString(TEXT("Choose a valid scheduled day."));
+                return;
+            }
+            Start = FMath::Max(0., Midnight);
+            End = Midnight + 86400.;
+        }
+        if (Query.Len() > 128)
+        {
+            Status = FText::FromString(TEXT("Use up to 128 characters to search."));
+            return;
+        }
+        if (bClear) { PlanSearchText.Reset(); PlanDayText.Reset(); }
+        PlanQuery = Query;
+        PlanFrom = Start;
+        PlanBefore = End;
+        PlanAfter.Reset();
+        GoalAfter.Reset();
+        PlansPage.Reset();
+        ClearGoalImpact();
+        RenderPlans();
+        Request(false);
+    }
+
+    void RenderPlans()
+    {
+        const auto& Style = FMenuStyle::Get();
+        const bool bFocusEditor = PlanEditor && PlanEditor->HasKeyboardFocus();
+        const bool bFocusNote = PrivateNoteEditor && PrivateNoteEditor->HasKeyboardFocus();
+        PlanEditor.Reset();
+        PrivateNoteEditor.Reset();
+        Rows->ClearChildren();
+        Rows->AddSlot().AutoHeight()[Heading(TEXT("Your plans"))];
+        const auto Search = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 4.f));
+        Search->AddSlot()[SNew(SEditableTextBox).Style(&Style.Field).MinDesiredWidth(190)
+            .Text(FText::FromString(PlanSearchText)).HintText(FText::FromString(TEXT("Search plans and notes…")))
+            .AccessibleText(FText::FromString(TEXT("Search plans and private notes")))
+            .OnTextChanged_Lambda([this](const FText& Text) { PlanSearchText = Text.ToString(); })
+            .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Commit) { if (Commit == ETextCommit::OnEnter) SearchPlans(); })];
+        Search->AddSlot()[SNew(SEditableTextBox).Style(&Style.Field).MinDesiredWidth(110)
+            .Text(FText::FromString(PlanDayText)).HintText(FText::FromString(TEXT("Scheduled day")))
+            .AccessibleText(FText::FromString(TEXT("Scheduled day")))
+            .OnTextChanged_Lambda([this](const FText& Text) { PlanDayText = Text.ToString(); })
+            .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Commit) { if (Commit == ETextCommit::OnEnter) SearchPlans(); })];
+        Search->AddSlot()[PlanButton(TEXT("Search"), [this] { SearchPlans(); }, false)];
+        if (PlansFiltered()) Search->AddSlot()[PlanButton(TEXT("Clear filters"), [this] { SearchPlans(true); }, false)];
+        Search->AddSlot()[PlanButton(bIncludeHiddenPlans ? TEXT("Hide hidden notes") : TEXT("Show hidden notes"), [this] {
+            bIncludeHiddenPlans = !bIncludeHiddenPlans;
+            PlanAfter.Reset(); GoalAfter.Reset(); Request(false);
+        }, false)];
+        Rows->AddSlot().AutoHeight()[Search];
+        if (FindConversation)
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Find a conversation"), FindConversation, false)];
+        if (const auto Saved = !bJournalReadDenied && JournalDraftOwner && RetainedJournalCommand
+            ? RetainedJournalCommand() : nullptr)
+        {
+            const auto Goal = Object(Saved, TEXT("goal"));
+            const FString Id = String(Goal, TEXT("goalId"));
+            if (!bEditingPlan && (Id.IsEmpty() || (HasCurrentPlansPage()
+                && MatchesJournalWrite(FindPlan(Id), Goal, TEXT("goalId")))))
+                AddLine(String(Goal, TEXT("objective")));
+            if (!bEditingPrivateNote) AddLine(String(Object(Saved, TEXT("journal")), TEXT("text")));
+        }
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        const bool bCanEdit = !bJournalReadDenied && JournalDraftOwner
+            && Bool(Object(View, TEXT("access")), TEXT("controlling"));
+        if (bCanEdit && !JournalSource.IsEmpty())
+        {
+            AddLine(TEXT("Save the selected memory here or attach it when saving a plan or note."));
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Save linked memory"), [this] { SendPrivateNote(nullptr, TEXT("link")); }, true)];
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Clear selected memory"), [this] { JournalSource.Reset(); RenderPlans(); }, true)];
+        }
+        if (bCanEdit && GoalImpact && ImpactCommand)
+        {
+            Rows->AddSlot().AutoHeight()[Heading(ImpactObjective)];
+            for (const auto& Value : Array(GoalImpact, TEXT("steps")))
+            {
+                const auto Step = Record(Value);
+                const auto State = String(Step, TEXT("state"));
+                const TCHAR* Outcome = State == TEXT("will-stop") ? TEXT("will stop")
+                    : State == TEXT("will-wait") ? TEXT("will wait")
+                    : State == TEXT("will-continue") ? TEXT("will continue") : TEXT("is already running");
+                AddLine(FString::Printf(TEXT("%s %d %s."), Bool(Step, TEXT("suspended")) ? TEXT("Interrupted step") : TEXT("Step"),
+                    static_cast<int32>(NumberOr(Step, TEXT("position"), 0.)), Outcome));
+            }
+            const auto Operation = String(Object(ImpactCommand, TEXT("goal")), TEXT("operation"));
+            const TCHAR* Confirm = Operation == TEXT("pause") ? TEXT("Confirm pause")
+                : Operation == TEXT("complete") ? TEXT("Confirm completion") : TEXT("Confirm abandon");
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(Confirm, [this] {
+                const auto Command = ImpactCommand;
+                ClearGoalImpact(); RenderPlans();
+                if (Command) SubmitCommand(Command);
+            }, true)];
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Keep current plan"), [this] {
+                ClearGoalImpact(); RenderPlans();
+            }, false)];
+        }
+        const auto Current = bCanEdit && bEditingPlan && (!bPlanNeedsCurrentRow || HasCurrentPlansPage())
+            ? FindPlan(String(PlanBeingEdited, TEXT("id"))) : nullptr;
+        const bool bStale = DraftTargetChanged(PlanBeingEdited, Current);
+        if (bPlanNeedsCurrentRow && Current && !bStale && !EndedPlan(Current))
+        {
+            PlanBeingEdited = Current;
+            if (!bPlanTextEdited) PlanText = String(Current, TEXT("objective"));
+            bPlanNeedsCurrentRow = false;
+        }
+        if (bCanEdit && bEditingPlan && bPlanNeedsCurrentRow)
+        {
+            if (!Current) AddLine(TEXT("Find this plan in the Journal to resume editing, or cancel your edits."));
+            else if (EndedPlan(Current)) AddLine(TEXT("This plan has ended."));
+            else
+            {
+                AddLine(TEXT("The plan changed. You can keep your timing edits with the current wording."));
+                AddLine(String(Current, TEXT("objective")));
+                Rows->AddSlot().AutoHeight()[PlanButton(TEXT("Keep timing edits"), [this, Current] { KeepPlanEdits(Current); }, true)];
+            }
+            Rows->AddSlot().AutoHeight()[PlanButton(TEXT("Cancel edits"), [this] { ClearPlanEdit(); RenderPlans(); }, false)];
+        }
+        else if (bCanEdit && bEditingPlan)
+        {
+            const auto Target = Current && !bStale ? Current : PlanBeingEdited;
+            const auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 4.f));
+            Rows->AddSlot().AutoHeight().Padding(0, 4)[
+                SAssignNew(PlanEditor, SEditableTextBox).Style(&Style.Field)
+                .Text(FText::FromString(PlanText)).HintText(FText::FromString(TEXT("What do you want to do?")))
+                .AccessibleText(FText::FromString(TEXT("Plan description")))
+                .OnTextChanged_Lambda([this](const FText& Text) {
+                    if (SameWireText(PlanText, Text.ToString())) return;
+                    PlanText = Text.ToString();
+                    bPlanTextEdited = true;
+                })];
+            Rows->AddSlot().AutoHeight()[SNew(SEditableTextBox).Style(&Style.Field)
+                .Text(FText::FromString(PlanReviewMinutes)).HintText(FText::FromString(TEXT("Reconsider in (game minutes)")))
+                .AccessibleText(FText::FromString(TEXT("Reconsider in game minutes")))
+                .OnTextChanged_Lambda([this](const FText& Text) { PlanReviewMinutes = Text.ToString(); bClearPlanReview = false; })];
+            Rows->AddSlot().AutoHeight()[SNew(SEditableTextBox).Style(&Style.Field)
+                .Text(FText::FromString(PlanReviewRepeats)).HintText(FText::FromString(TEXT("Repeat every (game minutes, optional)")))
+                .AccessibleText(FText::FromString(TEXT("Repeat every (game minutes, optional)")))
+                .OnTextChanged_Lambda([this](const FText& Text) { PlanReviewRepeats = Text.ToString(); bClearPlanReview = false; })];
+            if (bClearPlanReview || !GameTime(Target, TEXT("reviewAt")).IsEmpty())
+                Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(bClearPlanReview ? TEXT("Keep scheduled review") : TEXT("Remove scheduled review"), [this] {
+                    bClearPlanReview = !bClearPlanReview;
+                    if (bClearPlanReview) { PlanReviewMinutes.Reset(); PlanReviewRepeats.Reset(); }
+                    RenderPlans();
+                }, true)];
+            RenderGoalDetails(Target, true);
+            TArray<FMenuChoice> Parents{{TEXT(""), TEXT("None")}};
+            const FString CurrentParent = String(Target, TEXT("parentId"));
+            const FString& SelectedParent = bPlanParentEdited ? PlanParent : CurrentParent;
+            bool bFoundParent = SelectedParent.IsEmpty();
+            for (const auto& Value : Array(PlansPage, TEXT("goals")))
+            {
+                const auto Goal = Record(Value);
+                const auto Id = String(Goal, TEXT("id"));
+                if (EndedPlan(Goal) || SameWireText(Id, String(PlanBeingEdited, TEXT("id")))) continue;
+                bFoundParent |= SameWireText(SelectedParent, Id);
+                Parents.Add({Id, String(Goal, TEXT("objective"))});
+            }
+            if (!bFoundParent)
+                Parents.Add({SelectedParent, bPlanParentEdited ? TEXT("Selected parent plan") : TEXT("Current parent plan")});
+            if (Parents.Num() > 1) Rows->AddSlot().AutoHeight()[SNew(SMenuChoice).Name(TEXT("Part of a plan"))
+                .Options(MoveTemp(Parents))
+                .Current([this, CurrentParent] { return bPlanParentEdited ? PlanParent : CurrentParent; })
+                .Change([this](FString Parent) { PlanParent = MoveTemp(Parent); bPlanParentEdited = true; })];
+            if (bStale)
+            {
+                AddLine(TEXT("The plan changed while you were editing."));
+                if (Current) AddLine(String(Current, TEXT("objective")));
+                if (Current && !EndedPlan(Current))
+                    Buttons->AddSlot()[PlanButton(TEXT("Keep edits for the current version"),
+                        [this, Current] { KeepPlanEdits(Current); }, true)];
+            }
+            else
+                Buttons->AddSlot()[PlanButton(PlanBeingEdited ? TEXT("Save changes") : TEXT("Add plan"), [this] {
+                    SendPlan(PlanBeingEdited ? TEXT("revise") : TEXT("create"), PlanBeingEdited);
+                }, true)];
+            Buttons->AddSlot()[PlanButton(TEXT("Cancel edits"), [this] { ClearPlanEdit(); RenderPlans(); }, false)];
+            Rows->AddSlot().AutoHeight()[Buttons];
+        }
+        else if (bCanEdit)
+        {
+            Rows->AddSlot().AutoHeight()[PlanButton(TEXT("New plan"), [this] { BeginPlan(nullptr); }, true)];
+        }
+        const auto& Goals = Array(PlansPage, TEXT("goals"));
+        TMap<double, int32> SharedTimes;
+        const auto CountTimes = [&SharedTimes](const auto& Entries, const TCHAR* Field, bool bGoals) {
+            for (const auto& Value : Entries)
+            {
+                const auto Entry = Record(Value);
+                if (bGoals && !PlanReviewScheduled(Entry)) continue;
+                double At;
+                if (Number(Entry, Field, At)) ++SharedTimes.FindOrAdd(At);
+            }
+        };
+        CountTimes(Goals, TEXT("reviewAt"), true);
+        CountTimes(Array(PlansPage, TEXT("entries")), TEXT("remindAt"), false);
+        if (Bool(PlansPage, TEXT("scanLimited"))) AddLine(TEXT("Only part of your Journal was searched. Open an older page to continue."));
+        if (PlansPage && Goals.IsEmpty()) AddLine(PlansFiltered() ? TEXT("No plans match on this page.") : TEXT("You have no saved plans."));
+        for (const bool bPast : {false, true})
+        {
+            bool bHeading = false;
+            for (const auto& Value : Goals)
+            {
+                const auto Goal = Record(Value);
+                if (!Goal || EndedPlan(Goal) != bPast) continue;
+                if (bPast && !bHeading)
+                {
+                    Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 0)[Heading(TEXT("Past plans"))];
+                    bHeading = true;
+                }
+                Rows->AddSlot().AutoHeight().Padding(0, 7, 0, 0)[Heading(String(Goal, TEXT("objective")))];
+                const auto GoalStatus = String(Goal, TEXT("status"));
+                const bool bActive = GoalStatus == TEXT("active");
+                AddLine(bActive ? TEXT("Active") : GoalStatus == TEXT("paused") ? TEXT("Paused")
+                    : GoalStatus == TEXT("completed") ? TEXT("Done") : TEXT("Abandoned"));
+                const auto At = GameTime(Goal, TEXT("reviewAt"));
+                const bool bScheduledReview = PlanReviewScheduled(Goal);
+                if (!At.IsEmpty()) AddLine((bScheduledReview ? TEXT("Review ") : TEXT("Saved review time ")) + At);
+                double ReviewAt;
+                if (bScheduledReview && Number(Goal, TEXT("reviewAt"), ReviewAt) && SharedTimes.FindRef(ReviewAt) > 1)
+                    AddLine(TEXT("Shares this time with another entry on this page"));
+                const double Every = NumberOr(Goal, TEXT("reviewEverySeconds"), 0.);
+                if (Every > 0.) AddLine((bScheduledReview ? TEXT("Repeats every ") : TEXT("Saved repeat interval "))
+                    + FText::AsNumber(Every / 60.).ToString() + TEXT(" game minutes"));
+                RenderGoalDetails(Goal, false);
+                if (!bCanEdit) continue;
+                const auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 4.f));
+                if (!bPast && !bEditingPlan)
+                    Buttons->AddSlot()[PlanButton(TEXT("Edit"), [this, Goal] { BeginPlan(Goal); }, true)];
+                Buttons->AddSlot()[PlanButton(bActive ? TEXT("Pause") : bPast ? TEXT("Reopen") : TEXT("Resume"),
+                    [this, Goal, bActive] { SendPlan(bActive ? TEXT("pause") : TEXT("resume"), Goal); }, true)];
+                if (!bPast)
+                {
+                    Buttons->AddSlot()[PlanButton(TEXT("Mark done"), [this, Goal] { SendPlan(TEXT("complete"), Goal); }, true)];
+                    Buttons->AddSlot()[PlanButton(TEXT("Abandon"), [this, Goal] { SendPlan(TEXT("abandon"), Goal); }, true)];
+                }
+                Rows->AddSlot().AutoHeight()[Buttons];
+            }
+        }
+        if (!GoalAfter.IsEmpty())
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Recent plans"), [this] {
+                GoalAfter.Reset(); Request(false);
+            }, false)];
+        const auto GoalNext = String(PlansPage, TEXT("goalNext"));
+        if (!GoalNext.IsEmpty())
+            Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(PlansFiltered() ? TEXT("Search older plans") : TEXT("Older plans"), [this, GoalNext] {
+                GoalAfter = GoalNext; Request(false);
+            }, false)];
+        RenderPrivateNotes(bCanEdit, SharedTimes);
+        Rows->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[SAssignNew(PlanTrade, SBox)];
+        LastPlanOffers.Reset();
+        RenderPlanTrade(View);
+        if (bFocusEditor && PlanEditor) FSlateApplication::Get().SetKeyboardFocus(PlanEditor, EFocusCause::SetDirectly);
+        if (bFocusNote && PrivateNoteEditor) FSlateApplication::Get().SetKeyboardFocus(PrivateNoteEditor, EFocusCause::SetDirectly);
+    }
+
+    void RenderPlanTrade(const FObject& View)
+    {
+        if (!PlanTrade) return;
+        const auto Player = Object(View, TEXT("player"));
+        const auto Current = Player ? Player->TryGetField(TEXT("itemOffers")) : nullptr;
+        if (LastPlanOffers.Pin() == Current) return;
+        LastPlanOffers = Current;
+        const auto& Offers = Array(Player, TEXT("itemOffers"));
+        if (Offers.IsEmpty())
+        {
+            PlanTrade->SetContent(SNullWidget::NullWidget);
+            return;
+        }
+        const auto List = SNew(SVerticalBox);
+        for (const auto& Value : Offers)
+        {
+            const auto Offer = Record(Value);
+            const auto Command = Object(Offer, TEXT("command"));
+            const auto Op = String(Command, TEXT("handoverOperation"));
+            if (Op != TEXT("decline") && Op != TEXT("withdraw")) continue;
+            List->AddSlot().AutoHeight().Padding(0, 5, 0, 0)[
+                Heading(Bool(Offer, TEXT("incoming")) ? TEXT("Offer to you") : TEXT("Your offer"))];
+            for (const auto* Side : {TEXT("give"), TEXT("receive")})
+            {
+                TArray<FString> Lines;
+                for (const auto& Entry : Array(Offer, Side))
+                {
+                    FString Line;
+                    if (Entry && Entry->TryGetString(Line)) Lines.Add(MoveTemp(Line));
+                }
+                if (Lines.IsEmpty()) continue;
+                const FString Text = (SameWireText(Side, TEXT("give")) ? TEXT("You give ") : TEXT("You receive "))
+                    + FString::Join(Lines, TEXT(", "));
+                List->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                    .Text(FText::FromString(Text)).AutoWrapText(true)];
+            }
+            const FString At = GameTime(Offer, TEXT("expiresAt"));
+            if (!At.IsEmpty())
+                List->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+                    .Text(FText::FromString(TEXT("Ends ") + At)).AutoWrapText(true)];
+            List->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(
+                Op == TEXT("decline") ? TEXT("Decline") : TEXT("Withdraw"),
+                [this, Command] { if (SubmitCommand && CanEndTrade && CanEndTrade()) SubmitCommand(MakeShared<FJsonObject>(*Command)); },
+                true, true)];
+        }
+        PlanTrade->SetContent(SNew(SMenuDisclosure).InitiallyCollapsed(true)
+            .HeaderContent()[SText(TEXT("Trade offers"))].BodyContent()[List]);
     }
 
     bool FilteredEvents() const { return !RecordQuery.IsEmpty() || !EventCategory.IsEmpty(); }
@@ -2132,6 +3392,7 @@ private:
     {
         auto* Owner = Session.Get();
         if (!Owner || !IsPaged()) return;
+        if (Selected == EReading::Plans) ClearGoalImpact();
         bRefresh = false;
         ReadError = FText::GetEmpty();
         const uint64 Read = ++ReadSequence;
@@ -2181,18 +3442,31 @@ private:
             Body->SetNumberField(TEXT("methodAfter"), Method);
             bSent = Owner->Send(TEXT("/api/activity-history"), Body, MoveTemp(Completion));
         }
-        else if (Selected == EReading::Memories || Selected == EReading::Commitments || Selected == EReading::ObjectHistory)
+        else if (Selected == EReading::Memories || Selected == EReading::Plans || Selected == EReading::ObjectHistory)
         {
             const bool bMemory = Selected == EReading::Memories;
             auto Body = MakeShared<FJsonObject>();
-            if (bMemory)
-            {
+            if (bMemory || Selected == EReading::Plans)
                 Body->SetStringField(TEXT("actorId"), String(Object(Owner->GetView(), TEXT("player")), TEXT("id")));
+            if (bMemory && !ConversationSource.IsEmpty()) Body->SetStringField(TEXT("conversationSource"), ConversationSource);
+            else if (bMemory && JournalLink) Body->SetObjectField(TEXT("journalLink"), JournalLink);
+            else if (bMemory)
+            {
                 if (!RecordQuery.IsEmpty()) Body->SetStringField(TEXT("query"), RecordQuery);
                 Body->SetBoolField(TEXT("thoughts"), bMemoryThoughts);
+                if (bMemorySpeechOnly) Body->SetBoolField(TEXT("speechOnly"), true);
             }
-            if (bOlder && !RecordCursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), RecordCursor);
-            bSent = Owner->Send(bMemory ? TEXT("/api/memories") : Selected == EReading::ObjectHistory ? TEXT("/api/inventory/history") : TEXT("/api/commitments"), Body, MoveTemp(Completion));
+            if (bOlder && !ShowsMemoryDetail() && !RecordCursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), RecordCursor);
+            if (Selected == EReading::Plans)
+            {
+                if (!PlanAfter.IsEmpty()) Body->SetStringField(TEXT("after"), PlanAfter);
+                if (!GoalAfter.IsEmpty()) Body->SetStringField(TEXT("goalAfter"), GoalAfter);
+                if (!PlanQuery.IsEmpty()) Body->SetStringField(TEXT("query"), PlanQuery);
+                if (PlanFrom) Body->SetNumberField(TEXT("from"), *PlanFrom);
+                if (PlanBefore) Body->SetNumberField(TEXT("before"), *PlanBefore);
+                if (bIncludeHiddenPlans) Body->SetBoolField(TEXT("includeHidden"), true);
+            }
+            bSent = Owner->Send(bMemory ? TEXT("/api/memories") : Selected == EReading::ObjectHistory ? TEXT("/api/inventory/history") : TEXT("/api/journal"), Body, MoveTemp(Completion));
         }
         else
         {
@@ -2256,9 +3530,9 @@ private:
         }
         const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
         const TCHAR* ItemField = Selected == EReading::Events ? TEXT("events")
-            : (Selected == EReading::Memories || Selected == EReading::ObjectHistory) ? TEXT("entries") : Selected == EReading::Commitments ? TEXT("past") : TEXT("items");
+            : (Selected == EReading::Memories || Selected == EReading::ObjectHistory) ? TEXT("entries") : Selected == EReading::Plans ? TEXT("goals") : TEXT("items");
         if (Code != 200 || !Page || !Page->TryGetArrayField(ItemField, Items)
-            || (Selected == EReading::Inventory && !Bool(Page, TEXT("ok"))))
+            || ((Selected == EReading::Inventory || Selected == EReading::Plans) && !Bool(Page, TEXT("ok"))))
         {
             // A failed page turn leaves the previous same-owner story or event page readable.
             // Inventory commands from a failed refresh stay disabled until a fresh page arrives.
@@ -2266,6 +3540,20 @@ private:
             {
                 Invalidate();
                 if (!InventoryContainer.IsEmpty()) AddInventoryHome();
+            }
+            if (Selected == EReading::Plans)
+            {
+                const FString Reason = String(Page, TEXT("code"));
+                if (Code == 401 || Code == 403 || (Code == 409 && Reason == TEXT("history-changed")))
+                {
+                    // The read can reject access before the stream updates. A
+                    // stale scope may still reconnect as the same draft owner.
+                    const bool bAccessDenied = Code == 401 || Code == 403;
+                    if (bAccessDenied) bJournalReadDenied = true;
+                    if (bAccessDenied && Reason != TEXT("stale-scope")) ClearJournalDrafts();
+                    WithdrawJournalRead(bAccessDenied);
+                    Invalidate();
+                }
             }
             const FString Message = String(Page, TEXT("message"));
             ReadError = FText::FromString(Message.IsEmpty()
@@ -2291,42 +3579,59 @@ private:
             Status = FText::FromString(Items->IsEmpty() ? TEXT("No object history on this page.") : TEXT(""));
             return;
         }
-        if (Selected == EReading::Memories || Selected == EReading::Commitments)
+        if (Selected == EReading::Plans)
+        {
+            if (!JournalDraftOwner)
+            {
+                const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+                UpdateJournalDraftOwner(View, Object(View, TEXT("access")), Key);
+            }
+            bJournalReadDenied = false;
+            PlansPage = Page;
+            RenderPlans();
+            Status = FText::GetEmpty();
+            return;
+        }
+        if (Selected == EReading::Memories)
         {
             if (!bOlder) { Rows->ClearChildren(); Scroll->ScrollToStart(); }
             RecordCursor = String(Page, TEXT("next"));
-            if (Selected == EReading::Memories)
+            const bool bConversation = !ConversationSource.IsEmpty();
+            if (bConversation)
+                Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(JournalLink ? TEXT("Back to linked memory") : TEXT("Back to memory search"),
+                    [this] { ConversationSource.Reset(); ReloadFirst(); }, false)];
+            else if (JournalLink && ReturnToPlans)
+                Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Back to Plans"), ReturnToPlans, false)];
+            const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+            for (const auto& Item : *Items)
             {
-                for (const auto& Item : *Items)
+                const auto Memory = Record(Item);
+                if (bConversation) AddLine(Bool(Memory, TEXT("selected")) ? TEXT("Selected memory") : TEXT("Other heard or spoken turn"));
+                AddLine(GameTime(Memory, TEXT("time")));
+                AddLine(String(Memory, TEXT("text")));
+                if (ShowsMemoryDetail())
                 {
-                    const auto Memory = Record(Item);
-                    AddLine(GameTime(Memory, TEXT("time")));
-                    AddLine(String(Memory, TEXT("text")));
+                    const auto Reading = GameTime(Memory, TEXT("spokenClockReading"));
+                    if (!Reading.IsEmpty())
+                    {
+                        const auto Through = GameTime(Memory, TEXT("spokenClockThrough"));
+                        const FString Time = Through.IsEmpty() ? Reading
+                            : FString::Printf(TEXT("between %s and %s"), *Reading, *Through);
+                        AddLine(TEXT("If measured from when it was said, the time is ") + Time);
+                    }
                 }
-                Status = FText::FromString(Rows->NumSlots() ? FString() : RecordQuery.IsEmpty()
-                    ? TEXT("No memories recorded.") : TEXT("No memories match this search."));
-                if (Bool(Page, TEXT("scanLimited"))) AddLine(TEXT("More records may be available on older pages."));
+                const auto Source = String(Memory, TEXT("journalSource"));
+                if (!bConversation && Bool(Memory, TEXT("speech")) && !Source.IsEmpty())
+                    Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Read nearby speech"), [this, Source] { ShowNearbySpeech(Source); }, false)];
+                if (!ShowsMemoryDetail() && AddJournalSource && !Source.IsEmpty() && Bool(Object(View, TEXT("access")), TEXT("controlling")))
+                    Rows->AddSlot().AutoHeight().HAlign(HAlign_Left)[PlanButton(TEXT("Add to Plans"), [this, Source] { AddJournalSource(Source); }, false)];
             }
-            else
-            {
-                const auto AddPromise = [this](const FObject& Promise)
-                {
-                    Rows->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Heading(String(Promise, TEXT("words")))];
-                    AddLine(GameTime(Promise, TEXT("madeAt")));
-                    const FString To = String(Promise, TEXT("recipient"));
-                    if (!To.IsEmpty()) AddLine(TEXT("To ") + To);
-                    AddLine(String(Promise, TEXT("terms")));
-                    AddLine(String(Promise, TEXT("status")));
-                    const FString Due = GameTime(Promise, TEXT("dueAt"));
-                    if (!Due.IsEmpty()) AddLine(TEXT("Due ") + Due);
-                    AddLine(String(Promise, TEXT("evidence")));
-                    AddLine(GameTime(Promise, TEXT("keptAt")));
-                };
-                if (!bOlder)
-                    for (const auto& Item : Array(Page, TEXT("open"))) AddPromise(Record(Item));
-                for (const auto& Item : *Items) AddPromise(Record(Item));
-                Status = FText::FromString(Rows->NumSlots() ? TEXT("") : TEXT("You have not made a promise yet."));
-            }
+            Status = FText::FromString(bConversation ? (Items->Num() <= 1 ? TEXT("Only the selected memory is available here.") : TEXT(""))
+                : JournalLink ? (Items->IsEmpty() ? TEXT("The linked memory is no longer available.") : TEXT(""))
+                : bMemorySpeechOnly && Items->IsEmpty() ? TEXT("No remembered speech on this page.")
+                : Rows->NumSlots() ? FString() : RecordQuery.IsEmpty()
+                ? TEXT("No memories recorded.") : TEXT("No memories match this search."));
+            if (Bool(Page, TEXT("scanLimited"))) AddLine(TEXT("More records may be available on older pages."));
             return;
         }
         if (Selected == EReading::Events)
@@ -2730,7 +4035,9 @@ private:
     void AddRecipients(const TSharedRef<SVerticalBox>& Details, const FObject& Item, const FString& Container, uint64 Generation)
     {
         uint64 Quantity, RevisionValue, Placement;
-        if (!OpenTrade || !ContainerRevision || !OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Quantity)
+        const auto Group = Object(Item, TEXT("group"));
+        if (!OpenTrade || !ContainerRevision || !OpenLegendWire::ReadRevision(
+                Group ? *Group : *Item, Group ? TEXT("representativeAvailableQuantity") : TEXT("availableQuantity"), Quantity)
             || !Quantity || !OpenLegendWire::ReadRevision(*Item, TEXT("revision"), RevisionValue)
             || !OpenLegendWire::ReadRevision(*Item, TEXT("placementRevision"), Placement)) return;
         auto Source = MakeShared<FJsonObject>();
@@ -2746,7 +4053,11 @@ private:
         const auto Output = SNew(SVerticalBox);
         const auto Search = SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
             .HintText(FText::FromString(TEXT("Find a recipient")));
-        const auto Amount = SNew(SInventoryAmount).Maximum(Quantity);
+        const auto Amount = SNew(SInventoryAmount).Maximum(Quantity)
+            .OnChanged(FSimpleDelegate::CreateLambda([this, Output] {
+                ++RecipientRead;
+                Output->ClearChildren();
+            }));
         const auto Read = [this, Source, Search, Amount, Generation, Output] {
             const auto Chosen = Amount->GetAmount();
             if (!Chosen || !CurrentInventoryPage(Generation)) return FReply::Handled();
@@ -2800,14 +4111,15 @@ private:
                     List->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
                         .Text(FText::FromString(TEXT("Trade with ") + String(Person, TEXT("name"))))
                         .ToolTip(MakeJadeToolTip(FText::FromString(String(Person, TEXT("reason")))))
-                        .IsEnabled_Lambda([Weak, Generation, bOffered] {
-                            if (const auto Reader = Weak.Pin()) return bOffered && Reader->CurrentInventoryPage(Generation)
-                                && Reader->CanSubmitCommand && Reader->CanSubmitCommand();
+                        .IsEnabled_Lambda([Weak, RequestId, Generation, bOffered] {
+                            if (const auto Reader = Weak.Pin()) return bOffered && Reader->RecipientRead == RequestId
+                                && Reader->CurrentInventoryPage(Generation) && Reader->CanSubmitCommand && Reader->CanSubmitCommand();
                             return false;
                         })
-                        .OnClicked_Lambda([Weak, Id, Generation] {
-                            if (const auto Reader = Weak.Pin(); Reader && Reader->OpenTrade && Reader->CurrentInventoryPage(Generation))
-                                Reader->OpenTrade(Id);
+                        .OnClicked_Lambda([Weak, Id, Source, RequestId, Generation] {
+                            if (const auto Reader = Weak.Pin(); Reader && Reader->OpenTrade
+                                && Reader->RecipientRead == RequestId && Reader->CurrentInventoryPage(Generation))
+                                Reader->OpenTrade(Id, Source);
                             return FReply::Handled();
                         })];
                 }
@@ -2959,6 +4271,7 @@ private:
     bool bMounted = false;
     FString RecordQuery, EventCategory, RecordCursor, InventoryFilter, InventorySort;
     bool bMemoryThoughts = false;
+    bool bMemorySpeechOnly = false;
     FString CurrentRecord;
     FDelegateHandle ViewChanged;
     TSharedPtr<SVerticalBox> Rows;
@@ -2976,6 +4289,34 @@ private:
     TWeakPtr<FJsonValue> LastEvents, LastStory, LastPractice;
     FObject Sources[2];
     FObject PresentedInventory;
+    FObject PlansPage, PlanBeingEdited, PrivateNoteTarget, PlanReminder;
+    FObject GoalImpact;
+    TSharedPtr<FJsonObject> ImpactCommand;
+    FString ImpactObjective;
+    uint64 GoalImpactRead = 0;
+    TOptional<FJournalDraftOwner> JournalDraftOwner;
+    bool bJournalReadDenied = false;
+    TSharedPtr<SEditableTextBox> PlanEditor, PrivateNoteEditor;
+    TWeakPtr<SMenuAnchor> PrivateNotePersonMenu;
+    TSharedPtr<SBox> PlanTrade;
+    TWeakPtr<FJsonValue> LastPlanOffers;
+    FString PlanText, PlanAfter, GoalAfter, PrivateNoteText, PrivateNoteMinutes, PrivateNoteRepeats;
+    bool bPlanTextEdited = false, bPrivateNoteTextEdited = false;
+    bool bPlanNeedsCurrentRow = false, bNeedsPrivateNoteText = false;
+    enum class ENoteReminder { Keep, Timed, Encounter };
+    ENoteReminder PrivateNoteReminder = ENoteReminder::Keep;
+    FString PrivateNoteSubject, PrivateNoteSubjectName;
+    bool bRepeatNoteEncounter = false;
+    FString PlanReviewMinutes, PlanReviewRepeats;
+    FString PlanParent;
+    TWireStringMap<FString> PlanDetailInputs;
+    bool bClearPlanReview = false, bPlanParentEdited = false;
+    FString PlanSearchText, PlanDayText, PlanQuery;
+    FString JournalSource, JournalLinkScope, JournalLinkEpoch, ConversationSource;
+    TSharedPtr<FJsonObject> JournalLink;
+    TOptional<double> PlanFrom, PlanBefore;
+    bool bIncludeHiddenPlans = false;
+    bool bEditingPlan = false, bEditingPrivateNote = false;
     FString InspectedInventoryItem;
     TArray<TPair<FString, TWeakPtr<SInventoryTile>>> InventoryTiles;
     bool bShowAbilities = false;
@@ -3030,6 +4371,8 @@ public:
     {
         Escape = Args._Escape;
         Owner = &Session;
+        JournalCanSubmit = CanSubmit;
+        JournalSubmit = Submit;
         ChildSlot[SNew(SOverlay)
             + SOverlay::Slot()[SAssignNew(Belongings, SOpenLegendReading).Session(&Session)
                 .CanSubmitCommand(CanSubmit).SubmitCommand(Submit)]
@@ -3088,12 +4431,33 @@ public:
     }
 
     TSharedPtr<SOpenLegendReading> Belongings;
+    TFunction<bool()> CanEndTrade;
+    TFunction<bool()> CanWriteJournal;
+    TFunction<FObject()> RetainedJournalCommand;
+    void OpenPlans(bool bReviewReminder)
+    {
+        if (OpenJournal(EReading::Plans) && bReviewReminder && Active) Active->ReviewJournalReminder();
+    }
+    void JournalWriteResult(const FObject& Command, bool bSaved)
+    {
+        const auto* Plans = Readers.Find(EReading::Plans);
+        if (Plans && *Plans) (*Plans)->JournalWriteResult(Command, bSaved);
+    }
 
 private:
-    TSharedPtr<SOpenLegendReading> AddReader()
+    TSharedPtr<SOpenLegendReading> AddReader(bool bPlans = false)
     {
         if (!Owner.IsValid()) return {};
-        const auto SectionReader = SNew(SOpenLegendReading).Session(Owner.Get());
+        const auto SectionReader = SNew(SOpenLegendReading).Session(Owner.Get())
+            .CanSubmitCommand(bPlans ? CanWriteJournal : JournalCanSubmit).SubmitCommand(JournalSubmit);
+        SectionReader->CanEndTrade = CanEndTrade;
+        if (bPlans) SectionReader->RetainedJournalCommand = RetainedJournalCommand;
+        SectionReader->FindConversation = [this] { OpenJournal(EReading::Memories, {}, true); };
+        SectionReader->AddJournalSource = [this](const FString& Source) {
+            if (OpenJournal(EReading::Plans) && Active) Active->ChooseJournalSource(Source);
+        };
+        SectionReader->ReadJournalLink = [this](const TSharedPtr<FJsonObject>& Link) { OpenJournal(EReading::Memories, Link); };
+        SectionReader->ReturnToPlans = [this] { OpenJournal(EReading::Plans); };
         RecordReaders->AddSlot()[SectionReader];
         return SectionReader;
     }
@@ -3111,15 +4475,16 @@ private:
         return true;
     }
 
-    bool OpenJournal(EReading Mode)
+    bool OpenJournal(EReading Mode, TSharedPtr<FJsonObject> Link = {}, bool bPreferSpeech = false)
     {
         auto Next = Auxiliary;
         if (Mode != EReading::Notes && Mode != EReading::People && Mode != EReading::Places)
         {
             auto& SectionReader = Readers.FindOrAdd(Mode);
-            if (!SectionReader) SectionReader = AddReader();
+            if (!SectionReader) SectionReader = AddReader(Mode == EReading::Plans);
             Next = SectionReader;
         }
+        if (Next && Mode == EReading::Memories) Next->ChooseJournalLink(MoveTemp(Link), bPreferSpeech);
         if (!SwitchTo(Next, [Next, Mode] { return Next && Next->Open(Mode, true); })) return false;
         Section = Mode;
         if (!bJournal)
@@ -3179,9 +4544,9 @@ private:
             .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(8);
         Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Events"), TEXT("ui-events"), EReading::Events)];
         Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Memories"), TEXT("ui-memories"), EReading::Memories)];
-        Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Notes"), TEXT("ui-notes"), EReading::Notes)];
+        Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Character notes"), TEXT("ui-notes"), EReading::Notes)];
         Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("People"), TEXT("ui-people"), EReading::People)];
-        Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Commitments"), TEXT("ui-commitments"), EReading::Commitments)];
+        Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Plans"), TEXT("ui-commitments"), EReading::Plans)];
         Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Places"), TEXT("ui-places"), EReading::Places)];
         Strip->AddSlot().Padding(0, 0, 4, 4)[SectionTab(TEXT("Story"), TEXT("ui-story"), EReading::Journal)];
         if (bCompact)
@@ -3198,6 +4563,8 @@ private:
     }
 
     FSimpleDelegate Escape;
+    TFunction<bool()> JournalCanSubmit;
+    TFunction<void(TSharedPtr<FJsonObject>)> JournalSubmit;
     TWeakObjectPtr<UOpenLegendSession> Owner;
     TSharedPtr<SOpenLegendReading> Skills, Auxiliary, QuickEvents, Active;
     TMap<EReading, TSharedPtr<SOpenLegendReading>> Readers;
@@ -3244,7 +4611,30 @@ bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact)
     return static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->OpenStorage(Contact);
 }
 
-void SetOpenLegendReaderTrade(SWidget& Widget, TFunction<void(const FString&)> OpenTrade)
+void SetOpenLegendReaderTrade(SWidget& Widget, TFunction<void(const FString&, FObject)> OpenTrade)
 {
     static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->OpenTrade = MoveTemp(OpenTrade);
+}
+
+void SetOpenLegendReaderTradeEnding(SWidget& Widget, TFunction<bool()> CanEndTrade)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).CanEndTrade = MoveTemp(CanEndTrade);
+}
+
+void SetOpenLegendJournalWriting(SWidget& Widget, TFunction<bool()> CanWrite,
+    TFunction<FObject()> RetainedCommand)
+{
+    auto& Workspace = static_cast<SOpenLegendReadingWorkspace&>(Widget);
+    Workspace.CanWriteJournal = MoveTemp(CanWrite);
+    Workspace.RetainedJournalCommand = MoveTemp(RetainedCommand);
+}
+
+void ReportOpenLegendJournalWrite(SWidget& Widget, const FObject& Command, bool bSaved)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).JournalWriteResult(Command, bSaved);
+}
+
+void OpenOpenLegendPlans(SWidget& Widget, bool bReviewReminder)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).OpenPlans(bReviewReminder);
 }

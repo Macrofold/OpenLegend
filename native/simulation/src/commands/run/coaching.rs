@@ -1,10 +1,9 @@
-//! Consent, qualification and partner-specific sight and reach are checked in
-//! the ordinary candidate. Ending consent never asks a coach to come back.
+//! Each person selects actual work from their own evidence. Only a matching
+//! pair of live actions starts elapsed feedback.
 use super::*;
 use crate::execution::ActionFinish;
 use crate::commands::CoachingOperation as Choice;
-use crate::install::{CoachingEpisode, LessonPhase};
-use crate::reception::EventScalar;
+use crate::install::CoachingEpisode;
 use crate::values::WorkVector;
 use crate::work::WorkRequest;
 
@@ -55,93 +54,23 @@ impl CommandCursor {
             .coaching_episode_id
             .as_deref()
             .and_then(|id| core.state.physical.coaching.records.get(id));
-        let matching = lesson.filter(|l| {
-            l.settlement.is_none()
-                && Some(&l.id) == pick.episode_id.as_ref()
-                && l.pin == *def.pin()
-                && l.partner(&actor.id) == Some(pick.target_id.as_str())
-        });
-        let correct_life = other.is_some_and(|e| e.physical_life() == Some(pick.target_life));
-        if !correct_life
-            || pick.operation != Choice::Request && matching.is_none()
-            || pick.target_id == actor.id
-        {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
-            return self.drive(core, None);
-        }
         if pick.operation.ends() {
-            if pick.operation == Choice::Decline
-                && matching
-                    .is_none_or(|l| l.phase != LessonPhase::Requested || l.coach_id != actor.id)
-            {
+            if !lesson.is_some_and(|active| {
+                active.settlement.is_none() && Some(&active.id) == pick.episode_id.as_ref()
+                    && active.pin == *def.pin() && active.partner(&actor.id) == Some(&pick.target_id)
+            }) {
                 self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
                 return self.drive(core, None);
             }
             return self.apply_coaching(core);
         }
-        let other = other.ok_or(ExecutionError::MissingActor)?;
-        if !core.state.coaching_party_available(actor, profile)?
-            || !core.state.coaching_party_available(other, profile)?
-        {
-            self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
-            return self.drive(core, None);
-        }
-        let rank = |e: &crate::state::Entity| {
-            e.actor
-                .as_ref()?
-                .practice
-                .as_ref()?
-                .get(&pick.attribute_id)
-                .map(|p| p.rank(profile))
-        };
-        let applicable = match pick.operation {
-            Choice::Request => {
-                if lesson.is_some()
-                    || other
-                        .actor
-                        .as_ref()
-                        .and_then(|a| a.coaching_episode_id.as_ref())
-                        .is_some()
-                {
-                    self.coaching_refuse(
-                        "coaching-in-use",
-                        "One of the participants already has an unfinished coaching episode.",
-                    )?;
-                    return self.drive(core, None);
-                }
-                rank(actor).is_some()
-            }
-            Choice::Accept => {
-                matching
-                    .is_some_and(|l| l.phase == LessonPhase::Requested && l.coach_id == actor.id)
-                    && rank(actor) == Some(1)
-                    && rank(other).is_some()
-            }
-            Choice::Feedback => {
-                if !matching.is_some_and(|l| {
-                    l.phase != LessonPhase::Requested
-                        && l.observed.is_some()
-                        && !l.actions.contains_key(&actor.id)
-                }) {
-                    self.coaching_refuse(
-                        "observation-required",
-                        &profile.presentation.observation_required,
-                    )?;
-                    return self.drive(core, None);
-                }
-                if own.action.is_some() {
-                    self.coaching_refuse(
-                        "busy",
-                        "Finish or cancel your current activity before choosing feedback.",
-                    )?;
-                    return self.drive(core, None);
-                }
-                let l = matching.ok_or(ExecutionError::Invariant)?;
-                rank(if l.coach_id == actor.id { actor } else { other }) == Some(1)
-            }
-            _ => false,
-        };
-        if !applicable {
+        let available = if let Some(other) = other {
+            other.physical_life() == Some(pick.target_life)
+                && core.state.coaching_choice_available(actor, other, profile)?
+                && own.practice.as_ref().and_then(|practice| practice.get(&pick.attribute_id))
+                    .is_some_and(|progress| pick.operation == Choice::Receive || progress.rank(profile) == 1)
+        } else { false };
+        if !available {
             self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
             return self.drive(core, None);
         }
@@ -211,7 +140,7 @@ impl CommandCursor {
             self.coaching_refuse("coaching-unavailable", &profile.presentation.unavailable)?;
             return self.drive(core, None);
         }
-        if !back && pick.operation != Choice::Request {
+        if !back {
             return self.ask_coaching_sight(core, true);
         }
         let entities = &core.state.physical.entities;
@@ -284,9 +213,7 @@ impl CommandCursor {
         &mut self,
         core: &mut CoreMutation<'_>,
     ) -> Result<Option<Progress>, ExecutionError> {
-        let selection = self.coaching_selection()?;
-        let lesson = selection
-            .episode_id
+        let lesson = self.closing_feedback
             .as_ref()
             .and_then(|id| core.state.physical.coaching.records.get(id));
         let Some(lesson) = lesson else {
@@ -321,167 +248,128 @@ impl CommandCursor {
     fn apply_coaching(&mut self, core: &mut CoreMutation<'_>) -> Result<Progress, ExecutionError> {
         let installed = core.state.installed.clone();
         let selection = self.coaching_selection()?;
-        let def = installed
-            .attributes
-            .get(&selection.attribute_id)
-            .ok_or(ExecutionError::Invariant)?;
-        let p = &def
-            .value()
-            .practice
-            .as_ref()
-            .ok_or(ExecutionError::Invariant)?
-            .presentation;
+        let def = installed.attributes.get(&selection.attribute_id).ok_or(ExecutionError::Invariant)?;
+        let profile = def.value().practice.as_ref().ok_or(ExecutionError::Invariant)?;
+        let p = &profile.presentation;
         let own = self.actor_id().to_owned();
+        if selection.operation.ends() {
+            if self.options.preview {
+                self.outcome = Some(outcome(true, "available", &p.end_result));
+                self.phase = Phase::Done;
+                return self.drive(core, None);
+            }
+            let id = selection.episode_id.clone().ok_or(ExecutionError::Invariant)?;
+            self.reserve(id.len())?;
+            core.physical().end_coaching(&id)?;
+            self.closing_feedback = Some(id);
+            self.phase = Phase::CoachingClose;
+            self.outcome = Some(outcome(true, "coaching-ended", &p.end_result));
+            return self.drive(core, None);
+        }
         let other = selection.target_id.clone();
-        let op = selection.operation;
+        let selected = selection.practice_attempt_id.as_deref().ok_or(ExecutionError::Invariant)?;
+        let (learner_id, coach_id) = match selection.operation {
+            Choice::Give => (&other, &own),
+            Choice::Receive => (&own, &other),
+            Choice::Withdraw => return Err(ExecutionError::Invariant),
+        };
+        let state = &*core.state;
+        let learner = state.physical.entities.get(learner_id).ok_or(ExecutionError::MissingActor)?;
+        let coach = state.physical.entities.get(coach_id).ok_or(ExecutionError::MissingActor)?;
+        let learner_life = learner.physical_life().ok_or(ExecutionError::Invariant)?;
+        let coach_life = coach.physical_life().ok_or(ExecutionError::Invariant)?;
+        let witnessed = (selection.operation == Choice::Give)
+            .then(|| crate::execution::observed_practice(state, coach_id, learner, &def.pin().id, Some(selected)))
+            .flatten();
+        let release = if selection.operation == Choice::Receive {
+            crate::execution::own_practice(state, learner, &def.pin().id, Some(selected))
+                .map(|support| (support.occurrence_id.as_str(), None))
+        } else {
+            witnessed.map(|proof| (proof.occurrence_id, Some(proof.result_id)))
+        };
+        let Some((occurrence, result)) = release else {
+            self.coaching_refuse("observation-required", &p.observation_required)?;
+            return self.drive(core, None);
+        };
+        let waiting = state.physical.entities.get(&other)
+            .and_then(|body| body.actor.as_ref()?.coaching_episode_id.as_deref())
+            .and_then(|id| state.physical.coaching.records.get(id))
+            .filter(|episode| {
+                episode.settlement.is_none() && episode.started_at.is_none()
+                    && episode.initiator_id == other && episode.learner_id == *learner_id
+                    && episode.coach_id == *coach_id && episode.learner_life == learner_life
+                    && episode.coach_life == coach_life && episode.pin == *def.pin()
+                    && episode.observed.event_id == selected && episode.observed.occurrence_id == occurrence
+            });
+        let matching = match waiting {
+            Some(episode) if core.coaching_is_current(episode)? => Some(episode),
+            _ => None,
+        };
         if self.options.preview {
-            self.outcome = Some(outcome(
-                true,
-                "available",
-                match op {
-                    Choice::Request => &p.request_result,
-                    Choice::Accept => &p.accept_result,
-                    Choice::Feedback => &p.feedback_description,
-                    _ => &p.end_result,
-                },
-            ));
+            self.outcome = Some(outcome(true, "available", &p.feedback_description));
             self.phase = Phase::Done;
             return self.drive(core, None);
         }
-        let (lesson, kind, message) = if op == Choice::Request {
+        let _prepared = self.budget.reserve(4 * (own.len() + other.len() + selected.len()
+            + occurrence.len() + result.map_or(0, str::len)) + 512)?;
+        let support = crate::state::ReleaseSupport {
+            event_id: selected.into(),
+            occurrence_id: occurrence.into(),
+        };
+        let observation = result.map(str::to_owned);
+        let episode = if let Some(waiting) = matching {
+            let mut paired = waiting.clone();
+            if let Some(observation) = observation {
+                paired.observation_event_id = Some(observation);
+            }
+            paired
+        } else {
             let id = core.physical().allocate("coaching")?.id;
-            let lesson = CoachingEpisode {
-                id: id.clone(),
-                learner_id: own.clone(),
-                coach_id: other.clone(),
-                pin: def.pin().clone(),
-                phase: LessonPhase::Requested,
-                observed: None,
-                observation_event_id: None,
-                pending: None,
-                settlement: None,
-                actions: IndexMap::new(),
-                started_at: None,
-            };
             core.physical().admit_work(WorkRequest {
                 id: id.clone(),
                 parent_id: None,
                 actor_id: own.clone(),
                 module_id: def.pin().id.clone(),
                 definition_pin: def.pin().clone(),
-                limit: WorkVector {
-                    tests: 32,
-                    effects: 8,
-                    ..Default::default()
-                },
-                allocation: WorkVector {
-                    live: 1,
-                    retained_bytes: 2048,
-                    subscriptions: 2,
-                    ..Default::default()
-                },
+                limit: WorkVector { tests: 32, effects: 8, ..Default::default() },
+                allocation: WorkVector { live: 1, retained_bytes: 2048, subscriptions: 2, ..Default::default() },
                 recurrence: None,
             })?;
-            core.physical().coaching_participant(&own, Some(&id))?;
-            core.physical().coaching_participant(&other, Some(&id))?;
-            core.physical().put_coaching(&id, Some(lesson))?;
-            (id, "coaching-requested", &p.request_result)
-        } else {
-            let id = selection
-                .episode_id
-                .clone()
-                .ok_or(ExecutionError::Invariant)?;
-            let mut episode = core
-                .state
-                .physical
-                .coaching
-                .records
-                .get(&id)
-                .cloned()
-                .ok_or(ExecutionError::Invariant)?;
-            match op {
-                Choice::Accept => {
-                    episode.phase = LessonPhase::Observing;
-                    core.physical().put_coaching(&id, Some(episode))?;
-                    (id, "coaching-accepted", &p.accept_result)
-                }
-                Choice::Feedback => {
-                    let contract = def
-                        .value()
-                        .practice
-                        .as_ref()
-                        .ok_or(ExecutionError::Invariant)?;
-                    let action = Action::coaching(
-                        String::new(),
-                        other.clone(),
-                        id.clone(),
-                        episode.pin.clone(),
-                        contract.feedback_seconds,
-                    );
-                    self.action_storage = Some(
-                        self.budget
-                            .reserve(action.heap_bytes().ok_or(ExecutionError::Capacity)?)?,
-                    );
-                    self.action = Some(action);
-                    self.phase = Phase::Prepared;
-                    return self.drive(core, None);
-                }
-                Choice::Decline | Choice::Withdraw => {
-                    core.physical().end_coaching(&id)?;
-                    (id, "coaching-ended", &p.end_result)
-                }
-                Choice::Request => return Err(ExecutionError::Invariant),
+            CoachingEpisode {
+                id,
+                learner_id: learner_id.clone(),
+                coach_id: coach_id.clone(),
+                initiator_id: own.clone(),
+                learner_life,
+                coach_life,
+                pin: def.pin().clone(),
+                observed: support,
+                observation_event_id: observation,
+                actions: IndexMap::new(),
+                settlement: None,
+                started_at: None,
             }
         };
-        let wording = match op {
-            Choice::Request => EmissionText::Narration(crate::narration::Narration::between(
-                &own,
-                " asked ",
-                &other,
-                p.request_event_suffix
-                    .replace("{skill}", &def.value().name.to_lowercase()),
-            )),
-            Choice::Accept => EmissionText::Narration(crate::narration::Narration::between(
-                &own,
-                " agreed to observe ",
-                &other,
-                p.accept_event_suffix.clone(),
-            )),
-            Choice::Withdraw | Choice::Decline => EmissionText::Literal(
-                p.ended_event
-                    .replace(
-                        "{reason}",
-                        if op == Choice::Decline {
-                            "declined"
-                        } else {
-                            "withdrawn"
-                        },
-                    )
-                    .into(),
-            ),
-            Choice::Feedback => return Err(ExecutionError::Invariant),
-        };
-        let event = core.stage_event(EventEmissionIntent {
-            event_type: kind.to_owned(),
-            text: wording,
-            audience: AudienceSelection::Physical,
-            scope: EventScope::External,
-            source_id: Some(own),
-            target_id: Some(other),
-            data: Some(IndexMap::from([
-                ("episodeId".into(), EventScalar::Text(lesson.into())),
-                ("semanticTrigger".into(), EventScalar::Boolean(true)),
-            ])),
-            origin: None,
-            exposure: None,
-        })?;
-        self.event = Some(event.id.clone());
-        self.after_event = if op.ends() {
-            Phase::CoachingClose
-        } else {
-            Phase::Tail
-        };
-        self.outcome = Some(outcome(true, kind, message));
-        Ok(Progress::Occurrence(event))
+        let id = episode.id.clone();
+        let action = Action::coaching(
+            String::new(), other, id.clone(), episode.pin.clone(), profile.feedback_seconds,
+        );
+        self.action_storage = Some(self.budget.reserve(action.heap_bytes().ok_or(ExecutionError::Capacity)?)?);
+        let label = &p.coaching_activity_label;
+        self.view_reservation = Some(self.budget.reserve(label.len())?);
+        self.view = Some(ActivityView {
+            name: label.as_str().into(),
+            actor: None,
+            tool: None,
+            target: None,
+            facts: Vec::new(),
+            children: None,
+            result: None,
+        });
+        core.physical().coaching_participant(&own, Some(&id))?;
+        core.physical().put_coaching(&id, Some(episode))?;
+        self.action = Some(action);
+        self.phase = Phase::Prepared;
+        self.drive(core, None)
     }
 }

@@ -55,6 +55,24 @@ impl SourceController {
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct PracticeWitness {
+    pub actor_id: String,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub life: u64,
+}
+heap_record!(PracticeWitness { actor_id });
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct PracticeWatch {
+    pub release: crate::state::ReleaseSupport,
+    pub attribute: DefinitionPin,
+    pub witnesses: Vec<PracticeWitness>,
+}
+heap_record!(PracticeWatch { release, attribute, witnesses });
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ProjectileFlight {
     pub id: String,
     pub action_id: String,
@@ -113,6 +131,12 @@ pub(crate) struct ProjectileFlight {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) encounters: Option<ProjectileCrossings>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) practice_watch: Option<Box<PracticeWatch>>,
 }
 
 impl ProjectileFlight {
@@ -186,6 +210,7 @@ impl ProjectileFlight {
             execution: None,
             near_pass_observed_lives: None,
             encounters: None,
+            practice_watch: None,
         })
     }
 
@@ -265,6 +290,18 @@ impl ProjectileFlight {
         {
             return Err(InstallError::CurrentFormat);
         }
+        if self.practice_watch.as_ref().is_some_and(|watch| {
+            self.target_id.is_none()
+                || !watch.attribute.is_valid()
+                || !is_safe_record_id(&watch.release.event_id)
+                || !is_safe_record_id(&watch.release.occurrence_id)
+                || watch.witnesses.is_empty()
+                || watch.witnesses.iter().any(|witness| {
+                    witness.actor_id == self.source_id || !is_safe_record_id(&witness.actor_id)
+                })
+        }) {
+            return Err(InstallError::CurrentFormat);
+        }
         if self.execution.as_ref().is_some_and(|execution| {
             !execution.valid() || execution.tool() != &self.tool
                 || execution.committed_at() != self.launched_at
@@ -328,7 +365,8 @@ heap_record!(ProjectileFlight {
     attack_digest,
     tool,
     ammunition,
-    execution
+    execution,
+    practice_watch
 });
 
 pub(crate) struct FundedProjectile {
@@ -336,6 +374,7 @@ pub(crate) struct FundedProjectile {
     pub passages: NearPassages,
     pub(crate) resident: ResidentReservation,
     pub(crate) crossing_storage: Option<ResidentReservation>,
+    pub(crate) practice_storage: Option<ResidentReservation>,
 }
 
 impl Serialize for FundedProjectile {
@@ -434,6 +473,7 @@ impl ProjectileState {
                 passages: NearPassages::default(),
                 resident,
                 crossing_storage: None,
+                practice_storage: None,
             }),
         );
         self.present = true;
@@ -542,6 +582,7 @@ impl ProjectileState {
                     passages,
                     resident,
                     crossing_storage,
+                    practice_storage: None,
                 }),
             );
         }

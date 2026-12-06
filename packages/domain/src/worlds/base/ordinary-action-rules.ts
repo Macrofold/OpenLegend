@@ -1,6 +1,5 @@
 import { BASE_ACTION_DEFAULTS } from './action-defaults.js';
 import { BASE_PLAYTEST_AUDIENCE_MILESTONE } from './playtest-event-rule.js';
-import { BASE_TRAVEL_RULES } from './travel-policy.js';
 import { BASE_PLAN_RULES } from './plan-rules.js';
 import { BASE_PARTICIPATION_PRESENTATION } from './participation.js';
 
@@ -11,7 +10,6 @@ export const BASE_ORDINARY_ACTION_RULES = {
   version: 2,
   harvestSeconds: BASE_ACTION_DEFAULTS.harvestSeconds,
   plan: BASE_PLAN_RULES,
-  travel: BASE_TRAVEL_RULES,
   participation: BASE_PARTICIPATION_PRESENTATION,
   audienceMilestone: BASE_PLAYTEST_AUDIENCE_MILESTONE,
   naturalContact: {
@@ -146,6 +144,7 @@ export const BASE_ORDINARY_ACTION_RULES = {
   beforeAttemptFacts: {
     health: 'health before the attempt',
     distance: 'distance before the attempt',
+    fire: 'fire before the attempt',
   },
   statusInterruptionSuffix: ' interrupted the activity.',
   movementArrival: 'moved to {x}, {z}.',

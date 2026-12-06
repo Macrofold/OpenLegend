@@ -38,7 +38,7 @@ struct Data {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Row {
-    at: f64,
+    at: prepare::PresentedTime,
     support: Vec<Proof>,
     #[serde(skip_serializing_if = "Option::is_none")]
     other: Option<Distance>,
@@ -62,7 +62,7 @@ struct Boundary {
 enum Distance {
     Unavailable,
     Complete {
-        as_of: f64,
+        as_of: prepare::PresentedTime,
         lower: f64,
         upper: f64,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -77,8 +77,8 @@ enum Distance {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Delta {
-    from: f64,
-    through: f64,
+    from: prepare::PresentedTime,
+    through: prepare::PresentedTime,
     decrease_lower: f64,
     support: Vec<Proof>,
 }
@@ -88,12 +88,12 @@ struct Delta {
 struct Proof {
     reference: String,
     facet: u64,
-    as_of: f64,
-    measured_from: f64,
-    measured_through: f64,
-    acquired_at: f64,
+    as_of: prepare::PresentedTime,
+    measured_from: prepare::PresentedTime,
+    measured_through: prepare::PresentedTime,
+    acquired_at: prepare::PresentedTime,
     #[serde(skip_serializing_if = "Option::is_none")]
-    confirmed_through: Option<f64>,
+    confirmed_through: Option<prepare::PresentedTime>,
     #[serde(skip_serializing_if = "Option::is_none")]
     support: Option<Supported>,
     #[serde(skip)]
@@ -103,8 +103,8 @@ struct Proof {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Supported {
-    confirmed_from: f64,
-    confirmed_through: f64,
+    confirmed_from: prepare::PresentedTime,
+    confirmed_through: prepare::PresentedTime,
 }
 
 impl Page {
@@ -123,6 +123,7 @@ impl Page {
         scope: &str,
         inventory: usize,
         budget: &ByteBudget,
+        clock: impl Fn(f64) -> prepare::PresentedTime + Copy,
     ) -> Result<Self, CallFailure> {
         let count = samples.len();
         let edges = samples
@@ -158,14 +159,14 @@ impl Page {
             Proof {
                 reference: super::super::reference(scope, inventory, fact.ordinal),
                 facet: field.member_index,
-                as_of: field.clock.as_of,
-                measured_from: field.clock.measured_from,
-                measured_through: field.clock.measured_through,
-                acquired_at: field.clock.acquired_at,
-                confirmed_through: field.clock.confirmed_through,
+                as_of: clock(field.clock.as_of),
+                measured_from: clock(field.clock.measured_from),
+                measured_through: clock(field.clock.measured_through),
+                acquired_at: clock(field.clock.acquired_at),
+                confirmed_through: field.clock.confirmed_through.map(clock),
                 support: field.support.as_ref().map(|proof| Supported {
-                    confirmed_from: proof.confirmed_from,
-                    confirmed_through: proof.confirmed_through,
+                    confirmed_from: clock(proof.confirmed_from),
+                    confirmed_through: clock(proof.confirmed_through),
                 }),
                 ordinal: fact.ordinal,
             }
@@ -193,8 +194,8 @@ impl Page {
                                         && b.point.track() == companion.point.track()
                                 })
                                 .map(|(a, b, from, lower)| Delta {
-                                    from,
-                                    through: at,
+                                    from: clock(from),
+                                    through: clock(at),
                                     decrease_lower: lower - upper,
                                     support: a.proofs().chain(b.proofs()).map(proof).collect(),
                                 })
@@ -204,7 +205,7 @@ impl Page {
                     }
                     _ => None,
                 };
-                Distance::measured(measurement, None, change)
+                Distance::measured(measurement, None, change, clock)
             });
             let mut edges = Vec::with_capacity(boundaries.len());
             for hit in boundaries {
@@ -223,8 +224,8 @@ impl Page {
                         let (body, edge, from, lower) =
                             std::mem::replace(previous, (anchor, hit.edge.fact, at, lower));
                         (from < at).then(|| Delta {
-                            from,
-                            through: at,
+                            from: clock(from),
+                            through: clock(at),
                             decrease_lower: lower - upper,
                             support: body.proofs().chain([edge]).map(proof).collect(),
                         })
@@ -241,11 +242,12 @@ impl Page {
                         hit.measurement,
                         Some(hit.edge.value.drop_lower),
                         change,
+                        clock,
                     ),
                 });
             }
             rows.push_back(Row {
-                at,
+                at: clock(at),
                 support,
                 other,
                 boundaries: edges,
@@ -328,6 +330,7 @@ impl Distance {
         measurement: RuntimeNpcSeparation,
         drop_lower: Option<f64>,
         change: Option<Delta>,
+        clock: impl Fn(f64) -> prepare::PresentedTime,
     ) -> Self {
         match measurement {
             RuntimeNpcSeparation::Unavailable => Self::Unavailable,
@@ -337,7 +340,7 @@ impl Distance {
                 upper,
                 decrease,
             } => Self::Complete {
-                as_of: at,
+                as_of: clock(at),
                 lower,
                 upper,
                 drop_lower,

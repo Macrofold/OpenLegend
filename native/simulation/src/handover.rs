@@ -8,9 +8,10 @@ use crate::{
     values::{DefinitionPin, is_safe_record_id},
 };
 use indexmap::IndexMap;
-use serde::{Deserialize, Serialize, Serializer, ser::SerializeMap};
+use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    mem::size_of,
     sync::Arc,
 };
 
@@ -110,6 +111,8 @@ pub struct GiftOffer {
     pub requested: Vec<GiftLot>,
     pub created_at: f64,
     pub expires_at: f64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) lapsed: bool,
 }
 impl GiftOffer {
     pub fn lot(&self) -> &GiftLot {
@@ -165,10 +168,31 @@ impl Deadline {
 pub(crate) struct GiftState {
     rows: IndexMap<String, Arc<RetainedGift>>,
     parties: BTreeMap<String, BTreeSet<String>>,
-    lots: BTreeMap<String, String>,
+    lots: BTreeMap<String, BTreeSet<String>>,
     deadlines: BTreeMap<Deadline, BTreeSet<String>>,
     review: BTreeSet<String>,
+    issued: IndexMap<String, Arc<RetainedIssuance>>,
+    issued_by: BTreeMap<String, BTreeSet<String>>,
+    issued_deadlines: BTreeMap<Deadline, BTreeSet<String>>,
 }
+
+/// Holding the authorization reference does not retain its terms or attest to
+/// the counterpart's decision. It exists only until the issuer learns an end
+/// or reaches the original deadline.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct GiftIssuance {
+    id: String,
+    pub(crate) revision: u64,
+    pub(crate) actor: String,
+    pub(crate) target: String,
+    expires_at: f64,
+}
+struct RetainedIssuance {
+    issuance: GiftIssuance,
+    _custody: ResidentReservation,
+}
+
 pub(crate) struct GiftUndo(GiftInverse);
 enum GiftInverse {
     Row {
@@ -180,8 +204,21 @@ enum GiftInverse {
         id: String,
         was_requested: bool,
     },
+    Issuance {
+        id: String,
+        prior: Option<(usize, Arc<RetainedIssuance>)>,
+        has_after: bool,
+    },
 }
 impl GiftUndo {
+    pub(crate) fn saved_change(&self) -> Option<(&str, bool, bool)> {
+        match &self.0 {
+            GiftInverse::Row { id, prior, .. } => Some((id.as_str(), false, prior.is_some())),
+            GiftInverse::Issuance { id, prior, .. } => Some((id.as_str(), true, prior.is_some())),
+            GiftInverse::Review { .. } => None,
+        }
+    }
+
     pub(crate) fn revert(self, state: &mut GiftState) -> Result<(), ExecutionError> {
         match self.0 {
             GiftInverse::Row {
@@ -202,6 +239,17 @@ impl GiftUndo {
                     }
                 }
             }
+            GiftInverse::Issuance { id, prior, has_after } => {
+                if state.issued.contains_key(&id) != has_after {
+                    return Err(ExecutionError::Invariant);
+                }
+                if has_after {
+                    state.remove_issuance(&id);
+                }
+                if let Some((ordinal, prior)) = prior {
+                    state.insert_issuance(ordinal, prior);
+                }
+            }
             GiftInverse::Review { id, was_requested } => {
                 if !state.rows.contains_key(&id) {
                     return Err(ExecutionError::Invariant);
@@ -217,9 +265,19 @@ impl GiftUndo {
     }
 }
 
+/// Current received terms and their private result notices use one installed
+/// item exchange family. Ordinary agreements never enter this channel.
+pub(crate) fn item_agreement_event(event: &str) -> bool {
+    matches!(event, "item-offered" | "item-shown" | "offer-accepted" | "offer-declined"
+        | "offer-withdrawn" | "offer-expired" | "offer-lapsed" | "offer-own-ending" | "offer-unavailable")
+}
+
 impl GiftState {
     pub(crate) fn install(
-        saved: Option<IndexMap<String, GiftOffer>>,
+        mut saved: crate::install::ImportedCollection,
+        saved_present: bool,
+        mut issuances: crate::install::ImportedCollection,
+        issued_present: bool,
         entities: &EntityStore,
         at: f64,
         budget: &ByteBudget,
@@ -231,9 +289,41 @@ impl GiftState {
             lots: BTreeMap::new(),
             deadlines: BTreeMap::new(),
             review: BTreeSet::new(),
+            issued: IndexMap::new(),
+            issued_by: BTreeMap::new(),
+            issued_deadlines: BTreeMap::new(),
         };
-        for (id, offer) in saved.into_iter().flatten() {
-            if id != offer.id
+        fn validate_current_rows(
+            collection: &mut crate::install::ImportedCollection, field: &str, present: bool,
+        ) -> Result<(), InstallError> {
+            if !collection.coverage.complete || collection.coverage.parent_present != present
+                || (!present && !collection.rows.is_empty())
+            {
+                return Err(InstallError::ParentPresence);
+            }
+            collection.rows.sort_unstable_by_key(|row| row.position);
+            let mut previous = None;
+            for row in &collection.rows {
+                crate::install::rows::validate_map_row(
+                    row, "[\"world\"]", field, &row.slot, collection.coverage.next_ordinal,
+                )?;
+                if previous.replace(row.position) == Some(row.position) {
+                    return Err(InstallError::RowPlacement);
+                }
+            }
+            Ok(())
+        }
+        validate_current_rows(&mut saved, "itemOffers", saved_present)?;
+        validate_current_rows(&mut issuances, "issuedItemOffers", issued_present)?;
+        for record in saved.rows {
+            let id = record.slot;
+            let _decode = crate::install::reserve_typed_parse::<GiftOffer>(
+                &record.payload, size_of::<GiftOffer>(), None, budget,
+            )?;
+            let offer: GiftOffer = serde_json::from_str(&record.payload)
+                .map_err(|_| InstallError::CurrentFormat)?;
+            if state.rows.contains_key(&id)
+                || id != offer.id
                 || !offer.valid_shape(at)
                 || offer.expires_at < at
                 || !entities
@@ -242,9 +332,6 @@ impl GiftState {
                 || !entities
                     .get(&offer.recipient_id)
                     .is_some_and(|entity| entity.actor.is_some())
-                || offer
-                    .lots()
-                    .any(|lot| state.lots.contains_key(&lot.item_id))
             {
                 return Err(InstallError::CurrentFormat);
             }
@@ -252,6 +339,32 @@ impl GiftState {
             // A save can fall between a stock change and the next clock step.
             state.review.insert(id);
             state.insert(state.rows.len(), row);
+        }
+        for record in issuances.rows {
+            let id = record.slot;
+            let _decode = crate::install::reserve_typed_parse::<GiftIssuance>(
+                &record.payload, size_of::<GiftIssuance>(), None, budget,
+            )?;
+            let issuance: GiftIssuance = serde_json::from_str(&record.payload)
+                .map_err(|_| InstallError::CurrentFormat)?;
+            if state.issued.contains_key(&id)
+                || id != issuance.id
+                || ![&id, &issuance.actor, &issuance.target].into_iter().all(|id| is_safe_record_id(id))
+                || issuance.actor == issuance.target
+                || !(1..=MAX_SAFE_INTEGER).contains(&issuance.revision)
+                || !issuance.expires_at.is_finite()
+                || issuance.expires_at < at
+                || state.get(&id).is_some_and(|offer| {
+                    offer.revision != issuance.revision
+                        || offer.offerer_id != issuance.actor
+                        || offer.recipient_id != issuance.target
+                        || offer.expires_at != issuance.expires_at
+                })
+            {
+                return Err(InstallError::CurrentFormat);
+            }
+            let row = Self::fund_issuance(issuance, budget).map_err(|_| InstallError::Capacity)?;
+            state.insert_issuance(state.issued.len(), row);
         }
         Ok(state)
     }
@@ -261,7 +374,7 @@ impl GiftState {
         budget: &ByteBudget,
     ) -> Result<(), crate::install::InstallError> {
         use crate::install::InstallError;
-        if self.rows.is_empty() {
+        if self.rows.is_empty() && self.issued.is_empty() {
             return Ok(());
         }
         let policy = definitions
@@ -300,6 +413,9 @@ impl GiftState {
             let mut counterparts = BTreeSet::<&str>::new();
             for id in ids {
                 let offer = self.get(id).ok_or(InstallError::CurrentFormat)?;
+                if offer.lapsed {
+                    continue;
+                }
                 let other = if offer.offerer_id == *actor {
                     outgoing += 1;
                     &offer.recipient_id
@@ -328,7 +444,7 @@ impl GiftState {
             _custody: custody,
         }))
     }
-    fn record_bytes(offer: &GiftOffer) -> Option<usize> {
+    pub(crate) fn record_bytes(offer: &GiftOffer) -> Option<usize> {
         let base = offer
             .id
             .capacity()
@@ -350,7 +466,10 @@ impl GiftState {
                     .capacity()
                     .checked_add(lot.definition_pin.id.capacity())?
                     .checked_add(lot.definition_pin.digest.capacity())?;
-                size.checked_add(text.checked_mul(6)?)?.checked_add(256)
+                size.checked_add(text.checked_mul(6)?)?
+                    .checked_add(offer.id.capacity())?
+                    .checked_add(crate::host::retained_size::tree_node_bound::<String, ()>()?)?
+                    .checked_add(256)
             },
         )
     }
@@ -359,7 +478,7 @@ impl GiftState {
         let offer = &retained.offer;
         let id = offer.id.clone();
         for lot in offer.lots() {
-            self.lots.insert(lot.item_id.clone(), id.clone());
+            self.lots.entry(lot.item_id.clone()).or_default().insert(id.clone());
         }
         for actor in [&offer.offerer_id, &offer.recipient_id] {
             self.parties
@@ -377,7 +496,7 @@ impl GiftState {
         let (ordinal, _, retained) = self.rows.shift_remove_full(id)?;
         let offer = &retained.offer;
         for lot in offer.lots() {
-            self.lots.remove(&lot.item_id);
+            remove_key(&mut self.lots, &lot.item_id, id);
         }
         for actor in [&offer.offerer_id, &offer.recipient_id] {
             remove_key(&mut self.parties, actor, id);
@@ -390,9 +509,7 @@ impl GiftState {
         offer: GiftOffer,
         budget: &ByteBudget,
     ) -> Result<GiftUndo, ExecutionError> {
-        if self.rows.contains_key(&offer.id)
-            || offer.lots().any(|lot| self.lots.contains_key(&lot.item_id))
-        {
+        if self.rows.contains_key(&offer.id) {
             return Err(ExecutionError::Invariant);
         }
         let id = offer.id.clone();
@@ -409,13 +526,6 @@ impl GiftState {
         offer: GiftOffer,
         budget: &ByteBudget,
     ) -> Result<GiftUndo, ExecutionError> {
-        if offer.lots().any(|lot| {
-            self.lots
-                .get(&lot.item_id)
-                .is_some_and(|id| id != &offer.id)
-        }) {
-            return Err(ExecutionError::Invariant);
-        }
         let id = offer.id.clone();
         let prepared = Self::fund(offer, budget)?;
         let prior = self.remove(&id).ok_or(ExecutionError::Invariant)?;
@@ -450,8 +560,10 @@ impl GiftState {
             .flatten()
             .filter_map(|id| self.get(id))
     }
-    pub(crate) fn for_item(&self, item: &str) -> Option<&GiftOffer> {
-        self.lots.get(item).and_then(|id| self.get(id))
+    /// Stable pending offer IDs referencing exactly this lot. The caller
+    /// supplies affected ancestors or descendants when a container changes.
+    pub(crate) fn for_item(&self, item: &str) -> impl Iterator<Item = &str> {
+        self.lots.get(item).into_iter().flatten().map(String::as_str)
     }
     pub(crate) fn review_pending(&self, id: &str) -> bool {
         self.review.contains(id)
@@ -490,9 +602,11 @@ impl GiftState {
     }
 
     pub(crate) fn next_deadline(&self) -> Option<f64> {
-        self.deadlines
-            .first_key_value()
-            .map(|(at, _)| f64::from_bits(at.0))
+        self.deadlines.first_key_value().map(|(at, _)| at)
+            .into_iter()
+            .chain(self.issued_deadlines.first_key_value().map(|(at, _)| at))
+            .min()
+            .map(|at| f64::from_bits(at.0))
     }
     pub(crate) fn next_due(&self, at: f64) -> Option<&Arc<RetainedGift>> {
         let (_, ids) = self.deadlines.range(..=Deadline::new(at)).next()?;
@@ -506,14 +620,83 @@ impl GiftState {
     pub(crate) fn is_empty(&self) -> bool {
         self.rows.is_empty()
     }
-    pub(crate) fn storage_bytes(&self) -> Option<usize> {
-        self.rows.values().try_fold(0usize, |bytes, record| {
-            bytes
-                .checked_add(Self::record_bytes(&record.offer)?)?
-                .checked_add(2048)
+}
+
+impl GiftState {
+    fn issuance_bytes(issuance: &GiftIssuance) -> Option<usize> {
+        issuance.id.len().checked_mul(5)?
+            .checked_add(issuance.actor.len().checked_mul(2)?)?
+            .checked_add(issuance.target.len())?
+            .checked_add(1024)
+    }
+    fn fund_issuance(
+        issuance: GiftIssuance,
+        budget: &ByteBudget,
+    ) -> Result<Arc<RetainedIssuance>, ExecutionError> {
+        let custody = budget.reserve_record(Self::issuance_bytes(&issuance)
+            .ok_or(ExecutionError::Capacity)?)?;
+        Ok(Arc::new(RetainedIssuance { issuance, _custody: custody }))
+    }
+    fn insert_issuance(&mut self, ordinal: usize, row: Arc<RetainedIssuance>) {
+        let issuance = &row.issuance;
+        let id = issuance.id.clone();
+        self.issued_by.entry(issuance.actor.clone()).or_default().insert(id.clone());
+        self.issued_deadlines.entry(Deadline::new(issuance.expires_at)).or_default().insert(id.clone());
+        self.issued.shift_insert(ordinal, id, row);
+    }
+    fn remove_issuance(&mut self, id: &str) -> Option<(usize, Arc<RetainedIssuance>)> {
+        let (ordinal, _, row) = self.issued.shift_remove_full(id)?;
+        remove_key(&mut self.issued_by, &row.issuance.actor, id);
+        remove_key(&mut self.issued_deadlines, &Deadline::new(row.issuance.expires_at), id);
+        Some((ordinal, row))
+    }
+    pub(crate) fn record_issuance(
+        &mut self,
+        offer: &GiftOffer,
+        budget: &ByteBudget,
+    ) -> Result<GiftUndo, ExecutionError> {
+        let bytes = offer.id.len().checked_add(offer.offerer_id.len())
+            .and_then(|n| n.checked_add(offer.recipient_id.len()))
+            .ok_or(ExecutionError::Capacity)?;
+        let _copy = budget.reserve(bytes)?;
+        let row = Self::fund_issuance(GiftIssuance {
+            id: offer.id.clone(), revision: offer.revision, actor: offer.offerer_id.clone(),
+            target: offer.recipient_id.clone(), expires_at: offer.expires_at,
+        }, budget)?;
+        let prior = self.remove_issuance(&offer.id);
+        self.insert_issuance(prior.as_ref().map_or(self.issued.len(), |(ordinal, _)| *ordinal), row);
+        Ok(GiftUndo(GiftInverse::Issuance { id: offer.id.clone(), prior, has_after: true }))
+    }
+    pub(crate) fn forget_issuance(&mut self, id: &str) -> Option<GiftUndo> {
+        Some(GiftUndo(GiftInverse::Issuance {
+            id: id.into(), prior: Some(self.remove_issuance(id)?), has_after: false,
+        }))
+    }
+    pub(crate) fn issued(
+        &self, actor: &str, id: &str, revision: u64, at: f64,
+    ) -> Option<&GiftIssuance> {
+        let issuance = &self.issued.get(id)?.issuance;
+        (issuance.actor == actor && issuance.revision == revision && at < issuance.expires_at)
+            .then_some(issuance)
+    }
+    pub(crate) fn issued_to_actor(&self, actor: &str, at: f64) -> impl Iterator<Item = &GiftIssuance> {
+        self.issued_by.get(actor).into_iter().flatten().filter_map(move |id| {
+            let issuance = &self.issued.get(id)?.issuance;
+            (at < issuance.expires_at).then_some(issuance)
         })
     }
+    pub(crate) fn due_issuance(&self, at: f64) -> Option<&str> {
+        let (_, due) = self.issued_deadlines.range(..=Deadline::new(at)).next()?;
+        due.first().map(String::as_str)
+    }
+    pub(crate) fn has_issuances(&self) -> bool {
+        !self.issued.is_empty()
+    }
+    pub(crate) fn issuance_record(&self, id: &str) -> Option<&GiftIssuance> {
+        self.issued.get(id).map(|record| &record.issuance)
+    }
 }
+
 fn remove_key<K: Ord>(index: &mut BTreeMap<K, BTreeSet<String>>, key: &K, id: &str) {
     if let Some(ids) = index.get_mut(key) {
         ids.remove(id);
@@ -522,19 +705,10 @@ fn remove_key<K: Ord>(index: &mut BTreeMap<K, BTreeSet<String>>, key: &K, id: &s
         }
     }
 }
-impl Serialize for GiftState {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut map = serializer.serialize_map(Some(self.rows.len()))?;
-        for (id, row) in &self.rows {
-            map.serialize_entry(id, &row.offer)?;
-        }
-        map.end()
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum GiftOperation {
+    Show,
     Offer,
     Counter,
     Accept,
@@ -545,6 +719,10 @@ pub enum GiftOperation {
 impl GiftOperation {
     pub fn proposes(self) -> bool {
         matches!(self, Self::Offer | Self::Counter)
+    }
+
+    pub fn ends(self) -> bool {
+        matches!(self, Self::Decline | Self::Withdraw)
     }
 }
 
@@ -572,6 +750,26 @@ pub struct GiftSelection {
         skip_serializing_if = "Option::is_none"
     )]
     pub expected_contents_revision: Option<u64>,
+}
+
+impl GiftSelection {
+    pub(crate) fn matches_disclosure(&self, lot: &GiftLot) -> bool {
+        self.item_id == lot.item_id
+            && self.quantity <= lot.quantity
+            && (!lot.whole || self.quantity == lot.quantity)
+            && self.matches_revisions(lot.revision, lot.placement_revision, lot.contents_revision)
+    }
+
+    pub(crate) fn matches_revisions(
+        &self,
+        revision: u64,
+        placement_revision: u64,
+        contents_revision: Option<u64>,
+    ) -> bool {
+        self.expected_revision == Some(revision)
+            && self.placement_revision == Some(placement_revision)
+            && self.expected_contents_revision == contents_revision
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -609,13 +807,14 @@ impl GiftIntent {
             && self
                 .expected_offer_revision
                 .is_some_and(|revision| revision <= MAX_SAFE_INTEGER);
-        if self.handover_operation.proposes() {
-            let Some((offered, requested)) = self
-                .offered_items
-                .as_ref()
-                .zip(self.requested_items.as_ref())
-            else {
+        if self.handover_operation.proposes() || self.handover_operation == GiftOperation::Show {
+            let Some(offered) = self.offered_items.as_deref() else {
                 return false;
+            };
+            let requested = match (self.handover_operation, self.requested_items.as_deref()) {
+                (GiftOperation::Show, None) => &[],
+                (GiftOperation::Offer | GiftOperation::Counter, Some(requested)) => requested,
+                _ => return false,
             };
             let terms = offered.iter().chain(requested);
             !offered.is_empty()
@@ -624,6 +823,8 @@ impl GiftIntent {
                 && terms.clone().enumerate().all(|(position, item)| {
                     is_safe_record_id(&item.item_id)
                         && (1..=MAX_SAFE_INTEGER).contains(&item.quantity)
+                        && item.expected_revision.is_some()
+                        && item.placement_revision.is_some()
                         && terms
                             .clone()
                             .take(position)
@@ -662,14 +863,40 @@ pub struct ReceivedTradeTerm {
     pub lot: GiftLot,
 }
 
+/// The first ordinal outside the same durable awareness snapshot that
+/// supplied the exact latest terms. The read owner also supplies its bound
+/// for checking the accepted portion after that snapshot.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct TradeAwarenessCut {
+    pub next_ordinal: u64,
+    pub scan_limit: usize,
+}
+
 pub struct TradeEvidence {
     world: String,
     actor: String,
     counterpart: String,
     generation: String,
     privacy_revision: u64,
+    awareness_cut: TradeAwarenessCut,
     terms: Vec<ReceivedTradeTerm>,
     _custody: crate::host::ByteReservation,
+}
+
+pub(crate) struct CurrentTradeEvidence<'a> {
+    captured: &'a TradeEvidence,
+    // A line remains unknown here until a newer disclosure mentions it.
+    newer: Vec<Option<bool>>,
+    _custody: Option<crate::host::ByteReservation>,
+}
+
+impl CurrentTradeEvidence<'_> {
+    pub(crate) fn lot(&self, position: usize, item_id: &str) -> Option<&GiftLot> {
+        if self.newer.get(position) == Some(&Some(false)) {
+            return None;
+        }
+        self.captured.lot(item_id)
+    }
 }
 
 /// A separately funded display for one previously disclosed lot. Preparing a
@@ -690,6 +917,7 @@ impl TradeEvidence {
         counterpart: &str,
         generation: &str,
         privacy_revision: u64,
+        awareness_cut: TradeAwarenessCut,
         terms: Vec<ReceivedTradeTerm>,
         mut custody: crate::host::ByteReservation,
     ) -> Result<Self, crate::host::CapacityError> {
@@ -715,9 +943,45 @@ impl TradeEvidence {
             counterpart,
             generation,
             privacy_revision,
+            awareness_cut,
             terms,
             _custody: custody,
         })
+    }
+
+    /// Join only individually disclosed lines from the same authorized read.
+    /// The command still validates every exact selection against these maxima.
+    pub(crate) fn basket(
+        lines: &[&Self],
+        budget: &crate::host::ByteBudget,
+    ) -> Result<Arc<Self>, crate::host::CapacityError> {
+        use crate::host::CapacityError;
+        let first = *lines.first().ok_or(CapacityError)?;
+        let bytes = lines.iter().try_fold(
+            lines.len().checked_mul(size_of::<ReceivedTradeTerm>()).ok_or(CapacityError)?,
+            |bytes, line| {
+                if line.world != first.world || line.actor != first.actor
+                    || line.counterpart != first.counterpart || line.generation != first.generation
+                    || line.privacy_revision != first.privacy_revision
+                    || line.awareness_cut != first.awareness_cut
+                {
+                    return None;
+                }
+                let [term] = line.terms.as_slice() else { return None };
+                bytes.checked_add(term.source.id.len())?
+                    .checked_add(term.source.revision.len())?
+                    .checked_add(term.lot.heap_bytes()?)
+            },
+        ).ok_or(CapacityError)?;
+        let storage = budget.reserve(bytes)?;
+        let terms = lines.iter().map(|line| ReceivedTradeTerm {
+            source: line.terms[0].source.clone(),
+            lot: line.terms[0].lot.clone(),
+        }).collect();
+        Self::admit(
+            &first.world, &first.actor, &first.counterpart, &first.generation,
+            first.privacy_revision, first.awareness_cut, terms, storage,
+        ).map(Arc::new)
     }
 
     pub(crate) fn counterpart(&self) -> &str {
@@ -746,6 +1010,136 @@ impl TradeEvidence {
                 self.privacy_revision,
                 self.terms.iter().map(|term| &term.source),
             )
+    }
+
+    /// Recheck selected lots against the accepted awareness after their durable
+    /// read. Use only after checking the proof's current scope. Scan the
+    /// actor's bounded suffix once for all lines and decode only addressed
+    /// disclosures from this counterpart. Unknown coverage cannot authorize
+    /// old terms. A current incoming offer supplies its own proof.
+    pub(crate) fn current_disclosures<'a>(
+        &'a self,
+        state: &crate::simulation::SimulationState,
+        requested: &[GiftSelection],
+        budget: &ByteBudget,
+    ) -> Result<Option<CurrentTradeEvidence<'a>>, ExecutionError> {
+        use crate::experience::PersonalSourceKind;
+
+        let mut remaining = requested
+            .iter()
+            .filter(|line| self.lot(&line.item_id).is_some())
+            .count();
+        let mut current = CurrentTradeEvidence {
+            captured: self,
+            newer: Vec::new(),
+            _custody: None,
+        };
+        if remaining == 0 {
+            return Ok(Some(current));
+        }
+        let Some(owner) = state.experience.actor(&self.actor) else {
+            return Ok(None);
+        };
+        let collection = owner.collection(PersonalSourceKind::Awareness)?;
+        let cut = self.awareness_cut;
+        let coverage = collection.coverage();
+        if coverage.next_ordinal < cut.next_ordinal {
+            return Ok(None);
+        }
+        if coverage.next_ordinal == cut.next_ordinal {
+            return Ok(Some(current));
+        }
+
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Account {
+            event_data: Agreement,
+        }
+        #[derive(Deserialize)]
+        struct Agreement {
+            agreement: crate::text::JsText,
+        }
+        // Both current disclosure shapes carry the same oriented offered terms.
+        // Other fields (including the offer lifecycle) remain with their owner.
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Disclosure {
+            family: String,
+            offerer_id: String,
+            recipient_id: String,
+            offered: Vec<GiftLot>,
+        }
+
+        let mut next = coverage.next_ordinal;
+        for (visited, record) in collection.recent_from(cut.next_ordinal).enumerate() {
+            if visited >= cut.scan_limit || (!coverage.complete && record.position() + 1 != next) {
+                return Ok(None);
+            }
+            next = record.position();
+            let header = record.header();
+            let expected_family = match header.event_type.as_deref() {
+                Some("item-shown") => "item-presentation",
+                Some("item-offered") => "item-offer",
+                _ => continue,
+            };
+            if !header.personal_agreement
+                || header.evidence_source_id.as_deref().is_some_and(|id| id != self.counterpart)
+                || header.evidence_target_id.as_deref().is_some_and(|id| id != self.actor)
+                || owner.privacy.revoked(&header.reference.id)
+            {
+                continue;
+            }
+            let _account = parsed_agreement(record.payload(), budget)?;
+            let account: Account = serde_json::from_str(record.payload())
+                .map_err(|_| ExecutionError::Invariant)?;
+            let raw = account.event_data.agreement.as_unicode().ok_or(ExecutionError::Invariant)?;
+            let _body = parsed_agreement(raw, budget)?;
+            let disclosure: Disclosure = serde_json::from_str(raw).map_err(|_| ExecutionError::Invariant)?;
+            if disclosure.family != expected_family
+                || disclosure.offerer_id != self.counterpart
+                || disclosure.recipient_id != self.actor
+            {
+                continue;
+            }
+            for mut lot in disclosure.offered {
+                let Some(position) = requested.iter().position(|line| line.item_id == lot.item_id)
+                else {
+                    continue;
+                };
+                let Some(captured) = self.lot(&lot.item_id) else {
+                    continue;
+                };
+                if current.newer.get(position).is_some_and(Option::is_some) {
+                    continue;
+                }
+                if !lot.valid_shape() {
+                    return Err(ExecutionError::Invariant);
+                }
+                if current.newer.is_empty() {
+                    let bytes = requested.len().checked_mul(size_of::<Option<bool>>())
+                        .ok_or(ExecutionError::Capacity)?;
+                    current._custody = Some(budget.reserve(bytes)?);
+                    current.newer.try_reserve_exact(requested.len())
+                        .map_err(|_| ExecutionError::Capacity)?;
+                    current.newer.resize_with(requested.len(), || None);
+                }
+                // Check the requested amount against the newer maximum. Every
+                // other part of the reviewed lot must still match exactly.
+                let covered = requested[position].matches_disclosure(&lot);
+                lot.quantity = captured.quantity;
+                current.newer[position] = Some(covered && &lot == captured);
+                remaining -= 1;
+            }
+            // Every captured line now has its newest source. Older gaps
+            // cannot supersede terms that were just verified.
+            if remaining == 0 {
+                break;
+            }
+        }
+        if !coverage.complete && remaining != 0 && next != cut.next_ordinal {
+            return Ok(None);
+        }
+        Ok(Some(current))
     }
 
     pub(crate) fn lot(&self, id: &str) -> Option<&GiftLot> {
@@ -777,32 +1171,9 @@ impl<'a> ProposalWindow<'a> {
         let previous = previous.map(|offer| offer.id.as_str());
         let at = state.physical.header.sim_time;
         let outgoing = pending.for_actor(owner).filter(|offer| {
-            offer.expires_at > at && Some(offer.id.as_str()) != previous && offer.offerer_id == owner
+            !offer.lapsed && offer.expires_at > at && Some(offer.id.as_str()) != previous && offer.offerer_id == owner
         }).count();
         Self { pending, owner, previous, at, outgoing_full: outgoing as u64 >= policy.outgoing }
-    }
-
-    /// Check related promises in indexed ancestors and the selected bag's
-    /// children. No other inventory or proposals are visited.
-    pub(crate) fn item_busy(&self, state: &crate::simulation::SimulationState, id: &str) -> bool {
-        let promised = |id: &str| {
-            self.pending
-                .for_item(id)
-                .is_some_and(|offer| Some(offer.id.as_str()) != self.previous)
-        };
-        if self.pending.is_empty() {
-            return false;
-        }
-        let entities = &state.physical.entities;
-        let selected = entities.get(id);
-        let mut parent = selected.and_then(crate::install::inventory_parent);
-        while let Some(id) = parent {
-            if promised(id) {
-                return true;
-            }
-            parent = entities.get(id).and_then(crate::install::inventory_parent);
-        }
-        selected.is_some_and(|item| stock_tree_has(state, item, &mut |child| promised(&child.id)))
     }
 
     pub(crate) fn recipient_problem<'b>(
@@ -811,7 +1182,7 @@ impl<'a> ProposalWindow<'a> {
         policy: &'b crate::install::SocialOfferReadPolicy,
     ) -> Option<(&'static str, &'b crate::text::JsText)> {
         let current = |offer: &&GiftOffer| {
-            offer.expires_at > self.at && Some(offer.id.as_str()) != self.previous
+            !offer.lapsed && offer.expires_at > self.at && Some(offer.id.as_str()) != self.previous
         };
         if self.outgoing_full {
             return Some(("too-many-outgoing", &policy.messages.outgoing));
@@ -862,31 +1233,41 @@ pub(crate) fn usable_lot<'a>(
         .ok()
         .flatten()
         .ok_or(("item-unavailable", copy.own_possessions))?;
-    let definition = transferable_lot(state, actor, entity, quantity)?;
+    let definition = showable_definition(state, entity)?;
+    check_transferable_lot(state, actor, entity, definition, quantity)?;
     Ok((entity, definition))
 }
 
-/// Inspect stock after its caller has already established the owner's exact
-/// accessible ancestry. Does not resolve or grant possession.
-pub(crate) fn transferable_lot<'a>(
+/// Read the exact display definition after the caller proves accessible custody.
+pub(crate) fn showable_definition<'a>(
     state: &'a crate::simulation::SimulationState,
-    actor: &str,
     entity: &'a crate::state::Entity,
-    quantity: u64,
 ) -> Result<&'a crate::install::ItemDefinitionRead, (&'static str, &'a str)> {
     use crate::worlds::base_handover::GIFT_COPY as copy;
-    let id = &entity.id;
     let lot = entity
         .item
         .as_ref()
         .ok_or(("item-unavailable", copy.own_possessions))?;
-    let definition = state
+    state
         .installed
         .retained
         .items
         .get(&lot.definition_pin.id)
         .filter(|definition| definition.pin == lot.definition_pin)
-        .ok_or(("item-unavailable", copy.own_possessions))?;
+        .ok_or(("item-unavailable", copy.own_possessions))
+}
+
+/// Check ordinary transfer after the caller established accessible custody
+/// and its current definition. Container checks may visit their descendants.
+pub(crate) fn check_transferable_lot<'a>(
+    state: &'a crate::simulation::SimulationState,
+    actor: &str,
+    entity: &crate::state::Entity,
+    definition: &crate::install::ItemDefinitionRead,
+    quantity: u64,
+) -> Result<(), (&'static str, &'a str)> {
+    use crate::worlds::base_handover::GIFT_COPY as copy;
+    let lot = entity.item.as_ref().ok_or(("item-unavailable", copy.own_possessions))?;
     if !definition.portable || lot.assembly_claim.is_some() {
         return Err(("not-portable", copy.not_portable));
     }
@@ -897,7 +1278,7 @@ pub(crate) fn transferable_lot<'a>(
         || quantity
             > lot
                 .quantity
-                .saturating_sub(state.physical.holds.quantity(id))
+                .saturating_sub(state.physical.holds.quantity(&entity.id))
     {
         return Err(("quantity", copy.quantity));
     }
@@ -925,7 +1306,7 @@ pub(crate) fn transferable_lot<'a>(
     {
         return Err(("access-granted", copy.access_granted));
     }
-    Ok(definition)
+    Ok(())
 }
 
 pub(crate) fn prepare_trade_lot<'a>(
@@ -933,26 +1314,59 @@ pub(crate) fn prepare_trade_lot<'a>(
     owner: &str,
     selection: &GiftSelection,
 ) -> Result<GiftLot, (&'static str, &'a str)> {
+    prepare_selected_lot(state, owner, selection, false)
+}
+
+/// Showing a lot needs accessible custody and an exact visible portion. It
+/// neither moves the lot nor clears any temporary use or container grant.
+pub(crate) fn prepare_shown_lot<'a>(
+    state: &'a crate::simulation::SimulationState,
+    owner: &str,
+    selection: &GiftSelection,
+) -> Result<GiftLot, (&'static str, &'a str)> {
+    prepare_selected_lot(state, owner, selection, true)
+}
+
+fn prepare_selected_lot<'a>(
+    state: &'a crate::simulation::SimulationState,
+    owner: &str,
+    selection: &GiftSelection,
+    show: bool,
+) -> Result<GiftLot, (&'static str, &'a str)> {
     use crate::worlds::base_handover::GIFT_COPY as copy;
-    let (entity, definition) = usable_lot(state, owner, &selection.item_id, selection.quantity)?;
+    let (entity, definition) = if show {
+        let entity = crate::install::owned_item_ancestry(
+            &state.physical, owner, &selection.item_id, |_| {},
+        )
+        .ok()
+        .flatten()
+        .ok_or(("item-unavailable", copy.own_possessions))?;
+        let lot = entity.item.as_ref().ok_or(("item-unavailable", copy.own_possessions))?;
+        let definition = showable_definition(state, entity)?;
+        if selection.quantity == 0 || selection.quantity > lot.quantity {
+            return Err(("quantity", copy.quantity));
+        }
+        if selection.quantity != lot.quantity
+            && !crate::execution::partitionable_stock(entity, definition)
+        {
+            return Err(("whole-object", copy.whole_object));
+        }
+        (entity, definition)
+    } else {
+        usable_lot(state, owner, &selection.item_id, selection.quantity)?
+    };
     let item = entity
         .item
         .as_ref()
         .ok_or(("item-unavailable", copy.own_possessions))?;
     let revision = placement_revision(entity).ok_or(("item-unavailable", copy.own_possessions))?;
-    let contents_revision = entity
-        .container
-        .as_ref()
-        .map(|_| entity.inventory_revision.unwrap_or_default());
-    if selection
-        .expected_revision
-        .is_some_and(|version| version != item.revision)
-        || selection
-            .placement_revision
-            .is_some_and(|version| version != revision)
-        || selection
-            .expected_contents_revision
-            .is_some_and(|version| Some(version) != contents_revision)
+    let contents_revision = contents_revision(entity);
+    // Internal stock discovery supplies no pins. A reviewed selection checks
+    // the complete placement and container stamp, including absent contents.
+    if (selection.expected_revision.is_some()
+        || selection.placement_revision.is_some()
+        || selection.expected_contents_revision.is_some())
+        && !selection.matches_revisions(item.revision, revision, contents_revision)
     {
         return Err(("stale", copy.review_item));
     }
@@ -979,6 +1393,10 @@ pub(crate) fn placement_revision(entity: &crate::state::Entity) -> Option<u64> {
     }
 }
 
+pub(crate) fn contents_revision(entity: &crate::state::Entity) -> Option<u64> {
+    entity.container.as_ref().map(|_| entity.inventory_revision.unwrap_or_default())
+}
+
 pub(crate) fn trade_lot_current(
     state: &crate::simulation::SimulationState,
     owner: &str,
@@ -986,36 +1404,46 @@ pub(crate) fn trade_lot_current(
     exact: bool,
 ) -> bool {
     usable_lot(state, owner, &lot.item_id, lot.quantity).is_ok_and(|(entity, definition)| {
-        definition.pin == lot.definition_pin
-            && (!exact
-                || entity
-                    .item
-                    .as_ref()
-                    .is_some_and(|item| item.revision == lot.revision)
-                    && placement_revision(entity) == Some(lot.placement_revision))
-            && definition.container_capacity() == lot.capacity
-            && entity
-                .container
-                .as_ref()
-                .map(|_| entity.inventory_revision.unwrap_or_default())
-                == lot.contents_revision
-            && entity.container.as_ref().map(|bag| bag.subtree_revision) == lot.subtree_revision
+        trade_lot_matches(entity, definition, lot, exact)
     })
 }
 
+fn trade_lot_matches(
+    entity: &crate::state::Entity,
+    definition: &crate::install::ItemDefinitionRead,
+    lot: &GiftLot,
+    exact: bool,
+) -> bool {
+    definition.pin == lot.definition_pin
+        && definition.portable
+        && entity.item.as_ref().is_some_and(|item| {
+            item.assembly_claim.is_none() && item.quantity >= lot.quantity
+                && (!exact || item.revision == lot.revision)
+        })
+        && (!exact || placement_revision(entity) == Some(lot.placement_revision))
+        && definition.container_capacity() == lot.capacity
+        && contents_revision(entity) == lot.contents_revision
+        && entity.container.as_ref().map(|bag| bag.subtree_revision) == lot.subtree_revision
+}
+
+/// True stock and work availability. An admission check uses this after a
+/// participant chooses to accept the personally reviewed revision.
 pub(crate) fn trade_offer_current(
     state: &crate::simulation::SimulationState,
     offer: &GiftOffer,
 ) -> bool {
-    let exact = !offer.requested.is_empty();
-    offer
-        .offered
-        .iter()
-        .all(|lot| trade_lot_current(state, &offer.offerer_id, lot, exact))
-        && offer
-            .requested
-            .iter()
-            .all(|lot| trade_lot_current(state, &offer.recipient_id, lot, true))
+    !offer.lapsed && test_offer_lots(offer, |actor, lot, exact| {
+        trade_lot_current(state, actor, lot, exact)
+    })
+}
+
+fn test_offer_lots(
+    offer: &GiftOffer,
+    mut check: impl FnMut(&str, &GiftLot, bool) -> bool,
+) -> bool {
+    offer.offered.iter()
+        .all(|lot| check(&offer.offerer_id, lot, !offer.requested.is_empty()))
+        && offer.requested.iter().all(|lot| check(&offer.recipient_id, lot, true))
 }
 
 /// Ordinary consent can remain pending while a recipient temporarily lacks
@@ -1037,12 +1465,11 @@ pub(crate) fn trade_offer_receivable(
     })
 }
 
-fn gift_able(entity: &crate::state::Entity) -> bool {
+/// A living actor can be addressed for Show without being able to exchange.
+/// The installed observation rules decide whether they receive the disclosure.
+pub(crate) fn handover_contact(entity: &crate::state::Entity) -> bool {
     entity.actively_participates()
-        && entity
-            .actor
-            .as_ref()
-            .is_some_and(|actor| actor.alive && !actor.incapacitated)
+        && entity.actor.as_ref().is_some_and(|actor| actor.alive)
 }
 
 /// Ongoing consent uses actor life and stock custody. A temporary action
@@ -1053,7 +1480,7 @@ pub(crate) fn trade_offer_still_held(
 ) -> bool {
     let able = |id: &str, holder: bool| {
         state.physical.entities.get(id).is_some_and(|entity| {
-            gift_able(entity)
+            entity.actor.as_ref().is_some_and(|body| body.alive)
                 && (!holder
                     || state
                         .installed
@@ -1064,14 +1491,28 @@ pub(crate) fn trade_offer_still_held(
     };
     able(&offer.offerer_id, true)
         && able(&offer.recipient_id, !offer.requested.is_empty())
-        && trade_offer_current(state, offer)
+        && !offer.lapsed
+        && test_offer_lots(offer, |actor, lot, exact| {
+            crate::install::owned_item_ancestry(&state.physical, actor, &lot.item_id, |_| {})
+                .ok()
+                .flatten()
+                .and_then(|entity| {
+                    let item = entity.item.as_ref()?;
+                    let definition = state.installed.retained.items.get(&item.definition_pin.id)?;
+                    Some(trade_lot_matches(entity, definition, lot, exact)
+                        && (item.quantity == lot.quantity
+                            || crate::execution::partitionable_stock(entity, definition)))
+                })
+                .unwrap_or(false)
+        })
 }
 
 pub(crate) fn gift_participant(
     state: &crate::simulation::SimulationState,
     entity: &crate::state::Entity,
 ) -> Result<bool, ExecutionError> {
-    Ok(gift_able(entity)
+    Ok(handover_contact(entity)
+        && entity.actor.as_ref().is_some_and(|actor| !actor.incapacitated)
         && state
             .installed
             .retained
@@ -1083,11 +1524,41 @@ pub(crate) fn gift_participant(
             .capability_blocked(Some(entity), "actions")?)
 }
 
+/// An optional estimate authored with an item definition. It is presentation
+/// data. The consent owner never consults it when preparing or moving stock.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TradeUnitValue {
+    pub unit: String,
+    pub amount: f64,
+}
+
+impl TradeUnitValue {
+    pub fn valid(&self) -> bool {
+        is_safe_record_id(&self.unit) && self.amount.is_finite()
+            && (0.0..=MAX_SAFE_INTEGER as f64).contains(&self.amount)
+    }
+}
+
+crate::host::retained_size::heap_record!(TradeUnitValue { unit });
+
+/// Display text supplied by the installed offer family for choosing a recipient.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TradeRecipientCopy {
+    pub recipient_location: &'static str,
+    pub recipient_unavailable: &'static str,
+    pub recipient_source_changed: &'static str,
+    pub recipient_page_changed: &'static str,
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GiftDescription {
     pub name: crate::text::JsText,
     pub description: crate::text::JsText,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unit_value: Option<TradeUnitValue>,
 }
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -1095,6 +1566,22 @@ pub struct GiftDescriptions {
     pub offered: Vec<GiftDescription>,
     pub requested: Vec<GiftDescription>,
 }
+/// Completion keeps the original offer lines beside the resulting object
+/// identities in that same order, including new IDs from splits or merges.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GiftSettlementRef<'a> {
+    pub(crate) operation: &'a str,
+    pub(crate) items: &'a [String],
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GiftSettlement {
+    operation: String,
+    items: Vec<String>,
+}
+
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GiftDisclosure {
@@ -1105,22 +1592,22 @@ pub struct GiftDisclosure {
     pub status: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    settlement: Option<GiftSettlement>,
 }
 
-/// The item consent writer owns these events; other personal agreements still
-/// need their own semantic reader before an NPC can use their terms.
-pub(crate) fn item_agreement_event(kind: &str) -> bool {
-    matches!(
-        kind,
-        "item-offered"
-            | "offer-accepted"
-            | "offer-declined"
-            | "offer-withdrawn"
-            | "offer-own-ending"
-            | "offer-expired"
-            | "offer-lapsed"
-    )
+/// The presentation shares the item-disclosure storage query with offers.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GiftPresentation {
+    pub(crate) id: String,
+    pub(crate) offerer_id: String,
+    pub(crate) recipient_id: String,
+    pub(crate) offered: Vec<GiftLot>,
+    pub(crate) created_at: f64,
 }
+
+
 
 struct ReceivedGift {
     disclosure: GiftDisclosure,
@@ -1139,6 +1626,7 @@ impl ReceivedGift {
 #[derive(Clone)]
 pub(crate) struct GiftSource {
     pub offerer: String,
+    recipient: String,
     pub id: String,
     pub revision: u64,
     reference: crate::experience::PersonalSourceRef,
@@ -1146,6 +1634,7 @@ pub(crate) struct GiftSource {
 
 crate::host::retained_size::heap_record!(GiftSource {
     offerer,
+    recipient,
     id,
     reference
 });
@@ -1156,52 +1645,88 @@ crate::host::retained_size::heap_record!(GiftSource {
 pub(crate) enum NpcHandover {
     Reply {
         source: GiftSource,
-        accept: bool,
+        operation: GiftOperation,
     },
     Offer {
+        recipient: String,
+        lot: GiftLot,
+    },
+    Show {
         recipient: String,
         lot: GiftLot,
     },
     Counter {
         terms: Arc<CounterTerms>,
         lot: GiftLot,
+        evidence: Option<Arc<TradeEvidence>>,
     },
     Exchange {
         evidence: Arc<TradeEvidence>,
         lot: GiftLot,
+    },
+    Basket {
+        evidence: Arc<TradeEvidence>,
+        offered: Vec<GiftLot>,
+        requested: Vec<GiftSelection>,
     },
 }
 
 impl NpcHandover {
     pub(crate) fn target(&self) -> &str {
         match self {
+            Self::Reply { source, operation: GiftOperation::Withdraw } => &source.recipient,
             Self::Reply { source, .. } => &source.offerer,
-            Self::Offer { recipient, .. } => recipient,
+            Self::Offer { recipient, .. } | Self::Show { recipient, .. } => recipient,
             Self::Counter { terms, .. } => &terms.counterpart,
-            Self::Exchange { evidence, .. } => evidence.counterpart(),
+            Self::Exchange { evidence, .. } | Self::Basket { evidence, .. } => evidence.counterpart(),
         }
+    }
+
+    pub(crate) fn is_basket(&self) -> bool {
+        matches!(self, Self::Basket { .. })
+    }
+
+    pub(crate) fn requires_current_contact(&self) -> bool {
+        !matches!(self, Self::Reply { operation, .. } if operation.ends())
     }
 
     pub(crate) fn source(&self) -> Option<&GiftSource> {
         match self {
             Self::Reply { source, .. } => Some(source),
-            Self::Offer { .. } | Self::Exchange { .. } => None,
+            Self::Offer { .. } | Self::Show { .. } | Self::Exchange { .. } | Self::Basket { .. } => None,
             Self::Counter { terms, .. } => Some(&terms.source),
         }
     }
 
     pub(crate) fn trade_evidence(&self) -> Option<&Arc<TradeEvidence>> {
-        if let Self::Exchange { evidence, .. } = self {
-            Some(evidence)
-        } else {
-            None
+        match self {
+            Self::Exchange { evidence, .. } | Self::Basket { evidence, .. } => Some(evidence),
+            Self::Counter { evidence, .. } => evidence.as_ref(),
+            _ => None,
         }
     }
 
-    pub(crate) fn offered_lot(&self) -> Option<&GiftLot> {
+    /// An already sent proposal echoes someone else's goods. Continuing its
+    /// terms needs the independent source, unlike countering a received offer.
+    pub(crate) fn unproven_counter(&self) -> Option<&CounterTerms> {
         match self {
-            Self::Reply { .. } => None,
-            Self::Offer { lot, .. } | Self::Counter { lot, .. } | Self::Exchange { lot, .. } => Some(lot),
+            Self::Counter {
+                terms,
+                evidence: None,
+                ..
+            } if terms.counterpart != terms.source.offerer && !terms.requested.is_empty() => {
+                Some(terms)
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn offered_lots(&self) -> &[GiftLot] {
+        match self {
+            Self::Reply { .. } => &[],
+            Self::Offer { lot, .. } | Self::Show { lot, .. } |
+            Self::Counter { lot, .. } | Self::Exchange { lot, .. } => std::slice::from_ref(lot),
+            Self::Basket { offered, .. } => offered,
         }
     }
 }
@@ -1210,11 +1735,15 @@ impl HeapBytes for NpcHandover {
     fn heap_bytes(&self) -> Option<usize> {
         match self {
             Self::Reply { source, .. } => source.heap_bytes(),
-            Self::Offer { recipient, lot } => {
+            Self::Offer { recipient, lot } | Self::Show { recipient, lot } => {
                 recipient.heap_bytes()?.checked_add(lot.heap_bytes()?)
             }
             // The shared prior terms carry their own reservation.
             Self::Counter { lot, .. } | Self::Exchange { lot, .. } => lot.heap_bytes(),
+            Self::Basket { offered, requested, .. } => offered.heap_bytes()?.checked_add(
+                requested.iter().try_fold(requested.capacity().checked_mul(size_of::<GiftSelection>())?, |bytes, lot|
+                    bytes.checked_add(lot.item_id.capacity()))?,
+            ),
         }
     }
 }
@@ -1362,7 +1891,7 @@ impl ReceivedGifts {
                 .privacy;
             for record in collection.records() {
                 let header = record.header();
-                if !header.agreement_body
+                if !header.personal_agreement
                     || header
                         .event_id
                         .as_ref()
@@ -1370,35 +1899,11 @@ impl ReceivedGifts {
                 {
                     continue;
                 }
-                if !header.personal_agreement {
-                    if header
-                        .event_type
-                        .as_deref()
-                        .is_some_and(|kind| state.installed.account_law().agreement_event(kind))
-                    {
-                        return Err(ExecutionError::UnsupportedFamily);
-                    }
-                    continue;
-                }
-                // The stand-alone travel projection owns this authored
-                // notice family. Gift terms still require the original
-                // separately admitted item agreement below.
-                if state.installed.travel
-                    && header.event_type.as_deref()
-                        == Some(
-                            state
-                                .installed
-                                .ordinary_actions
-                                .value()
-                                .travel
-                                .event_type
-                                .as_str(),
-                        )
-                {
-                    continue;
-                }
                 // The account's original received record is the authority.
                 // The hot world event and pending consent map grant no reads.
+                if header.event_type.as_deref() == Some("item-shown") {
+                    continue;
+                }
                 let payload = parsed_agreement(record.payload(), budget)?;
                 let Ok(body) = serde_json::from_str::<Body>(record.payload()) else {
                     return Err(ExecutionError::Invariant);
@@ -1417,6 +1922,14 @@ impl ReceivedGifts {
                     || !gift.offer.valid_shape(header.at)
                     || gift.descriptions.offered.len() != gift.offer.offered.len()
                     || gift.descriptions.requested.len() != gift.offer.requested.len()
+                    || gift.descriptions.offered.iter().chain(&gift.descriptions.requested)
+                        .any(|description| description.unit_value.as_ref().is_some_and(|value| !value.valid()))
+                    || gift.settlement.as_ref().is_some_and(|settled| {
+                        gift.cause.as_deref() != Some("offer-accepted")
+                            || !is_safe_record_id(&settled.operation)
+                            || settled.items.len() != gift.offer.lots().count()
+                            || settled.items.iter().any(|id| !is_safe_record_id(id))
+                    })
                 {
                     return Err(ExecutionError::UnsupportedFamily);
                 }
@@ -1430,6 +1943,11 @@ impl ReceivedGifts {
                     "ended" => false,
                     _ => return Err(ExecutionError::Invariant),
                 };
+                if pending.get(&gift.offer.id).is_some_and(|known: &ReceivedGift| {
+                    known.disclosure.offer.revision > gift.offer.revision
+                }) {
+                    continue;
+                }
                 if state_matches {
                     let gift = ReceivedGift { disclosure: gift, original: Arc::clone(record) };
                     retained.resize(gift.body_bytes().ok_or(ExecutionError::Capacity)?)?;
@@ -1528,16 +2046,143 @@ impl ReceivedGifts {
         })
     }
 
-    /// The ordinary NPC menu grants replies only to the actual recipient.
-    /// It never consults private physical consent state.
-    pub(crate) fn npc_incoming<'a>(
-        &'a self,
-        actor: &'a str,
-    ) -> impl Iterator<Item = (&'a GiftDisclosure, &'a crate::experience::PersonalSourceRef)> {
-        self.pending.values().filter_map(move |record| {
-            let gift = &record.disclosure;
-            (gift.offer.recipient_id == actor).then_some((gift, &record.original.header().reference))
+    /// The ordinary NPC menu offers endings only for acquired terms.
+    pub(crate) fn npc_known(
+        &self,
+    ) -> impl Iterator<Item = (&GiftDisclosure, &crate::experience::PersonalSourceRef)> {
+        self.pending.values().map(|record| {
+            (&record.disclosure, &record.original.header().reference)
         })
+    }
+
+}
+
+#[derive(Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerTradeOffer {
+    id: String,
+    revision: u64,
+    incoming: bool,
+    expires_at: f64,
+    give: Vec<crate::text::JsText>,
+    receive: Vec<crate::text::JsText>,
+    command: PlayerTradeEnding,
+}
+
+#[derive(Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct PlayerTradeEnding {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    handover_operation: GiftOperation,
+    offer_id: String,
+    expected_offer_revision: u64,
+}
+
+pub struct CapturedTradeOffers {
+    pub offers: Vec<PlayerTradeOffer>,
+    references: Vec<crate::experience::PersonalSourceRef>,
+    privacy_revision: u64,
+    _storage: crate::host::ByteReservation,
+}
+
+impl CapturedTradeOffers {
+    pub(crate) fn permitted(
+        &self,
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        generation: &str,
+    ) -> bool {
+        self.offers.is_empty() || (self.offers.iter()
+            .all(|offer| offer.expires_at > state.physical.header.sim_time)
+            && state.experience.personal_references_current(
+                generation, actor, self.privacy_revision, self.references.iter(),
+            ))
+    }
+}
+
+impl ReceivedGifts {
+    pub(crate) fn capture_player_offers(
+        &self,
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        budget: &ByteBudget,
+    ) -> Result<Option<Arc<CapturedTradeOffers>>, ExecutionError> {
+        let anonymous = || state.physical.gifts.issued_to_actor(actor, state.physical.header.sim_time)
+            .filter(|issued| !self.contains_revision(&issued.id, issued.revision));
+        if self.pending.is_empty() && anonymous().next().is_none() {
+            return Ok(None);
+        }
+        let privacy_revision = state.experience.actor(actor).map_or(0, |actor| actor.privacy.revision());
+        let bytes = self.pending.values().try_fold(size_of::<CapturedTradeOffers>(), |bytes, record| {
+            let gift = &record.disclosure;
+            bytes.checked_add(size_of::<PlayerTradeOffer>())?
+                .checked_add(size_of::<crate::experience::PersonalSourceRef>())?
+                .checked_add(record.original.header().reference.heap_bytes()?)?
+                .checked_add(gift.offer.id.len().checked_mul(2)?)?
+                .checked_add(gift.descriptions.offered.iter().chain(&gift.descriptions.requested)
+                    .try_fold(0usize, |bytes, term| {
+                        bytes.checked_add(4 * 32 + size_of::<crate::text::JsText>())?
+                            .checked_add(term.name.storage_bytes())
+                    })?)
+        }).ok_or(ExecutionError::Capacity)?;
+        let (bytes, count) = anonymous().try_fold((bytes, self.pending.len()), |(bytes, count), row| {
+            Some((bytes.checked_add(size_of::<PlayerTradeOffer>())?
+                .checked_add(2 * row.id.len())?, count.checked_add(1)?))
+        }).ok_or(ExecutionError::Capacity)?;
+        let storage = budget.reserve(bytes)?;
+        let mut offers = Vec::with_capacity(count);
+        let mut references = Vec::with_capacity(self.pending.len());
+        let lines = |lots: &[GiftLot], descriptions: &[GiftDescription]| {
+            lots.iter().zip(descriptions).map(|(lot, description)| {
+                let mut display = crate::text::JsText::from(lot.quantity.to_string());
+                display.push_str(" ");
+                display.push_text(&description.name);
+                display
+            }).collect()
+        };
+        for record in self.pending.values() {
+            let gift = &record.disclosure;
+            let offer = &gift.offer;
+            let incoming = actor == offer.recipient_id;
+            let offered = lines(&offer.offered, &gift.descriptions.offered);
+            let requested = lines(&offer.requested, &gift.descriptions.requested);
+            let (give, receive) = if incoming { (requested, offered) } else { (offered, requested) };
+            offers.push(PlayerTradeOffer {
+                id: offer.id.clone(),
+                revision: offer.revision,
+                incoming,
+                expires_at: offer.expires_at,
+                give,
+                receive,
+                command: PlayerTradeEnding {
+                    kind: "handover",
+                    handover_operation: if incoming { GiftOperation::Decline } else { GiftOperation::Withdraw },
+                    offer_id: offer.id.clone(),
+                    expected_offer_revision: offer.revision,
+                },
+            });
+            references.push(record.original.header().reference.clone());
+        }
+        for issued in anonymous() {
+            offers.push(PlayerTradeOffer {
+                id: issued.id.clone(),
+                revision: issued.revision,
+                incoming: false,
+                expires_at: issued.expires_at,
+                give: Vec::new(),
+                receive: Vec::new(),
+                command: PlayerTradeEnding {
+                    kind: "handover",
+                    handover_operation: GiftOperation::Withdraw,
+                    offer_id: issued.id.clone(),
+                    expected_offer_revision: issued.revision,
+                },
+            });
+        }
+        Ok(Some(Arc::new(CapturedTradeOffers {
+            offers, references, privacy_revision, _storage: storage,
+        })))
     }
 }
 
@@ -1552,11 +2197,13 @@ impl GiftSource {
             .heap_bytes()
             .and_then(|n| n.checked_add(gift.offer.id.len()))
             .and_then(|n| n.checked_add(gift.offer.offerer_id.len()))
+            .and_then(|n| n.checked_add(gift.offer.recipient_id.len()))
             .ok_or(ExecutionError::Capacity)?;
         let custody = budget.reserve(bytes)?;
         Ok((
             Self {
                 offerer: gift.offer.offerer_id.clone(),
+                recipient: gift.offer.recipient_id.clone(),
                 id: gift.offer.id.clone(),
                 revision: gift.offer.revision,
                 reference: reference.clone(),
@@ -1589,6 +2236,9 @@ impl GiftDisclosure {
             .checked_add(self.family.capacity())?
             .checked_add(self.status.capacity())?
             .checked_add(self.cause.heap_bytes()?)?
+            .checked_add(self.settlement.as_ref().map_or(Some(0), |settlement| {
+                settlement.operation.heap_bytes()?.checked_add(settlement.items.heap_bytes()?)
+            })?)?
             .checked_add(gift.id.capacity().checked_mul(2)?)?
             .checked_add(gift.offerer_id.capacity())?
             .checked_add(gift.recipient_id.capacity())?
@@ -1607,7 +2257,8 @@ impl GiftDisclosure {
             .try_fold(lot_bytes, |bytes, description| {
                 bytes
                     .checked_add(description.name.heap_bytes()?)?
-                    .checked_add(description.description.heap_bytes()?)
+                    .checked_add(description.description.heap_bytes()?)?
+                    .checked_add(description.unit_value.heap_bytes()?)
             })
     }
 }
@@ -1623,7 +2274,21 @@ pub struct GiftHead {
 pub struct GiftRead<'a> {
     pub counterpart: crate::capture::PlayerObservedBody<'a>,
     pub owned: &'a [GiftReadLot<'a>],
+    pub reviewed_owned: &'a [GiftReadLot<'a>],
     pub offers: &'a [GiftReadOffer<'a>],
+    pub labels: &'a serde_json::value::RawValue,
+    pub(crate) copy: &'a crate::worlds::base_handover::GiftCopy,
+}
+
+impl GiftRead<'_> {
+    pub fn reply_label(&self, operation: GiftOperation) -> Option<&str> {
+        match operation {
+            GiftOperation::Accept => Some(self.copy.accept),
+            GiftOperation::Decline => Some(self.copy.decline),
+            GiftOperation::Withdraw => Some(self.copy.withdraw),
+            _ => None,
+        }
+    }
 }
 
 pub struct GiftReadOffer<'a> {
@@ -1631,9 +2296,11 @@ pub struct GiftReadOffer<'a> {
     pub can_accept: bool,
 }
 
+#[derive(Clone, Copy)]
 pub struct GiftReadLot<'a> {
     pub item: crate::install::OwnedItem<'a>,
     pub description: Option<&'a crate::text::JsText>,
+    pub transfer_quantity: u64,
     pub whole: bool,
     pub contents_revision: Option<u64>,
 }

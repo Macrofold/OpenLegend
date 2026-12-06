@@ -80,10 +80,6 @@ pub struct ActivityChoiceHost {
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub own_supply_request: Option<String>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
-    pub travel_request: Option<String>,
-    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
-    pub combat_request: Option<String>,
-    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub hands: Option<ActivityHandsChoice>,
     pub maximum_visible: usize,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
@@ -96,7 +92,6 @@ pub struct ActivityChoiceHost {
 pub enum ActivityChoiceKind {
     Installed,
     Camp,
-    Outings,
     Work,
     Reservoir,
 }
@@ -136,82 +131,8 @@ impl ActivityChoicePolicy {
     pub(crate) fn person_label(&self, name: &crate::state::Named) -> ActivityChoiceLabel {
         ActivityChoiceLabel::Person { name: name.clone() }
     }
-
-    pub(crate) fn recipient_eligible(
-        &self,
-        installed: &crate::simulation::InstalledWorld,
-        other: &crate::state::Entity,
-    ) -> Result<bool, crate::execution::ExecutionError> {
-        activity_recipient_eligible(installed, other)
-    }
-
-    pub(crate) fn opponent_permitted(
-        &self,
-        installed: &crate::simulation::InstalledWorld,
-        observer: &crate::state::Entity,
-        other: &crate::state::Entity,
-    ) -> bool {
-        activity_opponent_permitted(installed, observer, other)
-    }
 }
 
-pub(crate) fn activity_recipient_eligible(
-    installed: &crate::simulation::InstalledWorld,
-    other: &crate::state::Entity,
-) -> Result<bool, crate::execution::ExecutionError> {
-    let Some(body) = other.actor.as_ref() else {
-        return Ok(false);
-    };
-    Ok(body.alive
-        && other.has_memory()
-        && !body.incapacitated
-        && other.actively_participates()
-        && !body
-            .participation
-            .as_ref()
-            .is_some_and(|state| state.phase == "exiting")
-        && !installed
-            .capabilities
-            .capability_blocked(Some(other), "actions")?
-        && !installed
-            .capabilities
-            .capability_blocked(Some(other), "locomotion")?)
-}
-pub(crate) fn activity_opponent_permitted(
-    installed: &crate::simulation::InstalledWorld,
-    observer: &crate::state::Entity,
-    other: &crate::state::Entity,
-) -> bool {
-    let Some(source) = observer
-        .actor
-        .as_ref()
-        .filter(|actor| actor.alive && !actor.incapacitated && observer.actively_participates())
-    else {
-        return false;
-    };
-    let Some(target) = other
-        .actor
-        .as_ref()
-        .filter(|actor| actor.alive && other.actively_participates() && other.id != observer.id)
-    else {
-        return false;
-    };
-    installed
-        .body_policy
-        .as_ref()
-        .and_then(|policy| policy.value().combat.as_ref())
-        .is_some_and(|policy| {
-            let targets = match source.controller.as_str() {
-                "player" => Some(&policy.targets.player),
-                "npc" => Some(&policy.targets.npc),
-                "native" => Some(&policy.targets.native),
-                _ => None,
-            };
-            targets.is_some_and(|targets| targets.contains(&target.controller))
-                && (source.controller != "player"
-                    || policy.human_issued_targets.contains(&target.controller))
-        })
-}
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HuntingOfferRules {

@@ -1,10 +1,12 @@
 # First-playable shared integration
 
-| Status      | Current progress                                                                                                                                                    | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The complete Main and natural food/tool/camp journeys are delivered; remaining combined checks, performance, independent behavior and human acceptance remain open. | 2026-10-25   |
+| Status      | Current progress                                                                                                   | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
+| In progress | Earlier Main journeys have evidence, with revised cooperation, integration, performance and human acceptance open. | 2026-12-03   |
 
 [Feature specification](../projects/first-playable-world-feature-spec.md) · [Technical design](../projects/first-playable-world-tech-design.md) · [Layout](../worlds/base/first-playable-layout.md) · [Limits](../limits/first-playable-world.md). [FPV](first-playable-validation.md) remains the sole whole-experience/participant-evidence coordinator. This tracker owns only shared integration work; SV, SH, CP, RW, CTR, SPK and the integrated [SA specialist owners](stealth-awareness.md) keep their detailed tasks/status.
+
+- [ ] Integrate [AG14 and CP](../technical/goals-and-intentions/README.md) with SH in ordinary Main. Keep all cast, stock and practical opportunities. Verify the opening needs no social grant for embodied construction, preserves reviewed exposure and supports independent plans and exact handover through restart. Use FPV for whole-game acceptance.
 
 Follow the [single-AI sequence and shared-change checks](../projects/first-playable-world-tech-design.md#implementation-order-and-independent-task-boundaries): combat, speech, then FPW foundations/survival, camps, cooperation, roaming and complete Main. CTR/SPK implementation is part of that assignment, not an external prerequisite or separate merge.
 

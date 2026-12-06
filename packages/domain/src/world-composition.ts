@@ -6,13 +6,6 @@ import {
 import { BASE_HANDOVER } from './worlds/base/handover.js';
 import { BASE_SIMULATION_TIME_RULES } from './worlds/base/time.js';
 import { baseOutwardActivity, changedOutwardNotice } from './worlds/base/senses.js';
-import {
-  recognizePromise,
-  describePromise,
-  allowsCommitmentCompletion,
-  BASE_PROMISE_RULES,
-  nativePromiseDefinitions,
-} from './worlds/base/promises.js';
 import { BASE_WORK_ACTIVITY_HOST } from './worlds/base/work-activity.js';
 import { BASE_MEAL_ACTIVITY_HOST } from './worlds/base/meal-activity.js';
 import {
@@ -65,13 +58,11 @@ import {
   baseActivityChoiceLabel,
   type BaseActivityChoiceLabel,
 } from './worlds/base/activity-choice-format.js';
-import { BASE_OUTING, BASE_COMBAT_HELP } from './worlds/base/outing-policy.js';
 import type { RecipeFamilyDescriptor } from './invention-families.js';
 import { BASE_CANOPY_ACTIVITY_HOST } from './worlds/base/canopies.js';
 import { BASE_FIRE_ACTIVITY_HOST } from './worlds/base/fire-activity.js';
 import { BASE_FIRE_CARE } from './worlds/base/fire-rules.js';
 import { BASE_CAMP_ACTIVITY_HOST } from './worlds/base/camp-activity.js';
-import { BASE_OUTING_HOST } from './worlds/base/outing.js';
 import {
   BASE_HEARTH_ACTIVITY_HOST,
   BASE_HEARTH_PLACEMENT_LABEL,
@@ -172,13 +163,6 @@ export function selectedAccountAfterRelease(world: WorldState, input: AccountRec
   selectedCreationProfileForWorld(world);
   return baseAccountAfterRelease(input);
 }
-export function selectedAgreementEvent(
-  world: Pick<WorldState, 'profile'>,
-  eventType: string,
-): boolean {
-  selectedCreationProfileForWorld(world);
-  return BASE_ACCOUNT_RULES.agreementEvents.includes(eventType);
-}
 export function selectedActivityResultMetadata(
   world: WorldState,
   actorId: string,
@@ -215,7 +199,9 @@ export function selectedResponseExpressions(
   return {
     expressionVerbs: choices.map((choice) => choice.id),
     expressionGuidance: choices.length
-      ? [rules.guidance, ...choices.map((choice) => choice.id + ' — ' + choice.description)].join('\n')
+      ? [rules.guidance, ...choices.map((choice) => choice.id + ' — ' + choice.description)].join(
+          '\n',
+        )
       : rules.unsupportedGuidance,
   };
 }
@@ -497,7 +483,6 @@ export function trustedActivityHosts(): readonly ActivityHostDescriptor[] {
     BASE_MEAL_ACTIVITY_HOST,
     BASE_WORK_ACTIVITY_HOST,
     BASE_CAMP_ACTIVITY_HOST,
-    BASE_OUTING_HOST,
     BASE_CANOPY_ACTIVITY_HOST,
   ]);
 }
@@ -566,10 +551,6 @@ export function selectedNativeLawDefinitions(
       ),
     },
     ordinaryActions: BASE_ORDINARY_ACTION_RULES,
-    travelHost:
-      activityHostForCommand(world, 'outing') === BASE_OUTING_HOST
-        ? activityHostPin(BASE_OUTING_HOST)
-        : null,
     hearthPlacement:
       activityHostForCommand(world, 'place-hearth') === BASE_HEARTH_ACTIVITY_HOST
         ? {
@@ -584,7 +565,6 @@ export function selectedNativeLawDefinitions(
         : null,
     observationRules: BASE_OBSERVATION_RULES,
     eventAppraisalRules: BASE_EVENT_APPRAISAL_RULES,
-    promises: { ...BASE_PROMISE_RULES, definitions: nativePromiseDefinitions(world) },
     eventDisclosure: BASE_EVENT_DISCLOSURE_DATA,
     detectionSupport: selectedDetectionSupportPolicy(world),
     preparedResponses: BASE_THREAT_RESPONSE_PROFILE,
@@ -597,78 +577,82 @@ export function selectedNativeLawDefinitions(
  * immutable installed world data, never a per-response permission callback. */
 interface NativeActivityChoiceHost {
   pin: DefinitionPin;
-  kind: 'camp' | 'outings' | 'work' | 'reservoir' | 'installed';
+  kind: 'camp' | 'work' | 'reservoir' | 'installed';
   ownSupplyRequest: string | null;
-  travelRequest: string | null;
-  combatRequest: string | null;
   hands: { requestId: string; label: string } | null;
   maximumVisible: number;
   visibleWarning: string | null;
   ownLabel: string | null;
 }
 function nativeActivityRequests(world: ActivityRequestDefinitionScope) {
-  const installedRequests: {host: DefinitionPin; id: string; commands: readonly Command['type'][]; fields: ActivityRequestDescriptor['fields']}[] = [];
-  const activityChoices = world.moduleManifest.activityHosts.flatMap<NativeActivityChoiceHost>((pin) => {
-    const host = trustedActivityHost(pin);
-    if (!host) throw new Error('The selected native activity host is unavailable.');
-    const supported = new Set<string>();
-    for (const request of activityHostRequests(world, host)) {
-      if (request.requires?.some(command => !nativeCommandSupported(world, command))) continue;
-      supported.add(request.id);
-      installedRequests.push({host: pin, id: request.id, commands: request.requires ?? host.definition.commands, fields: request.fields});
-    }
-    if (!host.requestChoices || !supported.size) return [];
-    const common = {
-      pin,
-      ownSupplyRequest: null,
-      travelRequest: null,
-      combatRequest: null,
-      hands: null,
-      maximumVisible: 32,
-      visibleWarning: null,
-      ownLabel: null,
-    };
-    if (host === BASE_CAMP_ACTIVITY_HOST) {
-      const id = host.definition.requests?.[1]?.id;
-      if (!id) throw new Error('The selected camp supply request is unavailable.');
-      return [
-        {
-          ...common,
-          kind: 'camp' as const,
-          ownSupplyRequest: supported.has(id) ? id : null,
-          ...BASE_CAMP_CHOICE_READ,
-        },
-      ];
-    }
-    if (host === BASE_OUTING_HOST)
-      return [
-        {
-          ...common,
-          kind: 'outings' as const,
-          travelRequest: supported.has(BASE_OUTING.family) ? BASE_OUTING.family : null,
-          combatRequest: supported.has(BASE_COMBAT_HELP.family) ? BASE_COMBAT_HELP.family : null,
-        },
-      ];
-    if (host === BASE_WORK_ACTIVITY_HOST) {
-      const work = world.workBatchPolicy,
-        id = work?.presentation?.gather.id;
-      return [
-        {
-          ...common,
-          kind: 'work' as const,
-          hands: work && id && supported.has(id) ? { requestId: id, label: work.handsLabel } : null,
-        },
-      ];
-    }
-    if (host === RESERVOIR_ACTIVITY_HOST)
-      return [
-        { ...common, kind: 'reservoir' as const, visibleWarning: RESERVOIR_CHOICE_VISIBLE_WARNING },
-      ];
-    // Ordinary forms bind their own role fields. The other kinds supply supplemental choices.
-    if (host.requestRoleEntityIds) return [{ ...common, kind: 'installed' }];
-    throw new Error(`Native choice discovery is missing for ${pin.id}.`);
-  });
-  return {installedRequests, activityChoices};
+  const installedRequests: {
+    host: DefinitionPin;
+    id: string;
+    commands: readonly Command['type'][];
+    fields: ActivityRequestDescriptor['fields'];
+  }[] = [];
+  const activityChoices = world.moduleManifest.activityHosts.flatMap<NativeActivityChoiceHost>(
+    (pin) => {
+      const host = trustedActivityHost(pin);
+      if (!host) throw new Error('The selected native activity host is unavailable.');
+      const supported = new Set<string>();
+      for (const request of activityHostRequests(world, host)) {
+        if (request.requires?.some((command) => !nativeCommandSupported(world, command))) continue;
+        supported.add(request.id);
+        installedRequests.push({
+          host: pin,
+          id: request.id,
+          commands: request.requires ?? host.definition.commands,
+          fields: request.fields,
+        });
+      }
+      if (!host.requestChoices || !supported.size) return [];
+      const common = {
+        pin,
+        ownSupplyRequest: null,
+        hands: null,
+        maximumVisible: 32,
+        visibleWarning: null,
+        ownLabel: null,
+      };
+      if (host === BASE_CAMP_ACTIVITY_HOST) {
+        const id = host.definition.requests?.[1]?.id;
+        if (!id) throw new Error('The selected camp supply request is unavailable.');
+        return [
+          {
+            ...common,
+            kind: 'camp' as const,
+            ownSupplyRequest: supported.has(id) ? id : null,
+            ...BASE_CAMP_CHOICE_READ,
+          },
+        ];
+      }
+      if (host === BASE_WORK_ACTIVITY_HOST) {
+        const work = world.workBatchPolicy,
+          id = work?.presentation?.gather.id;
+        return [
+          {
+            ...common,
+            kind: 'work' as const,
+            hands:
+              work && id && supported.has(id) ? { requestId: id, label: work.handsLabel } : null,
+          },
+        ];
+      }
+      if (host === RESERVOIR_ACTIVITY_HOST)
+        return [
+          {
+            ...common,
+            kind: 'reservoir' as const,
+            visibleWarning: RESERVOIR_CHOICE_VISIBLE_WARNING,
+          },
+        ];
+      // Ordinary forms bind their own role fields. The other kinds supply supplemental choices.
+      if (host.requestRoleEntityIds) return [{ ...common, kind: 'installed' }];
+      throw new Error(`Native choice discovery is missing for ${pin.id}.`);
+    },
+  );
+  return { installedRequests, activityChoices };
 }
 
 /** Creator recall controls use the selected world's account vocabulary. */
@@ -823,43 +807,9 @@ export function selectedContextActions(world: WorldState, actorId: string, targe
   return baseContextActions(world, actorId, targetId);
 }
 
-/** Selected speech grammar supplies a proposal; the native obligation owner admits it. */
-export function selectedSpokenPromise(world: WorldState, event: import('./types.js').WorldEvent) {
-  selectedCreationProfileForWorld(world);
-  const promise = recognizePromise(world, event);
-  return (
-    promise && {
-      ...promise,
-      limit: BASE_PROMISE_RULES.limit,
-      importance: BASE_PROMISE_RULES.importance,
-      summaryPrefix: BASE_PROMISE_RULES.summaryPrefix,
-      speechEvent: BASE_PROMISE_RULES.speechEvent,
-    }
-  );
-}
-
-export function selectedCommitmentCompletionAllowed(world: WorldState, eventType: string): boolean {
-  selectedCreationProfileForWorld(world);
-  return allowsCommitmentCompletion(eventType);
-}
-
 export function selectedOutwardBodyActivity(world: WorldState, entity: Entity) {
   selectedCreationProfileForWorld(world);
   return baseOutwardActivity(entity);
-}
-
-export function selectedCommitmentLimit(world: WorldState): number {
-  selectedCreationProfileForWorld(world);
-  return BASE_PROMISE_RULES.limit;
-}
-
-export function selectedPromisePresentation(
-  world: WorldState,
-  summary: string,
-  obligation: import('./commitments.js').Obligation,
-) {
-  selectedCreationProfileForWorld(world);
-  return describePromise(world, summary, obligation);
 }
 
 /** Meaningful notices use the same selected reality as acquired activity details. */

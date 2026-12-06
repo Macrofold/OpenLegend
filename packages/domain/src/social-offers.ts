@@ -1,6 +1,4 @@
 import type { Outcome, WorldState } from './types.js';
-import { actorOutingIds } from './outing-index.js';
-import { actorCompactIds } from './social-compact-index.js';
 import { pendingItemOfferCounts } from './handover.js';
 import { outcome } from './events.js';
 
@@ -8,7 +6,6 @@ export interface PendingSocialOfferCounts {
   incoming: number;
   outgoing: number;
 }
-export type SocialOfferReference = { family: 'handover' | 'outing' | 'compact'; id: string };
 
 /** Inspect only this participant's indexed records. The result is admission,
  * never disclosure of another person's inbox or an instruction to accept.
@@ -16,48 +13,15 @@ export type SocialOfferReference = { family: 'handover' | 'outing' | 'compact'; 
 export function pendingSocialOfferCounts(
   world: WorldState,
   actorId: string,
-  excluding?: SocialOfferReference,
+  excluding?: string,
 ): PendingSocialOfferCounts {
-  const result = pendingItemOfferCounts(
-    world,
-    actorId,
-    excluding?.family === 'handover' ? excluding.id : undefined,
-  );
-  for (const id of actorOutingIds(world, actorId)) {
-    const trip = world.outings?.[id];
-    if (!trip || (excluding?.family === 'outing' && excluding.id === id)) continue;
-    const pending =
-      trip.status === 'pending'
-        ? { proposerId: trip.proposerId, expiresAt: trip.expiresAt }
-        : trip.kind === 'cooperate' && trip.pendingAmendment
-          ? {
-              proposerId: trip.pendingAmendment.proposedBy,
-              expiresAt: trip.pendingAmendment.expiresAt,
-            }
-          : undefined;
-    if (!pending || pending.expiresAt <= world.simTime) continue;
-    if (pending.proposerId === actorId) result.outgoing++;
-    else result.incoming++;
-  }
-  for (const id of actorCompactIds(world, actorId)) {
-    const compact = world.socialCompacts?.[id];
-    if (
-      !compact ||
-      compact.phase !== 'pending' ||
-      compact.replyBy <= world.simTime ||
-      (excluding?.family === 'compact' && excluding.id === id)
-    )
-      continue;
-    if (compact.proposerId === actorId) result.outgoing++;
-    else result.incoming++;
-  }
-  return result;
+  return pendingItemOfferCounts(world, actorId, excluding);
 }
 export function socialOfferAdmissionProblem(
   world: WorldState,
   proposerId: string,
   recipientId: string,
-  excluding?: SocialOfferReference,
+  excluding?: string,
 ): Outcome | undefined {
   const policy = world.socialOfferPolicy;
   if (!policy)
@@ -84,14 +48,6 @@ export function validateSocialOffers(world: WorldState): void {
       if (pairs.has(key)) throw new Error('Duplicate pending offers for one pair.');
       pairs.add(key);
     }
-  }
-  for (const trip of Object.values(world.outings ?? {})) {
-    actors.add(trip.proposerId);
-    actors.add(trip.recipientId);
-  }
-  for (const compact of Object.values(world.socialCompacts ?? {})) {
-    actors.add(compact.proposerId);
-    actors.add(compact.recipientId);
   }
   if (!world.socialOfferPolicy) {
     if (actors.size) throw new Error('Social records need their installed offer policy.');

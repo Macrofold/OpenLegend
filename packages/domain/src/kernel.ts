@@ -1,5 +1,10 @@
 import { expressionProblem, commitExpression } from './expressions.js';
-import { prepareNativeValueHolds, heldStatusRates, type NativeValueHold, type NativeValueHoldContext } from './native-value-holds.js';
+import {
+  prepareNativeValueHolds,
+  heldStatusRates,
+  type NativeValueHold,
+  type NativeValueHoldContext,
+} from './native-value-holds.js';
 import itemMoveCopy from './worlds/base/item-move-copy.json' with { type: 'json' };
 import equipmentCopy from './worlds/base/equipment-copy.json' with { type: 'json' };
 import recordCopy from './recipe-record-copy.json' with { type: 'json' };
@@ -12,7 +17,6 @@ import { beginAttentionPreparation } from './attention.js';
 import { materializeNativeEntity } from './native-values.js';
 import { currentContactGet } from './perception-current.js';
 import {
-  selectedCommitmentLimit,
   selectedOutwardBodyNotice,
   selectedSpeechAction,
   selectedOrdinaryActionRules,
@@ -87,21 +91,6 @@ import {
   nativeFeedingProblem,
   completeNativeFeeding,
 } from './native-feeding.js';
-import { cooperationTermsLabel } from './cooperation.js';
-import {
-  isCompactCommand,
-  prepareCompact,
-  reconcileCompacts,
-  endCeasefiresForChosenHarm,
-  knownCeasefireConsequence,
-  compactTermsLabel,
-} from './social-compacts.js';
-import {
-  cooperationWorkProblem,
-  bindCooperationWork,
-  recordCooperationPlacement,
-  cooperationConstructionGrant,
-} from './outings.js';
 import { endsConstructionConsent } from './construction-contributions.js';
 import { pendingBoundaryExitPreparation } from './boundary-assemblies.js';
 import {
@@ -243,7 +232,6 @@ import {
   endsCoachingConsent,
   coachingFor,
   registerFeedback,
-  observeCoachedRelease,
   completeFeedback,
   feedbackWaiting,
   reconcileActorCoaching,
@@ -446,18 +434,10 @@ import {
 } from './resource-claims.js';
 import { sameDefinitionPin } from './state-owners.js';
 import { BASE_ACTION_DEFAULTS } from './worlds/base/action-defaults.js';
-import {
-  BASE_FAMILY_FACTS,
-  nativeMovementSpeed,
-} from './worlds/base/actions.js';
+import { BASE_FAMILY_FACTS, nativeMovementSpeed } from './worlds/base/actions.js';
 import { nativeInterval, refineNativeInterval } from './temporal-boundaries.js';
 import { TIME_EPSILON, normalSpeedSeconds } from './simulation-time.js';
 import { BASE_TIME_POLICY } from './worlds/base/time.js';
-import {
-  advanceCommitments,
-  unresolvedCommitmentCount,
-  retainsCommitmentSchedule,
-} from './commitments.js';
 import {
   canHandleItems,
   portableItems,
@@ -631,13 +611,6 @@ import type {
   WorldEvent,
   WorldState,
 } from './types.js';
-import {
-  prepareOuting,
-  executeOuting,
-  reconcileOutings,
-  endsOutingConsent,
-  combatHelpProblem,
-} from './outings.js';
 
 export const SIMULATION_RULES = {
   version: 3,
@@ -1559,28 +1532,7 @@ function nativeActorProblem(world: WorldState, command: Command): Outcome | null
     return encounterPreferenceProblem(world, command.actorId, command.binding);
   }
   // Withdrawing consent needs no physical action, including while paused or unable to move.
-  if (
-    endsOutingConsent(command) ||
-    endsCoachingConsent(command) ||
-    endsConstructionConsent(command)
-  )
-    return null;
-  if (command.cooperation) {
-    const problem = cooperationWorkProblem(world, command.actorId, command.cooperation, command);
-    if (problem) return problem;
-  }
-  if (command.combatHelpId) {
-    const problem = combatHelpProblem(
-      world,
-      command.actorId,
-      command.combatHelpId,
-      ['strike', 'aim', 'shoot-once', 'hunt', 'follow'].includes(command.type) &&
-        'targetId' in command
-        ? command.targetId
-        : undefined,
-    );
-    if (problem) return problem;
-  }
+  if (endsCoachingConsent(command) || endsConstructionConsent(command)) return null;
   if (command.type === 'respawn') {
     if (world.paused) return reject('paused', 'Resume the world before continuing.');
     return source.actor.pendingDeath
@@ -1678,7 +1630,7 @@ function nativeActorProblem(world: WorldState, command: Command): Outcome | null
             'follow',
             'guard',
           ].includes(command.type) ||
-            (command.type === 'coaching' && !['decline', 'withdraw'].includes(command.operation)) ||
+            (command.type === 'coaching' && command.operation !== 'withdraw') ||
             command.type === 'tend-fire' ||
             command.type === 'treat-scar') &&
           'targetId' in command
@@ -1828,7 +1780,7 @@ function operationAfterWork(
 ): Outcome {
   const nested = inWorkGroup();
   try {
-    const result = withWorkMeter(WORK_LIMITS.group, () => {
+    return withWorkMeter(WORK_LIMITS.group, () => {
       chargeWork({ inputBytes: (JSON.stringify(command)?.length ?? 0) * 3 });
       if (command.chosenPurpose !== undefined && !validResponsePurpose(command.chosenPurpose))
         return outcome(false, 'invalid-purpose', 'The selected purpose binding is malformed.');
@@ -1980,15 +1932,6 @@ function operationAfterWork(
             'Current prerequisites are available; execution rechecks them.',
           );
     });
-    const consequence = result.ok
-      ? knownCeasefireConsequence(
-          world,
-          command.actorId,
-          command.type,
-          'targetId' in command ? command.targetId : undefined,
-        )
-      : undefined;
-    return consequence ? { ...result, message: result.message + ' ' + consequence } : result;
   } catch (error) {
     if (!(error instanceof WorkBudgetError || error instanceof ResourceReservationError) || nested)
       throw error;
@@ -2120,14 +2063,6 @@ function prepareNativeOperation(
   } = {},
 ): PreparedNativeOperation | Outcome {
   const ordinaryRules = selectedOrdinaryActionRules(world);
-  const grant = cooperationConstructionGrant(world, command);
-  if (grant)
-    options = {
-      ...options,
-      constructionPermissions: (options.constructionPermissions ?? []).filter(
-        (p) => p.id === grant.id && p.revision === grant.revision,
-      ),
-    };
   const reject = (code: string, message: string) => outcome(false, code, message);
   if (!isActivityCommand(command, activityCommandSyntax(world)) && command.type !== 'learn-record')
     return reject('invalid-plan', 'Only supported native physical work can be queued.');
@@ -2167,11 +2102,10 @@ function prepareNativeOperation(
     case 'coaching': {
       const problem = coachingProblem(world, actor, command);
       if (problem) return problem;
-      if (command.operation === 'feedback') {
+      if (command.operation !== 'withdraw') {
         const definition = practiceDefinition(world, command.attributeId)!;
         action = temporary('coaching', definition.practice!.feedbackSeconds);
         action.targetId = command.targetId;
-        action.coachingEpisodeId = command.episodeId;
         action.competencePin = definitionPin(definition);
       }
       break;
@@ -3000,8 +2934,6 @@ function prepareNativeOperation(
       return reject('unsupported', 'This command is not supported.');
   }
   if (action) {
-    if (command.cooperation) action.cooperation = cloneValue(command.cooperation);
-    if (command.combatHelpId) action.combatHelpId = command.combatHelpId;
     if (
       action.type !== 'follow' &&
       !(action.type === 'strike' && action.attackExecution) &&
@@ -3146,8 +3078,6 @@ function qualifiedNativeMovement(world: WorldState, actor: Entity, command: Comm
   if (
     !hasOwnedCommandBatch(world) ||
     command.type !== 'move' ||
-    command.cooperation ||
-    command.combatHelpId ||
     actor.actor?.agency.plan ||
     combatRecoveryDeadline(world, actor) > world.simTime ||
     statusInterruptionRequired(world, actor, 'new-action')
@@ -3159,8 +3089,6 @@ function qualifiedNativeMovement(world: WorldState, actor: Entity, command: Comm
     previous.type === 'move' &&
     previous.stage === 'approaching' &&
     !!previous.nativeLocomotion &&
-    !previous.cooperation &&
-    !previous.combatHelpId &&
     !previous.guard &&
     !occurrenceFor(world, actor.id, previous.id) &&
     heldInvocationResources(world, previous.id).next().done === true
@@ -3340,11 +3268,8 @@ function executeCommandNative(
     activity &&
     command.type === 'equip';
   if (options.preview && standalone && !options.nativeController && activity) {
-    if (command.type === 'coaching' && command.operation !== 'feedback')
-      choiceOutcome = coachingChoiceOutcome(
-        practiceDefinition(original, command.attributeId)!,
-        command.operation,
-      );
+    if (command.type === 'coaching' && command.operation === 'withdraw')
+      choiceOutcome = coachingChoiceOutcome(practiceDefinition(original, command.attributeId)!);
     else if (
       command.type === 'status-effect' &&
       statusDefinition &&
@@ -3455,29 +3380,6 @@ function executeCommandNative(
       events: [],
       outcome: outcome(true, 'available', 'The selected operation is available.'),
     };
-  }
-  if (command.type === 'outing') {
-    const check = isCompactCommand(command)
-      ? prepareCompact(original, command)
-      : prepareOuting(original, command, options);
-    if ('ok' in check) return { world: original, events: [], outcome: check };
-    // Both real admissions repeat these checks; the preview never creates consent.
-    if (options.preview)
-      return {
-        world: original,
-        events: [],
-        outcome: outcome(
-          true,
-          'available',
-          'trip' in check && check.trip.kind === 'cooperate'
-            ? cooperationTermsLabel(original, check.trip.terms) +
-                '. ' +
-                original.socialOfferPolicy!.cooperation!.description
-            : 'compact' in check
-              ? compactTermsLabel(original, check.compact.terms)
-              : 'The selected invitation choice is available.',
-        ),
-      };
   }
   const inDraft =
     !standalone &&
@@ -3674,7 +3576,6 @@ function executeCommandNative(
           command.resume,
           options,
           command.humanInitiated,
-          command.combatHelpId,
         );
         if (!result.ok) return { world: original, events: [], outcome: result };
         break;
@@ -3791,14 +3692,7 @@ function executeCommandNative(
               ? splitLot(world, item.id, command.quantity, command.id)
               : command.type === 'merge-item'
                 ? mergeLots(world, item.id, destination.id, command.id)
-                : moveLot(
-                    world,
-                    item.id,
-                    destination.id,
-                    command.quantity,
-                    command.id,
-                    !command.cooperation,
-                  );
+                : moveLot(world, item.id, destination.id, command.quantity, command.id);
           result = { ...outcome(true, 'items-arranged', itemMoveCopy.success), itemId: resultId };
           emit(
             world,
@@ -3873,14 +3767,7 @@ function executeCommandNative(
       case 'drop': {
         const reason = command.sources
           ? dropInventoryGroup(world, actor, command.sources, command.quantity, events)
-          : dropItems(
-              world,
-              actor,
-              command.itemId,
-              command.quantity,
-              events,
-              !!command.cooperation,
-            );
+          : dropItems(world, actor, command.itemId, command.quantity, events);
         if (reason) return reject('cannot-drop', reason);
         result = outcome(true, 'dropped', world.itemHandling.drop.success);
         break;
@@ -4045,11 +3932,6 @@ function executeCommandNative(
         emit(world, events, 'equipped', subjectNarration(actor, description.narration), actor);
         break;
       }
-      case 'outing': {
-        result = executeOuting(world, command, events, options);
-        if (!result.ok) return reject(result.code, result.message);
-        break;
-      }
       case 'handover': {
         const done = executeHandover(
           world,
@@ -4095,7 +3977,9 @@ function executeCommandNative(
           events,
           'consumption',
           'transition',
-          'effect', undefined, constructionBatch.nativeValueHolds,
+          'effect',
+          undefined,
+          constructionBatch.nativeValueHolds,
         );
         if (written.status !== 'applied' && written.status !== 'unchanged')
           return reject('not-applicable', consumption.unavailableText);
@@ -4329,7 +4213,10 @@ function executeCommandNative(
               { kind: 'replace', value },
               events,
               'recovery',
-              'now', 'effect', undefined, constructionBatch.nativeValueHolds,
+              'now',
+              'effect',
+              undefined,
+              constructionBatch.nativeValueHolds,
             );
             if (written.status !== 'applied' && written.status !== 'unchanged')
               return reject('cannot-recover', bodyPolicy(world)!.recovery!.refusalText);
@@ -4411,6 +4298,7 @@ function executeCommandNative(
         if (typeof command.text !== 'string' || !command.text.trim() || command.text.length > 350)
           return reject('invalid-goal', 'Goal must contain 1–350 characters.');
         result = replaceGoals(
+          world,
           component,
           [command.text.trim()],
           command.id,
@@ -4577,8 +4465,6 @@ function executeCommandNative(
       );
     }
     component.action = action;
-    if (command.cooperation)
-      bindCooperationWork(world, actor.id, command.cooperation, action.id, command.id);
     if (action.boundaryImpact) reserveBoundaryImpact(world, actor.id, action);
     if (action.gateWork) claimGateWork(world, actor.id, action);
     if (action.assemblyPhase)
@@ -4614,7 +4500,8 @@ function executeCommandNative(
     }
     if (options.preview) return { world: original, events: [], outcome: result };
     if (action.guard) actor.spatial.heading = action.guard.facing;
-    if (action.type === 'coaching') registerFeedback(world, actor, action);
+    if (command.type === 'coaching' && action.type === 'coaching')
+      registerFeedback(world, actor, action, command);
     result = { ...result, actionId: action.id };
     if (experience && action.stage === 'approaching')
       experience.view.children = [
@@ -4690,17 +4577,10 @@ function executeCommandNative(
     component.action.id !== entityGet(original.entities, actor.id)?.actor?.action?.id
   )
     beginSemanticWork(world, actor.id, component.action.id);
-  if (result.ok) endCeasefiresForChosenHarm(world, command, events);
   if (!action && experience) endActivity(world, actor.id, command.id, result);
-  recordCooperationPlacement(world, command, result);
   if (!options.nativeController)
     orderedRecordSet(world.commandReceipts, command.id, { digest, outcome: result });
   reconcileConditions(world, actor, events);
-  // A queued child is marked running by its plan owner after this command returns.
-  // Direct changes and consent replies can reconcile now without mistaking that gap for departure.
-  if (!action || !component.agency.plan?.steps.some((step) => step.id === command.id))
-    reconcileOutings(world, events, { changedOnly: true });
-  reconcileCompacts(world, events);
   reconcileOwnOffenseCommitments(world, actor);
   if (options.nativeMovement && result.ok)
     countDomainWork(inDraft ? 'nativeMovementDraftReuses' : 'nativeMovementIsolated');
@@ -5168,7 +5048,13 @@ function completeAction(
       break;
     }
     case 'feed': {
-      const problem = completeNativeFeeding(world, actor, action, events, constructionBatch.nativeValueHolds);
+      const problem = completeNativeFeeding(
+        world,
+        actor,
+        action,
+        events,
+        constructionBatch.nativeValueHolds,
+      );
       if (problem) {
         failAction(world, actor, events, problem);
         return;
@@ -5580,20 +5466,6 @@ function advanceAction(
   if (!nativeCommandSupported(world, action.type)) {
     failAction(world, actor, events, 'this world no longer supports the action.');
     return;
-  }
-  if (action.combatHelpId) {
-    const problem = combatHelpProblem(
-      world,
-      actor.id,
-      action.combatHelpId,
-      ['strike', 'aim', 'shoot-once', 'hunt', 'follow'].includes(action.type)
-        ? action.targetId
-        : undefined,
-    );
-    if (problem) {
-      failAction(world, actor, events, problem.message);
-      return;
-    }
   }
   if (action.ranged) {
     const problem = aimProblem(world, actor, action);
@@ -6502,7 +6374,6 @@ const nativeContinuations = new WeakMap<
     localChanges?: ReadonlySet<string>;
     wander?: AnimalWorkPreparation;
     /** Starts before the last check, conservatively including later native writes. */
-    outingBaseline?: WeakRef<WorldState>;
     offerBaseline?: WeakRef<WorldState>;
     /** Start of the last complete status check, including its own and later writes. */
     statusBaseline?: WeakRef<WorldState>;
@@ -6740,9 +6611,7 @@ export function projectWorldHistory(
       (world.archivedEventCount ?? 0) +
         world.events.length -
         (projection.events ?? world.events).length &&
-    (!projection.memories ||
-      (retainsHistoryMap(world.memories, projection.memories) &&
-        retainsCommitmentSchedule(world.memories, projection.memories))) &&
+    (!projection.memories || retainsHistoryMap(world.memories, projection.memories)) &&
     (!projection.awareness ||
       retainsHistoryMap(world.experience!.awareness, projection.awareness)) &&
     (!projection.summaries ||
@@ -6914,7 +6783,6 @@ function* advanceWorldNative(
   const cached = Object.isFrozen(original) ? nativeContinuations.get(original) : undefined;
   const continuation = cached?.valueHoldIdentity === options.nativeValueHolds ? cached : undefined;
   if (continuation?.mechanics) countDomainWork('nativeContinuationsReused');
-  let outingBaseline = continuation?.outingBaseline?.deref();
   let offerBaseline = continuation?.offerBaseline?.deref();
   let statusBaseline = continuation?.statusBaseline?.deref();
   let participants = continuation?.participants ?? nativeParticipants(original);
@@ -6996,7 +6864,10 @@ function* advanceWorldNative(
       statusBaseline = original;
     };
     const prepareParticipantStatus = (id: string) =>
-      heldStatusRates(retainedStatus.rates(world, entityGet(world.entities, id)!), constructionBatch.nativeValueHolds);
+      heldStatusRates(
+        retainedStatus.rates(world, entityGet(world.entities, id)!),
+        constructionBatch.nativeValueHolds,
+      );
     const prepareIntegration = (
       status: ReturnType<typeof prepareStatusRates>,
       drains: NativeMechanics['interval']['drains'],
@@ -7234,12 +7105,8 @@ function* advanceWorldNative(
           participants = nativeParticipants(world);
         reconcileItemOffers(world, events, { baseline: offerBaseline });
         offerBaseline = original;
-        reconcileOutings(world, events, { baseline: outingBaseline });
-        outingBaseline = original;
-        reconcileCompacts(world, events);
         advanceAppraisals(world, events);
         reconcileStatuses(statusIds);
-        advanceCommitments(world, []);
       }
       const beforeDecisions = world.nextId;
       for (const actorId of mechanics?.reactiveActors ?? participants.actors) {
@@ -7601,7 +7468,7 @@ function* advanceWorldNative(
         })
       ) {
         const preparation = observationPreparation();
-        const observedActors = yield* updateEncounters(
+        yield* updateEncounters(
           world,
           before,
           events,
@@ -7609,13 +7476,6 @@ function* advanceWorldNative(
           false,
           preparation.beforeMeasurement,
         );
-        reconcileOutings(world, events, {
-          companyObserved: true,
-          observedActors,
-          baseline: outingBaseline,
-        });
-        outingBaseline = original;
-        reconcileCompacts(world, events);
         preparation.complete();
         before = snapshotEncounters(world);
       }
@@ -8306,7 +8166,7 @@ function* advanceWorldNative(
         localize(flightSources);
       }
       const preparation = observationPreparation();
-      const observedActors = yield* updateEncounters(
+      yield* updateEncounters(
         world,
         before,
         events,
@@ -8314,14 +8174,6 @@ function* advanceWorldNative(
         false,
         preparation.beforeMeasurement,
       );
-      reconcileOutings(world, events, {
-        companyObserved: true,
-        observedActors,
-        baseline: outingBaseline,
-      });
-      outingBaseline = original;
-      reconcileCompacts(world, events);
-      advanceCommitments(world, events);
       // Control-only waits must observe endpoint changes even when this advance
       // ends exactly at the deadline. Queue future work without granting it time.
       for (const id of participants.plannedActors) {
@@ -8343,7 +8195,6 @@ function* advanceWorldNative(
           const teachingState = mechanicalRevision(world);
           const teachingEvents = events.length;
           reconcileCoaching(world, events);
-          advanceCommitments(world, events);
           if (mechanicalRevision(world) !== teachingState || events.length !== teachingEvents)
             discardMechanics('teaching');
         }
@@ -8389,7 +8240,6 @@ function* advanceWorldNative(
       freezeWorld(result.world, { completedTransition: true });
       nativeContinuations.set(result.world, {
         valueHoldIdentity: options.nativeValueHolds,
-        outingBaseline: outingBaseline ? new WeakRef(outingBaseline) : undefined,
         offerBaseline: offerBaseline ? new WeakRef(offerBaseline) : undefined,
         statusBaseline: statusBaseline ? new WeakRef(statusBaseline) : undefined,
         // A semantic endpoint cannot retain roster/deadline authority. Its reusable
@@ -9108,8 +8958,7 @@ export function queryMemories(
           words.reduce(
             (sum, word) => sum + (memory.summary.toLowerCase().includes(word) ? 5 : 0),
             0,
-          ) +
-          (memory.kind === 'commitment' && !memory.resolved ? 20 : 0),
+          ),
       }))
       .sort((a, b) => b.score - a.score || b.memory.at - a.memory.at)
       .slice(0, Math.min(300, Math.max(1, options.limit ?? 30)))
@@ -9202,6 +9051,7 @@ export function observeActor(
     if (copy.actor) {
       // Sparse state is owner-private; explicit permitted projections carry public values.
       delete copy.actor.encounters;
+      delete copy.actor.thoughtReviews;
       delete copy.actor.attributes;
       delete copy.actor.contacts;
       delete copy.actor.conditions;
@@ -9286,7 +9136,7 @@ export function remember(
     typeof proposal.summary !== 'string' ||
     proposal.summary.length > 700 ||
     !Array.isArray(proposal.entityIds) ||
-    !['episode', 'belief', 'commitment', 'reflection'].includes(proposal.kind) ||
+    !['episode', 'belief', 'reflection'].includes(proposal.kind) ||
     !['observed', 'heard', 'inferred'].includes(proposal.source) ||
     !Number.isFinite(proposal.importance)
   )
@@ -9294,20 +9144,6 @@ export function remember(
       world: original,
       events: [],
       outcome: outcome(false, 'invalid-memory', 'Memory does not match the bounded schema.'),
-    };
-  if (
-    proposal.kind === 'commitment' &&
-    !proposal.resolved &&
-    unresolvedCommitmentCount(original, actorId) >= selectedCommitmentLimit(original)
-  )
-    return {
-      world: original,
-      events: [],
-      outcome: outcome(
-        false,
-        'commitment-capacity',
-        'Resolve an existing commitment before adding another.',
-      ),
     };
   if (
     proposal.source !== 'inferred' &&

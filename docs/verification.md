@@ -93,6 +93,8 @@ Current 3× scene investigation: [plain-language results, before/after tables an
 
 ## Characters, cognition and creation
 
+- [Personal intentions and Trade](verification/personal-intentions.md): signed timed-review comparison, current-format restart and exact two-party settlement.
+
 - [Reviewed condition removal](verification/reviewed-content-removal.md): complete exact removal, optional creator review, native/browser Apply and recovery, private/stale/load refusal, cold pins and independently measured work/query limits.
 
 - [Playable world creation](verification/playable-world-creation.md): connected fresh-host activation, exact authority/receipt recovery, native manufacture/save/reopen, browser entry, bounded maximum openings, one real model-authored inhabited opening and resident manufacture of an already-known pouch. The historical service blocker is retained separately from the later tool-name failure and remaining generated-tool first-play acceptance.

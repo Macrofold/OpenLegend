@@ -33,6 +33,9 @@ mod ranged;
 mod follow;
 mod hearth;
 mod gate;
+mod impact;
+mod construction;
+pub(crate) use gate::clear_people;
 mod manufacture;
 mod feeding;
 mod pickup;
@@ -78,6 +81,9 @@ enum Phase {
     CookReach,
     HearthWork,
     GateWork,
+    ImpactWork,
+    ImpactDetail,
+    BoundaryWork,
     ScarReach,
     PracticeLine,
     RangedLine,
@@ -102,6 +108,7 @@ pub(crate) struct MoveAdvanceCursor {
     refresh_release_review: bool,
     ranged_point_review: Option<Box<ranged::PointWork>>,
     seconds: f64,
+    work_rate: f64,
     phase: Phase,
     motion: Option<MotionOperation>,
     record_motion: Option<MotionRecording>,
@@ -118,6 +125,8 @@ pub(crate) struct MoveAdvanceCursor {
     gathered_item: Option<crate::commands::ActivityOutput>,
     cast_result: Option<Outcome>,
     production_result: Option<Outcome>,
+    impact_failure: Option<crate::assembly::impact::Failure>,
+    impact_completion: Option<crate::execution::ImpactCompletion>,
     event: Option<String>,
     after_event: Phase,
     budget: ByteBudget,
@@ -129,10 +138,16 @@ fn bound<'a>(
     action: &str,
     life: u64,
 ) -> Result<(&'a Entity, &'a Action), ExecutionError> {
-    let entity = core
-        .state
-        .physical
-        .entities
+    bound_state(core.state, actor, action, life)
+}
+
+fn bound_state<'a>(
+    state: &'a crate::simulation::SimulationState,
+    actor: &str,
+    action: &str,
+    life: u64,
+) -> Result<(&'a Entity, &'a Action), ExecutionError> {
+    let entity = state.physical.entities
         .get(actor)
         .filter(|entity| entity.physical_life() == Some(life))
         .ok_or(ExecutionError::Invariant)?;
@@ -195,6 +210,7 @@ impl MoveAdvanceCursor {
             refresh_release_review: false,
             ranged_point_review: None,
             seconds,
+            work_rate: 1.0,
             phase: Phase::Start,
             motion: None,
             record_motion: None,
@@ -211,11 +227,18 @@ impl MoveAdvanceCursor {
             gathered_item: None,
             cast_result: None,
             production_result: None,
+            impact_failure: None,
+            impact_completion: None,
             event: None,
             after_event: Phase::Done,
             budget: budget.clone(),
             _reservation: reservation,
         })
+    }
+    /// Keep the rate captured before endpoint body changes.
+    pub(crate) fn with_work_rate(mut self, rate: f64) -> Self {
+        self.work_rate = rate;
+        self
     }
     /// Borrow the still-current native preparation after ordinary endpoint
     /// work. The caller has already checked this action's live input window.
@@ -490,7 +513,9 @@ impl MoveAdvanceCursor {
                     return self.cook_reach_answer(core, answer.sight.pop() == Some(true));
                 }
                 if self.phase == Phase::GateWork { return self.finish_gate_geometry(core, answer); }
+                if self.phase == Phase::ImpactWork { return self.finish_impact_geometry(core, answer); }
                 if self.phase == Phase::HearthWork { return self.finish_hearth_geometry(core, answer); }
+                if self.phase == Phase::BoundaryWork { return self.finish_boundary_geometry(core, answer); }
                 if self.phase == Phase::ScarReach {
                     return self.finish_scar_treatment(core, answer.sight.pop() == Some(true));
                 }
@@ -759,6 +784,25 @@ impl MoveAdvanceCursor {
                     self.action_id = Some(action.id.clone());
                     self.physical_life =
                         entity.physical_life().ok_or(ExecutionError::MissingActor)?;
+                    if let Some(monitor) = &action.monitor {
+                        let result =
+                            crate::plans::visual_monitor::timed_outcome(core.state, entity, monitor)?;
+                        if let Some(result) = result {
+                            self.reserve(crate::host::retained_size::HeapBytes::heap_bytes(&result)
+                                .ok_or(ExecutionError::Capacity)?)?;
+                            self.production_result = Some(result);
+                            self.phase = Phase::Finish;
+                        } else {
+                            core.physical().advance_timed_work(
+                                &self.actor_id,
+                                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                                self.seconds,
+                                installed.time_epsilon,
+                            )?;
+                            self.phase = Phase::Done;
+                        }
+                        continue;
+                    }
                     if let Some(evasion) = &action.evasion {
                         let rule = installed.occurrence_rules.value().evasion.as_ref().ok_or(ExecutionError::Invariant)?;
                         let now = core.state.physical.header.sim_time;
@@ -813,6 +857,26 @@ impl MoveAdvanceCursor {
                             continue;
                         }
                         return self.check_gate(core);
+                    }
+                    if action.is_structural_impact() && action.stage == "working" {
+                        if action.remaining_seconds > self.seconds + installed.time_epsilon {
+                            core.physical().advance_timed_work(&self.actor_id,
+                                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                                self.seconds, installed.time_epsilon)?;
+                            self.phase = Phase::Done;
+                            continue;
+                        }
+                        return self.check_structural_impact(core);
+                    }
+                    if action.is_constructing() && action.stage == "working" {
+                        if action.remaining_seconds > self.seconds + installed.time_epsilon {
+                            core.physical().advance_timed_work(&self.actor_id,
+                                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                                self.seconds, installed.time_epsilon)?;
+                            self.phase = Phase::Done;
+                            continue;
+                        }
+                        return self.check_boundary(core);
                     }
                     if action.is_placing_hearth() && action.stage == "working" {
                         if action.remaining_seconds > self.seconds + installed.time_epsilon {
@@ -1077,6 +1141,8 @@ impl MoveAdvanceCursor {
                     let (entity, action) =
                         bound(core, &self.actor_id, action_id, self.physical_life)?;
                     if action.is_operating_gate() { return self.check_gate(core); }
+                    if action.is_structural_impact() { return self.check_structural_impact(core); }
+                    if action.is_constructing() { return self.check_boundary(core); }
                     if action.is_placing_hearth() { return self.check_hearth(core); }
                     if action.is_practice_shot() { return self.check_practice(core); }
                     if action.is_ranged_attack() { return self.check_ranged(core); }
@@ -1143,6 +1209,7 @@ impl MoveAdvanceCursor {
                     }
                 }
                 Phase::PickupRetire => self.retire_pickup_source(core)?,
+                Phase::ImpactDetail => return self.emit_impact_detail(core),
                 Phase::Finish => {
                     self.reserve(
                         rules
@@ -1275,6 +1342,8 @@ impl MoveAdvanceCursor {
                 | Phase::FeedSight
                 | Phase::HearthWork
                 | Phase::GateWork
+                | Phase::ImpactWork
+                | Phase::BoundaryWork
                 | Phase::ScarReach
                 | Phase::PracticeLine | Phase::RangedLine | Phase::RangedPointReview
                 | Phase::CastLine

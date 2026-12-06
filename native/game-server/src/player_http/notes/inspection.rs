@@ -1,6 +1,7 @@
 //! Creator-only, actor-scoped continuity with exact durable experiences and
-//! commitments. The final synchronous response still uses the native fence.
+//! personal intentions. The synchronous response uses the native fence.
 use super::*;
+use crate::player_http::journal::JournalGoal;
 use openlegend_simulation::{
     activity::RuntimeInspectedSkill,
     encoding::json_tree_allocation_bound,
@@ -43,6 +44,7 @@ async fn read(
         .capture_recollections(state.authority.clone(), scope.clone(), actor.to_owned())
         .await?;
     let product = state.game.store.inspect_mind_rows(cut).await?;
+    let experience_count = product.memories.references.len();
     let history = world
         .admit_recollections(state.game.clone(), history, product.memories)
         .await?;
@@ -64,7 +66,7 @@ async fn read(
                             encode(
                                 mind,
                                 &product.recipes,
-                                &product.sides,
+                                experience_count,
                                 sources,
                                 language,
                                 budget,
@@ -85,15 +87,6 @@ struct Experience<'a> {
     at: f64,
     kind: String,
     source: String,
-    #[serde(skip)]
-    resolved: bool,
-}
-
-#[derive(Serialize)]
-struct Commitment<'a> {
-    id: &'a str,
-    text: &'a JsText,
-    resolved: bool,
 }
 
 struct Skills<'a>(&'a [RuntimeInspectedSkill], &'a [RuntimeInspectedSkill]);
@@ -106,44 +99,27 @@ impl Serialize for Skills<'_> {
 fn encode<'a>(
     mind: RuntimeCreatorMind<'a>,
     recipes: &[RuntimeInspectedSkill],
-    sides: &[(bool, bool)],
+    experience_count: usize,
     sources: &mut dyn Iterator<Item = (usize, &'a PersonalSourceRef, &'a str)>,
     language: &LanguageProvider,
     budget: &ByteBudget,
     edit: Option<&EditOutcome>,
 ) -> Result<Bytes, WorldError> {
     let mut custody = budget
-        .reserve(4096 + sides.len() * 256)
+        .reserve(4096 + experience_count * 256 + mind.goals.len() * std::mem::size_of::<JournalGoal>())
         .map_err(|_| StoreError::Capacity)?;
-    let mut values = Vec::with_capacity(sides.len());
-    let mut count = 0;
-    for (index, source, payload) in sources {
-        let kinds = sides.get(index).ok_or(StoreError::InvalidRecord)?;
+    let mut experiences = Vec::with_capacity(experience_count);
+    for (_, source, payload) in sources {
         let bound = json_tree_allocation_bound(payload).ok_or(StoreError::Capacity)?;
         custody
             .resize(custody.bytes() + bound)
             .map_err(|_| StoreError::Capacity)?;
-        values.push((kinds, experience(source, payload)?));
-        count += 1;
+        experiences.push(experience(source, payload)?);
     }
-    if count != sides.len() {
+    if experiences.len() != experience_count {
         return Err(StoreError::StaleCut.into());
     }
-    values.sort_by(|(_, a), (_, b)| a.at.total_cmp(&b.at));
-    let experiences = values
-        .iter()
-        .filter(|(sides, _)| sides.0)
-        .map(|(_, value)| value)
-        .collect::<Vec<_>>();
-    let commitments = values
-        .iter()
-        .filter(|(sides, _)| sides.1)
-        .map(|(_, value)| Commitment {
-            id: value.id,
-            text: &value.text,
-            resolved: value.resolved,
-        })
-        .collect::<Vec<_>>();
+    experiences.sort_by(|a, b| a.at.total_cmp(&b.at));
     let notes = mind.notes();
     let (accepted_text, _text) = accepted_text(&notes.files, Some(language), budget)?;
     #[derive(Serialize)]
@@ -153,8 +129,8 @@ fn encode<'a>(
         native: &'a RuntimeCreatorMind<'a>,
         #[serde(skip_serializing_if = "Option::is_none")]
         accepted_text: Option<JsText>,
-        experiences: Vec<&'a Experience<'a>>,
-        commitments: Vec<Commitment<'a>>,
+        experiences: Vec<Experience<'a>>,
+        goals: Vec<JournalGoal<'a>>,
         skills: Skills<'a>,
         continuity: Continuity<'a>,
     }
@@ -176,7 +152,7 @@ fn encode<'a>(
                 native: &mind,
                 accepted_text,
                 experiences,
-                commitments,
+                goals: mind.goals.iter().map(JournalGoal::from).collect(),
                 skills: Skills(&mind.skills, recipes),
                 continuity: Continuity {
                     cursor: continuation(notes)?,
@@ -207,7 +183,6 @@ fn experience<'a>(
         kind: String,
         source: String,
         summary: JsText,
-        resolved: Option<bool>,
     }
     #[derive(Deserialize)]
     struct Summary {
@@ -215,7 +190,7 @@ fn experience<'a>(
         text: JsText,
     }
     let invalid = |_| StoreError::InvalidRecord;
-    let (at, kind, means, text, resolved) = match source.kind {
+    let (at, kind, means, text) = match source.kind {
         PersonalSourceKind::Awareness => {
             let value: Heard = serde_json::from_str(payload).map_err(invalid)?;
             (
@@ -223,7 +198,6 @@ fn experience<'a>(
                 "episode".into(),
                 value.modality,
                 native_text(&value.text),
-                false,
             )
         }
         PersonalSourceKind::Memory => {
@@ -233,7 +207,6 @@ fn experience<'a>(
                 value.kind,
                 value.source,
                 value.summary,
-                value.resolved.unwrap_or(false),
             )
         }
         PersonalSourceKind::Summary => {
@@ -245,7 +218,6 @@ fn experience<'a>(
                 "reflection".into(),
                 "inferred".into(),
                 text,
-                false,
             )
         }
     };
@@ -255,6 +227,5 @@ fn experience<'a>(
         at,
         kind,
         source: means,
-        resolved,
     })
 }

@@ -831,7 +831,7 @@ impl Director {
         let actor = job.job.request.npc_id.clone();
         if let Some(lab)=self.lab_controls(){lab.follow_focal_job(&actor,&job.job.id);}
         let mut reflection = None;
-        let result = decide::run(
+        let result = match decide::start(
             &self.game,
             &self.saves,
             &self.dispatch,
@@ -850,8 +850,10 @@ impl Director {
                 settings: self.dispatch.lab.as_ref().map(|lab| lab.settings()),
             },
             &mut reflection,
-        )
-        .await;
+        ) {
+            Ok(pending) => pending.await,
+            Err(error) => Err(error),
+        };
         self.dispatch.previews().end_job(&job.job.id);
         if let Err(error) = result {
             if let Err(error) = self.finish_failed(&job, cut, error).await {
@@ -992,10 +994,20 @@ impl Director {
                 "The necessary information was too large for this AI request.",
                 "input_too_large",
             ),
+            CallFailure::ProviderOutputLimit => (
+                SpeechReplyStatus::Failed,
+                "The reply was cut short before it could be used.",
+                "output-limit",
+            ),
             CallFailure::DecodeBusy => (
                 SpeechReplyStatus::Failed,
                 "The reply could not be processed in time.",
                 "decode-admission-busy",
+            ),
+            CallFailure::DecisionCapacity => (
+                SpeechReplyStatus::Failed,
+                "The server was too busy to process the reply.",
+                "world-admission",
             ),
             CallFailure::World(error) if error.is_admission_refusal() => (
                 SpeechReplyStatus::Failed,

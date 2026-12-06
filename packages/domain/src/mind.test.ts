@@ -322,12 +322,12 @@ describe('fixture: recall policy', () => {
         .requiredMissing,
     ).toEqual([recall.entries[0]!.id]);
   });
-  it('prioritizes entity/lexical memories and active commitments', () => {
+  it('prioritizes memories matching the person and topic', () => {
     const world = updateWorld(encounter(), (draft) => {
       appendMemory(draft, NPC_ID, {
-        kind: 'commitment',
+        kind: 'episode',
         source: 'heard',
-        summary: 'An active promise',
+        summary: 'They promised to bring berries.',
         importance: 8,
         entityIds: [PLAYER_ID],
       });
@@ -337,7 +337,7 @@ describe('fixture: recall policy', () => {
       entityIds: [PLAYER_ID],
       limit: 1,
     });
-    expect(recall.entries[0]!.kind).toBe('commitment');
+    expect(recall.entries[0]!.summary).toBe('They promised to bring berries.');
   });
 });
 
@@ -358,37 +358,5 @@ describe('fixture: evidence and forgetting boundaries', () => {
       ),
     ).toBe(false);
     expect(world.memories[NPC_ID]!.some((m) => m.summary.includes('Unqualified'))).toBe(true);
-  });
-  it('requires actual self-attributed promises and protects accepted obligations', () => {
-    const { world, binding, proposal } = setup();
-    proposal.recordChanges = [
-      {
-        ...(proposal.recordChanges[0] as Extract<InnerRecordChange, { operation: 'upsert' }>),
-        kind: 'commitment',
-      },
-    ];
-    expect(publish(world, binding, proposal).outcome.ok).toBe(false);
-    const spoken = executeCommand(world, {
-      id: 'promise',
-      actorId: NPC_ID,
-      type: 'say',
-      text: 'I promise to help you gather food.',
-      targetId: PLAYER_ID,
-    }).world;
-    const promise = spoken.memories[NPC_ID]!.find((m) => m.speakerId === NPC_ID)!;
-    binding.evidenceIds.push(promise.id);
-    const record = proposal.recordChanges[0]!;
-    if (record.operation === 'upsert') record.evidence = [{ id: promise.id, relation: 'supports' }];
-    const accepted = publish(spoken, binding, proposal);
-    expect(accepted.outcome.ok).toBe(true);
-    const next = {
-      ...proposal,
-      jobId: 'compact',
-      expectedRevision: 1,
-      recordChanges: [
-        { operation: 'remove' as const, id: proposal.recordChanges[0]!.id, expectedRevision: 1 },
-      ],
-    };
-    expect(publish(accepted.world, binding, next).outcome.ok).toBe(false);
   });
 });

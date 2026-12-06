@@ -82,10 +82,10 @@ pub(crate) use batch::{
 };
 mod current_journal;
 pub(crate) use attention_control::{
-    AttentionSelection, AttentionUpdate, CapturedAttentionPresentations, CapturedSemanticCauses,
+    AttentionSelection, AttentionUpdate, CapturedAttentionPresentations, CapturedRelationNotice, CapturedSemanticCauses,
     acknowledge_attention, acknowledge_semantic_cause, capture_attention_presentations,
     AttentionReadProduct, capture_attention_read, evaluate_attention_relations, next_attention_work_at,
-    prune_withdrawn_attention, set_attention_focus, set_player_attention_target, update_attention,
+    attention_key_for_contact, prune_withdrawn_attention, set_attention_focus, set_player_attention_target, update_attention,
 };
 pub(crate) use attention_control::received_separation;
 mod cohort;
@@ -279,6 +279,12 @@ pub enum Intelligibility {
     Clear,
 }
 
+impl Intelligibility {
+    pub fn has_received_words(self, perception: SpeechPerception) -> bool {
+        perception != SpeechPerception::Seen && self != Self::None
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SpeechAddressing {
@@ -375,6 +381,13 @@ pub struct AttributeComparison {
     pub unit: Option<ComparisonUnit>,
 }
 
+/// A private reminder option identifies the felt condition that actually signals its change.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ConditionCue {
+    pub id: String,
+    pub name: String,
+}
+
 /// Field order follows `world-modules.ts::projectAttributeInput` and its owner
 /// additions: the exact JSON participates in received sharing and novelty.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -451,6 +464,8 @@ pub struct AttributeView {
         skip_serializing_if = "Option::is_none"
     )]
     pub condition: Option<crate::text::JsText>,
+    #[serde(skip)]
+    pub(crate) condition_cue_override: Option<ConditionCue>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -1474,6 +1489,16 @@ impl ReceivedFeatures {
 }
 
 impl AttributeView {
+    /// Most conditions belong to the displayed meter. A separately authored
+    /// condition can explain that meter while signaling its own changes.
+    pub(crate) fn condition_cue(&self) -> Option<(&str, &str)> {
+        self.condition.as_ref()?;
+        Some(match &self.condition_cue_override {
+            Some(cue) => (&cue.id, &cue.name),
+            None => (&self.id, &self.name),
+        })
+    }
+
     pub fn validate(&self) -> bool {
         if !is_safe_record_id(&self.id)
             || self.version == 0
@@ -1508,6 +1533,9 @@ impl AttributeView {
     }
 }
 
+/// Existing text capacity shared by retained place labels.
+pub const PLACE_LABEL_UTF16_LIMIT: usize = 160;
+
 impl EncounterExposure {
     pub fn validate(&self) -> bool {
         let js_text =
@@ -1521,7 +1549,7 @@ impl EncounterExposure {
                 ..
             } => (
                 id,
-                js_text(label, 160) && js_text(description, 8000),
+                js_text(label, PLACE_LABEL_UTF16_LIMIT) && js_text(description, 8000),
                 mechanism_fields,
             ),
             Self::InventoryItem {
@@ -1561,7 +1589,7 @@ impl EncounterExposure {
                 *revision > 0
                     && finite_point(&point.point())
                     && is_safe_record_id(&point.surface_id)
-                    && js_text(location_label, 160)
+                    && js_text(location_label, PLACE_LABEL_UTF16_LIMIT)
                     && is_safe_record_id(landmark_id)
                     && reported_by.as_ref().is_none_or(|value| js_text(value, 200))
             }

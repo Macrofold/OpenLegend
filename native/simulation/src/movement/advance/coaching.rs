@@ -30,7 +30,9 @@ impl MoveAdvanceCursor {
             Settlement::Interrupted => {
                 outcome(false, "cancelled", &profile.presentation.cancel_result)
             }
-            Settlement::Completed => {
+            // The learner's private practice total belongs only in their own
+            // result. Both actions still finish with the same disposition.
+            Settlement::Completed if self.actor_id == lesson.learner_id => {
                 let progress = core
                     .state
                     .physical
@@ -47,6 +49,9 @@ impl MoveAdvanceCursor {
                     .replace("{guidance}", &profile.guidance)
                     .replace("{remaining}", &remaining.to_string());
                 outcome(true, "coaching-completed", &text)
+            }
+            Settlement::Completed => {
+                outcome(true, "coaching-completed", &profile.presentation.coach_complete_result)
             }
         };
         self.production_result = Some(result);
@@ -90,7 +95,6 @@ impl MoveAdvanceCursor {
             self.phase = Phase::Done;
             return Ok(None);
         }
-        let support = lesson.observed.as_ref().ok_or(ExecutionError::Invariant)?;
         let id = lesson.id.clone();
         let learner = lesson.learner_id.clone();
         let coach = lesson.coach_id.clone();
@@ -111,14 +115,8 @@ impl MoveAdvanceCursor {
             target_id: Some(coach),
             audience: AudienceSelection::Physical,
             scope: EventScope::External,
-            data: Some(IndexMap::from([
-                ("episodeId".into(), EventScalar::Text(id.as_str().into())),
-                (
-                    "observedShotEventId".into(),
-                    EventScalar::Text(support.event_id.as_str().into()),
-                ),
-                ("semanticTrigger".into(), EventScalar::Boolean(true)),
-            ])),
+            // Per-participant evidence stays with the practice credit below.
+            data: Some(IndexMap::from([("semanticTrigger".into(), EventScalar::Boolean(true))])),
             exposure: None,
             origin: None,
         })?;
@@ -156,7 +154,7 @@ impl MoveAdvanceCursor {
                 .observation_event_id
                 .clone()
                 .ok_or(ExecutionError::Invariant)?,
-            observed: l.observed.clone().ok_or(ExecutionError::Invariant)?,
+            observed: l.observed.clone(),
             coach_id: l.coach_id.clone(),
             coach_evidence_id: occurrence(&l.coach_id)?,
             learner_evidence_id: occurrence(&l.learner_id)?,

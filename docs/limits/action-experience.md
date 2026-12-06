@@ -54,7 +54,9 @@ The existing AEL06 restriction remains for other revision-bound commands; this n
 
 ## AEL10 — Outing consent and own movement
 
-**Current — October 6, 2026 · Restrictiveness: Very safe.** Each accepted [paired outing](base-world.md#bw14--paired-outings) links exactly one finite ordinary movement activity per person to a fixed destination. No foreign-body action, follow controller, automatic arrival work or reusable assent is granted. Replacement, suspension away from the trip, blocked travel and leaving end its remaining owned work; prior separately paused work retains the existing resumption contract. Current-format records require both linked plans; pending/terminal receipt replay cannot repeat acceptance or resurrect a closed trip. Active records persist separately, while terminal events remain with ordinary history.
+**Earlier family.** [Voluntary travel](../technical/goals-and-intentions/social.md) keeps each person’s movements and outcomes while retiring invitation and membership limits.
+
+**Historical — October 6, 2026.** The earlier [paired outing](base-world.md#bw14--paired-outings) linked exactly one finite movement activity per person to a fixed destination. It granted no authority over another body or attendance. Individual movement, interruption and resumption now follow the ordinary work rules.
 
 Participant/destination dependencies, accepted membership and pending deadlines use one rebuildable ordered index. Command publication checks affected outings using the draft owner’s write-set proof, falling back to all live records when coverage is unknown. Native time/perception boundaries still examine live pairs, never all historical outings; costs grow with live participation and current perception checks. Accepted-membership checks do not rescan every incoming invitation. [Measured evidence](../verification/voluntary-outings.md) scopes the bounded native workload; no population capacity is certified. Remove/expand only when another real cooperative family needs different consent or execution, using the existing activity owner. [Current contract](../action-capabilities.md#exact-social-consent-with-separate-movement).
 

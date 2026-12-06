@@ -8,11 +8,9 @@ pub(super) fn choice(
     budget: &ByteBudget,
 ) -> Result<resources::Batch, RuntimeError> {
     let op = match o.operation {
-        CoachingOperation::Request => "request",
-        CoachingOperation::Accept => "accept",
-        CoachingOperation::Decline => "decline",
+        CoachingOperation::Give => "give",
+        CoachingOperation::Receive => "receive",
         CoachingOperation::Withdraw => "withdraw",
-        CoachingOperation::Feedback => "feedback",
     };
     let reason = if !controlling {
         Some(TAKE_CONTROL)
@@ -24,9 +22,11 @@ pub(super) fn choice(
     let bytes = [
         o.label.storage_bytes(),
         o.description.storage_bytes(),
+        o.evidence.as_ref().map_or(0, JsText::storage_bytes),
         target.len(),
         o.attribute.len(),
         o.episode.map_or(0, str::len),
+        o.attempt.map_or(0, str::len),
         reason.map_or(0, str::len),
         80,
     ]
@@ -38,7 +38,7 @@ pub(super) fn choice(
     batch.choices.push(resources::Choice {
         id: format!(
             "coaching-{op}:{}:{target}",
-            o.episode.unwrap_or(o.attribute)
+            o.episode.or(o.attempt).unwrap_or(o.attribute)
         ),
         label: o.label.clone(),
         description: o.description.clone(),
@@ -49,7 +49,7 @@ pub(super) fn choice(
         pickup_limit: None,
         enabled: reason.is_none(),
         reason: reason.map(JsText::from),
-        facts: None,
+        facts: o.evidence.map(|evidence| [("Practice", evidence)]),
         intent: resources::Intent::Coaching {
             command: Command {
                 kind: "coaching",
@@ -57,6 +57,7 @@ pub(super) fn choice(
                 target_id: (!o.operation.ends()).then(|| target.into()),
                 attribute_id: o.attribute.into(),
                 episode_id: o.episode.map(str::to_owned),
+                practice_attempt_id: o.attempt.map(str::to_owned),
             },
         },
     });
@@ -73,4 +74,6 @@ pub(super) struct Command {
     attribute_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     episode_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    practice_attempt_id: Option<String>,
 }

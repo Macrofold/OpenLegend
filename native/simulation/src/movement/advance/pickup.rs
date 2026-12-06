@@ -50,7 +50,14 @@ impl MoveAdvanceCursor {
         let mut count = 0usize;
         let mut item_bytes = 0usize;
         let mut available = true;
+        let mut new_claim = false;
         for lot in selected() {
+            if crate::property::disclosed_claim(lot.entity, &actor.id, false)
+                .is_some_and(|revision| Some(revision) != action.expected_claim_revision)
+            {
+                new_claim = true;
+                break;
+            }
             if !lot.admits_quantity(requested) {
                 available = false;
                 break;
@@ -64,6 +71,10 @@ impl MoveAdvanceCursor {
                 2 * lot.definition.pin.id.len(),
             ])
             .ok_or(ExecutionError::Capacity)?;
+        }
+        if new_claim {
+            self.fail(crate::property::review_claim())?;
+            return self.drive(core, None);
         }
         if !available || count == 0 {
             self.fail(&copy.not_applicable.message)?;

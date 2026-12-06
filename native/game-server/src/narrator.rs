@@ -245,6 +245,7 @@ async fn story_output(
                 CallFailure::Cancelled => "Narration cancelled.",
                 CallFailure::Admission => "Monthly Narrator allowance exhausted.",
                 CallFailure::Invalid => "Invalid narration output or source coverage.",
+                CallFailure::ProviderOutputLimit => "The narration was cut short.",
                 _ => "Narration generation unavailable.",
             };
             Ok((StoryOutput::Failed(reason), Some(fallback)))

@@ -3,15 +3,19 @@
 
 use super::{RuntimeError, RuntimeNpcRead, failure};
 use crate::{
+    attention::SceneAttentionPolicy,
     experience::AwarenessSourceBody,
     reception::{ObservedBody, SensoryFacet},
     state::Named,
+    text::JsText,
 };
 
 pub struct RuntimeNpcPresentedBody<'a> {
     pub source_id: &'a str,
+    pub lease_id: &'a str,
     pub name: &'a Named,
     pub observed: Option<RuntimeNpcObservedBody<'a>>,
+    pub(in crate::runtime) track: Option<&'a str>,
 }
 
 pub struct RuntimeNpcObservedBody<'a> {
@@ -22,12 +26,42 @@ pub struct RuntimeNpcObservedBody<'a> {
     pub confirmed_through: f64,
 }
 
+pub struct RuntimeNpcCoarseSighting<'a> {
+    pub category: &'a JsText,
+    pub outward: &'a [String; 4],
+    pub acquired_at: f64,
+    pub confirmed_through: f64,
+}
+
 pub struct RuntimeNpcThoughtObject<'a> {
     pub name: &'a Named,
     pub category: Option<&'a Named>,
 }
 
 impl RuntimeNpcRead {
+    pub fn scene_attention_policy(&self) -> &SceneAttentionPolicy {
+        &self.installed.attention.value().scene
+    }
+
+    /// Borrow descriptions from the same current sight cut as detailed bodies.
+    /// This bounded pass adds no acquisition, identity, or executable target.
+    pub fn coarse_sight(&self) -> impl Iterator<Item = RuntimeNpcCoarseSighting<'_>> {
+        let selection = self.preparation.as_ref().map(|prepared| prepared.selection());
+        let visits = usize::try_from(self.scene_attention_policy().node_visits).unwrap_or(usize::MAX);
+        (0..self.read.perception.bodies.len().min(visits)).filter_map(move |ordinal| {
+            if selection?.contains_body(ordinal) {
+                return None;
+            }
+            let sight = self.presented_body(ordinal)?.observed?;
+            Some(RuntimeNpcCoarseSighting {
+                category: &sight.body.label.as_ref()?.name,
+                outward: &sight.body.outward,
+                acquired_at: sight.value_acquired_at,
+                confirmed_through: sight.confirmed_through,
+            })
+        })
+    }
+
     /// Read the body facet once for an already-selected object. Only its
     /// acquired visible subtype can supply an installed category.
     pub fn thought_object(&self, ordinal: usize) -> Option<RuntimeNpcThoughtObject<'_>> {
@@ -79,29 +113,30 @@ impl RuntimeNpcRead {
         let body = perception.bodies.get(ordinal)?;
         let end = body.first.checked_add(body.count)?;
         let fields = perception.evidence.cut().current.get(body.first..end)?;
-        let observed = fields.iter().find_map(|facet| {
-            let SensoryFacet::Body { body } = &facet.value else {
-                return None;
-            };
-            Some(RuntimeNpcObservedBody {
-                body,
-                value_measured_from: facet.value_measured_from,
-                value_measured_through: facet.value_measured_through,
-                value_acquired_at: facet.value_acquired_at,
-                confirmed_through: facet.confirmed_through,
-            })
+        let body_facet = fields.iter().find_map(|facet| match &facet.value {
+            SensoryFacet::Body { body } => Some((facet, body)),
+            _ => None,
+        });
+        let observed = body_facet.map(|(facet, body)| RuntimeNpcObservedBody {
+            body,
+            value_measured_from: facet.value_measured_from,
+            value_measured_through: facet.value_measured_through,
+            value_acquired_at: facet.value_acquired_at,
+            confirmed_through: facet.confirmed_through,
         });
         Some(RuntimeNpcPresentedBody {
             source_id: &body.source_id,
+            lease_id: &body.lease_id,
             name: body.name.name(),
             observed,
+            track: body_facet.map(|(facet, _)| facet.exposure.track.as_str()),
         })
     }
 
-    /// Compare a historical speaker to the actual current body and lease at
-    /// this cut. A matching label or recurrence of an ID supplies no proof.
-    pub fn source_body_is_current(&self, source: &AwarenessSourceBody) -> bool {
-        self.read.perception.bodies.iter().any(|body| {
+    /// Find a recorded speaker's body ordinal using its acquired lease and
+    /// life. The caller still checks which bodies the decision presents.
+    pub fn current_source_body_ordinal(&self, source: &AwarenessSourceBody) -> Option<usize> {
+        self.read.perception.bodies.iter().position(|body| {
             body.source_id == source.entity_id
                 && Some(body.lease_id.as_str()) == source.lease_id.as_deref()
                 && body.physical_life == Some(source.physical_life)

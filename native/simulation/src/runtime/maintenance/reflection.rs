@@ -143,8 +143,8 @@ impl NativeWorldSession {
     ) -> Result<Option<RuntimeMaintenancePublication>, RuntimeError> {
         let state = &self.session.accepted().map_err(failure)?.state;
         // Paid disclosure rechecks the original body admission and selected
-        // sources. Workspace revision/obligations are publication-effect guards,
-        // so context preparation cannot turn them into permission withdrawal.
+        // sources. Workspace revision governs final effects and cannot itself
+        // withdraw permission to use still-current sources.
         if !ticket
             .body
             .current(state, &ticket.admission)
@@ -508,6 +508,32 @@ impl RuntimeReflectionTicket {
                 .map_or(SqlCell::Null, SqlCell::from),
         );
         let mut publication = SqlCell::Object(publication);
+        let selected = self.npc.current.current_self()?.prompt()
+            .ok_or_else(|| failure("reflection has no personal goal selection"))?;
+        let current_goals = state.physical.entities.goal_reader(self.bindings.actor_id())
+            .ok_or_else(|| failure("reflection goal owner is unavailable"))?;
+        let goals = publication.get("goalChanges").and_then(SqlCell::as_array)
+            .ok_or_else(|| failure("reflection goal changes are unavailable"))?;
+        for change in goals {
+            for field in ["goalId", "parentId"] {
+                let Some(id) = change.get(field).and_then(SqlCell::as_str) else { continue };
+                let Some(shown) = selected.goals.iter().find(|goal| goal.id == id) else {
+                    return Err(failure("reflection goal was not offered"));
+                };
+                if current_goals.get(id).is_none_or(|current| current.revision != shown.revision)
+                    || field == "goalId" && change.get("expectedRevision").and_then(SqlCell::as_f64) != Some(shown.revision as f64)
+                {
+                    return Err(stale("reflection-goal-changed"));
+                }
+            }
+            if let Some(id) = change.get("observedCue").and_then(|cue| cue.get("conditionId")).and_then(SqlCell::as_str)
+                && !self.bindings.condition_was_offered(id)
+            {
+                return Err(failure("reflection condition was not offered"));
+            }
+        }
+
+
         let aliases = ResponseAliases {
             entities: &self.npc.bindings.entity_references,
             physical: &self.npc.bindings.physical_references,

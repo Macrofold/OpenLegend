@@ -65,6 +65,7 @@ const activity: Record<string, string> = {
   'items-dropped': 'made a dropping motion.',
   'construction-phase': 'worked at construction.',
   'cover-lowered': 'worked on a structure.',
+  'item-shown': 'showed some items.',
   'item-offered': 'made an offer.',
   'offer-accepted': 'took part in an exchange.',
   'offer-withdrawn': 'discussed an offer.',

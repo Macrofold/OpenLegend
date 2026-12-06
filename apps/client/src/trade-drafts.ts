@@ -6,6 +6,33 @@ import { isRepositoryAssetPath } from '@open-legend/assets';
 export interface TradeDraftLot {
   lot: TradeLotView;
   quantity: string;
+  /** Personal history cut that authorized the display of a requested item. */
+  disclosureEpoch?: string;
+  /** A different compact offer can remain visible after a deliberate choice from remembered items. */
+  comparedOffer?: string;
+  needsReview?: true;
+}
+
+/** Preserve the private edit and exact identity without retaining withdrawn display facts. */
+export function hideRequestedLot(row: TradeDraftLot, needsReview = row.needsReview): TradeDraftLot {
+  const { disclosureEpoch, lot, quantity } = row;
+  if (disclosureEpoch === undefined && lot.quantity === 0 && row.needsReview === needsReview)
+    return row;
+  return {
+    quantity,
+    needsReview,
+    lot: {
+      id: lot.id,
+      revision: lot.revision,
+      placementRevision: lot.placementRevision,
+      contentsRevision: lot.contentsRevision,
+      name: '',
+      label: '',
+      description: '',
+      quantity: 0,
+      whole: false,
+    },
+  };
 }
 export interface TradeDraft {
   give: TradeDraftLot[];
@@ -59,7 +86,13 @@ function readDraft(key: string): SavedTradeDraft | undefined {
           Array.isArray(saved.draft.receive) &&
           [...saved.draft.give, ...saved.draft.receive].every(
             (entry) =>
-              !!entry && typeof entry.quantity === 'string' && !!entry.lot && lotValid(entry.lot),
+              !!entry &&
+              typeof entry.quantity === 'string' &&
+              (entry.disclosureEpoch === undefined || typeof entry.disclosureEpoch === 'string') &&
+              (entry.comparedOffer === undefined || typeof entry.comparedOffer === 'string') &&
+              (entry.needsReview === undefined || entry.needsReview === true) &&
+              !!entry.lot &&
+              lotValid(entry.lot),
           ) &&
           (!saved.draft.constructionUse ||
             (typeof saved.draft.constructionUse.detail === 'string' &&
@@ -94,13 +127,14 @@ interface TradeDraftStore {
   active: boolean;
 }
 const stores = new Map<string, TradeDraftStore>();
+type OfferRevisions = ReadonlyArray<Pick<ItemTradeView['offers'][number], 'id' | 'revision'>>;
 
 /** Forget private in-memory copies with the same access/timeline cleanup as saved drafts. */
 export function clearTradeDrafts(): void {
   for (const store of stores.values()) store.active = false;
   stores.clear();
 }
-function tradeDraftStore(key: string, offers: ItemTradeView['offers']): TradeDraftStore {
+function tradeDraftStore(key: string, offers: OfferRevisions): TradeDraftStore {
   const existing = stores.get(key);
   if (existing) return existing;
   let value = {
@@ -212,11 +246,7 @@ function tradeDraftStore(key: string, offers: ItemTradeView['offers']): TradeDra
   return store;
 }
 /** One draft and submission guard for the Inventory and person views of the same offer. */
-export function useTradeDraft(
-  key: string,
-  offers: ItemTradeView['offers'],
-  recovery?: InventoryRecovery,
-) {
+export function useTradeDraft(key: string, offers: OfferRevisions, recovery?: InventoryRecovery) {
   const store = tradeDraftStore(key, offers);
   store.configureRecovery(recovery);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot);

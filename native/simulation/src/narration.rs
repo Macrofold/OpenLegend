@@ -667,14 +667,19 @@ pub fn sound_description(sound: &crate::reception::PerceivedSound) -> JsText {
     text.push_str(".");
     text
 }
+pub(crate) fn heard_speaker_name(named: Option<&Named>) -> JsText {
+    named.map_or_else(
+        || "Someone nearby".into(),
+        |name| name_phrase(name, NameArticle::Indefinite, true),
+    )
+}
+
 pub fn speech_presentation(input: SpeechPresentationInput<'_>) -> SpeechPresentation {
     let first = !input.second_person;
     let speaker: JsText = if input.self_speaker {
         if first { "I" } else { "You" }.into()
-    } else if let Some(named) = input.speaker {
-        name_phrase(named, NameArticle::Indefinite, true)
     } else {
-        "Someone nearby".into()
+        heard_speaker_name(input.speaker)
     };
     let plural = !input.self_speaker
         && input

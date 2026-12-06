@@ -78,9 +78,9 @@ Scope/dependencies: F49, M07/M08, [state systems](../../../archive/03-design-pro
 
 ### D64 — Which promise amendments/cancellations should the player UI offer, and when does an obligation become a negotiated agreement requiring another party's assent?
 
-Narrow English/gather recognition and actor-scoped revisioned amendments; no general contract understanding or reciprocal consent.
+**Resolved for ordinary play and immediate exchange, December 3, 2026.** Change or abandon your own intention privately. Tell the other person, ask for release or propose different terms in conversation. Each understands what reaches them. No shared obligation changes state. A real outstanding item offer requires explicit withdrawal or replacement and fresh consent to changed terms. See [the design](../../technical/goals-and-intentions/README.md), [BW17](../base-world.md#bw17--readable-promises-and-commitment-management) and [CP02](../first-playable-cooperation.md).
 
-Scope/dependencies: BW17, before exposing broader management or changing recognition/completion semantics. Readable own-obligation status can be designed independently. Original decision status: **open**.
+The narrow gathering recognizer and amendment API describe the earlier implementation. Only separately adopted enforceable arrangements need another amendment policy under [DG22](../needs-design.md#dg22--durable-agreements-and-a-small-world-economy).
 
 ### D65 — Does stopping/replacing an internal feeling process resolve its active feeling, leave it to its existing lifetime, or use a per-policy rule?
 

@@ -381,6 +381,7 @@ function App({
   const [placingConstruction, setPlacingConstruction] = useState(false);
   const subjectReturnPanels = useRef<PanelId[]>([]);
   const [storyRequest, setStoryRequest] = useState(0);
+  const [plansRequest, setPlansRequest] = useState(0);
   const [settingsSection, setSettingsSection] = useState('reading');
   const gameReturnFocus = useRef<Element | null>(null);
   const panelOpeners = useRef(new Map<PanelId, Element>());
@@ -1224,10 +1225,10 @@ function App({
   ): Promise<ApiResult> {
     if (
       (isPaused() &&
-        !['inspect-inventory', 'cancel'].includes(action.command.type) &&
+        !['inspect-inventory', 'cancel', 'goal', 'journal'].includes(action.command.type) &&
         !(
-          action.command.type === 'outing' &&
-          ['leave', 'decline'].includes(action.command.outingOperation ?? '')
+          action.command.type === 'handover' &&
+          ['withdraw', 'decline'].includes(action.command.handoverOperation ?? '')
         )) ||
       !latest.current?.access?.controlling
     ) {
@@ -1313,8 +1314,29 @@ function App({
     acknowledgement: 'notice' | 'inventory' | 'activity' = 'notice',
   ): Promise<ApiResult> {
     if (connected && action.enabled) containerOpening.stopFollowing();
+    if (
+      !request &&
+      action.command.type === 'cancel' &&
+      (action.command.expectedWork || action.command.expectedActionId)
+    )
+      return stopOperations.dispatch(action);
     return sendCommand(action, request, acknowledgement);
   }
+  const currentRequestOwner = {
+    worldId: view?.worldId ?? '',
+    actorId: view?.player.id ?? '',
+    timeline: view?.saveTimeline,
+    scope: view?.access?.scope ?? '',
+    recoveryScope: view?.access?.commandRecoveryScope,
+    epoch: view?.commandEpoch,
+    connected,
+    command: sendCommand,
+  };
+  const stopOperations = useInventoryCommand({ ...currentRequestOwner, task: 'stop' });
+  const tradeEndOperations = useInventoryCommand({ ...currentRequestOwner, task: 'trade-ending' });
+  const stopChoice = view?.player.controls.find(
+    (action) => action.enabled && action.command.type === 'cancel' && !!action.command.expectedWork,
+  );
   // Inventory and the separate Trade window share one retained request owner.
   // Its receipt remains reachable after either entrance or the person disappears.
   const tradeOperations = useInventoryCommand({
@@ -2363,6 +2385,7 @@ function App({
             visible={visible}
             command={(action) => tradeOperations.dispatch(action, person.trade!.scope)}
             recovery={tradeOperations}
+            endingRecovery={tradeEndOperations}
             onNegotiationTarget={registerTradeNegotiation}
             inventoryRequestKeys={[
               inventoryCommandStorageKey(
@@ -2441,6 +2464,7 @@ function App({
               {...props}
               tradeCommand={(action, scope) => tradeOperations.dispatch(action, scope)}
               tradeRecovery={tradeOperations}
+              tradeEndingRecovery={tradeEndOperations}
               tradeRequestKey={tradeRequestKey}
               narrow={narrow}
               showHeading={false}
@@ -2510,6 +2534,7 @@ function App({
               visible={panelVisible('activity')}
               entry={workBatchEntry?.owner === taskScope(view) ? workBatchEntry : undefined}
               operations={workBatchOperations}
+              stopOperations={stopOperations}
               resolutionRevision={workBatchResolution}
               close={() => setWorkBatchEntry(undefined)}
             />
@@ -2685,6 +2710,7 @@ function App({
               key={taskScope(view)}
               view={view}
               connected={connected}
+              tradeRecovery={tradeEndOperations}
               addressPerson={addressPerson}
               inspectEntity={(id) => {
                 const entity =
@@ -2696,6 +2722,7 @@ function App({
               }}
               visible={visible}
               storyRequest={storyRequest}
+              plansRequest={plansRequest}
               command={command}
               focus={(point) => {
                 const renderer = scene.current;
@@ -3137,6 +3164,50 @@ function App({
                 <EntryNotice />
                 <MaintenanceNotice maintenance={view.maintenance} />
                 {openingInformation}
+                {view.player.journalReminder && !panelVisible('journal') && (
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onPress={() => {
+                      setPlansRequest((value) => value + 1);
+                      show('journal');
+                    }}
+                  >
+                    {view.player.journalReminder.otherDue
+                      ? 'Journal reminders'
+                      : 'Journal reminder'}
+                  </Button>
+                )}
+                {stopOperations.pending?.status === 'unknown' && (
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    disabled={!connected}
+                    onPress={stopOperations.check}
+                  >
+                    Check stop result
+                  </Button>
+                )}
+                {stopChoice && !stopOperations.pending && (
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    disabled={!connected}
+                    onPress={() => void command(stopChoice)}
+                  >
+                    {stopChoice.label}
+                  </Button>
+                )}
+                {tradeEndOperations.pending?.status === 'unknown' && (
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    disabled={!connected}
+                    onPress={tradeEndOperations.check}
+                  >
+                    Check trade result
+                  </Button>
+                )}
               </div>
             </div>
             <GildmossHotbar

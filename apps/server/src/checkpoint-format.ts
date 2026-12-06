@@ -10,7 +10,7 @@ export const CHECKPOINT_LIMITS = {
 };
 export const CHECKPOINT_ENCODING = 'records-jsonl-2';
 
-export const SAVE_FORMAT = 'development-2026-11-07-personal-result-evidence';
+export const SAVE_FORMAT = 'development-2026-12-03-personal-intentions';
 
 /** Operator policy, outside gameplay rewind (docs/limits/persistence.md#sv01). */
 export const AUTOSAVE_DEFAULTS = { enabled: true, intervalMinutes: 5, retain: 3 } as const;

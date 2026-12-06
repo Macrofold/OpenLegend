@@ -111,7 +111,12 @@ export function contextActionRevision(
     encounter: binding ?? null,
     coaching:
       coaching && [coaching.coachId, coaching.learnerId].includes(target.id)
-        ? [coaching.id, coaching.phase, coaching.pin, coaching.observed?.eventId]
+        ? [
+            coaching.id,
+            coaching.startedAt === undefined ? 'waiting' : 'working',
+            coaching.pin,
+            coaching.observationEventId,
+          ]
         : null,
     combatReady: (actor.actor?.combatReadyAt ?? 0) > world.simTime,
     rangedReady: actor.actor?.action?.ranged?.ready ?? null,
@@ -464,97 +469,98 @@ export function resolveResponseEntities(
     };
   };
   return {
-    operations: response.operations.map((op) => ({
-      ...op,
-      ...(op.note
-        ? {
-            note: {
-              ...op.note,
-              subjectId: op.note.subjectId
-                ? Object.hasOwn(knowledgeReferences, op.note.subjectId) ||
-                  Object.hasOwn(identityReferences, op.note.subjectId)
-                  ? op.note.subjectId
-                  : resolve(op.note.subjectId)
-                : null,
-              text: resolveIntentionMarkers(op.note.text, references, intentionReferences),
-            },
-          }
-        : {}),
-      ...(op.name
-        ? {
-            name: {
-              ...op.name,
-              subjectId: Object.hasOwn(identityReferences, op.name.subjectId)
-                ? op.name.subjectId
-                : resolve(op.name.subjectId),
-            },
-          }
-        : {}),
-      talk: op.talk ? talk(op.talk) : null,
-      act: op.act
-        ? {
-            ...op.act,
-            ...(op.act.invocation
-              ? {
-                  invocation: {
-                    ...op.act.invocation,
-                    targetEntityId: op.act.invocation.targetEntityId
-                      ? physical(op.act.invocation.targetEntityId)
-                      : null,
-                    itemId: op.act.invocation.itemId ? physical(op.act.invocation.itemId) : null,
-                    ...(op.act.invocation.parameters
-                      ? {
-                          parameters: Object.fromEntries(
-                            Object.entries(op.act.invocation.parameters).map(([key, value]) => [
-                              key,
-                              activityRequests.find(
-                                (request) => request.id === op.act!.invocation!.family,
-                              )?.fields[key]?.type === 'entity'
-                                ? physical(String(value))
-                                : value,
-                            ]),
-                          ),
-                        }
-                      : {}),
-                  },
-                }
-              : {}),
-            ...(op.act.slots
-              ? {
-                  slots: {
-                    ...op.act.slots,
-                    itemId: op.act.slots.itemId ? physical(op.act.slots.itemId) : null,
-                    instrumentId: op.act.slots.instrumentId
-                      ? physical(op.act.slots.instrumentId)
-                      : null,
-                    recipientId: op.act.slots.recipientId
-                      ? physical(op.act.slots.recipientId)
-                      : null,
-                  },
-                }
-              : {}),
-            targetEntityId: op.act.targetEntityId ? physical(op.act.targetEntityId) : null,
-            description: op.act.description
-              ? resolveEntityMarkers(op.act.description, physicalReferences)
-              : null,
-          }
-        : null,
-      think: op.think
-        ? {
-            ...op.think,
-            text: resolveIntentionMarkers(op.think.text, references, intentionReferences),
-            aboutEntityIds: op.think.aboutEntityIds.map(resolve),
-          }
-        : null,
-      goal: op.goal
-        ? {
-            ...op.goal,
-            objective: op.goal.objective
-              ? resolveIntentionMarkers(op.goal.objective, references, intentionReferences)
-              : null,
-          }
-        : null,
-    })),
+    operations: response.operations.map((op) => {
+      const resolved = {
+        ...op,
+        ...(op.note
+          ? {
+              note: {
+                ...op.note,
+                subjectId: op.note.subjectId
+                  ? Object.hasOwn(knowledgeReferences, op.note.subjectId) ||
+                    Object.hasOwn(identityReferences, op.note.subjectId)
+                    ? op.note.subjectId
+                    : resolve(op.note.subjectId)
+                  : null,
+                text: resolveIntentionMarkers(op.note.text, references, intentionReferences),
+              },
+            }
+          : {}),
+        ...(op.name
+          ? {
+              name: {
+                ...op.name,
+                subjectId: Object.hasOwn(identityReferences, op.name.subjectId)
+                  ? op.name.subjectId
+                  : resolve(op.name.subjectId),
+              },
+            }
+          : {}),
+      };
+      if (op.talk) resolved.talk = talk(op.talk);
+      if (op.act) {
+        resolved.act = {
+          ...op.act,
+          ...(op.act.invocation
+            ? {
+                invocation: {
+                  ...op.act.invocation,
+                  targetEntityId: op.act.invocation.targetEntityId
+                    ? physical(op.act.invocation.targetEntityId)
+                    : null,
+                  itemId: op.act.invocation.itemId ? physical(op.act.invocation.itemId) : null,
+                  ...(op.act.invocation.parameters
+                    ? {
+                        parameters: Object.fromEntries(
+                          Object.entries(op.act.invocation.parameters).map(([key, value]) => [
+                            key,
+                            activityRequests.find(
+                              (request) => request.id === op.act!.invocation!.family,
+                            )?.fields[key]?.type === 'entity'
+                              ? physical(String(value))
+                              : value,
+                          ]),
+                        ),
+                      }
+                    : {}),
+                },
+              }
+            : {}),
+          ...(op.act.slots
+            ? {
+                slots: {
+                  ...op.act.slots,
+                  itemId: op.act.slots.itemId ? physical(op.act.slots.itemId) : null,
+                  instrumentId: op.act.slots.instrumentId
+                    ? physical(op.act.slots.instrumentId)
+                    : null,
+                  recipientId: op.act.slots.recipientId ? physical(op.act.slots.recipientId) : null,
+                },
+              }
+            : {}),
+          targetEntityId: op.act.targetEntityId ? physical(op.act.targetEntityId) : null,
+          description: op.act.description
+            ? resolveEntityMarkers(op.act.description, physicalReferences)
+            : null,
+        };
+      }
+      if (op.think) {
+        resolved.think = {
+          ...op.think,
+          text: resolveIntentionMarkers(op.think.text, references, intentionReferences),
+          aboutEntityIds: op.think.aboutEntityIds.map(resolve),
+        };
+      }
+      if (op.goal) {
+        resolved.goal = {
+          ...op.goal,
+          objective: op.goal.objective
+            ? resolveIntentionMarkers(op.goal.objective, references, intentionReferences)
+            : null,
+        };
+      }
+      return resolved;
+    }),
   };
 }
 

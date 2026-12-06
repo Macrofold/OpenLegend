@@ -178,10 +178,8 @@ fn assemble_selected_core(
         ordinary_actions,
         fire_care,
         hearth_placement,
-        travel_host,
         observation_rules,
         event_appraisal_rules,
-        promises,
         social_defaults,
         presentation,
     } = definitions;
@@ -290,10 +288,6 @@ fn assemble_selected_core(
     let hearth_placement = hearth_placement.map(|input| {
         crate::hearth::InstalledPlacement::install(input, &meanings.manifest, budget)
     }).transpose()?;
-    let travel = travel_host.map(|host| {
-        crate::outings::verify_travel_host(host, &meanings.manifest, budget)
-    }).transpose()?.is_some();
-    let promises = selected::<crate::worlds::InstalledPromiseRules>(promises, budget)?;
     let observation_rules =
         selected::<crate::worlds::InstalledObservationRules>(observation_rules, budget)?;
     let event_appraisal_rules =
@@ -441,8 +435,6 @@ fn assemble_selected_core(
         ordinary_actions,
         fire_care,
         hearth_placement,
-        travel,
-        promises,
         observation_rules,
         event_appraisal_rules,
         account_rules,
@@ -465,9 +457,6 @@ fn assemble_selected_core(
         actor_response_limits: actor_response,
     });
     super::physical::validate_physical_item_references(&physical, &installed)?;
-    let outings = crate::outings::OutingState::install(
-        &mut import, &mut children, &installed, &physical, budget,
-    )?;
     // Every presence below is consumed from the actual root, including empty
     // owners. Missing rows never synthesize an empty receiver or personal graph.
     let roots = ReceptionRoots {
@@ -481,6 +470,8 @@ fn assemble_selected_core(
         visible_people: child(&mut children, "visiblePeople", false)?,
         visible_places: child(&mut children, "visiblePlaces", false)?,
         map_markers: child(&mut children, "mapMarkers", false)?,
+        player_journal: child(&mut children, crate::journal::FIELD, false)?,
+        player_journal_access: child(&mut children, crate::journal::ACCESS_FIELD, false)?,
     };
     for field in ["experience", "memories", "receivedValues", "events"] {
         child(&mut children, field, matches!(field, "memories" | "events"))?;
@@ -499,7 +490,7 @@ fn assemble_selected_core(
     )?;
     let mut reception = read_reception_rows(
         &mut import, roots, received, installed.content.cartography.as_ref(),
-        &physical.entities, &schema, budget,
+        &physical.entities, &schema, physical.header.sim_time, budget,
     )?;
     reception.fund_originals(budget)?;
     reception.fund_current_records(budget)?;
@@ -638,7 +629,6 @@ fn assemble_selected_core(
     appraisals.prepare_indices(budget)?;
     let state = SimulationState {
         witness_motion: None,
-        outings,
         records: record_ledger,
         generation: import.generation().to_owned(),
         accepted_cut,

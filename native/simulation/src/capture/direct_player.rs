@@ -50,6 +50,8 @@ pub struct PlayerActionFacts<'a> {
     pub total_seconds: f64,
     pub remaining_seconds: f64,
     pub preparing_navigation: bool,
+    #[serde(skip)]
+    pub waiting_for_feedback: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ranged_ready: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -120,6 +122,7 @@ pub struct PlayerSelfFacts<'a> {
     pub melee_source: Option<PlayerMeleeSource<'a>>,
     pub knowledge_revision: u64,
     pub agency: &'a ActorAgency,
+    pub goals_stamp: u64,
     pub practice: Option<&'a indexmap::IndexMap<String, crate::state::PracticeProgress>>,
     pub participation: Option<&'a Participation>,
     pub pending_death: Option<&'a crate::body::PendingDeath>,
@@ -302,6 +305,10 @@ impl<'a> PlayerSelfFacts<'a> {
             .checked_add(self.body.map_or(Some(0), HeapBytes::heap_bytes)?)
     }
 
+    pub fn stop_reference(&self) -> Result<String, serde_json::Error> {
+        crate::plans::stop_reference(self.actor_id, self.physical_life, self.action.map(|action| action.id), self.agency)
+    }
+
     pub fn has_work(&self) -> bool {
         use crate::plans::PlanStatus;
         self.action.is_some()
@@ -426,6 +433,7 @@ impl OwnActorProduct<'_> {
             melee_source: player.melee_source,
             knowledge_revision: player.knowledge_revision,
             agency: player.agency,
+            goals_stamp: player.goals_stamp,
             practice: player.practice,
             participation: player.participation,
             pending_death: player.pending_death,
@@ -476,7 +484,7 @@ pub struct PlayerObservedBody<'a> {
     pub context: &'a ContextActionWitness,
     pub attention_preference: Option<bool>,
     pub communication_id: Option<&'a str>,
-    pub trade_eligible: bool,
+    pub trade_contact: bool,
     pub gift_heads: &'a [crate::handover::GiftHead],
     current: &'a [Arc<CapturedCurrentFacet>],
     witnessed_motion: Option<&'a Arc<super::WitnessedContactMotion>>,
@@ -560,7 +568,7 @@ impl<'a> PlayerPerception<'a> {
                 context: &player.context,
                 attention_preference: player.attention_preference,
                 communication_id: player.communication_id.as_deref(),
-                trade_eligible: player.trade_eligible,
+                trade_contact: player.trade_contact,
                 gift_heads: &player.gift_heads,
                 current,
                 witnessed_motion: value.witnessed_motion.as_ref(),

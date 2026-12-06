@@ -171,24 +171,17 @@ pub struct PracticePresentation {
     pub selected_tool: String,
     pub missing_tool: String,
     pub target_chance: String,
-    pub request_label: String,
-    pub request_description: String,
-    pub accept_label: String,
-    pub accept_description: String,
-    pub decline_label: String,
-    pub decline_description: String,
+    pub receive_label: String,
+    pub give_label: String,
     pub feedback_description: String,
     pub withdraw_label: String,
     pub withdraw_description: String,
     pub unavailable: String,
     pub observation_required: String,
-    pub request_result: String,
-    pub request_event_suffix: String,
-    pub accept_result: String,
-    pub accept_event_suffix: String,
     pub end_result: String,
     pub observed_event: String,
     pub complete_result: String,
+    pub coach_complete_result: String,
     pub cancel_result: String,
     pub ended_event: String,
 }
@@ -698,30 +691,50 @@ pub fn attribute_range(
     Some((min, max))
 }
 
-/// Same unbound numeric boundaries used by statusArithmeticThresholds. Crossing
-/// either side stays eager; neither a new native representation nor restore
-/// changes latched concern/condition meaning.
-pub fn arithmetic_thresholds(definition: &AttributeDefinition) -> Result<Vec<f64>, ValueError> {
-    let AttributeSchema::Number { min, max, .. } = definition.schema else {
-        return Err(ValueError::InvalidMeaning);
-    };
-    let mut values = vec![min, max];
-    if let Some(concern) = &definition.concern {
+pub(crate) fn body_numeric_range(
+    policy: Option<&crate::body::BodyPolicy>,
+    entity: Option<&Entity>,
+    definition: &AttributeDefinition,
+) -> Option<(f64, f64)> {
+    let (min, max) = attribute_range(entity, definition)?;
+    let factor = policy.zip(entity).and_then(|(policy, body)| policy.nourishment(body))
+        .filter(|(profile, _)| profile.energy_attribute_id == definition.id)
+        .map_or(1.0, |(profile, state)| profile.tier(state.deficit_seconds).energy_factor);
+    Some((min, max * factor))
+}
+
+/// Single predicate for retaining an arithmetic span without skipping a
+/// condition transition. Use the same rule in the interval and save validator.
+pub(crate) fn crosses_arithmetic_threshold(
+    attribute: &AttributeDefinition,
+    profile: Option<&crate::body::NourishmentProfile>,
+    (min, max): (f64, f64),
+    before: f64,
+    after: f64,
+) -> bool {
+    let between = |value| before.min(after) <= value && before.max(after) >= value;
+    if between(min) || between(max) {
+        return true;
+    }
+    if let Some(concern) = &attribute.concern {
         let below = if concern.unit.as_deref() == Some("fractionOfRange") {
             min + concern.below * (max - min)
         } else {
             concern.below
         };
-        values.push(below);
-        values.push(max.min(below + concern.recovery_margin.unwrap_or(0.0)));
-    }
-    if let Some(condition) = &definition.condition {
-        for band in &condition.bands {
-            values.push(band.below);
-            values.push(max.min(band.below + condition.recovery_margin));
+        if between(below) || between(max.min(below + concern.recovery_margin.unwrap_or(0.0))) {
+            return true;
         }
     }
-    Ok(values)
+    let band_crossed = |band: &ConditionBand, margin| {
+        between(band.below) || between(max.min(band.below + margin))
+    };
+    if let Some(profile) = profile.filter(|profile| profile.food_attribute_id == attribute.id) {
+        let policy = &profile.acute_condition;
+        return policy.bands.iter().any(|band| band_crossed(band, policy.recovery_margin));
+    }
+    attribute.condition.as_ref().is_some_and(|policy|
+        policy.bands.iter().any(|band| band_crossed(band, policy.recovery_margin)))
 }
 
 impl StatusCondition {
@@ -834,20 +847,16 @@ pub fn compile_arithmetic_meaning(
                 let installed = attributes
                     .get(&change_rate.attribute)
                     .ok_or(ValueError::InvalidMeaning)?;
-                let AttributeSchema::Number { min, max, .. } = installed.schema else {
+                let AttributeSchema::Number { .. } = installed.schema else {
                     return Err(ValueError::InvalidMeaning);
                 };
                 let ordinary_numeric =
                     installed.implementation == "number-v1" && installed.reservoir.is_none();
-                let thresholds = arithmetic_thresholds(installed)?;
                 let captured = meaning
                     .attributes
                     .entry(change_rate.attribute.clone())
                     .or_insert_with(|| ArithmeticAttributeMeaning {
                         ordinary_numeric,
-                        min,
-                        max,
-                        thresholds,
                         rates: Vec::new(),
                     });
                 captured.rates.push(ArithmeticRateChoice {
@@ -884,6 +893,8 @@ pub struct StatusRead<'a> {
     pub entities: &'a crate::state::EntityStore,
     pub attributes: &'a dyn AttributeDefinitions,
     pub window: Option<&'a NativeValueWindow>,
+    pub(crate) body_policy: Option<&'a crate::body::BodyPolicy>,
+    pub(crate) holds: Option<&'a crate::runtime::NativeValueHolds>,
     pub policy: &'a StatusEffectPolicy,
     pub sim_time: f64,
 }
@@ -961,7 +972,78 @@ struct AttributeComparisonRead {
     range: Option<(f64, f64)>,
 }
 
-impl StatusRead<'_> {
+impl<'a> StatusRead<'a> {
+    pub(crate) fn nourishment(
+        &self,
+        entity: &'a Entity,
+    ) -> Option<(&'a crate::body::NourishmentProfile, &'a crate::body::NourishmentState)> {
+        self.body_policy?.nourishment(entity)
+    }
+
+    pub(crate) fn nourishment_phase(
+        &self,
+        entity: &'a Entity,
+    ) -> Result<Option<crate::body::NourishmentPhase>, ValueError> {
+        let Some((profile, state)) = self.nourishment(entity) else { return Ok(None) };
+        let definition = self.attributes.get(&profile.food_attribute_id)
+            .ok_or(ValueError::MissingAttribute)?;
+        let held = self.holds.and_then(|holds| holds.value(entity, &definition.id, definition.version));
+        let food = if let Some(value) = held {
+            value
+        } else if let Some(AttributeValue::Number(value)) =
+            self.bound_attribute_value(entity, definition, &definition.id)?
+        {
+            value
+        } else {
+            return Err(ValueError::MissingAttribute);
+        };
+        Ok(Some(crate::body::NourishmentPhase::at(food, state.deficit_seconds)))
+    }
+
+    pub(crate) fn nourishment_recovering(&self, entity: &'a Entity) -> Result<bool, ValueError> {
+        let Some((profile, _)) = self.nourishment(entity) else { return Ok(false) };
+        Ok(entity.actively_participates()
+            && entity.status_effects.as_ref().and_then(|statuses| statuses.get(&profile.metabolic_status_id))
+                .is_some_and(|state| state.active)
+            && self.nourishment_phase(entity)? == Some(crate::body::NourishmentPhase::Recovering))
+    }
+
+    pub(crate) fn condition_bands(
+        &self,
+        entity: &'a Entity,
+        definition: &'a AttributeDefinition,
+    ) -> Option<(&'a [ConditionBand], f64)> {
+        if let Some((profile, _)) = self.nourishment(entity)
+            && profile.food_attribute_id == definition.id
+        {
+            return Some((&profile.acute_condition.bands, profile.acute_condition.recovery_margin));
+        }
+        definition.condition.as_ref().map(|policy| (policy.bands.as_slice(), policy.recovery_margin))
+    }
+
+    pub(crate) fn range(
+        &self,
+        entity: Option<&'a Entity>,
+        definition: &AttributeDefinition,
+    ) -> Option<(f64, f64)> {
+        body_numeric_range(self.body_policy, entity, definition)
+    }
+
+    /// Use the bound applying during elapsed work or recovery. At the exact
+    /// inspection cut range() instead reports the body's current tier.
+    pub(crate) fn span_range(
+        &self,
+        entity: &'a Entity,
+        definition: &AttributeDefinition,
+    ) -> Result<Option<(f64, f64)>, ValueError> {
+        let Some((min, max)) = attribute_range(Some(entity), definition) else { return Ok(None) };
+        let Some((profile, state)) = self.nourishment(entity)
+            .filter(|(profile, _)| profile.energy_attribute_id == definition.id)
+        else { return Ok(Some((min, max))) };
+        let recovering = self.nourishment_recovering(entity)?;
+        Ok(Some((min, max * profile.tier_for_span(state.deficit_seconds, recovering).energy_factor)))
+    }
+
     /// Exact ordinary-status admission. Contributions remain another compiled
     /// family and cannot borrow this path's simpler self-owned state shape.
     pub fn can_activate(
@@ -1101,7 +1183,7 @@ impl StatusRead<'_> {
         }
     }
 
-    fn field(&self, entity: &Entity, field: &str) -> Result<Option<StatusValue>, ValueError> {
+    fn field(&self, entity: &'a Entity, field: &str) -> Result<Option<StatusValue>, ValueError> {
         let actor = entity.actor.as_ref();
         Ok(match field {
             "controller" => actor.map(|actor| StatusValue::Text(actor.controller.clone())),
@@ -1143,6 +1225,13 @@ impl StatusRead<'_> {
                     .filter(|_| actor.is_some_and(|actor| actor.controller == "native"))
                     .map_or_else(String::new, |forage| forage.profile.id.clone()),
             )),
+            "nourishmentProfileId" => Some(StatusValue::Text(
+                actor.and_then(|actor| actor.nourishment.as_ref())
+                    .map_or_else(String::new, |state| state.profile_id.clone()),
+            )),
+            "nourishmentPhase" => Some(StatusValue::Text(
+                self.nourishment_phase(entity)?.map_or("", crate::body::NourishmentPhase::field).into(),
+            )),
             "nativeForagingActive" => Some(StatusValue::Boolean(actor.is_some_and(|actor| {
                 entity
                     .animal
@@ -1182,7 +1271,7 @@ impl StatusRead<'_> {
         };
         let fractional = comparison.unit.as_deref() == Some("fractionOfRange");
         let range = if fractional || (forecast_bounds && number.is_some()) {
-            attribute.and_then(|(entity, definition)| attribute_range(Some(entity), definition))
+            attribute.and_then(|(entity, definition)| self.range(Some(entity), definition))
         } else {
             None
         };

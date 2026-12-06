@@ -127,7 +127,6 @@ pub(crate) fn encode_cognition_changes(
                 full.insert(actor);
             }
             CognitionChange::MindRevision(actor)
-            | CognitionChange::MindRecord { actor, .. }
             | CognitionChange::MindDocument { actor, .. } => {
                 minds.insert(actor);
             }
@@ -306,39 +305,6 @@ pub(crate) fn encode_cognition_changes(
                 Some(index as u64),
                 false,
                 document,
-                budget,
-            )?;
-        }
-    }
-    let record_count = journal
-        .changes()
-        .filter(|change| matches!(change, CognitionChange::MindRecord { .. }))
-        .count();
-    let _records = budget
-        .reserve(map_storage::<(&str, usize), ()>(record_count).ok_or_else(error)?)
-        .map_err(|_| error())?;
-    let mut seen = IndexSet::new();
-    for change in journal.changes() {
-        if let CognitionChange::MindRecord { actor, index } = change {
-            if full.contains(actor) || !seen.insert((actor, index)) {
-                continue;
-            }
-            let record = state
-                .minds
-                .as_ref()
-                .and_then(|minds| minds.get(actor))
-                .and_then(|mind| mind.records.get(index))
-                .ok_or_else(error)?;
-            write(
-                ledger,
-                output,
-                "mind_facets",
-                &["world", "minds", actor, "records", &record.id],
-                &["world", "minds", actor],
-                &index.to_string(),
-                Some(index as u64),
-                false,
-                record,
                 budget,
             )?;
         }

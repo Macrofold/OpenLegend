@@ -111,6 +111,8 @@ pub(crate) fn finish_plan_action(
             .as_mut()
             .ok_or(ExecutionError::Invariant)?;
         let ok = result.ok;
+        let retired_step = plan.steps[index].reasons.as_ref()
+            .is_some_and(|reasons| !reasons.has_basis());
         // An ordinary queued prefix may fail after an activity was attached.
         // It blocks that activity without creating a primitive output entry.
         if !ok
@@ -122,10 +124,16 @@ pub(crate) fn finish_plan_action(
         plan.steps[index].outcome = Some(result);
         plan.steps[index].status = if ok {
             StepStatus::Completed
+        } else if retired_step {
+            // The actual failure remains in outcome. Losing the last reason
+            // retires another attempt and leaves independent work available.
+            StepStatus::Cancelled
         } else {
             StepStatus::Blocked
         };
-        plan.status = if !ok {
+        plan.status = if super::goals::retire_reasonless_invocation(plan) {
+            PlanStatus::Cancelled
+        } else if !ok && !retired_step {
             PlanStatus::Blocked
         } else if plan
             .activity

@@ -171,7 +171,6 @@ const personalMetadataFields = new Set([
   'active_or_protected',
   'next_due_at',
   'logical_bytes',
-  'unresolved',
   'value_refs',
   'metadata',
   'receipt_count',
@@ -544,7 +543,6 @@ export class WorldRecords {
     // array checks; raw receipt/fact keys must not grow another GIN dictionary.
     await db.exec(`
       CREATE INDEX IF NOT EXISTS mind_memories_recent ON mind_memories(world_id,at);
-      CREATE INDEX IF NOT EXISTS mind_memories_unresolved ON mind_memories(world_id,parent_id,position) WHERE unresolved=1;
       CREATE INDEX IF NOT EXISTS mind_corrections_world_source ON mind_corrections(world_id,source_id,actor_id);
       CREATE INDEX IF NOT EXISTS mind_corrections_world_evidence ON mind_corrections(world_id,correction_id,actor_id);
       CREATE INDEX IF NOT EXISTS mind_corrections_evidence ON mind_corrections(world_id,actor_id,correction_id);
@@ -1674,11 +1672,9 @@ export class WorldRecords {
           .prepare(
             `
           SELECT ${fields.join(',')} FROM mind_memories WHERE world_id=? AND at>=?
-          UNION ALL
-          SELECT ${fields.join(',')} FROM mind_memories WHERE world_id=? AND unresolved=1 AND at<?
           ORDER BY parent_id,position`,
           )
-          .all(head.worldId, cutoff, head.worldId, cutoff);
+          .all(head.worldId, cutoff);
       } else if (!partial && !objectPredicate && table !== 'world_hot_events') {
         // Full recovery remains explicit, but each database transfer stays bounded.
         // Large PostgreSQL histories must not become one timeout-sized result.

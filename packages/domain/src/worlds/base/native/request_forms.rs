@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 
 #[path = "request_forms/fields.rs"]
 pub mod fields;
-#[path = "request_forms/outings.rs"]
-mod outings;
 #[path = "request_forms/work.rs"]
 pub(crate) mod work;
+#[path = "request_forms/boundary.rs"]
+pub(crate) mod boundary;
 
 fn fields_valid(
     state: &SimulationState,
@@ -42,18 +42,25 @@ fn fields_valid(
                 FieldKind::Mode => value
                     .as_str()
                     .is_some_and(|v| matches!(v, "enqueue" | "replace" | "interrupt")),
+                FieldKind::Choice if form.id == work::VISUAL_MONITOR && name == "category" => {
+                    value.as_str().is_some_and(|value| {
+                        crate::commands::monitor_category(&state.installed, value).is_some()
+                    })
+                }
                 FieldKind::Choice => value.as_str().is_some_and(|v| {
                     !v.is_empty()
                         && descriptor.choices.as_ref().is_some_and(|choices| {
                             choices.iter().any(|c| c.value == v)
-                                || outings::supports(&form.id)
                                 || choices.is_empty()
                                     && matches!(
                                         form.id.as_str(),
                                         "base:release-current-shot"
                                             | "base:treat-own-scar"
-                                            | "base:request-coaching"
+                                            | "base:choose-feedback"
                                             | "base:place-fire"
+                                            | "base:place-boundary-post"
+                                            | "base:attach-boundary-panel"
+                                            | "base:extend-boundary-post"
                                     )
                         })
                 }),
@@ -102,7 +109,7 @@ fn validate<'a>(
             return None;
         }
         let mut recognized = false;
-        outings::visit_choices(state, actor, form, role, fields, budget, |value, _, _| {
+        fields::visit(state, actor, form, role, fields, budget, |value, _, _| {
             recognized |= value == selected;
             Ok(())
         })
@@ -151,9 +158,6 @@ pub(crate) fn compile(
     budget: &crate::host::ByteBudget,
 ) -> Option<NativeCommand> {
     let fields = validate(state, actor, form, args, budget)?;
-    if outings::supports(&form.id) {
-        return outings::compile(state, actor, id, form, fields, budget);
-    }
     if form.id == "base:move-possession" && form.commands.as_slice() == ["transfer-item"] {
         let item_id = fields.get("itemId")?.as_str()?;
         let target_id = fields.get("targetId")?.as_str()?;
@@ -181,16 +185,18 @@ pub(crate) fn compile(
             quantity: fields.get("quantity")?.as_u64()?,
             expected_revision: lot.revision,
             placement_revision: crate::handover::placement_revision(item)?,
-            expected_contents_revision: item
-                .container
-                .as_ref()
-                .map(|_| item.inventory_revision.unwrap_or_default()),
+            expected_contents_revision: crate::handover::contents_revision(item),
             target_revision: target.inventory_revision.unwrap_or_default(),
             world_storage,
         };
         return crate::commands::player::bind_transfer(id, actor, selection, None, false)
             .ok()
             .map(|(command, _)| command);
+    }
+    if let Some(request) = boundary::Request::from_form(form)
+        && form.commands.as_slice() == ["assemble"]
+    {
+        return boundary::command(request, state, actor, id, fields, budget);
     }
     let command = compile_input(state, actor, id, form, fields)?;
     // The canonical native decoder binds original receipt bytes and actor
@@ -222,6 +228,35 @@ fn compile_input(
         Some(())
     };
     match (form.id.as_str(), kind.as_str()) {
+        ("base:place-boundary-post", "assemble") => {
+            let family = state.installed.retained.structures.get(text("familyId")?)?;
+            let crate::assembly::family::FamilyRules::Boundary(_) = family.rules else { return None; };
+            let point: crate::state::SurfacePoint = serde_json::from_str(text("site")?).ok()?;
+            let known = state.physical.entities.get(actor)?.actor.as_ref()?.agency.places.as_ref()?;
+            if !known.iter().any(|place| place.point == point) { return None; }
+            c["type"] = "construction".into();
+            c["constructionPlan"] = json!({
+                "implementation": "grounded-panel-boundary",
+                "familyId": family.pin.id,
+                "familyVersion": family.pin.version,
+                "familyDigest": family.pin.digest,
+                "site": point,
+                "orientation": 0,
+                "steps": [{"operation": "post", "slot": "[0,0]", "itemId": text("itemId")?, "toolId": text("toolId")?}],
+            });
+        }
+        ("base:place-fire", "place-hearth") => {
+            let pin = &state.installed.retained.hearths.get(text("definitionId")?)?.pin;
+            let point: crate::state::SurfacePoint = serde_json::from_str(text("site")?).ok()?;
+            let known = state.physical.entities.get(actor)?.actor.as_ref()?.agency.places.as_ref()?;
+            if !known.iter().any(|place| place.point == point) {
+                return None;
+            }
+            c["definitionId"] = pin.id.as_str().into();
+            c["definitionVersion"] = pin.version.into();
+            c["definitionDigest"] = pin.digest.as_str().into();
+            c["destination"] = serde_json::to_value(point).ok()?;
+        }
         ("base:inspect-possessions", "inspect-inventory") => {}
         ("base:inspect-past-work", "inspect-activities") => {
             c["after"] = (-1).into();
@@ -262,7 +297,15 @@ fn compile_input(
             put(&mut c, &["targetId"])?;
             c["handoverOperation"] = "offer".into();
             c["requestedItems"] = json!([]);
-            c["offeredItems"] = json!([{"itemId":text("itemId")?,"quantity":amount("quantity")?,"expectedRevision":lot()?.revision,"placementRevision":crate::handover::placement_revision(item()?)?}]);
+            let item = item()?;
+            let selection = crate::handover::GiftSelection {
+                item_id: text("itemId")?.to_owned(),
+                quantity: amount("quantity")?,
+                expected_revision: Some(lot()?.revision),
+                placement_revision: Some(crate::handover::placement_revision(item)?),
+                expected_contents_revision: crate::handover::contents_revision(item),
+            };
+            c["offeredItems"] = json!([selection]);
         }
         ("base:guard-person" | "base:guard-facing", "guard") => {
             put(&mut c, &["itemId"])?;
@@ -316,9 +359,8 @@ fn compile_input(
         ("base:harvest-remains", "harvest") | ("base:feed-from-source", "feed") => {
             put(&mut c, &["targetId"])?
         }
-        ("base:request-coaching", "coaching") => {
-            put(&mut c, &["targetId", "attributeId"])?;
-            c["operation"] = "request".into();
+        ("base:choose-feedback", "coaching") => {
+            put(&mut c, &["targetId", "attributeId", "operation", "practiceAttemptId"])?;
             c["targetLife"] = live()?.into();
         }
         ("base:teach-method", "teach") => {
@@ -399,10 +441,10 @@ pub(crate) fn entity_role(
     if work::supports(&form.id) {
         return work::entity_role(state, actor, form, field, target, carried);
     }
-    if outings::supports(&form.id) {
-        return outings::entity_role(state, actor, form, field, target, carried);
-    }
     let family = form.id.as_str();
+    if let Some(request) = boundary::Request::from_form(form) {
+        return boundary::role(request, state, actor, field, target, carried);
+    }
     let mine = target.id == actor;
     let living = target.actor.as_ref().is_some_and(|p| p.alive) && target.actively_participates();
     let item = target
@@ -435,6 +477,12 @@ pub(crate) fn entity_role(
                 })
         }
         "ammoItemId" => carried && item.is_some_and(|i| i.ammunition.is_some()),
+        "toolId" if family == "base:place-boundary-post" => carried && item.is_some_and(|item| {
+            state.installed.retained.structures.values().any(|family| match &family.rules {
+                crate::assembly::family::FamilyRules::Boundary(rules) => rules.post_tools.contains(&item.pin),
+                _ => false,
+            })
+        }),
         "toolId" => carried && item.is_some(),
         "itemId" => match family {
             "base:equip-possession" => {
@@ -457,11 +505,19 @@ pub(crate) fn entity_role(
                 carried && item.is_some_and(|i| i.can_guard())
             }
             "base:fish-once" => carried && item.is_some_and(|i| i.fishing_kind().is_some()),
+            "base:place-boundary-post" => carried
+                && crate::install::inventory_parent(target) == Some(actor)
+                && item.is_some_and(|item| state.installed.retained.structures.values().any(|family| match &family.rules {
+                    crate::assembly::family::FamilyRules::Boundary(rules) =>
+                        [crate::assembly::BoundaryRole::Post, crate::assembly::BoundaryRole::GatePost]
+                            .into_iter().any(|role| rules.roles.for_role(role) == &item.pin),
+                    _ => false,
+                })),
             "base:use-gate" | "base:impact-structure" => false, // structural references use their installed part and assembly revision
             _ => carried && item.is_some(),
         },
         "targetId" => match family {
-            "base:request-coaching"
+            "base:choose-feedback"
             | "base:teach-method"
             | "base:offer-possession"
             | "base:guard-person" => living && !mine,

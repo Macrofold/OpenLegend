@@ -118,7 +118,6 @@ export function nativeDefinitionInputs(
     socialDefaults: policy(world.socialDefaults),
     speechAction: definition(world.speechAction, definitionPin(world.speechAction)),
     ordinaryActions: definition(world.ordinaryActions, definitionPin(world.ordinaryActions)),
-    travelHost: world.travelHost === null ? null : policy(world.travelHost),
     hearthPlacement: world.hearthPlacement === null ? null : policy(world.hearthPlacement),
     fireCare:
       world.fireCare === null ? null : definition(world.fireCare, definitionPin(world.fireCare)),
@@ -127,7 +126,6 @@ export function nativeDefinitionInputs(
       world.eventAppraisalRules,
       definitionPin(world.eventAppraisalRules),
     ),
-    promises: definition(world.promises, definitionPin(world.promises)),
     presentation: selected.presentation === undefined ? null : policy(selected.presentation),
     eventDisclosure: definition(world.eventDisclosure, definitionPin(world.eventDisclosure)),
     detectionSupport: definition(world.detectionSupport, definitionPin(world.detectionSupport)),

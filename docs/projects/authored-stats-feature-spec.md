@@ -1,12 +1,12 @@
 # World-authored stats, checks and consequences — product and behavior specification
 
-| Status      | Current progress                                                                                                                              | Last updated |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Sling practice and initial coaching are delivered; delayed-flight coaching observation, human appreciation and broader stat work remain open. | 2026-10-16   |
+| Status      | Current progress                                                                                                                                      | Last updated |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Initial practice and coaching are delivered, with independent lesson choices, outcome verification, player appreciation and broader stats still open. | 2026-12-03   |
 
 **Status: selected DG14 consumer delivered October 6, 2026; broader examples remain proposals.** This develops ND03 and ND04's selected practical-skill slice. The [scoped technical counterpart](authored-stats-tech-design.md) and [qualification](../verification/practical-competence.md) cover section 16's sling releases, target, private progress and voluntary coaching. Human appreciation remains open. Configurable contested checks, the roof/2d6 example and other stats remain future work; the bundled world's ten character stats are designed in [Character and map additions](character-and-map-additions-feature-spec.md#2-stats-and-calculated-values). Existing action, state, knowledge, invention, world-policy and accounting owners remain authoritative.
 
-**October 15 integration review.** Current projectiles travel after release. The accepted coaching journey still requires the coach to observe the action and visible result, but the current bridge enables feedback as soon as the release is observed and announces a result before one exists. [PC04](../maintainers/practical-competence.md#pc04--voluntary-coaching) now tracks that precise integration repair and qualification. Original October 6–7 evidence retains its earlier direct-outcome scope; independent practice credit remains correctly tied to actual release. This gap does not change the accepted coaching requirement or establish human appreciation.
+[PC04](../maintainers/practical-competence.md#pc04--voluntary-coaching) tracks replacing formal invitations and verifying that the coach actually observed the outcome. Earlier direct-outcome evidence covers only its original timing.
 
 ## 1. The experience and recommendation
 
@@ -497,7 +497,7 @@ The first target can be part of the prepared small world, clearly visible near a
 
 ### 16.4 A complete coaching encounter
 
-A prospective learner asks a practiced resident for help. The resident may accept, decline, be busy, lack the required actual competence or prefer a different time. A high relationship description does not guarantee consent, and a control labeled Learn cannot command another actor's participation.
+A prospective learner can ask a practiced resident for help in [ordinary conversation](../features/goals-and-intentions/cooperation.md#gathering-making-teaching-and-building). No prior arrangement is required for observation. The resident may accept, decline, be busy, lack the required actual competence or prefer a different time. A high relationship description does not guarantee consent, and a control labeled Learn cannot command another actor's participation.
 
 If both choose to proceed, the game makes the scope clear: one observed shot followed by a short guided-feedback activity, with the learner still needing their own finite practice. It does not book future attendance, assign a permanent teaching goal or transfer the coach's own sling and ammunition.
 

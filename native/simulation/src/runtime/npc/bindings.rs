@@ -4,7 +4,7 @@ use super::*;
 use crate::capture::{NpcBindingMaps, NpcBindingRead, NpcBindingSelection};
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::response::ResponseEnvelopeError;
-use std::sync::{OnceLock, atomic::AtomicU8};
+use std::sync::atomic::AtomicU8;
 mod copies;
 
 pub use crate::capture::{
@@ -51,6 +51,55 @@ impl RuntimeNpcBindingRequest {
 
     pub fn selected_attention(&self) -> &[NpcAliasOrdinal] {
         &self.request.selection.attention
+    }
+
+    /// Read-only detail preparation selects only the already displayed
+    /// counterpart and its own scoped lot references from the held read.
+    pub fn draft_trade_basket(
+        &self,
+        original: &RuntimeNpcRead,
+        current: &RuntimeNpcRead,
+        partner: &str,
+        action_id: &str,
+        give: &[super::NpcTradeSelection],
+        receive: &[super::NpcTradeSelection],
+        budget: &ByteBudget,
+    ) -> Result<Option<super::RuntimeNpcTradeDraft>, RuntimeError> {
+        let Some(peer) = self.received_anchor(original, current, partner)
+            .and_then(|at| original.read.perception.bodies.get(at))
+        else { return Ok(None) };
+        current.draft_trade_basket(&peer.source_id, action_id, give, receive, budget)
+    }
+
+    /// Only the exact reviewed choice that survived detail output limits
+    /// becomes an ordinary executable catalogue alias.
+    pub fn bind_trade_basket(
+        &mut self, current: &mut RuntimeNpcRead, draft: super::RuntimeNpcTradeDraft,
+    ) -> Result<(), RuntimeError> {
+        self.bind_detail_action(current, draft.offer)
+    }
+
+    pub fn bind_npc_impact(
+        &mut self, current: &mut RuntimeNpcRead, draft: super::RuntimeNpcImpactDraft,
+    ) -> Result<(), RuntimeError> {
+        self.bind_detail_action(current, draft.offer)
+    }
+
+    fn bind_detail_action(
+        &mut self, current: &mut RuntimeNpcRead, offer: crate::capture::npc_candidates::PreparedNpcOffer,
+    ) -> Result<(), RuntimeError> {
+        if self.request.selection.actions.iter().any(|action| action.alias == offer.id) {
+            return Err(failure("duplicate detail selection"));
+        }
+        self._custody.resize(self._custody.bytes()
+            .checked_add(2 * size_of::<NpcActionOrdinal>() + offer.id.len()).ok_or(CapacityError)?)?;
+        self.request.selection.actions.try_reserve_exact(1).map_err(|_| CapacityError)?;
+        let alias = offer.id.clone();
+        let ordinal = current.append_detail_action(offer)?;
+        self.request.selection.actions.push(NpcActionOrdinal {
+            alias, ordinal, source: NpcCatalogueSource::Current,
+        });
+        Ok(())
     }
 
     /// Only a supplied physical reference can anchor an original-scene
@@ -351,7 +400,6 @@ pub struct RuntimeNpcResponseTicket {
     // together without cloning the permitted reads or rebuilding them anew.
     query_selection: Option<(NpcBindingSelection, ByteReservation)>,
     pub(super) checks_query_evidence: bool,
-    pub(super) remembered_places: OnceLock<Arc<super::remembered_places::RememberedPlaces>>,
 }
 
 /// An ordered response from the stand-alone host, with the memory that owns
@@ -360,9 +408,17 @@ pub struct RuntimeNpcOperations {
     value: crate::records::SqlCell,
     custody: ByteReservation,
     reconsider_choice: bool,
+    pub(super) remembered_walk: bool,
 }
 
 impl RuntimeNpcOperations {
+    /// Fund decoding a provider response and retaining its native envelope.
+    /// The caller owns the original response text separately.
+    pub fn generation_decode_bound(text: &str) -> Option<usize> {
+        crate::records::SqlCell::json_decode_bound(text)?
+            .checked_add(size_of::<crate::response::ActorResponse>())
+    }
+
     /// Fund the three fixed response records and their text before building
     /// a level-one choice. This owns the same response shape as generation;
     /// the native response still validates and applies the captured alias.
@@ -370,6 +426,16 @@ impl RuntimeNpcOperations {
         alias: &str,
         mode: &str,
         reconsider_choice: bool,
+        budget: &ByteBudget,
+    ) -> Result<Self, RuntimeError> {
+        Self::action(alias, mode, reconsider_choice, None, budget)
+    }
+
+    fn action(
+        alias: &str,
+        mode: &str,
+        reconsider_choice: bool,
+        remembered_request: Option<&crate::text::JsText>,
         budget: &ByteBudget,
     ) -> Result<Self, RuntimeError> {
         use crate::host::retained_size::map_storage;
@@ -384,22 +450,16 @@ impl RuntimeNpcOperations {
             "targetEntityId",
             "description",
         ];
-        const OPERATION: [&str; 7] = [
-            "localId",
-            "requiresAccepted",
-            "talk",
-            "think",
-            "goal",
-            "plan",
-            "act",
-        ];
+        const OPERATION: [&str; 3] = ["localId", "requiresAccepted", "act"];
         const RESPONSE: [&str; 1] = ["operations"];
-        const KNOWN: &str = "known";
+        const REMEMBERED: &str = "rememberedPlaceId";
         const LOCAL_ID: &str = "action";
 
-        fn backing(keys: &[&str]) -> Option<usize> {
+        fn backing(keys: &[&str], extra: Option<&str>) -> Option<usize> {
             keys.iter()
-                .try_fold(map_storage::<String, SqlCell>(keys.len())?, |bytes, key| {
+                .copied()
+                .chain(extra)
+                .try_fold(map_storage::<String, SqlCell>(keys.len() + usize::from(extra.is_some()))?, |bytes, key| {
                     bytes.checked_add(key.len())
                 })
         }
@@ -409,44 +469,41 @@ impl RuntimeNpcOperations {
             SqlCell::Object(cells)
         }
 
+        let kind = if remembered_request.is_some() { "proposal" } else { "known" };
+        let remembered_key = remembered_request.map(|_| REMEMBERED);
         let bytes = heap_sum([
-            backing(&ACTION).ok_or(CapacityError)?,
-            backing(&OPERATION).ok_or(CapacityError)?,
-            backing(&RESPONSE).ok_or(CapacityError)?,
-            KNOWN.len(),
+            backing(&ACTION, remembered_key).ok_or(CapacityError)?,
+            backing(&OPERATION, None).ok_or(CapacityError)?,
+            backing(&RESPONSE, None).ok_or(CapacityError)?,
+            kind.len(),
             LOCAL_ID.len(),
             alias.len(),
             mode.len(),
+            remembered_request.map_or(Some(0), HeapBytes::heap_bytes).ok_or(CapacityError)?,
             size_of::<SqlCell>(),
             size_of::<crate::response::ActorResponse>(),
         ])
         .ok_or(CapacityError)?;
         let custody = budget.reserve(bytes)?;
-        let action = record(
-            ACTION,
-            [
-                KNOWN.into(),
-                mode.into(),
-                alias.into(),
-                SqlCell::Null,
-                SqlCell::Null,
-                SqlCell::Null,
-            ],
-        );
+        let mut action = indexmap::IndexMap::with_capacity(ACTION.len() + usize::from(remembered_key.is_some()));
+        action.extend(ACTION.into_iter().map(str::to_owned).zip([
+            kind.into(),
+            mode.into(),
+            if remembered_request.is_none() { alias.into() } else { SqlCell::Null },
+            SqlCell::Null,
+            SqlCell::Null,
+            remembered_request.map_or(SqlCell::Null, |request| SqlCell::Text(request.clone())),
+        ]));
+        if let Some(key) = remembered_key {
+            action.insert(key.into(), alias.into());
+        }
         let op = record(
             OPERATION,
-            [
-                LOCAL_ID.into(),
-                SqlCell::Array(Vec::new()),
-                SqlCell::Null,
-                SqlCell::Null,
-                SqlCell::Null,
-                SqlCell::Null,
-                action,
-            ],
+            [LOCAL_ID.into(), SqlCell::Array(Vec::new()), SqlCell::Object(action)],
         );
         let mut result = Self::new(record(RESPONSE, [SqlCell::Array(vec![op])]), custody)?;
         result.reconsider_choice = reconsider_choice;
+        result.remembered_walk = remembered_request.is_some();
         Ok(result)
     }
 
@@ -465,6 +522,7 @@ impl RuntimeNpcOperations {
             value,
             custody,
             reconsider_choice: false,
+            remembered_walk: false,
         })
     }
 }
@@ -478,6 +536,11 @@ fn response_failure(error: ResponseEnvelopeError) -> RuntimeError {
 }
 
 impl RuntimeNpcResponseTicket {
+    /// The same funded current sight used to prepare this reply and its actions.
+    pub fn coarse_sight_read(&self) -> &RuntimeNpcRead {
+        &self.current
+    }
+
     /// Exact original scene and installed limits for the first query offer.
     /// This borrows the owned evidence and performs no new acquisition.
     pub fn received_query_origin(
@@ -557,19 +620,68 @@ impl RuntimeNpcResponseTicket {
         Ok((remaining, custody))
     }
 
-    /// Borrow the funded direct-generation sighting labels and selectors.
-    /// The final send checks those labels; only a chosen destination is checked
-    /// against the original complete record when executing the response.
+    /// Borrow the same funded destination choices available to a continuation.
     pub fn remembered_move_choices(
         &self,
-    ) -> impl ExactSizeIterator<Item = (&str, &crate::text::JsText)> {
-        super::remembered_places::RememberedPlaces::choices(
-            self.remembered_places.get().map(Arc::as_ref),
+    ) -> impl ExactSizeIterator<Item = RuntimeNpcRememberedMove<'_>> {
+        self.current.remembered_move_choices()
+    }
+
+    pub fn remembered_moves_prepared(&self) -> bool {
+        self.current.remembered_places.get().is_some()
+    }
+
+    /// Lend bounded remembered destinations and their ordinary walking estimate.
+    /// The actor's pose and the destination remain native.
+    pub fn remembered_walk_choices(
+        &self,
+    ) -> impl Iterator<Item = (RuntimeNpcRememberedMove<'_>, f64)> {
+        super::remembered_places::RememberedPlaces::walks(
+            self.current.remembered_places.get().and_then(Option::as_deref),
         )
+    }
+
+    /// Keep the offered transition and native proposal bound to the same
+    /// captured plan. A generated response can weigh other unfinished work.
+    pub fn remembered_walk_mode(&self) -> Option<&'static str> {
+        let prompt = self.current.own.as_ref()?.prompt()?;
+        match prompt.blocked_plan_has_other_work {
+            None => Some("enqueue"),
+            Some(false) => Some("replace"),
+            Some(true) => None,
+        }
+    }
+
+    /// Turn one held choice into the original exact native movement proposal.
+    /// Source and route admission happen in the ordinary proposal writer.
+    pub fn remembered_walk(
+        &self,
+        alias: &str,
+        budget: &ByteBudget,
+    ) -> Result<RuntimeNpcOperations, RuntimeError> {
+        let mode = self
+            .remembered_walk_mode()
+            .ok_or_else(|| failure("The remembered walk is not in this decision."))?;
+        let request = self
+            .current
+            .remembered_places
+            .get()
+            .and_then(Option::as_ref)
+            .and_then(|places| places.request(alias))
+            .ok_or_else(|| failure("The remembered walk is not in this decision."))?;
+        RuntimeNpcOperations::action(alias, mode, false, Some(request), budget)
     }
 
     pub fn actor_id(&self) -> &str {
         &self.current.read.perception.actor_id
+    }
+
+    /// Only the single explicit structural proposal in the reviewed detail
+    /// batch needs a fresh registry read before application.
+    pub fn impact_root(&self) -> Option<&str> {
+        self.bindings.actions.values().filter_map(|choice| choice.invocation.as_ref())
+            .filter(|command| command.get("type").and_then(crate::records::SqlCell::as_str) == Some("impact-boundary"))
+            .find_map(|command| command.get("boundaryImpact")?.get("assemblyId")?.as_str())
     }
 
     pub fn original_origin(&self) -> super::RuntimeNpcDecisionOrigin<'_> {
@@ -628,11 +740,14 @@ impl NativeWorldSession {
         ticket: &RuntimeNpcResponseTicket,
         response: RuntimeNpcOperations,
         protected: bool,
+        materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
     ) -> Result<CandidateKey, RuntimeError> {
         self.begin_npc_response_with(
             ticket,
             protected,
             response.reconsider_choice,
+            response.remembered_walk,
+            materials,
             move |limits, budget| {
                 if !budget.owns(&response.custody) {
                     return Err(failure("NPC response belongs to another native budget"));
@@ -648,6 +763,8 @@ impl NativeWorldSession {
         ticket: &RuntimeNpcResponseTicket,
         protected: bool,
         reconsider_choice: bool,
+        review_walk: bool,
+        materials: Option<Arc<crate::construction_gather::MaterialGrants>>,
         prepare: impl FnOnce(
             &crate::response::ResponseLimits,
             &ByteBudget,
@@ -730,6 +847,8 @@ impl NativeWorldSession {
                 bindings,
                 protected,
                 reconsider_choice,
+                review_walk,
+                materials,
             )
             .map_err(failure)?;
         ticket.phase.store(APPLYING, Ordering::Release);
@@ -745,7 +864,7 @@ impl NativeWorldSession {
         ticket: &RuntimeNpcResponseTicket,
     ) -> Result<Arc<crate::response::ResponseBindings>, RuntimeError> {
         use crate::response::{
-            ResponseBindingInput, ResponseBindings, ResponseNativeGuard, ResponseReads,
+            ResponseBindingInput, ResponseBindings, ResponseGoalTarget, ResponseNativeGuard, ResponseReads,
         };
         ticket.require_prepared()?;
         let expected_plan = ticket.action_work_generation;
@@ -807,6 +926,31 @@ impl NativeWorldSession {
         if let Some(guard) = appraisal_storage {
             storage.merge(guard).map_err(failure)?;
         }
+        let own = ticket.current.own.as_ref().and_then(|value| value.prompt());
+        let action_id = own.and_then(|own| own.own_action.as_deref());
+        let goal_targets = own.map_or(&[][..], |own| own.goals.as_slice());
+        let visits = own.map_or(&[][..], |own| own.visit_cues.as_slice());
+        let conditions = own.into_iter().flat_map(|own| &own.attributes)
+            .filter_map(|attribute| attribute.condition_cue.as_ref().map(|cue| &cue.id));
+        let remembered = maps.remembered_conditions.iter().filter(|felt| {
+            !conditions.clone().any(|id| *id == felt.cue.id)
+        });
+        let review_goal = own.and_then(|prompt| prompt.single_review_goal());
+        let review_bytes = review_goal.map_or(0, |goal| goal.id.len()) + action_id.map_or(0, str::len);
+        let thought_targets = || own.into_iter().flat_map(|prompt| &prompt.thought_reviews)
+            .filter_map(|thought| thought.promotion());
+        let own_bytes = thought_targets().try_fold(review_bytes, |size, (id, revision, _, _)| {
+            size.checked_add(size_of::<(String, String, Option<f64>, bool)>())?
+                .checked_add(id.len())?.checked_add(revision.len())
+        }).ok_or_else(|| failure("capacity"))?;
+        let own_bytes = goal_targets.iter().try_fold(own_bytes, |bytes, goal| {
+            bytes.checked_add(size_of::<ResponseGoalTarget>())?.checked_add(goal.id.len())
+        }).and_then(|bytes| conditions.clone().try_fold(bytes, |bytes, id| {
+            bytes.checked_add(size_of::<String>())?.checked_add(id.len())
+        })).and_then(|bytes| visits.iter().try_fold(bytes, |bytes, place| {
+            bytes.checked_add(size_of::<(String, u64)>())?.checked_add(place.id.len())
+        })).ok_or_else(|| failure("capacity"))?;
+
         let native_bytes = maps
             .selected_personal
             .capacity()
@@ -819,20 +963,40 @@ impl NativeWorldSession {
                 )
             })
             .ok_or_else(|| failure("capacity"))?;
-        let native_storage = self.budget.reserve(native_bytes).map_err(failure)?;
+        let remembered_count = remembered.clone().count();
+        let recalled_bytes = remembered_count.checked_mul(size_of::<Arc<crate::conditions::RememberedCondition>>())
+            .ok_or(CapacityError)?;
+        let native_storage = self.budget.reserve(heap_sum([native_bytes, own_bytes, recalled_bytes]).ok_or(CapacityError)?)
+            .map_err(failure)?;
+        let mut remembered_conditions = Vec::with_capacity(remembered_count);
+        remembered_conditions.extend(remembered.cloned());
         let input = ResponseBindingInput {
             native: Some(ResponseNativeGuard {
                 consumer: maps.consumer,
                 route: maps.validity,
+                decision_at: ticket.current.decision_origin().at,
                 scope: Arc::clone(&ticket.original.historical_scope),
                 sources: Arc::clone(&ticket.original.sources),
                 selected_personal: maps.selected_personal.clone(),
+                goal_targets: goal_targets.iter().enumerate().map(|(index, goal)| ResponseGoalTarget {
+                    id: goal.id.clone(),
+                    revision: goal.revision,
+                    reviewed_at: own.and_then(|context| context.presented_goal_time(index)),
+                }).collect(),
+                single_review_goal: review_goal.map(|goal| (goal.id.clone(), goal.revision)),
+                thought_targets: thought_targets().map(|(id, revision, timer, observed)| {
+                    (id.to_owned(), revision.to_owned(), timer, observed)
+                }).collect(),
+                remembered_conditions,
+                condition_targets: conditions.cloned().collect(),
+                own_action: action_id.map(str::to_owned),
+                visit_targets: visits.iter().map(|place| (place.id.clone(), place.revision)).collect(),
                 thought_references: Arc::clone(&maps.thought_references),
                 perspectives: maps.perspectives.clone(),
                 perspective_snapshots: Arc::clone(&ticket.original.perspectives),
                 appraisals: maps.appraisals.clone(),
                 attempt_candidates: Arc::clone(&ticket.attempt_candidates),
-                remembered_places: ticket.remembered_places.get().cloned(),
+                remembered_places: ticket.current.remembered_places.get().and_then(Option::as_ref).cloned(),
                 _original_custody: Arc::clone(&ticket.original._custody),
                 _current_custody: Arc::clone(&ticket.current._custody),
                 _ticket_custody: Arc::clone(&ticket._custody),
@@ -1085,7 +1249,6 @@ impl NativeWorldSession {
             _custody: Arc::new(custody),
             query_selection,
             checks_query_evidence,
-            remembered_places: OnceLock::new(),
         })
     }
 }

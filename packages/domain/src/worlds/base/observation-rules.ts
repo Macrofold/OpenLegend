@@ -1,3 +1,7 @@
+import type { BASE_SPECIES } from './bodies.js';
+
+const deer = 'deer' satisfies (typeof BASE_SPECIES)[number];
+
 /** Coarse outward vocabulary shared by Source sensing and its native family.
  * Values describe received appearance; they never disclose private physiology. */
 export const BASE_OBSERVATION_RULES = {
@@ -20,6 +24,18 @@ export const BASE_OBSERVATION_RULES = {
     routine: { importance: 0, urgency: 0, semanticTrigger: false },
     changedBeing: { importance: 6, urgency: 2, semanticTrigger: true },
     episodeGraceSeconds: 0.5,
+  },
+  monitor: {
+    activityLabel: 'Keep watch',
+    categoryDetail: 'Watching for',
+    // Common vocabulary for this method, independent of what is nearby.
+    categories: {
+      [deer]: { label: 'Deer', kind: 'animal', subtype: deer },
+    },
+    started: { code: 'monitor-started', message: 'You’re keeping watch.' },
+    matched: { code: 'monitor-matched', message: 'You spotted what you were watching for.' },
+    expired: { code: 'monitor-expired', message: 'Your watch ended without a new sighting.' },
+    unavailable: { code: 'monitor-unavailable', message: 'You can’t keep this watch right now.' },
   },
   body: {
     unavailableCode: 'actor-unavailable',

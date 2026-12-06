@@ -6,6 +6,39 @@ use crate::host::retained_size::{map_storage, tree_node_bound};
 use crate::state::{Entity, Remains};
 
 impl PhysicalMutation<'_> {
+    pub(crate) fn set_nourishment_balances(
+        &mut self, id: &str, deficit: f64, injury: f64, changed_tier: bool,
+    ) -> Result<(), ExecutionError> {
+        let entity = self.state.entities.handle(id).ok_or(ExecutionError::MissingEntity)?;
+        let before = self.state.entities.resolve(entity)
+            .and_then(|entity| entity.actor.as_ref())
+            .and_then(|actor| actor.nourishment.as_ref())
+            .ok_or(ExecutionError::Invariant)?;
+        if before.deficit_seconds == deficit && before.injury_progress_seconds == injury {
+            return Ok(());
+        }
+        let key = UndoKey::Nourishment(entity.slot, entity.generation);
+        if self.journal.first(&key)? {
+            self.journal.reserve(2 * size_of::<Undo>())?;
+            self.journal.retain(key, Undo::Nourishment {
+                entity,
+                deficit: before.deficit_seconds,
+                injury: before.injury_progress_seconds,
+            })?;
+        }
+        let body = self.state.entities.resolve_mut(entity)
+            .and_then(|entity| entity.actor.as_mut())
+            .and_then(|actor| actor.nourishment.as_mut())
+            .ok_or(ExecutionError::Invariant)?;
+        body.deficit_seconds = deficit;
+        body.injury_progress_seconds = injury;
+        if changed_tier {
+            self.behavior_changed(id, false)?;
+        }
+        Ok(())
+    }
+
+
     pub(crate) fn approve_final_blow(
         &mut self, target: &str, source: &str, life: u64,
     ) -> Result<(), ExecutionError> {
@@ -207,7 +240,11 @@ impl PhysicalMutation<'_> {
     }
     /// Install only the new physical life. The command owner proves the
     /// replacement location and handles existing experience before publishing.
-    pub(crate) fn replace_dead_life(&mut self, id: &str) -> Result<(), ExecutionError> {
+    pub(crate) fn replace_dead_life(
+        &mut self,
+        id: &str,
+        body_policy: Option<&crate::body::BodyPolicy>,
+    ) -> Result<(), ExecutionError> {
         let handle = self.state.entities.handle(id).ok_or(ExecutionError::MissingEntity)?;
         let entity = self.state.entities.resolve(handle).ok_or(ExecutionError::MissingEntity)?;
         let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
@@ -220,6 +257,13 @@ impl PhysicalMutation<'_> {
             return Err(ExecutionError::Invariant);
         }
         let health = body.max_health;
+        let nourishment = if actor.nourishment.is_some() {
+            let (profile, _) = body_policy.and_then(|policy| policy.nourishment(entity))
+                .ok_or(ExecutionError::Invariant)?;
+            Some(profile)
+        } else {
+            None
+        };
         self.journal.reserve(heap_sum([
             4 * size_of::<Undo>(),
             2 * id.len(),
@@ -260,6 +304,11 @@ impl PhysicalMutation<'_> {
         entity.spatial.fall_velocity = None;
         entity.spatial.local_avoidance_ready_at = None;
         self.state.entities.settle_operational_memory(handle, &mut self.journal.reservation, false)?;
+        if let Some(profile) = nourishment {
+            self.set_nourishment_balances(id, 0.0, 0.0, true)?;
+            self.put_condition(id, &profile.food_attribute_id, None)?;
+            self.put_condition(id, &profile.metabolic_status_id, None)?;
+        }
         self.set_health(id, health, None)?;
         self.advance_body_revision(id)?;
         self.state.bodies.refresh(&self.state.entities, id)?;

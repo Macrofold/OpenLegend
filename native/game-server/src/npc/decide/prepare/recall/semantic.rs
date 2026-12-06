@@ -150,7 +150,14 @@ async fn query_vector(
     let consumer = consumer(work);
     let mut read = game
         .world
-        .capture_npc_recall(game.clone(), &work.actor, consumer.as_str(), false)
+        .capture_npc_recall(
+            game.clone(),
+            &work.actor,
+            consumer.as_str(),
+            false,
+            // The embedding hint uses reviewed goals. It never reads thought bodies.
+            &work.reviewing_personal_sources(false),
+        )
         .await
         .map_err(CallFailure::World)?;
     let origin = read.decision_origin();
@@ -223,7 +230,7 @@ async fn query_vector(
         let event = data
             .as_ref()
             .and_then(|data| {
-                data.personal.iter().find(|row| {
+                data.personal().iter().find(|row| {
                     row.value.event_id.as_deref() == Some(trigger) || row.reference.id == trigger
                 })
             })
@@ -232,13 +239,24 @@ async fn query_vector(
     } else {
         prompt_text(&work.job.job.request.text).into_owned()
     };
-    let goal = own
-        .goals
-        .first()
-        .map(|goal| prompt_text(&goal.objective))
-        .unwrap_or_default();
+    let hint = {
+        let mut goals = super::super::selected_reviews(work, &own.goals)
+            .map(|goal| prompt_text(&goal.objective))
+            .peekable();
+        if goals.peek().is_some() {
+            goals.collect::<Vec<_>>().join("\n")
+        } else {
+            own.goals
+                .iter()
+                .find(|goal| goal.status == "active")
+                .map_or_else(String::new, |goal| {
+                    prompt_text(&goal.objective).into_owned()
+                })
+        }
+    };
+
     let identity = about_me(game, own)?;
-    let query = format!("{stimulus}\nMy current goal: {goal}\n{identity}");
+    let query = format!("{stimulus}\nMy current goal: {hint}\n{identity}");
     if query.len() > 8_000 {
         return Ok(None);
     }

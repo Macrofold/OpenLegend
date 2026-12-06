@@ -14,17 +14,6 @@ impl ParticipationState {
         entities: &EntityStore,
         budget: &ByteBudget,
     ) -> Result<Self, InstallError> {
-        let compacts_present = presence(children, "socialCompacts")?;
-        let owner = take_collection(
-            import,
-            "social_compacts",
-            "[\"world\"]",
-            compacts_present,
-            true,
-        )?;
-        if !owner.rows.is_empty() {
-            return Err(InstallError::UnsupportedFamily("socialCompacts"));
-        }
         let present = presence(children, "exitExposures")?;
         let rows = take_collection(import, "sim_exit_exposures", "[\"world\"]", present, true)?;
         let capacity = rows
@@ -87,7 +76,6 @@ impl ParticipationState {
             .map_err(|_| InstallError::Capacity)?;
         Ok(Self {
             exposures,
-            _compacts_present: compacts_present,
             budget: budget.clone(),
             storage: budget
                 .adopt_backing(construction)

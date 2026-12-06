@@ -6,8 +6,8 @@ use super::*;
 use crate::{
     host::CapacityError,
     reception::AttributeView,
-    state::{Action, ActorAgency, SurfacePoint, Yield},
-    status::{AttributeAudience, ProjectionError, project_attributes},
+    state::{Action, ActorAgency, Entity, SurfacePoint, Yield},
+    status::{ProjectionError, project_own_attributes},
 };
 
 #[derive(Serialize)]
@@ -84,11 +84,9 @@ impl<'a> RuntimeLiveRead<'a> {
         let Some(actor) = &entity.actor else {
             return Ok(None);
         };
-        let (attributes, custody) = project_attributes(
+        let (attributes, custody) = project_own_attributes(
             entity,
-            &self.state.installed.attributes,
-            self.state.physical.pending_values.as_ref(),
-            AttributeAudience::Owner,
+            &self.state,
             self.budget,
         )
         .map_err(|error| match error {
@@ -99,7 +97,7 @@ impl<'a> RuntimeLiveRead<'a> {
         let action = actor
             .action
             .as_ref()
-            .map(|action| self.current_action(action))
+            .map(|action| self.current_action(entity, action))
             .transpose()?;
         Ok(Some(RuntimeLiveActivity {
             actor_id: &entity.id,
@@ -119,7 +117,12 @@ impl<'a> RuntimeLiveRead<'a> {
         }))
     }
 
-    fn current_action(&self, action: &'a Action) -> Result<CurrentAction<'a>, RuntimeError> {
+    fn current_action(&self, entity: &Entity, action: &'a Action) -> Result<CurrentAction<'a>, RuntimeError> {
+        let rate = if action.stage == "working" {
+            crate::movement::work_rate::work_rate(self.state, entity, &action.kind).map_err(failure)?
+        } else {
+            1.0
+        };
         let target_id = self.visible_reference(action.target_id.as_deref())?;
         Ok(CurrentAction {
             id: &action.id,
@@ -130,8 +133,8 @@ impl<'a> RuntimeLiveRead<'a> {
             destination: action.destination.as_ref().map(|point| point.physical()),
             path_length: action.path.len(),
             replans: action.replans,
-            remaining_seconds: action.remaining_seconds,
-            total_seconds: action.total_seconds,
+            remaining_seconds: action.remaining_seconds / rate,
+            total_seconds: action.total_seconds / rate,
             attribute_id: action.attribute_id.as_deref(),
             definition_id: action.definition_id.as_deref(),
             definition_version: action.definition_version,

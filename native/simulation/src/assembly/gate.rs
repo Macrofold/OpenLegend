@@ -2,7 +2,7 @@
 //! actual leaf, its installed family and the observed root revision. Every
 //! elapsed action can recheck the same grant and occupied movement space.
 use super::{family::BoundaryRules, geometry::Axes, *};
-use crate::construction_gather::{ConstructionSite, MaterialGrantFence};
+use crate::construction_gather::{ConstructionScope, ConstructionSite, MaterialGrantFence};
 use crate::state::{Entity, EntityStore, Point};
 use crate::values::is_safe_record_id;
 
@@ -66,11 +66,13 @@ pub struct GateWork {
     pub position: GatePosition,
     pub barred: bool,
     pub side: Side,
-    pub grant: MaterialGrantFence,
+    pub scope: ConstructionScope,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub grant: Option<MaterialGrantFence>,
 }
 heap_record!(GateWork { intent, grant });
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AssetGrant {
     kind: AssetUse,
@@ -84,18 +86,18 @@ pub struct AssetGrant {
     operations: Vec<String>,
     assets: Vec<GrantedAsset>,
 }
-#[derive(Debug, Deserialize, PartialEq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "kebab-case")]
 enum AssetUse {
     GateUse,
     StructuralImpact,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct GrantedAsset {
-    item_id: String,
-    definition: DefinitionPin,
-    origin_ids: Vec<String>,
+pub struct GrantedAsset {
+    pub item_id: String,
+    pub definition: DefinitionPin,
+    pub origin_ids: Vec<String>,
 }
 heap_record!(GrantedAsset {
     item_id,
@@ -145,6 +147,73 @@ impl AssetGrant {
 
     pub fn active(&self) -> bool {
         !self.revoked
+    }
+
+    pub(crate) fn permits_structural(
+        &self, state: &crate::simulation::SimulationState, root: &str, item: &str,
+        family: &DefinitionPin, footprint: &ConstructionSite, lot: &crate::state::ItemLot,
+    ) -> bool {
+        self.kind == AssetUse::StructuralImpact && !self.revoked
+            && self.world_id == state.physical.header.id && self.assembly_id == root
+            && self.family == *family && self.site.covers(footprint)
+            && self.operations.iter().any(|op| op == "held-tool-impact")
+            && lot.material_origin_ids.as_ref().is_some_and(|origins|
+                self.assets.iter().any(|asset| asset.item_id == item
+                    && asset.definition == lot.definition_pin && !origins.is_empty()
+                    && origins.len() == asset.origin_ids.len()
+                    && origins.iter().all(|origin| asset.origin_ids.contains(origin))))
+    }
+
+    /// Build the durable operational grant from actual accepted native
+    /// attachment facts. The host verifies the approved site again in SQL.
+    pub fn published_structural(
+        world: &str, revision: u64, fact: &crate::construction_gather::CompletedExposure,
+        previous: Option<&Self>,
+    ) -> Option<Self> {
+        // A physical reinstall advances authority without undoing an operator's
+        // revocation or changing the identity attached to a registered part.
+        if previous.is_some_and(|grant| grant.kind != AssetUse::StructuralImpact
+            || grant.family != fact.policy.family
+            || grant.assets.as_slice() != std::slice::from_ref(&fact.asset))
+        {
+            return None;
+        }
+        Some(Self {
+            kind: AssetUse::StructuralImpact,
+            id: crate::construction_gather::structural_exposure_id(&fact.asset.item_id),
+            revision, revoked: previous.is_some_and(|grant| grant.revoked),
+            world_id: world.into(), assembly_id: fact.root_id.clone(),
+            family: fact.policy.family.clone(), site: fact.policy.site.clone(),
+            operations: vec!["held-tool-impact".into()], assets: vec![fact.asset.clone()],
+        })
+    }
+
+    pub fn publication_bytes(
+        world: &str, id: &str, fact: &crate::construction_gather::CompletedExposure,
+    ) -> Option<usize> {
+        heap_sum([
+            size_of::<Self>(), world.len(), id.len(), fact.root_id.len(), fact.policy.heap_bytes()?,
+            size_of::<String>(), "held-tool-impact".len(), size_of::<GrantedAsset>(), fact.asset.heap_bytes()?,
+        ])
+    }
+
+    pub fn same_publication(&self, fact: &crate::construction_gather::CompletedExposure) -> bool {
+        self.kind == AssetUse::StructuralImpact
+            && self.assembly_id == fact.root_id && self.family == fact.policy.family
+            && self.site == fact.policy.site && self.assets.as_slice() == std::slice::from_ref(&fact.asset)
+    }
+
+    /// Invalidate work on the earlier installation. Actual attachment is
+    /// required on every later use, while operator revocation stays separate.
+    pub fn retire_exposed_asset(&mut self, root: &str, item: &str) -> bool {
+        if self.kind != AssetUse::StructuralImpact || self.assembly_id != root
+            || self.assets.len() != 1 || self.assets[0].item_id != item
+            || self.revision >= crate::identity::MAX_SAFE_INTEGER
+        {
+            return false;
+        }
+        self.revision += 1;
+        true
     }
 }
 
@@ -268,18 +337,14 @@ impl GateRead<'_> {
                 .geometry
                 .sweep(self.frame, GatePosition::Closed, GatePosition::Open);
         grants.iter().find(|grant| {
-            grant.kind == AssetUse::GateUse
-                && !grant.revoked
+            grant.kind == AssetUse::GateUse && !grant.revoked
+                && grant.operations.iter().any(|op| op == intent.operation.key())
                 && is_safe_record_id(&grant.id)
                 && grant.revision > 0
                 && grant.world_id == world
                 && grant.assembly_id == self.root.id
                 && grant.family == self.gate.slide
                 && fence.is_none_or(|f| f.id == grant.id && f.revision == grant.revision)
-                && grant
-                    .operations
-                    .iter()
-                    .any(|op| op == intent.operation.key())
                 && grant.site.surface_id == self.support
                 && sweep.iter().all(|s| {
                     s.min.x >= grant.site.min_x
@@ -328,8 +393,8 @@ impl GateRead<'_> {
 
     pub(crate) fn swept_space(&self, intent: &GateIntent) -> crate::geometry::SolidSpace {
         crate::geometry::SolidSpace {
-            pieces: self.sweep(),
-            moving: [
+            pieces: self.sweep().to_vec(),
+            moving: vec![
                 intent.item_id.clone(),
                 self.gate.binding_ids[4].clone(),
                 self.gate.binding_ids[5].clone(),
@@ -371,8 +436,11 @@ pub(crate) fn valid_saved(
     gate.gate.position == work.position
         && gate.gate.barred == work.barred
         && work.intent.sides().any(|side| side == work.side)
-        && work.grant.revision > 0
-        && is_safe_record_id(&work.grant.id)
+        && match (work.scope, work.grant.as_ref()) {
+            (ConstructionScope::Ordinary, None) => true,
+            (ConstructionScope::Restricted, Some(grant)) => grant.revision > 0 && is_safe_record_id(&grant.id),
+            _ => false,
+        }
         && gate
             .edit
             .is_some_and(|edit| edit.actor_id == actor.id && edit.invocation_id == action.id)

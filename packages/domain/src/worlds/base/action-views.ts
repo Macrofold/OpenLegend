@@ -3,7 +3,7 @@ import activityDisplay from './config/ordinary-activity-display.json' with { typ
 import hearthCopy from '../../hearth-placement-messages.json' with { type: 'json' };
 import { gateUseLabel } from '../../gate-operations.js';
 import { entityGet } from '../../entity-collection.js';
-import { observedBodyHealthValue } from './hunting.js';
+import { observedBodyHealthValue } from './body-health-view.js';
 import {
   ordinaryActivityView,
   appendObservedActivityFacts,

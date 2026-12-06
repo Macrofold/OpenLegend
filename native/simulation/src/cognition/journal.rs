@@ -1,7 +1,7 @@
 //! Sparse private interpretation edits share the operation's root and nested
 //! rollback. Remembering a commitment grants no body permission or world effect.
 
-use super::{InnerKind, InnerStatus, MindState};
+use super::MindState;
 use crate::execution::ExecutionError;
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
@@ -43,12 +43,6 @@ enum Undo {
         actor: String,
         before: u64,
     },
-    Record {
-        actor: String,
-        index: usize,
-        revision: u64,
-        status: InnerStatus,
-    },
     ResetMind {
         actor: String,
         revision: u64,
@@ -76,7 +70,6 @@ pub(crate) enum CognitionChange<'a> {
     Publication(&'a str),
     InnerWorld(&'a str),
     MindRevision(&'a str),
-    MindRecord { actor: &'a str, index: usize },
     MindDocument { actor: &'a str, index: usize },
     MindContents(&'a str),
 }
@@ -154,10 +147,6 @@ impl CognitionJournal {
                 }
                 Undo::MindRevision { actor, .. } => CognitionChange::MindRevision(actor),
                 Undo::Sensitivity { actor, .. } => CognitionChange::MindRevision(actor),
-                Undo::Record { actor, index, .. } => CognitionChange::MindRecord {
-                    actor,
-                    index: *index,
-                },
                 Undo::ResetMind { actor, .. } => CognitionChange::MindContents(actor),
                 Undo::ResetInner { actor, .. } => CognitionChange::InnerWorld(actor),
             })
@@ -542,109 +531,6 @@ impl CognitionJournal {
         }
         Ok(())
     }
-    /// Source experience.ts's obligation consequence, after the one immutable
-    /// account owner has validated the replacement. All allocation/counter work
-    /// is admitted before changing a flag or mental record.
-    pub(crate) fn apply_obligation_change(
-        &mut self,
-        state: &mut MindState,
-        actor: &str,
-        memory_id: &str,
-        event_id: Option<&str>,
-        resolved: bool,
-    ) -> Result<(), ExecutionError> {
-        let inner = state
-            .inner_worlds
-            .as_ref()
-            .and_then(|worlds| worlds.get(actor));
-        let mind = state.minds.as_ref().and_then(|minds| minds.get(actor));
-        let matches = |record: &super::InnerRecord| {
-            resolved
-                && record.kind == InnerKind::Commitment
-                && record.status == InnerStatus::Active
-                && record
-                    .evidence
-                    .iter()
-                    .any(|link| link.id == memory_id || event_id == Some(link.id.as_str()))
-        };
-        let count = mind.map_or(0, |mind| {
-            mind.records.iter().filter(|record| matches(record)).count()
-        });
-        let reconsideration =
-            inner.is_some_and(|inner| inner.reconsideration_required != Some(true));
-        if count > 0 {
-            let mind = mind.ok_or(ExecutionError::Invariant)?;
-            next(mind.revision)?;
-            for record in mind.records.iter().filter(|record| matches(record)) {
-                next(record.revision)?;
-            }
-            if let Some(inner) = inner {
-                next(inner.revision)?;
-            }
-        }
-        let entries = count
-            .checked_add(usize::from(reconsideration))
-            .and_then(|entries| entries.checked_add(usize::from(count > 0)))
-            .and_then(|entries| entries.checked_add(usize::from(count > 0 && inner.is_some())))
-            .ok_or(ExecutionError::Capacity)?;
-        self.reserve(
-            entries,
-            entries
-                .checked_mul(actor.len())
-                .ok_or(ExecutionError::Capacity)?,
-        )?;
-        if reconsideration {
-            let inner = state
-                .inner_worlds
-                .as_mut()
-                .and_then(|worlds| worlds.get_mut(actor))
-                .ok_or(ExecutionError::Invariant)?;
-            self.undo.push(Undo::Reconsideration {
-                actor: actor.to_owned(),
-                before: inner.reconsideration_required,
-            });
-            inner.reconsideration_required = Some(true);
-        }
-        if count > 0 {
-            let mind = state
-                .minds
-                .as_mut()
-                .and_then(|minds| minds.get_mut(actor))
-                .ok_or(ExecutionError::Invariant)?;
-            self.undo.push(Undo::MindRevision {
-                actor: actor.to_owned(),
-                before: mind.revision,
-            });
-            mind.revision += 1;
-            for (index, record) in mind
-                .records
-                .iter_mut()
-                .enumerate()
-                .filter(|(_, record)| matches(record))
-            {
-                self.undo.push(Undo::Record {
-                    actor: actor.to_owned(),
-                    index,
-                    revision: record.revision,
-                    status: record.status,
-                });
-                record.status = InnerStatus::Resolved;
-                record.revision += 1;
-            }
-            if let Some(inner) = state
-                .inner_worlds
-                .as_mut()
-                .and_then(|worlds| worlds.get_mut(actor))
-            {
-                self.undo.push(Undo::InnerRevision {
-                    actor: actor.to_owned(),
-                    before: inner.revision,
-                });
-                inner.revision += 1;
-            }
-        }
-        Ok(())
-    }
     pub(crate) fn rollback_to(
         &mut self,
         state: &mut MindState,
@@ -754,21 +640,6 @@ impl CognitionJournal {
                         .and_then(|worlds| worlds.get_mut(&actor))
                         .ok_or(ExecutionError::Invariant)?
                         .revision = before
-                }
-                Undo::Record {
-                    actor,
-                    index,
-                    revision,
-                    status,
-                } => {
-                    let record = state
-                        .minds
-                        .as_mut()
-                        .and_then(|minds| minds.get_mut(&actor))
-                        .and_then(|mind| mind.records.get_mut(index))
-                        .ok_or(ExecutionError::Invariant)?;
-                    record.revision = revision;
-                    record.status = status;
                 }
                 Undo::ResetMind {
                     actor,

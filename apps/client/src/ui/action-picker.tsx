@@ -164,8 +164,8 @@ export function ActionPicker({
     scopeKey,
     view.player.inventoryRevision,
     playerActionStatusKey(view.player),
-    // A proposal or reply changes social choices without moving either body or stock.
-    view.player.outings.map(({ id, revision, status }) => [id, revision, status]),
+    // A proposal or reply changes trade choices without moving bodies or stock.
+    view.player.itemOffers?.map(({ id, revision, incoming }) => [id, revision, incoming]),
     view.clock.paused,
     actionSubjectKey(subject),
     // The all-actions menu has no selected subject. Keep its structure choices

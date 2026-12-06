@@ -1,11 +1,10 @@
-import { ConstructionCooperation } from './construction-cooperation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ApiResult,
   BoundaryConstructionChoices,
   BoundaryConstructionPlan,
+  BoundaryConstructionView,
   ConstructionShape,
-  ConstructionView,
 } from '@open-legend/protocol';
 import { getScoped, post, postContactRead } from '../api';
 import { playerActionStatusKey } from '../action-browser';
@@ -91,23 +90,17 @@ export function BoundaryConstruction({
   const [read, setRead] = useState<{
     owner: string;
     key: string;
-    value?: ConstructionView;
+    value?: BoundaryConstructionView;
     error?: string;
   }>();
-  const rootsRevision = JSON.stringify(
-    view.entities.flatMap((entity) =>
-      entity.assembly?.implementation === 'grounded-panel-boundary'
-        ? [[entity.id, entity.assembly.revision, entity.assembly.materialRevision]]
-        : [],
-    ),
-  );
-  const peopleKey = JSON.stringify(
-    view.entities
-      .filter((entity) => entity.kind === 'actor' && entity.id !== view.player.id)
-      .map((entity) => [entity.id, entity.name]),
-  );
+  const rootsRevision = active
+    ? view.entities.flatMap((entity) =>
+        entity.assembly?.implementation === 'grounded-panel-boundary'
+          ? [[entity.id, entity.assembly.revision, entity.assembly.materialRevision]]
+          : [],
+      )
+    : [];
   const readKey = JSON.stringify([
-    peopleKey,
     owner,
     view.access?.scope,
     availability.revision,
@@ -352,8 +345,8 @@ export function BoundaryConstruction({
     if (!active) return;
     const abort = new AbortController();
     let live = true;
-    void getScoped<ConstructionView>(
-      '/api/construction',
+    void getScoped<BoundaryConstructionView>(
+      '/api/construction/boundaries',
       AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]),
     )
       .then((value) => {
@@ -409,8 +402,8 @@ export function BoundaryConstruction({
     const timer = setTimeout(async () => {
       setChecking(true);
       try {
-        const result = await postContactRead<ApiResult & { shapes: ConstructionShape[] }>(
-          '/api/construction/preview',
+        const result = await postContactRead<ApiResult & { shapes?: ConstructionShape[] }>(
+          '/api/construction/boundary-preview',
           plan,
           [],
           AbortSignal.any([abort.signal, AbortSignal.timeout(25000)]),
@@ -419,7 +412,7 @@ export function BoundaryConstruction({
         // complete selection/permission key and this effect's lifetime stale a read;
         // draft revisions separately protect late command completion.
         if (live && current.current.key === key && current.current.visible)
-          setReview({ key, plan, result, shapes: result.shapes });
+          setReview({ key, plan, result, shapes: result.shapes ?? [] });
       } catch {
         if (live && current.current.key === key)
           setReview({
@@ -821,15 +814,6 @@ export function BoundaryConstruction({
               {view.player.hasWork && (
                 <p>Starting replaces your current activity. Completed effects remain.</p>
               )}
-              <ConstructionCooperation
-                view={view}
-                cooperation={response?.cooperation}
-                plan={review?.key === key ? review.plan : undefined}
-                ready={
-                  usable && stockReady && !unsupported && review?.key === key && !!review.result.ok
-                }
-                operations={operations}
-              />
               <div className="ol-actions">
                 <Button
                   disabled={

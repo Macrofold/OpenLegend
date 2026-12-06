@@ -385,15 +385,15 @@ impl EndpointCursor {
                         let handle = self.actors[self.next];
                         let entity = core.state.physical.entities.resolve(handle);
                         let work = self.actions.as_ref().and_then(|(actions, seconds)| {
-                            actions.working.get(&handle).map(|id| (id, *seconds))
+                            actions.working.get(&handle).map(|work| (work, *seconds))
                         });
-                        let Some((entity, action, elapsed)) = entity.zip(work)
-                            .and_then(|(entity, (id, elapsed))| {
+                        let Some((entity, action, elapsed, rate)) = entity.zip(work)
+                            .and_then(|(entity, (work, elapsed))| {
                                 let actor = entity.actor.as_ref()?;
                                 let action = actor.action.as_ref()?;
                                 (entity.actively_participates() && actor.alive
-                                    && !actor.incapacitated && id == &action.id)
-                                    .then_some((entity, action, elapsed))
+                                    && !actor.incapacitated && work.id == action.id)
+                                    .then_some((entity, action, elapsed, work.rate))
                             }) else {
                             self.phase = Phase::Next;
                             continue;
@@ -425,7 +425,7 @@ impl EndpointCursor {
                                 .is_some_and(|timing| timing.pending_release.is_some());
                             self.work = Some(MoveAdvanceCursor::new(
                                 &entity.id, elapsed, self.binding, &self.budget,
-                            )?);
+                            )?.with_work_rate(rate));
                         }
                     }
                     let answer = answer.take().map(|answer| match answer {
@@ -446,6 +446,9 @@ impl EndpointCursor {
                         MoveAdvanceStep::Geometry(_) => return Ok(Progress::Geometry),
                         MoveAdvanceStep::Complete => {
                             let mut work = self.work.take().ok_or(ExecutionError::Invariant)?;
+                            // Completed work may have published new geometry.
+                            // Later actors and handovers query that scene.
+                            self.binding.geometry_revision = core.state.geometry_revision();
                             if timed {
                                 if let Some(review) = work.take_timed_release_review(core)? {
                                     reviews.push(review, &self.budget)?;
@@ -534,7 +537,7 @@ impl EndpointCursor {
         let expected = self.actions.as_ref().and_then(|(actions, _)| actions.working.get(&handle));
         let Some((entity, action)) = core.state.physical.entities.resolve(handle).and_then(|entity| {
             let action = entity.actor.as_ref()?.action.as_ref()?;
-            (expected == Some(&action.id)
+            (expected.is_some_and(|work| work.id == action.id)
                 && action.attack_execution.as_ref().is_some_and(|timing| timing.pending_release.is_some()))
                 .then_some((entity, action))
         }) else { return Ok(()); };

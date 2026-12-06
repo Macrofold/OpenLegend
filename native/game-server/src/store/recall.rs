@@ -11,7 +11,7 @@ use openlegend_simulation::{
     },
     host::ByteReservation,
     narration::native_text,
-    reception::{EvidenceSource, Intelligibility, SpeechPerception},
+    reception::EvidenceSource,
     records::SaveRows,
     runtime::RuntimeRecallRead,
     text::JsText,
@@ -452,10 +452,10 @@ impl AccountRow {
             .as_deref()
             .ok_or(StoreError::InvalidRecord)?;
         let text = native_text(&awareness.text);
-        let linguistic = awareness.speech.as_ref().is_some_and(|speech| {
-            speech.perception != SpeechPerception::Seen
-                && speech.intelligibility != Intelligibility::None
-        });
+        let linguistic = awareness
+            .speech
+            .as_ref()
+            .is_some_and(|speech| speech.intelligibility.has_received_words(speech.perception));
         let source = json_record(&Source {
             world_id: world,
             actor_id: actor,

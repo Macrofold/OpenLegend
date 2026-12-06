@@ -134,7 +134,7 @@ impl PersonAuthorChange {
                     .objective
                     .as_ref()
                     .is_none_or(|value| !value.trim_is_empty() && value.units_len() <= 500)
-                    && [change.goal_id.as_ref(), change.parent_id.as_ref()]
+                    && [change.goal_id.as_ref(), change.parent_id.as_ref().and_then(Option::as_ref)]
                         .into_iter()
                         .flatten()
                         .all(crate::values::is_safe_record_text)
@@ -176,11 +176,13 @@ impl PersonAuthorChange {
                     + ids.iter().map(String::capacity).sum::<usize>()
             }
             Self::Attribute(edit) => edit.id.capacity(),
-            Self::Goal { change, .. } => [&change.goal_id, &change.objective, &change.parent_id]
-                .into_iter()
-                .flatten()
-                .map(JsText::storage_bytes)
-                .sum(),
+            Self::Goal { change, .. } => {
+                use crate::host::retained_size::HeapBytes;
+                change.details.heap_bytes().unwrap_or(usize::MAX).saturating_add(
+                    [change.goal_id.as_ref(), change.objective.as_ref(), change.parent_id.as_ref().and_then(Option::as_ref)]
+                    .into_iter().flatten().map(JsText::storage_bytes).sum(),
+                )
+            }
             Self::Memory { summary, .. } => summary.storage_bytes(),
             Self::Identity {
                 expected_hash,

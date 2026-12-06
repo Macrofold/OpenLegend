@@ -332,7 +332,6 @@ impl ReflectionCursor {
             }
             if !self.input.admission.requires_body
                 || !self.input.body.current(core.state, &self.input.admission)?
-                || !self.input.workspace.obligations_current(core.state)?
                 || !self
                     .input
                     .bindings
@@ -604,12 +603,46 @@ impl ReflectionCursor {
                 )
                 .map_err(|_| DriveError::Capacity)?;
             let id = format!("{}:goal:{}", self.body()?.job_id, i);
-            let (outcome, storage) = crate::plans::change_goal(
+            let change = &p.goal_changes[i];
+            let inherited = self
+                .input
+                .bindings
+                .uncited_goal_evidence(change, &self.budget)?;
+            let support = change
+                .basis
+                .as_deref()
+                .and_then(|id| {
+                    self.input
+                        .bindings
+                        .native_guard()?
+                        .sources
+                        .iter()
+                        .flat_map(|source| source.personal.iter())
+                        .map(|source| &source.record.header().reference)
+                        .find(|reference| reference.id == id)
+                        .map(std::slice::from_ref)
+                })
+                .or_else(|| inherited.as_ref().map(|(evidence, _)| evidence.as_slice()));
+            let condition_id = change.observed_cue.as_ref().and_then(Option::as_ref)
+                .and_then(|cue| cue.condition_id());
+            let (outcome, storage) = crate::plans::change_with_support(
                 core,
                 &p.actor_id,
-                &p.goal_changes[i],
+                change,
                 &id,
                 "actor",
+                crate::plans::GoalGrounding {
+                    sources: support,
+                    considered_at: self
+                        .input
+                        .bindings
+                        .native_guard()
+                        .map(|guard| guard.scope.at),
+                    cue_unavailable: condition_id.is_some_and(|id| !self.input.bindings.condition_was_offered(id)),
+                    condition_origin: condition_id.and_then(|id| self.input.bindings.condition_origin(id)),
+                    timing_offer: self.input.bindings.timing_offer(change.timing.as_ref()),
+                    ..Default::default()
+                },
                 &self.budget,
             )?
             .into_parts();

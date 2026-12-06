@@ -19,7 +19,7 @@ use crate::values::{DefinitionPin, is_safe_record_id};
 
 mod coaching;
 mod content;
-pub(crate) use coaching::{CoachingEpisode, CoachingState, LessonPhase, PendingObservation, Settlement as CoachingSettlement};
+pub(crate) use coaching::{CoachingEpisode, CoachingState, Settlement as CoachingSettlement};
 mod inventory;
 pub use crate::consumption::EatingOffer;
 pub(crate) use inventory::{EquipmentUse, Inventory};

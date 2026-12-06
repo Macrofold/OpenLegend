@@ -10,6 +10,9 @@ import {
 
 export type InstalledActivityRequests = ReturnType<typeof activityRequestDescriptors>;
 
+const invocationItemId = z.string().min(1).max(120);
+const invocationQuantity = z.number().int().min(1).max(INTENT_LIMITS.quantity).nullable();
+
 /** Provider mirror of the domain IntentSlots validator; references are request-scoped. */
 export const intentSlotsSchema = z
   .object({
@@ -48,10 +51,26 @@ export const navigationInvocationSchema = z
     relation: z.enum(['near', 'behind', 'beside', 'left', 'right']).nullable(),
     onLost: z.enum(['stop', 'last-seen']).nullable(),
     until: z.string().min(1).max(24).nullable(),
-    itemId: z.string().min(1).max(120).nullable(),
-    quantity: z.number().int().min(1).max(INTENT_LIMITS.quantity).nullable(),
+    itemId: invocationItemId.nullable(),
+    quantity: invocationQuantity,
   })
   .strict();
+
+export function itemInvocationSchemas(reference: z.ZodType<string> = invocationItemId) {
+  return [
+    z
+      .object({ family: z.literal('drop'), itemId: reference, quantity: invocationQuantity })
+      .strict(),
+    z
+      .object({
+        family: z.literal('pickup'),
+        targetEntityId: reference,
+        itemId: reference.nullable(),
+        quantity: invocationQuantity,
+      })
+      .strict(),
+  ] as const;
+}
 
 /** Transport advertises installed closed request shapes; the trusted native builder
  * still validates the chosen family, scoped references and current mechanical support. */
@@ -82,13 +101,10 @@ export function actionInvocationSchema(requests: InstalledActivityRequests = [])
       ? first
       : z.union(requestSchemas);
   return navigationInvocationSchema.extend({
-    family: z.enum([
-      'move',
-      'follow',
-      'pickup',
-      'drop',
-      ...requests.map((request) => request.id),
-    ] as [string, ...string[]]),
+    family: z.enum(['move', 'follow', ...requests.map((request) => request.id)] as [
+      string,
+      ...string[],
+    ]),
     parameters: parameters.nullable(),
   });
 }
@@ -121,4 +137,4 @@ export function navigationInstructions(
     : navigation;
 }
 const NAVIGATION_TEXT =
-  'For movement or item handling not listed in suggestions use act.kind=invoke with invocation fields family, parameters, x, z, surfaceId, frame, place, targetEntityId, distance, relation, onLost, until, itemId, quantity (unused fields null). Navigation uses parameters null. Pickup: targetEntityId is a visible pile, itemId one stack in it or null for everything, quantity an exact count or null. Drop: itemId a possession, quantity exact or null for the whole stack as it is now. Move: world X/Z (not height) with frame world when those coordinates are actually known; or frame actor with x metres right and z metres forward of your own facing at admission{received}; or place target (near a visible target now) or place last-seen (where you last saw that target) with targetEntityId. Follow: targetEntityId, optional distance, relation near/behind/beside/left/right (behind/beside use the direction you saw them travel), onLost stop or last-seen{until}. Follow stops on lost sight unless onLost last-seen, on cancellation or native interruption; it has no stealth. Put a request with unsupported qualifiers in kind=proposal instead, preserving its text and optional targetEntityId, so fulfillment can be reviewed. Never silently drop a requirement by choosing a direct invocation. For any non-invoke act, invocation is null.';
+  'For unlisted movement or item handling use act.kind=invoke. To put down a carried item, use act.mode=enqueue and put only family drop, itemId and quantity inside act.invocation. Null quantity means the whole stack. To pick up from a visible pile, put only family pickup, targetEntityId, itemId (null for everything) and quantity (exact count or null) inside act.invocation. For movement put family, parameters, x, z, surfaceId, frame, place, targetEntityId, distance, relation, onLost, until, itemId and quantity inside act.invocation. Use null for unused fields and for navigation parameters. Move: world X/Z (not height) with frame world when those coordinates are actually known; or frame actor with x metres right and z metres forward of your own facing at admission{received}; or place target (near a visible target now) or place last-seen (where you last saw that target) with targetEntityId. Follow: targetEntityId, optional distance, relation near/behind/beside/left/right (behind/beside use the direction you saw them travel), onLost stop or last-seen{until}. Follow stops on lost sight unless onLost last-seen, on cancellation or native interruption; it has no stealth. Put a request with unsupported qualifiers in kind=proposal instead, preserving its text and optional targetEntityId, so fulfillment can be reviewed. Never silently drop a requirement by choosing a direct invocation. For any non-invoke act, invocation is null.';

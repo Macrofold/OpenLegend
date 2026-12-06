@@ -55,6 +55,22 @@ fn text(value: &SqlCell) -> bool {
 fn nullable_text(value: &SqlCell) -> bool {
     value.is_null() || text(value)
 }
+
+/// An offered cue reference can cease to be available. The goal writer
+/// checks that reference against the actual captured opportunities.
+pub fn well_formed_goal_cue(cue: &SqlCell) -> bool {
+    let field = match cue.get("kind").and_then(SqlCell::as_str) {
+        Some("next-encounter") => "subjectId",
+        Some("condition-change") => "conditionId",
+        Some("next-visit") => "placeId",
+        Some("activity-result") if cue.get("attemptId").is_some() => "attemptId",
+        Some("activity-result") => "activityId",
+        _ => return false,
+    };
+    exact(cue, &["kind", field, "repeat"], &[])
+        && cue.get(field).is_some_and(safe_id)
+        && cue.get("repeat").and_then(SqlCell::as_bool).is_some()
+}
 fn strings(value: &SqlCell) -> Option<&[SqlCell]> {
     value.as_array().filter(|values| values.iter().all(text))
 }
@@ -85,6 +101,17 @@ fn one_of(value: &SqlCell, choices: &[&str]) -> bool {
 }
 fn nullable(value: Option<&SqlCell>, valid: impl FnOnce(&SqlCell) -> bool) -> bool {
     value.is_none_or(|value| value.is_null() || valid(value))
+}
+
+fn timing_shape(timing: &SqlCell) -> bool {
+    let delay = |value: &SqlCell| value.as_f64().is_some_and(|n| n.is_finite() && n >= 0.0);
+    exact(timing, &[], &["source", "afterSeconds", "leadSeconds", "destination"])
+        && nullable(timing.get("source"), text)
+        && nullable(timing.get("afterSeconds"), delay)
+        && nullable(timing.get("leadSeconds"), delay)
+        && nullable(timing.get("destination"), text)
+        && (timing.get("source").is_some_and(|v| !v.is_null())
+            != timing.get("afterSeconds").is_some_and(|v| !v.is_null()))
 }
 fn watch(value: &SqlCell) -> bool {
     exact(value, &["subjectId", "placeLabel", "trigger"], &["until"])
@@ -158,31 +185,7 @@ fn slots(value: &SqlCell) -> bool {
                 .is_some_and(|s| !s.trim_is_empty() && s.units_len() <= 200)
         })
 }
-fn valid_operation(value: &SqlCell) -> bool {
-    let Some(object) = value.as_object() else {
-        return false;
-    };
-    if object.len() < 7
-        || object.keys().any(|key| {
-            key != "localId" && key != "requiresAccepted" && !FIELDS.contains(&key.as_str())
-        })
-        || FIELDS[..5].iter().any(|key| !object.contains_key(*key))
-        || FIELDS.iter().any(|key| {
-            object
-                .get(*key)
-                .is_some_and(|v| !v.is_null() && !v.is_object())
-        })
-        || FIELDS
-            .iter()
-            .filter(|key| object.get(**key).is_some_and(|v| !v.is_null()))
-            .count()
-            != 1
-    {
-        return false;
-    }
-    let Some(operation) = operation(value) else {
-        return false;
-    };
+fn valid_payload(operation: &ResponseOperation<'_>) -> bool {
     let data = operation.data;
     let get = |key| field(data, key);
     match operation.kind {
@@ -190,11 +193,15 @@ fn valid_operation(value: &SqlCell) -> bool {
             exact(
                 data,
                 &["text", "addresseeEntityId", "volume"],
-                &["selfIntroduction", "addresseeRole"],
+                &["selfIntroduction", "addresseeRole", "directions"],
             ) && get("text").is_some_and(text)
                 && get("addresseeEntityId").is_some_and(nullable_text)
                 && get("volume").is_some_and(|v| one_of(v, &["whisper", "normal", "shout"]))
                 && nullable(get("selfIntroduction"), text)
+                && nullable(get("directions"), |direction| {
+                    exact(direction, &["rememberedPlaceId", "passage"], &[])
+                        && all_fields(direction, &["rememberedPlaceId", "passage"], text)
+                })
                 && get("addresseeRole").is_none_or(|v| {
                     !get("addresseeEntityId")
                         .expect("Exact talk field")
@@ -203,9 +210,18 @@ fn valid_operation(value: &SqlCell) -> bool {
                 })
         }
         ResponseKind::Think => {
-            exact(data, &["text", "aboutEntityIds"], &["references"])
+            let delay = |field| get(field).and_then(SqlCell::as_f64)
+                .filter(|seconds| seconds.is_finite() && *seconds >= 1.);
+            exact(data, &["text", "aboutEntityIds"], &["references", "reviewAfterSeconds", "reviewEverySeconds", "observedCue", "timing", "skipReview"])
                 && get("text").is_some_and(text)
                 && get("aboutEntityIds").and_then(strings).is_some()
+                && ["reviewAfterSeconds", "reviewEverySeconds"].into_iter()
+                    .all(|field| nullable(get(field), |_| delay(field).is_some()))
+                && (delay("reviewEverySeconds").is_none() || delay("reviewAfterSeconds").is_some()
+                    || get("timing").is_some_and(|value| !value.is_null()))
+                && nullable(get("observedCue"), well_formed_goal_cue)
+                && nullable(get("timing"), timing_shape)
+                && nullable(get("skipReview"), |value| value.as_bool().is_some())
                 && get("references").is_none_or(|references| {
                     references.as_array().is_some_and(|references| {
                         references.iter().all(|reference| {
@@ -249,16 +265,33 @@ fn valid_operation(value: &SqlCell) -> bool {
                     "goalId",
                     "expectedRevision",
                     "objective",
-                    "parentId",
                 ],
-                &[],
+                &["parentId", "reviewAfterSeconds", "reviewEverySeconds", "basis", "observedCue", "details", "timing", "skipReview", "fromThought"],
             ) && get("operation").is_some_and(|v| {
                 one_of(
                     v,
                     &["create", "revise", "pause", "resume", "complete", "abandon"],
                 )
-            }) && all_fields(data, &["goalId", "objective", "parentId"], nullable_text)
+            }) && all_fields(data, &["goalId", "objective"], nullable_text)
+                && get("parentId").is_none_or(nullable_text)
                 && get("expectedRevision").is_some_and(|v| v.is_null() || count(v))
+                && nullable(get("basis"), text)
+                && nullable(get("fromThought"), text)
+                && nullable(get("details"), |details| {
+                    exact(details, &[], &["importance", "reason", "conditions", "progress"])
+                        && nullable(details.get("importance"), |value| {
+                            value.as_f64().is_some_and(|number| (0.0..=10.0).contains(&number))
+                        })
+                        && ["reason", "conditions", "progress"].iter().all(|field| nullable(details.get(field), text))
+                })
+
+
+                && nullable(get("observedCue"), well_formed_goal_cue)
+                && nullable(get("timing"), timing_shape)
+                && nullable(get("skipReview"), |value| value.as_bool().is_some())
+                && ["reviewAfterSeconds", "reviewEverySeconds"].iter().all(|field| {
+                    nullable(get(field), |v| v.as_f64().is_some_and(|n| n.is_finite() && n > 0.0))
+                })
         }
         ResponseKind::Plan => {
             exact(
@@ -275,7 +308,12 @@ fn valid_operation(value: &SqlCell) -> bool {
                     .is_some_and(|steps| {
                         steps.len() <= 8
                             && steps.iter().enumerate().all(|(index, step)| {
-                                exact(step, &["actionId", "itemFromStep", "useItemAs"], &[])
+                                exact(step, &["actionId", "itemFromStep", "useItemAs"], &["reasons"])
+                                    && nullable(step.get("reasons"), |reasons| {
+                                        exact(reasons, &["goalIds", "independent"], &[])
+                                            && reasons.get("goalIds").and_then(strings).is_some()
+                                            && reasons.get("independent").and_then(SqlCell::as_bool).is_some()
+                                    })
                                     && if let Some(action) =
                                         step.get("actionId").filter(|v| !v.is_null())
                                     {
@@ -332,12 +370,15 @@ fn valid_operation(value: &SqlCell) -> bool {
     }
 }
 fn operation(value: &SqlCell) -> Option<ResponseOperation<'_>> {
+    if value.as_object()?.len() != 3 {
+        return None;
+    }
     let local_id = value.get("localId")?.as_str()?;
     let requires_accepted = value.get("requiresAccepted")?.as_array()?;
     let (index, data) = FIELDS
         .iter()
         .enumerate()
-        .find_map(|(i, key)| value.get(key).filter(|v| !v.is_null()).map(|v| (i, v)))?;
+        .find_map(|(i, key)| value.get(key).filter(|v| v.is_object()).map(|v| (i, v)))?;
     let kind = [
         ResponseKind::Talk,
         ResponseKind::Act,
@@ -378,13 +419,11 @@ impl ActorResponse {
                 .map_err(|_| ResponseEnvelopeError::Malformed)? as u64
                 <= limits.bytes
             && operations.iter().enumerate().all(|(at, raw)| {
-                if !valid_operation(raw) {
-                    return false;
-                }
                 let Some(op) = operation(raw) else {
                     return false;
                 };
-                local_id(op.local_id)
+                valid_payload(&op)
+                    && local_id(op.local_id)
                     && !operations[..at].iter().any(|prior| {
                         prior.get("localId").and_then(SqlCell::as_str) == Some(op.local_id)
                     })

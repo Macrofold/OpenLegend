@@ -82,12 +82,13 @@ impl CommandCursor {
             None
         };
         let profile = &installed.content.profile;
+        let rate = crate::movement::work_rate::work_rate(core.state, actor, "gather")?;
         let view = format(
             (profile.id.as_str(), profile.version),
             OrdinaryAction::Gather(GatherRead {
                 reach: installed.movement.interaction_radius(),
                 quantity: target.stock.quantity,
-                seconds: target.stock.work_seconds,
+                seconds: target.stock.work_seconds / rate,
                 material: target.definition.named.name.clone(),
                 tool: selected_tool,
             }),
@@ -130,10 +131,10 @@ impl CommandCursor {
         else {
             return Err(ExecutionError::Invariant);
         };
-        let ordinary = core.state.installed.ordinary_actions.value();
+        let unavailable = &crate::worlds::base_gathering::copy().unavailable;
         let Some(target) = source(core.state, target_id).filter(|target| target.stock.quantity > 0)
         else {
-            self.refuse(&ordinary.not_applicable);
+            self.refuse_outcome(outcome(false, "not-applicable", unavailable));
             return Ok(false);
         };
         let found_tool = if let Some(item) = &tool.item_id {
@@ -145,7 +146,7 @@ impl CommandCursor {
                 &target.definition.pin.id,
             )?
             else {
-                self.refuse(&ordinary.not_applicable);
+                self.refuse_outcome(outcome(false, "not-applicable", unavailable));
                 return Ok(false);
             };
             Some(pin)

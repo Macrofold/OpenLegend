@@ -26,6 +26,18 @@ pub(crate) fn next_local_day(at: f64, offset: f64) -> Option<(f64, f64)> {
         .then_some((from, through))
 }
 
+/// Map a recognized local calendar expression to the timeline of its
+/// original utterance. Subsequent reads keep the saved value.
+pub(crate) fn relative_day_reading(at: f64, offset: f64, days: i8, hour: f64) -> Option<f64> {
+    if !at.is_finite() || !offset.is_finite() || !(0.0..HOURS_PER_DAY).contains(&hour) {
+        return None;
+    }
+    let offset_seconds = offset * SECONDS_PER_HOUR;
+    let day = ((at + offset_seconds) / SECONDS_PER_DAY).floor() + f64::from(days);
+    let reading = day * SECONDS_PER_DAY + hour * SECONDS_PER_HOUR - offset_seconds;
+    reading.is_finite().then_some(reading)
+}
+
 pub(crate) fn local_hour(at: f64, offset: f64) -> f64 {
     let hour = (at / SECONDS_PER_HOUR + offset) % HOURS_PER_DAY;
     if hour < 0.0 {

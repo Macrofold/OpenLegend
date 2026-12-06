@@ -29,7 +29,8 @@ fn extent(points: impl IntoIterator<Item = Point>) -> Option<Bounds> {
     ))
 }
 
-enum Shape {
+#[derive(Clone, Copy)]
+pub(super) enum Shape {
     Post(bool),
     Panel(bool),
     Leaf,
@@ -37,7 +38,7 @@ enum Shape {
     Hanger,
     Tie,
 }
-fn boundary_solid(rules: &BoundaryRules, shape: Shape, at: Axes, id: &str) -> SpatialBlocker {
+pub(super) fn boundary_solid(rules: &BoundaryRules, shape: Shape, at: Axes, id: &str) -> SpatialBlocker {
     let section = &rules.geometry.section;
     let slider = &rules.geometry.gate;
     let centered = |width: f64| (-width / 2., width / 2.);

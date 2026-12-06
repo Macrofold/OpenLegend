@@ -400,7 +400,7 @@ export function validateBoundaryComponent(
         'sections',
         'gates',
       ],
-      ['activeEdit', 'retired'],
+      ['activeEdit', 'retired', 'loweredIds'],
     ) ||
     family?.implementation !== 'grounded-panel-boundary' ||
     !sameDefinitionPin(component.family, definitionPin(family)) ||
@@ -419,7 +419,18 @@ export function validateBoundaryComponent(
         Array.isArray(records) ||
         Object.keys(records).some((key) => !isSafeRecordId(key)),
     ) ||
-    Object.keys(component.parts).length > family.limits.parts ||
+    (component.loweredIds !== undefined &&
+      (!Array.isArray(component.loweredIds) ||
+        component.loweredIds.some(
+          (id, i) =>
+            !isSafeRecordId(id) ||
+            component.parts[id] !== undefined ||
+            component.loweredIds!.indexOf(id) !== i ||
+            !entityGet(world.entities, id)?.item?.assemblyClaim ||
+            entityGet(world.entities, id)?.item?.assemblyClaim?.rootId !== entity.id,
+        ))) ||
+    Object.keys(component.parts).length + (component.loweredIds?.length ?? 0) >
+      family.limits.parts ||
     Object.keys(component.sections).length > family.limits.sections ||
     Object.keys(component.gates).length > family.limits.gates
   )
@@ -443,7 +454,8 @@ export function validateBoundaryComponent(
       Object.keys(component.parts).length ||
       Object.keys(component.sections).length ||
       Object.keys(component.gates).length ||
-      Object.keys(component.joints).length
+      Object.keys(component.joints).length ||
+      component.loweredIds?.length
     )
       throw new Error('A retired boundary cannot retain physical parts.');
     return;

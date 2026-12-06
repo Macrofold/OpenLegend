@@ -219,6 +219,8 @@ pub struct CurrentServer {
     assets: Option<Arc<InstalledAssets>>,
     _cognition_custody: openlegend_simulation::host::ByteReservation,
     pub verified: VerifiedOpening,
+    construction_scope: openlegend_simulation::construction_gather::ConstructionScope,
+    ordinary_materials: Option<Arc<openlegend_simulation::construction_gather::MaterialGrants>>,
 }
 
 pub(crate) struct StartupStorage {
@@ -432,6 +434,26 @@ impl CurrentServer {
         &self.verified.world_id
     }
 
+    pub(crate) fn construction_scope(&self) -> openlegend_simulation::construction_gather::ConstructionScope {
+        self.construction_scope
+    }
+
+    /// Reuse immutable ordinary admission. Restricted requests instead read
+    /// the affected actor's operation-specific grants under the store owner.
+    pub(crate) fn ordinary_materials(&self) -> Option<Arc<openlegend_simulation::construction_gather::MaterialGrants>> {
+        self.ordinary_materials.clone()
+    }
+
+    pub(crate) async fn construction_materials(
+        &self,
+        actor: &str,
+    ) -> StoreResult<Arc<openlegend_simulation::construction_gather::MaterialGrants>> {
+        if let Some(materials) = self.ordinary_materials() {
+            return Ok(materials);
+        }
+        self.store.construction_materials(self.world_id(), Some(actor)).await
+    }
+
     pub fn language(&self) -> Option<&Arc<LanguageProvider>> {
         self.language.as_ref()
     }
@@ -500,7 +522,7 @@ impl CurrentServer {
         let release_dir = release.to_owned();
         let require_language = navigation.is_some();
         let witnessed_motion = *witnessed_motion;
-        let (session, receipt, language) = host
+        let (mut session, receipt, language) = host
             .compute(move || {
                 let (mut session, receipt, language) =
                     install.install(&release_dir, opening, require_language)?;
@@ -531,6 +553,7 @@ impl CurrentServer {
         })??;
         let spatial = crate::spatial::InstalledSpatial::new(session.base_geometry()?,spatial);
         let cut = session.accepted_progress()?;
+        let (construction_scope, ordinary_materials) = store.opening_construction(cut.world_id).await?;
         let verified = VerifiedOpening {
             world_id: cut.world_id.to_owned(),
             generation: cut.generation.to_owned(),
@@ -540,6 +563,9 @@ impl CurrentServer {
             sequence: cut.sequence,
             paused: cut.paused,
         };
+        if let Some(authority) = &ordinary_materials {
+            session.enable_ordinary_construction(authority.clone())?;
+        }
         let world = host.adopt(session, receipt, Arc::clone(store))?;
         Ok(Self {
             host: Arc::clone(host),
@@ -552,6 +578,8 @@ impl CurrentServer {
             assets,
             _cognition_custody: cognition_custody,
             verified,
+            construction_scope,
+            ordinary_materials,
         })
     }
 

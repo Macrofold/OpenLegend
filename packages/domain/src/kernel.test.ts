@@ -28,7 +28,6 @@ import {
   initializePerception,
   quantityOf,
   queryMemories,
-  remember,
   recipeFamily,
   validateDeclaration,
   lethalAttackOffer,
@@ -689,18 +688,8 @@ describe('perception, survival and continuity', () => {
       ),
     ).toBe(false);
     world = command(world, { type: 'say', text: 'I will bring you berries.', targetId: NPC_ID });
-    const event = world.events.at(-1)!;
-    world = remember(world, NPC_ID, {
-      kind: 'commitment',
-      source: 'heard',
-      summary: 'The newcomer promised me berries.',
-      entityIds: [PLAYER_ID],
-      eventId: event.id,
-      importance: 10,
-    }).world;
-    expect(queryMemories(world, NPC_ID)[0]!.kind).toBe('commitment');
-    expect(queryMemories(world, PLAYER_ID).some((record) => record.kind === 'commitment')).toBe(
-      false,
+    expect(queryMemories(world, NPC_ID).some((record) => record.summary.includes('berries'))).toBe(
+      true,
     );
     expect(
       observeActor(world, PLAYER_ID)!

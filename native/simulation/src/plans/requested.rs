@@ -295,7 +295,6 @@ impl RequestedActivityCursor {
             activity: Some(execution),
             id,
             revision,
-            goal_id: None,
             status: PlanStatus::Active,
             steps: Vec::new(),
         });
@@ -377,6 +376,16 @@ impl RequestedActivityCursor {
                     }
                     self.pristine(core)?;
                     let actor = self.actor(core)?;
+                    if self.execution.as_ref().and_then(|activity| activity.reasons.as_ref()).is_some_and(|reason|
+                        !core.state.physical.entities.goal_reader(&self.actor)
+                            .is_some_and(|goals| reason.valid(goals) && reason.permits(goals, false))
+                    ) {
+                        let rule = &core.state.installed.ordinary_actions.value().plan.invalid_goal;
+                        self.reserve(rule.code.len() + rule.message.len().saturating_mul(8))?;
+                        self.outcome = Some(RequestedActivityStart::Refused(rule.outcome(false)));
+                        self.phase = Phase::Done;
+                        continue;
+                    }
                     self.basis = actor.agency.plan.as_ref().map_or(0, |p| p.revision);
                     if self
                         .execution

@@ -14,11 +14,13 @@ pub(crate) struct PendingCommandCompletion {
     command_id: String,
     outcome: Outcome,
     finalize: bool,
+    refusal_evidence: bool,
     sequence: u64,
     at: f64,
     exposure: Option<super::exposure::CommandExposure>,
     native_movement: Option<super::NativeMovementInput>,
     strike_review: Option<Box<crate::contact::StrikeReviewOffer>>,
+    hearth_review: Option<crate::hearth::MaterialReview>,
     _reservation: ByteReservation,
 }
 impl PendingCommandCompletion {
@@ -28,9 +30,11 @@ impl PendingCommandCompletion {
         command_id: &str,
         outcome: Outcome,
         finalize: bool,
+        refusal_evidence: bool,
         exposure: Option<super::exposure::CommandExposure>,
         native_movement: Option<super::NativeMovementInput>,
         strike_review: Option<Box<crate::contact::StrikeReviewOffer>>,
+        hearth_review: Option<crate::hearth::MaterialReview>,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
         let reservation = budget.reserve(
@@ -39,6 +43,7 @@ impl PendingCommandCompletion {
                 actor_id.len(),
                 command_id.len(),
                 outcome.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                hearth_review.heap_bytes().ok_or(ExecutionError::Capacity)?,
                 native_movement
                     .heap_bytes()
                     .ok_or(ExecutionError::Capacity)?,
@@ -50,11 +55,13 @@ impl PendingCommandCompletion {
             command_id: command_id.into(),
             outcome,
             finalize,
+            refusal_evidence,
             sequence: core.state.physical.header.sequence,
             at: core.state.physical.header.sim_time,
             exposure,
             native_movement,
             strike_review,
+            hearth_review,
             _reservation: reservation,
         })
     }
@@ -65,6 +72,12 @@ pub(crate) struct CompletedCommand(PendingCommandCompletion);
 impl CompletedCommand {
     pub(crate) fn outcome(&self) -> &Outcome {
         &self.0.outcome
+    }
+    pub(crate) fn hearth_review(&self) -> Option<&crate::hearth::MaterialReview> {
+        self.0.hearth_review.as_ref()
+    }
+    pub(crate) fn kept(&self) -> bool {
+        self.0.outcome.ok || self.0.refusal_evidence
     }
     pub(crate) fn strike_review(&self) -> Option<&crate::contact::StrikeReviewOffer> {
         self.0.strike_review.as_deref()
@@ -121,7 +134,10 @@ pub(crate) fn complete_command_in_draft(
         core.journal.rollback_to(core.state, child)?;
         return Err(error);
     }
-    if pending.outcome.ok {
+    // A deliberate attempt can teach that the exact terms are unavailable.
+    // Preserve only that staged personal result while dependent actions still
+    // see the failed outcome. This path has no transfer or physical effect.
+    if pending.outcome.ok || pending.refusal_evidence {
         core.journal.keep(core.state, child)?;
     } else {
         core.journal.rollback_to(core.state, child)?;
@@ -140,7 +156,6 @@ fn finish_boundary(
 ) -> Result<(), MemoryAcquisitionError> {
     // An empty imported coaching owner still has the Source deletion duty.
     core.reconcile_coaching()?;
-    crate::experience::advance_commitments(core, events, budget)?;
     // A genuine command completion changes the semantic world. Source's
     // transition finalizer discards an inherited sampling countdown here;
     // replay/no-op completions never enter this boundary. The physical clock

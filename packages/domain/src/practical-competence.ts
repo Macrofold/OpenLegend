@@ -57,24 +57,17 @@ export interface PracticePresentation {
   selectedTool: string;
   missingTool: string;
   targetChance: string;
-  requestLabel: string;
-  requestDescription: string;
-  acceptLabel: string;
-  acceptDescription: string;
-  declineLabel: string;
-  declineDescription: string;
+  receiveLabel: string;
+  giveLabel: string;
   feedbackDescription: string;
   withdrawLabel: string;
   withdrawDescription: string;
   unavailable: string;
   observationRequired: string;
-  requestResult: string;
-  requestEventSuffix: string;
-  acceptResult: string;
-  acceptEventSuffix: string;
   endResult: string;
   observedEvent: string;
   completeResult: string;
+  coachCompleteResult: string;
   cancelResult: string;
   endedEvent: string;
 }
@@ -119,6 +112,7 @@ export interface ReleaseSupport {
 }
 export interface CoachingSupport {
   eventId: string;
+  observationEventId: string;
   observed: ReleaseSupport;
   coachId: string;
   coachEvidenceId: string;
@@ -394,6 +388,7 @@ export function revokePracticeSupport(
               help.eventId,
               help.observed.eventId,
               help.observed.occurrenceId,
+              help.observationEventId,
               help.coachEvidenceId,
             ].some((id) => affected.has(id))))
       ) {
@@ -494,24 +489,17 @@ export function validatePracticeProfile(definition: AttributeDefinition): void {
       'selectedTool',
       'missingTool',
       'targetChance',
-      'requestLabel',
-      'requestDescription',
-      'acceptLabel',
-      'acceptDescription',
-      'declineLabel',
-      'declineDescription',
+      'receiveLabel',
+      'giveLabel',
       'feedbackDescription',
       'withdrawLabel',
       'withdrawDescription',
       'unavailable',
       'observationRequired',
-      'requestResult',
-      'requestEventSuffix',
-      'acceptResult',
-      'acceptEventSuffix',
       'endResult',
       'observedEvent',
       'completeResult',
+      'coachCompleteResult',
       'cancelResult',
       'endedEvent',
     ]) ||
@@ -586,6 +574,7 @@ export function validatePractice(world: WorldState): void {
           ![
             progress.coaching.eventId,
             progress.coaching.coachId,
+            progress.coaching.observationEventId,
             progress.coaching.coachEvidenceId,
             progress.coaching.learnerEvidenceId,
             progress.coaching.observed.eventId,

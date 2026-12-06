@@ -71,6 +71,11 @@ const references = {
   physical: '@rgs:physical',
   attention: '@rgs:attention',
   retention: '@rgs:retention',
+  goal: '@rgs:goal',
+  condition: '@rgs:condition',
+  visit: '@rgs:visit',
+  activityAttempt: '@rgs:activity-attempt',
+  activityFamily: '@rgs:activity-family',
 };
 
 function choiceText(world: WorldState) {
@@ -196,6 +201,11 @@ export function rustGameServerDecisionPolicy(world: WorldState) {
         {
           attention: [references.attention],
           retention: [references.retention],
+          goals: [references.goal],
+          conditions: [references.condition],
+          visitCues: [references.visit],
+          activityAttemptCues: [references.activityAttempt],
+          activityFamilyCues: [references.activityFamily],
           // Schema projection uses the field's input shape. The retained
           // decision's actual coordinate frame owns conversion on admission.
           frame: {
@@ -225,7 +235,12 @@ export function rustGameServerDecisionPolicy(world: WorldState) {
       modelParameters: macrofoldModelParameters(undefined, 'medium'),
       ...REFLECTION_DOWNTIME,
       permissions: COGNITION_PERMISSIONS,
-      schema: boundReflectionJsonSchema([references.identity], [references.retention]),
+      schema: boundReflectionJsonSchema(
+        [references.identity],
+        [references.retention],
+        [references.goal],
+        [references.condition],
+      ),
     },
     queryInstructions: SITUATION_QUERY_INSTRUCTIONS,
     contextBytes: CONTEXT_BYTE_LIMIT,

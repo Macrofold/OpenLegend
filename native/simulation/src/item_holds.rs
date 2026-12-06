@@ -335,6 +335,8 @@ pub(crate) fn manufacture_hold_id(action_id: &str, index: usize) -> String {
 
 pub(crate) enum ActionHoldKey {
     HearthInput(usize),
+    BoundaryInput(usize),
+    StructuralTool(usize),
     ManufactureTool(usize),
     Projectile(usize),
 }
@@ -346,6 +348,12 @@ impl ActionHoldKey {
         if let Some(work) = action.hearth_work.as_ref() {
             return Some((work.stones.len(), Self::HearthInput));
         }
+        if let Some(work) = action.assembly_phase.as_deref().filter(|work| !work.materials.is_empty()) {
+            return Some((work.materials.len(), Self::BoundaryInput));
+        }
+        if action.is_structural_impact() {
+            return Some((1, Self::StructuralTool));
+        }
         if let Some(tools) = action.manufacture_tools.as_ref().filter(|tools| !tools.is_empty()) {
             return Some((tools.len(), Self::ManufactureTool));
         }
@@ -356,6 +364,8 @@ impl ActionHoldKey {
     pub(crate) fn id(&self, action: &str) -> String {
         match self {
             Self::HearthInput(index) => hearth_hold_id(action, *index),
+            Self::BoundaryInput(index) => format!("{action}:boundary-input:{index}"),
+            Self::StructuralTool(_) => format!("{action}:structural-tool"),
             Self::ManufactureTool(index) => manufacture_hold_id(action, *index),
             Self::Projectile(_) => crate::projectile::hold_id(action),
         }
@@ -516,6 +526,14 @@ pub(crate) fn install(
                     && stone.quantity as f64 == value.amount
                     && value.id == hearth_hold_id(&action.id, index)
             })
+        } else if let Some(work) = action.assembly_phase.as_deref() {
+            work.materials.iter().enumerate().any(|(index, use_)| {
+                use_.item_id == *item_id && use_.definition == *definition && use_.quantity as f64 == value.amount
+                    && value.id == ActionHoldKey::BoundaryInput(index).id(&action.id)
+            })
+        } else if let Some(work) = action.boundary_impact.as_deref() {
+            work.intent.tool_id == *item_id && work.tool == *definition && value.amount == 1.0
+                && value.id == ActionHoldKey::StructuralTool(0).id(&action.id)
         } else if let Some(tools) = action
             .manufacture_tools
             .as_ref()

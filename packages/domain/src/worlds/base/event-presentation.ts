@@ -55,8 +55,6 @@ register(
     'prepared',
     'declaration-admitted',
     'competence-improved',
-    'coaching-requested',
-    'coaching-accepted',
     'coaching-completed',
     'coaching-ended',
   ],
@@ -74,9 +72,11 @@ register(
     'items-arranged',
     'replenished',
     'item-offered',
+    'item-shown',
     'offer-accepted',
     'offer-declined',
     'offer-withdrawn',
+    'offer-unavailable',
     'offer-expired',
     'offer-lapsed',
   ],
@@ -90,7 +90,7 @@ register(
   true,
 );
 register('actions', 'action.rest', ['rested', 'recovered'], true);
-register('actions', 'action.walk', ['action-started', 'action-stopped', 'moved', 'outing']);
+register('actions', 'action.walk', ['action-started', 'action-stopped', 'moved']);
 register(
   'conflict',
   'action.hunt',

@@ -463,6 +463,17 @@ impl JudgmentAnswer {
             _ => None,
         }
     }
+
+    pub(crate) fn strictly_prefers(&self, id: &str, choice: &str) -> bool {
+        let Some(Answer::Choice { probabilities, .. }) = self.values.get(id) else {
+            return false;
+        };
+        probabilities.get(choice).is_some_and(|score| {
+            probabilities
+                .iter()
+                .all(|(alternative, other)| alternative == choice || other < score)
+        })
+    }
     pub(crate) fn predicate(&self, id: &str) -> Option<f64> {
         match self.values.get(id)? {
             Answer::Predicate(value) => Some(*value),
@@ -605,35 +616,6 @@ impl GenerationOutput {
     }
 }
 
-pub(crate) enum TextResult<'a> {
-    Refused,
-    Complete(&'a str),
-}
-
-pub(crate) fn macrofold_text(value: &Value) -> Result<TextResult<'_>, RenderError> {
-    let Some([choice]) = value["choices"].as_array().map(Vec::as_slice) else {
-        return Err(RenderError::InvalidResponse);
-    };
-    let message = choice["message"]
-        .as_object()
-        .ok_or(RenderError::InvalidResponse)?;
-    if choice["finish_reason"] == "content_filter"
-        || message
-            .get("refusal")
-            .is_some_and(|value| !value.is_null() && value.as_str() != Some(""))
-    {
-        return Ok(TextResult::Refused);
-    }
-    if choice["finish_reason"] != "stop" {
-        return Err(RenderError::InvalidResponse);
-    }
-    message
-        .get("content")
-        .and_then(Value::as_str)
-        .map(TextResult::Complete)
-        .ok_or(RenderError::InvalidResponse)
-}
-
 /// Decode one complete provider result. Raw provider bytes, shape workspace
 /// and the returned graph each have independent admission.
 pub(crate) fn generation_output(
@@ -645,7 +627,8 @@ pub(crate) fn generation_output(
     if text.len() > 40_000 {
         return Err(RenderError::InvalidResponse);
     }
-    let size = SqlCell::json_decode_bound(text).ok_or(RenderError::InvalidResponse)?;
+    let size = openlegend_simulation::runtime::RuntimeNpcOperations::generation_decode_bound(text)
+        .ok_or(RenderError::InvalidResponse)?;
     let custody = budget.reserve(size).map_err(|_| RenderError::Capacity)?;
     let mut value = serde_json::from_str(text).map_err(|_| RenderError::InvalidResponse)?;
     schema.validate_generation(&mut value)?;

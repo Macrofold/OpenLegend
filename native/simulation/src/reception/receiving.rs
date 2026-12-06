@@ -21,6 +21,7 @@ pub(crate) struct ReceivingCursor {
     event_id: String,
     pending: Option<PendingAwarenessObservation>,
     phase: Phase,
+    association_changed: bool,
     reservation: ByteReservation,
 }
 pub(crate) enum ReceivingStep<'a> {
@@ -72,6 +73,7 @@ impl ReceivingCursor {
             event_id: event.id.clone(),
             pending: Some(pending),
             phase: Phase::Current,
+            association_changed: false,
             reservation,
         }))
     }
@@ -149,7 +151,7 @@ impl ReceivingCursor {
                     body_lease_id,
                     ordinal,
                 } => {
-                    self.acquire_association(
+                    self.association_changed |= self.acquire_association(
                         core,
                         event,
                         &subject_id,
@@ -260,6 +262,15 @@ impl ReceivingCursor {
             .ok_or_else(invalid)?
             .finish(core, awareness, budget)?;
         self.current.finish(core, budget)?;
+        if self.association_changed {
+            let body = awareness.source_body.as_ref().ok_or_else(invalid)?;
+            let recognition = crate::plans::EncounterRecognition {
+                subject_id: &body.entity_id,
+                at: awareness.at,
+                sequence: event.sequence,
+            };
+            self.current.receive_encounter_cues(core, Some(recognition), budget)?;
+        }
         self.phase = Phase::Complete;
         Ok(ReceivingStep::Complete(completed))
     }
@@ -272,7 +283,7 @@ impl ReceivingCursor {
         body_lease: &str,
         ordinal: u64,
         budget: &ByteBudget,
-    ) -> Result<(), ExecutionError> {
+    ) -> Result<bool, ExecutionError> {
         self.current.ensure_prefix(core, budget)?;
         let source = self
             .pending
@@ -381,6 +392,7 @@ impl ReceivingCursor {
         )?
         .ok_or_else(invalid)?;
         let unchanged_confirmation = [input.times.confirmed_from, input.times.confirmed_through];
+        let mut changed = false;
         if let Some(pending) = prepare_current_sample(
             core,
             &self.current.observer.actor_id,
@@ -414,6 +426,7 @@ impl ReceivingCursor {
                 token,
                 budget,
             )?;
+            changed = status == CurrentSampleStatus::Changed;
         }
         let values = core
             .state
@@ -429,7 +442,7 @@ impl ReceivingCursor {
             &crate::worlds::InstalledEvidenceMeaning,
             &mut core.journal.meters,
         )?;
-        Ok(())
+        Ok(changed)
     }
     pub(crate) fn flush_before_snapshot(
         &mut self,

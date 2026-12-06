@@ -13,6 +13,8 @@ pub struct RuntimeCreatorMind<'a> {
     corrections: Option<&'a IndexMap<String, String>>,
     documents: &'a [MindDocument],
     records: &'a [InnerRecord],
+    #[serde(skip)]
+    pub goals: &'a [crate::state::Goal],
     thoughts: Vec<&'a PrivateThought>,
     legacy_thoughts: Vec<&'a PrivateThought>,
     status_effects: Vec<StatusRow<'a>>,
@@ -105,6 +107,7 @@ impl NativeWorldSession {
                     .map(|owner| owner.privacy.corrections()),
                 documents: mind.map_or(&[], |mind| mind.documents.as_slice()),
                 records: mind.map_or(&[], |mind| mind.records.as_slice()),
+                goals: entity.actor.as_ref().map_or(&[], |actor| actor.agency.goals.as_slice()),
                 thoughts,
                 legacy_thoughts,
                 status_effects,

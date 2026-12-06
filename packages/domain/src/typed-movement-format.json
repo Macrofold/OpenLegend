@@ -1,5 +1,7 @@
 {
   "rememberedRequest": "Walk to where I last saw ",
+  "reportedRequest": "Walk to the reported location for ",
+  "knownRequest": "Walk to ",
   "lastSeenPrefix": "Walk to where you last saw ",
   "lastSeenStop": " This does not track it.",
   "lastSeenUnavailable": "That remembered place changed or is no longer available.",

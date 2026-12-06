@@ -5,7 +5,7 @@ use crate::appraisals::AppraisalScope;
 use crate::host::retained_size::heap_sum;
 use crate::simulation::InstalledWorld;
 use crate::state::{ActorAgency, ActorState, Entity};
-use crate::status::{AttributeAudience, EntityReference, StatusOperation, project_attributes};
+use crate::status::{EntityReference, StatusOperation, project_own_attributes};
 use serde::ser::{SerializeMap, SerializeSeq};
 use std::sync::Arc;
 
@@ -75,9 +75,13 @@ impl Serialize for Attribute<'_> {
             editor_critical_comparison,
             meaning,
             condition,
+            condition_cue_override,
             concern,
         } = self.value;
         let mut out = s.serialize_map(None)?;
+        if let Some(cue) = condition_cue_override {
+            out.serialize_entry("conditionCue", cue)?;
+        }
         out.serialize_entry("id", id)?;
         out.serialize_entry("version", version)?;
         out.serialize_entry("name", name)?;
@@ -275,7 +279,6 @@ impl<H: Serialize, P: Serialize> Serialize for Prepared<'_, '_, H, P> {
             f.forgotten,
             f.corrections,
         )?;
-        out.serialize_entry("goals", &f.actor.agency.goals)?;
         out.serialize_entry("feelings", &f.subscribed)?;
         out.end()
     }
@@ -316,11 +319,9 @@ fn capture_signatures(
         .ok_or(ExecutionError::MissingActor)?;
     let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
     let projected = if route.decision() {
-        Some(project_attributes(
+        Some(project_own_attributes(
             entity,
-            &state.installed.attributes,
-            state.physical.pending_values.as_ref(),
-            AttributeAudience::Owner,
+            &state,
             budget,
         )?)
     } else {
@@ -342,7 +343,7 @@ fn capture_signatures(
         let definition=state.installed.attributes.get(&value.id).map(|v|v.value());
         let flowing=state.installed.status_policy.definitions.iter().any(|definition|definition.while_active.iter().any(|operation|
             matches!(operation,StatusOperation::Rate{change_rate,..} if change_rate.target==EntityReference::Subject && change_rate.attribute==value.id)));
-        Attribute {value,stable:definition.is_some_and(|d|(d.reservoir.is_some()||flowing)&&(d.concern.is_some()||d.condition.is_some()))}
+        Attribute {value,stable:definition.is_some_and(|d|(d.reservoir.is_some()||flowing)&&(d.concern.is_some()||d.condition.is_some() || value.condition_cue_override.is_some()))}
     }).collect::<Vec<_>>();
     let appraisal = crate::appraisals::capture_validity_views(
         state,

@@ -15,6 +15,10 @@ Use the [architecture map](../architecture.md) to locate an implemented owner; r
 | Rendering, controls and asset delivery    | [UI/UX](../ui-ux/README.md), [asset workflow](../asset-workflow.md)                                |
 | Documentation and development guidance    | [Documentation system](../documentation-system.md), [agent guidance](../../.agents/README.md)      |
 
+For changes to metabolism, usable Energy, hunger-related work rates or private body feedback, use the [food and hunger design](food-and-hunger.md).
+
+For changes to personal goals, recall, cooperation, the Journal or handover, use the [goals and intentions design](goals-and-intentions/README.md). It distinguishes the target from installed behavior.
+
 [Verification workers](verification-workers.md) own the development pool, runner, source identity and artifact lifecycle.
 
 [Cognition walkthrough](cognition-walkthrough.md) explains the installed sensing, attention, decision, memory and saving cycles in plain language, including query limits and measured CPU costs.

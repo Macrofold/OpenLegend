@@ -263,6 +263,7 @@ impl ActorResponse {
                 for subject in subjects {
                     scalar(subject, aliases.entities, storage)?;
                 }
+                aliases.observed_cue(think, storage)?;
                 if let Some(references) = think.get_mut("references") {
                     let SqlCell::Array(references) = references else {
                         return Err(invalid());
@@ -289,13 +290,7 @@ impl ActorResponse {
                 }
             }
             if let Some(goal) = operation.get_mut("goal").filter(|value| !value.is_null()) {
-                prose(
-                    object(goal)?.get_mut("objective").ok_or_else(invalid)?,
-                    aliases,
-                    true,
-                    budget,
-                    storage,
-                )?;
+                aliases.goal(goal, budget, storage)?;
             }
             if let Some(plan) = operation.get_mut("plan").filter(|value| !value.is_null())
                 && let Some(watch) = object(plan)?
@@ -441,6 +436,46 @@ impl ResponseAliases<'_> {
         }
         Ok(())
     }
+    fn goal(
+        &self,
+        goal: &mut SqlCell,
+        budget: &ByteBudget,
+        storage: &mut ByteReservation,
+    ) -> Result<(), ExecutionError> {
+        let fields = object(goal)?;
+        prose(fields.get_mut("objective").ok_or_else(invalid)?, self, true, budget, storage)?;
+        if let Some(details) = fields.get_mut("details").filter(|value| !value.is_null()) {
+            let details = object(details)?;
+            for field in ["reason", "conditions", "progress"] {
+                if let Some(text) = details.get_mut(field) {
+                    prose(text, self, true, budget, storage)?;
+                }
+            }
+        }
+        self.observed_cue(fields, storage)
+    }
+
+    fn observed_cue(
+        &self, fields: &mut IndexMap<String, SqlCell>, storage: &mut ByteReservation,
+    ) -> Result<(), ExecutionError> {
+        if let Some(value) = fields.get_mut("observedCue").filter(|value| !value.is_null())
+            && let Some(subject) = object(value)?.get_mut("subjectId")
+        {
+            if subject.as_str().is_some_and(|key| self.physical.contains_key(key)) {
+                scalar(subject, self.physical, storage)?;
+            } else {
+                // An invalid encounter target cannot discard the supported
+                // text, or acquire a fresh body by guessing its native ID.
+                let cue = object(value)?;
+                cue.retain(|key, _| key == "kind");
+                *cue.get_mut("kind").ok_or_else(invalid)? = "unavailable".into();
+            }
+        }
+        Ok(())
+    }
+
+
+
     pub(crate) fn resolve_reflection_proposal(
         &self,
         publication: &mut SqlCell,
@@ -494,13 +529,10 @@ impl ResponseAliases<'_> {
             return Err(invalid());
         };
         for goal in goals {
-            prose(
-                object(goal)?.get_mut("objective").ok_or_else(invalid)?,
-                self,
-                true,
-                budget,
-                storage,
-            )?;
+            self.goal(goal, budget, storage)?;
+            if let Some(basis) = object(goal)?.get_mut("basis").filter(|value| !value.is_null()) {
+                scalar(basis, evidence, storage)?;
+            }
         }
         self.resolve_interpretation_records(
             object(publication)?

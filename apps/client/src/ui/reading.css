@@ -17,10 +17,8 @@
 }
 
 .ol-journal-section > .ol-heading,
-.ol-promises > .ol-heading,
 .ol-journal .ol-journal-section > p,
-.ol-journal .ol-reading-view > p,
-.ol-journal .ol-promises > p {
+.ol-journal .ol-reading-view > p {
   margin-block: 0;
 }
 

@@ -557,15 +557,7 @@ export function basePreparedThreatResponses(
     for (const [field, value] of Object.entries(activityCommandFields(command))) {
       if (
         value === undefined ||
-        [
-          'id',
-          'actorId',
-          'type',
-          'purpose',
-          'chosenPurpose',
-          'humanInitiated',
-          'combatHelpId',
-        ].includes(field)
+        ['id', 'actorId', 'type', 'purpose', 'chosenPurpose', 'humanInitiated'].includes(field)
       )
         continue;
       if (nativeBindingKind(field)) {

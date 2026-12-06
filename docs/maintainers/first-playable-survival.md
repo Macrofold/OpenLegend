@@ -1,6 +1,6 @@
 # First-playable survival, materials and useful making
 
-**Runtime implemented; remaining qualification and player evidence open.** [Feature specification](../projects/first-playable-survival-feature-spec.md), [technical design](../projects/first-playable-survival-tech-design.md) and [world profile](../worlds/base/first-playable-survival.md) settle the selected scope. Unchecked work and acceptance below remain open. [FPV](first-playable-validation.md) coordinates the complete game; this tracker does not replace SH construction, roaming danger, people/cooperation or existing invention/provider delivery.
+**Core survival and making are implemented. Multi-day human food pacing (SV11), combined qualification and player evidence remain open.** [Feature specification](../projects/first-playable-survival-feature-spec.md), [technical design](../projects/first-playable-survival-tech-design.md) and [world profile](../worlds/base/first-playable-survival.md) settle the selected scope. Unchecked work and acceptance below remain open. [FPV](first-playable-validation.md) coordinates the complete game; this tracker does not replace SH construction, roaming danger, people/cooperation or existing invention/provider delivery.
 
 The selected slices intersect ND06/DG19 (finite resources), ND07/DG13 (camp material foundation) and ND11/DG07 (recovery). Broader renewal/preservation, institutions, industrial crafting and afterlife remain separate. No remaining within-scope design choice is deferred to the implementer; exact values live in the world profile and [limits](../limits/first-playable-survival.md). If real integration contradicts those choices, resolve and document it rather than silently inventing a fallback.
 
@@ -9,7 +9,7 @@ The selected slices intersect ND06/DG19 (finite resources), ND07/DG13 (camp mate
 **Dependencies:** integrated configuration compiler/registry and shared opening geography. **Owners:** world-owned `resources.yaml`, `recipes.yaml`, existing `world.ts`/Main opening/initialization, body/attribute initialization and opening-readiness checks.
 
 - [x] Compile source/item records and exact opening anchors/offsets through the existing config generation/check workflow. Refuse invalid identities, unsupported kinds, missing dependencies and impossible placements before publication.
-- [x] Replace player-owned starter kit with empty inventory/equipment, full Food/Energy/Health and source-bearing elementary knowledge. Reconcile the old kit and all useful existing scenarios through the integrated starting-content inventory; do not delete another person's stock.
+- [x] The initial bare-hand opening replaced the old player kit and retained full Food/Energy/Health, source-bearing elementary knowledge and other people’s stock. Fresh Main now uses the [authored starting kit](../worlds/base/playable-openings.md#survival-first-arrival).
 - [x] Supply the exact finite resource table, including near edible berries, noncircular flint/stone/fiber/wood/poles and loose bone for optional peaceful fishing. Preserve all twelve existing woodland patch identities and derive a once-per-origin stock report: selected table plus those patches totals 332 berries, 408 raw fibers, 238 branches and 218 stones, with other stock categories reported separately.
 - [x] Populate the isolated candidate's actual native definitions and finite source entities before source-dependent recipe-family admission; then install initial knowledge. Prove the new pole-hook candidate succeeds only with its real source and that missing-source refusal is preserved without dummy resources.
 - [x] Reuse actual support, whole-body clearance, route and gather admission to prove near first food and required bootstrap sources in the prepared candidate. Required deferred path preparation must finish; incomplete is not ready.
@@ -23,7 +23,7 @@ and missing-source checks remain documented in [source evidence](../verification
 [complete Main evidence](../verification/first-playable-world/2026/2026-10-24-residents-and-cooperation.md#complete-main-and-personal-agreement-integration)
 qualifies the connected route. Remaining qualification is listed below.
 
-**Exit:** a named fresh Main build is actually empty-handed and contains the expected union; two lawful first-food routes and an actual bare-hand tool/fire chain are established without NPC help, providers or privileged commands. This does not prove player enjoyment or night danger.
+**Exit:** a named fresh Main contains the authored kit, full starting meters and the expected stock and scenarios. Two lawful routes to a first meal and a bare-hand tool/fire chain remain viable after loss of the kit, without NPC help, providers or privileged commands. This does not prove player enjoyment or night danger.
 
 ## SV02 — Normalize manufacture at its existing authority owner
 
@@ -201,13 +201,27 @@ retains the miss and does not establish uncoached discovery or preference.
 
 **Dependencies:** SV01–SV09, required SH/cast/cooperation/roaming/speech/control integrations, FPV offered-build readiness.
 
-- [ ] Name the build, exact opening, device/viewport, speed, provider settings, participants, time/spend authority and evidence type. Use the real ordinary empty-handed opening.
+- [ ] Name the build, exact opening, device/viewport, speed, provider settings, participants, time/spend authority and evidence type. Use the actual ordinary opening for the first meal. Cover the bare-handed route after loss of the starting kit.
 - [ ] Observe an understandable first meal and kit, natural camp progress, useful expedition/reward, actual alternative invention and independent character consequence in the complete game's qualified traces.
 - [ ] Include meaningful failure/return and a second activity where acquired gear/knowledge/camp/relationship changes options; do not force a preferred encounter or player choice.
-- [ ] Observe effort/payoff, repetitive clicking, actual intervals between chosen meals during reading/building/conversation, readability, waiting, chosen stopping point and voluntary continuation. Record completed meal size and interruptions instead of assuming a berry's 100-second increment requires a new interaction every 100 seconds. Compare invented/known routes and a later genuinely useful application. Paper time/yield arithmetic and coached task completion do not establish fun.
+- [ ] Observe effort/payoff, repetitive clicking, actual intervals between chosen meals during reading/building/conversation, readability, waiting, chosen stopping point and voluntary continuation. Record completed meal size and interruptions. Compare invented/known routes and a later genuinely useful application. Paper time/yield arithmetic and coached task completion do not establish fun.
 - [ ] Reconcile actual findings, exact remaining gaps and accepted tuning changes in the existing world/spec/limits/FPV owners. Close only the acceptance demonstrated.
 
 **Exit:** the selected survival subsystem supports the offered complete first-playable experience with the required evidence. A partial honest test remains useful but cannot close this row or FPV09.
+
+## SV11 — Multi-day human food pacing
+
+**Status:** Native delivery has focused signed evidence for late deprivation, partial injury restart, effective Energy limits, a fresh life and gathered work. Connected play and matched runtime cost remain open. [Evidence](../verification/embodied-survival.md#multi-day-human-nourishment) · [Behavior](../features/food-and-hunger.md) · [Bundled tuning](../worlds/base/survival.md#human-food-pacing-target) · [Implementation order and checks](../technical/food-and-hunger.md)
+
+Signed scripted comparisons covered both walking to a meeting and eating at zero Food. The native meal path admits one or two exact owned portions and refuses stock removed before application. With initial Food and Energy matched, the review exposed both acute hunger and the separate effects of longer deprivation while keeping Eat and Walk available. [Meeting and meal evidence](../verification/personal-intentions.md#eating-or-keeping-a-meeting-while-hungry)
+
+- [x] Offer an [immediately available portion](../technical/food-and-hunger.md#offer-an-immediately-available-portion) alongside a remembered walk. Signed checks consumed the exact portion once, kept a running Follow and refused a replaced lot. The isolated Jev pair chose eating in both hunger conditions. [Choice and effect evidence](../verification/personal-intentions.md#eating-or-keeping-a-meeting-while-hungry)
+- [ ] Compare native preparation cost with many eligible residents. In a dense rating request, check how the extra portion affects remembered walks and optional evidence at the existing fit boundary.
+- [x] Install the adult profile in preparation and creation. The native clock advances reserve, deprivation and passive harm. Preserve partial injury exposure on current-life reopen and reset the body on new life.
+- [x] Connect effective Energy to rest and private feedback, and use the captured gathering and harvesting rate for both progress and the displayed estimate. Preserve ordinary meal admission and independent action choice.
+- [ ] Extend the signed checks to a naturally foraging animal, an opening without Food, protected absence, rest at reduced capacity, and changes during harvesting or an exact Lab hold. [CARE01](recovery-and-care.md#care01--recover-after-surviving-an-encounter) owns its camp treatment caller.
+- [ ] Compare the installed curve with the new curve in isolation at identical starting values, elapsed time, supplies and workload. Check acute hunger, three missed days, actual starvation, small meals, stability on daily rations, recovery through successive tiers on a sustained surplus, equal-time boundaries and a saved partial injury interval. When camp care is installed, check full Health recovery and first aid on either side of the starving threshold. Compare timing/cost of bodily updates and count notices and cognition opportunities during long quiet runs.
+- [ ] In ordinary play compare an otherwise identical commitment while hungry, while impaired and while truly in danger. Record attempted and actual meals, work, travel or contact, interruptions, lateness and time available for other play. Distinguish a reason supported by the NPC’s evidence from an observer’s guess. In a short outing, check whether players find a reason to take food before any capacity loss. Recheck supply/readiness estimates for any opening adopting this profile. Retain normal choice, including a hungry character who keeps the engagement or a starving character who asks for food.
 
 ## Maintained records
 

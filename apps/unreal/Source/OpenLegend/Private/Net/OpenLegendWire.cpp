@@ -299,6 +299,12 @@ bool OpenLegendWire::ReadRevision(const FJsonObject& ObjectValue, const TCHAR* F
     return true;
 }
 
+FString OpenLegendWire::HistoryGeneration(const FString& Epoch)
+{
+    FString Generation;
+    return Epoch.Split(TEXT(":"), &Generation, nullptr) ? Generation : Epoch;
+}
+
 bool OpenLegendWire::IsSessionCookie(const FString& Value)
 {
     return Value.Len() == 64 && Value.FindLastCharByPredicate([](TCHAR Unit)

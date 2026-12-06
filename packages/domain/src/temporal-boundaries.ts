@@ -2,8 +2,6 @@ import { nativeDangerExpiresAt } from './native-response-danger.js';
 import { nextSensoryExpiry } from './experience.js';
 import { nativeResponseProfile } from './native-response.js';
 import { entityGet } from './entity-collection.js';
-import { nextOutingDeadline } from './outings.js';
-import { nextCompactDeadline } from './social-compact-index.js';
 import { nextItemOfferDeadline } from './handover.js';
 import { nextRemainsDeadline } from './remains.js';
 import { activeActivityControl, nextActivityBoundary } from './activity-execution.js';
@@ -14,7 +12,6 @@ import { prepareAttributeForecast, readAttribute } from './world-modules.js';
 import { hasMemory } from './living.js';
 import { selectedTimeRules } from './world-composition.js';
 import { nativeMovementSpeed } from './worlds/base/actions.js';
-import { nextCommitmentDeadline } from './commitments.js';
 import { nextAppraisalDeadline, nextAppraisalProcessDeadline } from './appraisal-index.js';
 import { nextConditionReview } from './conditions.js';
 import { nextResourceReservationDeadline } from './resource-claims.js';
@@ -197,15 +194,13 @@ export function nativeInterval(
     if (plan?.status === 'active' && plan.activity)
       at(nextActivityBoundary(world, id, plan.activity), 'activity');
     const waiting = plan?.status === 'active' && !action && plan.activity?.pending.at(-1);
-    // Bound only what its owner can progress: readyPlanStep ignores a wait while actions are
-    // restricted or its goal is inactive, and reviews need memory (PF13.16).
+    // Bound only what its owner can progress. Action restrictions defer a wait,
+    // and reviews need memory (PF13.16).
     if (
       waiting &&
       waiting.node.kind === 'wait' &&
       waiting.startedAt !== undefined &&
-      !capabilityBlocked(world, entity, 'actions') &&
-      (!plan.goalId ||
-        actor.agency.goals.some((g) => g.id === plan.goalId && g.status === 'active'))
+      !capabilityBlocked(world, entity, 'actions')
     )
       at(elapsedDeadline(waiting.startedAt, waiting.node.seconds), 'activity');
     if (hasMemory(entity)) at(nextConditionReview(entity), 'condition');
@@ -315,12 +310,9 @@ export function nativeInterval(
   // Main's independently owned lifetimes participate in elapsed integration. Skipping an
   // internal-source deadline would lose an occurrence; an expired claim cannot block stock.
   // docs/maintainers/simulation-boundaries.md#world-systems-and-infrastructure
-  at(nextCommitmentDeadline(world));
   at(nextResourceReservationDeadline(world));
   at(nextAppraisalDeadline(world));
   at(nextItemOfferDeadline(world));
-  at(nextOutingDeadline(world));
-  at(nextCompactDeadline(world));
   at(nextAppraisalProcessDeadline(world));
   limit(attributeBoundary(world, rates, attributes.numeric));
   if (statusDeadline) {

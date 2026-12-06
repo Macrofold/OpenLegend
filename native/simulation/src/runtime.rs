@@ -26,14 +26,16 @@ static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 mod account_retention;
 mod gate;
 pub use gate::RuntimeGateOffer;
+mod impact;
+pub use impact::RuntimeImpactOffer;
 mod control;
-pub use crate::commands::{PlayerTravelDestination, PlayerTravelIntent, RuntimeGuardFacing};
+mod construction;
+pub use construction::{RuntimeBoundaryCatalogue, RuntimeBoundaryPreview, RuntimeBoundaryShape};
+pub use crate::commands::RuntimeGuardFacing;
 pub use crate::contact::review::TimedReleaseReview;
 pub use crate::contact::{StrikePermission, StrikeReviewOffer};
 pub use crate::experience::{RetentionPreparation, render_account_summary};
-pub use crate::outings::view::{OutingViews, PlayerOuting};
 pub use crate::plans::PlanMode;
-pub use crate::worlds::base_outings::TravelOperation;
 pub use account_retention::RuntimeAccountRetention;
 pub use control::RuntimeClock;
 mod direct_history;
@@ -50,6 +52,21 @@ pub use inspection::{
 };
 mod knowledge;
 pub use crate::knowledge::cartography::{MapMarkerEdit, MarkerChange};
+
+pub use knowledge::GoalChange;
+pub use crate::knowledge::PlansChangeReceipt;
+pub use crate::plans::GoalImpact;
+pub use crate::response::well_formed_goal_cue;
+/// The personally available interval for a known simulation cut. Resolution
+/// belongs to the installed world's grant and the caller's captured evidence.
+pub fn personal_time_bounds(at: f64, seconds: f64, offset: f64) -> Option<(f64, f64)> {
+    if !at.is_finite() || !seconds.is_finite() || seconds < 0.0 || !offset.is_finite() {
+        return None;
+    }
+    let (from, through) = crate::worlds::InstalledTimeRules::personal_clock_bounds(at, seconds, offset);
+    (from.is_finite() && through.is_finite()).then_some((from, through))
+}
+pub use crate::journal::{JournalEdit, JournalEntry, JournalFilter, JournalReminder, JournalSlice};
 mod learning;
 mod maintenance;
 pub use learning::{RuntimeActivityLearning, RuntimeActivityLearningStep};
@@ -68,8 +85,9 @@ pub(crate) use npc::remembered_places::RememberedPlaces;
 mod npc_intake;
 pub use npc_intake::{
     NpcQueueInputs, NpcScheduleCause, NpcScheduleFacts, NpcSchedulePopulation, NpcScheduleSources,
-    RuntimeDiscoveryOperation, RuntimeNpcInspection, RuntimeNpcIntakeSelection, RuntimeNpcTrigger,
-    ScheduleBodyInput, ScheduleEvidence,
+    RuntimeDiscoveryOperation, RuntimeNpcInspection, RuntimeNpcIntakeSelection, RuntimeNpcRelationNotice, RuntimeNpcTrigger,
+    MAX_SCHEDULE_GOAL_REVIEWS, RetainedGoalReviews, ScheduleBodyInput, ScheduleEvidence,
+    ScheduleGoalReview, ScheduleReviewMarks,
 };
 mod npc_labels;
 mod overview;
@@ -107,10 +125,8 @@ pub use private_notes::{
 mod reply_preview;
 pub use private_history::{
     RuntimeActivityInspection, RuntimePlayerTranscriptRead, RuntimePrivateHistoryPublication,
-    RuntimePrivateHistoryRead, RuntimePromisePosition, RuntimePromisePresentation,
-    RuntimePromiseSelection, RuntimePromiseView, RuntimeRecentBrowse, RuntimeRecentPosition,
-    RuntimeRecentReceipt, RuntimeRecentSourceRead, RuntimeRecordedEventRoles,
-    RuntimeResidentPromise,
+    RuntimePrivateHistoryRead, RuntimeRecentBrowse, RuntimeRecentPosition, RuntimeRecentReceipt,
+    RuntimeRecentSourceRead, RuntimeRecordedEventRoles,
 };
 mod navigation;
 mod read_cut;
@@ -137,9 +153,11 @@ pub use npc::{
     RuntimeNpcFeeling, RuntimeNpcFeelingTarget, RuntimeNpcFeelings, RuntimeNpcGuardThreat,
     RuntimeNpcHistoricalPose, RuntimeNpcHistoryWindow, RuntimeNpcIdentity, RuntimeNpcObservedBody,
     RuntimeNpcOffer, RuntimeNpcOperations, RuntimeNpcPersonalSource, RuntimeNpcPersonalSources,
-    RuntimeNpcPreparationStep, RuntimeNpcPresentedBody, RuntimeNpcPublication, RuntimeNpcRead,
+    RuntimeNpcCoarseSighting, RuntimeNpcPreparationStep, RuntimeNpcPresentedBody, RuntimeNpcPublication, RuntimeNpcRead,
+    RuntimeNpcRememberedMove,
     RuntimeNpcResponseTicket, RuntimeNpcSeparation, RuntimeNpcSeparationEvidence,
     RuntimeNpcStageWitness, RuntimeNpcSubjectNote, RuntimeNpcThoughtObject,
+    RuntimeNpcTradeDraft, NpcTradeLine, NpcTradeSelection, RuntimeNpcImpactDraft, RuntimeNpcImpactRead,
 };
 pub use player::{
     CoordinateRefusal, DirectInventory, FireOperation, InteractionMode, InventoryContainer,
@@ -185,6 +203,7 @@ enum Refusal {
     Busy,
     Stale(&'static str),
     ConstructionGatherNeedsAuthority,
+    NourishmentHold(f64),
     Other,
 }
 impl RuntimeError {
@@ -221,6 +240,14 @@ impl RuntimeError {
     /// through the protected application read and writer.
     pub fn construction_gather_needs_authority(&self) -> bool {
         matches!(self.refusal, Refusal::ConstructionGatherNeedsAuthority)
+    }
+
+    /// An exact Lab value would exceed the next natural capacity.
+    pub fn nourishment_hold_maximum(&self) -> Option<f64> {
+        match self.refusal {
+            Refusal::NourishmentHold(maximum) => Some(maximum),
+            _ => None,
+        }
     }
 
     /// An exact live evidence comparison lost its authority.
@@ -292,14 +319,27 @@ fn session_failure(error: crate::simulation::SessionError) -> RuntimeError {
             ..failure(error)
         };
     }
+    // A planned command can start inside the clock advance. Both paths must
+    // roll back and retry with current authority before changing the world.
     if matches!(
         &error,
-        SessionError::Drive(DriveError::Semantic(AdvanceError::Execution(
-            ExecutionError::ConstructionGatherNeedsAuthority
-        )))
+        SessionError::Drive(DriveError::Semantic(
+            AdvanceError::Execution(ExecutionError::ConstructionGatherNeedsAuthority)
+            | AdvanceError::Command(CommandOperationError::Execution(
+                ExecutionError::ConstructionGatherNeedsAuthority,
+            )),
+        ))
     ) {
         return RuntimeError {
             refusal: Refusal::ConstructionGatherNeedsAuthority,
+            ..failure(error)
+        };
+    }
+    if let SessionError::Drive(DriveError::Semantic(AdvanceError::Execution(
+        ExecutionError::HeldNourishmentEnergy { maximum, .. },
+    ))) = &error {
+        return RuntimeError {
+            refusal: Refusal::NourishmentHold(*maximum),
             ..failure(error)
         };
     }
@@ -1713,7 +1753,7 @@ impl NativeWorldSession {
                 RuntimeDirectStep::Provider(self.prepare_provider(key, question)?)
             }
             SessionStep::Preview(preview) => RuntimeDirectStep::Preview(stage(
-                RuntimeDirectOutput::Preview(preview.outcome()),
+                RuntimeDirectOutput::Preview(preview.outcome(), preview.hearth_review()),
                 &self.budget,
             )?),
             SessionStep::Prepared(prepared) => {
@@ -1953,7 +1993,7 @@ impl RuntimeSave {
 }
 
 pub enum RuntimeDirectOutput<'a> {
-    Preview(&'a crate::commands::Outcome),
+    Preview(&'a crate::commands::Outcome, Option<&'a crate::hearth::MaterialReview>),
     Prepared(RuntimePreparedProducts<'a>),
 }
 
@@ -1978,6 +2018,15 @@ impl RuntimePreparedProducts<'_> {
     pub fn outcome(&self) -> &crate::commands::Outcome {
         self.operation.outcome()
     }
+
+    pub fn plans_change(&self) -> Option<&PlansChangeReceipt> {
+        match self.operation {
+            CompletedOperation::KnowledgeEdit(edit) => edit.plans_change.as_ref(),
+            _ => None,
+        }
+    }
+
+
 
     /// A sole offered action was refused by its native execution owner.
     /// The candidate retains only its refusal receipt.
@@ -2056,6 +2105,12 @@ impl RuntimePreparedProducts<'_> {
 
     pub fn progress(&self) -> &RuntimeProgress<'_> {
         &self.progress
+    }
+
+    /// An already accepted route blocked the advance before it prepared any
+    /// new work. A route started during this advance still needs publication.
+    pub fn is_read_only_navigation_wait(&self) -> bool {
+        matches!(self.operation, CompletedOperation::Advance(advance) if advance.is_read_only_navigation_wait())
     }
 
     pub fn has_deferred_navigation(&self) -> bool {

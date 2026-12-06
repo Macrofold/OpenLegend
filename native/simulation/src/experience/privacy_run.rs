@@ -455,6 +455,8 @@ fn finish(
         )
         .map_err(ExecutionError::Activity)?;
     core.revoke_practice_support(actor, affected, budget)?;
+    crate::plans::withdraw_goal_support(core, actor, affected, budget)?;
+    crate::plans::thought_reviews::withdraw_condition_support(core, actor, affected, budget)?;
     if mode.forgets() {
         for id in affected
             .iter()

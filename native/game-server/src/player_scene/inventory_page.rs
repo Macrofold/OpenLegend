@@ -148,6 +148,8 @@ struct Item<'a> {
     art: Option<&'a PublicArt>,
     category: &'static str,
     description: &'a JsText,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    property_notice: Option<&'static str>,
     tags: &'a [JsText],
     #[serde(skip_serializing_if = "Option::is_none")]
     material_condition: Option<MaterialCondition<'a>>,
@@ -691,6 +693,7 @@ impl PlayerScenePolicy {
                 art: self.observed.item_art.get(item.definition_id),
                 category: entry.category,
                 description: entry.description.unwrap_or(&blank),
+                property_notice: entry.property_notice,
                 tags: entry.properties,
                 actions,
                 characteristics,

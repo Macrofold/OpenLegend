@@ -58,7 +58,7 @@ import {
   releaseInvocationResources,
 } from './resource-claims.js';
 import { creditRelease, handlingAccuracy, practiceLaneProblem } from './practical-competence.js';
-import { observeCoachedRelease } from './coaching.js';
+import { capturePracticeWatch, recordPracticeObservation, type PracticeWatch } from './coaching.js';
 import { occurrenceFor } from './action-experience.js';
 import { noteTerritorialInjury } from './territorial-threat.js';
 import { chargeWork } from './work-budget.js';
@@ -216,6 +216,7 @@ export interface ProjectileFlight {
   targetId?: string;
   targetLife?: number;
   practice: boolean;
+  practiceWatch?: PracticeWatch;
   requiresLethalReview: boolean;
   lethalPermission?: LethalPermission;
   attackDigest?: string;
@@ -704,7 +705,17 @@ export function releaseShot(
       quantity: 1,
     };
   const support = creditRelease(world, actor, definition, released, events);
-  observeCoachedRelease(world, actor, released, support, events);
+  if (support && target && handling.definition) {
+    const watch = capturePracticeWatch(
+      world,
+      actor,
+      target,
+      released,
+      support,
+      definitionPin(handling.definition),
+    );
+    if (watch) flight.practiceWatch = watch;
+  }
   releaseInvocationResources(world, action.id);
   return outcome(true, 'released', BASE_RANGED_TEXT.released);
 }
@@ -1139,6 +1150,8 @@ function finishProjectile(
       },
       'private',
     );
+    if (selected && flight.practiceWatch)
+      recordPracticeObservation(world, flight, source, selected, result, events);
     const occurrence = occurrenceFor(world, source.id, flight.actionId);
     if (occurrence?.release && observed) {
       occurrence.release.hit = reportedHit && target?.id === flight.targetId;
@@ -1492,8 +1505,28 @@ export function validateRanged(world: WorldState): void {
           'nearPassObservedLives',
           'execution',
           'encounters',
+          'practiceWatch',
         ],
       ) ||
+      (flight.practiceWatch !== undefined &&
+        (!flight.targetId ||
+          !hasRecordFields(flight.practiceWatch, ['release', 'attribute', 'witnesses']) ||
+          !hasRecordFields(flight.practiceWatch.release, ['occurrenceId', 'eventId']) ||
+          !isSafeRecordId(flight.practiceWatch.release.occurrenceId) ||
+          !isSafeRecordId(flight.practiceWatch.release.eventId) ||
+          !isDefinitionPin(flight.practiceWatch.attribute) ||
+          !Array.isArray(flight.practiceWatch.witnesses) ||
+          !flight.practiceWatch.witnesses.length ||
+          new Set(flight.practiceWatch.witnesses.map((witness) => witness?.actorId)).size !==
+            flight.practiceWatch.witnesses.length ||
+          flight.practiceWatch.witnesses.some(
+            (witness) =>
+              !hasRecordFields(witness, ['actorId', 'life']) ||
+              !isSafeRecordId(witness.actorId) ||
+              witness.actorId === flight.sourceId ||
+              !Number.isSafeInteger(witness.life) ||
+              witness.life < 0,
+          ))) ||
       !Number.isFinite(flight.handling) ||
       flight.handling < 0 ||
       flight.handling > 1 ||

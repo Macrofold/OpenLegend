@@ -101,7 +101,7 @@ try {
       true,
       [],
     );
-    await writeOpeningRecords(seed, initial);
+    await writeOpeningRecords(seed, initial, { constructionScope: 'ordinary' });
     await seed.transaction(async () => {
       await new AuthorityRepository(seed).provision(worldId, {
         issuer: 'https://local.openlegend.invalid',
@@ -178,15 +178,6 @@ try {
       targetEntityId: null,
       description: null,
     },
-    talk: null,
-    think: null,
-    goal: null,
-    plan: null,
-    observe: null,
-    remember: null,
-    note: null,
-    name: null,
-    appraise: null,
   });
   provider = await startTypedProvider({
     caseName: 'signed two fish volunteers',

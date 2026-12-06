@@ -296,11 +296,18 @@ namespace
         {
             const auto& Skin = Art();
             const auto Tint = Style.GetColorAndOpacityTint();
+            if (!Skin.bReady)
+            {
+                const auto& Panel = FMenuStyle::Get().Panel;
+                // MakeBox takes the resolved fill color. The brush still supplies the rounded outline.
+                FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(), &Panel,
+                    ESlateDrawEffect::None, Panel.GetTint(Style) * Tint);
+                return Layer + 1;
+            }
             const auto Paint = [&](const FSlateBrush* Brush)
             {
                 FSlateDrawElement::MakeBox(Out, Layer++, Geo.ToPaintGeometry(), Brush, ESlateDrawEffect::None, Tint);
             };
-            if (!Skin.bReady) { Paint(&FMenuStyle::Get().Panel); return Layer; }
             DrawEdgeEffect(Geo, Out, Layer++, Skin.GetBrush(bTooltip ? "shadow-tooltip" : "shadow-panel"),
                 bTooltip ? TooltipShadowOutset : PanelShadowOutset, Tint);
             Paint(Skin.GetBrush("jade-pane"));

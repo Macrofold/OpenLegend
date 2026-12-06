@@ -19,12 +19,8 @@ export function ActionChoice({
   run(action: CatalogueAction): void;
 }) {
   const input = action.intent.kind === 'command' ? action.intent.command : undefined;
-  const task =
-    input?.type === 'outing' && input.cooperationTask?.kind === 'prepare'
-      ? input.cooperationTask
-      : undefined;
   const pickupLimit = input?.type === 'pickup' ? action.pickupLimit : undefined;
-  const defaultAmount = task?.quantity ?? pickupLimit;
+  const defaultAmount = pickupLimit;
   const [amount, setAmount] = useState<string>();
   const quantity = amount === undefined ? defaultAmount : Number(amount);
   const validQuantity =
@@ -50,11 +46,9 @@ export function ActionChoice({
           onPress={() => {
             if (!action.enabled || !validQuantity) return;
             const command =
-              task && input
-                ? { ...input, cooperationTask: { ...task, quantity: quantity! } }
-                : input && pickupLimit !== undefined && amount !== undefined
-                  ? { ...input, quantity }
-                  : undefined;
+              input && pickupLimit !== undefined && amount !== undefined
+                ? { ...input, quantity }
+                : undefined;
             run(command ? { ...action, intent: { kind: 'command', command } } : action);
           }}
         >
@@ -72,11 +66,7 @@ export function ActionChoice({
       </Explanation>
       {defaultAmount !== undefined && (
         <label className="ol-field">
-          <span>
-            {pickupLimit === undefined
-              ? 'Total items requested'
-              : `Quantity (up to ${pickupLimit})`}
-          </span>
+          <span>Quantity (up to {pickupLimit})</span>
           <input
             type="number"
             min={1}
@@ -87,13 +77,7 @@ export function ActionChoice({
             aria-invalid={!validQuantity}
             onChange={(event) => setAmount(event.target.value)}
           />
-          {!validQuantity && (
-            <small>
-              {pickupLimit === undefined
-                ? 'Choose a positive whole number.'
-                : `Choose a whole number from 1 to ${pickupLimit}.`}
-            </small>
-          )}
+          {!validQuantity && <small>Choose a whole number from 1 to {pickupLimit}.</small>}
         </label>
       )}
     </div>

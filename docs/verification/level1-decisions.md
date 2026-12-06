@@ -205,3 +205,19 @@ At this review checkpoint, the previously recorded unchanged camp-route assertio
 Mike requested repair of the known failing existing test with targeted verification only. The model/effort/output-forwarding case now expects the already offered camp-work `request_1` choice in all three exact route checks: generative availability, Jev-only availability and the Jev-only trace. Runtime routing is unchanged, and the existing exact assertions for forwarded models, reasoning, output limits, no generative substitution and no admitted effects remain intact. No tests were added.
 
 The name-filtered existing case in `apps/server/src/cognition-verification.test.ts` passed: **1 passed, 5 skipped**. The first repair run exposed one further stale trace expectation in that same case; correcting it produced the passing targeted rerun. `pnpm typecheck` passed. Disposable PostgreSQL and the existing global network guard were used with `AI_BUDGET_USD=0`; every provider exchange was injected. The whole file and full suite were not run, and normal CI remains required. Additional actual Jev cost and cumulative actual task provider cost: **$0**.
+
+### Confirmed upstream rejection in the native game
+
+The original [live meeting follow-up](personal-intentions.md#a-meeting-arranged-by-two-npcs) ended with a failed Macrofold Run and an upstream HTTP 400. A matched signed replay supplied that terminal outcome through the native generation transport. The earlier build recorded `invalid-output`; the candidate recorded `provider-refused`. Both recorded a received provider result, withheld all gameplay effects and kept the missing price unresolved. A malformed-output control on the candidate still recorded `invalid-output`. The disposable checks used scripted loopback at $0.
+
+The same rejection arrived during Tavin’s optional action rating in another signed pair. The earlier build proceeded to generation and started a deer watch. The candidate stopped at the refused rating and preserved Tavin’s existing plan and goal. Both kept the same 21,044-microdollar simulated reservation. There was one injected rejection per run and no real provider charge.
+
+### Provider output limit in native generation
+
+In a [live invitation](personal-intentions.md#a-meeting-arranged-by-two-npcs) the provider reached its output limit while producing a reply. Signed loopback reproduced the finish reason. The earlier build reported `invalid-output`. The final candidate reported `output-limit`, received one generation and settled its simulated zero-cost receipt with 21,246 input and 1,024 output tokens. Neither build applied speech or a goal. Broken JSON with an ordinary finish still reported `invalid-output`.
+
+For a separate control, the original reply text was rebound to the fresh scene’s offered time and recipient, then replayed with an ordinary finish. Native validation accepted its speech, goal and thought, and Ada heard the line. This control isolates the effect of the provider’s finish reason. It used no live inference. The signed comparisons exercised autonomous character generation.
+
+### Local capacity in action rating
+
+Two signed builds reopened the same resident and unfinished plan. A disposable fault constrained only the optional action-rating decoder after it received a valid response. The earlier build requested generation and started a watch. The corrected build ended at `action-attention` with `world-admission`, sent no generation and preserved the goal, plan and position. A malformed rating on the corrected build took the ordinary generation path and started the watch. All three settled the same 31 input and seven output tokens at 123 synthetic microdollars. The loopback runs cost $0 and establish local refusal behavior for this caller.

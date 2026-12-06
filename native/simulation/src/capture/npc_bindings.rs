@@ -9,7 +9,7 @@ use crate::host::retained_size::{HeapBytes, heap_sum, map_storage};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::reception::ObserverSubject;
 use crate::records::SqlCell;
-use crate::response::{ResponseActionChoice, ResponseSituation};
+use crate::response::{ResponseActionChoice, ResponseAttention, ResponseSituation};
 use crate::simulation::{AcceptedActorRead, SimulationState};
 use indexmap::IndexMap;
 use serde::Deserialize;
@@ -218,6 +218,7 @@ pub(crate) struct NpcBindingMaps {
     pub entity_ids: Vec<String>,
     pub evidence_ids: Vec<String>,
     pub selected_personal: Vec<(usize, usize)>,
+    pub remembered_conditions: Vec<Arc<crate::conditions::RememberedCondition>>,
     pub entity_references: IndexMap<String, String>,
     pub physical_references: IndexMap<String, String>,
     pub intention_references: IndexMap<String, String>,
@@ -463,6 +464,12 @@ impl NpcBindingMaps {
                     .map_or(0, |selection| selection.body_ordinals().len()),
             )
             .ok_or(ExecutionError::Capacity)?;
+        let query_bodies = selection.entities.iter().filter_map(|selected| match selected.source {
+            NpcEntityOrdinal::ReceivedBody { ordinal } => Some((&selected.alias, ordinal)),
+            _ => None,
+        });
+        let attention_count = selection.attention.len().checked_add(query_bodies.clone().count())
+            .ok_or(ExecutionError::Capacity)?;
         for selected in &selection.perspectives {
             if read
                 .perspectives
@@ -506,7 +513,7 @@ impl NpcBindingMaps {
             .ok_or(ExecutionError::Capacity)?,
             map_storage::<String, usize>(selection.current.len())
                 .ok_or(ExecutionError::Capacity)?,
-            map_storage::<String, String>(selection.attention.len())
+            map_storage::<String, ResponseAttention>(attention_count)
                 .ok_or(ExecutionError::Capacity)?,
             map_storage::<String, crate::received::TemporalReceiptLocator>(
                 selection.receipts.len(),
@@ -580,12 +587,26 @@ impl NpcBindingMaps {
                 .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut evidence_ids = Vec::with_capacity(selection.evidence.len());
+        let mut remembered_conditions: Vec<Arc<crate::conditions::RememberedCondition>> = Vec::new();
         for selected in &selection.evidence {
             let record = read
                 .sources
                 .get(selected.inventory)
                 .and_then(|source| source.personal.get(selected.ordinal))
                 .ok_or_else(invalid)?;
+            // Only these evidence rows were rendered. The wider selected_personal
+            // set also includes appraisal dependencies the actor did not read.
+            if matches!(selection.purpose, NpcBindingPurpose::Decision | NpcBindingPurpose::Reflection)
+                && let Some(felt) = record.condition.get()
+            {
+                if let Some(prior) = remembered_conditions.iter_mut().find(|prior| prior.cue.id == felt.cue.id) {
+                    if felt.sequence < prior.sequence { *prior = Arc::clone(felt); }
+                } else {
+                    reserve(&mut storage, size_of::<Arc<crate::conditions::RememberedCondition>>())?;
+                    remembered_conditions.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
+                    remembered_conditions.push(Arc::clone(felt));
+                }
+            }
             let id = &record.record.header().reference.id;
             reserve(&mut storage, id.len())?;
             if !evidence_ids.contains(id) {
@@ -653,6 +674,7 @@ impl NpcBindingMaps {
                         invocation: Some(SqlCell::Object(command)),
                         handover: None,
                         learned: None,
+                        owned_portion: None,
                         purpose: None,
                         transition: crate::commands::WorkTransitionMode::Continue,
                         expected_work: candidates.work.clone(),
@@ -849,14 +871,8 @@ impl NpcBindingMaps {
         }
         // Situation-query expansion explicitly restores only these old frame
         // leases/episodes over the preserved final-current T2 binding.
-        for ordinal in selection
-            .entities
-            .iter()
-            .filter_map(|selected| match selected.source {
-                NpcEntityOrdinal::ReceivedBody { ordinal } => Some(ordinal),
-                _ => None,
-            })
-        {
+        let mut attention_references = IndexMap::with_capacity(attention_count);
+        for (alias, ordinal) in query_bodies {
             let body = read
                 .original
                 .perception
@@ -865,6 +881,8 @@ impl NpcBindingMaps {
                 .ok_or_else(invalid)?;
             reserve(&mut storage, body.source_id.len() + body.lease_id.len())?;
             entity_leases.insert(body.source_id.clone(), body.lease_id.clone());
+            reserve(&mut storage, alias.len())?;
+            insert(&mut attention_references, alias, ResponseAttention::ReceivedBody(ordinal))?;
             if let Some(episode) = &body.episode {
                 reserve(&mut storage, body.source_id.len() + episode.len())?;
                 expected_encounters.insert(body.source_id.clone(), episode.clone());
@@ -925,7 +943,7 @@ impl NpcBindingMaps {
         )?;
         let mut situation = ResponseSituation {
             privacy_revision: original.privacy_revision,
-            attention_references: IndexMap::with_capacity(selection.attention.len()),
+            attention_references,
             retention_references: IndexMap::with_capacity(selection.receipts.len()),
             receipt_details: IndexMap::with_capacity(selection.receipts.len()),
             observation_references: IndexMap::with_capacity(selection.observations.len()),
@@ -1009,7 +1027,7 @@ impl NpcBindingMaps {
             insert(
                 &mut situation.attention_references,
                 &selected.alias,
-                presentation.key.clone(),
+                ResponseAttention::Presented(presentation.key.clone()),
             )?;
         }
         for ordinal in &selection.presented {
@@ -1067,6 +1085,7 @@ impl NpcBindingMaps {
                     .ok_or(ExecutionError::Capacity)?,
                 entity_ids.heap_bytes().ok_or(ExecutionError::Capacity)?,
                 evidence_ids.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                remembered_conditions.capacity().checked_mul(size_of::<Arc<crate::conditions::RememberedCondition>>()).ok_or(ExecutionError::Capacity)?,
                 selected_personal
                     .heap_bytes()
                     .ok_or(ExecutionError::Capacity)?,
@@ -1113,6 +1132,7 @@ impl NpcBindingMaps {
             entity_ids,
             evidence_ids,
             selected_personal,
+            remembered_conditions,
             entity_references,
             physical_references,
             intention_references,

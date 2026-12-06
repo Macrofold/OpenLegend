@@ -1116,24 +1116,6 @@ body,
 .ol-world-hover-fact {
   font-size: 12px;
 }
-/* The player's own promises (docs/projects/readable-promises-feature-spec.md). */
-.ol-promises {
-  display: grid;
-  gap: var(--space-3);
-}
-.ol-promise {
-  display: grid;
-  gap: var(--space-1);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--line);
-}
-.ol-promise p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.ol-promise .ol-tag {
-  margin-left: var(--space-1);
-}
 /* Paged, searchable memory history (docs/limits/memory.md#mh08). */
 .ol-memory-history {
   display: grid;

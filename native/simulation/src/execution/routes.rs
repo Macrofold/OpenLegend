@@ -225,7 +225,11 @@ impl PhysicalMutation<'_> {
                 action.id == action_id
                     && (action.is_evading()
                         || action.stage == "working"
-                            && (action.has_ground_motion() || action.is_natural_contact() || action.is_manufacturing()))
+                            && (action.has_ground_motion()
+                                || action.is_natural_contact()
+                                || action.is_manufacturing()
+                                || action.is_coaching()
+                                || action.is_visual_monitor()))
             })
             .ok_or(ExecutionError::Invariant)?;
         let before = action.remaining_seconds;
@@ -236,6 +240,8 @@ impl PhysicalMutation<'_> {
             // A stored release time owns this boundary even when another
             // event lands within the ordinary duration epsilon before it.
             (motion.release_at - self.state.header.sim_time).max(0.0)
+        } else if let Some(monitor) = &action.monitor {
+            (monitor.deadline - self.state.header.sim_time).max(0.0)
         } else {
             let remaining = before - seconds;
             if remaining <= epsilon { 0.0 } else { remaining }

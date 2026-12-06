@@ -21,14 +21,14 @@ type ActorPreparationStep<T> = fn(
 type ReleaseCapacityRefusal<T> = fn(&mut T, CandidateKey) -> Result<(), RuntimeError>;
 
 enum ActorPreparation<T> {
-    Complete(T),
-    Capacity(T, WorldError),
+    Complete(Box<T>),
+    Capacity(Box<T>, WorldError),
 }
 
 impl<T> ActorPreparation<T> {
     fn result(self) -> Result<T, WorldError> {
         match self {
-            Self::Complete(read) => Ok(read),
+            Self::Complete(read) => Ok(*read),
             Self::Capacity(_, error) => Err(error),
         }
     }
@@ -61,6 +61,7 @@ struct NpcReadInput {
     actor: Box<str>,
     consumer: &'static str,
     stage_capture: bool,
+    reviewing: Vec<String>,
     _storage: ByteReservation,
 }
 
@@ -73,8 +74,19 @@ impl NpcReadInput {
             actor: actor.into(),
             consumer,
             stage_capture,
+            reviewing: Vec::new(),
             _storage: storage,
         })
+    }
+
+    fn with_reviews(mut self, reviewing: &[&str]) -> Result<Self, RuntimeError> {
+        let bytes = reviewing.iter().try_fold(0usize, |bytes, id| {
+            bytes.checked_add(size_of::<String>())?.checked_add(id.len())
+        }).ok_or(openlegend_simulation::host::CapacityError)?;
+        self._storage.resize(self._storage.bytes().checked_add(bytes)
+            .ok_or(openlegend_simulation::host::CapacityError)?)?;
+        self.reviewing = reviewing.iter().map(|id| (*id).to_owned()).collect();
+        Ok(self)
     }
 
     fn original(self, session: &mut NativeWorldSession) -> Result<RuntimeNpcRead, RuntimeError> {
@@ -82,7 +94,7 @@ impl NpcReadInput {
     }
 
     fn current(self, session: &mut NativeWorldSession) -> Result<RuntimeNpcRead, RuntimeError> {
-        session.read_npc_direct(&self.actor, self.consumer, self.stage_capture)
+        session.read_npc_direct(&self.actor, self.consumer, self.stage_capture, &self.reviewing)
     }
 }
 
@@ -203,16 +215,18 @@ impl HostedWorld {
         inspection: Option<openlegend_simulation::activity::ActivityInspectionNavigation>,
         guard_threat: Option<RuntimeNpcGuardThreat>,
         stage_capture: bool,
+        reviewing: &[&str],
     ) -> Result<RuntimeNpcRead, WorldError> {
-        let input = NpcReadInput::new(&self.host, actor, consumer, stage_capture)?;
+        let input = NpcReadInput::new(&self.host, actor, consumer, stage_capture)?.with_reviews(reviewing)?;
         let read = self
             .prepare_actor_read(
-                game,
+                game.clone(),
                 move |session| input.current(session),
                 move |session, read| session.begin_npc_suggestions(read, inspection, guard_threat),
                 NativeWorldSession::step_npc_context_with_notes,
             )
             .await?;
+        let read = self.attach_cold_thought_reviews(game, read).await?;
         self.attach_trade_prospects(read).await
     }
 
@@ -220,55 +234,115 @@ impl HostedWorld {
         self: &Arc<Self>,
         read: RuntimeNpcRead,
     ) -> Result<RuntimeNpcRead, WorldError> {
-        use crate::store::{StoreError, recall::browse::MemoryBrowseCut};
+        use crate::store::{
+            StoreError,
+            recall::browse::{MemoryBrowseCut, trade::NpcTradeProspect},
+        };
         if !read.has_npc_trade_prospects() {
             return Ok(read);
         }
+        // Both world turns carry this already funded read through a queued
+        // closure and its reply. Move one pointer instead of the inline packet.
+        let read = Box::new(read);
         let budget = self.host.budget().clone();
-        let (read, prospects) = self.capture(move |session| {
-            let selected = session.with_npc_trade_prospects(&read, |source, peers| {
-                let mut input = budget.reserve(0)?;
-                let mut people = Vec::<String>::new();
-                for id in peers {
-                    if people.iter().any(|known| known == id) {
-                        continue;
-                    }
-                    let bytes = input.bytes().checked_add(id.len() + 2 * std::mem::size_of::<String>())
-                        .ok_or(openlegend_simulation::host::CapacityError)?;
-                    input.resize(bytes)?;
-                    people.push(id.to_owned());
-                }
-                let custody = budget.reserve(512 + source.world.len() + source.actor.len() + source.generation.len())?;
-                let cut = Arc::new(MemoryBrowseCut {
-                    world: source.world.to_owned(),
-                    generation: source.generation.to_owned(),
-                    actor: source.actor.to_owned(),
-                    revision: source.durable_revision,
-                    privacy_revision: source.privacy_revision,
-                    at: source.at,
-                    identity_through: source.identity_through,
-                    _custody: custody,
-                });
-                Ok::<_, openlegend_simulation::host::CapacityError>((cut, people, input))
-            })?.transpose()?;
-            Ok((read, selected))
-        }).await?;
-        let Some((cut, people, custody)) = prospects else {
-            return Ok(read);
+        let (mut read, prospects) = self
+            .capture(move |session| {
+                let selected = session
+                    .with_npc_trade_prospects(
+                        &read,
+                        |source, prospects, compact_limit, proposal_limit| {
+                            use openlegend_simulation::host::CapacityError;
+                            let mut input = budget.reserve(0)?;
+                            let mut people = Vec::<NpcTradeProspect>::new();
+                            for (id, requested) in prospects {
+                                let position = if let Some(position) =
+                                    people.iter().position(|peer| peer.person == id)
+                                {
+                                    position
+                                } else {
+                                    let bytes = input
+                                        .bytes()
+                                        .checked_add(
+                                            id.len() + std::mem::size_of::<NpcTradeProspect>(),
+                                        )
+                                        .ok_or(CapacityError)?;
+                                    input.resize(bytes)?;
+                                    people.try_reserve_exact(1).map_err(|_| CapacityError)?;
+                                    people.push(NpcTradeProspect {
+                                        person: id.to_owned(),
+                                        compact: false,
+                                        exact_items: Vec::new(),
+                                    });
+                                    people.len() - 1
+                                };
+                                let peer = &mut people[position];
+                                peer.compact |= requested.is_empty();
+                                for lot in requested {
+                                    if peer.exact_items.contains(&lot.item_id) {
+                                        continue;
+                                    }
+                                    let bytes = input
+                                        .bytes()
+                                        .checked_add(
+                                            lot.item_id.len() + std::mem::size_of::<String>(),
+                                        )
+                                        .ok_or(CapacityError)?;
+                                    input.resize(bytes)?;
+                                    peer.exact_items
+                                        .try_reserve_exact(1)
+                                        .map_err(|_| CapacityError)?;
+                                    peer.exact_items.push(lot.item_id.clone());
+                                }
+                            }
+                            let custody = budget.reserve(
+                                512 + source.world.len()
+                                    + source.actor.len()
+                                    + source.generation.len(),
+                            )?;
+                            let cut = Arc::new(MemoryBrowseCut {
+                                world: source.world.to_owned(),
+                                generation: source.generation.to_owned(),
+                                actor: source.actor.to_owned(),
+                                revision: source.durable_revision,
+                                privacy_revision: source.privacy_revision,
+                                at: source.at,
+                                identity_through: source.identity_through,
+                                _custody: custody,
+                            });
+                            Ok::<_, CapacityError>((
+                                cut,
+                                people,
+                                input,
+                                compact_limit,
+                                proposal_limit,
+                            ))
+                        },
+                    )?
+                    .transpose()?;
+                Ok((read, selected))
+            })
+            .await?;
+        let Some((cut, people, custody, compact_limit, proposal_limit)) = prospects else {
+            return Ok(*read);
         };
-        let result = self.store.npc_trade_disclosures(cut, people).await;
+        let result = self
+            .store
+            .npc_trade_disclosures(cut, people, compact_limit, proposal_limit)
+            .await;
         drop(custody);
         let terms = match result {
-            Ok(terms) if terms.is_empty() => return Ok(read),
+            Ok(terms) if terms.suggestions.is_empty() && terms.exact.is_empty() => return Ok(*read),
             Ok(terms) => terms,
-            Err(StoreError::StaleCut) => return Ok(read),
+            Err(StoreError::StaleCut) => return Ok(*read),
             Err(error) => return Err(error.into()),
         };
-        self.capture(move |session| {
-            let mut read = read;
-            session.join_npc_trade_prospects(&mut read, &terms)?;
-            Ok(read)
-        }).await
+        let read = self
+            .capture(move |session| {
+                session.join_npc_trade_prospects(&mut read, &terms.suggestions, &terms.exact)?;
+                Ok(read)
+            })
+            .await?;
+        Ok(*read)
     }
 
     /// Hold the actor's exact accepted presentation and remaining work without
@@ -279,20 +353,31 @@ impl HostedWorld {
         actor: &str,
         consumer: &'static str,
         include_notes: bool,
+        reviewing: &[&str],
     ) -> Result<RuntimeNpcRead, WorldError> {
-        let input = NpcReadInput::new(&self.host, actor, consumer, false)?;
+        let input = NpcReadInput::new(&self.host, actor, consumer, false)?.with_reviews(reviewing)?;
         let step: ActorPreparationStep<RuntimeNpcRead> = if include_notes {
             NativeWorldSession::step_npc_context_with_notes
         } else {
             NativeWorldSession::step_npc_preparation
         };
-        self.prepare_actor_read(
-            game,
+        let read = self.prepare_actor_read(
+            game.clone(),
             move |session| input.current(session),
             NativeWorldSession::begin_npc_recall,
             step,
         )
-        .await
+        .await?;
+        self.attach_cold_thought_reviews(game, read).await
+    }
+
+    async fn attach_cold_thought_reviews(
+        self: &Arc<Self>, game: Arc<CurrentServer>, read: RuntimeNpcRead,
+    ) -> Result<RuntimeNpcRead, WorldError> {
+        let Some((selection, custody)) = read.cold_thought_review_sources(self.host.budget())? else {
+            return Ok(read);
+        };
+        self.select_npc_sources(game, read, selection, custody).await
     }
 
     /// Keep one native read's own cut and its funded prepared products. The
@@ -331,8 +416,8 @@ impl HostedWorld {
             )
             .await?
         {
-            ActorPreparation::Complete(read) => Ok(Ok(read)),
-            ActorPreparation::Capacity(read, _) => Ok(Err(read)),
+            ActorPreparation::Complete(read) => Ok(Ok(*read)),
+            ActorPreparation::Capacity(read, _) => Ok(Err(*read)),
         }
     }
 
@@ -344,6 +429,7 @@ impl HostedWorld {
         selection_storage: ByteReservation,
         release_on_capacity: Option<ReleaseCapacityRefusal<RuntimeNpcRead>>,
     ) -> Result<ActorPreparation<RuntimeNpcRead>, WorldError> {
+        let read = Box::new(read);
         self.prepare_actor_read_attempt(
             game,
             move |_| Ok(read),
@@ -368,15 +454,23 @@ impl HostedWorld {
         + 'static,
         advance: ActorPreparationStep<T>,
     ) -> Result<T, WorldError> {
-        self.prepare_actor_read_attempt(game, read, begin, advance, None)
-            .await?
-            .result()
+        self.prepare_actor_read_attempt(
+            game,
+            move |session| read(session).map(Box::new),
+            begin,
+            advance,
+            None,
+        )
+        .await?
+        .result()
     }
 
+    /// Move one allocated read through the queued world calls and completion
+    /// channel. Its existing reservation funds the same bytes for this lifetime.
     async fn prepare_actor_read_attempt<T: Send + 'static>(
         self: &Arc<Self>,
         game: Arc<CurrentServer>,
-        read: impl FnOnce(&mut NativeWorldSession) -> Result<T, RuntimeError> + Send + 'static,
+        read: impl FnOnce(&mut NativeWorldSession) -> Result<Box<T>, RuntimeError> + Send + 'static,
         begin: impl FnOnce(&mut NativeWorldSession, &mut T) -> Result<CandidateKey, RuntimeError>
         + Send
         + 'static,

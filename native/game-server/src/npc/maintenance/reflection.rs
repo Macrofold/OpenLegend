@@ -329,7 +329,7 @@ pub(super) async fn run(
     let seeded = worktree.seed().await?;
     let schema = game
         .cognition
-        .reflection_schema(&prepared.subjects, &prepared.evidence, budget)
+        .reflection_schema(&prepared.subjects, &prepared.evidence, &prepared.goals, &prepared.condition_cues, budget)
         .map_err(|_| CallFailure::Invalid)?;
     let policy = &game.cognition.reflection;
     let request_scratch = budget

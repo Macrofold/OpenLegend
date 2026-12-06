@@ -193,7 +193,6 @@ export * from './status-condition-references.js';
 export * from './status-effect-removal.js';
 export { DEFAULT_STATUS_EFFECT_POLICY } from './worlds/base/status-effects.js';
 export * from './cognition-policy.js';
-export * from './commitments.js';
 export * from './response.js';
 
 export {
@@ -257,12 +256,8 @@ export { canonicalJson, isConversationEvent } from './events.js';
 
 export * from './knowledge.js';
 export * from './worlds/base/knowledge.js';
-export {
-  BASE_HUNTING,
-  huntingDescription,
-  observedBodyHealth,
-  formatObservedBodyHealth,
-} from './worlds/base/hunting.js';
+export { BASE_HUNTING, huntingDescription } from './worlds/base/hunting.js';
+export { observedBodyHealth, formatObservedBodyHealth } from './worlds/base/body-health-view.js';
 export * from './handover.js';
 export { BASE_HANDOVER } from './worlds/base/handover.js';
 export {
@@ -391,8 +386,6 @@ export { baseCognitionPolicy } from './worlds/base/cognition.js';
 
 export { BASE_PLAYTEST_MILESTONES, basePlaytestMilestones } from './worlds/base/playtest.js';
 
-export * from './outings.js';
-export { BASE_OUTING, BASE_COMBAT_HELP } from './worlds/base/outing-policy.js';
 export * from './practical-competence.js';
 export * from './coaching.js';
 export {
@@ -563,17 +556,11 @@ export * from './construction-contributions.js';
 export * from './social-offer-policy.js';
 export * from './social-offers.js';
 
-export * from './cooperation.js';
-
-export * from './social-compacts.js';
-
 export * from './native-foraging.js';
 
 export * from './native-feeding.js';
 
 export * from './personal-social.js';
-
-export { personallyKnownPlaceReports } from './outings.js';
 
 export { activityHostRequests } from './activity-hosts.js';
 

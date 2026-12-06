@@ -106,17 +106,14 @@ impl PlanResumeCursor {
             .ok_or(ExecutionError::MissingActor)
     }
     fn reason(&self, core: &CoreMutation<'_>, paused: &ActorPlan) -> Option<Reason> {
-        if paused
-            .goal_id
-            .as_ref()
-            .filter(|id| !id.is_empty())
-            .is_some_and(|id| {
-                !self.actor(core).is_ok_and(|a| {
-                    a.agency
-                        .goals
-                        .iter()
-                        .any(|g| g.id == *id && matches!(g.status.as_str(), "active" | "paused"))
-                })
+        let queued = paused.steps.iter().find(|step| step.status == StepStatus::Queued);
+        let upcoming = queued.map_or_else(
+            || paused.activity.as_ref().and_then(|activity| activity.reasons.as_ref()),
+            |step| step.reasons.as_ref(),
+        );
+        if upcoming.is_some_and(|reason| {
+                !core.state.physical.entities.goal_reader(&self.actor)
+                    .is_some_and(|goals| reason.permits(goals, true))
             })
         {
             return Some(Reason::Goal);

@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                 | Last updated |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Survival and weapon mechanics are implemented, including AV02 compatible equipment; broader survival qualification remains open. | 2026-10-16   |
+| In progress | Survival and weapon mechanics are implemented, including AV02 compatible equipment; broader survival qualification remains open. | 2026-12-04   |
 
 **Status: approved for implementation in chat, September 27, 2026; mechanics implemented and complete Jev-only meals demonstrated; broader qualification incomplete.** [Feature specification](embodied-survival-feature-spec.md) owns the proposed experience. Required directions are distinguished there from recommended content and tuning.
 
@@ -69,7 +69,7 @@ For each applicable actor/policy, retain only the episode/latch information need
 5. Sleep, missing cognition capability, death and incapacity retain their current physical rules. Defer conscious consideration where appropriate; do not turn a private sensation into a public event or silently wake a sleeping actor.
 6. Same-version save/load preserves latches, pending evidence and simulation deadlines. Restart cannot create a fresh “first hunger” every time; pause does not advance the reminder clock. Removing or replacing a policy retires its subscriptions and stale results through the existing generation/version boundary.
 
-Critical need reminders use the existing D54 direction: a due point permits reconsideration, not compulsory paid reasoning. Recommend the provisional simulated-hour cadence in BW07, with no new unconditional real-time polling call. Coalesce missed reminders on load. An active admitted plan, fresh evidence and the actor's last considered condition inform relevance, but an engine keyword guess must not certify that a plan will satisfy hunger. Worsening or failure can still warrant reconsideration during work.
+Critical need reminders use the existing D54 direction: a due point permits reconsideration, not compulsory paid reasoning. The [adult human profile](../technical/food-and-hunger.md) uses meaningful condition changes. BW07’s provisional simulated-hour cadence describes the earlier Food rule. Coalesce missed reminders on load. An active admitted plan, fresh evidence and the actor's last considered condition inform relevance, but an engine keyword guess must not certify that a plan will satisfy hunger. Worsening or failure can still warrant reconsideration during work.
 
 Simulation boundaries must include the actual new bands and zero-damage transition; remove obsolete 38/42 boundaries only where they exist for the deleted behaviors. Keep native elapsed-time equivalence: one long advance and equivalent smaller advances cannot disagree about starvation damage or miss a crossing.
 
@@ -179,7 +179,7 @@ Attacking once satisfies the first demonstration only when it arose from Ada's u
 - **Recommended approach:** no initial formal goal; rich authored identity and factual body knowledge instead. Explicit desires and knowledge are authored conditions, while chosen operational goals and methods emerge during play.
 - **Recommended starter/tuning:** lean camp, initially hungry Ada, proposed knife and band/rearm values. The owner accepted this design; empirical balance qualification remains, and exact values are not measured optima.
 - **Deliberate small scope:** existing short plans provide repeat strikes; no infinite combat activity, universal utility optimizer or automatic harvest/cook chain. Generality is a validated contact-strike family, not all weapon physics.
-- **Open tuning:** D54 retains production reminder cadence, habituation and capacity policy. The provisional hourly opportunity does not settle these or authorize hourly paid calls. Further stance/timing calibration follows actual moving-prey evidence.
+- **Open tuning:** D54 retains production reminder cadence, habituation and capacity policy for other installed profiles. Spending admission applies to all. Further stance/timing calibration follows actual moving-prey evidence.
 
 ## Maintained records
 

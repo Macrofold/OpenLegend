@@ -17,7 +17,6 @@ import type { RetainedRequest } from '../retained-request';
 import type { CommandDispatcher, CommandRequestIdentity } from '../command-request';
 import { Button, Icon, Section, SelectField, Tag } from '../design-system/components';
 import { ActivityObjectField } from './activity-object-field';
-import { OutingStatus } from './outing-status';
 import { EventTime } from './event-time';
 import { worldClockText } from '@open-legend/protocol';
 import './camp-activity.css';
@@ -40,7 +39,6 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 function storedCommand(value: unknown): value is CommandInput {
   if (!record(value)) return false;
-  if (value.type === 'cancel') return Object.keys(value).length === 1;
   if (value.type === 'activity-request')
     return (
       typeof value.activityFamilyId === 'string' &&
@@ -288,8 +286,6 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
   const unavailable = !connected || view.access?.controlling === false || !view.player.alive;
   const descriptor = choices?.requests.find((request) => request.id === entry?.familyId);
   const presentation = descriptor?.presentation;
-  const invitation = presentation?.kind === 'outing-invitation';
-  const cooperation = presentation?.kind === 'cooperation-proposal';
   const bound =
     !!entry &&
     choices?.entries.some(
@@ -840,45 +836,37 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
   const modeLabels = presentation?.workMode
     ? descriptor?.fields[presentation.workMode]?.modeLabels
     : undefined;
-  const scheduling = presentation?.workMode &&
-    (working || invitation) &&
-    entry &&
-    presentation &&
-    bound && (
-      <div className="ol-task-replacement">
-        <p>
-          {invitation
-            ? 'If the invitation is accepted, handle my current work as chosen below. Sending changes no work.'
-            : 'Preparing this task leaves current work unchanged.'}
-        </p>
-        <div className="ol-actions">
-          <Button
-            size="sm"
-            variant={mode === 'enqueue' ? 'secondary' : 'quiet'}
-            disabled={disabled}
-            onPress={() => change(':workMode', 'enqueue')}
-          >
-            {modeLabels?.enqueue ?? 'After current work'}
-          </Button>
-          <Button
-            size="sm"
-            variant={mode === 'replace' ? 'secondary' : 'quiet'}
-            disabled={disabled}
-            onPress={() => change(':workMode', 'replace')}
-          >
-            {modeLabels?.replace ?? 'Prepare replacement'}
-          </Button>
-          <Button
-            size="sm"
-            variant={mode === 'interrupt' ? 'secondary' : 'quiet'}
-            disabled={disabled}
-            onPress={() => change(':workMode', 'interrupt')}
-          >
-            {modeLabels?.interrupt ?? 'Pause and resume current work'}
-          </Button>
-        </div>
+  const scheduling = presentation?.workMode && working && entry && presentation && bound && (
+    <div className="ol-task-replacement">
+      <p>Preparing this task leaves current work unchanged.</p>
+      <div className="ol-actions">
+        <Button
+          size="sm"
+          variant={mode === 'enqueue' ? 'secondary' : 'quiet'}
+          disabled={disabled}
+          onPress={() => change(':workMode', 'enqueue')}
+        >
+          {modeLabels?.enqueue ?? 'After current work'}
+        </Button>
+        <Button
+          size="sm"
+          variant={mode === 'replace' ? 'secondary' : 'quiet'}
+          disabled={disabled}
+          onPress={() => change(':workMode', 'replace')}
+        >
+          {modeLabels?.replace ?? 'Prepare replacement'}
+        </Button>
+        <Button
+          size="sm"
+          variant={mode === 'interrupt' ? 'secondary' : 'quiet'}
+          disabled={disabled}
+          onPress={() => change(':workMode', 'interrupt')}
+        >
+          {modeLabels?.interrupt ?? 'Pause and resume current work'}
+        </Button>
       </div>
-    );
+    </div>
+  );
   function editButton(kind: NonNullable<typeof editing>, label: string) {
     return (
       <Button
@@ -971,7 +959,6 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     >
       {/* Exact agreement replies retain their own native admission; an uncertain task
           cannot prevent consent ending. docs/action-capabilities.md#exact-social-consent-with-separate-movement */}
-      <OutingStatus view={view} connected={!unavailable} command={command} />
       {retained.status !== 'empty' && (
         <div className="ol-task-recovery" role="status">
           {unresolved ? (
@@ -1031,10 +1018,14 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
           {working && (
             <>
               <Button
-                disabled={mutationDisabled || !stopAction?.enabled}
+                disabled={!connected || !stopAction?.enabled}
                 onPress={() => {
                   if (stopAction?.enabled)
-                    void perform({ ...stopAction, id: 'stop-current-task' }, 'stop');
+                    void command(stopAction).then((result) => {
+                      if (!alive.current || currentAccess.current !== view.access?.scope) return;
+                      setMessage(result.message);
+                      void refreshStatus();
+                    });
                 }}
               >
                 Stop all work
@@ -1047,7 +1038,7 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
               )}
             </>
           )}
-          {preparing && !invitation && scheduling}
+          {preparing && scheduling}
         </Section>
       )}
       {error && <p role="alert">{error}</p>}
@@ -1096,45 +1087,7 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
       ) : (
         <Section title={descriptor.label}>
           <div className="ol-task-context">{objectChoice(presentation.target, true)}</div>
-          {presentation.kind === 'outing-invitation' ? (
-            <div className="ol-task-overview">
-              {objectChoice(presentation.destination)}
-              {descriptor.purposeLabel && (
-                <details>
-                  <summary>{descriptor.purposeLabel}</summary>
-                  <label className="ol-task-amount">
-                    <span>{descriptor.purposeLabel}</span>
-                    <input
-                      maxLength={120}
-                      value={values[':purpose'] ?? ''}
-                      disabled={disabled}
-                      onChange={(event) => change(':purpose', event.target.value)}
-                    />
-                  </label>
-                </details>
-              )}
-              {scheduling}
-              <p>
-                Sending an invitation moves nobody. Your companion may accept or decline. The
-                agreement is only to travel; other activities remain separate choices.
-              </p>
-              {input.purpose && <p>Stated purpose: “{input.purpose}”</p>}
-            </div>
-          ) : presentation.kind === 'cooperation-proposal' ? (
-            <div className="ol-task-overview">
-              <p>{descriptor.description}</p>
-              {[
-                presentation.agreement,
-                presentation.opponent,
-                presentation.quarry,
-                presentation.method,
-                presentation.output,
-                presentation.offer,
-                presentation.destination,
-              ].flatMap((key) => (key ? [objectChoice(key)] : []))}
-              {presentation.quantity && amountChoice(presentation.quantity)}
-            </div>
-          ) : presentation.kind === 'replenish-session' ? (
+          {presentation.kind === 'replenish-session' ? (
             <div className="ol-task-overview">
               <p>{descriptor.description}</p>
             </div>
@@ -1294,26 +1247,20 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
               )}
             </>
           )}
-          {!invitation && !cooperation && mode === 'replace' && (
+          {mode === 'replace' && (
             <p>
               Starting this replacement stops current work. Completed effects and spent materials
               remain.
             </p>
           )}
-          {!invitation && !cooperation && mode === 'interrupt' && (
+          {mode === 'interrupt' && (
             <p>Starting pauses current work; resuming it later still requires valid conditions.</p>
           )}
           <div className="ol-task-summary" aria-live="polite">
             {currentReview ? (
               currentReview.result.ok ? (
                 <details>
-                  <summary>
-                    {cooperation
-                      ? 'Agreement conditions checked'
-                      : invitation
-                        ? 'Invitation conditions checked'
-                        : 'Supplies and conditions checked'}
-                  </summary>
+                  <summary>Supplies and conditions checked</summary>
                   <p>{currentReview.result.message}</p>
                   {presentation.kind === 'resource-care' && (
                     <p>Waiting does not extend the checked stopping time.</p>
@@ -1335,9 +1282,8 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
             <summary>About this task</summary>
             <p>{descriptor.description}</p>
             <p>
-              {cooperation || invitation
-                ? 'Sending checks the selected details again.'
-                : 'Starting rechecks current conditions. Later work can stop if supplies, access or the target change.'}
+              Starting rechecks current conditions. Later work can stop if supplies, access or the
+              target change.
             </p>
           </details>
         </Section>

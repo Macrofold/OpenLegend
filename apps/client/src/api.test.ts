@@ -300,7 +300,6 @@ function publicView(): import('@open-legend/protocol').GameView {
       memoryRevision: 'memory:1',
       canUseInventory: true,
       actionAttempts: [],
-      outings: [],
       controls: [],
     },
     entities: [],

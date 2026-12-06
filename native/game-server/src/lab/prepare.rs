@@ -267,7 +267,9 @@ pub(super) async fn read_snapshot(
             assert_saved_grant(tx, &read, "inspect").await?;
             let proof = ledger(tx, &read).await?;
             let _ = pinned.send(());
-            Ok((writer.write_lab_snapshot(tx, &dir, &slot).await?, proof))
+            let world = writer.write_lab_snapshot(tx, &dir, &slot).await?;
+            let (exposure, structural_assets) = writer.lab_structural_exposure(tx, &world).await?;
+            Ok((world, proof, exposure, structural_assets))
         })
     });
     let release = async {
@@ -275,7 +277,7 @@ pub(super) async fn read_snapshot(
         drop(protected);
     };
     let (result, ()) = tokio::join!(capture, release);
-    let (world, ledger) = result?;
+    let (world, ledger, structural_exposure, structural_assets) = result?;
     let file = startup
         .store
         .retained_checkpoint(stage, id, world.clone())
@@ -291,6 +293,9 @@ pub(super) async fn read_snapshot(
             head,
             opening,
             history,
+            construction_scope: host.game.construction_scope(),
+            structural_exposure,
+            structural_assets,
             construction_grants: Arc::from([]),
         },
         Proof {

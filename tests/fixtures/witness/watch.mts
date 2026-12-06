@@ -48,7 +48,8 @@ const accounts = {
   creatorAccountIds: ['local-player'],
   playerAccountId: 'local-player',
 };
-const { world } = buildBaseInitialWorld(candidate, accounts);
+const opening = buildBaseInitialWorld(candidate, accounts);
+const { world } = opening;
 const moverAccount = 'watch-measured-mover';
 const moverIdentity = {
   issuer: 'https://fixture.openlegend.invalid',
@@ -155,7 +156,7 @@ const timeline = 'eb0b4512-1bb7-431c-85ab-18065251efcd';
 async function seed() {
   const rows = new PostgresDatabase(owned.url);
   try {
-    await writeOpeningRecords(rows, prepared);
+    await writeOpeningRecords(rows, prepared, opening);
     await rows.transaction(async () => {
       const authority = new AuthorityRepository(rows);
       await authority.provision(id.worldId, {

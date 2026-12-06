@@ -94,6 +94,7 @@ routes(
     '/api/ai/usage',
     '/api/world-events',
     '/api/construction',
+    '/api/construction/boundaries',
     '/api/construction/hearths',
     '/api/player-interaction/availability',
     '/api/world-agent/creation/openings',
@@ -113,7 +114,7 @@ routes(
     '/api/activity-preview',
     '/api/activity-history',
     '/api/god/activity-history',
-    '/api/commitments',
+    '/api/journal',
     '/api/construction/preview',
     '/api/work-batches/preview',
     '/api/inventory',
@@ -181,6 +182,7 @@ routes('POST', ['/api/inventions/list', '/api/inventions/receipt'], 'read', 15_0
 routes(
   'POST',
   [
+    '/api/construction/boundary-preview',
     '/api/construction/hearth-preview',
     '/api/world-agent/session/draft-preview',
     '/api/world-agent/session/draft-check',

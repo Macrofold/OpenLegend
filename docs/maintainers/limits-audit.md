@@ -153,6 +153,8 @@ The first 8 matching mind lines affect the later attention query, not the comple
 
 Separate durable private knowledge/goals/promises/plan history from per-decision selection and active execution budgets.
 
+[AG14](agent-agency.md#ag14--personal-intentions-and-remembering-to-act) and BW17 cover the designed goal and promise changes. Keep C07 open through actual history costs and the remaining knowledge and plan work.
+
 A stored intention should not be rejected merely because 8 goals or 16 promises exist; keep bounded active work. Distinguish the current inner-world file and active goal/commitment owners from residual structured-mind helpers: LA024/LA027 do not authorize expanding an obsolete parallel mind representation. [LA019](../limits/memory.md#la019), [LA020](../limits/memory.md#la020), [LA024](../limits/memory.md#la024), [LA027](../limits/memory.md#la027), [LA068](../limits/cognition.md#la068), [LA069](../limits/cognition.md#la069), [LA070](../limits/cognition.md#la070), [LA071](../limits/cognition.md#la071), [LA072](../limits/cognition.md#la072), [LA074](../limits/cognition.md#la074) · [Work](agent-agency.md) [Unbounded subject-note preparation](../limits/memory.md#kg01).
 
 ### C10

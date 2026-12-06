@@ -362,7 +362,7 @@ pub(in super::super) fn memory_columns(
                 "logical_bytes" => Value::from(payload.len() as u64),
                 "retention_class" => serialize(&header.class)?,
                 "policy_priority" => Value::from(law.account_priority(header)),
-                "active_or_protected" | "unresolved" => Value::from(u64::from(header.protected)),
+                "active_or_protected" => Value::from(u64::from(header.protected)),
                 "next_due_at" => {
                     experience_retention_due(header, policy).map_or(Value::Null, Value::from)
                 }

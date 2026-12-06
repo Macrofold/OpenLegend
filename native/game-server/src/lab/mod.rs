@@ -124,6 +124,9 @@ pub(crate) struct StateInner {
     stop: watch::Receiver<bool>,
     started: Mutex<Option<tokio::task::JoinHandle<()>>>,
     routes: watch::Sender<Availability>,
+    // Hyper can still hold the Lab router after the listener joins its tasks.
+    // Keep this last so the listener sees release after the game owners drop.
+    _request_owner: watch::Sender<()>,
 }
 #[derive(Clone)]
 pub(crate) enum Availability {
@@ -145,6 +148,7 @@ impl Supervisor {
         saves: Arc<crate::live_save::LiveSaves>,
         director: Arc<Director>,
         stop: watch::Receiver<bool>,
+        request_owner: watch::Sender<()>,
     ) -> Self {
         Self(Arc::new(StateInner {
             release,
@@ -158,6 +162,7 @@ impl Supervisor {
             stop,
             started: Mutex::default(),
             routes: watch::channel(Availability::Idle).0,
+            _request_owner: request_owner,
         }))
     }
     pub(crate) fn router(&self) -> Router {

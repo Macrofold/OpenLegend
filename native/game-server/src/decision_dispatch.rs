@@ -32,7 +32,9 @@ use tokio::{sync::watch, time::Instant};
 mod previews;
 pub(crate) use previews::{PreviewTerminal, ReplyPreview, ReplyPreviews, ReplyReceipt};
 mod response;
-pub(crate) use response::{decode_embeddings, decode_provider, decode_provider_bound};
+pub(crate) use response::{
+    decode_embeddings, decode_provider, decode_provider_bound, macrofold_generation_text,
+};
 mod stage_capture;
 pub(crate) use stage_capture::{DirectStageCapture, StageCaptures};
 
@@ -77,11 +79,13 @@ pub(crate) enum CallFailure {
     Stale(&'static str),
     Authority(AccessError),
     World(WorldError),
+    DecisionCapacity,
     DecodeBusy,
     ContextLimit,
     ProviderInputLimit,
+    ProviderOutputLimit,
     Transport(NetworkError),
-    Refused(u16),
+    Refused(Option<u16>),
     Deployment(&'static str),
     CompletionUnconfirmed,
     Invalid,
@@ -103,13 +107,16 @@ impl fmt::Display for CallFailure {
             }
             Self::Authority(error) => error.fmt(f),
             Self::World(error) => error.fmt(f),
+            Self::DecisionCapacity => f.write_str("The server could not reserve space for this decision"),
             Self::DecodeBusy => f.write_str("Compute capacity remained busy for the funded reply"),
             Self::ContextLimit => f.write_str("The complete decision context exceeds its limit"),
             Self::ProviderInputLimit => {
                 f.write_str("The provider refused its inline input before invocation")
             }
+            Self::ProviderOutputLimit => f.write_str("The provider stopped at its output limit"),
             Self::Transport(error) => error.fmt(f),
-            Self::Refused(status) => write!(f, "The provider refused the request ({status})"),
+            Self::Refused(Some(status)) => write!(f, "The provider refused the request ({status})"),
+            Self::Refused(None) => f.write_str("The provider refused the request"),
             Self::Deployment(code) => write!(
                 f,
                 "The selected deployment could not prepare the request ({code})"
@@ -141,6 +148,7 @@ impl CallFailure {
                 | Self::Refused(_)
                 | Self::ProviderInputLimit
                 | Self::Deployment(_)
+                | Self::DecisionCapacity
                 | Self::DecodeBusy => Outcome::Refused,
                 _ => Outcome::Failed,
             },
@@ -706,7 +714,7 @@ impl DecisionDispatch {
                     let failure = if http.macrofold_input_limit(route) {
                         CallFailure::ProviderInputLimit
                     } else {
-                        CallFailure::Refused(http.status)
+                        CallFailure::Refused(Some(http.status))
                     };
                     evidence = Some(http);
                     // Return the typed failure only after the same original
@@ -883,11 +891,12 @@ impl DecisionDispatch {
         if value.is_ok() && Instant::now() >= deadline {
             return Err(CallFailure::Stale("decision-deadline").at("response-delivery"));
         }
-        // A language reply can report uncertain execution without an answer.
-        // Embedding observations also use this flag when only pricing is unknown.
+        // A language reply can leave execution uncertain, including when the
+        // outer receipt cannot be read within local capacity. Keep this ahead
+        // of optional-stage omission. Embeddings also use the flag for price.
         if route != crate::provider_transport::ProviderRoute::Embedding
             && uncertain
-            && matches!(&value, Err(CallFailure::Invalid))
+            && matches!(&value, Err(CallFailure::Invalid | CallFailure::DecisionCapacity))
         {
             return Err(CallFailure::CompletionUnconfirmed);
         }

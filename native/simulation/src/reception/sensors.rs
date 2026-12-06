@@ -258,6 +258,22 @@ fn in_view(from: Point, heading: f64, vision: VisionParameters, point: Point) ->
         && horizontal_cone(from, heading, vision.field_of_view, point)
 }
 
+/// Admission for a silhouette point uses the actor's ordinary vision cone and
+/// sense capability. The geometry owner still answers its occlusion query.
+pub(crate) fn point_sight_ray(
+    installed: &InstalledWorld, observer: &Entity, point: Point,
+) -> Result<Option<SightRay>, SensorError> {
+    let enabled = observer.actively_participates()
+        && !installed.capabilities.capability_blocked(Some(observer), "perception")
+            .map_err(|_| SensorError::Capability)?;
+    let Some(from) = observer.world_position().filter(|_| enabled) else { return Ok(None); };
+    let view = vision_parameters(installed, observer);
+    Ok((view.radius > 0.0 && in_view(from, observer.spatial.heading, view, point)).then(|| SightRay {
+        from: Point { y: from.y + observer.body_profile().eye_height, ..from },
+        to: point,
+    }))
+}
+
 #[derive(Debug)]
 enum SightDecision {
     Known(bool),

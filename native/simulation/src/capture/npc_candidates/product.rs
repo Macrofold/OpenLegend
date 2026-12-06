@@ -52,7 +52,6 @@ pub enum NpcOfferMeaning {
     },
     Inspection,
     PublicAppeal,
-    OutingReply,
     Learned {
         choice: std::sync::Arc<crate::activity::LearnedSequenceChoice>,
     },
@@ -60,6 +59,7 @@ pub enum NpcOfferMeaning {
         action_type: Option<String>,
         plan_pending: bool,
     },
+    Stop,
     Follow {
         body: usize,
     },
@@ -76,15 +76,22 @@ pub enum NpcOfferMeaning {
     Fish {
         body: usize,
     },
+    Pickup {
+        body: usize,
+    },
     Cook {
         body: usize,
+    },
+    Eat {
+        possession: usize,
     },
     FireCare {
         body: usize,
     },
     Handover {
-        body: usize,
+        body: Option<usize>,
     },
+    StructuralImpact,
     Probe {
         probe: usize,
     },
@@ -126,6 +133,18 @@ pub(crate) struct PreparedNpcOffer {
     pub next_at: Option<f64>,
     #[serde(skip)]
     pub(super) _storage: ByteReservation,
+}
+
+impl PreparedNpcOffer {
+    pub(crate) fn structural_impact(
+        id: String, description: crate::text::JsText, command: NativeCommand, storage: ByteReservation,
+    ) -> Self {
+        Self {
+            description: Some(description), id, meaning: NpcOfferMeaning::StructuralImpact,
+            command: PreparedNpcInstruction::Command(command), transition: WorkTransitionMode::Replace,
+            temporary: None, next_at: None, _storage: storage,
+        }
+    }
 }
 
 pub(crate) enum PreparedNpcInstruction {
@@ -174,6 +193,9 @@ where
 
 pub(crate) struct PreparedNpcCandidates {
     pub(super) offers: Vec<PreparedNpcOffer>,
+    // Unexposed until the shared Trade read admits the original disclosure.
+    pub(super) pending_trade_counters: Vec<(usize, PreparedNpcOffer)>,
+    pub(crate) trade: Option<super::gifts::basket::NpcTradeCatalogue>,
     pub(super) selection: NpcObservationSelection,
     pub work: ResponseWorkIdentity,
     pub(super) work_context: NpcWorkContext,
@@ -193,6 +215,18 @@ impl PreparedNpcCandidates {
     }
     pub(crate) fn offers(&self) -> &[PreparedNpcOffer] {
         &self.offers
+    }
+
+    pub(crate) fn append_detail_offer(&mut self, offer: PreparedNpcOffer) -> Result<usize, ExecutionError> {
+        if self.offers.len() == self.offers.capacity() {
+            let extra = self.offers.capacity().max(1);
+            let bytes = extra.checked_mul(size_of::<PreparedNpcOffer>()).ok_or(ExecutionError::Capacity)?;
+            self._storage.resize(self._storage.bytes().checked_add(bytes).ok_or(ExecutionError::Capacity)?)?;
+            self.offers.try_reserve_exact(extra).map_err(|_| ExecutionError::Capacity)?;
+        }
+        let index = self.offers.len();
+        self.offers.push(offer);
+        Ok(index)
     }
     pub(crate) fn selection(&self) -> &NpcObservationSelection {
         &self.selection

@@ -2,6 +2,7 @@
 //! selection, selected detail, received geometry and familiarity. Physical sight
 //! is supplied as the sealed result of the same candidate's finite sensor batch.
 use super::*;
+mod monitor;
 mod publication;
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries};
 use crate::host::CandidateKey;
@@ -175,6 +176,9 @@ fn stage_place(
             mechanism_fields: place.mechanism_fields.clone(),
         }),
     })?;
+    crate::plans::receive_goal_signal(
+        core, observer, crate::plans::GoalSignal::Place(&place.id), place.revision, &event, budget,
+    )?;
     Ok(StagedVisualOccurrence {
         event,
         _reservation,
@@ -279,6 +283,7 @@ pub(crate) struct PersonalVisualCursor {
     objects: Vec<String>,
     ordered: Vec<String>,
     eligible: IndexSet<String>,
+    monitor_onsets: Vec<usize>,
     places: Vec<(String, bool)>,
     place_at: usize,
     occurrence_waiting: bool,
@@ -346,6 +351,7 @@ impl PersonalVisualCursor {
             objects: Vec::new(),
             ordered: Vec::new(),
             eligible: IndexSet::new(),
+            monitor_onsets: Vec::new(),
             places: Vec::new(),
             place_at: 0,
             occurrence_waiting: false,
@@ -516,7 +522,11 @@ impl PersonalVisualCursor {
                     visual.settle_housekeeping(core, budget)?;
                     evaluate_attention_relations(core, &visual.observer.actor_id, budget)?;
                     visual.current.finish(core, budget)?;
+                    monitor::publish(
+                        core, &visual.observer, &self.eligible, &self.monitor_onsets, budget,
+                    )?;
                     crate::plans::receive_watch_sighting(core, &visual.observer.actor_id)?;
+                    visual.current.receive_encounter_cues(core, None, budget)?;
                     self.phase = Phase::Sensitivities;
                 }
                 Phase::Sensitivities => {
@@ -774,12 +784,12 @@ impl PersonalVisualCursor {
         core: &mut CoreMutation<'_>,
         budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
+        if !self.opportunity.detail_only {
+            self.reconcile_episodes(core, budget)?;
+        }
         let sight = self.sight.as_ref().ok_or_else(invalid)?;
         let observer = sight.observer().actor_id.as_str();
         let eligible = &self.eligible;
-        if !self.opportunity.detail_only {
-            self.reconcile_episodes(core, eligible, budget)?;
-        }
         let mut visual = begin_visual(core, sight, None, budget)?;
         visual.collect_notices = !self.opportunity.detail_only;
         if self.opportunity.detail_only {
@@ -911,9 +921,8 @@ impl PersonalVisualCursor {
         Ok(())
     }
     fn reconcile_episodes(
-        &self,
+        &mut self,
         core: &mut CoreMutation<'_>,
-        eligible: &IndexSet<String>,
         budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
         let sight = self.sight.as_ref().ok_or_else(invalid)?;
@@ -937,7 +946,7 @@ impl PersonalVisualCursor {
         let removed: Vec<_> = prior
             .into_iter()
             .flat_map(|p| p.keys())
-            .filter(|id| !eligible.contains(*id))
+            .filter(|id| !self.eligible.contains(*id))
             .cloned()
             .collect();
         for id in removed {
@@ -946,7 +955,11 @@ impl PersonalVisualCursor {
                 .remove_subject(&mut core.state.reception, observer, &id)?;
         }
         let now = core.state.physical.header.sim_time;
-        for id in self.people.iter().chain(&self.objects) {
+        let monitoring = crate::plans::visual_monitor::active(core.state, observer)?.is_some();
+        let tested_objects = monitoring
+            && (self.opportunity.objects_changed || core.state.reception.visible_objects
+                .as_ref().is_none_or(|rows| !rows.contains_key(observer)));
+        for (index, id) in self.people.iter().chain(&self.objects).enumerate() {
             let previous = core
                 .state
                 .reception
@@ -964,7 +977,7 @@ impl PersonalVisualCursor {
                             .is_some_and(|e| e.physical_life() == g.physical_life)
                 })
                 .map(|g| g.episode_id.clone());
-            core.journal.episodes.ensure(
+            let fresh = core.journal.episodes.ensure_episode(
                 &mut core.state.reception,
                 observer,
                 id,
@@ -972,6 +985,29 @@ impl PersonalVisualCursor {
                 now,
                 previous.as_deref(),
             )?;
+            if fresh && monitoring {
+                // A scoped sample can carry forward the other people and
+                // objects. Only the positive half of this actual cut counts.
+                let tested = if index < self.people.len() {
+                    self.opportunity.changed_people.as_ref().is_none_or(|changed| changed.contains(id))
+                } else {
+                    tested_objects
+                };
+                if !tested {
+                    continue;
+                }
+                if self.monitor_onsets.len() == self.monitor_onsets.capacity() {
+                    let extra = self.monitor_onsets.capacity().max(4);
+                    let storage = self.reservation.as_mut().ok_or_else(invalid)?;
+                    let bytes = extra.checked_mul(size_of::<usize>())
+                        .and_then(|size| storage.bytes().checked_add(size))
+                        .ok_or(ExecutionError::Capacity)?;
+                    storage.resize(bytes)?;
+                    self.monitor_onsets.try_reserve_exact(extra)
+                        .map_err(|_| ExecutionError::Capacity)?;
+                }
+                self.monitor_onsets.push(self.eligible.get_index_of(id).ok_or_else(invalid)?);
+            }
         }
         Ok(())
     }

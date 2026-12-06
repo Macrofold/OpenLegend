@@ -20,7 +20,6 @@ import {
 import { selectedTemporalPolicy } from './world-composition.js';
 import { retainedTemporalReceipt, selectTemporalHistory } from './temporal-evidence.js';
 
-const empty = { talk: null, act: null, think: null, goal: null, plan: null };
 function setup() {
   const world = createWorld(59);
   world.paused = false;
@@ -80,7 +79,6 @@ it('binds attention selection to supplied current candidates without creating a 
   const accepted = commit(
     [
       {
-        ...empty,
         localId: 'look',
         requiresAccepted: [],
         observe: { subjects: ['offered-person'] },
@@ -92,7 +90,7 @@ it('binds attention selection to supplied current candidates without creating a 
   expect(accepted.world.perceptionEvidence![NPC_ID]!.attention!.explicit).toEqual([candidate[0]]);
   expect(accepted.world.memories[NPC_ID]?.length ?? 0).toBe(before);
   const rejected = commit(
-    [{ ...empty, localId: 'look', requiresAccepted: [], observe: { subjects: [PLAYER_ID] } }],
+    [{ localId: 'look', requiresAccepted: [], observe: { subjects: [PLAYER_ID] } }],
     'response-observe-foreign',
   );
   expect(rejected.outcome.ok).toBe(false);
@@ -103,7 +101,6 @@ it('remembers a fallible source-linked interpretation and revokes it with its ac
   const result = commit(
     [
       {
-        ...empty,
         localId: 'keep',
         requiresAccepted: [],
         remember: {
@@ -160,7 +157,6 @@ it('retains a supplied current measurement even when recent history omits it and
   const result = commit(
     [
       {
-        ...empty,
         localId: 'keep',
         requiresAccepted: [],
         remember: {
@@ -209,7 +205,6 @@ it('acknowledges only supplied attention on accepted interpretation and fences p
   const rejected = commit(
     [
       {
-        ...empty,
         localId: 'keep',
         requiresAccepted: [],
         remember: {
@@ -230,7 +225,6 @@ it('reinforces only actually selected impressions at accepted semantic use', () 
   const remembered = commit(
     [
       {
-        ...empty,
         localId: 'keep',
         requiresAccepted: [],
         remember: {
@@ -263,7 +257,6 @@ it('rejects mixed proposals and bounds repeated source references at the shared 
     validResponseEnvelope({
       operations: [
         {
-          ...empty,
           localId: 'x',
           requiresAccepted: [],
           observe: { subjects: ['a'] },
@@ -276,7 +269,6 @@ it('rejects mixed proposals and bounds repeated source references at the shared 
     validResponseEnvelope({
       operations: [
         {
-          ...empty,
           localId: 'x',
           requiresAccepted: [],
           remember: { sources: ['b', 'b'], text: 'Maybe.' },
@@ -288,7 +280,6 @@ it('rejects mixed proposals and bounds repeated source references at the shared 
     validResponseEnvelope({
       operations: [
         {
-          ...empty,
           localId: 'x',
           requiresAccepted: [],
           remember: { sources: Array.from({ length: 9 }, () => 'b'), text: 'Maybe.' },

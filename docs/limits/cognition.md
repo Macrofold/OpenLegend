@@ -4,9 +4,7 @@
 
 Values describe the stated baseline, not approved future targets. **Reported** means the merged implementation report (2026-09-26, `c133000` / `a90d411`); **Historical** means the original audit and needs code recheck. Ratings describe restrictiveness, not correctness or measured capacity. New rationale is an engineering assessment unless an authored decision is explicitly identified.
 
-Implementation starting points: [decision-context.ts](../../apps/server/src/decision-context.ts), [recall.ts](../../apps/server/src/recall.ts), [cognition-contracts.ts](../../apps/server/src/cognition-contracts.ts).
-
-The October 15 source recheck distinguishes current immediate callers, retained unused cognition helpers and superseded entries below. Current source ownership includes [agency](../../packages/domain/src/agency.ts), [response admission](../../packages/domain/src/response.ts), [native observation](../../packages/domain/src/kernel.ts), [routing](../../apps/server/src/ai-director.ts), [interests](../../apps/server/src/interests.ts), and [diagnostic presentation](../../apps/server/src/cognition-inspection.ts). Rechecking these contracts adds no runtime, live-model or capacity evidence; the original tuning recommendations remain proposals.
+Use the [live cognition path](../technical/cognition-walkthrough.md), [native agency](../../native/simulation/src/plans/goals.rs), [authored definitions](../../packages/domain/src/agency.ts) and [decision contracts](../../apps/server/src/cognition-contracts.ts) for implementation. The October 15 audit distinguishes immediate callers from retained helpers and superseded paths. Older TypeScript references identify that baseline. Proposed tuning still needs qualification.
 
 ## LA001
 
@@ -362,27 +360,13 @@ Original recommendation: **Keep**.
 
 ## LA068
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Very safe.**
+**No fixed goal count.** The [goal writer](../../native/simulation/src/plans/goals.rs) funds the changed record, affected work and supporting references. A character can take on another aim while their existing goals remain. Model selection bounds depend on the chosen reasons and request allowance. Offline preparation follows the same count policy. [Offline comparison](../verification/personal-intentions.md#saved-goals-in-offline-preparation) [AG14](../maintainers/agent-agency.md#ag14--personal-intentions-and-remembering-to-act) qualifies the indexed editing and context costs.
 
-A character can have at most 8 unfinished goals tracked by the action-planning system.
-
-**Reason / tradeoff:** Allow more stored goals while selecting only the relevant goals for each model request and executing a bounded amount of work.
-
-[Implementation starting point](../../packages/domain/src/agency.ts).
-
-Original recommendation: **Replace**.
+A standing goal keeps one displaced review at a time. Repeated postponement replaces its delayed time, and regular future occurrences continue on the same cadence. This keeps delays from building a second backlog of reviews for the same intention. [Review behavior](../technical/goals-and-intentions/cognition.md#default-reviews-at-adoption)
 
 ## LA069
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Very safe.**
-
-A character's goal structure permits 24 goals in total, sized from eight unfinished goals plus a sixteen-entry history allowance. There is no separately enforced sixteen-finished-goal cutoff: at total capacity, creating a goal removes one terminal goal only if no retained plan or child still references it; otherwise creation refuses.
-
-**Reason / tradeoff:** Store older goal history separately and retrieve it when useful instead of making the active-goal structure the only history store.
-
-[Implementation starting point](../../packages/domain/src/agency.ts).
-
-Original recommendation: **Replace**.
+**No finished-goal eviction quota.** Completed and abandoned aims stay available in bounded Journal pages. Their historical text does not need to enter every decision. Cold residency remains a separate experiment, including re-open and correction behavior.
 
 ## LA070
 
@@ -426,15 +410,7 @@ Input/stored intention text is 1–500 characters. Fulfillment descriptions/reas
 
 ## LA074
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Very safe.**
-
-A character can retain at most 16 unresolved commitments tracked by game rules, such as promises.
-
-**Reason / tradeoff:** Allow more remembered promises while retrieving the ones relevant now; do not make promise capacity depend on a tiny fixed count.
-
-[Implementation starting point](../../packages/domain/src/agency.ts).
-
-Original recommendation: **Replace**.
+**Retired.** The earlier [bundled promise rules](base-world.md#bw04) limited unresolved special records to 16 per character. Ordinary speech and memory now use their existing evidence bounds. Exact immediate offers keep their own limits for transfer.
 
 ## LA075
 
@@ -734,6 +710,8 @@ Reason: overlapping reflection and ordinary decisions exhausted a local provider
 
 ## CG14 — Character authorship and personal evidence
 
+**Personal clock precision in Main · Live qualification open.** The [bundled time estimate](../worlds/base/time.md#named-clock-times) limits what an awake resident learns from their ordinary sense of time. An exact mechanical due time can stay private. Qualify reminder delivery and unrelated response quality at the selected precision under [AG14](../maintainers/agent-agency.md#ag14--personal-intentions-and-remembering-to-act).
+
 **Current authoring requirement and native runtime consolidation — rechecked October 5, 2026 · Restrictiveness: Medium.** Backstory and evolving personality/disposition may influence cognition but must not encode situation-to-action rules, itineraries or permanently asserted transient circumstances. Scenario intentions are explicit setup interventions, not evidence of independent motivation. No new personality taxonomy, numeric meter, lifetime or mandatory paid introspection is selected. [Canonical authorship contract](../projects/compelling-characters-feature-spec.md#character-authorship-and-changing-personality).
 
 **Reason / tradeoff:** Personality supplies reasons without prescribing a successful playthrough; removing a successful conditional clause can reduce demonstrated reliability and requires fresh behavioral qualification. Required action experience shares source-linked memory selection/rendering, while current physiology and executable plans remain separate authorities. Existing prompt/retention/privacy bounds still apply; unlimited memory recall and retention are not implied. Central personal rendering must preserve quotations and acquisition rather than attempting unrestricted pronoun rewriting. [Technical scope and remaining qualification](../projects/compelling-characters-tech-design.md) · [CE01/CE03](../maintainers/character-experience.md).
@@ -746,9 +724,9 @@ Reason: overlapping reflection and ordinary decisions exhausted a local provider
 
 ## CG16 — Outing choices and reconsideration
 
-Renumbered from the outing branch’s CG15 during integration on October 7, 2026; CG15 above owns learned places. The outing limits are unchanged.
+For new work follow [ordinary company and help](../technical/goals-and-intentions/social.md). Preserve personal perspective, meaningful alternatives and admission budgets. Remove paired social gates. The following limits describe the earlier delivered activities (formerly the outing branch’s CG15).
 
-**Current — October 6, 2026 · Restrictiveness: Safe.** The character receives their own exact invitation terms, own distance/progress, known companion identity and current sight/unknown-location distinction. Accept/decline/leave are ordinary native candidates, including during other work. A same-pair pending invitation prevents another invitation route from substituting for a reply. No companion private plan, health, hidden position or unseen arrival enters this context. Actual invitation, arrival, changed company and ending produce one private significant evidence record through existing intake; linked plans retain that same source for required recall; unchanged movement buys no model request. Existing context, shortlist, ambiguity, spending and scheduling bounds remain unchanged. Incoming invitations have no separate per-recipient count cap: current views enumerate the participant’s live invitations, and decision preparation remains subject to existing context limits. Crowded-recipient presentation and complete-server load qualification remain tracked under [PX04 follow-up](../maintainers/parallel-batch-04-expeditions-and-exchange.md#px04--voluntary-shared-outings).
+**Historical scope, October 6, 2026 · Restrictiveness: Safe.** The character receives their own exact invitation terms, own distance/progress, known companion identity and current sight/unknown-location distinction. Accept/decline/leave are ordinary native candidates, including during other work. A same-pair pending invitation prevents another invitation route from substituting for a reply. No companion private plan, health, hidden position or unseen arrival enters this context. Actual invitation, arrival, changed company and ending produce one private significant evidence record through existing intake; linked plans retain that same source for required recall; unchanged movement buys no model request. Existing context, shortlist, ambiguity, spending and scheduling bounds remain unchanged. Incoming invitations have no separate per-recipient count cap: current views enumerate the participant’s live invitations, and decision preparation remains subject to existing context limits. Crowded-recipient presentation and complete-server load qualification remain tracked under [PX04 follow-up](../maintainers/parallel-batch-04-expeditions-and-exchange.md#px04--voluntary-shared-outings).
 
 **Reason / tradeoff:** Social consent needs useful choices and truthful feedback, not a second thinker or forced compliance. A character may defer, continue or pursue a competing need. [PX04 evidence](../verification/voluntary-outings.md) records native and limited live comparisons, including failed/uncertain trials; it is not population reliability or broad psychological qualification. [BW14](base-world.md#bw14--paired-outings) owns the authored social envelope. Expand evidence or supported choices only for a demonstrated missing decision, preserving permission and ordinary reconsideration.
 

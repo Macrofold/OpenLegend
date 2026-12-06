@@ -8,6 +8,7 @@ use crate::host::retained_size::HeapBytes;
 use crate::host::{ByteBudget, ByteReservation};
 use crate::reception::SightBatch;
 use crate::state::{Placement, SurfacePoint};
+use std::borrow::Cow;
 use std::mem::size_of;
 
 pub(crate) struct ReadyPlanStep {
@@ -25,16 +26,7 @@ impl ReadyPlanStep {
         &self.step
     }
     pub(super) fn targets_current(&self, core: &CoreMutation<'_>) -> Result<bool, ExecutionError> {
-        self.command(core)?;
-        let step = core
-            .state
-            .physical
-            .entities
-            .get(&self.actor)
-            .and_then(|entity| entity.actor.as_ref())
-            .and_then(|actor| actor.agency.plan.as_ref())
-            .and_then(|plan| plan.steps.iter().find(|step| step.id == self.step))
-            .ok_or(ExecutionError::Invariant)?;
+        let (_, step) = self.current_step(core)?;
         Ok(super::targets_current(core, &self.actor, step))
     }
     /// Dispatch marks the frontier only after the common command owner has
@@ -44,7 +36,7 @@ impl ReadyPlanStep {
         core: &mut CoreMutation<'_>,
         result: &Outcome,
     ) -> Result<(), ExecutionError> {
-        self.command(core)?;
+        self.current_step(core)?;
         let actor = core
             .state
             .physical
@@ -107,10 +99,10 @@ impl ReadyPlanStep {
         }
         Ok(())
     }
-    pub(crate) fn command<'a>(
+    pub(super) fn current_step<'a>(
         &self,
         core: &'a CoreMutation<'_>,
-    ) -> Result<&'a NativeCommand, ExecutionError> {
+    ) -> Result<(&'a ActorPlan, &'a PlanStep), ExecutionError> {
         let entity = core
             .state
             .physical
@@ -126,12 +118,44 @@ impl ReadyPlanStep {
                 p.id == self.plan && p.revision == self.revision && p.status == PlanStatus::Active
             })
             .ok_or(ExecutionError::Invariant)?;
-        Ok(&plan
+        let step = plan
             .steps
             .iter()
-            .find(|s| s.id == self.step && s.status == StepStatus::Queued)
-            .ok_or(ExecutionError::Invariant)?
-            .command)
+            .find(|step| step.id == self.step && step.status == StepStatus::Queued)
+            .ok_or(ExecutionError::Invariant)?;
+        Ok((plan, step))
+    }
+
+    pub(crate) fn command<'a>(
+        &self,
+        core: &'a CoreMutation<'_>,
+        budget: &ByteBudget,
+    ) -> Result<Option<(Cow<'a, NativeCommand>, Option<ByteReservation>)>, ExecutionError> {
+        let (plan, step) = self.current_step(core)?;
+        let Some(from) = step.item_from_step.as_deref() else {
+            return Ok(Some((Cow::Borrowed(&step.command), None)));
+        };
+        let Some(product) = super::previous_item::select(plan, step, from) else {
+            return Ok(None);
+        };
+        if !core
+            .state
+            .physical
+            .entities
+            .get(&product.item_id)
+            .and_then(|entity| entity.item.as_ref())
+            .is_some_and(|item| item.definition_pin.id == product.definition_id)
+        {
+            return Ok(None);
+        }
+        let (command, storage) = super::previous_item::bind(
+            step.command.kind(),
+            &step.id,
+            &self.actor,
+            &product.item_id,
+            budget,
+        )?;
+        Ok(Some((Cow::Owned(command), Some(storage))))
     }
 }
 pub(crate) enum PlanReadyAnswer {
@@ -215,7 +239,7 @@ impl PlanReadyCursor {
             self.ready
                 .as_ref()
                 .ok_or(ExecutionError::Invariant)?
-                .command(core)?;
+                .current_step(core)?;
             let (target, point) = self.target.take().ok_or(ExecutionError::Invariant)?;
             let names = crate::worlds::InstalledPersonalNameReader::prepare(
                 &core.state.physical,
@@ -280,7 +304,7 @@ impl PlanReadyCursor {
             self.ready
                 .as_ref()
                 .ok_or(ExecutionError::Invariant)?
-                .command(core)?;
+                .current_step(core)?;
             let seen = self
                 .sight
                 .take()
@@ -399,59 +423,119 @@ impl PlanReadyCursor {
                             .capabilities
                             .capability_blocked(Some(entity), "actions")
                             .map_err(|_| ExecutionError::Invariant)?
-                        || plan
-                            .goal_id
-                            .as_ref()
-                            .filter(|id| !id.is_empty())
-                            .is_some_and(|id| {
-                                !actor
-                                    .agency
-                                    .goals
-                                    .iter()
-                                    .any(|g| g.id == *id && g.status == "active")
-                            })
                     {
                         self.phase = Phase::Complete;
                         continue;
                     }
-                    let selected = plan.activity.as_ref().filter(|execution|execution.selected_sequence());
-                    let mut selected_command=None;
-                    let mut selection_refused=false;
-                    if let Some(execution)=selected && !plan.steps.iter().any(|s|s.status==StepStatus::Queued){
-                        use crate::worlds::base_request_forms::work::{self,Gate};
-                        match work::gate(execution,core.state,&self.actor,&self.budget)?{
-                            Gate::Wait=>{self.phase=Phase::Complete;continue;}
-                            Gate::Refused=>selection_refused=true,
-                            Gate::Ready=>{
-                                let (id,_id)=execution.next_step_id(&plan.id,&self.budget)?;
-                                selected_command=work::bind(execution,core.state,&self.actor,&id,&self.budget)?;
-                                selection_refused=selected_command.is_none();
+                    let goals = core
+                        .state
+                        .physical
+                        .entities
+                        .goal_reader(&self.actor)
+                        .ok_or(ExecutionError::MissingActor)?;
+                    let queued = plan
+                        .steps
+                        .iter()
+                        .enumerate()
+                        .find(|(_, step)| step.status == StepStatus::Queued);
+                    if queued.is_none()
+                        && plan
+                            .activity
+                            .as_ref()
+                            .and_then(|execution| execution.reasons.as_ref())
+                            .is_some_and(|reason| !reason.permits(goals, false))
+                    {
+                        self.phase = Phase::Complete;
+                        continue;
+                    }
+                    let missing_output = if let Some(execution) =
+                        plan.activity.as_ref().filter(|_| queued.is_none())
+                    {
+                        execution.pending_output_missing(&core.state.installed)?
+                    } else {
+                        false
+                    };
+                    let selected = plan
+                        .activity
+                        .as_ref()
+                        .filter(|execution| execution.selected_sequence());
+                    let mut selected_command = None;
+                    let mut selection_refused = false;
+                    if let Some(execution) = selected
+                        && queued.is_none()
+                    {
+                        use crate::worlds::base_request_forms::work::{self, Gate};
+                        match work::gate(execution, core.state, &self.actor, &self.budget)? {
+                            Gate::Wait => {
+                                self.phase = Phase::Complete;
+                                continue;
                             }
-                            Gate::Complete=>{
-                                let mut physical=core.physical();
-                                let plan=physical.plan_mut(&self.actor)?.as_mut().ok_or(ExecutionError::Invariant)?;
-                                plan.activity.as_mut().ok_or(ExecutionError::Invariant)?.pending.clear();
-                                plan.status=PlanStatus::Completed;
-                                plan.revision=plan.revision.checked_add(1).ok_or(ExecutionError::Invariant)?;
+                            Gate::Refused => selection_refused = true,
+                            Gate::Ready => {
+                                let (id, _id) = execution.next_step_id(&plan.id, &self.budget)?;
+                                selected_command = work::bind(
+                                    execution,
+                                    core.state,
+                                    &self.actor,
+                                    &id,
+                                    &self.budget,
+                                )?;
+                                selection_refused = selected_command.is_none();
+                            }
+                            Gate::Complete => {
+                                let mut physical = core.physical();
+                                let plan = physical
+                                    .plan_mut(&self.actor)?
+                                    .as_mut()
+                                    .ok_or(ExecutionError::Invariant)?;
+                                plan.activity
+                                    .as_mut()
+                                    .ok_or(ExecutionError::Invariant)?
+                                    .pending
+                                    .clear();
+                                plan.status = PlanStatus::Completed;
+                                plan.revision = plan
+                                    .revision
+                                    .checked_add(1)
+                                    .ok_or(ExecutionError::Invariant)?;
                                 physical.advance_agency_revision(&self.actor)?;
-                                self.phase=Phase::Complete;continue;
+                                self.phase = Phase::Complete;
+                                continue;
                             }
                         }
                     }
-                    if selection_refused || (plan.activity.as_ref().is_some_and(|execution| execution.method_id.is_some()) &&
-                        !plan.activity.as_ref().unwrap().learned_source_current(core.state,&self.actor,&self.budget)?)
+                    if selection_refused
+                        || missing_output
+                        || (plan
+                            .activity
+                            .as_ref()
+                            .is_some_and(|execution| execution.method_id.is_some())
+                            && !plan.activity.as_ref().unwrap().learned_source_current(
+                                core.state,
+                                &self.actor,
+                                &self.budget,
+                            )?)
                     {
                         let refusal = &crate::activity::LEARNED_ACTIVITY_COPY.withdrawn;
                         let installed = core.state.installed.clone();
-                        let importance = installed.ordinary_actions.value().plan.result_importance;
+                        let rules = &installed.ordinary_actions.value().plan;
+                        let importance = rules.result_importance;
+                        let message = if missing_output {
+                            rules.missing_output.message.as_str()
+                        } else {
+                            refusal.message
+                        };
                         let _report = self.budget.reserve(
-                            refusal
-                                .message
+                            message
                                 .len()
                                 .checked_mul(4)
                                 .ok_or(ExecutionError::Capacity)?,
                         )?;
-                        let reason: crate::text::JsText = if selection_refused{crate::worlds::base_request_forms::work::unavailable().message}else{refusal.message.into()};
+                        let reason: crate::text::JsText = if selection_refused {
+                            crate::worlds::base_request_forms::work::unavailable().message
+                        } else {
+                            message.into()
+                        };
                         let evidence = super::memory::append_report(
                             core,
                             &self.actor,
@@ -483,11 +567,11 @@ impl PlanReadyCursor {
                         self.phase = Phase::Complete;
                         continue;
                     }
-                    if !plan.steps.iter().any(|s| s.status == StepStatus::Queued)
+                    if queued.is_none()
                         && let Some(execution) = &plan.activity
                     {
-                        if let Some((command,_guard))=selected_command{
-                            super::activity::append_invoke(core,&self.actor,command)?;
+                        if let Some((command, _guard)) = selected_command {
+                            super::activity::append_invoke(core, &self.actor, command)?;
                             continue;
                         }
                         // Only unfold after the actual ordinary prefix. The
@@ -506,15 +590,19 @@ impl PlanReadyCursor {
                         super::activity::append_invoke(core, &self.actor, command)?;
                         continue;
                     }
-                    let Some((index, next)) = plan
-                        .steps
-                        .iter()
-                        .enumerate()
-                        .find(|(_, s)| s.status == StepStatus::Queued)
-                    else {
+                    let Some((index, next)) = queued else {
                         self.phase = Phase::Complete;
                         continue;
                     };
+                    if next
+                        .reasons
+                        .as_ref()
+                        .is_some_and(|reason| !reason.permits(goals, false))
+                    {
+                        self.phase = Phase::Complete;
+                        continue;
+                    }
+
                     if let Some(watch) = &next.watch {
                         use super::watch::WatchProgress;
                         let progress = watch.progress(core, &self.actor)?;

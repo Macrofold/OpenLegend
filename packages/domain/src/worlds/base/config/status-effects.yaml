@@ -1,6 +1,6 @@
 # Authored default-world status effects. Edit this file, then run pnpm config:generate.
 # Sleep/waking uses generic status-effect operations; no named runtime behavior.
-revision: 5
+revision: 6
 clockOffsetHours: 8
 # Clock hours a request may name as a stopping time ("until dawn"). This world's names and
 # hours; engine code reads them from the saved world. docs/worlds/base/time.md#named-clock-times
@@ -37,7 +37,8 @@ definitions:
         target: $subject
         attribute: wilderness:energy
         operator: lessThan
-        value: 100
+        value: 1
+        unit: fractionOfRange
     automaticActivation:
       all:
         - field:
@@ -71,13 +72,15 @@ definitions:
                     target: $subject
                     attribute: wilderness:energy
                     operator: lessThan
-                    value: 70
+                    value: 0.7
+                    unit: fractionOfRange
     automaticDeactivation:
       compare:
         target: $subject
         attribute: wilderness:energy
         operator: greaterThanOrEqual
-        value: 100
+        value: 1
+        unit: fractionOfRange
     reactivationDelaySeconds: 300
     occupiesAction: true
     interruptOn:
@@ -171,6 +174,12 @@ definitions:
     requires:
       all:
         - *conscious
+        - &noNourishmentProfile
+          field:
+            target: $subject
+            name: nourishmentProfileId
+            operator: equal
+            value: ''
         - field:
             target: $subject
             name: controllerProfileId
@@ -200,6 +209,7 @@ definitions:
     requires:
       all:
         - *conscious
+        - *noNourishmentProfile
         - *hasFood
         - &emptyFood
           compare:

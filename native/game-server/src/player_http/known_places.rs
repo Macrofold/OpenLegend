@@ -37,6 +37,8 @@ struct PlaceEntry<'a, Note: Serialize> {
     time: f64,
     corrected: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    reported_by: Option<&'a JsText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     note: Option<Note>,
 }
 
@@ -167,8 +169,8 @@ async fn preview(
                 authority.current_view(&scope, |_, _| ())?;
                 let through = world.accepted_progress()?.through_cut;
                 let destination =
-                    host.with_current_player_history(world, &selected.evidence, |world| {
-                        selected.destination(world, &scope.scope)
+                    host.with_current_player_history(world, &selected.evidence, |_| {
+                        selected.destination()
                     })?;
                 let Some(destination) = destination else {
                     return Ok(ApplicationStart::Existing(None));
@@ -212,7 +214,7 @@ async fn preview(
                 }
             },
             move |output, budget| {
-                let RuntimeDirectOutput::Preview(value) = output else {
+                let RuntimeDirectOutput::Preview(value, _) = output else {
                     return Err(RuntimeError::application_refused(
                         "Place inspection cannot commit a preview",
                     ));
@@ -276,6 +278,7 @@ async fn read_detail(
                     description,
                     location_label,
                     point,
+                    reported_by,
                     ..
                 } = &witness.exposure
                 else {
@@ -323,6 +326,7 @@ async fn read_detail(
                             description: corrected.as_ref().unwrap_or(description),
                             time: witness.capsule.observed_at,
                             corrected: corrected.is_some(),
+                            reported_by: reported_by.as_ref(),
                             note: None,
                         },
                         move_description: &state.game.view_policy().controls.move_description,
@@ -419,12 +423,10 @@ async fn read_page(
     let world_id = &scope.scope.world_id;
     world
         .disclose_history(&state.authority, &selected, |session, budget| {
-            session.with_player_place_facts(
+            session.with_player_place_notes(
                 &scope.scope.account_id,
                 &scope.scope.actor_id,
-                page.places
-                    .iter()
-                    .map(|place| (place.capsule.place_id.as_str(), None)),
+                page.places.iter().map(|place| place.capsule.place_id.as_str()),
                 |notes| {
                     let bytes = page
                         .references
@@ -439,7 +441,7 @@ async fn read_page(
                         descriptions.push(corrected_description(&reference.correction));
                     }
                     let mut entries = Vec::with_capacity(page.places.len());
-                    for (((witness, reference), facts), correction) in page
+                    for (((witness, reference), note), correction) in page
                         .places
                         .iter()
                         .zip(&page.references)
@@ -451,6 +453,7 @@ async fn read_page(
                             description,
                             location_label,
                             point,
+                            reported_by,
                             ..
                         } = &witness.exposure
                         else {
@@ -466,7 +469,8 @@ async fn read_page(
                             position: point,
                             time: witness.capsule.observed_at,
                             corrected: correction.is_some(),
-                            note: Some(&facts.note),
+                            reported_by: reported_by.as_ref(),
+                            note: Some(note),
                         });
                     }
                     wire::encode(

@@ -127,7 +127,7 @@ try {
       true,
       [],
     );
-    await writeOpeningRecords(seed, initial);
+    await writeOpeningRecords(seed, initial, { constructionScope: 'ordinary' });
     await seed.transaction(async () => {
       await new AuthorityRepository(seed).provision(world.id, {
         issuer: 'https://local.openlegend.invalid',
@@ -237,10 +237,6 @@ try {
             {
               localId: 'queued_follow',
               requiresAccepted: [],
-              talk: null,
-              act: null,
-              think: null,
-              goal: null,
               plan: {
                 mode: 'replace',
                 expectedRevision: 0,
@@ -251,11 +247,6 @@ try {
                   useItemAs: null,
                 })),
               },
-              observe: null,
-              remember: null,
-              note: null,
-              name: null,
-              appraise: null,
             },
           ],
           ...Object.fromEntries(

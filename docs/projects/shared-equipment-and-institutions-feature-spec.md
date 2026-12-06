@@ -4,6 +4,8 @@
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | In progress | The lending and scoped-institution product proposal is prepared; adoption, technical delivery and qualification remain open. | 2026-10-16   |
 
+Apply [property, permission and exchange](../features/goals-and-intentions/property-and-exchange.md) to this proposal. A social loan alone cannot prevent disposal of a reachable item. Any restriction proposed below needs an actual means of enforcement, such as a keeper refusing a service or an effective world rule. Distinguish what the institution recognizes from what a person can attempt.
+
 **Proposal scope and inspected baseline:** comprehensive product and behavior proposal for DG32; adoption, technical design and runtime delivery remain open. Written 2026-10-09 UTC against the inspected `fffdafcf3f7b92d63e1a43e551627cde67708dea` baseline. This document proposes an independently useful first service and separately gated extensions; it does not establish a government, launch an economy or report implemented lending.
 
 ## 1. The shared undertaking: an outing becomes possible

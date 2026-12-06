@@ -32,6 +32,8 @@ export interface Ammunition {
   damageBonus: number;
 }
 export interface ItemDefinition extends Named {
+  /** Optional authored monetary estimate for one item. It is never a trade precondition. */
+  unitValue?: { unit: string; amount: number };
   /** Authored semantic key; clients resolve only their trusted icon catalogue. */
   icon?: string;
   /** The installed gathering capability's shortcut label, independent of its identity. */
@@ -200,8 +202,6 @@ export interface Action {
   nativeLocomotion?: import('./native-response.js').NativeLocomotion;
   /** Exact personal cue receipts for this committed activity, never target authority. */
   attackObservers?: Record<string, import('./combat-encounters.js').AttackObservationReceipt>;
-  cooperation?: import('./cooperation.js').CooperationPurposeBinding;
-  combatHelpId?: string;
   evasion?: import('./evasion.js').EvasionState;
   ranged?: import('./ranged.js').AimState;
   attackExecution?: import('./combat-execution.js').AttackExecutionState;
@@ -310,6 +310,7 @@ export interface ActorComponent {
   pendingDeath?: import('./reincarnation.js').PendingDeath;
   scars?: Record<string, number>;
   conditions?: Record<string, import('./conditions.js').ConditionEpisode>;
+  nourishment?: import('./nourishment.js').NourishmentState;
   /** Committed strike/defense recovery belongs to this body and survives action cancellation. */
   combatReadyAt?: number;
   evasionReadyAt?: number;
@@ -329,6 +330,14 @@ export interface ActorComponent {
   personality?: string;
   backstory?: string;
   initialGoals?: string[];
+  /** Private timed reminders attached to individually retained thoughts. */
+  thoughtReviews?: {
+    memoryId: string;
+    firstAt?: number;
+    everySeconds?: number;
+    observed?: import('./agency.js').ActorGoal['observedCue'];
+    timing?: import('./agency.js').AdoptedGoalTiming;
+  }[];
   agency: import('./agency.js').ActorAgency;
   controller: 'player' | 'npc' | 'native';
   species?: (typeof import('./worlds/base/bodies.js').BASE_SPECIES)[number];
@@ -420,7 +429,6 @@ export interface MemoryRecord {
   manifest?: import('./experience-manifest.js').ExperienceManifest;
   /** Actual native attempt that produced this personal result, not new execution authority. */
   activityId?: string;
-  obligation?: import('./commitments.js').Obligation;
   /** Native attribution survives event-log rotation; never supplied by model proposals. */
   eventType?: string;
   speakerId?: string;
@@ -429,7 +437,7 @@ export interface MemoryRecord {
   actorId: string;
   /** A creator supplied this personal episode without an observed event. */
   creatorAuthored?: true;
-  kind: 'episode' | 'belief' | 'commitment' | 'reflection' | 'impression';
+  kind: 'episode' | 'belief' | 'reflection' | 'impression';
   impression?: import('./remembered-impressions.js').RememberedImpression;
   sourceReceipt?: import('./temporal-evidence.js').TemporalReceiptLocator;
   retention?: import('./remembered-impressions.js').ExperienceRetention;
@@ -440,7 +448,6 @@ export interface MemoryRecord {
   entityIds: string[];
   eventId?: string;
   importance: number;
-  resolved?: boolean;
 }
 export interface KnowledgeRecord {
   recipeId: string;
@@ -542,14 +549,34 @@ export interface WorldState {
   /** Deadline authority is owned by participation, separate from operational presence. */
   exitExposures?: Record<string, number>;
   resourceReservations?: Record<string, import('./resource-claims.js').ResourceReservation>;
-  /** Live exact consent, separate from each participant's ordinary movement plan. */
-  outings?: Record<string, import('./outings.js').Outing>;
-  socialCompacts?: Record<string, import('./social-compacts.js').SocialCompact>;
   /** Pending offers only, bounded per offerer; saved with the world settings record. */
   itemOffers?: Record<string, import('./handover.js').ItemOffer>;
+  /** Revocation references retained independently of remembered terms. */
+  issuedItemOffers?: Record<
+    string,
+    {
+      id: string;
+      actor: string;
+      target: string;
+      revision: number;
+      expiresAt: number;
+    }
+  >;
   knowledgeRevisions?: Record<string, number>;
   /** Private annotations owned by each actor's editable knowledge. */
   mapMarkers?: Record<string, Record<string, import('./cartography.js').MapMarker>>;
+  playerJournal?: Record<
+    string,
+    Record<
+      string,
+      {
+        id: string;
+        revision: number;
+        text: string;
+        remindAt?: number;
+      }
+    >
+  >;
   knowledgePolicy?: import('./knowledge.js').KnowledgePolicy;
   actorKnowledge?: Record<string, import('./knowledge.js').ActorKnowledge>;
   observerIdentities?: Record<
@@ -628,9 +655,6 @@ export interface WorldState {
   nextId: number;
 }
 interface Envelope {
-  /** Exact revocable purpose; trusted callers bind this from current consent. */
-  cooperation?: import('./cooperation.js').CooperationPurposeBinding;
-  combatHelpId?: string;
   /** Trusted caller classification; never accepted from a public command body. */
   humanInitiated?: true;
   /** Selected meaning only; never native effect authority. */
@@ -648,19 +672,20 @@ export interface ExactInventorySource {
 
 export type Command = Envelope &
   (
-    | import('./outings.js').OutingCommand
     | {
         type: 'encounter-preference';
         operation: 'speak' | 'stop';
         binding: import('./combat-encounters.js').EncounterPreferenceBinding;
       }
     | { type: 'practice-shot'; targetId: string; weaponItemId?: string; ammoItemId?: string }
+    | { type: 'monitor'; category: string }
     | {
         type: 'coaching';
         targetId: string;
         attributeId: string;
-        operation: 'request' | 'accept' | 'decline' | 'withdraw' | 'feedback';
+        operation: 'give' | 'receive' | 'withdraw';
         episodeId?: string;
+        practiceAttemptId?: string;
       }
     | ({ type: 'assemble' } & import('./assembly-types.js').AssemblyPhase)
     | ({ type: 'operate-gate' } & import('./boundary-types.js').GateUseIntent)

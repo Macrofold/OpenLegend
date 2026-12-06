@@ -25,7 +25,15 @@ export type ActivityDefinitionScope = Pick<
 /** Request wording reads installed definitions only; choices and execution keep
  * their separate actor/current-world authority. */
 export type ActivityRequestDefinitionScope = ActivityDefinitionScope &
-  Pick<WorldState, 'workBatchPolicy' | 'nativeStrikes' | 'statusEffectPolicy' | 'socialOfferPolicy' | 'itemDefinitions' | 'profile'>;
+  Pick<
+    WorldState,
+    | 'workBatchPolicy'
+    | 'nativeStrikes'
+    | 'statusEffectPolicy'
+    | 'socialOfferPolicy'
+    | 'itemDefinitions'
+    | 'profile'
+  >;
 
 /** Installed trusted support for reusable commands and actor-scoped conditions.
  * Recipe-family installation grants neither of these capabilities.
@@ -73,7 +81,10 @@ export interface ActivityHostDescriptor {
   ) => { value: boolean | undefined; depends: string[]; nextBoundary?: number };
   acceptsTarget?: (world: WorldState, targetId: string) => boolean;
   /** Trusted data projection from this world's installed policy; it grants no executor. */
-  requestDescriptors?: (world: ActivityRequestDefinitionScope, actor?: { world: WorldState; id: string }) => ActivityRequestDescriptor[];
+  requestDescriptors?: (
+    world: ActivityRequestDefinitionScope,
+    actor?: { world: WorldState; id: string },
+  ) => ActivityRequestDescriptor[];
   compileRequest?: (
     world: WorldState,
     actorId: string,
@@ -210,18 +221,6 @@ export type ActivityRequestPresentation = {
   workMode?: string;
 } & (
   | { kind: 'replenish-session' }
-  | { kind: 'outing-invitation'; destination: string }
-  | {
-      kind: 'cooperation-proposal';
-      destination?: string;
-      quarry?: string;
-      method?: string;
-      output?: string;
-      quantity?: string;
-      agreement?: string;
-      offer?: string;
-      opponent?: string;
-    }
   | {
       kind: 'resource-care';
       supply: string;

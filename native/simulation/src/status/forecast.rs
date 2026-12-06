@@ -331,7 +331,7 @@ pub(crate) fn attribute_boundary(
             let Some(definition) = read.attributes.get(attribute) else {
                 continue;
             };
-            let Some((min, max)) = attribute_range(Some(entity), definition) else {
+            let Some((min, max)) = read.span_range(entity, definition)? else {
                 continue;
             };
             let Some(AttributeValue::Number(value)) = read.value(id, attribute)? else {

@@ -853,11 +853,11 @@ export function Mind({
               </Section>
             )}
             <InlineJson
-              title="Memories, experiences and commitments"
+              title="Memories, experiences and intentions"
               value={{
                 records: mind.records,
                 experiences: mind.experiences,
-                commitments: mind.commitments,
+                goals: mind.goals,
               }}
             />
             <InlineJson

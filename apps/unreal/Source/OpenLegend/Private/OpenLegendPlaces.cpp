@@ -1030,6 +1030,8 @@ private:
         AddLine(String(Place, TEXT("label")));
         AddLine(String(Place, TEXT("description")));
         AddLine(String(Place, TEXT("locationLabel")));
+        if (const auto Reporter = String(Place, TEXT("reportedBy")); !Reporter.IsEmpty())
+            AddLine(FText::Format(FText::FromString(TEXT("Reported by {0}")), FText::FromString(Reporter)).ToString());
         AddLine(String(Inspection, TEXT("moveDescription")));
         const auto Movement = Object(Inspection, TEXT("move"));
         const FString Label = String(Movement, TEXT("label"));
@@ -1049,6 +1051,63 @@ private:
                     return FReply::Handled();
                 })];
         }
+        if (const FPlaceReference Reference(Place); Reference.IsUsable() && !Bool(Place, TEXT("corrected")))
+        {
+            Rows->AddSlot().AutoHeight()[
+                SNew(SButton).ButtonStyle(&FMenuStyle::Get().Quiet).TextStyle(&FMenuStyle::Get().Label)
+                .Text(FText::FromString(TEXT("Describe this place")))
+                .Visibility_Lambda([this] { return bDescribing ? EVisibility::Collapsed : EVisibility::Visible; })
+                .IsEnabled_Lambda([this] { return CanDescribe(); })
+                .OnClicked_Lambda([this]
+                {
+                    if (!CanDescribe()) return FReply::Handled();
+                    bDescribing = true;
+                    return DirectionEditor ? FReply::Handled().SetUserFocus(DirectionEditor.ToSharedRef())
+                        : FReply::Handled();
+                })];
+            Rows->AddSlot().AutoHeight().Padding(0, 4)[SNew(SVerticalBox)
+                .Visibility_Lambda([this] { return bDescribing ? EVisibility::Visible : EVisibility::Collapsed; })
+                + SVerticalBox::Slot().AutoHeight()[
+                    SAssignNew(DirectionEditor, SMultiLineEditableTextBox).Style(&FMenuStyle::Get().Field)
+                    .HintText(FText::FromString(TEXT("Directions to this place")))
+                    .AccessibleText(FText::FromString(TEXT("Directions to this place")))
+                    .AutoWrapText(true)]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(STextBlock).Text(FText::FromString(TEXT("Use up to 160 characters. Anyone within earshot can hear you."))).AutoWrapText(true)]
+                + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth()[
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Primary).TextStyle(&FMenuStyle::Get().Label)
+                        .Text(FText::FromString(TEXT("Say directions")))
+                        .IsEnabled_Lambda([this]
+                        {
+                            if (!CanDescribe() || !DirectionEditor) return false;
+                            const auto Words = DirectionEditor->GetText().ToString().TrimStartAndEnd();
+                            return !Words.IsEmpty() && Words.Len() <= 160;
+                        })
+                        .OnClicked_Lambda([this, Reference]
+                        {
+                            if (!CanDescribe() || !DirectionEditor || FPlaceReference(Object(Inspection, TEXT("place"))) != Reference)
+                                return FReply::Handled();
+                            const auto Text = DirectionEditor->GetText().ToString().TrimStartAndEnd();
+                            if (Text.IsEmpty() || Text.Len() > 160) return FReply::Handled();
+                            auto Span = MakeShared<FJsonObject>();
+                            Span->SetNumberField(TEXT("start"), 0);
+                            Span->SetNumberField(TEXT("end"), Text.Len());
+                            auto Command = MakeShared<FJsonObject>();
+                            Command->SetStringField(TEXT("type"), TEXT("say"));
+                            Command->SetStringField(TEXT("text"), Text);
+                            Command->SetObjectField(TEXT("knownPlace"), Reference.Body());
+                            Command->SetObjectField(TEXT("directionsSpan"), Span);
+                            Submit(Command);
+                            bDescribing = false;
+                            DirectionEditor->SetText(FText::GetEmpty());
+                            return FReply::Handled();
+                        })]
+                    + SHorizontalBox::Slot().AutoWidth()[
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Quiet).TextStyle(&FMenuStyle::Get().Label)
+                        .Text(FText::FromString(TEXT("Cancel")))
+                        .OnClicked_Lambda([this] { bDescribing = false; return FReply::Handled(); })]]];
+        }
         BuildNoteEditor(FPlaceReference(Place));
         Rows->AddSlot().AutoHeight()[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Back to places")))
@@ -1060,8 +1119,17 @@ private:
             })];
     }
 
+    bool CanDescribe() const
+    {
+        const auto Current = View();
+        return CanRead() && Key == ReadKey(Current) && CanSubmit && CanSubmit()
+            && !Bool(Object(Current, TEXT("clock")), TEXT("paused"));
+    }
+
     void ClearEditor()
     {
+        bDescribing = false;
+        DirectionEditor.Reset();
         NoteEditor.Reset();
         NoteRevision.Reset();
         NoteBaseText.Reset();
@@ -1269,7 +1337,7 @@ private:
     TFunction<void(TSharedPtr<FJsonObject>)> Submit;
     TSharedPtr<SOpenLegendMap> Map;
     TSharedPtr<SEditableTextBox> Search;
-    TSharedPtr<SMultiLineEditableTextBox> NoteEditor;
+    TSharedPtr<SMultiLineEditableTextBox> NoteEditor, DirectionEditor;
     TSharedPtr<SVerticalBox> Rows;
     TSharedPtr<SMenuReadRegion> ReadRegion;
     TSharedPtr<SScrollBox> Scroll;
@@ -1287,7 +1355,7 @@ private:
     bool bPlacingMarker = false;
     uint64 PageGeneration = 0, ReadSequence = 0, ActiveRead = 0;
     double Started = 0;
-    bool bOpen = false, bReadingPlaces = false, bNoteDirty = false, bStaleDraft = false;
+    bool bOpen = false, bReadingPlaces = false, bNoteDirty = false, bStaleDraft = false, bDescribing = false;
 };
 }
 

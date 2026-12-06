@@ -2,13 +2,54 @@ use super::{DecisionPolicy, OfferedAction, RenderError};
 use openlegend_simulation::{
     encoding::{json_record_len, write_json_record},
     host::{ByteBudget, ByteReservation},
+    runtime::RuntimeNpcRememberedMove,
 };
 use serde_json::{Map, Value};
-use std::io::{self, Write};
+use std::{
+    io::{self, Write},
+    ops::Range,
+};
 
 const SECTION_BREAK: &str = "\n\n";
 const ACTION_BULLET: &str = "- ";
 const ACTION_SEPARATOR: &str = ": ";
+const OBSERVATION_GUIDE: &str = "## Observation references\nUse reference in observe.subjects for the labeled body. Its bodyReference matches Received situation.\n";
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ObservationReference {
+    #[serde(skip)]
+    pub(crate) ordinal: usize,
+    pub(crate) reference: String,
+    pub(crate) body_reference: String,
+    pub(crate) label: String,
+}
+
+/// Fit the selector section once before the native ticket is bound. Account
+/// for its bytes when the caller budgets optional actions and scene detail.
+pub(crate) fn fit_observation_references(
+    references: &mut Vec<ObservationReference>,
+    bytes: usize,
+) -> usize {
+    let frame = SECTION_BREAK.len() + OBSERVATION_GUIDE.len() + 2;
+    let Some(mut remaining) = bytes.checked_sub(frame) else {
+        references.clear();
+        return 0;
+    };
+    let mut kept = false;
+    references.retain(|reference| {
+        let Ok(size) = json_record_len(reference) else {
+            return false;
+        };
+        let Some(after) = remaining.checked_sub(size.saturating_add(usize::from(kept))) else {
+            return false;
+        };
+        remaining = after;
+        kept = true;
+        true
+    });
+    if kept { bytes - remaining } else { 0 }
+}
 
 impl DecisionPolicy {
     /// Fit the optional shortlist without rendering the required context again.
@@ -53,6 +94,7 @@ pub(crate) struct PreparedPrompt {
     custody: ByteReservation,
     limit: usize,
     sections: usize,
+    response_format: Range<usize>,
     error: Option<RenderError>,
 }
 
@@ -63,6 +105,7 @@ impl PreparedPrompt {
             custody: budget.reserve(0).map_err(|_| RenderError::Capacity)?,
             limit,
             sections: 0,
+            response_format: 0..0,
             error: None,
         })
     }
@@ -73,6 +116,50 @@ impl PreparedPrompt {
 
     pub(crate) fn remaining(&self) -> usize {
         self.limit - self.bytes.len()
+    }
+
+    /// Trim the writing instructions after the full prompt has already set
+    /// recall, reference, and scene budgets. The same buffer stays reserved.
+    pub(crate) fn omit_response_format(&mut self) {
+        drop(self.bytes.drain(std::mem::take(&mut self.response_format)));
+    }
+
+    pub(crate) fn append_observation_references(
+        &mut self,
+        references: &[ObservationReference],
+    ) -> Result<(), RenderError> {
+        if !references.is_empty() {
+            self.section()?;
+            self.text(OBSERVATION_GUIDE)?;
+            write_json_record(references, &mut *self).map_err(|_| self.failure())?;
+        }
+        Ok(())
+    }
+
+    /// Show routing the same known walks that its low-cost choice can issue.
+    /// Names remain the character's data. This offers no travel or authority.
+    pub(crate) fn append_remembered_action_hint<'a>(
+        &mut self,
+        options: impl Iterator<Item = &'a str> + Clone,
+    ) -> Result<bool, RenderError> {
+        const GUIDE: &str = "Optional remembered walks available as exact actions for this review. A walk is a reasonable choice only if it serves a current reason. Distances are straight-line estimates.";
+        if options.clone().next().is_none() {
+            return Ok(false);
+        }
+        let bytes = options.clone().try_fold(GUIDE.len() + SECTION_BREAK.len(), |bytes, option| {
+            let length = json_record_len(option).map_err(|_| RenderError::Contract)?;
+            bytes.checked_add(length + 3).ok_or(RenderError::Capacity)
+        })?;
+        if bytes > self.remaining() {
+            return Ok(false);
+        }
+        self.section()?;
+        self.text(GUIDE)?;
+        for option in options {
+            self.text("\n- ")?;
+            write_json_record(option, &mut *self).map_err(|_| self.failure())?;
+        }
+        Ok(true)
     }
 
     pub(crate) fn append_lab_fields(&mut self, fields: &crate::lab::fields::Context) -> Result<(),RenderError> {
@@ -93,33 +180,100 @@ impl PreparedPrompt {
         write_json_record(evidence, &mut *self).map_err(|_| self.failure())
     }
 
+    /// Add a small optional visual sample only after the ordinary prompt fits.
+    /// Reserve the entire addition before writing any of it.
+    pub(crate) fn append_coarse_sight(
+        &mut self,
+        rows: &Value,
+        prompt_limit: Option<usize>,
+    ) -> Result<(), RenderError> {
+        const TITLE: &str = "## Coarse sight\nSample of broad sightings.\n";
+        let bytes = json_record_len(rows).map_err(|_| RenderError::Contract)?
+            .saturating_add(TITLE.len() + SECTION_BREAK.len());
+        let limit = self.limit.min(prompt_limit.unwrap_or(self.limit));
+        if bytes > limit.saturating_sub(self.bytes.len()) {
+            return Ok(());
+        }
+        let end = self.bytes.len() + bytes;
+        if end > self.bytes.capacity() {
+            let previous = self.custody.bytes();
+            if self.custody.resize(end).is_err() {
+                return Ok(());
+            }
+            if self.bytes.try_reserve_exact(bytes).is_err() {
+                let _ = self.custody.resize(previous);
+                return Ok(());
+            }
+        }
+        self.section()?;
+        self.text(TITLE)?;
+        self.json(rows)
+    }
+
+    pub(crate) fn append_trade_baskets(&mut self, menu: &serde_json::Value) -> Result<bool, RenderError> {
+        const GUIDE: &str = "Trade choices from your reachable possessions and goods revealed to you. To review a different two-sided offer, ask a trade-basket question using one listed partner and each selected line number and quantity on both sides, up to maximumLines in total. This only reviews terms. In the final decision choose the returned actionId to propose exactly those terms, or leave the proposal unsent. ";
+        let bytes = openlegend_simulation::encoding::json_record_len(menu).map_err(|_| RenderError::Contract)?;
+        if bytes.saturating_add(GUIDE.len() + 4) > self.remaining() {
+            return Ok(false);
+        }
+        self.section()?;
+        self.text(GUIDE)?;
+        write_json_record(menu, &mut *self).map_err(|_| self.failure())?;
+        Ok(true)
+    }
+
     /// Append the actor's exact saved sighting labels and separate selectors.
     /// The chosen selector never grants a current body or exposes raw coordinates.
     pub(crate) fn append_remembered_places(
         &mut self,
-        places: &[(&str, &openlegend_simulation::text::JsText)],
+        places: &[RuntimeNpcRememberedMove<'_>],
     ) -> Result<bool, RenderError> {
         if places.is_empty() {
             return Ok(false);
         }
-        let bound = places.iter().try_fold(512usize, |bytes, (id, label)| {
-            bytes.checked_add(id.len() + 12)?.checked_add(label.storage_bytes().checked_mul(6)?)
+        let bound = places.iter().try_fold(1024usize, |bytes, choice| {
+            bytes.checked_add(choice.id.len() + 12)?.checked_add(choice.request.storage_bytes().checked_mul(6)?)
         }).ok_or(RenderError::Capacity)?;
         if bound > self.remaining() {
             return Ok(false);
         }
         self.section()?;
-        self.text("Saved places from your own earlier actions. To visit one stored location, copy its exact proposed sentence into description and its selector into rememberedPlaceId. Leave targetEntityId and slots null. The move ends at that old point. Use rememberedPlaceId null for other actions.
+        self.text("Places you remember or were told about. To walk to one, use act.kind proposal, copy the matching sentence into description and its selector into rememberedPlaceId. Leave targetEntityId and slots null. Omit rememberedPlaceId from other actions. If you give directions to one of these places in your own words, use its selector in talk.directions.rememberedPlaceId and copy the exact words that identify the place into talk.directions.passage. Leave directions out of ordinary speech.
 ")?;
-        for (id, name) in places {
+        for choice in places {
             self.text("- ")?;
-            self.text(id)?;
+            self.text(choice.id)?;
             self.text(": ")?;
-            write_json_record(name, &mut *self).map_err(|_| self.failure())?;
+            write_json_record(choice.request, &mut *self).map_err(|_| self.failure())?;
             self.text("
 ")?;
         }
         Ok(true)
+    }
+
+    /// Keep travel estimates optional after existing place and thought selectors.
+    pub(crate) fn append_remembered_walking_times(
+        &mut self,
+        places: &[RuntimeNpcRememberedMove<'_>],
+    ) -> Result<(), RenderError> {
+        const GUIDE: &str = "Straight-line walking times from where I considered these places, at my ordinary pace. The actual route or work already in progress can add time.";
+        let estimates = places.iter().filter_map(|choice| {
+            choice.walking_seconds.map(|seconds| (choice.id, seconds))
+        });
+        let fixed = GUIDE.len() + SECTION_BREAK.len();
+        let bytes = estimates.clone().try_fold(fixed, |bytes, (id, seconds)| {
+            let digits = seconds.checked_ilog10().unwrap_or(0) as usize + 1;
+            bytes.checked_add(id.len() + digits + "\n- : about  game seconds".len())
+        }).ok_or(RenderError::Capacity)?;
+        if bytes == fixed || bytes > self.remaining() {
+            return Ok(());
+        }
+        self.section()?;
+        self.text(GUIDE)?;
+        for (id, seconds) in estimates {
+            write!(self, "\n- {id}: about {seconds} game seconds").map_err(|_| self.failure())?;
+        }
+        Ok(())
     }
 
     /// Only entries actually written to the request enter its response schema.
@@ -315,15 +469,15 @@ pub(super) fn render(
     if enabled("speech") == Some(false) {
         text!("speechUnavailable");
     }
-    section!("commitments");
-    out.list(field("commitments"), none)?;
     out.text("\n")?;
     out.text(&policy.activity_coverage)?;
     section!("trigger");
     out.text(required("stimulus")?)?;
     section!("triggerFacts");
     out.json(field("triggerFacts"))?;
-    text!("triggerEvidence");
+    if field("triggerFacts").get("speaker").is_some() {
+        text!("triggerEvidence");
+    }
     section!("task");
     if field("triggerFacts")["observerRelationship"] == "addressed_speech" {
         text!("addressedTask");
@@ -451,6 +605,7 @@ pub(super) fn render(
         }
         text!("unlistedActions");
     }
+    let format_start = out.bytes.len();
     section!("responseFormat");
     if query {
         text!("queryMode");
@@ -483,6 +638,7 @@ pub(super) fn render(
     text!("speechExampleLabel");
     out.text(envelope)?;
     text!("speechExample");
+    out.response_format = format_start..out.bytes.len();
     section!("references");
     out.list(field("references"), none)?;
     Ok(out)
@@ -495,6 +651,36 @@ fn emit_intentions(
     policy: &DecisionPolicy,
     agency: &Value,
 ) -> Result<(), RenderError> {
+    let mut has_review = false;
+    for (field, heading, subject, reference_label) in [
+        ("reviewingGoals", "goalReview", "objective", " | Goal reference "),
+        ("reviewingThoughts", "thoughtReview", "text", " | Thought reference "),
+    ] {
+        for review in agency[field].as_array().into_iter().flatten() {
+            has_review = true;
+            out.text(policy.text(heading)?)?;
+            out.text(review[subject].as_str().ok_or(RenderError::Contract)?)?;
+            if review["id"].is_string() {
+                out.text(reference_label)?;
+                out.json(&review["id"])?;
+            }
+            for (key, label) in [
+                ("recordedAt", "reviewRecordedAt"),
+                ("intendedTime", "reviewIntendedTime"),
+                ("reviewDueAt", "reviewDueAt"),
+                ("noticedAt", "reviewNoticedAt"),
+            ] {
+                if let Some(at) = review.get(key).filter(|at| !at.is_null()) {
+                    out.text(policy.text(label)?)?;
+                    out.json(at)?;
+                }
+            }
+            out.text("\n")?;
+        }
+    }
+    if has_review {
+        out.text(policy.text("reviewTimeGuidance")?)?;
+    }
     let goals = agency["goals"]
         .as_array()
         .map(Vec::as_slice)
@@ -503,9 +689,25 @@ fn emit_intentions(
         out.text(goal["status"].as_str().ok_or(RenderError::Contract)?)?;
         out.text(policy.text("goal")?)?;
         out.text(goal["objective"].as_str().ok_or(RenderError::Contract)?)?;
+        if goal["intendedTimePassed"].as_bool() == Some(true) {
+            out.text(policy.text("goalTargetPassed")?)?;
+        }
         out.text("\n")?;
     }
-    out.text(agency["plan"].as_str().unwrap_or(policy.text("noPlan")?))?;
+    if let Some(other_work) = agency["blockedPlanHasOtherWork"].as_bool() {
+        let description = if other_work {
+            "blockedPlanWithOtherWork"
+        } else {
+            "blockedStep"
+        };
+        out.text(policy.text(description)?)?;
+        if let Some(remaining) = agency["plan"].as_str().filter(|value| !value.is_empty()) {
+            out.text("\n")?;
+            out.text(remaining)?;
+        }
+    } else {
+        out.text(agency["plan"].as_str().unwrap_or(policy.text("noPlan")?))?;
+    }
     for field in ["paused", "outcomeCoverage"] {
         if let Some(value) = agency[field].as_str() {
             out.text("\n")?;
@@ -524,7 +726,7 @@ fn emit_intentions(
                 out.text(",")?;
             }
             out.text("{")?;
-            for (index, selected) in ["id", "revision", "objective"]
+            for (index, selected) in ["id", "revision", "objective", "details", "intendedTime", "reviewAt", "reviewEverySeconds", "deferredReviewAt"]
                 .into_iter()
                 .filter(|key| goal.get(key).is_some())
                 .enumerate()
@@ -541,6 +743,14 @@ fn emit_intentions(
         }
         out.text("]")?;
     }
+    for field in ["conditionCues", "visitCues", "activityResultCues"] {
+        if agency[field].as_array().is_some_and(|cues| !cues.is_empty()) {
+            out.text("\n")?;
+            out.text(policy.text(field)?)?;
+            out.json(&agency[field])?;
+        }
+    }
+
     if let Some(attempts) = agency["attempts"].as_array() {
         for attempt in attempts {
             out.text("\n")?;

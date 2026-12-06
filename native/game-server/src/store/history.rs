@@ -96,6 +96,7 @@ impl<'a> OrdinaryProjection<'a> {
     /// personal edits and erasures still have their own projection owner.
     pub fn validate_candidate(
         store: &Store,
+        product: &openlegend_simulation::runtime::RuntimePreparedProducts<'_>,
         changes: &ChangedRows,
         history: &RuntimeHistory,
     ) -> StoreResult<Option<Arc<PreparedMemoryWrites>>> {
@@ -113,7 +114,7 @@ impl<'a> OrdinaryProjection<'a> {
         {
             store.story_policy(history)?;
         }
-        store.prepare_memory_writes(changes, history)
+        store.prepare_memory_writes(product, changes, history)
     }
 }
 

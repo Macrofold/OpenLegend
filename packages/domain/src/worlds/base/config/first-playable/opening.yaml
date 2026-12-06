@@ -113,7 +113,7 @@ content:
   repairStock:
     id: watchpost-repair-stock
     name: Watchpost repair stock
-    description: Exposed repair supplies declared as Kest's possessions. The separate ground lots retain ordinary physical access, permission and transfer rules.
+    description: A patch of ground set aside for watchpost repairs.
     position: { x: 103, z: 29 }
     ownerRole: kest
     lots:

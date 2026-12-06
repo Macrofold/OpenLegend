@@ -115,7 +115,7 @@ pub(super) fn prepare(
         .chain((0..input.rows.len()).filter(|index| Some(*index) != input.trigger));
     for index in selected.take(cause_count) {
         let (ordinal, entry) = input.rows[index];
-        let inventory = input.sources.ok_or(CallFailure::Invalid)?.ordinal;
+        let inventory = input.sources.ok_or(CallFailure::Invalid)?.ordinal();
         let (coverage, subjects) = input
             .original
             .appraisal_cause(inventory, ordinal)

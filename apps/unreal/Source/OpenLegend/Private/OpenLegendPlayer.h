@@ -105,8 +105,33 @@ private:
     bool bPickingBuildSite = false;
     TSharedRef<SWidget> BuildConstructionPanel();
     void ReadBuildChoices();
+    bool BuildOwnsCurrentView() const;
     bool BuildReadIsCurrent(uint64 Request) const;
     void ReviewBuildSite(const FVector& Position, const FString& Support);
+    struct FBoundaryBuildDraft
+    {
+        FString Owner, Root, Operation, Status, FocusChoice;
+        OpenLegend::TWireStringMap<FString> Selections;
+        OpenLegend::FObject Catalogue, Site;
+        TSharedPtr<FJsonObject> Reviewed;
+        FString ReadKey;
+        int32 Orientation = 0;
+        uint64 Read = 0, Review = 0;
+        bool bReading = false, bReviewing = false, bPickingSite = false;
+        bool bOpen = false, bCatalogueCurrent = false, bChooseMaterials = false;
+    };
+    FBoundaryBuildDraft BoundaryBuild;
+    TSharedPtr<SVerticalBox> BoundaryBuildChoices;
+    UPROPERTY(Transient)
+    TObjectPtr<ULineBatchComponent> BoundaryBuildOutline;
+    void ReadBoundaryBuildChoices();
+    void UpdateBoundaryBuildView(const OpenLegend::FObject& View);
+    void ClearBoundaryBuildReview();
+    void ClearBoundaryBuildPresentation();
+    void RenderBoundaryBuild();
+    bool ReviewBoundaryBuildSite(const FVector& Position, const FString& Support);
+    void ReviewBoundaryBuild(TSharedPtr<FJsonObject> Plan);
+    void ShowBoundaryBuildOutline(const OpenLegend::FObject& Result, bool bAccepted);
     TSharedPtr<SVerticalBox> Choices;
     bool bChoosingContact = false;
     struct FVisibleContact
@@ -222,6 +247,14 @@ private:
     double PendingNoticeAt = 0;
     bool ShowsPendingNotice() const;
     bool bCheckedReceipt = false;
+    struct FCommandReceipt
+    {
+        TSharedPtr<FJsonObject> Body;
+        FOpenLegendReceiptHandle Handle;
+        FString Owner, Timeline;
+        bool bBusy = false, bSubmitting = false, bAccepted = false;
+    };
+    FCommandReceipt StopReceipt, TradeReceipt, TradeEndingReceipt, JournalReceipt;
     bool bReply = false;
     bool bMaySpeak = false;
     bool bUnaddressedSpeechDraft = false;
@@ -307,11 +340,13 @@ private:
     void BrowseActions();
     static FCatalogueKey ReadCatalogueKey(const OpenLegend::FObject& View);
     bool CatalogueIsCurrent(const OpenLegend::FObject& View);
+    void InvalidateOfferCatalogue();
     bool OffersAreCurrent(uint64 Generation);
-    void OpenOffers(const FString& Contact);
-    void OpenTrade(const FString& Contact);
+    void OpenOffers(const FString& Contact, bool bFocusSearch = false);
+    void OpenTrade(const FString& Contact, OpenLegend::FObject InventorySource = {});
+    bool IsTradeOpen() const;
     /** Requests and displays the scoped options for the current selection. The caller owns the selection lifetime. */
-    void RequestOffers(TSharedPtr<FJsonObject> Context);
+    void RequestOffers(TSharedPtr<FJsonObject> Context, bool bFocusSearch = false);
     void ShowOfferMessage(const FString& Message);
     bool CanSubmitCommand() const;
     bool SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId = {});
@@ -344,6 +379,16 @@ private:
     /** Sends an admitted write. Its completion belongs only to the exact retained lookup. */
     bool SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJsonObject> Body);
     bool ReceiptOwnerMatches(const OpenLegend::FObject& View) const;
+    FCommandReceipt& CommandReceipt(EOpenLegendReceiptGroup Group);
+    const FCommandReceipt& CommandReceipt(EOpenLegendReceiptGroup Group) const;
+    bool CanSendReceiptCommand(EOpenLegendReceiptGroup Group) const;
+    bool CanCheckReceipt(EOpenLegendReceiptGroup Group) const;
+    bool SendReceiptCommand(EOpenLegendReceiptGroup Group, TSharedPtr<FJsonObject> Command, const FString& Id);
+    bool ReceiptOwnerMatches(const FCommandReceipt& Pending, const OpenLegend::FObject& View) const;
+    void RestoreCommandReceipts(const OpenLegend::FObject& View);
+    void CheckReceipt(EOpenLegendReceiptGroup Group);
+    void FinishReceiptCommand(EOpenLegendReceiptGroup Group, int32 Status, const OpenLegend::FObject& Result, bool bLookup);
+    OpenLegend::FObject StopChoice() const;
     bool ExpireReceipt();
     void FinishReceipt();
     void FinishRequest(int32 Status, const OpenLegend::FObject& Result);

@@ -81,6 +81,24 @@
   flex: 1;
   min-block-size: 0;
 }
+.ol-plans,
+.ol-plan-card {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ol-plan-card {
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--line);
+}
+.ol-plan-card p {
+  margin: 0;
+}
+.ol-plan-card textarea,
+.ol-plan-card select {
+  max-inline-size: 100%;
+}
 @container (max-width: 720px) {
   .ol-root .ol-journal {
     grid-template-columns: minmax(0, 1fr);

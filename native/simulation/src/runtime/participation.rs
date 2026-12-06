@@ -198,6 +198,7 @@ impl NativeWorldSession {
         previous: String,
         target: String,
         attempt: String,
+        can_play: bool,
     ) -> Result<CandidateKey, RuntimeError> {
         use crate::participation::{
             AssignmentDeparture, ParticipationOperation, ParticipationRequest,
@@ -225,9 +226,9 @@ impl NativeWorldSession {
                 },
             }
         };
-        let _attempt = self.budget.reserve(attempt.len())?;
-        let from = request(previous, attempt.clone(), AssignmentDeparture::RebindFrom);
-        let to = request(target, attempt, AssignmentDeparture::RebindTo(account));
+        let _copy = self.budget.reserve(attempt.len() + account.len())?;
+        let from = request(previous, attempt.clone(), AssignmentDeparture::RebindFrom(account.clone()));
+        let to = request(target, attempt, AssignmentDeparture::RebindTo { account, can_play });
         self.session
             .begin_participation_sequence(from, Some(to))
             .map_err(failure)

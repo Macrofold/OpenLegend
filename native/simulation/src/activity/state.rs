@@ -2,7 +2,7 @@
 //! references. Completed history remains independent of personal result access.
 
 use super::*;
-use crate::commands::{ActivityOutput, CooperationBinding, NativeCommand, Outcome};
+use crate::commands::{ActivityOutput, NativeCommand, Outcome};
 use crate::experience::EmptyChildOwner;
 use crate::identity::MAX_SAFE_INTEGER;
 use crate::records::{InstalledRow, OwnerCoverage};
@@ -186,13 +186,13 @@ pub(crate) struct ActivityOccurrence {
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub(crate) attack_execution: Option<Box<crate::attack_execution::AttackExecutionEvidence>>,
+    pub(crate) monitor_sighting: Option<Box<crate::plans::visual_monitor::MonitorSighting>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
-    pub cooperation: Option<CooperationBinding>,
+    pub(crate) attack_execution: Option<Box<crate::attack_execution::AttackExecutionEvidence>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -286,6 +286,14 @@ impl ActivityOccurrence {
         limits: &ActivityLimits,
         display: &ActivityDisplayLimits,
     ) -> Result<(), ActivityError> {
+        if self.monitor_sighting.as_ref().is_some_and(|sighting| {
+            !matches!(self.command, NativeCommand::Monitor { .. })
+                || self.status != ActivityStatus::Completed
+                || !self.outcome.as_ref().is_some_and(|outcome| outcome.ok)
+                || !sighting.valid_for(actor_id, self.at, self.ended_at)
+        }) {
+            return Err(ActivityError::InvalidStructure);
+        }
         let committed_stock = match &self.command {
             NativeCommand::TransferStock { request, .. } if self.status == ActivityStatus::Completed
                 && self.outcome.as_ref().is_some_and(|outcome|outcome.ok) => Some(request),
@@ -336,12 +344,6 @@ impl ActivityOccurrence {
             || self.evidence_ids.len() as u64 > limits.links
             || self.evidence_ids.iter().any(|id| !is_safe_record_id(id))
             || self.command.envelope().human_initiated.is_some()
-            || self.command.envelope().combat_help_id.is_some()
-            || self.command.envelope().cooperation.is_some()
-            || self
-                .cooperation
-                .as_ref()
-                .is_some_and(|binding| !is_safe_record_id(&binding.id) || binding.revision == 0)
         {
             return Err(ActivityError::InvalidStructure);
         }

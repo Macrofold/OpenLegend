@@ -1,8 +1,10 @@
 //! Installed structures and the claims tying individual materials to them.
 //! Placement owns each attachment's position. The structure records its use.
 mod boundary;
+pub mod construction;
 pub(crate) mod family;
 pub mod gate;
+pub mod impact;
 pub(crate) mod geometry;
 mod membership;
 pub(crate) mod observed;
@@ -11,10 +13,10 @@ mod solids;
 
 use crate::host::retained_size::{HeapBytes, heap_record, heap_sum};
 use crate::values::{DefinitionPin, deserialize_present_option, deserialize_safe_integer};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MaterialClaim {
     pub root_id: String,
@@ -22,7 +24,7 @@ pub struct MaterialClaim {
 }
 heap_record!(MaterialClaim { root_id, family });
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Edit {
     pub actor_id: String,
@@ -33,7 +35,7 @@ heap_record!(Edit {
     invocation_id
 });
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Retirement {
     pub at: f64,
@@ -41,7 +43,7 @@ pub struct Retirement {
 }
 heap_record!(Retirement { cause });
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "implementation",
     rename_all_fields = "camelCase",
@@ -82,6 +84,8 @@ pub enum Assembly {
         joints: IndexMap<String, BoundaryJoint>,
         sections: IndexMap<String, Section>,
         gates: IndexMap<String, Gate>,
+        #[serde(default, skip_serializing_if = "IndexSet::is_empty")]
+        lowered_ids: IndexSet<String>,
         #[serde(
             default,
             deserialize_with = "deserialize_present_option",
@@ -125,6 +129,7 @@ impl HeapBytes for Assembly {
                 joints,
                 sections,
                 gates,
+                lowered_ids,
                 active_edit,
                 retired,
                 ..
@@ -135,13 +140,14 @@ impl HeapBytes for Assembly {
                 joints.heap_bytes()?,
                 sections.heap_bytes()?,
                 gates.heap_bytes()?,
+                lowered_ids.heap_bytes()?,
                 active_edit.heap_bytes()?,
                 retired.heap_bytes()?,
             ]),
         }
     }
 }
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ShelterPart {
     pub item_id: String,
@@ -159,7 +165,7 @@ pub enum ShelterRole {
     Binding,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ShelterJoint {
     pub id: String,
@@ -175,7 +181,7 @@ heap_record!(ShelterJoint {
     binding_id
 });
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BoundaryPart {
     pub item_id: String,
@@ -196,7 +202,7 @@ pub enum BoundaryRole {
     Binding,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BoundaryJoint {
     pub id: String,
@@ -220,7 +226,7 @@ pub enum JointKind {
     LeafHanger,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Section {
     Panel(Panel),
@@ -236,7 +242,7 @@ impl HeapBytes for Section {
     }
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Panel {
     pub id: String,
@@ -252,7 +258,7 @@ heap_record!(Panel {
     panel_id,
     binding_ids
 });
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GateSection {
     pub id: String,
@@ -266,7 +272,7 @@ heap_record!(GateSection {
     to_post_id,
     gate_id
 });
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Gate {
     pub section_id: String,

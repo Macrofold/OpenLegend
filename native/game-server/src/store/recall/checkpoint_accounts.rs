@@ -3,8 +3,12 @@
 
 use super::recovery::Records;
 use super::*;
-use openlegend_simulation::experience::{AwarenessRetentionClass, PersonalSourceRef};
-use openlegend_simulation::reception::{ObservationContribution, SourceRevision};
+use openlegend_simulation::experience::{
+    AwarenessRetentionClass, PersonalSourceRef, personal_fact_alias,
+};
+use openlegend_simulation::reception::{
+    EvidenceFamily, ObservationContribution, ObservationFactKey, SourceRevision,
+};
 use openlegend_simulation::runtime::RuntimeRecallDecoder;
 use openlegend_simulation::text::JsText;
 use serde::Deserialize;
@@ -89,12 +93,13 @@ struct Body {
     at: Option<f64>,
     to: Option<f64>,
     event_id: Option<String>,
+    activity_id: Option<String>,
+    activity_observation: Option<ObservationFactKey>,
     kind: Option<String>,
     source: Option<String>,
     event_type: Option<String>,
     importance: f64,
     sequence: Option<u64>,
-    resolved: Option<bool>,
     summary: Option<JsText>,
     text: Option<JsText>,
     literal_references: Option<openlegend_simulation::experience::LiteralReferences>,
@@ -104,27 +109,9 @@ struct Body {
     sources: Vec<PersonalSourceRef>,
     manifest: Option<Manifest>,
     impression: Option<Impression>,
-    obligation: Option<Box<RawValue>>,
     evidence: Option<OriginalObservations>,
     #[serde(flatten)]
     observations: OriginalObservations,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Obligation {
-    evidence_id: String,
-    status: ObligationStatus,
-    revision: u64,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum ObligationStatus {
-    Active,
-    Overdue,
-    Fulfilled,
-    Cancelled,
 }
 
 pub(super) struct Placement {
@@ -401,9 +388,8 @@ pub(super) fn compile_placement(
     compile_account(world, kind, image, data, Some(decoder))
 }
 
-/// Native interpretations, commitments and quoted thoughts carry no
-/// additional observations or recognition. Prepare their exact dependencies
-/// with the same compiler that rebuilds the indexes after a restore.
+/// Native results and interpretations write dependencies through the same
+/// compiler that rebuilds the indexes after a restore.
 pub(super) fn compile_memory_write(
     world: &str,
     image: AccountImage<'_>,
@@ -413,33 +399,14 @@ pub(super) fn compile_memory_write(
         serde_json::from_str(image.payload).map_err(|_| StoreError::DerivedProjectionRequired)?;
     let supported = match kind {
         "episode" => {
-            data.literal_references
-                .as_ref()
-                .is_some_and(|references| references.source_references().next().is_some())
+            (data.activity_observation.is_some()
+                || data.literal_references
+                    .as_ref()
+                    .is_some_and(|references| references.source_references().next().is_some()))
                 && data.impression.is_none()
-                && data.obligation.is_none()
         }
         "impression" => {
-            data.source.as_deref() == Some("inferred")
-                && data.impression.is_some()
-                && data.obligation.is_none()
-        }
-        "commitment" => {
-            data.source.as_deref() == Some("observed")
-                && data.impression.is_none()
-                && data
-                    .obligation
-                    .as_ref()
-                    .and_then(|value| serde_json::from_str::<Obligation>(value.get()).ok())
-                    .is_some_and(|obligation| {
-                        obligation.revision > 0
-                            && data.event_id.as_deref() == Some(obligation.evidence_id.as_str())
-                            && data.resolved
-                                == Some(matches!(
-                                    obligation.status,
-                                    ObligationStatus::Fulfilled | ObligationStatus::Cancelled
-                                ))
-                    })
+            data.source.as_deref() == Some("inferred") && data.impression.is_some()
         }
         _ => false,
     };
@@ -487,9 +454,7 @@ fn compile_account(
         event_type: data.event_type.as_deref(),
         at: (if summary { data.to } else { data.at }).ok_or(StoreError::InvalidRecord)?,
         importance: data.importance,
-        required: i64::from(
-            data.kind.as_deref() == Some("commitment") && !data.resolved.unwrap_or(false),
-        ),
+        required: 0,
         sequence: sql_ordinal(data.sequence.unwrap_or(0))?,
         search_text: (if summary {
             data.text.as_ref()
@@ -520,6 +485,20 @@ fn compile_account(
         exact: Vec::new(),
         learning: Vec::new(),
     };
+    if let Some(fact) = &data.activity_observation {
+        if kind != PersonalSourceKind::Memory
+            || data.kind.as_deref() != Some("episode")
+            || data.source.as_deref() != Some("internal")
+            || data.activity_id.as_deref().is_none_or(str::is_empty)
+            || fact.source.family != EvidenceFamily::NativeExposure
+            || fact.source.validate().is_err()
+        {
+            return Err(StoreError::InvalidRecord);
+        }
+        let alias = personal_fact_alias(&fact.source.id, fact.ordinal)
+            .map_err(|_| StoreError::InvalidRecord)?;
+        builder.native(&fact.source, "activity-observation", Some(fact.ordinal), &[alias])?;
+    }
     let mut manifest_observations = Vec::new();
     if let Some(references) = &data.literal_references {
         let mut seen = HashSet::new();

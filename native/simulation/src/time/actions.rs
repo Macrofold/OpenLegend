@@ -16,8 +16,13 @@ pub(super) fn advances_ground(action: &Action) -> bool {
 use indexmap::IndexMap;
 use std::mem::size_of;
 
+pub(crate) struct CapturedWork {
+    pub id: String,
+    pub rate: f64,
+}
+
 pub(crate) struct SliceActions {
-    pub working: IndexMap<EntityHandle, String>,
+    pub working: IndexMap<EntityHandle, CapturedWork>,
     pub approaching: Vec<EntityHandle>,
     pub(in crate::time) aims: Option<Box<super::movement::AimTracks>>,
     _reservation: ByteReservation,
@@ -33,7 +38,7 @@ impl SliceActions {
         let mut reservation = budget.reserve(
             heap_sum([
                 size_of::<Self>(),
-                map_storage::<EntityHandle, String>(count).ok_or(ExecutionError::Capacity)?,
+                map_storage::<EntityHandle, CapturedWork>(count).ok_or(ExecutionError::Capacity)?,
                 count
                     .checked_mul(size_of::<EntityHandle>())
                     .ok_or(ExecutionError::Capacity)?,
@@ -72,13 +77,13 @@ impl SliceActions {
                 .capability_blocked(Some(entity), "locomotion")?;
             if action.follow.is_none()
                 && !action.holds_ready_aim()
-                && (!action.is_coaching() || action.coaching_episode_id.as_ref().and_then(|id|core.state.physical.coaching.records.get(id)).is_some_and(|e|e.started_at.is_some() || e.settlement.is_some()))
+                && !core.state.physical.coaching.action_waits_for_feedback(action)
                 && (action.stage == "working" || action.awaiting_moving_contact())
                 && (!restricted
                     || action.kind == "status-effect"
                     || action.is_natural_contact()
                     || action.is_manufacturing()
-                    || action.is_guard() || action.is_coaching())
+                    || action.is_guard() || action.is_coaching() || action.is_visual_monitor())
             {
                 reservation.resize(
                     reservation
@@ -86,7 +91,14 @@ impl SliceActions {
                         .checked_add(action.id.len())
                         .ok_or(ExecutionError::Capacity)?,
                 )?;
-                working.insert(*handle, action.id.clone());
+                working.insert(*handle, CapturedWork {
+                    id: action.id.clone(),
+                    rate: if action.is_visual_monitor() {
+                        1.0
+                    } else {
+                        crate::movement::work_rate::work_rate(core.state, entity, &action.kind)?
+                    },
+                });
             }
             if (!restricted || action.is_evading()) && advances_ground(action) {
                 approaching.push(*handle);

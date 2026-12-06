@@ -135,6 +135,8 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                 Capability::Play,
                 false,
                 |scope, controls| -> Result<_, RuntimeError> {
+                    let mut impact = None;
+                    let rendered = (|| {
                     let budget = game.host.budget();
                     let _workspace = budget.reserve(2048)?;
                     let structures = session.structure_scene()?;
@@ -266,9 +268,17 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                         RuntimeError::application_refused("missing selected menu target")
                     })?;
                     if structures.is_some()
-                        && let Some(menu) = gate::render(session, scope, &tokens, selected, controls, budget)?
+                        && let Some(menu) = gate::render(session, scope, &tokens, selected, controls, None,
+                            |queries| spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                                .map_err(RuntimeError::application_refused), budget)?
                     {
-                        return Ok(Some(menu));
+                        return Ok(match menu {
+                            gate::StructureMenu::Ready(bytes) => Some(bytes),
+                            gate::StructureMenu::NeedImpactAuthority(root, custody) => {
+                                impact = Some((root, custody));
+                                None
+                            }
+                        });
                     }
                     let offered = with_selected_resource(
                         session, scope, &references, selected,
@@ -298,13 +308,45 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                             .map_err(RuntimeError::application_refused),
                         |menu| preparation::render(menu, controls, None, budget),
                     )
+                    })();
+                    rendered.map(|menu| (menu, impact))
                 },
             ))
         })
         .await;
     match resource {
-        Ok(Ok(Ok(Some(bytes)))) => return json_response(StatusCode::OK, bytes),
-        Ok(Ok(Ok(None))) => {}
+        Ok(Ok(Ok((Some(bytes), _)))) => return json_response(StatusCode::OK, bytes),
+        Ok(Ok(Ok((None, Some((root, _custody)))))) => {
+            let grants = match state.game.store.gate_authority(state.game.world_id(), &root).await {
+                Ok(grants) => grants,
+                Err(error) => return failed(error.into()),
+            };
+            let game = state.game.clone();
+            let tokens = state.references.clone();
+            let permit = state.authority.clone();
+            let scoped = access.clone();
+            let contact = linked.clone();
+            match state.game.world.capture(move |session| Ok(permit.current(
+                &scoped, Capability::Play, false, |scope, controls| -> Result<_, RuntimeError> {
+                    let budget = game.host.budget();
+                    let structures = session.structure_scene()?;
+                    let spatial = game.spatial.current(structures.as_ref(), budget)
+                        .map_err(RuntimeError::application_refused)?;
+                    let selected = contact.as_deref().ok_or_else(||
+                        RuntimeError::application_refused("Missing selected boundary."))?;
+                    gate::render(session, scope, &tokens, selected, controls, Some(grants),
+                        |queries| spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                            .map_err(RuntimeError::application_refused), budget)
+                },
+            ))).await {
+                Ok(Ok(Ok(Some(gate::StructureMenu::Ready(bytes))))) => return json_response(StatusCode::OK, bytes),
+                Ok(Ok(Ok(_))) => {}
+                Ok(Ok(Err(error))) => return failed(error.into()),
+                Ok(Err(error)) => return access_failure(error),
+                Err(error) => return failed(error),
+            }
+        }
+        Ok(Ok(Ok((None, None)))) => {}
         Ok(Ok(Err(error))) => return failed(error.into()),
         Ok(Err(error)) => return access_failure(error),
         Err(error) => return failed(error),
@@ -467,6 +509,7 @@ static GATHER: LazyLock<GatherMenuCopy> = LazyLock::new(|| {
     ))
     .expect("authored gathering menu")
 });
+const GATHER_ACTION_PREFIX: &str = "gather-";
 
 #[derive(Serialize)]
 #[serde(transparent)]
@@ -484,7 +527,7 @@ fn gathering(
     budget: &ByteBudget,
 ) -> Result<Bytes, RuntimeError> {
     let action = gather_choice(selected, offer, controlling, budget)?;
-    let reference = gathering_reference(references, offer, &action)?;
+    let reference = gathering_reference(references, offer)?;
     resource_menu_selection(
         offer.sequence,
         std::slice::from_ref(&action),
@@ -498,16 +541,11 @@ fn gathering(
     )
 }
 
-fn gather_choice(
-    selected: &str,
-    offer: &RuntimeGatherOffer<'_>,
-    controlling: bool,
-    budget: &ByteBudget,
-) -> Result<GatherAction, RuntimeError> {
+fn gather_unavailable(offer: &RuntimeGatherOffer<'_>, controlling: bool) -> Option<&'static JsText> {
     static TAKE_CONTROL_TEXT: LazyLock<JsText> = LazyLock::new(|| JsText::from(TAKE_CONTROL));
     static RESUME_WORLD_TEXT: LazyLock<JsText> = LazyLock::new(|| JsText::from(RESUME_WORLD));
     static UNAVAILABLE: LazyLock<JsText> = LazyLock::new(|| JsText::from("Your character cannot do that now."));
-    let reason = if !controlling {
+    if !controlling {
         Some(&*TAKE_CONTROL_TEXT)
     } else if offer.paused {
         Some(&*RESUME_WORLD_TEXT)
@@ -515,7 +553,16 @@ fn gather_choice(
         Some(&*UNAVAILABLE)
     } else {
         (offer.quantity == 0).then_some(&GATHER.menu_empty)
-    };
+    }
+}
+
+fn gather_choice(
+    selected: &str,
+    offer: &RuntimeGatherOffer<'_>,
+    controlling: bool,
+    budget: &ByteBudget,
+) -> Result<GatherAction, RuntimeError> {
+    let reason = gather_unavailable(offer, controlling);
     let workspace = budget.reserve(
         4096 + 8 * (offer.name.storage_bytes() + offer.material.storage_bytes() + selected.len())
             + offer.label.map_or(0, |label| 8 * label.storage_bytes()),
@@ -526,7 +573,7 @@ fn gather_choice(
         .unwrap_or_else(|| JsText::concat(&[&GATHER.fallback_prefix, offer.name]));
     Ok(GatherAction {
         row: ResourceAction {
-            id: format!("gather-{selected}"),
+            id: format!("{GATHER_ACTION_PREFIX}{selected}"),
             label,
             category: GATHER.name,
             description: &GATHER.menu_description,
@@ -535,7 +582,7 @@ fn gather_choice(
             enabled: reason.is_none(),
             reason,
             facts: openlegend_simulation::worlds::activity_display::gathering_facts(
-                offer.work_seconds, offer.menu_yield, offer.material, offer.name,
+                offer.estimated_work_seconds, offer.menu_yield, offer.material, offer.name,
             ),
             intent: ResourceIntent::Command {
                 command: ResourceCommand { kind: "gather", target_id: Cow::Owned(selected.to_owned()), item_id: None },
@@ -548,17 +595,18 @@ fn gather_choice(
 fn gathering_reference(
     references: &PlayerReferences<'_>,
     offer: &RuntimeGatherOffer<'_>,
-    action: &GatherAction,
 ) -> Result<String, RuntimeError> {
-    // A changed work time or effective yield changes the reviewed choice.
-    // Unrelated accepted updates do not change this exact contact and rule.
+    // Pin the task and its yield. The estimate changes with the body's current
+    // work rate, which the simulation recalculates even after the task starts.
     references
         .primary_action(&(
+            GATHER_ACTION_PREFIX,
             offer.target,
             offer.actor_life,
             offer.material_pin,
             offer.bare_hand_quantity,
-            action,
+            offer.menu_yield,
+            offer.work_seconds,
         ))
         .map_err(RuntimeError::application_refused)
 }
@@ -588,12 +636,14 @@ pub(crate) fn fresh_gather_selection(
             let RuntimeResourceOffer::Gather(offer) = offer else {
                 return Ok(GatherSelection::Stale);
             };
-            let action = gather_choice(&requested.target_id, &offer, true, budget)?;
-            let reference = gathering_reference(&references, &offer, &action)?;
-            if action.row.id != requested.action_id || reference != requested.reference {
+            let reference = gathering_reference(&references, &offer)?;
+            if requested.action_id.strip_prefix(GATHER_ACTION_PREFIX)
+                != Some(requested.target_id.as_str())
+                || reference != requested.reference
+            {
                 return Ok(GatherSelection::Stale);
             }
-            if let Some(reason) = action.row.reason {
+            if let Some(reason) = gather_unavailable(&offer, true) {
                 return Ok(GatherSelection::Unavailable(
                     reason.as_unicode().unwrap_or("This action is unavailable now."),
                 ));

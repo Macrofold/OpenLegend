@@ -110,7 +110,8 @@ pub(crate) async fn read_recovery_authority(
     .await?;
     let (_grants, grant_rows) = admitted_query(
         tx,
-        "SELECT actor_id,account_id FROM auth_grants WHERE world_id=$1 ORDER BY account_id",
+        "SELECT actor_id,account_id,capabilities::jsonb ? 'play' FROM auth_grants \
+         WHERE world_id=$1 ORDER BY account_id",
         &[world],
         budget,
     )
@@ -149,6 +150,7 @@ pub(crate) async fn read_recovery_authority(
             Ok(WorldGrant {
                 actor_id: actor_id.map(str::to_owned),
                 account_id: account_id.to_owned(),
+                can_play: row.try_get(2)?,
             })
         })
         .collect::<StoreResult<Vec<_>>>()?;

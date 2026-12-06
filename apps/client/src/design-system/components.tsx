@@ -2,6 +2,7 @@ import { JadeGlass } from './jade-glass';
 import {
   useId,
   useContext,
+  type Ref,
   type RefObject,
   useLayoutEffect,
   useRef,
@@ -122,6 +123,7 @@ export function Button({
   ...props
 }: Omit<AriaButtonProps, 'children'> & {
   children: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   variant?: 'primary' | 'secondary' | 'quiet' | 'solid' | 'danger';
   size?: 'sm' | 'md';
   icon?: string;

@@ -85,6 +85,7 @@ fn association_workspace(value: &SensoryFacet) -> Result<usize, ReceivedError> {
                 members: key.len(),
                 strings: key.len(),
                 containers: key.len(),
+                ..JsonAllocationShape::default()
             });
             let graph = sum([
                 times(key.len(), 3)?, // decoded strings and growing unescape scratch

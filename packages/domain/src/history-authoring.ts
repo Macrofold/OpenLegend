@@ -62,14 +62,13 @@ export function authorHistory(
     );
   if (
     input.kind === 'memory' &&
-    (input.memory.kind === 'commitment' ||
-      (input.memory.eventId &&
-        (linkedEvent?.id !== input.memory.eventId ||
-          linkedEvent.at > source.at ||
-          !linkedEvent.audience.includes(input.actorId))))
+    input.memory.eventId &&
+    (linkedEvent?.id !== input.memory.eventId ||
+      linkedEvent.at > source.at ||
+      !linkedEvent.audience.includes(input.actorId))
   )
     return reject(
-      'A remembered source must be an earlier event personally available to this person. Active commitments need their ordinary obligation owner.',
+      'A remembered source must be an earlier event personally available to this person.',
     );
   const actors =
     input.kind === 'memory' ? [input.actorId] : input.perspectives.map((entry) => entry.actorId);

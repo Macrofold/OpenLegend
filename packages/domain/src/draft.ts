@@ -6,8 +6,6 @@ import {
   entityGet,
   entityKeys,
 } from './entity-collection.js';
-import { captureOutingIndex } from './outing-index.js';
-import { captureCompactIndex } from './social-compact-index.js';
 import { captureExposureCache, inheritExposureSnapshot } from './encounter-cache.js';
 import { captureAppraisalIndex } from './appraisal-index.js';
 import { captureWorkAllocations } from './work-budget.js';
@@ -868,8 +866,6 @@ export function finishWorld(
   const publishExposure = captureExposureCache(world);
   const publishObjects = captureObjectIndex(world);
   const publishAppraisals = captureAppraisalIndex(world);
-  const publishOutings = captureOutingIndex(world);
-  const publishCompacts = captureCompactIndex(world);
   const publishAllocations = captureWorkAllocations(world);
   const publishAppraisalResidency = captureAppraisalResidency(world);
   const publishChanges = captureSemanticChanges(world);
@@ -1054,8 +1050,6 @@ export function finishWorld(
     publishObjects(result, entityIds);
     publishExposure(result);
     publishAppraisals(result);
-    publishOutings(result);
-    publishCompacts(result);
     publishAllocations(result);
     publishAppraisalResidency(result);
   });

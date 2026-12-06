@@ -44,6 +44,20 @@ heap_record!(SightingWording {
     detail_prefix,
     ending
 });
+heap_record!(VisualMonitorRules {
+    categories,
+    activity_label,
+    category_detail,
+    started,
+    matched,
+    expired,
+    unavailable
+});
+heap_record!(VisualMonitorCategory {
+    label,
+    kind,
+    subtype
+});
 heap_record!(OutwardMarkers {
     incapacitated,
     alive,
@@ -61,9 +75,10 @@ heap_record!(ObservationRules {
     pile_kind,
     outward_activity,
     sighting,
+    monitor,
     outward,
     conditions,
     body
 });
 
-crate::install::definition_layout!(ObservationRules; arrays [String]; maps []);
+crate::install::definition_layout!(ObservationRules; arrays [String]; maps [VisualMonitorCategory]);

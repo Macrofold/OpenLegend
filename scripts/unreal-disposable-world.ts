@@ -62,7 +62,7 @@ try {
   );
   const setup = new PostgresDatabase(database.url);
   try {
-    await writeOpeningRecords(setup, opening);
+    await writeOpeningRecords(setup, opening, { constructionScope: 'ordinary' });
     await new AuthorityRepository(setup).provision(worldId, {
       issuer: 'https://local.openlegend.invalid',
       subject: account,

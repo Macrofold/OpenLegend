@@ -6,6 +6,8 @@ This specification owns the base world's item creation, portability, pickup and 
 
 **Portable** is a boolean property of an item definition, not a status effect, actor status, material tag or inference from its name. The installed item-handling mechanic consumes it. An absent property is not portable. All initial base-world inventory definitions are portable; its authored `defaultPortable` policy makes newly admitted inventory inventions portable too. A future bound-item mechanic may add separate acquisition/release constraints through the same handler, when needed.
 
+For planned changes to reachable property and disclosure, use [physical access](../../technical/goals-and-intentions/social.md#2-separate-property-concerns-from-physical-admission) and [immediate exchange](../../technical/goals-and-intentions/exchange.md).
+
 The base world's handling policy enables pickup/drop for the `person` body profile, with reach 1.6 world units and one simulation second to collect a pile after approaching. These are authored defaults, not rights inherent to all creatures or worlds. The policy is saved with the world. Properties, scope, current body capability and actual quantities are rechecked at authoritative execution. UI labels grant no authority.
 
 ## Cordage manufacture and reuse
@@ -36,7 +38,7 @@ Visible piles expose their contents and quantities through ordinary perception. 
 
 ## Pickup and drop
 
-Right-click a visible pile. **Pick Up** lists portable stacks from its current detailed sight or current opened inspection page. With one permitted stack, **Pick Up** directly selects it. With multiple permitted stacks, **Pick Up ▸** opens a searchable pullout with each stack and quantity. **Pick Up All** appears first when the player has permission to see every portable stack in the pile. Nonportable contents remain visible but cannot be collected. Submenus support hover, click and keyboard interaction, with viewport-aware placement.
+Right-click a visible pile. **Pick Up** lists portable stacks from its current detailed sight or current opened inspection page. With one permitted stack, **Pick Up** directly selects it. With multiple permitted stacks, **Pick Up ▸** opens a searchable pullout with each stack and quantity. A disclosed third-party claim appears beside the affected choice. **Pick Up All** appears first when the player can see every portable stack and none has a disclosed third-party claim. Nonportable contents remain visible but cannot be collected. Submenus support hover, click and keyboard interaction, with viewport-aware placement.
 
 Pickup approaches through the existing supported movement path, then transfers the eligible selection. A single-stack request names its exact stack. Pick Up All selects all portable contents still in the pile at completion. If someone took one stack first, the remaining portable stacks can still move. Completion rechecks visibility, reach and availability. If none remain or any selected stack cannot transfer, the pickup moves nothing. Canceling movement does not transfer items. Loss of handling or action capability cancels pending pickup; loss of locomotion cancels a required approach but does not prevent collection already within reach.
 

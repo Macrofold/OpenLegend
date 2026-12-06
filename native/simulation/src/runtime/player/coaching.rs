@@ -7,8 +7,10 @@ pub struct RuntimeCoachingOffer<'a> {
     pub operation: Op,
     pub attribute: &'a str,
     pub episode: Option<&'a str>,
+    pub attempt: Option<&'a str>,
     pub label: JsText,
     pub description: JsText,
+    pub evidence: Option<JsText>,
     pub paused: bool,
     _storage: ByteReservation,
 }
@@ -51,10 +53,7 @@ pub(super) fn visit(
         };
         // An active participant can still end a lesson. A new request uses the
         // same installed body and communication requirements as the command.
-        if lesson.is_none()
-            && (!state.coaching_party_available(source, profile).map_err(failure)?
-                || !state.coaching_party_available(target, profile).map_err(failure)?)
-        {
+        if lesson.is_none() && !state.coaching_choice_available(source, target, profile).map_err(failure)? {
             continue;
         }
         let p = &profile.presentation;
@@ -76,36 +75,47 @@ pub(super) fn visit(
             ("guidance", TextRef::from(profile.guidance.as_str())),
         ];
         let mut offer =
-            |operation: Op, label: &str, description: &str| -> Result<(), RuntimeError> {
+            |operation: Op, attempt, detail: Option<(usize, &str)>, label: &str, description: &str| -> Result<(), RuntimeError> {
+                let number = detail.map(|(number, _)| number.to_string());
+                let evidence = detail.zip(number.as_deref()).map(|((_, detail), number)| [
+                    ("number", TextRef::from(number)),
+                    ("description", TextRef::from(detail)),
+                ]);
                 let bytes = substituted_fields_bound(label, &fields)
                     .and_then(|n| n.checked_add(substituted_fields_bound(description, &fields)?))
-                    .ok_or(CapacityError)?;
+                    .and_then(|n| n.checked_add(evidence.as_ref().map_or(Some(0), |evidence| {
+                        substituted_fields_bound(&p.evidence_item, evidence)
+                    })?)).ok_or(CapacityError)?;
                 let storage = budget.reserve(bytes)?;
                 emit(RuntimeCoachingOffer {
                     operation,
                     attribute,
                     episode: lesson.map(|e| e.id.as_str()),
+                    attempt,
                     label: substitute_fields(label, &fields),
                     description: substitute_fields(description, &fields),
+                    evidence: evidence.as_ref().map(|fields| substitute_fields(&p.evidence_item, fields)),
                     paused: state.physical.header.paused && !operation.ends(),
                     _storage: storage,
                 })
             };
-        if let Some(e) = lesson {
-            if e.phase == crate::install::LessonPhase::Requested && e.coach_id == source.id {
-                offer(Op::Accept, &p.accept_label, &p.accept_description)?;
-                offer(Op::Decline, &p.decline_label, &p.decline_description)?;
+        if lesson.is_some() {
+            offer(Op::Withdraw, None, None, &p.withdraw_label, &p.withdraw_description)?;
+            continue;
+        }
+        for (index, release) in crate::execution::own_releases(state, source, attribute) {
+            offer(Op::Receive, Some(&release.event_id), Some((index + 1, &p.evidence_fallback)),
+                &p.receive_label, &p.feedback_description)?;
+        }
+        if skills.get(attribute).is_some_and(|progress| progress.rank(profile) == 1) {
+            for (index, proof) in crate::execution::witnessed_practice(state, &source.id)
+                .filter(|proof| proof.matches(target, attribute))
+                .take(usize::try_from(profile.independent_releases).map_err(|_| CapacityError)?)
+                .enumerate()
+            {
+                offer(Op::Give, Some(proof.release_id), Some((index + 1, &p.observed_event)),
+                    &p.give_label, &p.feedback_description)?;
             }
-            if e.observed.is_some() && !e.actions.contains_key(&source.id) {
-                offer(
-                    Op::Feedback,
-                    &profile.coaching_label,
-                    &p.feedback_description,
-                )?;
-            }
-            offer(Op::Withdraw, &p.withdraw_label, &p.withdraw_description)?;
-        } else {
-            offer(Op::Request, &p.request_label, &p.request_description)?;
         }
     }
     Ok(())

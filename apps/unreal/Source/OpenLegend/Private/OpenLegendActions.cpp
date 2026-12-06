@@ -188,7 +188,7 @@ public:
         auto Content = SNew(SVerticalBox);
         if (bOwnSearchField) Content->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[
             SNew(SBox).MinDesiredHeight(32)[SNew(SOverlay)
-                + SOverlay::Slot()[SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field).Padding(FMargin(36, 4, 8, 4))
+                + SOverlay::Slot()[SAssignNew(SearchField, SEditableTextBox).Style(&FMenuStyle::Get().Field).Padding(FMargin(36, 4, 8, 4))
                     .HintText(Words(TEXT("Search known actions"))).AccessibleText(Words(TEXT("Search known actions")))
                     .OnTextChanged_Lambda([this](const FText& Query) { SetFilter(Query.ToString().TrimStartAndEnd()); })]
                 + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(12, 0)[MenuGlyph(TEXT("ui-search"))]]];
@@ -236,6 +236,11 @@ public:
     }
 
     TWeakPtr<SButton> FirstFocusable() const { return FirstRow; }
+
+    void FocusSearch() const
+    {
+        if (SearchField) FSlateApplication::Get().SetKeyboardFocus(SearchField, EFocusCause::Navigation);
+    }
 
     void RunFirstSearchMatch()
     {
@@ -338,6 +343,7 @@ private:
     TFunction<bool()> Current;
     TFunction<void(FObject)> Execute;
     FSimpleDelegate CloseSubmenu;
+    TSharedPtr<SEditableTextBox> SearchField;
     TSharedPtr<SScrollBox> Scroll;
     TSharedPtr<SVerticalBox> Results;
     TSharedPtr<SButton> More;
@@ -378,6 +384,11 @@ void SetOpenLegendActionListResult(SWidget& Widget, TArray<FObject> Choices, FSt
 {
     Choices.RemoveAll([](const FObject& Row){return !Displays(Row);});
     static_cast<SActionList&>(Widget).SetResult(MoveTemp(Choices), MoveTemp(Error));
+}
+
+void FocusOpenLegendActionSearch(SWidget& Widget)
+{
+    static_cast<SActionList&>(Widget).FocusSearch();
 }
 
 bool AOpenLegendPlayer::PickContextAtCursor(const FVector2D& Cursor, FSelectionHit& Hit, bool& bSelf) const
@@ -770,11 +781,11 @@ void AOpenLegendPlayer::RunWorldChoice(const FObject& Row,const FObject& Primary
 }
 
 
-void AOpenLegendPlayer::OpenTrade(const FString& Contact)
+void AOpenLegendPlayer::OpenTrade(const FString& Contact, FObject InventorySource)
 {
     const auto Body = Scene ? Scene->CurrentContact(Contact) : nullptr;
     if (!Body || !Object(Body,TEXT("trade")) || !TradePanel || !Steering.CanControl()) return;
     OpenOffers(Contact);
     if (MenuPage == EOpenLegendMenuPage::Actions && SameWireText(Target,Contact))
-        OpenOpenLegendTrade(*TradePanel);
+        OpenOpenLegendTrade(*TradePanel, MoveTemp(InventorySource));
 }

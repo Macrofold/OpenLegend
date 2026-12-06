@@ -3,6 +3,8 @@
 use super::*;
 use crate::host::retained_size::map_storage;
 use crate::install::CoachingEpisode;
+mod evidence;
+pub(crate) use evidence::{observed_practice, own_practice, own_releases, witnessed_practice};
 
 impl PhysicalMutation<'_> {
     pub(crate) fn coaching_participant(
@@ -64,7 +66,11 @@ impl PhysicalMutation<'_> {
         }
         let ids = [episode.learner_id.clone(), episode.coach_id.clone()];
         for who in ids {
-            self.coaching_participant(&who, None)?;
+            if self.state.entities.get(&who).and_then(|entity| entity.actor.as_ref())
+                .and_then(|actor| actor.coaching_episode_id.as_deref()) == Some(id)
+            {
+                self.coaching_participant(&who, None)?;
+            }
         }
         self.release_work(id)?;
         self.put_coaching(id, None)
@@ -176,6 +182,22 @@ impl PhysicalMutation<'_> {
 }
 
 impl SimulationState {
+    /// Starting feedback occupies the chooser's action lane. The partner can
+    /// keep working until they make their own choice.
+    pub(crate) fn coaching_choice_available(
+        &self,
+        chooser: &crate::state::Entity,
+        partner: &crate::state::Entity,
+        profile: &crate::status::PracticeProfile,
+    ) -> Result<bool, ExecutionError> {
+        Ok(chooser.id != partner.id
+            && chooser.actor.as_ref().is_some_and(|actor| {
+                actor.action.is_none() && actor.coaching_episode_id.is_none()
+            })
+            && self.coaching_party_available(chooser, profile)?
+            && self.coaching_party_available(partner, profile)?)
+    }
+
     pub(crate) fn coaching_party_available(
         &self,
         entity: &crate::state::Entity,
@@ -215,97 +237,64 @@ impl CoreMutation<'_> {
     /// Check only this real episode’s participant, installation, and evidence
     /// owners. Revocation and world transitions use the same current cut.
     pub(crate) fn coaching_is_current(&self, l: &CoachingEpisode) -> Result<bool, ExecutionError> {
-        let Some(def) = self
-            .state
-            .installed
-            .attributes
-            .get(&l.pin.id)
-            .filter(|d| d.pin() == &l.pin)
-        else {
-            return Ok(false);
-        };
-        let Some(profile) = def.value().practice.as_ref() else {
-            return Ok(false);
-        };
-        let parties = [&l.learner_id, &l.coach_id];
-        for id in parties {
-            let Some(e) = self.state.physical.entities.get(id) else {
+        let state = &self.state;
+        let Some(profile) = state.installed.attributes.get(&l.pin.id)
+            .filter(|definition| definition.pin() == &l.pin)
+            .and_then(|definition| definition.value().practice.as_ref())
+        else { return Ok(false); };
+        let Some(learner) = state.physical.entities.get(&l.learner_id) else { return Ok(false); };
+        let Some(coach) = state.physical.entities.get(&l.coach_id) else { return Ok(false); };
+        let together = l.started_at.is_some();
+        for participant in [learner, coach] {
+            let id = participant.id.as_str();
+            let Some(body) = participant.actor.as_ref() else {
                 return Ok(false);
             };
-            let Some(a) = e.actor.as_ref() else {
-                return Ok(false);
-            };
-            if !self.state.coaching_party_available(e, profile)? {
-                return Ok(false);
-            }
-            let rank = a
-                .practice
-                .as_ref()
-                .and_then(|p| p.get(&l.pin.id))
-                .map(|p| p.rank(profile));
-            if id == &l.learner_id && rank.is_none()
-                || id == &l.coach_id
-                    && l.phase != crate::install::LessonPhase::Requested
-                    && rank != Some(1)
+            // Remains can stay present after this person can no longer join.
+            if !body.alive
+                || participant.physical_life() != l.life(id)
+                || !participant.actively_participates()
             {
                 return Ok(false);
             }
-            if let Some(release) = l
-                .observed
-                .as_ref()
-                .or_else(|| l.pending.as_ref().map(|p| &p.release))
-                && self.state.experience.actor(id).is_none_or(|h| {
-                    l.observation_event_id
-                        .as_ref()
-                        .is_some_and(|id| h.privacy.revoked(id))
-                        || h.privacy.revoked(&release.event_id)
-                        || h.privacy.revoked(&release.occurrence_id)
+            if !together && l.initiator_id != id {
+                continue;
+            }
+            if !state.coaching_party_available(participant, profile)?
+                || !l.actions.get(id).is_some_and(|action_id| {
+                    body.action.as_ref().is_some_and(|action| {
+                        action.id == *action_id && action.coaching_episode_id.as_ref() == Some(&l.id)
+                    })
+                })
+                || state.experience.actor(id).is_none_or(|history| {
+                    !evidence::release_evidence_current(
+                        &history.privacy,
+                        &l.observed.event_id,
+                        &l.observed.occurrence_id,
+                    ) || (id == l.coach_id
+                        && l.observation_event_id.as_deref()
+                            .is_none_or(|result| history.privacy.revoked(result)))
                 })
             {
                 return Ok(false);
             }
-            if let Some(aid) = l.actions.get(id)
-                && !a
-                    .action
-                    .as_ref()
-                    .is_some_and(|a| a.id == *aid && a.coaching_episode_id.as_ref() == Some(&l.id))
+            if id == l.coach_id && !body.practice.as_ref().and_then(|p| p.get(&l.pin.id))
+                .is_some_and(|progress| progress.rank(profile) == 1)
             {
                 return Ok(false);
             }
-            if !crate::outings::reception::sees(
-                self,
-                id,
-                l.partner(id).ok_or(ExecutionError::Invariant)?,
-            )? {
+            if together && !can_identify_seen_body(self, id, l.partner(id).ok_or(ExecutionError::Invariant)?)? {
                 return Ok(false);
             }
         }
-        if l.phase == crate::install::LessonPhase::Feedback {
-            let a = self
-                .state
-                .physical
-                .entities
-                .get(&l.learner_id)
-                .ok_or(ExecutionError::Invariant)?;
-            let b = self
-                .state
-                .physical
-                .entities
-                .get(&l.coach_id)
-                .ok_or(ExecutionError::Invariant)?;
-            if crate::geometry::interaction_reach(
-                a,
-                b,
-                profile.communication_range,
-                &self.journal.physical.budget,
-            )?
-            .is_none()
-            {
-                return Ok(false);
-            }
+        if !together {
+            return Ok(true);
         }
-        Ok(true)
+        Ok(crate::geometry::interaction_reach(
+            learner, coach, profile.communication_range, &self.journal.physical.budget,
+        )?.is_some())
     }
+
     pub(crate) fn reconcile_coaching(&mut self) -> Result<(), ExecutionError> {
         let mut index = 0;
         while let Some((id, l)) = self.state.physical.coaching.records.get_index(index) {
@@ -347,9 +336,9 @@ impl CoreMutation<'_> {
         }
         self.physical().prune_empty_coaching()
     }
-    /// Consult only this learner’s selected lesson and the awareness acquired
-    /// by its coach at this exact release. Older private history is never scanned.
-    pub(crate) fn coaching_release(
+    /// Save the actual perceived release witnesses with the advancing shot.
+    /// Only these witnesses are eligible for a deliberate result sight test.
+    pub(crate) fn capture_practice_watch(
         &mut self,
         learner: &str,
         action: &str,
@@ -358,168 +347,72 @@ impl CoreMutation<'_> {
         occurrence: &str,
         event: &CompletedOccurrence,
     ) -> Result<(), ExecutionError> {
-        let Some(id) = self
-            .state
-            .physical
-            .entities
-            .get(learner)
-            .and_then(|e| e.actor.as_ref()?.coaching_episode_id.as_deref())
-        else {
-            return Ok(());
-        };
-        let Some(l) = self.state.physical.coaching.records.get(id).filter(|l| {
-            l.learner_id == learner
-                && l.pin.id == attribute
-                && l.phase == crate::install::LessonPhase::Observing
-                && l.observed.is_none()
-                && l.pending.is_none()
-        }) else {
-            return Ok(());
-        };
-        let Some(history) = self
-            .state
-            .experience
-            .actor(&l.coach_id)
-            .filter(|h| !h.privacy.revoked(event.event_id()))
-        else {
-            return Ok(());
-        };
-        let selected = history
-            .collection(crate::experience::PersonalSourceKind::Awareness)
-            .map_err(ExecutionError::Experience)?
-            .records()
-            .rev()
-            .take_while(|r| r.header().sequence.is_some_and(|s| s >= event.sequence()))
-            .find(|r| r.header().event_id.as_deref() == Some(event.event_id()));
-        #[derive(serde::Deserialize)]
-        struct Modality<'a> {
-            modality: &'a str,
-        }
-        if !selected.is_some_and(|r| {
-            serde_json::from_str::<Modality<'_>>(r.payload())
-                .is_ok_and(|m| m.modality == "observed")
-        }) || !crate::outings::reception::sees(self, &l.coach_id, learner)?
-            || !crate::outings::reception::sees(self, &l.coach_id, target)?
-        {
-            return Ok(());
-        }
-        let mut changed = l.clone();
-        let key = l.id.clone();
-        let original = self
-            .state
-            .occurrences
-            .original(event.event_id())
+        use crate::projectile::{PracticeWatch, PracticeWitness};
+        let original = self.state.occurrences.original(event.event_id())
             .map_err(|_| ExecutionError::Invariant)?;
-        let projectile = original
-            .event()
-            .data
-            .as_ref()
-            .and_then(|d| d.get("projectileId"))
-            .and_then(|v| match v {
-                crate::reception::EventScalar::Text(id) => id.as_unicode(),
+        let projectile = original.event().data.as_ref().and_then(|d| d.get("projectileId"))
+            .and_then(|value| match value {
+                crate::reception::EventScalar::Text(text) => text.as_unicode(),
                 _ => None,
             })
             .ok_or(ExecutionError::Invariant)?;
-        changed.pending = Some(crate::install::PendingObservation {
-            projectile_id: projectile.into(),
-            action_id: action.into(),
-            target_id: target.into(),
+        let flight = &self.state.physical.projectiles.flights.get(projectile)
+            .ok_or(ExecutionError::Invariant)?.flight;
+        if flight.source_id != learner || flight.action_id != action
+            || original.event().scope != Some(crate::events::EventScope::External)
+            || original.event().actor_id.as_deref() != Some(learner)
+        {
+            return Err(ExecutionError::Invariant);
+        }
+        let pin = self.state.installed.attributes.get(attribute)
+            .ok_or(ExecutionError::Invariant)?.pin();
+        let budget = &self.journal.physical.budget;
+        let mut custody = budget.reserve(
+            projectile.len() + occurrence.len() + event.event_id().len()
+                + pin.heap_bytes().ok_or(ExecutionError::Capacity)?
+                + size_of::<PracticeWatch>(),
+        )?;
+        let mut witnesses = Vec::new();
+        for id in original.event().audience.iter().filter(|id| id.as_str() != learner) {
+            self.journal.meters.charge(&[(crate::work::WorkUnit::Tests, 1)])?;
+            let Some(life) = self.state.physical.entities.get(id).and_then(|body| body.physical_life())
+            else { continue; };
+            let Some(history) = self.state.experience.actor(id) else { continue; };
+            // The original physical audience owns actual sight of this
+            // release. The later observed result owns the retained account.
+            if !history.privacy.revoked(event.event_id())
+                && can_identify_seen_body(self, id, learner)?
+                && can_identify_seen_body(self, id, target)?
+            {
+                custody.resize(custody.bytes() + id.len() + size_of::<PracticeWitness>())?;
+                witnesses.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
+                witnesses.push(PracticeWitness { actor_id: id.clone(), life });
+            }
+        }
+        if witnesses.is_empty() { return Ok(()); }
+        let id = projectile.to_owned();
+        let watch = PracticeWatch {
             release: crate::state::ReleaseSupport {
                 occurrence_id: occurrence.into(),
                 event_id: event.event_id().into(),
             },
-        });
-        self.physical().put_coaching(&key, Some(changed))
+            attribute: pin.clone(),
+            witnesses,
+        };
+        self.physical().set_practice_watch(&id, watch, custody)
     }
-    pub(crate) fn coaching_result(
-        &mut self,
-        source: &str,
-        action: &str,
-        visible: bool,
-    ) -> Result<Option<StagedOccurrence>, ExecutionError> {
-        let Some(id) = self
-            .state
-            .physical
-            .entities
-            .get(source)
-            .and_then(|e| e.actor.as_ref()?.coaching_episode_id.as_ref())
-        else {
-            return Ok(None);
-        };
-        let Some(l) = self
-            .state
-            .physical
-            .coaching
-            .records
-            .get(id)
-            .filter(|e| e.pending.as_ref().is_some_and(|p| p.action_id == action))
-        else {
-            return Ok(None);
-        };
-        let key = l.id.clone();
-        let mut changed = l.clone();
-        let pending = changed.pending.take().ok_or(ExecutionError::Invariant)?;
-        let seen = visible
-            && [&l.learner_id, &l.coach_id].into_iter().all(|id| {
-                self.state.experience.actor(id).is_some_and(|h| {
-                    !h.privacy.revoked(&pending.release.event_id)
-                        && !h.privacy.revoked(&pending.release.occurrence_id)
-                })
-            });
-        let event = if seen {
-            let p = self
-                .state
-                .installed
-                .attributes
-                .get(&l.pin.id)
-                .and_then(|d| d.value().practice.as_ref())
-                .ok_or(ExecutionError::Invariant)?;
-            let e = crate::events::EventEmissionIntent {
-                event_type: "coaching-observed".into(),
-                text: crate::events::EmissionText::Literal(
-                    p.presentation.observed_event.as_str().into(),
-                ),
-                audience: crate::events::AudienceSelection::Explicit(vec![
-                    l.learner_id.clone(),
-                    l.coach_id.clone(),
-                ]),
-                scope: crate::events::EventScope::Private,
-                source_id: Some(l.learner_id.clone()),
-                target_id: Some(l.coach_id.clone()),
-                data: Some(indexmap::IndexMap::from([(
-                    "observedShotEventId".into(),
-                    crate::reception::EventScalar::Text(pending.release.event_id.as_str().into()),
-                )])),
-                exposure: None,
-                origin: None,
-            };
-            let event = self.stage_event(e)?;
-            changed.observed = Some(pending.release);
-            changed.observation_event_id = Some(event.id.clone());
-            Some(event)
-        } else {
-            None
-        };
-        self.physical().put_coaching(&key, Some(changed))?;
-        Ok(event)
-    }
+
 }
 
-impl crate::simulation::PhysicalState {
-    pub(crate) fn coaching_witness<'a>(
-        &'a self,
-        source: &str,
-        action: &str,
-    ) -> Option<(&'a str, &'a str)> {
-        let id = self
-            .entities
-            .get(source)?
-            .actor
-            .as_ref()?
-            .coaching_episode_id
-            .as_ref()?;
-        let l = self.coaching.records.get(id)?;
-        let pending = l.pending.as_ref().filter(|p| p.action_id == action)?;
-        Some((&l.coach_id, &pending.target_id))
-    }
+/// Practice uses the same sight grant as ordinary actor reference binding.
+fn can_identify_seen_body(
+    core: &CoreMutation<'_>,
+    observer: &str,
+    other: &str,
+) -> Result<bool, ExecutionError> {
+    let state = &core.state;
+    let reader = crate::worlds::InstalledPersonalNameReader::prepare(
+        &state.physical, &state.reception, &state.installed, &state.experience, observer,
+    )?;
+    Ok(reader.current_body_grant(other)?.is_some())
 }

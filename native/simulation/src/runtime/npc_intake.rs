@@ -2,11 +2,12 @@
 //! the freshness witness; restoring its JSON cannot acknowledge an inspection.
 use super::*;
 pub use crate::capture::npc_intake::{
-    NpcQueueInputs, NpcScheduleFacts, ScheduleBodyInput, ScheduleEvidence,
+    MAX_SCHEDULE_GOAL_REVIEWS, NpcQueueInputs, NpcScheduleFacts, RetainedGoalReviews,
+    ScheduleBodyInput, ScheduleEvidence, ScheduleGoalReview, ScheduleReviewMarks,
 };
 pub use crate::experience::intake::IntakeSelection as RuntimeNpcIntakeSelection;
 mod direct;
-pub use direct::{NpcScheduleCause, NpcSchedulePopulation, NpcScheduleSources};
+pub use direct::{NpcScheduleCause, NpcSchedulePopulation, NpcScheduleSources, RuntimeNpcRelationNotice};
 pub enum RuntimeDiscoveryOperation {
     Reserve { interval: u64 },
     Settle { dispatched: bool },

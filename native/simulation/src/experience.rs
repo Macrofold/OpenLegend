@@ -54,16 +54,8 @@ mod install;
 pub use install::*;
 mod policy;
 pub use policy::*;
-mod obligation;
-pub(crate) use obligation::{
-    PreparedObligationReplacement, amend_owned_promise, apply_obligation_replacement,
-    prepare_obligation_replacement,
-};
-pub use obligation::PromiseAmendment;
-mod commitments;
 mod receipt;
 pub(crate) use receipt::append_personal_receipt;
-pub(crate) use commitments::{advance_commitments, next_commitment_deadline};
 mod impression;
 pub(crate) mod retention;
 pub(crate) use retention::{
@@ -353,22 +345,12 @@ pub struct PersonalSourceHeader {
     pub expires_at: Option<f64>,
     pub retention: Option<ExperienceRetention>,
     pub impression: Option<PersonalImpressionHeader>,
-    /// Original unresolved obligation completion, including overdue promises.
-    /// Event suppression and fulfillment consult this same source projection.
-    pub completion_event_type: Option<String>,
-    /// Every unresolved commitment counts, including forgotten records and a
-    /// commitment that has no native obligation. This is not protection.
-    pub unresolved_commitment: bool,
-    pub own_speech_promise: bool,
     /// The ordinary trade reader interprets only these acquired agreements.
     /// Positive social terms still require their own native semantic owner.
     pub personal_agreement: bool,
     pub agreement_body: bool,
     pub event_type: Option<String>,
     pub outward_change: Option<String>,
-    pub unresolved_obligation: bool,
-    pub obligation_due_at: Option<f64>,
-    pub obligation_evidence_id: Option<String>,
     /// Owned originals are aliases only after this actual account is revoked.
     pub owned_observations: Vec<String>,
     /// Only the source's real dependency closure can revoke its descendants.
@@ -663,6 +645,23 @@ fn source_dependencies(
     if let Some(observation) = body.get("observation") {
         ids.insert(text(object(observation)?, "id")?.to_owned());
     }
+    if let Some(observation) = body.get("activityObservation") {
+        let fact: crate::reception::ObservationFactKey = serde_json::from_value(observation.clone())
+            .map_err(|_| ExperienceError::InvalidBody("activityObservation"))?;
+        if kind != PersonalSourceKind::Memory
+            || body.get("source").and_then(Value::as_str) != Some("internal")
+            || optional_text(body, "activityId")?.is_none()
+            || text(body, "actorId")? != fact.source.observer.actor_id
+            || fact.source.family != crate::reception::EvidenceFamily::NativeExposure
+            || fact.source.validate().is_err()
+        {
+            return Err(ExperienceError::InvalidBody("activityObservation"));
+        }
+        // This account was derived from the sight. Removing the account
+        // must not remove what the actor independently saw.
+        ids.extend(crate::received::observation_fact_aliases(&fact)
+            .map_err(|_| ExperienceError::InvalidBody("activityObservation"))?);
+    }
     if let Some(references) = body.get("literalReferences") {
         for reference in references["references"].as_array().into_iter().flatten() {
             if let Some(source) = reference.get("source") {
@@ -873,24 +872,12 @@ fn header(
     } else {
         false
     };
-    let protected = if kind == PersonalSourceKind::Memory {
-        let unresolved = body
-            .get("resolved")
-            .map(|value| {
-                value
-                    .as_bool()
-                    .ok_or(ExperienceError::InvalidBody("resolved"))
-            })
-            .transpose()?
-            .is_none_or(|value| !value);
-        let obligation = body.get("obligation").map(object).transpose()?;
-        record_kind.as_deref() == Some("commitment") && unresolved
-            || obligation.is_some_and(|obligation| {
-                obligation.get("status").and_then(Value::as_str) == Some("active")
-            })
-    } else {
-        false
-    };
+    // This current format has no executable obligations or promise records.
+    if kind == PersonalSourceKind::Memory
+        && (record_kind.as_deref() == Some("commitment") || body.contains_key("obligation"))
+    {
+        return Err(ExperienceError::InvalidBody("retired promise record"));
+    }
     let sensory = if kind == PersonalSourceKind::Awareness {
         match text(body, "retentionClass")? {
             "sensory" => true,
@@ -904,8 +891,7 @@ fn header(
         AccountClass::Sensory
     } else if heard_speech {
         AccountClass::Speech
-    } else if protected
-        || retention
+    } else if retention
             .as_ref()
             .and_then(|retention| retention.required)
             .unwrap_or(false)
@@ -940,33 +926,6 @@ fn header(
     } else {
         None
     };
-    let completion_event_type = if kind == PersonalSourceKind::Memory
-        && !body
-            .get("resolved")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-    {
-        body.get("obligation")
-            .map(object)
-            .transpose()?
-            .and_then(|obligation| obligation.get("completion"))
-            .map(|completion| text(object(completion)?, "eventType").map(str::to_owned))
-            .transpose()?
-    } else {
-        None
-    };
-    let unresolved_commitment = kind == PersonalSourceKind::Memory
-        && record_kind.as_deref() == Some("commitment")
-        && !body
-            .get("resolved")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-    let unresolved_obligation = kind == PersonalSourceKind::Memory
-        && body.contains_key("obligation")
-        && !body
-            .get("resolved")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
     // header_input projects opaque agreement text to a string-presence bool;
     // it does not decode or substitute the acquired JSON/UTF-16 body here.
     let agreement_body = kind == PersonalSourceKind::Awareness
@@ -982,19 +941,6 @@ fn header(
             .is_some_and(|data| {
                 data.get("personalAgreement").and_then(Value::as_bool) == Some(true)
             });
-    let obligation_due_at = if unresolved_obligation {
-        let obligation = object(
-            body.get("obligation")
-                .ok_or(ExperienceError::InvalidBody("obligation"))?,
-        )?;
-        if obligation.get("status").and_then(Value::as_str) == Some("active") {
-            optional_number(obligation, "dueAt")?
-        } else {
-            None
-        }
-    } else {
-        None
-    };
     Ok(PersonalSourceHeader {
         reference: PersonalSourceRef {
             kind,
@@ -1069,17 +1015,13 @@ fn header(
         source_receipt,
         record_kind,
         source,
-        preserve_literal: held_literal(body, kind, actor_id, &class, protected),
+        preserve_literal: held_literal(body, kind, actor_id, &class, false),
         has_literal_references: body.contains_key("literalReferences"),
         class,
-        protected,
+        protected: false,
         expires_at: optional_number(body, "expiresAt")?,
         retention,
         impression,
-        unresolved_commitment,
-        own_speech_promise: unresolved_commitment
-            && body.get("speakerId").and_then(Value::as_str) == Some(actor_id)
-            && body.get("eventType").and_then(Value::as_str) == Some("speech"),
         personal_agreement,
         agreement_body,
         event_type: optional_text(body, "eventType")?,
@@ -1088,16 +1030,6 @@ fn header(
         } else {
             None
         },
-        unresolved_obligation,
-        obligation_due_at,
-        obligation_evidence_id: body
-            .get("obligation")
-            .map(object)
-            .transpose()?
-            .map(|obligation| optional_text(obligation, "evidenceId"))
-            .transpose()?
-            .flatten(),
-        completion_event_type,
         owned_observations: own_observations(body)?,
         dependencies: source_dependencies(body, kind, meaning, true)?,
         privacy_dependencies: source_dependencies(body, kind, meaning, false)?,
@@ -1258,7 +1190,6 @@ pub struct PersonalSourceCollection {
     agreement_body_count: usize,
     current_open_heads_selected: bool,
     sensory_selected: bool,
-    unresolved_selected: bool,
 }
 
 impl PersonalSourceCollection {
@@ -1285,7 +1216,6 @@ impl PersonalSourceCollection {
             agreement_body_count: 0,
             current_open_heads_selected: false,
             sensory_selected: false,
-            unresolved_selected: false,
             coverage: SourceCoverage {
                 complete: coverage.complete,
                 next_ordinal: coverage.next_ordinal,
@@ -1336,14 +1266,6 @@ impl PersonalSourceCollection {
     pub(crate) fn complete_current_sensory(&self) -> bool {
         self.coverage.complete || self.sensory_selected
     }
-    pub(crate) fn install_current_obligations(&mut self, selected: bool) {
-        self.unresolved_selected = selected;
-    }
-    /// Startup selects every unresolved memory at the same SQL cut. It does
-    /// not certify any negative lookup in the person's historical records.
-    pub(crate) fn complete_current_obligations(&self) -> bool {
-        self.coverage.complete || self.unresolved_selected
-    }
     pub fn kind(&self) -> PersonalSourceKind {
         self.kind
     }
@@ -1359,6 +1281,12 @@ impl PersonalSourceCollection {
     {
         self.by_ordinal.values()
     }
+    /// Borrow resident headers and bodies from the supplied ordinal, newest first.
+    /// A partial collection can have gaps even after this point.
+    pub(crate) fn recent_from(&self, position: u64) -> impl Iterator<Item = &PersonalSourceRecord> {
+        self.by_ordinal.range(position..).rev().map(|(_, record)| record.as_ref())
+    }
+
     /// Resident presence only: absence here makes no claim about cold history.
     pub(crate) fn resident_record(&self, id: &str) -> Option<&Arc<PersonalSourceRecord>> {
         self.lookup
@@ -1432,7 +1360,6 @@ pub struct PersonalHistory {
     sources: IndexMap<PersonalSourceKind, PersonalSourceCollection>,
     pub privacy: ActorPrivacy,
     pub consolidated_at: Option<f64>,
-    completion_events: BTreeMap<String, u64>,
 }
 
 impl PersonalHistory {
@@ -1448,22 +1375,10 @@ impl PersonalHistory {
                 return Err(ExperienceError::DuplicateIdentity);
             }
         }
-        let mut completion_events = BTreeMap::new();
-        if let Some(memories) = sources.get(&PersonalSourceKind::Memory) {
-            for record in memories.records() {
-                if let Some(event_type) = &record.header.completion_event_type {
-                    let count = completion_events.entry(event_type.clone()).or_insert(0_u64);
-                    *count = count
-                        .checked_add(1)
-                        .ok_or(ExperienceError::InvalidOrdinal)?;
-                }
-            }
-        }
         Ok(Self {
             sources,
             privacy,
             consolidated_at,
-            completion_events,
         })
     }
     pub fn collection(
@@ -1658,35 +1573,6 @@ impl ExperienceState {
         }
         Err(ExperienceError::UnknownCoverage)
     }
-    pub fn has_commitment_completion<I, S>(
-        &self,
-        actor_id: &str,
-        event_types: I,
-    ) -> Result<bool, ExperienceError>
-    where
-        I: IntoIterator<Item = S>,
-        S: AsRef<str>,
-    {
-        let actor = self
-            .actors
-            .get(actor_id)
-            .ok_or(ExperienceError::ForeignOwner)?;
-        if event_types
-            .into_iter()
-            .any(|event_type| actor.completion_events.contains_key(event_type.as_ref()))
-        {
-            return Ok(true);
-        }
-        let memories = actor.collection(PersonalSourceKind::Memory)?;
-        // The cold installer certifies all unresolved obligations separately
-        // from historical memory residency; only that current set can suppress
-        // an occurrence needed for promise completion.
-        if !memories.complete_current_obligations() {
-            return Err(ExperienceError::Unavailable);
-        }
-        Ok(false)
-    }
-
     pub fn capture(
         &self,
         actor_id: &str,

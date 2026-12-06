@@ -28,7 +28,6 @@ pub struct AccountRules {
     pub optional_events: Vec<String>,
     pub routine_command_type: String,
     pub routine_running_events: Vec<String>,
-    pub routine_commitment_events: Vec<String>,
     pub routine_arrival_event: String,
     pub completed_code: String,
     pub cancelled_code: String,
@@ -44,7 +43,6 @@ pub struct AccountRules {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PrivacyOutcomes {
     pub source: crate::commands::Outcome,
-    pub commitment: crate::commands::Outcome,
     pub forgotten: crate::commands::Outcome,
     pub correction_rejected: crate::commands::Outcome,
     pub corrected: crate::commands::Outcome,
@@ -330,6 +328,14 @@ impl<'a> AccountLaw<'a> {
         actor_id: &str,
         activity: ActivityRecordingContext<'_>,
     ) -> Result<bool, ReceivedError> {
+        if activity.command_type == "monitor"
+            && let Some(watch) = state.installed.observation_rules.value().monitor.as_ref()
+        {
+            // A matching watch result is an ordinary personal memory that
+            // can reopen a decision. Quiet completion or cancellation uses
+            // the same recent receipt as other routine work.
+            return Ok(activity.outcome != Some((true, watch.matched.code.as_str())));
+        }
         self.routine_movement(
             state,
             actor_id,
@@ -355,16 +361,7 @@ impl<'a> AccountLaw<'a> {
             .entities
             .get(actor_id)
             .ok_or(ReceivedError("Routine movement has no physical actor."))?;
-        if crate::combat_encounters::has_personal_context(state, source) || state.experience
-            .has_commitment_completion(
-                actor_id,
-                self.rules
-                    .routine_commitment_events
-                    .iter()
-                    .map(String::as_str),
-            )
-            .map_err(|_| ReceivedError("Routine movement commitment coverage is unavailable."))?
-        {
+        if crate::combat_encounters::has_personal_context(state, source) {
             return Ok(false);
         }
         if phase == MovementRecordingPhase::Arrival

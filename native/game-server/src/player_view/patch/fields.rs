@@ -13,8 +13,10 @@ impl PlayerChanges<'_> {
     pub(super) fn changed(&self) -> bool {
         let Self { before, after } = self;
         before.body != after.body
-            || before.outings != after.outings
+            || before.item_offers != after.item_offers
             || before.memory_revision != after.memory_revision
+            || before.journal_reminder != after.journal_reminder
+            || before.journal_revision != after.journal_revision
             || before.history != after.history
             || before.inventory_read_revision != after.inventory_read_revision
             || before.input_scope != after.input_scope
@@ -40,8 +42,9 @@ impl Serialize for PlayerChanges<'_> {
         let mut map = serializer.serialize_map(None)?;
         after.body.delta(before.body).entries(&mut map)?;
         fields!(map,before,after;required {
-          "memoryRevision"=>memory_revision,"inventoryReadRevision"=>inventory_read_revision,
-          "canUseInventory"=>can_use_inventory,"controls"=>controls,"outings"=>outings,
+          "journalRevision"=>journal_revision,"journalReminder"=>journal_reminder,"memoryRevision"=>memory_revision,"inventoryReadRevision"=>inventory_read_revision,
+          "canUseInventory"=>can_use_inventory,"controls"=>controls,
+          "itemOffers"=>item_offers,
         } optional {
           "history"=>history,"inputScope"=>input_scope,
           "steeringProfile"=>steering_profile,"steeringProgress"=>steering_progress,

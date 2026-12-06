@@ -96,6 +96,11 @@ export interface ConstructionShape {
 export interface HearthPlan {
   definition: { id: string; version: number; digest: string };
   site: SurfacePoint;
+  reviewDigest?: string;
+}
+export interface HearthMaterialReview {
+  digest: string;
+  materials: Array<{ name: string; source: string; quantity: number; concern: string }>;
 }
 export interface HearthConstructionView {
   revision: number;
@@ -189,6 +194,12 @@ export interface BoundaryConstructionChoices {
     }>;
   }>;
 }
+export interface BoundaryConstructionView {
+  ok: true;
+  revision: number;
+  suggested?: SurfacePoint;
+  boundary?: BoundaryConstructionChoices;
+}
 interface AssemblyViewBase {
   presentation: { postColor: string; coverColor: string; coverOpacity: number };
   familyId: string;
@@ -268,7 +279,6 @@ export type ConstructionView =
       };
       suggested: SurfacePoint;
       sites: Array<{ id: string; label: string; description: string; point: SurfacePoint }>;
-      cooperation?: { description: string; people: Array<{ id: string; label: string }> };
       boundary?: BoundaryConstructionChoices;
       shower?: { actionLabel: string; remainingText: string; endedText: string };
       materials: {

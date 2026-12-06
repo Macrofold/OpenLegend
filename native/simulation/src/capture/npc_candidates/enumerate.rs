@@ -56,6 +56,7 @@ impl NpcCandidateCursor {
                         target_id: None,
                         target_role: None,
                         self_introduction: None,
+                        directions: None,
                         public_appeal: Some(appeal.id.clone()),
                         volume: None,
                     })
@@ -278,9 +279,8 @@ impl NpcCandidateCursor {
                 }
             }
             Enumerate::Continue => {
-                self.stage = Enumerate::Follow(0, 0);
+                self.stage = Enumerate::Stop;
                 self.offer_public_appeals(core.state, actor_entity, preparation_id)?;
-                self.offer_outing_replies(core.state, &actor_entity.id, preparation_id)?;
                 let received = self.offer_gift_replies(core, actor_entity)?;
                 let plan_pending = actor.agency.plan.as_ref().is_some_and(|plan| {
                     plan.status == crate::plans::PlanStatus::Active
@@ -315,8 +315,26 @@ impl NpcCandidateCursor {
                     self.begin_gift_reach(core, received)?;
                 }
             }
+            Enumerate::Stop => {
+                self.stage = Enumerate::Pickup(0);
+                if let Some(action) = actor.action.as_ref().filter(|action| action.kind != "status-effect") {
+                    let mut input = CommandInput::new(&self.actor, preparation_id, "cancel");
+                    input.expected_action_id = Some(&action.id);
+                    let (command, guard) = self.command(&input)?;
+                    let id = self.id(&["stop"])?;
+                    self.start(core, id, NpcOfferMeaning::Stop, command, guard, WorkTransitionMode::Continue)?;
+                }
+            }
             Enumerate::GiftProposal(target, lot, counter) => {
                 self.offer_gift(core, target, lot, counter, preparation_id)?;
+            }
+            Enumerate::Pickup(index) => {
+                if index == self.targets.len() {
+                    self.stage = Enumerate::Follow(0, 0);
+                } else {
+                    self.stage = Enumerate::Pickup(index + 1);
+                    self.offer_pickups(core, index, preparation_id)?;
+                }
             }
             Enumerate::Follow(index, count) => {
                 if index == self.targets.len()

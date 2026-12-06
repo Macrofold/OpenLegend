@@ -16,6 +16,7 @@ pub struct RuntimeWorldStorage<'a> {
     pub root_lease: &'a str,
     pub root_revision: u64,
     pub packing: Option<InventoryContainer>,
+    pub property_notice: Option<&'static str>,
     pub placement_revision: u64,
     pub geometry_revision: u64,
     pub ready: bool,
@@ -31,6 +32,7 @@ pub struct InspectedItemRead<'a> {
     pub lot: crate::install::OwnedItem<'a>,
     pub category: &'static str,
     pub description: Option<&'a crate::text::JsText>,
+    pub property_notice: Option<&'static str>,
     pub properties: &'a [crate::text::JsText],
     pub material_condition: Option<crate::install::MaterialCondition<'a>>,
     pub container: bool,
@@ -180,6 +182,8 @@ impl<'a> RuntimeWorldStorage<'a> {
             lot,
             category: definition.category,
             description: definition.description.as_ref(),
+            property_notice: crate::property::disclosed_claim(body, self.actor, false)
+                .map(|_| crate::property::known_claim()),
             properties: &definition.properties,
             material_condition: crate::material_exposure::material_condition(
                 self.state,
@@ -209,15 +213,19 @@ pub(super) fn observed_storage_matches(
     let SensoryFacet::Body { body } = &facet.value else {
         return false;
     };
-    let Some(storage) = body.storage.as_ref() else {
-        return false;
-    };
     let Some((position, surface)) = root.root.world_support() else {
         return false;
     };
-    storage.placement_revision == root.placement_revision
-        && body.position == position
-        && body.support_surface_id.as_deref() == Some(surface)
+    if body.position != position || body.support_surface_id.as_deref() != Some(surface) {
+        return false;
+    }
+    if root.shared_carried() {
+        contact.physical_life == root.root.physical_life()
+    } else {
+        body.storage.as_ref().is_some_and(|storage| {
+            storage.placement_revision == root.placement_revision
+        })
+    }
 }
 
 impl NativeWorldSession {
@@ -402,8 +410,10 @@ impl NativeWorldSession {
                             root_name: contact.name,
                             root_life: contact.physical_life.unwrap_or(0),
                             root_lease: contact.lease_id,
-                            root_revision: root.root.inventory_revision.unwrap_or_default(),
+                            root_revision: root.root_revision(),
                             packing,
+                            property_notice: inspection.filter(|_| root.concerns_source())
+                                .map(|_| crate::property::known_storage_claim()),
                             placement_revision: root.placement_revision,
                             geometry_revision: root.geometry_revision,
                             ready,

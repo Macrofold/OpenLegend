@@ -96,6 +96,55 @@ impl CoreMutation<'_> {
         Ok(())
     }
 
+    /// Bind each exact material and retained tool before publishing this
+    /// phase. The action and all holds roll back together on refusal.
+    pub(crate) fn reserve_boundary_holds(&mut self, actor_id: &str) -> Result<(), ExecutionError> {
+        let physical = &self.state.physical;
+        let action = physical.entities.get(actor_id).and_then(|entity| entity.actor.as_ref())
+            .and_then(|actor| actor.action.as_ref()).ok_or(ExecutionError::MissingActor)?;
+        let work = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?;
+        let budget = &self.journal.physical.budget;
+        let _buffer = budget.reserve(work.materials.len() * size_of::<(String, HeldRecord)>())?;
+        let mut prepared = Vec::with_capacity(work.materials.len());
+        for (index, use_) in work.materials.iter().enumerate() {
+            let stock = physical.entities.get(&use_.item_id).and_then(|item| item.item.as_ref())
+                .filter(|stock| stock.definition_pin == use_.definition
+                    && stock.quantity.saturating_sub(physical.holds.quantity(&use_.item_id)) >= use_.quantity)
+                .ok_or(ExecutionError::Invariant)?;
+            let ordinal = physical.holds.coverage.next_ordinal.checked_add(index as u64)
+                .filter(|ordinal| *ordinal < MAX_SAFE_INTEGER)
+                .ok_or(ExecutionError::Identity)?;
+            use crate::work::WorkUnit;
+            self.journal.meters.charge(&[(WorkUnit::Claims, 1), (WorkUnit::Effects, 1)])?;
+            prepared.push(prepare_hold(actor_id, &action.id, ActionHoldKey::BoundaryInput(index),
+                (&use_.item_id, use_.quantity), &use_.definition, stock.revision, ordinal, budget)?);
+        }
+        let mut physical = self.physical();
+        for (id, record) in prepared {
+            physical.install_item_hold(id, record)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn reserve_impact_tool(&mut self, actor: &str) -> Result<(), ExecutionError> {
+        let physical = &self.state.physical;
+        let action = physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
+            .and_then(|body| body.action.as_ref()).ok_or(ExecutionError::MissingActor)?;
+        let work = action.boundary_impact.as_deref().ok_or(ExecutionError::Invariant)?;
+        let tool_id = work.intent.tool_id.as_str();
+        let lot = physical.entities.get(tool_id).and_then(|entity| entity.item.as_ref())
+            .filter(|lot| lot.definition_pin == work.tool && lot.quantity > physical.holds.quantity(tool_id))
+            .ok_or(ExecutionError::Invariant)?;
+        use crate::work::WorkUnit;
+        self.journal.meters.charge(&[(WorkUnit::Claims, 1), (WorkUnit::Effects, 1)])?;
+        let (id, held) = prepare_hold(
+            actor, &action.id, ActionHoldKey::StructuralTool(0), (tool_id, 1),
+            &work.tool, lot.revision, physical.holds.coverage.next_ordinal,
+            &self.journal.physical.budget,
+        )?;
+        self.physical().install_item_hold(id, held)
+    }
+
     /// Claim the installed craft's exact kept tool before preparing the input
     /// debit. The original command checkpoint rolls back both if refused.
     pub(crate) fn reserve_craft_tool(&mut self, actor: &str) -> Result<(), ExecutionError> {

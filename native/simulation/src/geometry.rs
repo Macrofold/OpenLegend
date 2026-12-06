@@ -589,8 +589,8 @@ pub struct PlacementVolume {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SolidSpace {
-    pub pieces: [Bounds; 3],
-    pub moving: [String; 3],
+    pub pieces: Vec<Bounds>,
+    pub moving: Vec<String>,
     pub support: String,
 }
 
@@ -802,7 +802,7 @@ mod query_custody {
         placement_stances,
         solid_spaces
     });
-    heap_record!(SolidSpace { moving, support });
+    heap_record!(SolidSpace { pieces, moving, support });
     heap_record!(PlacementVolume { site, bodies });
     heap_record!(PlacementStances { site, from, body, bodies, exact });
     heap_record!(PlacementStance { stance });

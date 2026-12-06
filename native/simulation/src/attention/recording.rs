@@ -44,12 +44,9 @@ impl<'a> ActivityRecordingContext<'a> {
         Self {
             command_type: entry.command.kind(),
             status: entry.status,
-            bound: entry.cooperation.is_some()
-                || entry.parent_id.is_some()
+            bound: entry.parent_id.is_some()
                 || entry.method_id.is_some()
-                || command.cooperation.is_some()
                 || command.chosen_purpose.is_some()
-                || command.combat_help_id.is_some()
                 || !entry.connections.is_empty()
                 || entry.incomplete.unwrap_or(false)
                 || entry.revoked.unwrap_or(false)

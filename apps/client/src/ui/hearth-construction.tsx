@@ -3,6 +3,7 @@ import type {
   ApiResult,
   ConstructionShape,
   HearthConstructionView,
+  HearthMaterialReview,
   HearthPlan,
 } from '@open-legend/protocol';
 import { getScoped, post } from '../api';
@@ -88,6 +89,7 @@ export function HearthConstruction({
     plan: HearthPlan;
     result: ApiResult;
     shapes: ConstructionShape[];
+    materialReview?: HearthMaterialReview;
   }>();
   const [error, retainError] = useState<{ owner: string; message: string }>();
   const setError = (message: string) => retainError({ owner, message });
@@ -204,7 +206,12 @@ export function HearthConstruction({
     const timer = setTimeout(async () => {
       setChecking(true);
       try {
-        const result = await post<ApiResult & { shapes: ConstructionShape[] }>(
+        const result = await post<
+          ApiResult & {
+            shapes: ConstructionShape[];
+            materialReview?: HearthMaterialReview;
+          }
+        >(
           '/api/construction/hearth-preview',
           plan,
           AbortSignal.any([abort.signal, AbortSignal.timeout(25000)]),
@@ -213,7 +220,13 @@ export function HearthConstruction({
         // complete selection/permission key and this effect's lifetime stale a read;
         // draft revisions separately protect late command completion.
         if (live && current.current.key === key && current.current.visible)
-          setReview({ key, plan, result, shapes: result.shapes });
+          setReview({
+            key,
+            plan,
+            result,
+            shapes: result.shapes,
+            materialReview: result.materialReview,
+          });
       } catch {
         if (live && current.current.key === key)
           setReview({
@@ -271,7 +284,13 @@ export function HearthConstruction({
         id: 'place-hearth',
         label: choice.actionLabel,
         enabled: true,
-        command: { type: 'place-hearth', hearthPlan: review.plan },
+        command: {
+          type: 'place-hearth',
+          hearthPlan: {
+            ...review.plan,
+            ...(review.materialReview ? { reviewDigest: review.materialReview.digest } : {}),
+          },
+        },
       });
       if (current.current.key === key) setError(result.ok ? '' : result.message);
     } finally {
@@ -366,6 +385,15 @@ export function HearthConstruction({
               ) : (
                 <p role="status">Waiting for a current placement check.</p>
               )}
+              {review?.key === key && review.materialReview && (
+                <ul aria-label="Known material claims">
+                  {review.materialReview.materials.map((item, index) => (
+                    <li key={index}>
+                      {item.quantity} × {item.name} from {item.source}. {item.concern}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <LoadingIndicator active={checking} label="Checking placement" />
               {view.player.hasWork && (
                 <p>Starting this work replaces your current activity. Completed effects remain.</p>
@@ -375,7 +403,9 @@ export function HearthConstruction({
                   disabled={!usable || unsupported || review?.key !== key || !review.result.ok}
                   onPress={() => void start()}
                 >
-                  Start
+                  {review?.key === key && review.materialReview
+                    ? 'Start with these materials'
+                    : 'Start'}
                 </Button>
                 <Button variant="quiet" onPress={stopPlacement}>
                   Cancel placement

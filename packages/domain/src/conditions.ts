@@ -8,6 +8,7 @@ import { capabilityBlocked } from './status-capabilities.js';
 import { attributeDefinitions, readAttribute, type AttributeDefinition } from './world-modules.js';
 import type { Entity, WorldEvent, WorldState } from './types.js';
 import { readOnlyDraftView } from './draft.js';
+import { resolveNourishment } from './nourishment.js';
 
 /** Authored interpretation of an existing value; never another writable meter.
  * docs/projects/embodied-survival-tech-design.md#body-descriptions-and-transition-lifecycle */
@@ -15,8 +16,8 @@ export interface ConditionPolicy {
   bands: { below: number; inclusive?: boolean; text: string }[];
   clearText: string;
   recoveryMargin: number;
-  criticalSeverity: number;
-  reviewSeconds: number;
+  criticalSeverity?: number;
+  reviewSeconds?: number;
 }
 export interface ConditionEpisode {
   version: number;
@@ -29,13 +30,20 @@ export interface ConditionEpisode {
 export function conditionSeverity(policy: ConditionPolicy, value: number): number {
   return policy.bands.filter((b) => (b.inclusive ? value <= b.below : value < b.below)).length;
 }
+
+function nourishmentFor(world: WorldState, entity: Entity) {
+  return resolveNourishment(world.moduleManifest.bodyPolicy?.nourishmentProfiles, entity.actor);
+}
+
 export function conditionText(
   world: WorldState,
   entity: Entity,
   definition: AttributeDefinition,
   value: unknown,
 ): string | undefined {
-  const policy = definition.condition;
+  const profile = nourishmentFor(world, entity);
+  const policy =
+    profile?.foodAttributeId === definition.id ? profile.acuteCondition : definition.condition;
   if (!policy || typeof value !== 'number') return;
   const severity = conditionSeverity(policy, value);
   return renderNarration(
@@ -69,13 +77,20 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
   if (!actor || !hasMemory(entity) || !activelyParticipates(entity)) return;
   const definitions = attributeDefinitions(world);
   const notices = selectedObservationRules(world).conditions;
+  const nourishment = nourishmentFor(world, entity);
   for (const definition of definitions) {
-    const policy = definition.condition;
+    const acute = nourishment?.foodAttributeId === definition.id;
+    const policy: ConditionPolicy | undefined = acute
+      ? nourishment.acuteCondition
+      : definition.condition;
+    const version = acute
+      ? (world.moduleManifest.bodyPolicy?.version ?? definition.version)
+      : definition.version;
     const value = policy && readAttribute(world, entity, definition);
     if (!policy || typeof value !== 'number') continue;
     const severity = conditionSeverity(policy, value);
     const prior = actor.conditions?.[definition.id];
-    const changedPolicy = prior?.version !== definition.version;
+    const changedPolicy = prior?.version !== version;
     let notified = changedPolicy ? 0 : prior.notified;
     while (
       notified > severity &&
@@ -86,12 +101,13 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
     const pending = severity > 0 && (changedPolicy || prior.pending || severity > notified || due);
     const canNotice = canNoticeInternalChange(world, entity);
     const notice = pending && canNotice;
-    const critical = severity >= policy.criticalSeverity;
-    const nextReviewAt = critical
-      ? notice || changedPolicy || prior.nextReviewAt === undefined
-        ? world.simTime + policy.reviewSeconds
-        : prior.nextReviewAt
-      : undefined;
+    const critical = policy.criticalSeverity !== undefined && severity >= policy.criticalSeverity;
+    const nextReviewAt =
+      critical && policy.reviewSeconds !== undefined
+        ? notice || changedPolicy || prior.nextReviewAt === undefined
+          ? world.simTime + policy.reviewSeconds
+          : prior.nextReviewAt
+        : undefined;
     const nextNotified = notice ? severity : notified;
     if (
       prior &&
@@ -104,7 +120,7 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
       continue;
     const revision = (prior?.revision ?? 0) + 1;
     (actor.conditions ??= {})[definition.id] = {
-      version: definition.version,
+      version,
       severity,
       notified: nextNotified,
       revision,
@@ -138,7 +154,7 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
         undefined,
         {
           attributeId: definition.id,
-          definitionVersion: definition.version,
+          definitionVersion: version,
           conditionRevision: revision,
           severity,
           value,
@@ -152,8 +168,12 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
   }
   for (const id of Object.keys(actor.conditions ?? {}))
     if (
+      id !== nourishment?.metabolicStatusId &&
       !definitions.some(
-        (d) => d.id === id && d.condition && typeof readAttribute(world, entity, d) === 'number',
+        (d) =>
+          d.id === id &&
+          (d.condition || id === nourishment?.foodAttributeId) &&
+          typeof readAttribute(world, entity, d) === 'number',
       )
     )
       delete actor.conditions![id];
@@ -184,11 +204,14 @@ export function validateConditionPolicy(definition: AttributeDefinition): void {
     !policy.bands.length ||
     !Number.isFinite(policy.recoveryMargin) ||
     policy.recoveryMargin < 0 ||
-    !Number.isFinite(policy.reviewSeconds) ||
-    policy.reviewSeconds <= 0 ||
-    !Number.isSafeInteger(policy.criticalSeverity) ||
-    policy.criticalSeverity < 1 ||
-    policy.criticalSeverity > policy.bands.length ||
+    (policy.reviewSeconds !== undefined &&
+      (!Number.isFinite(policy.reviewSeconds) ||
+        policy.reviewSeconds <= 0 ||
+        policy.criticalSeverity === undefined)) ||
+    (policy.criticalSeverity !== undefined &&
+      (!Number.isSafeInteger(policy.criticalSeverity) ||
+        policy.criticalSeverity < 1 ||
+        policy.criticalSeverity > policy.bands.length)) ||
     typeof policy.clearText !== 'string' ||
     policy.clearText.length > 160 ||
     !validNarrationTemplate(policy.clearText, ['subject'])
@@ -210,20 +233,30 @@ export function validateConditionPolicy(definition: AttributeDefinition): void {
 }
 
 export function validateConditionEpisodes(world: WorldState, entity: Entity): void {
+  const nourishment = nourishmentFor(world, entity);
   for (const [id, episode] of Object.entries(entity.actor?.conditions ?? {})) {
     const definition = world.moduleManifest.definitions.find((d) => d.id === id);
+    const chronic = id === nourishment?.metabolicStatusId;
+    const acute = id === nourishment?.foodAttributeId;
+    const version =
+      acute || chronic ? world.moduleManifest.bodyPolicy?.version : definition?.version;
+    const maxSeverity = chronic
+      ? nourishment.deficitTiers.length - 1
+      : acute
+        ? nourishment.acuteCondition.bands.length
+        : definition?.condition?.bands.length;
     if (
-      !definition?.condition ||
-      typeof readAttribute(world, entity, definition) !== 'number' ||
-      episode.version !== definition.version ||
+      maxSeverity === undefined ||
+      (!chronic && (!definition || typeof readAttribute(world, entity, definition) !== 'number')) ||
+      episode.version !== version ||
       !Number.isSafeInteger(episode.revision) ||
       episode.revision < 1 ||
       ![episode.severity, episode.notified].every(
-        (n) => Number.isSafeInteger(n) && n >= 0 && n <= definition.condition!.bands.length,
+        (n) => Number.isSafeInteger(n) && n >= 0 && n <= maxSeverity,
       ) ||
       typeof episode.pending !== 'boolean' ||
       (episode.nextReviewAt !== undefined &&
-        (!Number.isFinite(episode.nextReviewAt) || episode.nextReviewAt < 0))
+        (acute || chronic || !Number.isFinite(episode.nextReviewAt) || episode.nextReviewAt < 0))
     )
       throw new Error('Invalid condition episode.');
   }

@@ -5,11 +5,14 @@
 use super::{
     ACCESS_COLUMN_BYTES, AccessError, AccessUpdateError, Authority, AuthorizedScope, Capability,
     RequestScope,
-    managed_access::{GrantChange, GrantRecord, assert_saved_access_manager, audit},
+    managed_access::{
+        AccessProjection, GrantChange, GrantRecord, assert_saved_access_manager, audit,
+        target_grant,
+    },
     now_ms,
 };
-use crate::store::{OrdinaryProjection, PrefixProjection, StoreError, StoreResult, sql_ordinal};
-use openlegend_simulation::{host::ByteReservation, identity::MAX_SAFE_INTEGER, records::SaveRows};
+use crate::store::{OrdinaryProjection, StoreError, StoreResult, sql_ordinal};
+use openlegend_simulation::{host::ByteReservation, identity::MAX_SAFE_INTEGER};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tokio::sync::MutexGuard;
@@ -134,37 +137,17 @@ impl Authority {
     }
 }
 
-async fn target_grant(
-    tx: &Transaction<'_>,
-    world: &str,
-    account: &str,
-) -> StoreResult<Option<GrantRecord>> {
-    let row = tx
-        .query_opt(
-            "SELECT account_id,actor_id,revision,capabilities FROM auth_grants \
-         WHERE world_id=$1 AND account_id=$2 AND \
-         greatest(octet_length(account_id),octet_length(actor_id),octet_length(capabilities))<=$3",
-            &[&world, &account, &ACCESS_COLUMN_BYTES],
-        )
-        .await?;
-    row.as_ref()
-        .map(|row| GrantRecord::read(world, row))
-        .transpose()
-}
-
 impl BindingPlan {
-    pub(crate) fn project<'a>(&'a self, ordinary: OrdinaryProjection<'a>) -> BindingProjection<'a> {
-        BindingProjection {
-            ordinary,
-            binding: self,
-        }
+    pub(crate) fn project<'a>(&'a self, ordinary: OrdinaryProjection<'a>) -> AccessProjection<'a> {
+        AccessProjection::binding(ordinary, self)
     }
 
-    pub(crate) fn native_input(&self) -> StoreResult<(String, String, String)> {
+    pub(crate) fn native_input(&self) -> StoreResult<(String, String, String, bool)> {
         Ok((
             self.request.account_id.clone(),
             self.previous_actor()?.to_owned(),
             self.request.actor_id.clone(),
+            self.previous.can_play(),
         ))
     }
 
@@ -242,31 +225,5 @@ impl BindingPlan {
             &[world, &self.scope.account_id, &self.request.id, &self.fingerprint, &payload],
         ).await?;
         audit(tx, world, account, &self.scope.account_id, &facts, now_ms()).await
-    }
-}
-
-pub(crate) struct BindingProjection<'a> {
-    pub(crate) ordinary: OrdinaryProjection<'a>,
-    binding: &'a BindingPlan,
-}
-
-impl PrefixProjection for BindingProjection<'_> {
-    async fn before_records(
-        &self,
-        tx: &Transaction<'_>,
-        rows: &SaveRows,
-        revision: u64,
-    ) -> StoreResult<()> {
-        self.ordinary.before_records(tx, rows, revision).await
-    }
-
-    async fn after_records(
-        &self,
-        tx: &Transaction<'_>,
-        rows: &SaveRows,
-        revision: u64,
-    ) -> StoreResult<()> {
-        self.ordinary.after_records(tx, rows, revision).await?;
-        self.binding.write(tx).await
     }
 }

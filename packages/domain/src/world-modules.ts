@@ -1,6 +1,5 @@
 import { validateAppearanceState } from './appearance-state.js';
 import { validateExpressions, type ExpressionDefinition } from './expression-definitions.js';
-import { supportsCommitmentCompletion } from './commitments.js';
 import { invalidateAttentionPreparation } from './attention.js';
 import { currentFacetGet, currentFacetGrant, receivedTrackKey } from './perception-current.js';
 import { validateMapMarkers, validateMapArtwork } from './cartography.js';
@@ -17,8 +16,6 @@ import { validateSupplyOpportunities } from './supply-opportunities.js';
 import { validateNativeFeeding } from './native-feeding.js';
 import { validateStrikeMotion } from './strikes.js';
 import { validateNativeForagingProfiles } from './native-foraging.js';
-import { validateCooperationExperience, validateCooperationMethods } from './cooperation.js';
-import { validateSocialCompacts } from './social-compacts.js';
 import { validateSocialOfferPolicy } from './social-offer-policy.js';
 import { validateSocialOffers } from './social-offers.js';
 import { validateCraftCatalogue } from './craft-catalogue.js';
@@ -81,6 +78,12 @@ import { MIND_LIMITS } from './mind.js';
 import { DEFAULT_ATTRIBUTES } from './worlds/base/attributes.js';
 export { DEFAULT_ATTRIBUTES } from './worlds/base/attributes.js';
 import { validateStatusEffects } from './status-effect-validation.js';
+import {
+  attributeMeaning,
+  nourishmentTier,
+  resolveNourishment,
+  validateNourishmentState,
+} from './nourishment.js';
 import { activeStatusEffects } from './status-capabilities.js';
 import { strikeDefinition, validMelee, validateNativeStrikes } from './strikes.js';
 import {
@@ -152,11 +155,6 @@ import { validateEvasion } from './evasion.js';
 import { validateRanged } from './ranged.js';
 import { TIME_EPSILON } from './simulation-time.js';
 import { BASE_TIME_POLICY } from './worlds/base/time.js';
-import {
-  validateOutings,
-  validateCooperationReference,
-  validateCombatHelpReference,
-} from './outings.js';
 import { validateSocialPolicy } from './social-policy.js';
 import { readOnlyDraftView } from './draft.js';
 
@@ -891,12 +889,22 @@ export function readAttribute(
   }
   return undefined;
 }
-/** Health points use the body's actual capacity; other numeric hosts use authored bounds. */
-export function attributeRange(actor: ActorComponent | undefined, definition: AttributeDefinition) {
+/** Health points and selected bodily Energy read the body's actual capacity. */
+export function attributeRange(
+  actor: ActorComponent | undefined,
+  definition: AttributeDefinition,
+  world?: WorldState,
+) {
   if (definition.schema.kind !== 'number') throw new Error('Attribute has no numeric range.');
-  return definition.nativeHealth?.units === 'points' && actor?.body
-    ? { min: 0, max: actor.body.maxHealth }
-    : { min: definition.schema.min, max: definition.schema.max };
+  if (definition.nativeHealth?.units === 'points' && actor?.body)
+    return { min: 0, max: actor.body.maxHealth };
+  const { min, max } = definition.schema;
+  const profile = resolveNourishment(world?.moduleManifest.bodyPolicy?.nourishmentProfiles, actor);
+  const tier =
+    profile?.energyAttributeId === definition.id && actor?.nourishment
+      ? nourishmentTier(profile, actor.nourishment.deficitSeconds)
+      : undefined;
+  return { min, max: tier ? max * tier.energyFactor : max };
 }
 export function rawHealthValue(
   actor: ActorComponent,
@@ -911,9 +919,10 @@ export function attributeThreshold(
   definition: AttributeDefinition,
   value: number,
   unit?: 'fractionOfRange',
+  world?: WorldState,
 ) {
   if (!unit) return value;
-  const range = attributeRange(actor, definition);
+  const range = attributeRange(actor, definition, world);
   return range.min + value * (range.max - range.min);
 }
 export function applicableAttributes(world: WorldState, entity: Entity): AttributeDefinition[] {
@@ -925,8 +934,9 @@ export function validateAttributeValue(
   d: AttributeDefinition,
   value: unknown,
   actor?: ActorComponent,
+  world?: WorldState,
 ): asserts value is AttributeValue {
-  const range = d.schema.kind === 'number' ? attributeRange(actor, d) : undefined;
+  const range = d.schema.kind === 'number' ? attributeRange(actor, d, world) : undefined;
   if (
     d.schema.kind === 'number'
       ? !finite(value) ||
@@ -950,7 +960,7 @@ export function setAttribute(
   conditionTiming: 'now' | 'transition' = 'now',
   feedback?: { silent?: boolean; cause?: string },
 ): boolean {
-  validateAttributeValue(d, value);
+  validateAttributeValue(d, value, entity.actor, world);
   const storage = HOST_IMPLEMENTATIONS[d.implementation].storage;
   if (storage === 'practice') return setStartingPractice(world, entity, d, value);
   if (storage !== 'attributes')
@@ -1002,7 +1012,12 @@ export function setAttribute(
     typeof before === 'number' &&
     typeof value === 'number' &&
     (d.disclosure === 'public' || canNoticeInternalChange(world, entity))
-  )
+  ) {
+    const profile =
+      d.disclosure === 'owner'
+        ? resolveNourishment(world.moduleManifest.bodyPolicy?.nourishmentProfiles, entity.actor)
+        : undefined;
+    const meaning = attributeMeaning(d, profile);
     emit(
       world,
       events,
@@ -1019,7 +1034,7 @@ export function setAttribute(
         attributeId: d.id,
         definitionVersion: d.version,
         attributeName: d.name,
-        ...(d.meaning ? { attributeMeaning: d.meaning } : {}),
+        ...(meaning ? { attributeMeaning: meaning } : {}),
         attributeRevision: prior.revision,
         before,
         after: value,
@@ -1028,6 +1043,7 @@ export function setAttribute(
       },
       d.disclosure === 'owner' ? 'private' : 'external',
     );
+  }
   if (d.concern?.mode === 'latched' && d.schema.kind === 'number' && typeof value === 'number') {
     // A small dead band prevents drain/transfer in one step from creating repeated novelty.
     const recovery = Math.min(d.schema.max, d.concern.below + d.concern.recoveryMargin!);
@@ -1094,24 +1110,26 @@ export function attributeConcernActive(
   entity: Entity,
   d: AttributeDefinition,
   value: unknown,
+  world: WorldState,
 ): boolean {
   if (!d.concern || typeof value !== 'number') return false;
   return d.concern.mode === 'latched'
     ? !!(entity.actor?.attributes ?? entity.attributes)?.[d.id]?.concernActive
-    : value < attributeThreshold(entity.actor, d, d.concern.below, d.concern.unit);
+    : value < attributeThreshold(entity.actor, d, d.concern.below, d.concern.unit, world);
 }
 function attributeCritical(
   entity: Entity,
   d: AttributeDefinition,
   value: unknown,
   predicate: AttributeCriticalPredicate | undefined,
+  world: WorldState,
 ): boolean {
   if (!predicate) return false;
-  if ('concernActive' in predicate) return attributeConcernActive(entity, d, value);
+  if ('concernActive' in predicate) return attributeConcernActive(entity, d, value, world);
   if (typeof value !== 'number') return false;
   const c = predicate.compare,
     compared = c.rounding === 'nearest-integer' ? Math.round(value) : value;
-  const threshold = attributeThreshold(entity.actor, d, c.value, c.unit);
+  const threshold = attributeThreshold(entity.actor, d, c.value, c.unit, world);
   return c.operator === 'lessThan' ? compared < threshold : compared <= threshold;
 }
 interface AttributeProjectionInput {
@@ -1132,14 +1150,16 @@ function attributeProjectionInput(
   return {
     definition,
     value,
-    ...(definition.schema.kind === 'number' ? { range: attributeRange(actor, definition) } : {}),
+    ...(definition.schema.kind === 'number'
+      ? { range: attributeRange(actor, definition, world) }
+      : {}),
     revision:
       actor.practice?.[definition.id]?.revision ??
       currentAttributeState(world, entity, definition.id)?.revision ??
       actor.body?.revision ??
       0,
-    critical: attributeCritical(entity, definition, value, definition.critical),
-    editorCritical: attributeCritical(entity, definition, value, definition.editorCritical),
+    critical: attributeCritical(entity, definition, value, definition.critical, world),
+    editorCritical: attributeCritical(entity, definition, value, definition.editorCritical, world),
   };
 }
 function projectAttributeInput(input: AttributeProjectionInput): AttributeView {
@@ -1219,11 +1239,21 @@ export function projectAttributes(
 ): AttributeView[] {
   if (!entity.actor) return [];
   const result: AttributeView[] = [];
+  const nourishment = resolveNourishment(
+    world.moduleManifest.bodyPolicy?.nourishmentProfiles,
+    entity.actor,
+  );
   // Disclosure precedes value preparation, and each selected value is read once.
   for (const d of projectionDefinitions(world, audience)) {
     if (attributeIds && !attributeIds.includes(d.id)) continue;
     const value = readAttribute(world, entity, d);
     if (value === undefined) continue;
+    const nourishedFood = nourishment?.foodAttributeId === d.id;
+    const meaning = attributeMeaning(d, nourishment);
+    const tier =
+      nourishment?.energyAttributeId === d.id && entity.actor.nourishment
+        ? nourishmentTier(nourishment, entity.actor.nourishment.deficitSeconds)
+        : undefined;
     result.push({
       ...projectAttributeInput(attributeProjectionInput(world, entity, d, value)),
       ...(audience === 'owner' && d.editorCritical && 'compare' in d.editorCritical
@@ -1236,15 +1266,24 @@ export function projectAttributes(
                 d,
                 d.editorCritical.compare.value,
                 d.editorCritical.compare.unit,
+                world,
               ),
             },
           }
         : {}),
-      ...(audience === 'owner' && d.meaning ? { meaning: d.meaning } : {}),
-      ...(audience === 'owner' && d.condition
+      ...(audience === 'owner' && meaning ? { meaning } : {}),
+      ...(audience === 'owner' && (d.condition || nourishedFood)
         ? { condition: conditionText(world, entity, d, value) }
-        : {}),
-      ...(audience === 'owner' && attributeConcernActive(entity, d, value)
+        : audience === 'owner' && tier && tier.energyFactor < 1
+          ? {
+              condition: renderNarration(
+                world,
+                narrationTemplate(tier.description, { subject: entity }),
+                entity.id,
+              ),
+            }
+          : {}),
+      ...(audience === 'owner' && attributeConcernActive(entity, d, value, world)
         ? {
             concern: renderNarration(
               world,
@@ -1281,24 +1320,24 @@ export function bodyContext(
     (v) => {
       const definition = attributeDefinition(world, v.id)!;
       const value = v.value;
-        if (typeof value !== 'number' || options.exactNumbers) return String(value);
-        const formatted = formatDisplayNumber(value);
-        const rounded = Number(formatted);
-        // Approximate prose must not disguise a nonzero value or a different
-        // native condition. Stored values and execution always remain exact.
-        // docs/technical/situation-aware-cognition-context.md#186-faithful-presentation-across-routes
-        const boundaries = [v.min, v.max].filter((n): n is number => n !== undefined);
-        const changesMeaning =
-          Math.sign(value) !== Math.sign(rounded) ||
-          boundaries.some((bound) => Math.sign(value - bound) !== Math.sign(rounded - bound)) ||
-          (definition.condition &&
-            conditionSeverity(definition.condition, value) !==
-              conditionSeverity(definition.condition, rounded)) ||
-          attributeConcernActive(entity, definition, value) !==
-            attributeConcernActive(entity, definition, rounded) ||
-          attributeCritical(entity, definition, value, definition.critical) !==
-            attributeCritical(entity, definition, rounded, definition.critical);
-        return changesMeaning || rounded === value ? String(value) : `approximately ${formatted}`;
+      if (typeof value !== 'number' || options.exactNumbers) return String(value);
+      const formatted = formatDisplayNumber(value);
+      const rounded = Number(formatted);
+      // Approximate prose must not disguise a nonzero value or a different
+      // native condition. Stored values and execution always remain exact.
+      // docs/technical/situation-aware-cognition-context.md#186-faithful-presentation-across-routes
+      const boundaries = [v.min, v.max].filter((n): n is number => n !== undefined);
+      const changesMeaning =
+        Math.sign(value) !== Math.sign(rounded) ||
+        boundaries.some((bound) => Math.sign(value - bound) !== Math.sign(rounded - bound)) ||
+        (definition.condition &&
+          conditionSeverity(definition.condition, value) !==
+            conditionSeverity(definition.condition, rounded)) ||
+        attributeConcernActive(entity, definition, value, world) !==
+          attributeConcernActive(entity, definition, rounded, world) ||
+        attributeCritical(entity, definition, value, definition.critical, world) !==
+          attributeCritical(entity, definition, rounded, definition.critical, world);
+      return changesMeaning || rounded === value ? String(value) : `approximately ${formatted}`;
     },
   );
 }
@@ -1323,7 +1362,7 @@ export function formatBodyContext(
           : v.display === 'meter'
             ? `${name}: ${display}${v.unit ? ` ${v.unit}` : ''} (range ${v.min}–${v.max}${v.unit ? ` ${v.unit}` : ''}).`
             : `${name}: ${display}.`;
-      return [measurement, v.condition ?? v.concern, v.meaning].filter(Boolean);
+      return [measurement, v.condition, v.concern, v.meaning].filter(Boolean);
     }),
     ...actionStatuses,
     `Current activity: ${activityType ?? 'idle'}.`,
@@ -1516,12 +1555,7 @@ export function validateWorldModules(world: WorldState): void {
       if (memory.sourceReceipt) validatePersonalReceiptLocator(memory.sourceReceipt, actorId);
       if (memory.actorId !== actorId) throw new Error('Foreign personal memory owner.');
       if (
-        memory.obligation?.completion &&
-        !supportsCommitmentCompletion(world, memory.obligation.completion.eventType)
-      )
-        throw new Error('Unsupported commitment completion event.');
-      if (
-        !['episode', 'belief', 'commitment', 'reflection', 'impression'].includes(memory.kind) ||
+        !['episode', 'belief', 'reflection', 'impression'].includes(memory.kind) ||
         (memory.kind === 'impression') !== (memory.impression !== undefined)
       )
         throw new Error('Invalid personal memory kind.');
@@ -1529,13 +1563,7 @@ export function validateWorldModules(world: WorldState): void {
         validateRememberedImpression(memory.impression, actorId, world.simTime);
         if (!impressionFits(memory, selectedTemporalPolicy(world).impression))
           throw new Error('Remembered impression exceeds installed limits.');
-        if (
-          memory.evidence ||
-          memory.observation ||
-          memory.observations ||
-          memory.manifest ||
-          memory.obligation
-        )
+        if (memory.evidence || memory.observation || memory.observations || memory.manifest)
           throw new Error('A remembered impression cannot masquerade as exact evidence.');
       }
       if (memory.evidence) {
@@ -1698,10 +1726,6 @@ export function validateWorldModules(world: WorldState): void {
   for (const entity of entityValues(world.entities))
     if (entity.actor?.agency.semantic !== undefined)
       validateSemanticContinuation(entity.actor.agency.semantic);
-  validateOutings(world);
-  validateSocialCompacts(world);
-  validateCooperationExperience(world);
-  validateCooperationMethods(world);
   validateSocialOffers(world);
   validateActionExperience(world);
   validatePractice(world);
@@ -1712,6 +1736,7 @@ export function validateWorldModules(world: WorldState): void {
     world.moduleManifest.definitions,
     new Set(world.statusEffectPolicy.definitions.map((d) => d.id)),
     world.itemDefinitions,
+    world.statusEffectPolicy.definitions,
   );
   validateCognitionPolicy(world, world.cognitionPolicy);
   validateNativeResponseProfiles(world);
@@ -1732,6 +1757,8 @@ export function validateWorldModules(world: WorldState): void {
   for (const e of entityValues(world.entities)) {
     validateSensoryProgress(world, e);
     validateGatheringBinding(world, e);
+    if (e.actor)
+      validateNourishmentState(world.moduleManifest.bodyPolicy?.nourishmentProfiles, e.actor);
     if (
       e.actor?.capabilities &&
       (!hasRecordFields(e.actor.capabilities, [
@@ -1768,7 +1795,7 @@ export function validateWorldModules(world: WorldState): void {
     if (e.actor)
       for (const definition of world.moduleManifest.definitions) {
         const value = readAttribute(world, e, definition);
-        if (value !== undefined) validateAttributeValue(definition, value, e.actor);
+        if (value !== undefined) validateAttributeValue(definition, value, e.actor, world);
       }
     if (e.actor?.body && (!Number.isFinite(e.actor.body.maxHealth) || e.actor.body.maxHealth <= 0))
       throw new Error('Invalid body maximum.');
@@ -1964,10 +1991,6 @@ export function validateWorldModules(world: WorldState): void {
         !permission.attackDigest
       )
         throw new Error('Invalid saved lethal permission.');
-    }
-    if (activeAction) {
-      validateCombatHelpReference(world, e.id, activeAction);
-      validateCooperationReference(world, e.id, activeAction);
     }
     if (
       activeAction?.requiresLethalReview !== undefined &&

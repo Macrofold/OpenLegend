@@ -49,11 +49,17 @@ const { savedWorld, ready, findings } = await prepareReviewedOpening(
   selectedArtwork.release,
 );
 if (!ready) throw new Error('Resolve the opening readiness checks before exporting it.');
-const compiledWorldDigest = digest(savedWorld);
 const candidateDigest = digest(candidate);
 const constructionGrants = initial.constructionSeeds.map((grant) =>
   constructionPermissionSchema.parse(grant),
 );
+const structuralExposure = initial.structuralExposure ?? null;
+const compiledWorldDigest = digest({
+  savedWorld,
+  constructionScope: initial.constructionScope,
+  constructionGrants,
+  structuralExposure,
+});
 const summary = {
   worldId: candidate.worldId,
   actorId,
@@ -61,6 +67,8 @@ const summary = {
   candidateDigest,
   compiledWorldDigest,
   entities: entityKeys(savedWorld.world.entities).length,
+  constructionScope: initial.constructionScope,
+  structuralExposure,
   constructionGrants,
   findings,
 };
@@ -120,6 +128,8 @@ if (review) {
         worldId: candidate.worldId,
         actorId,
         controlAccountId: account,
+        constructionScope: initial.constructionScope,
+        structuralExposure,
         constructionGrants,
         findings,
       });

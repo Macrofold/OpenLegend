@@ -210,7 +210,7 @@ There is no new lifetime family-size cap, birth quota, reserved population perce
 
 The first authored scene needs usable real supplies rather than a requirement that the human stock a household as an entry fee. A prepared scenario may explicitly create finite provisions once. Selecting, restarting an action or revisiting the scenario cannot refill the same world's stock. A different new world is a different history, not a way to bring duplicated provisions into this one. No particular new stocking quantity is selected for this adult scene; its ordinary episode and current action costs must determine its authored provisions during qualification.
 
-For continuously active ordinary adults, daily nourishment demand is:
+Use the active human profile for admission and supply planning, including the [multi-day target](../worlds/base/survival.md#human-food-pacing-target) when installed. The figures below compare against the installed adult baseline:
 
 `adult consumers × 0.003 fullness/game-second × 86,400 game-seconds/day`.
 

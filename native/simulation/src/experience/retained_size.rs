@@ -46,8 +46,6 @@ heap_record!(PersonalSourceHeader {
     source,
     retention,
     impression,
-    obligation_evidence_id,
-    completion_event_type,
     owned_observations,
     dependencies,
     privacy_dependencies,

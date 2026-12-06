@@ -48,6 +48,7 @@ impl PendingActivityResult {
 // These are the bounded fields changed by action lifecycle operations. Identity,
 // command, object bindings and the rest of actor/history are never copied.
 struct MutableRecord {
+    monitor_sighting: Option<Box<crate::plans::visual_monitor::MonitorSighting>>,
     action_id: String,
     status: ActivityStatus,
     ended_at: Option<f64>,
@@ -65,6 +66,7 @@ struct MutableRecord {
 impl MutableRecord {
     fn heap_bound(entry: &ActivityOccurrence) -> Option<usize> {
         heap_sum([
+            entry.monitor_sighting.heap_bytes()?,
             entry.action_id.heap_bytes()?,
             entry.view.heap_bytes()?,
             entry.outputs.heap_bytes()?,
@@ -78,6 +80,7 @@ impl MutableRecord {
     }
     fn capture(entry: &ActivityOccurrence) -> Self {
         Self {
+            monitor_sighting: entry.monitor_sighting.clone(),
             action_id: entry.action_id.clone(),
             status: entry.status,
             ended_at: entry.ended_at,
@@ -94,6 +97,7 @@ impl MutableRecord {
         }
     }
     fn restore(self, entry: &mut ActivityOccurrence) {
+        entry.monitor_sighting = self.monitor_sighting;
         entry.action_id = self.action_id;
         entry.status = self.status;
         entry.ended_at = self.ended_at;
@@ -956,9 +960,6 @@ impl ActivityJournal {
         let envelope = command.envelope();
         let actor_id = &envelope.actor_id;
         let id = &envelope.id;
-        if envelope.cooperation.is_some() {
-            return Err(ActivityError::UnsupportedFamily);
-        }
         if !is_safe_record_id(action_id)
             || !at.is_finite()
             || at < 0.0
@@ -1215,7 +1216,7 @@ impl ActivityJournal {
             return Ok(None);
         }
         let entry = &record.occurrence;
-        if entry.cooperation.is_some() || !entry.outputs.is_empty() {
+        if !entry.outputs.is_empty() {
             return Err(ActivityError::UnsupportedFamily);
         }
         if !at.is_finite() || at < entry.at {

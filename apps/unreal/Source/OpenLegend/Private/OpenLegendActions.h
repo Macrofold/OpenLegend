@@ -13,3 +13,4 @@ DECLARE_LOG_CATEGORY_EXTERN(LogOpenLegendPointer, Log, All);
 TSharedRef<SWidget> MakeOpenLegendActionList(TArray<OpenLegend::FObject> Choices,
     TFunction<bool()> Current, TFunction<void(OpenLegend::FObject)> Execute, bool bAwaitRows = false);
 void SetOpenLegendActionListResult(SWidget& Widget, TArray<OpenLegend::FObject> Choices, FString Error = {});
+void FocusOpenLegendActionSearch(SWidget& Widget);

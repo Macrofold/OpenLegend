@@ -42,6 +42,22 @@ impl RuntimePreparedProducts<'_> {
         RuntimeHistory(self.history.clone(), aged)
     }
 
+    /// Certify a response's replacement of an existing impression from the
+    /// candidate's exact, already retained before-images. Only the native
+    /// reinforcement writer can replace an impression during a response.
+    pub fn reinforces_impression(&self, record_id: &str) -> bool {
+        use crate::experience::PersonalSourceKind;
+        matches!(
+            self.operation,
+            crate::simulation::CompletedOperation::Response(_)
+        ) && self.personal_predecessors.records().iter().any(|record| {
+            let header = record.header();
+            record.row_id() == record_id
+                && header.reference.kind == PersonalSourceKind::Memory
+                && header.record_kind.as_deref() == Some("impression")
+        })
+    }
+
     /// Prepare the same scoped eligibility and recall inputs as an ordinary
     /// save, from the completed operation and its protected prefix.
     /// The callback may retain only its funded derived products through commit.
@@ -50,15 +66,16 @@ impl RuntimePreparedProducts<'_> {
         budget: &ByteBudget,
         prepare: impl FnOnce(RuntimeHistory, Option<RuntimeHistoryCuts>, RuntimeRecallRead<'_>) -> T,
     ) -> Result<T, RuntimeError> {
-        if !matches!(
-            self.operation,
+        let supported = match self.operation {
+            crate::simulation::CompletedOperation::KnowledgeEdit(done) => done.requires_protected_save(),
             crate::simulation::CompletedOperation::Participation(_)
                 | crate::simulation::CompletedOperation::ActivityLearning(_)
                 | crate::simulation::CompletedOperation::Reflection(_)
                 | crate::simulation::CompletedOperation::Advance(_)
-                | crate::simulation::CompletedOperation::Startup(_)
-        ) || !self.outcome().ok
-        {
+                | crate::simulation::CompletedOperation::Startup(_) => true,
+            _ => false,
+        };
+        if !supported || !self.outcome().ok {
             return Err(failure(
                 "protected gameplay save requires its completed candidate",
             ));

@@ -30,9 +30,10 @@ impl MoveAdvanceCursor {
             return Ok(Progress::Complete);
         }
         let epsilon = core.state.installed.time_epsilon;
-        if action.remaining_seconds > self.seconds + epsilon {
+        let earned = self.seconds * self.work_rate;
+        if action.remaining_seconds > earned + epsilon {
             core.physical()
-                .advance_timed_work(&self.actor_id, action_id, self.seconds, epsilon)?;
+                .advance_timed_work(&self.actor_id, action_id, earned, epsilon)?;
             self.phase = Phase::Done;
             return Ok(Progress::Complete);
         }
@@ -67,7 +68,7 @@ impl MoveAdvanceCursor {
         after.harvested = true;
         core.physical().set_remains(&target, Some(after))?;
         core.physical()
-            .advance_timed_work(&self.actor_id, action_id, self.seconds, epsilon)?;
+            .advance_timed_work(&self.actor_id, action_id, earned, epsilon)?;
         let mut completed = core
             .state
             .installed

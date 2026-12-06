@@ -2,8 +2,11 @@
 //! descriptor. Physical state selects a marker; no private plan is projected.
 use crate::install::DefinitionIdentity;
 use crate::state::Entity;
-use crate::values::deserialize_safe_integer;
-use serde::{Deserialize, Serialize};
+use crate::text::JsText;
+use crate::values::{deserialize_safe_integer, is_safe_record_id};
+use crate::worlds::base_ordinary_actions::ActionMessage;
+use indexmap::IndexMap;
+use serde::{Deserialize, Deserializer, Serialize};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -62,6 +65,71 @@ pub(crate) struct SightingWording {
 }
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct VisualMonitorRules {
+    pub categories: IndexMap<String, VisualMonitorCategory>,
+    pub activity_label: JsText,
+    pub category_detail: String,
+    pub started: ActionMessage,
+    pub matched: ActionMessage,
+    pub expired: ActionMessage,
+    pub unavailable: ActionMessage,
+}
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct VisualMonitorCategory {
+    pub label: JsText,
+    pub kind: String,
+    #[serde(
+        default,
+        deserialize_with = "crate::values::deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub subtype: Option<String>,
+}
+impl VisualMonitorCategory {
+    /// Compare only the received body category, independent of identity or wording.
+    /// A category without a subtype selects the entire kind.
+    pub(crate) fn matches(&self, kind: &str, subtype: Option<&str>) -> bool {
+        self.kind == kind
+            && self
+                .subtype
+                .as_deref()
+                .is_none_or(|expected| subtype == Some(expected))
+    }
+}
+
+fn decode_monitor<'de, D>(deserializer: D) -> Result<Option<VisualMonitorRules>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let rules = VisualMonitorRules::deserialize(deserializer)?;
+    let outcomes = [
+        &rules.started,
+        &rules.matched,
+        &rules.expired,
+        &rules.unavailable,
+    ];
+    if rules.categories.is_empty()
+        || rules.activity_label.trim_is_empty()
+        || crate::encoding::js_trim(&rules.category_detail).is_empty()
+        || !rules.categories.iter().all(|(key, category)| {
+            is_safe_record_id(key)
+                && is_safe_record_id(&category.kind)
+                && category.subtype.as_deref().is_none_or(is_safe_record_id)
+                && !category.label.trim_is_empty()
+        })
+        || !outcomes.iter().all(|outcome| {
+            is_safe_record_id(&outcome.code)
+                && !crate::encoding::js_trim(&outcome.message).is_empty()
+        })
+    {
+        return Err(serde::de::Error::custom("Invalid visual monitor policy"));
+    }
+    Ok(Some(rules))
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct OutwardMarkers {
     pub incapacitated: String,
     pub alive: String,
@@ -82,6 +150,12 @@ pub(crate) struct ObservationRules {
     pub pile_kind: String,
     pub outward_activity: OutwardActivityRules,
     pub sighting: SightingRules,
+    #[serde(
+        default,
+        deserialize_with = "decode_monitor",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub monitor: Option<VisualMonitorRules>,
     pub outward: OutwardMarkers,
     pub conditions: ConditionNoticeRules,
     pub body: BodyNoticeRules,

@@ -7,7 +7,7 @@ use crate::{
     boot::CurrentServer,
     decision_dispatch::{
         CallAuthority, CallFailure, DecisionDispatch, DirectStageCapture, PreparedCall,
-        decode_provider_bound,
+        decode_provider_bound, macrofold_generation_text,
     },
     decision_render::{BoundSchema, OfferedAction, RenderError, provider},
     live_save::LiveSaves,
@@ -27,7 +27,7 @@ use openlegend_simulation::{
     runtime::{RuntimeError, RuntimeNpcOperations, RuntimeNpcStageWitness},
 };
 use serde_json::Value;
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 use tokio::{sync::watch, time::Instant};
 
 pub(super) mod escalation;
@@ -246,12 +246,37 @@ pub(super) struct AutomaticTrigger {
     pub(super) read: Arc<openlegend_simulation::runtime::RuntimeNpcTrigger>,
     pub(super) evidence: Option<String>,
     pub(super) causes: Vec<usize>,
+    pub(super) goal_reviews: Vec<openlegend_simulation::runtime::ScheduleGoalReview>,
     pub(super) discovery: Option<Arc<super::discovery::DiscoveryDispatch>>,
 }
 
 impl Work {
+    pub(super) fn reviewing_personal_sources(&self, include_thoughts: bool) -> Vec<&str> {
+        let mut goals = Vec::new();
+        if let Some(trigger) = &self.automatic {
+            for review in &trigger.goal_reviews {
+                if (include_thoughts || !review.thought) && !goals.contains(&review.id.as_str()) {
+                    goals.push(review.id.as_str());
+                }
+            }
+        }
+        goals
+    }
+
     fn stimulus_event(&self)->Option<&str>{
         self.job.job.request.composer.as_ref().and_then(|c|c.event_id.as_deref()).or(self.job.job.player_speech_event_id.as_deref())
+    }
+
+    fn personal_review_only(&self) -> bool {
+        self.automatic
+            .as_ref()
+            .is_some_and(|trigger| {
+                self.source.is_empty()
+                    && self.stimulus_event().is_none()
+                    && trigger.evidence.is_none()
+                    && trigger.causes.is_empty()
+                    && !trigger.goal_reviews.is_empty()
+            })
     }
 
     fn deadline(&self) -> Instant {
@@ -268,7 +293,40 @@ impl Work {
     }
 }
 
-pub(super) async fn run(
+/// Store the decision future once on the funded heap. Its large stages would
+/// otherwise be carried inline by the director and signed speech handler.
+pub(super) fn start<'a>(
+    game: &'a Arc<CurrentServer>,
+    saves: &'a Arc<LiveSaves>,
+    dispatch: &'a Arc<DecisionDispatch>,
+    models: &'a Models,
+    work: Work,
+    reflection: &'a mut Option<prepare::reflection::Recommendation>,
+) -> Result<impl Future<Output = Result<(), CallFailure>> + 'a, CallFailure> {
+    fund_pending(
+        game.host.budget(),
+        run(game, saves, dispatch, models, work, reflection),
+    )
+    .map_err(|error| prepare::packet_failure(error.into()))
+}
+
+/// Reserve the future's inline storage, then pin it on the heap so callers
+/// move only its pointer. The reservation follows the future through completion
+/// or cancellation. Data the future allocates still needs its own reservation.
+fn fund_pending<F: Future>(
+    budget: &ByteBudget,
+    operation: F,
+) -> Result<impl Future<Output = F::Output> + use<F>, CapacityError> {
+    let custody = budget.reserve(std::mem::size_of_val(&operation))?;
+    let owned = (Box::pin(operation), custody);
+    Ok(async move {
+        // Keep the charge until after the box drops, including before first poll.
+        let mut owned = owned;
+        owned.0.as_mut().await
+    })
+}
+
+async fn run(
     game: &Arc<CurrentServer>,
     saves: &Arc<LiveSaves>,
     dispatch: &Arc<DecisionDispatch>,
@@ -339,11 +397,10 @@ pub(super) async fn run(
                 // The next eligibility/authority checks still refuse stale or cancelled work.
                 ensure_running(&work)?;
                 collected.accept_review(review.ticket, |index| {
-                    game.cognition.recall_includes(
-                        answered
-                            .as_ref()
-                            .and_then(|value| value.predicate(&format!("c{index}"))),
-                    )
+                    let score = answered
+                        .as_ref()
+                        .and_then(|value| value.predicate(&format!("c{index}")));
+                    score.filter(|score| game.cognition.recall_includes(Some(*score)))
                 })?;
             }
             let mut prepared = tokio::select! {
@@ -353,6 +410,15 @@ pub(super) async fn run(
                     prepared.map_err(|_| CallFailure::Stale("decision-deadline"))?.map_err(|error| error.at("preparation"))?
                 }
             };
+            let route_remembered_walks = if prepared.review_walks {
+                prepared.offer_remembered_walks(game).await?
+            } else {
+                false
+            };
+            prepared.append_route_coarse_sight()?;
+            if prepared.addressed && prepared.speech_trigger {
+                prepared.route.omit_response_format();
+            }
             ensure_running(&work)?;
             let available = models.fast.is_some();
             let questions = game
@@ -416,7 +482,7 @@ pub(super) async fn run(
                         speaker: work.permit.clone(),
                         discovery: work.discovery(),
                         stage_capture: route_capture,
-                        remembered_places: false,
+                        remembered_places: route_remembered_walks,
                     },
                     work.cancellation.clone(),
                     decode_provider_bound(
@@ -428,7 +494,7 @@ pub(super) async fn run(
                                 .route_questions(addressed, speech_trigger, available)
                                 .map_err(|_| CallFailure::Invalid)?;
                             provider::decode_judgment(parsed, questions, &parse_budget)
-                                .map_err(|_| CallFailure::Invalid)
+                                .map_err(generation_failure)
                         },
                     ),
                 )
@@ -448,7 +514,18 @@ pub(super) async fn run(
                     .probability("route", choice)
                     .is_some_and(|rating| rating >= 0.5)
             });
+            // A sole timed goal may have a practical next step even when
+            // the router cannot distinguish between levels of deliberation.
+            let rating_without_escalation = selected_route.is_none()
+                && route_remembered_walks
+                && !prepared.speech_trigger
+                && work.personal_review_only()
+                && work.automatic.as_ref().is_some_and(|trigger| {
+                    matches!(trigger.goal_reviews.as_slice(), [review] if !review.thought && review.key.is_none())
+                })
+                && observed.strictly_prefers("route", "level1");
             let route = match selected_route {
+                None if rating_without_escalation => "level1",
                 None | Some("native") if available && prepared.addressed => "level2",
                 None | Some("native") => {
                     return finish_native(game, saves, work, prepared.ticket, None).await;
@@ -485,8 +562,10 @@ pub(super) async fn run(
             let mut selected = Vec::new();
             let mut escalation = 2;
             if include_actions {
-                let fallback = configured_fallback
-                    .filter(|_| offered_fallback && choose && escalation::has_action(&prepared));
+                let fallback = configured_fallback.filter(|_| {
+                    offered_fallback && choose && !rating_without_escalation
+                        && escalation::has_action(&prepared)
+                });
                 let configured = fallback.as_ref().map(|(route, _)| *route);
                 let accepted = action_attention(
                     game,
@@ -496,6 +575,7 @@ pub(super) async fn run(
                     decision,
                     models.ceiling_micro_usd,
                     choose,
+                    rating_without_escalation,
                     configured,
                 )
                 .await;
@@ -526,6 +606,7 @@ pub(super) async fn run(
                                     route.permits(escalation::Reason::NativeRejection)
                                 })
                                 .zip(picked)
+                                .filter(|(_, offer)| !offer.remembered_walk)
                             {
                                 let Some(refused) = apply_choice(
                                     game,
@@ -575,7 +656,9 @@ pub(super) async fn run(
                     Ok(None) => None,
                     // A settled optional judgment can have unusable ratings. Keep
                     // the permitted offers and let the generation dispatch recheck
-                    // the same decision. A level-one rating is the decision itself.
+                    // the same decision. A local reservation failure stops here, before
+                    // buying a generation the server may be unable to handle. A level-one
+                    // rating is the decision itself.
                     Err(error) if !choose && matches!(error.cause().1, CallFailure::Invalid) => {
                         ensure_running(&work)?;
                         selected.extend(&prepared.context.offers);
@@ -600,7 +683,7 @@ pub(super) async fn run(
                     .map_err(|error| error.at("decision-escalation"));
                 }
                 if choose {
-                    if !available {
+                    if !available || rating_without_escalation {
                         return finish_native(game, saves, work, prepared.ticket, None).await;
                     }
                     let mut best = None;
@@ -628,12 +711,13 @@ pub(super) async fn run(
             // and without these optional additions. Reuse its exact byte count.
             let mut offered = selected
                 .into_iter()
+                .filter(|offer| !offer.remembered_walk)
                 .map(|offer| OfferedAction {
                     id: &offer.id,
                     description: &offer.caption,
                 })
                 .collect::<Vec<_>>();
-            let mut scene_bytes = prepared.route.remaining();
+            let mut scene_bytes = prepared.generation_remaining;
             let query_bytes = game.cognition.query_instruction_bytes();
             let query_origin = prepared.ticket.received_query_origin()
                 .filter(|_| query_bytes <= scene_bytes);
@@ -681,32 +765,25 @@ pub(super) async fn run(
                     .map_err(|error| error.at("generation-preparation"))?;
             }
             ensure_running(&work)?;
-            let remembered = if prepared.context.offers_remembered_places(game) {
-                let ticket = Arc::clone(&prepared.ticket);
-                match game.world
-                    .capture(move |session| session.prepare_npc_remembered_places(&ticket))
-                    .await
-                {
-                    Ok(()) => Some(prepared.ticket.as_ref()),
-                    // The optional catalogue has not been disclosed. The
-                    // original response keeps its normal checks and admission.
-                    Err(error) if error.is_admission_refusal() => None,
-                    Err(error) => return Err(prepare::binding_failure(error)
-                        .at("remembered-place-preparation")),
-                }
-            } else {
-                None
-            };
+            prepared.prepare_remembered_places(game).await?;
             let (response, schema) = prepared
                 .context
-                .render_response(game, &offered, include_actions, None, remembered)
+                .render_response(
+                    game,
+                    &offered,
+                    include_actions,
+                    None,
+                    prepared.ticket.remembered_move_choices(),
+                    None,
+                )
                 .map_err(|error| error.at("generation-preparation"))?;
             let reply_player = if prepared.addressed {
                 prepared.context.preview_player.as_ref()
             } else {
                 None
             };
-            let stage_proof = if schema.discloses_remembered_places() || work.job.job.request.composer.is_some() {
+            let stage_proof = if schema.discloses_remembered_places() || schema.discloses_trade_baskets()
+                || work.job.job.request.composer.is_some() {
                 None
             } else {
                 prepared.context.direct_stage_witness(&prepared.ticket, &offered, budget)
@@ -738,7 +815,7 @@ pub(super) async fn run(
                     drop(captured_stage.take());
                     let prior = Arc::try_unwrap(prepared.ticket)
                         .map_err(|_| CallFailure::Stale("native-response-ticket-retained"))?;
-                    let (original, current, mut binding, policy) = game
+                    let (original, mut current, mut binding, policy) = game
                         .world
                         .reopen_npc_for_queries(prior, work.permit.clone())
                         .await
@@ -764,6 +841,21 @@ pub(super) async fn run(
                     } else {
                         (original, query::HistoryReads::empty(budget)?)
                     };
+                    let impact = if include_actions && questions.iter().any(|question|
+                        question.get("kind").and_then(SqlCell::as_str) == Some("structural-impact"))
+                    {
+                        let read = query::prepare_impact(game, &questions, &binding, &original, &current, &policy);
+                        let _storage = budget.reserve(std::mem::size_of_val(&read)).map_err(response_capacity)?;
+                        let mut cancelled = work.cancellation.clone();
+                        tokio::select! {
+                            biased;
+                            _ = stopped(&mut cancelled) =>
+                                return Err(CallFailure::Cancelled.at("situation-structural-impact")),
+                            _ = tokio::time::sleep_until(work.deadline()) =>
+                                return Err(CallFailure::Stale("decision-deadline").at("situation-structural-impact")),
+                            prepared = Box::pin(read) => prepared?,
+                        }
+                    } else { None };
                     prepared.context.fields["situationQueries"] = false.into();
                     let (response, schema) = {
                         let answers = query::answer(
@@ -777,12 +869,20 @@ pub(super) async fn run(
                             &prepared.frame,
                             regions.as_ref(),
                             &historical,
+                            impact,
                         )?;
                         let (response, schema) = prepared
                             .context
-                            .render_response(game, &offered, include_actions, Some(&answers), None)
+                            .render_response(
+                                game,
+                                &offered,
+                                include_actions,
+                                Some(&answers),
+                                current.remembered_move_choices(),
+                                None,
+                            )
                             .map_err(|error| error.at("situation-query-preparation"))?;
-                        answers.bind(&mut binding)?;
+                        answers.bind(&mut binding, &mut current)?;
                         (response, schema)
                     };
                     drop(questions);
@@ -999,17 +1099,13 @@ async fn generate(
                 if shared_generation {
                     let bytes=openlegend_simulation::encoding::json_record_len(value).map_err(|_|CallFailure::Invalid)?;
                     if bytes>40_000 { return Err(CallFailure::Invalid); }
-                    let _custody=parse_budget.reserve(bytes).map_err(|_|CallFailure::Invalid)?;
+                    let _custody=parse_budget.reserve(bytes).map_err(|_|CallFailure::DecisionCapacity)?;
                     let text=serde_json::to_string(value).map_err(|_|CallFailure::Invalid)?;
                     provider::generation_output(&text,&schema,&parse_budget).map_err(generation_failure)
                 } else if macrofold.is_some() {
-                    match provider::macrofold_text(value).map_err(|_| CallFailure::Invalid)? {
-                        provider::TextResult::Refused => Err(CallFailure::Invalid),
-                        provider::TextResult::Complete(text) => {
-                            provider::generation_output(text, &schema, &parse_budget)
-                                .map_err(generation_failure)
-                        }
-                    }
+                    let text = macrofold_generation_text(value)?;
+                    provider::generation_output(text, &schema, &parse_budget)
+                        .map_err(generation_failure)
                 } else {
                     direct_output(value, &schema, &parse_budget)
                 }
@@ -1082,9 +1178,13 @@ async fn apply_choice(
     } else {
         choice.transition
     };
-    let payload =
-        RuntimeNpcOperations::known_action(&choice.id, mode, reconsider, game.host.budget())
-            .map_err(|error| CallFailure::World(error.into()).at("response-preparation"))?;
+    let budget = game.host.budget();
+    let payload = if choice.remembered_walk {
+        ticket.remembered_walk(&choice.id, budget)
+    } else {
+        RuntimeNpcOperations::known_action(&choice.id, mode, reconsider, budget)
+    }
+    .map_err(|error| CallFailure::World(error.into()).at("response-preparation"))?;
     super::apply::apply(
         saves,
         game,
@@ -1154,7 +1254,7 @@ async fn recall_attention(
             work.cancellation.clone(),
             decode_provider_bound(decision.billing(), true, budget.clone(), move |output| {
                 provider::decode_optional_attention(output, &attended.questions, &parser)
-                    .map_err(|_| CallFailure::Invalid)
+                    .map_err(generation_failure)
             }),
         )
         .await
@@ -1179,6 +1279,7 @@ async fn action_attention(
     decision: &Model,
     ceiling: u64,
     choose: bool,
+    require_review_choices: bool,
     fallback: Option<&escalation::ConfiguredEscalation>,
 ) -> Result<Option<ActionAttention>, CallFailure> {
     let budget = game.host.budget();
@@ -1187,6 +1288,7 @@ async fn action_attention(
         .context
         .offers
         .iter()
+        .filter(|offer| choose || !offer.remembered_walk)
         .map(|offer| OfferedAction {
             id: &offer.id,
             description: &offer.caption,
@@ -1194,9 +1296,19 @@ async fn action_attention(
         .collect::<Vec<_>>();
     let attention = Arc::new(
         game.cognition
-            .action_attention(&prepared.context.fields, &offers, choose, budget)
-            .map_err(|_| CallFailure::Invalid)?,
+            .action_attention(&prepared.context.fields, &offers, choose, prepared.context.coarse_sight_rows()?, budget)
+            .map_err(generation_failure)?,
     );
+    let remembered_places = choose && prepared.context.offers.iter().any(|offer| {
+        offer.remembered_walk && attention.questions.get(&offer.id).is_some()
+    });
+    if require_review_choices
+        && (!remembered_places || !prepared.context.offers.iter().any(|offer| {
+            offer.no_intervention && attention.questions.get(&offer.id).is_some()
+        }))
+    {
+        return Ok(None);
+    }
     if attention
         .questions
         .as_object()
@@ -1245,7 +1357,7 @@ async fn action_attention(
                 speaker: work.permit.clone(),
                 discovery: work.discovery(),
                 stage_capture: None,
-                remembered_places: false,
+                remembered_places,
             },
             work.cancellation.clone(),
             decode_provider_bound(decision.billing(), true, budget.clone(), move |output| {
@@ -1256,7 +1368,7 @@ async fn action_attention(
                     Err(RenderError::InvalidResponse) if retain_invalid => Ok(Some(
                         ActionAttention::Recovery(escalation::Reason::InvalidOutput, attention),
                     )),
-                    Err(_) => Err(CallFailure::Invalid),
+                    Err(error) => Err(generation_failure(error)),
                 }
             }),
         )
@@ -1338,7 +1450,7 @@ fn response_capacity(error: CapacityError) -> CallFailure {
 
 fn generation_failure(error: RenderError) -> CallFailure {
     match error {
-        RenderError::Capacity => response_capacity(CapacityError),
+        RenderError::Capacity => CallFailure::DecisionCapacity,
         RenderError::ContextLimit => CallFailure::ContextLimit,
         _ => CallFailure::Invalid,
     }

@@ -21,13 +21,19 @@ import { evasionChoices } from './combat-views.js';
 import { BASE_EVASION_DIRECTIONS } from './ranged-counterplay.js';
 import { isFuel } from './fire.js';
 import { BASE_COMMAND_DESCRIPTIONS } from './action-descriptions.js';
+import { BASE_OBSERVATION_RULES } from './observation-rules.js';
 import { practiceStatus, toolPracticeDefinition } from '../../practical-competence.js';
 import { reincarnationPolicy, replacementRest } from '../../reincarnation.js';
 import { pointVisionQuery } from '../../perception.js';
-import { boundaryMaterialWorkQuery } from '../../boundary-assemblies.js';
+import { boundaryEditCandidates, boundaryMaterialWorkQuery } from '../../boundary-assemblies.js';
+import {
+  currentBodyValue,
+  currentObservedBodyIds,
+  prepareCurrentBodyReadScope,
+} from '../../perception-evidence.js';
 import { constructionProfile } from '../../construction-scene.js';
 import { sameDefinitionPin } from '../../state-owners.js';
-import { isAssemblyPlacement } from '../../spatial-state.js';
+import { isAssemblyPlacement, supportedPosition } from '../../spatial-state.js';
 import {
   type Form,
   type Role,
@@ -303,7 +309,8 @@ const naturalStrike: Form = {
           Object.values(world.nativeStrikes ?? {})
             .filter(
               (definition) =>
-                !subject || supportsStrike(entityGet(subject.world.entities, subject.id), definition, world),
+                !subject ||
+                supportsStrike(entityGet(subject.world.entities, subject.id), definition, world),
             )
             .map((definition) => ({ value: definition.id, label: definition.label })),
         ),
@@ -437,6 +444,49 @@ const release: Form = {
     type: 'release-shot',
     aimId: String(args.aimId),
   }),
+};
+
+const monitorWording = BASE_OBSERVATION_RULES.monitor;
+const monitorCategories = Object.entries(monitorWording.categories).map(([value, { label }]) => ({
+  value,
+  label,
+}));
+const visualMonitor: Form = {
+  id: 'base:visual-monitor',
+  type: 'monitor',
+  roles: {},
+  descriptor(_world, actor) {
+    return {
+      id: this.id,
+      label: monitorWording.activityLabel,
+      description: 'Watch from this spot for a new sighting of the chosen kind.',
+      requires: ['monitor'],
+      fields: {
+        category: choiceField(monitorWording.categoryDetail, actor ? monitorCategories : []),
+        mode: { type: 'mode', label: 'Current work', required: true },
+      },
+    };
+  },
+  bind(_world, actorId, id, { category, mode }) {
+    const selected = monitorCategories.find(({ value }) => value === category);
+    if (!selected || (mode !== 'enqueue' && mode !== 'replace' && mode !== 'interrupt'))
+      return unavailable();
+    return {
+      id,
+      actorId,
+      type: 'compose',
+      name: monitorWording.activityLabel,
+      mode,
+      root: {
+        kind: 'invoke',
+        key: 'monitor',
+        name: monitorWording.activityLabel,
+        command: 'monitor',
+        args: { category: { role: 'category' } },
+      },
+      bindings: { category: selected.value },
+    };
+  },
 };
 
 const fish = simple(
@@ -839,36 +889,43 @@ const stock = simple(
 );
 
 const coaching: Form = {
-  id: 'base:request-coaching',
+  id: 'base:choose-feedback',
   type: 'coaching',
   roles: { targetId: people },
   descriptor(world, subject) {
     const actor = subject && entityGet(subject.world.entities, subject.id);
     return {
       id: this.id,
-      label: 'Ask for coaching',
+      label: 'Choose guided feedback',
       description: BASE_COMMAND_DESCRIPTIONS.coaching!,
       requires: ['coaching'],
       fields: {
         attributeId: choiceField(
           'Practiced skill',
           actor
-            ? practiceStatus(subject!.world, actor).map((skill) => ({ value: skill.id, label: skill.name }))
+            ? practiceStatus(subject!.world, actor).map((skill) => ({
+                value: skill.id,
+                label: skill.name,
+              }))
             : [],
         ),
         targetId: entityField('Person'),
+        operation: choiceField('Role', [
+          { value: 'give', label: 'Give feedback' },
+          { value: 'receive', label: 'Receive feedback' },
+        ]),
+        practiceAttemptId: choiceField('Actual release', []),
       },
     };
   },
-  // Replies and feedback keep their existing exact episode bindings. Asking is
-  // only a request; it does not promise another person's participation.
   bind: (_world, actorId, id, args) => ({
     id,
     actorId,
     type: 'coaching',
-    operation: 'request',
+    operation: args.operation === 'give' ? 'give' : 'receive',
     attributeId: String(args.attributeId),
     targetId: String(args.targetId),
+    practiceAttemptId: String(args.practiceAttemptId),
   }),
 };
 const treatment: Form = {
@@ -1061,6 +1118,275 @@ const placeFire: Form = {
   },
 };
 
+const boundaryRoot = perceived(
+  (_world, entity) =>
+    entity.assembly?.implementation === 'grounded-panel-boundary' && !entity.assembly.retired,
+);
+const boundaryStock = (...roles: ('post' | 'gatePost' | 'panel' | 'parkingPanel' | 'binding')[]) =>
+  carried((world, item, args, actorId) => {
+    const entity = entityGet(world.entities, item.id);
+    if (
+      !entity?.item ||
+      entity.item.assemblyClaim ||
+      entity.placement?.mode !== 'contained' ||
+      entity.placement.parentEntityId !== actorId
+    )
+      return false;
+    const target = entityGet(world.entities, String(args.targetId))?.assembly;
+    const built = target && world.assemblyFamilies?.[target.family.id];
+    const { definitionPin } = entity.item;
+    return (
+      built?.implementation === 'grounded-panel-boundary' &&
+      roles.some((role) => sameDefinitionPin(definitionPin, built.roles[role]))
+    );
+  });
+
+function boundaryLocations(subject: { world: WorldState; id: string } | undefined, panel: boolean) {
+  if (!subject) return [];
+  const { world, id } = subject;
+  const sight = prepareCurrentBodyReadScope(world, id);
+  return currentObservedBodyIds(world, id, sight).flatMap((rootId) => {
+    const actual = entityGet(world.entities, rootId)?.assembly;
+    if (
+      actual?.implementation !== 'grounded-panel-boundary' ||
+      actual.retired ||
+      (actual.activeEdit && actual.activeEdit.actorId !== id)
+    )
+      return [];
+    const seen = currentBodyValue(world, id, rootId, sight)?.value.body.assembly;
+    if (seen?.implementation !== 'grounded-panel-boundary' || seen.revision !== actual.revision)
+      return [];
+    const visible = new Set(seen.parts.map((part) => part.id));
+    if (Object.keys(actual.parts).some((part) => !visible.has(part))) return [];
+    const candidates = boundaryEditCandidates(world, rootId);
+    return panel
+      ? candidates.panelSpans.map(({ fromSlot, toSlot }) => ({
+          value: canonicalJson([rootId, actual.revision, fromSlot, toSlot]),
+          label: `${fromSlot} → ${toSlot}`,
+        }))
+      : candidates.postSlots.map((slot) => ({
+          value: canonicalJson([rootId, actual.revision, slot]),
+          label: slot,
+        }));
+  });
+}
+
+function boundaryEdit(
+  world: WorldState,
+  id: string,
+  target: string,
+  rootId: string,
+  revision: number,
+) {
+  const root = entityGet(world.entities, target);
+  const component = root?.assembly;
+  if (
+    !root ||
+    rootId !== root.id ||
+    component?.implementation !== 'grounded-panel-boundary' ||
+    revision !== component.revision
+  )
+    return;
+  const destination = supportedPosition(root);
+  if (!destination) return;
+  const { id: familyId, version: familyVersion, digest: familyDigest } = component.family;
+  return {
+    implementation: 'grounded-panel-boundary' as const,
+    familyId,
+    familyVersion,
+    familyDigest,
+    rootId,
+    requestId: component.requestId,
+    editId: id,
+    expectedRevision: revision,
+    destination,
+    heading: root.spatial.heading,
+    sectionId: `section-${component.nextSection}`,
+  };
+}
+
+const attachBoundaryPanel: Form = {
+  id: 'base:attach-boundary-panel',
+  type: 'assemble',
+  roles: {
+    targetId: boundaryRoot,
+    itemId: boundaryStock('panel', 'parkingPanel'),
+    firstBindingId: boundaryStock('binding'),
+    secondBindingId: boundaryStock('binding'),
+  },
+  descriptor(_world, subject) {
+    return {
+      id: this.id,
+      label: 'Attach a boundary panel',
+      description: 'Use a carried panel and two bindings to join two observed neighboring posts.',
+      requires: ['assemble'],
+      fields: {
+        targetId: entityField('Observed boundary'),
+        span: choiceField('Space between two posts', boundaryLocations(subject, true)),
+        itemId: entityField('Carried panel', ['targetId']),
+        firstBindingId: entityField('First binding', ['targetId']),
+        secondBindingId: entityField('Second binding', ['targetId']),
+      },
+    };
+  },
+  bind(world, actorId, id, args) {
+    const [rootId, revision, fromSlot, toSlot] = JSON.parse(String(args.span)) as [
+      string,
+      number,
+      string,
+      string,
+    ];
+    const edit = boundaryEdit(world, id, String(args.targetId), rootId, revision);
+    if (!edit) return unavailable();
+    return {
+      ...edit,
+      type: 'assemble',
+      actorId,
+      id,
+      operation: 'boundary-panel',
+      slot: `panel:${edit.sectionId}`,
+      fromSlot,
+      toSlot,
+      itemId: String(args.itemId),
+      binding1: String(args.firstBindingId),
+      binding2: String(args.secondBindingId),
+    };
+  },
+};
+
+const extendBoundaryPost: Form = {
+  id: 'base:extend-boundary-post',
+  type: 'assemble',
+  roles: {
+    targetId: boundaryRoot,
+    itemId: boundaryStock('post', 'gatePost'),
+    toolId: carried((world, item, args) => {
+      const target = entityGet(world.entities, String(args.targetId))?.assembly;
+      const built = target && world.assemblyFamilies?.[target.family.id];
+      const pin = entityGet(world.entities, item.id)?.item?.definitionPin;
+      return (
+        built?.implementation === 'grounded-panel-boundary' &&
+        !!pin &&
+        built.postTools.some((tool) => sameDefinitionPin(pin, tool))
+      );
+    }),
+  },
+  descriptor(_world, subject) {
+    return {
+      id: this.id,
+      label: 'Extend a boundary with another post',
+      description:
+        'Choose an open space beside an observed post, using your carried post and tool.',
+      requires: ['assemble'],
+      fields: {
+        targetId: entityField('Observed boundary'),
+        slot: choiceField('Open post space', boundaryLocations(subject, false)),
+        itemId: entityField('Carried post', ['targetId']),
+        toolId: entityField('Usable tool', ['targetId']),
+      },
+    };
+  },
+  bind(world, actorId, id, args) {
+    const [rootId, revision, slot] = JSON.parse(String(args.slot)) as [string, number, string];
+    const edit = boundaryEdit(world, id, String(args.targetId), rootId, revision);
+    if (!edit) return unavailable();
+    const { sectionId: _section, ...target } = edit;
+    return {
+      ...target,
+      type: 'assemble',
+      actorId,
+      id,
+      operation: 'post',
+      slot,
+      itemId: String(args.itemId),
+      toolId: String(args.toolId),
+    };
+  },
+};
+
+const placeBoundaryPost: Form = {
+  id: 'base:place-boundary-post',
+  type: 'assemble',
+  roles: {
+    itemId: carried((world, item, args) => {
+      const family = world.assemblyFamilies?.[String(args.familyId)];
+      const pin = entityGet(world.entities, item.id)?.item?.definitionPin;
+      return (
+        family?.implementation === 'grounded-panel-boundary' &&
+        !!pin &&
+        (sameDefinitionPin(pin, family.roles.post) || sameDefinitionPin(pin, family.roles.gatePost))
+      );
+    }),
+    toolId: carried((world, item, args) => {
+      const family = world.assemblyFamilies?.[String(args.familyId)];
+      const pin = entityGet(world.entities, item.id)?.item?.definitionPin;
+      return (
+        family?.implementation === 'grounded-panel-boundary' &&
+        !!pin &&
+        family.postTools.some((tool) => sameDefinitionPin(pin, tool))
+      );
+    }),
+  },
+  descriptor(_world, subject) {
+    const actor = subject && entityGet(subject.world.entities, subject.id);
+    const site = subject && constructionProfile(subject.world)?.profile.suggested;
+    return {
+      id: this.id,
+      label: 'Set a boundary post',
+      description:
+        'Choose an actual post, a usable tool and a remembered place to start a boundary.',
+      requires: ['assemble'],
+      fields: {
+        familyId: choiceField(
+          'Boundary design',
+          Object.values(subject?.world.assemblyFamilies ?? {}).flatMap((family) =>
+            family.implementation === 'grounded-panel-boundary'
+              ? [{ value: family.id, label: family.name }]
+              : [],
+          ),
+        ),
+        site: choiceField(
+          'Personally known place',
+          subject && actor && site && pointVisionQuery(subject.world, actor)(site)
+            ? [{ value: canonicalJson(site), label: 'Selected construction site' }]
+            : [],
+        ),
+        itemId: entityField('Carried post', ['familyId']),
+        toolId: entityField('Usable tool', ['familyId']),
+      },
+    };
+  },
+  bind(world, actorId, id, args) {
+    const family = world.assemblyFamilies?.[String(args.familyId)];
+    const site = constructionProfile(world)?.profile.suggested;
+    if (
+      family?.implementation !== 'grounded-panel-boundary' ||
+      !site ||
+      canonicalJson(site) !== args.site
+    )
+      return unavailable();
+    const pin = definitionPin(family);
+    return {
+      type: 'assemble',
+      actorId,
+      id,
+      implementation: 'grounded-panel-boundary',
+      familyId: pin.id,
+      familyVersion: pin.version,
+      familyDigest: pin.digest,
+      requestId: id,
+      editId: id,
+      expectedRevision: 0,
+      destination: { ...site },
+      heading: 0,
+      operation: 'post',
+      slot: '[0,0]',
+      itemId: String(args.itemId),
+      toolId: String(args.toolId),
+    };
+  },
+};
+
 // Each form belongs to a selected base-world host. This list contains authored
 // meanings, not a second command executor or an ambient installation grant.
 const forms = [
@@ -1079,6 +1405,7 @@ const forms = [
   weaponStrike,
   ...rangedForms,
   release,
+  visualMonitor,
   fish,
   harvest,
   feed,
@@ -1090,6 +1417,9 @@ const forms = [
   gate,
   impact,
   placeFire,
+  placeBoundaryPost,
+  extendBoundaryPost,
+  attachBoundaryPanel,
   ...fireForms,
 ];
 

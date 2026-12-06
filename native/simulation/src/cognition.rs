@@ -68,7 +68,6 @@ pub(crate) enum InnerKind {
     Appraisal,
     Goal,
     Concern,
-    Commitment,
     Reflection,
     Dream,
     Identity,

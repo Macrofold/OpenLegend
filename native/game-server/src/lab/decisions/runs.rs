@@ -61,6 +61,8 @@ pub(super) struct Interval {
     #[serde(skip)]
     until: Instant,
     pub(super) reason: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    held_value_maximum: Option<f64>,
     #[serde(skip)]
     pub(super) clock_owned: bool,
 }
@@ -139,6 +141,7 @@ impl Request {
             wall_seconds,
             until,
             reason: None,
+            held_value_maximum: None,
             clock_owned: true,
         })
     }
@@ -293,6 +296,22 @@ impl DecisionControl {
             return Some(0.);
         }
         Some(remaining)
+    }
+
+    pub(crate) async fn pause_for_value_conflict(
+        &self,
+        clock: &crate::game_clock::GameClock,
+        maximum: f64,
+    ) -> Result<(), crate::world::WorldError> {
+        {
+            let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
+            state.end("held-value-out-of-range");
+            state.restore_pause = true;
+            if let Some(interval) = &mut state.interval {
+                interval.held_value_maximum = Some(maximum);
+            }
+        }
+        self.pause_finished_clock(clock).await
     }
 
     pub(crate) async fn pause_finished_clock(

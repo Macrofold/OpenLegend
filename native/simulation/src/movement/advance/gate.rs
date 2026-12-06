@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    assembly::gate::GateOperation, geometry::StandingQuery, host::retained_size::HeapBytes,
+    assembly::gate::GateOperation, construction_gather::ConstructionScope, geometry::StandingQuery, host::retained_size::HeapBytes,
     worlds::base_gate_use::copy,
 };
 
@@ -24,11 +24,9 @@ impl MoveAdvanceCursor {
             || gate
                 .edit
                 .is_none_or(|edit| edit.actor_id != self.actor_id || edit.invocation_id != id)
-            || core
-                .journal
-                .material_gather
-                .gate_grant(core.state, &gate, &work.intent, Some(&work.grant))?
-                .is_none()
+            || core.journal.material_gather.scope()? != work.scope
+            || work.scope == ConstructionScope::Restricted
+                && core.journal.material_gather.gate_grant(core.state, &gate, &work.intent, Some(work))?.is_none()
         {
             self.fail(&copy().changed.message)?;
             return self.drive(core, None);
@@ -77,7 +75,7 @@ impl MoveAdvanceCursor {
             let origin = gate.frame.origin;
             let pieces = gate.sweep();
             query.solid_spaces.push(gate.swept_space(&work.intent));
-            if !clear_people(core, origin, pieces, &self.budget)? {
+            if !clear_people(core, origin, &pieces, &self.budget)? {
                 self.fail(&copy().blocked.message)?;
                 return self.drive(core, None);
             }
@@ -160,9 +158,9 @@ impl MoveAdvanceCursor {
             copy().checked_clause.clone()
         };
         let budget = &self.budget;
-        core.journal
-            .material_gather
-            .record_gate(&self.actor_id, &grant, budget)?;
+        if let Some(grant) = &grant {
+            core.journal.material_gather.record_gate(&self.actor_id, grant, budget)?;
+        }
         let epsilon = core.state.installed.time_epsilon;
         if !core
             .physical()
@@ -173,6 +171,7 @@ impl MoveAdvanceCursor {
         if core.operate_bound_gate(&intent)? != changed {
             return Err(ExecutionError::Invariant);
         }
+        self.binding.geometry_revision = core.state.geometry_revision();
         // Handle state can be private. Until the selected operation is seen
         // from the actual approach side, only its actor gets the result.
         let external = changed && operation.moves_leaf();
@@ -215,10 +214,10 @@ impl MoveAdvanceCursor {
     }
 }
 
-fn clear_people(
+pub(crate) fn clear_people(
     core: &mut CoreMutation<'_>,
     origin: Point,
-    pieces: [crate::state::Bounds; 3],
+    pieces: &[crate::state::Bounds],
     budget: &ByteBudget,
 ) -> Result<bool, ExecutionError> {
     let points = pieces.iter().flat_map(|piece| [piece.min, piece.max]);

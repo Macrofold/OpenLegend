@@ -113,6 +113,10 @@ The first build suppressed the valid offer because the original body’s missing
 
 The focused source manifest is `ce942086e31f` and executable SHA-256 is `c2741f4e73a9`. Results `e2f5be406619`, `882d803f718b`, `fde1505eac60`, `109a784980f2` and `42209e71e89c` cover the five signed cases. All used the normal PostgreSQL writer and controlled local HTTPS replies.
 
+In a later signed comparison, the server offered an enabled Stop but the command it supplied used a field spelling that the client and command endpoint did not read. The corrected server’s command cancelled the exact punch before impact. Retrying the same command recovered the original cancellation. The resident’s Health stayed at 100. After nine more personally heard remarks, the next decision offered one Guard using the remembered preparation and the resident’s current facing. It equipped the exact shield once and saved that observation as the source. The comparison used scripted loopback replies at $0 in provider spend.
+
+In signed Chrome, pressing Enter on the visible **Stop all work** button during an ordinary walk cancelled it before the destination. The character stayed at the stopping point and the signed receipt recovered the same successful result. No model calls were made.
+
 ### Guard queued behind an approach
 
 The controlled model chose an offered approach followed by Guard. An ordinary save showed the approach running and the exact Guard still queued. The resident reached the offered destination, then raised the shield once using its new heading. The original reply receipt and Guard survived reopening.
