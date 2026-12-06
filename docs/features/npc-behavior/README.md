@@ -8,6 +8,8 @@ Six households usually buy one sack apiece. The stall has six. A carter guesses 
 
 The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This casebook brings together 199 situations by subject. Each has a decision for a resident, five plausible responses, one fact to vary at a time and an outcome someone could discover. NPCs can start things without a player, run into someone with an opposing purpose and live with what either of them does.
 
+Use the [principles for creating NPC behaviors](authoring-principles.md) when writing or reviewing a scenario.
+
 | Find situations by subject                               | What to follow                                                                                           |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [Conversation, intimacy and personal history](social.md) | What came through, who wants company, boundaries, humor, remembered loss and repair                      |
